@@ -547,9 +547,10 @@ any of yours — **Edit → Undo** takes it back. Saving, opening and exporting
 stay yours, as do the settings, and while an agent can start recording, only
 you can play into it.
 
-WebMCP is new. Chrome has it behind `chrome://flags/#enable-webmcp-testing`,
-which is enough on localhost, and in an origin trial for a site that's
-deployed. Where the browser has no WebMCP, nothing is offered.
+WebMCP is new. On [punchermidi.app](https://www.punchermidi.app/edit/),
+Chrome 149 or later has it through an origin trial, with nothing to turn on.
+On localhost, turn on `chrome://flags/#enable-webmcp-testing`. Where the
+browser has no WebMCP, nothing is offered.
 
 | Tool | Does |
 |---|---|
