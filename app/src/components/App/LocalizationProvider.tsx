@@ -1,5 +1,11 @@
-import { FC, PropsWithChildren, useEffect } from "react"
+import { FC, PropsWithChildren, useEffect, useState } from "react"
 import { useSettings } from "../../hooks/useSettings"
+import {
+  isLoaded,
+  Language,
+  loadLanguage,
+  resolveLanguage,
+} from "../../localize/localization"
 import {
   LocalizationContext,
   useCurrentLanguage,
@@ -16,10 +22,31 @@ const DocumentLanguage: FC = () => {
   return null
 }
 
+// A language other than English loads when first wanted: until it has, the
+// app keeps to the one it was in, or at the start, waits rather than flash
+// English.
 export const LocalizationProvider: FC<PropsWithChildren> = ({ children }) => {
   const { language } = useSettings()
+  const wanted = resolveLanguage(language)
+  const [shown, setShown] = useState<Language | null>(() =>
+    isLoaded(wanted) ? wanted : null,
+  )
+
+  useEffect(() => {
+    let current = true
+    loadLanguage(wanted)
+      .catch(() => {})
+      .then(() => {
+        if (current) setShown(isLoaded(wanted) ? wanted : "en")
+      })
+    return () => {
+      current = false
+    }
+  }, [wanted])
+
+  if (shown === null) return null
   return (
-    <LocalizationContext.Provider value={{ language }}>
+    <LocalizationContext.Provider value={{ language: shown }}>
       <DocumentLanguage />
       {children}
     </LocalizationContext.Provider>
