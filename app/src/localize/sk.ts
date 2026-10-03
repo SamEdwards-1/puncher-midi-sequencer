@@ -418,6 +418,7 @@ const sk: Translation = {
   "sequencer-import-all-parts": "Všetky",
   "sequencer-import-no-parts": "Žiadne",
   "sequencer-settings": "Nastavenia",
+  "sequencer-help": "Pomocník",
   "sequencer-settings-general": "Všeobecné",
   "sequencer-settings-theme": "Vzhľad",
   "sequencer-settings-midi": "MIDI",

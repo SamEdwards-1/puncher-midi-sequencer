@@ -98,6 +98,21 @@ export const MenuBarButton: FC<{
   </button>
 )
 
+/** A menu-bar title that goes to another page, in a tab of its own. */
+export const MenuBarLink: FC<{ href: string; children: ReactNode }> = ({
+  href,
+  children,
+}) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener"
+    className={cn(TITLE, "px-3 no-underline", TITLE_SHUT)}
+  >
+    {children}
+  </a>
+)
+
 /** One item: it closes the menu and then acts. A shortcut shows on the right. */
 export const MenuItem: FC<{
   onSelect: () => void | Promise<void>

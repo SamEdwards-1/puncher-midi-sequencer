@@ -105,6 +105,8 @@ export interface ToolbarButtonProps
   active?: boolean
   // record turns red rather than blue when it is on
   accent?: "theme" | "record"
+  // a glyph alone, in a circle rather than a pill
+  round?: boolean
 }
 
 /**
@@ -114,13 +116,15 @@ export interface ToolbarButtonProps
 export const ToolbarButton: FC<ToolbarButtonProps> = ({
   active = false,
   accent = "theme",
+  round = false,
   className,
   ...props
 }) => (
   <button
     data-active={active}
     className={cn(
-      "flex h-8 items-center gap-[0.4rem] self-center whitespace-nowrap rounded-full px-4 text-small",
+      "flex h-8 flex-none items-center gap-[0.4rem] self-center whitespace-nowrap rounded-full text-small",
+      round ? "w-8 justify-center" : "px-4",
       active
         ? cn(accent === "record" ? "bg-record" : "bg-theme", "text-on-surface")
         : "bg-transparent text-fg disabled:text-fg-tertiary enabled:hover:bg-highlight",

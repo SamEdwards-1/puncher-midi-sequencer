@@ -418,6 +418,7 @@ const fr: Translation = {
   "sequencer-import-all-parts": "Toutes",
   "sequencer-import-no-parts": "Aucune",
   "sequencer-settings": "Réglages",
+  "sequencer-help": "Aide",
   "sequencer-settings-general": "Général",
   "sequencer-settings-theme": "Thème",
   "sequencer-settings-midi": "MIDI",
