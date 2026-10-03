@@ -46,19 +46,24 @@ No browser has WebMCP on by default yet.
 - **Locally (Chrome 150 or later):** open
   `chrome://flags/#enable-webmcp-testing` ("WebMCP for testing"), set it to
   Enabled, and relaunch. That's all localhost needs.
-- **A deployed site:** Chrome runs an origin trial for Chrome 149 to 156,
-  ending 2026-11-16. Register the site's origin at
-  <https://developer.chrome.com/origintrials>, then serve the token as an
-  `Origin-Trial` header or a `<meta http-equiv="origin-trial" content="…">`
-  tag. Puncher has no token yet.
+- **On punchermidi.app:** nothing to turn on, in Chrome 149 or later.
+  Chrome runs an origin trial for WebMCP, and `netlify.toml` serves
+  Puncher's token as an `Origin-Trial` header on `/edit/*`, so the editor
+  offers its tools without the flag. The token is registered at
+  <https://developer.chrome.com/origintrials> for
+  `https://www.punchermidi.app` and its subdomains, and expires 2027-03-30.
+  To renew it, or to give another origin its own token, register there
+  again and replace the header's value. Netlify's deploy previews, on
+  `*.netlify.app`, aren't covered and need the flag.
 
 In a browser without WebMCP, `document.modelContext` isn't there, so Puncher
 offers nothing and nothing changes.
 
 ## Trying it
 
-1. Run `npm start`, then open <http://localhost:3000> (or the next free port
-   it prints) in Chrome with the flag on.
+1. Open <https://www.punchermidi.app/edit/> in Chrome. Or run `npm start`
+   and open <http://localhost:3000> (or the next free port it prints) in
+   Chrome with the flag on.
 2. Install **Model Context Tool Inspector**
    ([Chrome Web Store](https://chromewebstore.google.com/detail/gbpdfapgefenggkahomfgkhfehlcenpd),
    [source](https://github.com/beaufortfrancois/model-context-tool-inspector)).
@@ -477,8 +482,9 @@ Run them with `npm test -w app -- src/webmcp`, or `npm test` for everything.
 - **A real agent.** Nobody has tried it in Chrome with the flag and a real
   agent. So far it has been checked against a fake `document.modelContext`
   that follows the spec, in the tests and in the browser.
-- **An origin-trial token**, for a deployed site to offer the tools without
-  the flag.
+- **After the origin trial.** The token expires 2027-03-30. If Chrome hasn't
+  shipped WebMCP by then, or offered a new trial, the tools leave the
+  deployed site until it does.
 - **API changes.** WebMCP is a draft and has moved once already, from
   `navigator` to `document`. If it moves again, `modelContext.ts` is the
   place to change.
