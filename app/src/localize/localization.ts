@@ -1,24 +1,44 @@
 import en from "./en"
-import fr from "./fr"
-import ja from "./ja"
-import sk from "./sk"
-import zhHans from "./zh-Hans"
 
 // every language the app speaks, by its BCP 47 tag, in the order the
 // language picker lists them
-const localization = {
+export const LANGUAGES = ["en", "fr", "sk", "ja", "zh-Hans"] as const
+
+export type Language = (typeof LANGUAGES)[number]
+
+type Strings = typeof en
+
+// Only English comes in the first download; the others load when they're
+// first wanted (see loadLanguage), keeping the app's first download small.
+const loaders: Record<Exclude<Language, "en">, () => Promise<Strings>> = {
+  fr: () => import("./fr").then((m) => m.default),
+  sk: () => import("./sk").then((m) => m.default),
+  ja: () => import("./ja").then((m) => m.default),
+  "zh-Hans": () => import("./zh-Hans").then((m) => m.default),
+}
+
+// Each language's strings, read as they're said: until a language has
+// loaded, it says English.
+const localization: Record<Language, Strings> = {
   en,
-  fr,
-  sk,
-  ja,
-  "zh-Hans": zhHans,
+  fr: en,
+  sk: en,
+  ja: en,
+  "zh-Hans": en,
 }
 
 export default localization
 
-export type Language = keyof typeof localization
+const loaded = new Set<Language>(["en"])
 
-export const LANGUAGES = Object.keys(localization) as Language[]
+export const isLoaded = (language: Language) => loaded.has(language)
+
+/** Fetches a language's strings into the table, once. */
+export const loadLanguage = async (language: Language): Promise<void> => {
+  if (language === "en" || loaded.has(language)) return
+  localization[language] = await loaders[language]()
+  loaded.add(language)
+}
 
 // each language by its own name, as someone looking for it would know it
 export const LANGUAGE_NAMES: Record<Language, string> = {
@@ -39,3 +59,17 @@ export const LANGUAGE_ALIASES: [RegExp, Language][] = [
   [/^ja\b/i, "ja"],
   [/^zh\b(?!-(hant|tw|hk|mo)\b)/i, "zh-Hans"],
 ]
+
+/**
+ * The language a setting means: the one chosen, or with none, the
+ * browser's (or ?lang=ja's), as use-l10n picks it.
+ */
+export const resolveLanguage = (chosen: Language | null): Language => {
+  if (chosen !== null) return chosen
+  const asked =
+    new URL(location.href).searchParams.get("lang") ?? navigator.language
+  return (
+    LANGUAGE_ALIASES.find(([alias]) => alias.test(asked))?.[1] ??
+    (LANGUAGES.includes(asked as Language) ? (asked as Language) : "en")
+  )
+}

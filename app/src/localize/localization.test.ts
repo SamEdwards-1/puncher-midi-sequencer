@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import en from "./en"
 import { format, templateParts } from "./format"
-import localization, { LANGUAGE_ALIASES, LANGUAGES } from "./localization"
+import localization, {
+  LANGUAGE_ALIASES,
+  LANGUAGES,
+  loadLanguage,
+} from "./localization"
 
 describe("format", () => {
   it("fills in the blanks", () => {
@@ -60,7 +64,11 @@ describe("languages", () => {
   describe.each(
     LANGUAGES.filter((language) => language !== "en"),
   )("%s", (language) => {
-    const table: Record<string, string> = localization[language]
+    let table: Record<string, string> = {}
+    beforeAll(async () => {
+      await loadLanguage(language)
+      table = localization[language]
+    })
 
     it("has every English key, and no others", () => {
       expect(Object.keys(table).sort()).toEqual(Object.keys(en).sort())
