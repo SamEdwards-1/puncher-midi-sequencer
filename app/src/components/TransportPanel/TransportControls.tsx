@@ -2,20 +2,42 @@ import PauseIcon from "mdi-react/PauseIcon"
 import PlayIcon from "mdi-react/PlayIcon"
 import RecordIcon from "mdi-react/RecordIcon"
 import StopIcon from "mdi-react/StopIcon"
-import { FC } from "react"
+import { FC, ReactNode } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
-import {
-  Localized,
-  useFormat,
-  useLocalization,
-} from "../../localize/useLocalization"
-import { ToolbarButton } from "../ui/Button"
+import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { Stepper } from "../ui/Stepper"
 
-export const TransportControls: FC = () => {
+/**
+ * A transport button: its glyph and name, or with `compact` the glyph alone,
+ * named for screen readers and in a tooltip.
+ */
+const TransportButton: FC<
+  ToolbarButtonProps & { icon: ReactNode; label: string; compact: boolean }
+> = ({ icon, label, compact, ...props }) =>
+  compact ? (
+    <ToolbarButton
+      type="button"
+      aria-label={label}
+      title={label}
+      round
+      {...props}
+    >
+      {icon}
+    </ToolbarButton>
+  ) : (
+    <ToolbarButton type="button" {...props}>
+      {icon}
+      {label}
+    </ToolbarButton>
+  )
+
+export const TransportControls: FC<{ compact?: boolean }> = ({
+  compact = false,
+}) => {
   const { isPlaying, isPaused, play, pause, stop } = usePlayer()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
@@ -29,37 +51,28 @@ export const TransportControls: FC = () => {
     <div className="flex items-center gap-2">
       {/* to Play's left, so Play stays where it was */}
       {isPlaying && (
-        <ToolbarButton type="button" onClick={stop}>
-          <StopIcon size={16} />
-          <Localized name="sequencer-stop" />
-        </ToolbarButton>
+        <TransportButton
+          compact={compact}
+          icon={<StopIcon size={16} />}
+          label={localized["sequencer-stop"]}
+          onClick={stop}
+        />
       )}
-      <ToolbarButton
-        type="button"
+      <TransportButton
+        compact={compact}
+        icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+        label={localized[running ? "sequencer-pause" : "sequencer-play"]}
         active={running}
         onClick={running ? pause : play}
-      >
-        {running ? (
-          <>
-            <PauseIcon size={16} />
-            <Localized name="sequencer-pause" />
-          </>
-        ) : (
-          <>
-            <PlayIcon size={16} />
-            <Localized name="sequencer-play" />
-          </>
-        )}
-      </ToolbarButton>
-      <ToolbarButton
-        type="button"
+      />
+      <TransportButton
+        compact={compact}
+        icon={<RecordIcon size={16} />}
+        label={localized["sequencer-record"]}
         accent="record"
         active={isRecording}
         onClick={toggleRecording}
-      >
-        <RecordIcon size={16} />
-        <Localized name="sequencer-record" />
-      </ToolbarButton>
+      />
       <div className="w-32">
         <Stepper
           label={localized["sequencer-tempo"]}

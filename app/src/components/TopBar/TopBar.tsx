@@ -8,7 +8,7 @@ import { FileMenu } from "../FileMenu/FileMenu"
 import { Columns, THREE_COLUMN_TRACKS } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
-import { MenuBarButton } from "../ui/Menu"
+import { MenuBarButton, MenuBarLink } from "../ui/Menu"
 
 // loaded the first time it opens rather than with the page
 const SettingsDialog = lazy(() =>
@@ -23,9 +23,11 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 
   const menus = (
     <div className="flex items-center gap-2">
-      {/* inline rather than an <img>, so the logo's currentColor is ours */}
-      <div
-        className="flex h-7 pr-2 text-logo [&>svg]:h-full [&>svg]:w-auto"
+      {/* inline rather than an <img>, so the logo's currentColor is ours.
+          The site's front page; leaving with unsaved work asks first. */}
+      <a
+        href="/"
+        className="flex h-7 flex-none pr-2 text-logo [&>svg]:h-full [&>svg]:w-auto"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
         dangerouslySetInnerHTML={{ __html: logo }}
       />
@@ -34,6 +36,9 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       <MenuBarButton active={settingsOpen} onClick={() => settingsTab.show()}>
         <Localized name="sequencer-settings" />
       </MenuBarButton>
+      <MenuBarLink href="/docs/introduction">
+        <Localized name="sequencer-help" />
+      </MenuBarLink>
     </div>
   )
 
@@ -58,7 +63,8 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       ) : (
         <>
           {menus}
-          <TransportControls />
+          {/* in one column there's no room for the buttons' names */}
+          <TransportControls compact={columns === "one"} />
         </>
       )}
       <Suspense fallback={null}>

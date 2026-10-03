@@ -412,6 +412,7 @@ const en = {
   "sequencer-import-all-parts": "All",
   "sequencer-import-no-parts": "None",
   "sequencer-settings": "Settings",
+  "sequencer-help": "Help",
   "sequencer-settings-general": "General",
   "sequencer-settings-theme": "Theme",
   "sequencer-settings-midi": "MIDI",
