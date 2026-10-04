@@ -3,13 +3,19 @@ import {
   EnvelopePointJSON,
   EnvelopeShape,
   envelopeShape,
+  ModulationTarget,
+  ModulationValue,
   modulationOf,
   modulationValueAt,
   PatchJSON,
+  ScaleChoiceJSON,
+  ScaleFit,
   StepIndex,
-  StepJSON,
+  sequencerScale,
   stepCount,
   VoiceIndex,
+  VoiceSetting,
+  voicedNote,
 } from "@midiseq/core"
 
 /** The stretch of the step on show, as fractions of it. */
@@ -323,86 +329,154 @@ export const cellAt = (grid: number[], time: number): number => {
   return 0
 }
 
-// the notes of a step the voices can play, as far as the note limit goes
-const playable = (patch: PatchJSON, step: StepJSON) =>
-  [...step.notes].sort((a, b) => a - b).slice(0, patch.maxNotesPerStep)
-
 /**
- * The transposes a step's notes are played at: each playing voice's own, or
- * where the step modulates it, those its envelope moves it to — every one
- * between the envelope's points, where they ramp.
+ * The values a step modulates a setting to: those its envelope moves it to —
+ * every one between the envelope's points, where they ramp — each once. None
+ * where the step leaves the setting its own.
  */
-export const stepTransposes = (patch: PatchJSON, index: StepIndex): number[] =>
-  patch.voices.flatMap((voice, at) => {
-    if (!voice.enabled) {
-      return []
-    }
-    const modulation = modulationOf(patch, {
-      kind: "voice",
-      voice: at as VoiceIndex,
-      setting: "transposeAmt",
-    })
-    const envelope =
-      modulation === undefined
-        ? undefined
-        : patch.steps[index].envelopes.find(({ cc }) => cc === modulation.cc)
-    if (
-      modulation === undefined ||
-      envelope === undefined ||
-      envelope.points.length === 0
-    ) {
-      return [voice.transposeAmt]
-    }
-    const reached = envelope.points.map(
-      ({ value }) => modulationValueAt(modulation, value) as number,
-    )
-    if (envelopeShape(envelope) === "steps") {
-      return reached
-    }
-    const low = Math.min(...reached)
-    return Array.from(
-      { length: Math.max(...reached) - low + 1 },
-      (_, index) => low + index,
-    )
-  })
-
-/**
- * The lowest and highest keys the grid holds or its voices play: every
- * step's notes, as far as the note limit goes, and those notes moved by each
- * playing voice's transpose, or the transposes a step modulates it to. Taken
- * across all the steps rather than the one on show, so the piano roll holds
- * still from step to step, and moves only when a note or a transpose takes it
- * further.
- */
-export const patchNoteSpan = (patch: PatchJSON): number[] => {
-  const steps = patch.steps.slice(0, stepCount(patch.size))
-  const keys = steps.flatMap((step) => playable(patch, step))
-  if (keys.length === 0) {
+const stepModulates = (
+  patch: PatchJSON,
+  index: StepIndex,
+  target: ModulationTarget,
+): ModulationValue[] => {
+  const modulation = modulationOf(patch, target)
+  const envelope =
+    modulation === undefined
+      ? undefined
+      : patch.steps[index].envelopes.find(({ cc }) => cc === modulation.cc)
+  if (
+    modulation === undefined ||
+    envelope === undefined ||
+    envelope.points.length === 0
+  ) {
     return []
   }
-  const low = Math.min(...keys)
-  const high = Math.max(...keys)
-  const transposes = new Set(
-    steps.flatMap((_, index) => stepTransposes(patch, index)),
+  // as the engine reads the envelope: a whole CC value at a time
+  const ccs = envelope.points.map(({ value }) => Math.round(value))
+  const low = Math.min(...ccs)
+  const reached =
+    envelopeShape(envelope) === "steps"
+      ? ccs
+      : Array.from(
+          { length: Math.max(...ccs) - low + 1 },
+          (_, offset) => low + offset,
+        )
+  const values = new Map(
+    reached.map((cc) => {
+      const value = modulationValueAt(modulation, cc)
+      return [JSON.stringify(value), value]
+    }),
   )
-  return [low, high].flatMap((key) =>
-    [0, ...transposes].map((semitones) => clamp(key + semitones, 0, 127)),
+  return [...values.values()]
+}
+
+// what a step modulates a setting to, or failing that, the setting's own
+const orOwn = <T>(reached: T[], own: T): T[] =>
+  reached.length === 0 ? [own] : reached
+
+// the notes of a step the voices can play, as far as the note limit goes,
+// or the furthest limit the step modulates it to
+const playable = (patch: PatchJSON, index: StepIndex) => {
+  const limits = orOwn(
+    stepModulates(patch, index, {
+      kind: "sequencer",
+      setting: "maxNotesPerStep",
+    }) as number[],
+    patch.maxNotesPerStep,
   )
+  return [...patch.steps[index].notes]
+    .sort((a, b) => a - b)
+    .slice(0, Math.max(...limits))
 }
 
 /**
- * Every key the grid's notes sound on, with the scale collapsed: each
- * step's notes, as far as the note limit goes, as they are and moved by
- * each playing voice's transpose on that step — the keys patchNoteSpan spans.
+ * The keys a step's notes sound on, as far as the note limit goes: as each
+ * playing voice plays them, moved by its transpose, and Transpose's while
+ * that is on, then fitted to the scale as its fit says — or by every
+ * transpose, fit, scale and note limit the step modulates them to.
+ * Transpose is on as its button is, `transposing`, but where the step has
+ * an envelope for it. With no voice playing, the notes as they are.
  */
-export const patchNoteKeys = (patch: PatchJSON): number[] => {
+const stepKeys = (
+  patch: PatchJSON,
+  index: StepIndex,
+  transposing: boolean,
+): number[] => {
+  const notes = playable(patch, index)
+  const playing = patch.voices.flatMap((voice, at) =>
+    voice.enabled ? [at as VoiceIndex] : [],
+  )
+  if (notes.length === 0 || playing.length === 0) {
+    return notes
+  }
+  // what Transpose adds on the step: nothing while it is off
+  const on = orOwn(
+    stepModulates(patch, index, {
+      kind: "action",
+      setting: "transpose",
+    }) as boolean[],
+    transposing,
+  )
+  const amounts = orOwn(
+    stepModulates(patch, index, {
+      kind: "sequencer",
+      setting: "transposeAmt",
+    }) as number[],
+    patch.transposeAmt,
+  )
+  const added = [...new Set(on.flatMap((each) => (each ? amounts : [0])))]
+  // a scale a modulation moves to, as the engine takes it up
+  const scales = orOwn(
+    stepModulates(patch, index, { kind: "sequencer", setting: "scale" }).map(
+      (value) =>
+        value === null
+          ? null
+          : sequencerScale(value as ScaleChoiceJSON, patch.scale?.fit ?? "up"),
+    ),
+    patch.scale,
+  )
+  return playing.flatMap((voice) => {
+    const reached = (setting: VoiceSetting) =>
+      stepModulates(patch, index, { kind: "voice", voice, setting })
+    const transposes = orOwn(
+      reached("transposeAmt") as number[],
+      patch.voices[voice].transposeAmt,
+    )
+    const fits = orOwn(
+      reached("transposeFit") as ScaleFit[],
+      patch.voices[voice].transposeFit,
+    )
+    return notes.flatMap((note) =>
+      transposes.flatMap((transpose) =>
+        added.flatMap((more) =>
+          fits.flatMap((fit) =>
+            scales.flatMap(
+              (scale) => voicedNote(scale, note, transpose + more, fit) ?? [],
+            ),
+          ),
+        ),
+      ),
+    )
+  })
+}
+
+/**
+ * Every key the grid's notes sound on: each step's, as far as the note
+ * limit goes, as its playing voices play them — moved by their transposes,
+ * and Transpose's while it is on (see stepKeys), and fitted to the scale as
+ * their fits say, as the step modulates them. Taken across all the steps
+ * rather than the one on show, so the piano roll holds still from step to
+ * step, and moves only when a note, a transpose or a fit takes it somewhere
+ * new.
+ */
+export const patchNoteKeys = (
+  patch: PatchJSON,
+  transposing = false,
+): number[] => {
   const keys = new Set(
-    patch.steps.slice(0, stepCount(patch.size)).flatMap((step, index) => {
-      const transposes = [0, ...stepTransposes(patch, index)]
-      return playable(patch, step).flatMap((note) =>
-        transposes.map((semitones) => clamp(note + semitones, 0, 127)),
-      )
-    }),
+    patch.steps
+      .slice(0, stepCount(patch.size))
+      .flatMap((_, index) => stepKeys(patch, index, transposing)),
   )
   return [...keys].sort((a, b) => a - b)
 }
@@ -410,14 +484,26 @@ export const patchNoteKeys = (patch: PatchJSON): number[] => {
 /**
  * The piano roll's rows, top to bottom: every key from the lowest to the
  * highest the grid plays, or collapsed, only the keys it plays. With nothing
- * played, collapsing leaves the whole range.
+ * played, collapsing leaves the whole range. `shown` are the keys of the
+ * notes the roll draws, which always have rows: a round played live, or a
+ * picture from before an edit while the new one is made, can sound where
+ * the grid as it is now doesn't reach.
  */
-export const pianoRows = (patch: PatchJSON, collapsed: boolean): number[] => {
-  const played = patchNoteKeys(patch)
+export const pianoRows = (
+  patch: PatchJSON,
+  collapsed: boolean,
+  {
+    transposing = false,
+    shown = [],
+  }: { transposing?: boolean; shown?: readonly number[] } = {},
+): number[] => {
+  const played = [
+    ...new Set([...patchNoteKeys(patch, transposing), ...shown]),
+  ].sort((a, b) => a - b)
   if (collapsed && played.length > 0) {
     return played.reverse()
   }
-  const { low, high } = keyRange(patchNoteSpan(patch))
+  const { low, high } = keyRange(played)
   return Array.from({ length: high - low + 1 }, (_, offset) => high - offset)
 }
 

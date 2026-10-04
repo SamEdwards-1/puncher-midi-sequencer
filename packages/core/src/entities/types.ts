@@ -148,7 +148,8 @@ export interface VoiceJSON {
   length: number
   rule: VoiceRule
   transposeAmt: number
-  // how a note its transpose moves out of the patch's scale is fitted to it
+  // how a note it plays outside the patch's scale, transposed or not, is
+  // fitted to it
   transposeFit: ScaleFit
   patternLength: number
   pattern: PatternStepJSON[]
@@ -248,11 +249,14 @@ export interface PatchJSON {
   pace: PaceId
   direction: Direction
   transposeAmt: number
-  // how a note Transpose moves out of the scale is fitted to it
+  // the Recording fit: how a note recorded outside the scale is fitted to
+  // it. Transpose's notes are fitted as each voice's fit says
   transposeFit: ScaleFit
   tempo: number
-  // the scale the patch is in, if any: notes outside it are marked, and
-  // those imported or recorded are fitted to it as its fit says
+  // the scale the patch is in, if any: notes outside it are marked, those
+  // imported are fitted to it as its fit says and those recorded as the
+  // Recording fit says, and the voices fit what they play to it as theirs
+  // say
   scale: ScaleJSON | null
   steps: StepJSON[]
   voices: VoiceJSON[]

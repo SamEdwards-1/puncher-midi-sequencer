@@ -348,8 +348,8 @@ export const SCALE_NAMES = SEQUENCER_SCALE_CHOICES.map(({ label }) => label)
 
 /**
  * A scale as "A minor" or "F# minor pentatonic", or "none". Its fit, which
- * only decides what becomes of notes recorded or imported outside it, stays
- * as the patch's was.
+ * only decides what becomes of notes imported outside it, stays as the
+ * patch's was.
  */
 export const readScale = (
   value: unknown,

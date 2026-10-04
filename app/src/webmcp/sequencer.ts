@@ -23,7 +23,6 @@ import {
 } from "./input"
 import {
   boolean,
-  FIT_HINT,
   fieldsOf,
   integer,
   named,
@@ -32,6 +31,7 @@ import {
   oneOf,
   PACE_HINT,
   present,
+  RECORDING_FIT_HINT,
   ToolContext,
   text,
   tool,
@@ -66,14 +66,14 @@ const SEQUENCER = object({
     -24,
     24,
   ),
-  transpose_fit: oneOf(FIT_NAMES, FIT_HINT),
+  transpose_fit: oneOf(FIT_NAMES, RECORDING_FIT_HINT),
   step_notes: integer(
     "How many of each step's notes play, lowest first",
     1,
     NOTES_PER_STEP,
   ),
   scale: text(
-    `The scale the patch is in, as its tonic and name — "A minor", "F# dorian" — or "none". The names are ${SCALE_NAMES.join(", ")}. Notes outside it are only marked, never changed`,
+    `The scale the patch is in, as its tonic and name — "A minor", "F# dorian" — or "none". The names are ${SCALE_NAMES.join(", ")}. The steps' notes outside it are only marked, never changed; each voice fits what it plays to it as its transpose_fit says`,
   ),
   name: text("The patch's name"),
 })
@@ -137,7 +137,7 @@ const readChanges = (
     changes.name = readText(input.name, "name", 200)
   }
   if (present(input.scale)) {
-    // its fit, for notes recorded or imported, stays as it was
+    // its fit, for notes imported, stays as it was
     changes.scale = readScale(input.scale, before.scale?.fit ?? "up")
   }
   return changes

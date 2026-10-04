@@ -4,15 +4,17 @@ import { MAX_NOTE_NUMBER, MIN_NOTE_NUMBER } from "./noteName"
  * A patch's scale: its tonic as a pitch class, 0 for C to 11 for B; its
  * name, as the app's scale library knows it; its steps, the semitones above
  * the tonic of each degree, from 0; and how notes outside it are fitted as
- * they are imported or recorded. Notes edited by hand are let be, and only
- * marked when outside it. The steps are what the notes are checked against,
- * so a file carries its own scale whatever names the library comes to use.
+ * they are imported — recording has the sequencer's Recording fit. Notes
+ * edited by hand are kept as they are, and only marked when outside it;
+ * each voice fits what it plays from them as its own fit says. The steps
+ * are what the notes are checked against, so a file carries its own scale
+ * whatever names the library comes to use.
  */
 export interface ScaleJSON {
   tonic: number
   name: string
   steps: number[]
-  // what becomes of the notes outside it that are imported or recorded
+  // what becomes of the notes outside it that are imported
   fit: ScaleFit
 }
 
@@ -72,6 +74,25 @@ export const fitToScale = (
     scaleNoteToward(scale, note, direction) ??
     scaleNoteToward(scale, note, direction === 1 ? -1 : 1)
   )
+}
+
+/**
+ * One of a step's notes as a voice plays it: moved by the voice's transpose,
+ * kept on the keyboard, and where there is a scale, fitted to it as the
+ * voice's fit says — whether the transpose moved it or not. Null where the
+ * fit leaves it out.
+ */
+export const voicedNote = (
+  scale: ScaleJSON | null,
+  note: number,
+  transpose: number,
+  fit: ScaleFit,
+): number | null => {
+  const moved = Math.min(
+    MAX_NOTE_NUMBER,
+    Math.max(MIN_NOTE_NUMBER, note + transpose),
+  )
+  return scale === null ? moved : fitToScale(scale, moved, fit)
 }
 
 /**

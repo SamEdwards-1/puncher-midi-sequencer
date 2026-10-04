@@ -160,7 +160,8 @@ Notes you record are fitted to it as the sequencer's **Recording fit** says, and
 every note a voice plays — after its **Transpose** and the sequencer's — as
 the voice's **Scale fit** says, whether or not either moved it: **Up** or
 **Down** to the nearest note in it, **Exclude** to leave the note out, or
-**Ignore** to play it anyway.
+**Ignore** to play it anyway. The envelope editor's piano roll shows the
+notes as the voices fit them.
 
 The ten are major, minor, dorian, phrygian, lydian, mixolydian, harmonic
 minor, the major and minor pentatonics, and minor blues — so that a
@@ -257,9 +258,10 @@ and again each time round while Hold keeps it.
 
 Each of the four voices has its own pace, gate length, note-picking rule (up,
 down, random, highest, and so on), transpose of up to 24 semitones either way,
-velocity, channel and rhythm pattern — and, played through the built-in synth,
-an instrument. Because voices run at their own pace, a single chord step can
-become an arpeggio, a bass line and a lead at once.
+scale fit (see [Scales](#scales)), velocity, channel and rhythm pattern — and,
+played through the built-in synth, an instrument. Because voices run at their
+own pace, a single chord step can become an arpeggio, a bass line and a lead at
+once.
 
 **Voice rules.** Each time an active pattern dot plays, its rule picks one note
 from the current step's notes, ordered from lowest to highest. Rules that move
@@ -332,7 +334,7 @@ is held — or, with **Latch** on, from one press until the next:
 
 A CC can drive a setting from the steps: a voice's pace, length, rule,
 transpose, transpose fit and pattern, and the sequencer's size, pace,
-direction, loop mode, transpose amount, transpose fit, step notes and scale.
+direction, loop mode, transpose amount, recording fit, step notes and scale.
 Hover a setting's label and a gear appears beside it. Click
 it to choose the CC — it offers the next one MIDI leaves undefined that
 nothing in the patch uses yet — and the range the CC's 0 to 127 runs across,

@@ -34,8 +34,6 @@ import {
   VoiceIndex,
   valueAt,
 } from "@midiseq/core"
-import UnfoldLessHorizontalIcon from "mdi-react/UnfoldLessHorizontalIcon"
-import UnfoldMoreHorizontalIcon from "mdi-react/UnfoldMoreHorizontalIcon"
 import { comparer } from "mobx"
 import {
   FC,
@@ -64,6 +62,7 @@ import { useStores } from "../../hooks/useStores"
 import { useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
+import { MaximizeIcon, MinimizeIcon } from "../ui/icons"
 import { EnvelopePointOptions } from "./EnvelopePointOptions"
 import { EnvelopeRuler, RULER_HEIGHT } from "./EnvelopeRuler"
 import {
@@ -387,11 +386,14 @@ export const EnvelopeGraph: FC<{
           .filter((voice) => voice !== lane.voice)
           .flatMap((voice) => velocityPoints(notes, voice))
       : []
-  // the roll's keys top to bottom: all of them in range, or only those played
+  // the roll's keys top to bottom: all of them in range, or only those
+  // played — with Transpose too while it is on, and always every note drawn
   const [collapsed, setCollapsed] = useState(false)
+  const transposing = useMobxSelector(() => player.actions.transpose, [player])
+  const shown = useMemo(() => notes.map(({ note }) => note), [notes])
   const rows = usePatchSelector(
-    (patch) => pianoRows(patch, collapsed),
-    [collapsed],
+    (patch) => pianoRows(patch, collapsed, { transposing, shown }),
+    [collapsed, transposing, shown],
     comparer.shallow,
   )
   const rowOf = useMemo(
@@ -997,9 +999,9 @@ export const EnvelopeGraph: FC<{
             onClick={() => setCollapsed(!collapsed)}
           >
             {collapsed ? (
-              <UnfoldMoreHorizontalIcon size={14} />
+              <MaximizeIcon size={14} />
             ) : (
-              <UnfoldLessHorizontalIcon size={14} />
+              <MinimizeIcon size={14} />
             )}
           </IconButton>
         </div>
