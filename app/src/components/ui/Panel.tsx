@@ -23,11 +23,12 @@ export const useScrollbarGutter = (ref: RefObject<HTMLElement | null>) => {
     }
     const measure = () => {
       const style = getComputedStyle(element)
+      // a border with no width given, as where there is no stylesheet, is none
       setGutter(
         element.offsetWidth -
           element.clientWidth -
-          Number.parseFloat(style.borderLeftWidth) -
-          Number.parseFloat(style.borderRightWidth),
+          (Number.parseFloat(style.borderLeftWidth) || 0) -
+          (Number.parseFloat(style.borderRightWidth) || 0),
       )
     }
     measure()
