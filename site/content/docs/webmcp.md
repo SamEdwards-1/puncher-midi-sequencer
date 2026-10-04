@@ -84,4 +84,3 @@ Then ask an agent for something musical, such as *"Make a four-chord loop in A m
 - [Origin trials](https://developer.chrome.com/docs/web-platform/origin-trials), how Chrome tries out new features on real sites
 - [Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), the extension's source and instructions
 - [Model Context Protocol](https://modelcontextprotocol.io/), the protocol WebMCP is modeled on
-- [WEBMCP.md](https://github.com/SamEdwards-1/puncher-midi-sequencer/blob/main/WEBMCP.md), every tool's input in full, a worked example, and how PUNCHER builds them
