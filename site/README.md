@@ -28,7 +28,7 @@ npm run test:smoke --workspace site
 
 ## Configure the app link
 
-Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_APP_URL` to the sequencer URL if needed. It defaults to `http://localhost:3000` in development and `/edit` in production. Next.js includes the URL in the browser bundle at build time. The GitHub URL lives in `lib/config.ts`.
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_APP_URL` to the sequencer URL if needed. It defaults to `http://localhost:3000` in development and `/edit` in production. Next.js includes the URL in the browser bundle at build time.
 
 ## Publish the docs and editor together
 

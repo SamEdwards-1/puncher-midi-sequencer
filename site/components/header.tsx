@@ -3,7 +3,6 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  Github,
   Menu,
   Moon,
   Search,
@@ -14,7 +13,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { track } from "../lib/analytics"
-import { appUrl, githubUrl } from "../lib/config"
+import { appUrl } from "../lib/config"
 import { Navigation } from "./navigation"
 
 type SearchDoc = {
@@ -144,13 +143,6 @@ export function Header({ index }: { index: SearchDoc[] }) {
               onClick={() => track("launch_app", { link_location: "header" })}
             >
               Launch app <ArrowUpRight size={15} />
-            </a>
-            <a
-              href={githubUrl}
-              aria-label="PUNCHER on GitHub"
-              className="icon-button"
-            >
-              <Github size={19} />
             </a>
             <span className="header-separator" />
             <button
