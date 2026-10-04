@@ -356,10 +356,15 @@
      own size the moment it is over: the transition is the playing step's
      alone. It scales by `scale`, apart from the `transform` the bounces
      above move, so the two never cut each other short. Grown, it overlaps
-     its neighbours, so it sits above the steps after it rather than under. */
+     its neighbours, so it sits above the steps after it rather than under.
+     A ring in the text colour, outside its border and the arc riding it,
+     sets it apart from rest steps whose fill is near the theme colour. */
   .step-playing {
     z-index: 1;
-    scale: 1.12;
+    scale: 1.16;
+    box-shadow:
+      0 0 0 1.5px var(--midiseq-background),
+      0 0 0 3px var(--midiseq-fg);
     transition: scale 400ms
       linear(
         0,
