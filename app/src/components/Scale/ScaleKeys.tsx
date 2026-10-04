@@ -1,5 +1,6 @@
 import { inScale, ScaleJSON } from "@midiseq/core"
 import { FC } from "react"
+import { useLocalization } from "../../localize/useLocalization"
 import { scaleLabel, TONICS } from "../../theory/scales"
 
 // a keyboard on its side, as beside a piano roll: the notes rise up it and
@@ -31,6 +32,7 @@ const IN_FILL = "var(--midiseq-theme)"
  * in the scale lit and its tonic marked with a dot.
  */
 export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
+  const localized = useLocalization()
   const lit = (pitch: number) => inScale(scale, pitch)
   const names = TONICS.filter((_, pitch) => lit(pitch)).join(" ")
 
@@ -69,7 +71,7 @@ export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
     <svg
       data-scale-keys
       role="img"
-      aria-label={`${scaleLabel(scale)}: ${names}`}
+      aria-label={`${scaleLabel(scale, localized)}: ${names}`}
       width={WHITE_LENGTH}
       height={HEIGHT}
       className="block flex-none select-none"

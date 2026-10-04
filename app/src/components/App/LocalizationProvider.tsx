@@ -1,6 +1,7 @@
 import { FC, PropsWithChildren, useEffect, useState } from "react"
 import { useSettings } from "../../hooks/useSettings"
 import {
+  directionOf,
   isLoaded,
   Language,
   loadLanguage,
@@ -13,11 +14,12 @@ import {
 
 // The page says which language it's in, so that screen readers speak it
 // and the browser picks Japanese or Chinese glyphs for the shared
-// characters.
+// characters, and which way it runs, so Persian mirrors the layout.
 const DocumentLanguage: FC = () => {
   const language = useCurrentLanguage()
   useEffect(() => {
     document.documentElement.lang = language
+    document.documentElement.dir = directionOf(language)
   }, [language])
   return null
 }

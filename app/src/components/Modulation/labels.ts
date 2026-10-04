@@ -1,9 +1,10 @@
 import {
   Direction,
+  GM_PROGRAMS,
+  gmProgramName,
   LoopMode,
   ModulationTarget,
   ModulationValue,
-  PACE_LABELS,
   PaceId,
   ScaleChoiceJSON,
   ScaleFit,
@@ -15,6 +16,16 @@ import { scaleLabel } from "../../theory/scales"
 
 type Localized = Record<LocalizationKey, string>
 
+/** A pace as its field shows it: "8th D", or the language's own. */
+export const paceLabel = (pace: PaceId, localized: Localized) =>
+  localized[`sequencer-pace-${pace}`]
+
+/** A GM instrument by its program: "Acoustic Grand Piano". */
+export const instrumentName = (program: number, localized: Localized) =>
+  GM_PROGRAMS[program] === undefined
+    ? gmProgramName(program)
+    : localized[`sequencer-instrument-${program}` as LocalizationKey]
+
 /** One of a setting's values as its field shows it: "8th D", "35%", "+7". */
 export const modulationValueLabel = (
   target: ModulationTarget,
@@ -23,7 +34,7 @@ export const modulationValueLabel = (
 ): string => {
   switch (target.setting) {
     case "pace":
-      return PACE_LABELS[value as PaceId]
+      return paceLabel(value as PaceId, localized)
     case "length":
       return `${Math.round((value as number) * 100)}%`
     case "rule":
@@ -43,7 +54,7 @@ export const modulationValueLabel = (
     case "scale":
       return value === null
         ? localized["sequencer-scale-none"]
-        : scaleLabel(value as ScaleChoiceJSON)
+        : scaleLabel(value as ScaleChoiceJSON, localized)
     case "hold":
     case "sync":
     case "flip":

@@ -1,21 +1,17 @@
-import {
-  CC_NAMES,
-  ExportLayout,
-  gmProgramName,
-  SequenceCC,
-  VoiceIndex,
-} from "@midiseq/core"
+import { CC_NAMES, ExportLayout, SequenceCC, VoiceIndex } from "@midiseq/core"
 import { CSSProperties, FC, ReactNode } from "react"
 import { exportsCC } from "../../actions/file"
 import { useExportSettings } from "../../hooks/useExportSettings"
 import { usePatch } from "../../hooks/usePatch"
+import { isolateIn } from "../../localize/format"
 import {
   Localized,
+  useCurrentLanguage,
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
 import { ccKey, MAX_EXPORT_PASSES } from "../../stores/ExportSettingsStore"
-import { modulationTargetLabel } from "../Modulation/labels"
+import { instrumentName, modulationTargetLabel } from "../Modulation/labels"
 import { Button } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
 import { Stepper } from "../ui/Stepper"
@@ -57,6 +53,7 @@ export const ExportOptions: FC<{
   const settings = useExportSettings()
   const localized = useLocalization()
   const format = useFormat()
+  const language = useCurrentLanguage()
   const excluded = new Set(settings.excludedCCs)
   // a CC driving a setting, and nothing else, while those are left out
   const leftOut = (each: SequenceCC) =>
@@ -76,7 +73,7 @@ export const ExportOptions: FC<{
       CC_NAMES[cc] === undefined ||
       CC_NAMES[cc] === "Undefined"
         ? null
-        : CC_NAMES[cc],
+        : isolateIn(language, CC_NAMES[cc]),
       steps.length === 0
         ? null
         : format("sequencer-steps-count", { count: steps.length }),
@@ -119,7 +116,7 @@ export const ExportOptions: FC<{
                 disabled={!voice.enabled}
                 note={
                   voice.enabled
-                    ? `${format("sequencer-channel-short", { channel: voice.channel })} · ${gmProgramName(voice.program)}`
+                    ? `${format("sequencer-channel-short", { channel: voice.channel })} · ${instrumentName(voice.program, localized)}`
                     : localized["sequencer-export-voice-off"]
                 }
                 onChange={(on) => settings.setVoice(index, on)}

@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import fa from "../../localize/fa"
 import fr from "../../localize/fr"
 import ja from "../../localize/ja"
 import RootStore from "../../stores/RootStore"
@@ -413,10 +414,20 @@ describe("the settings dialog", () => {
         within(language(dialog))
           .getAllByRole("option")
           .map((option) => option.textContent),
-      ).toEqual(["English", "Français", "Slovenčina", "日本語", "简体中文"])
+      ).toEqual([
+        "English",
+        "Français",
+        "Slovenčina",
+        "日本語",
+        "한국어",
+        "简体中文",
+        "ไทย",
+        "فارسی",
+      ])
 
       fireEvent.change(language(dialog), { target: { value: "fr" } })
-      expect(document.documentElement.lang).toBe("fr")
+      // French loads when first wanted
+      await waitFor(() => expect(document.documentElement.lang).toBe("fr"))
       expect(
         dialog.getByRole("button", { name: fr["sequencer-settings-general"] }),
       ).toBeInTheDocument()
@@ -424,12 +435,22 @@ describe("the settings dialog", () => {
         JSON.parse(localStorage.getItem("midiseq.settings") ?? "{}").language,
       ).toBe("fr")
 
-      // back, for the tests after
+      expect(document.documentElement.dir).toBe("ltr")
+
+      // Persian runs from the right
       fireEvent.change(
         dialog.getByRole("combobox", { name: fr["sequencer-language"] }),
+        { target: { value: "fa" } },
+      )
+      await waitFor(() => expect(document.documentElement.dir).toBe("rtl"))
+
+      // back, for the tests after
+      fireEvent.change(
+        dialog.getByRole("combobox", { name: fa["sequencer-language"] }),
         { target: { value: "en" } },
       )
-      expect(document.documentElement.lang).toBe("en")
+      await waitFor(() => expect(document.documentElement.lang).toBe("en"))
+      expect(document.documentElement.dir).toBe("ltr")
     })
   })
 

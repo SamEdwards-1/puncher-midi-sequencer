@@ -36,8 +36,10 @@ import { usePatchEditor } from "../../actions/patch"
 import { useImportSettings } from "../../hooks/useImportSettings"
 import { usePatch } from "../../hooks/usePatch"
 import { useStores } from "../../hooks/useStores"
+import { isolateIn } from "../../localize/format"
 import {
   Localized,
+  useCurrentLanguage,
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
@@ -196,6 +198,7 @@ const Controllers: FC<{
 }> = memo(({ ccs, chosen, allowed, onToggle, onAll }) => {
   const localized = useLocalization()
   const format = useFormat()
+  const language = useCurrentLanguage()
   const open = ccs.filter(allowed)
   const all = open.length > 0 && open.every((each) => chosen.has(ccKey(each)))
   const some = open.some((each) => chosen.has(ccKey(each)))
@@ -232,7 +235,7 @@ const Controllers: FC<{
                 CC_NAMES[each.cc] === undefined ||
                 CC_NAMES[each.cc] === "Undefined"
                   ? null
-                  : CC_NAMES[each.cc],
+                  : isolateIn(language, CC_NAMES[each.cc]),
                 format("sequencer-import-changes", { count: each.changes }),
                 allowed(each) ? null : localized["sequencer-import-filtered"],
               ]
@@ -257,13 +260,16 @@ const Filter: FC<{
 }> = memo(({ filter, open, onOpen, onChange }) => {
   const localized = useLocalization()
   const format = useFormat()
+  const language = useCurrentLanguage()
   const channels =
     filter.channels.length === ALL_CHANNELS.length
       ? localized["sequencer-import-all-channels"]
       : filter.channels.length === 0
         ? localized["sequencer-import-no-channels"]
         : format("sequencer-channel-short", {
-            channel: filter.channels.join(", "),
+            channel: filter.channels.join(
+              localized["sequencer-list-separator"],
+            ),
           })
   const notes =
     filter.noteLow === MIN_NOTE_NUMBER && filter.noteHigh === MAX_NOTE_NUMBER
@@ -274,7 +280,12 @@ const Filter: FC<{
     notes,
     ...(filter.transpose === 0
       ? []
-      : [`${filter.transpose > 0 ? "+" : ""}${filter.transpose}`]),
+      : [
+          isolateIn(
+            language,
+            `${filter.transpose > 0 ? "+" : ""}${filter.transpose}`,
+          ),
+        ]),
   ].join(" · ")
   return (
     <Accordion
@@ -638,7 +649,7 @@ export const ImportMidiDialog: FC<{
 
         <div
           data-import-options
-          className="-mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 pb-1"
+          className="-me-2 flex min-h-0 flex-1 flex-col overflow-y-auto pe-2 pb-1"
         >
           <Accordion
             label={localized["sequencer-import-options"]}
@@ -735,7 +746,7 @@ export const ImportMidiDialog: FC<{
                     />
                   </div>
                   <p
-                    className="m-0 pl-[calc(6rem+0.75rem)] text-small text-fg-tertiary"
+                    className="m-0 ps-[calc(6rem+0.75rem)] text-small text-fg-tertiary"
                     data-quiet-count
                   >
                     {minVelocity > 1

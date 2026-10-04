@@ -45,7 +45,7 @@ import { modulationTabLabel, modulationTargetLabel } from "../Modulation/labels"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
-import { BLEED_RIGHT, PanelHeader } from "../ui/Panel"
+import { BLEED_END, PanelHeader } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { EnvelopeGraph, GRIDS } from "./EnvelopeGraph"
@@ -279,7 +279,7 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
             with the step editor's */}
         <PanelHeader
           as="div"
-          className={cn("-ml-4", BLEED_RIGHT, "flex items-center gap-2")}
+          className={cn("-ms-4", BLEED_END, "flex items-center gap-2")}
         >
           <span className="grow">
             <Localized name="sequencer-step-ccs" />
@@ -357,7 +357,7 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
               data-lane-name
             >
               {modulation === undefined ? (
-                CC_NAMES[lane.cc]
+                <bdi>{CC_NAMES[lane.cc]}</bdi>
               ) : (
                 <span className="text-envelope">
                   {format("sequencer-modulation-modulates", {

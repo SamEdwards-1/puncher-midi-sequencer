@@ -982,7 +982,8 @@ export const EnvelopeGraph: FC<{
         )
 
   return (
-    <div className="flex gap-1">
+    // time runs left to right, as in any DAW, whichever way the text runs
+    <div className="flex gap-1" dir="ltr">
       <div className="flex flex-none flex-col">
         <div
           className="flex items-center justify-center"

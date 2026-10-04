@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { VoiceSchema } from "../entities/schema"
 import { PatchJSON, VOICE_COUNT, VoiceJSON } from "../entities/types"
-import { describeIssue } from "./file"
+import { describeIssue, FileFailure } from "./file"
 import { renamedVoice, savedBefore } from "./renames"
 
 export const PATTERNS_FORMAT = "midiseq-patterns"
@@ -50,14 +50,14 @@ export const serializePatterns = (file: PatternsFile): string =>
 
 export type PatternsParseResult =
   | { ok: true; voices: VoicePattern[] }
-  | { ok: false; error: string }
+  | { ok: false; error: string; reason: FileFailure }
 
 export const parsePatternsFile = (text: string): PatternsParseResult => {
   let json: unknown
   try {
     json = JSON.parse(text)
   } catch {
-    return { ok: false, error: "That file isn't JSON." }
+    return { ok: false, error: "That file isn't JSON.", reason: "not-json" }
   }
 
   const parsed = PatternsFileSchema.safeParse(
@@ -66,12 +66,17 @@ export const parsePatternsFile = (text: string): PatternsParseResult => {
       : json,
   )
   if (!parsed.success) {
-    return { ok: false, error: describeIssue(parsed.error) }
+    return {
+      ok: false,
+      error: describeIssue(parsed.error),
+      reason: "invalid",
+    }
   }
   if (parsed.data.version > PATTERNS_VERSION) {
     return {
       ok: false,
       error: "Those patterns were saved by a newer version of midiseq.",
+      reason: "newer",
     }
   }
   return { ok: true, voices: parsed.data.voices as VoicePattern[] }

@@ -50,9 +50,15 @@ export const createFile = (
 export const serializeFile = (file: MidiseqFile): string =>
   `${JSON.stringify(file, null, 2)}\n`
 
+/**
+ * Why a file wasn't read, for saying so in the reader's language: "invalid"
+ * says where in the file, in `error`, which is always the English.
+ */
+export type FileFailure = "not-json" | "newer" | "invalid"
+
 export type ParseResult =
   | { ok: true; file: MidiseqFile; patch: PatchJSON }
-  | { ok: false; error: string }
+  | { ok: false; error: string; reason: FileFailure }
 
 // The first thing wrong with a file, and where, e.g. "patch.tempo: Too big".
 export const describeIssue = (error: z.ZodError): string => {
@@ -106,19 +112,24 @@ export const parseFile = (text: string): ParseResult => {
   try {
     json = JSON.parse(text)
   } catch {
-    return { ok: false, error: "That file isn't JSON." }
+    return { ok: false, error: "That file isn't JSON.", reason: "not-json" }
   }
 
   const parsed = MidiseqFileSchema.safeParse(
     savedBefore(json, 3) ? { ...json, patch: renamedPatch(json.patch) } : json,
   )
   if (!parsed.success) {
-    return { ok: false, error: describeIssue(parsed.error) }
+    return {
+      ok: false,
+      error: describeIssue(parsed.error),
+      reason: "invalid",
+    }
   }
   if (parsed.data.version > FILE_VERSION) {
     return {
       ok: false,
       error: "That file was saved by a newer version of midiseq.",
+      reason: "newer",
     }
   }
 

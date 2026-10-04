@@ -18,7 +18,13 @@ import { useAudioExportSettings } from "../../hooks/useAudioExportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
 import { useStores } from "../../hooks/useStores"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import {
+  Language,
+  Localized,
+  useCurrentLanguage,
+  useFormat,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { MAX_EXPORT_PASSES } from "../../stores/ExportSettingsStore"
 import { Button, ButtonGroup } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
@@ -32,7 +38,9 @@ const clock = (seconds: number) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
 
-const kHz = (rate: number) => `${rate / 1000} kHz`
+// "44.1 kHz", with the language's decimal mark: "44,1 kHz" in French
+const kHz = (language: Language) => (rate: number) =>
+  `${(rate / 1000).toLocaleString(`${language}-u-nu-latn`)} kHz`
 
 // A setting's label, and its control beside it.
 const Row: FC<{ label: ReactNode; children: ReactNode }> = ({
@@ -66,10 +74,12 @@ const Choice = <T extends string | number>({
       {choices.map((choice) => {
         const chosen = choice === value
         return (
+          // runs the way its own text does, as a button does: "16-bit"
+          // stays so in Persian
           <label
             key={choice}
             className={cn(
-              "flex cursor-pointer items-center whitespace-nowrap px-[0.6rem] text-small has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-theme",
+              "flex cursor-pointer items-center whitespace-nowrap px-[0.6rem] text-small [unicode-bidi:plaintext] has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-theme",
               chosen
                 ? "bg-theme text-on-surface hover:brightness-110"
                 : "bg-background-secondary text-fg hover:bg-highlight",
@@ -107,6 +117,8 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   const font = useMobxGetter(soundFonts, "selected")
   const { settings, set } = useAudioExportSettings()
   const localized = useLocalization()
+  const format = useFormat()
+  const language = useCurrentLanguage()
   // the SoundFont's name sits inside the hint, in a colour of its own
   const [before, after] = localized["sequencer-render-hint"].split("{font}")
   const render = useAudioRender()
@@ -215,7 +227,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
               label={localized["sequencer-render-sample-rate"]}
               choices={SAMPLE_RATES}
               value={settings.sampleRate}
-              name={kHz}
+              name={kHz(language)}
               onChange={(rate) => set("sampleRate", rate)}
             />
           </Row>
@@ -282,9 +294,12 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
                 value={settings.tail}
                 min={0}
                 max={MAX_TAIL_SECONDS}
-                format={(tail) => `${tail} s`}
+                format={(tail) =>
+                  format("sequencer-render-tail-seconds", { seconds: tail })
+                }
+                // the number, wherever the language puts its unit
                 parse={(text) => {
-                  const tail = Number.parseFloat(text)
+                  const tail = Number.parseFloat(text.replace(/[^0-9.]/g, ""))
                   return Number.isFinite(tail) ? Math.round(tail) : null
                 }}
                 onChange={(tail) => set("tail", tail)}

@@ -1,6 +1,6 @@
 import { FC, HTMLAttributes, ReactNode } from "react"
 import { cn } from "./cn"
-import { BLEED_RIGHT, GUTTER_RIGHT } from "./Panel"
+import { BLEED_END, GUTTER_END } from "./Panel"
 
 // A label and its control, the controls of a column of rows lined up past
 // the longest label. The row is a named group, so what sits beside a label
@@ -8,9 +8,9 @@ import { BLEED_RIGHT, GUTTER_RIGHT } from "./Panel"
 const ROW =
   "group/field flex items-center py-[0.3rem] text-body text-fg-secondary"
 const LABEL = "order-1 min-w-0 max-w-[5.5rem]"
-const ASIDE = "order-2 mr-0.5 flex flex-none items-center"
+const ASIDE = "order-2 me-0.5 flex flex-none items-center"
 // a grid of one, so the control is stretched across it as it always was
-const CONTROL = "order-3 ml-auto grid w-[calc(100%-6rem)] flex-none"
+const CONTROL = "order-3 ms-auto grid w-[calc(100%-6rem)] flex-none"
 // A control showing what a step's envelope has its setting at, rather than
 // its own value, does so in the envelopes' colour: a select's text and edge,
 // a typed value, a combo box's edge, a slider's thumb.
@@ -18,7 +18,7 @@ const LIVE =
   "[&_input]:text-envelope [&_select]:border-envelope [&_select]:text-envelope [&_[data-combobox]]:border-envelope [--midiseq-slider-thumb:var(--midiseq-envelope)]"
 
 export const Fields: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className={cn("flex flex-col pl-4", GUTTER_RIGHT, "pt-2 pb-3")}>
+  <div className={cn("flex flex-col ps-4", GUTTER_END, "pt-2 pb-3")}>
     {children}
   </div>
 )
@@ -28,9 +28,9 @@ export const Fields: FC<{ children: ReactNode }> = ({ children }) => (
 export const FieldGroup: FC<{ children: ReactNode }> = ({ children }) => (
   <div
     className={cn(
-      "-ml-4 my-2 border-y border-divider py-2 pl-4",
-      BLEED_RIGHT,
-      GUTTER_RIGHT,
+      "-ms-4 my-2 border-y border-divider py-2 ps-4",
+      BLEED_END,
+      GUTTER_END,
     )}
   >
     {children}

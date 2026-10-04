@@ -11,7 +11,12 @@ import {
 } from "@midiseq/core"
 import { FC, ReactNode, useState } from "react"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import { isolateIn } from "../../localize/format"
+import {
+  Localized,
+  useCurrentLanguage,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { Accordion } from "../ui/Accordion"
 import { Button } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
@@ -65,6 +70,7 @@ export const MIDIFilterFields: FC<{
   onChange: (changes: Partial<MIDIFilterJSON>) => void
 }> = ({ filter, onChange: setFilter }) => {
   const localized = useLocalization()
+  const language = useCurrentLanguage()
   const [ccsOpen, setCCsOpen] = useState(false)
 
   const toggleChannel = (channel: number, on: boolean) =>
@@ -166,7 +172,7 @@ export const MIDIFilterFields: FC<{
             min={MIN_TRANSPOSE}
             max={MAX_TRANSPOSE}
             format={(value) =>
-              `${value > 0 ? "+" : ""}${value} ${localized["sequencer-filter-semitones"]}`
+              `${isolateIn(language, `${value > 0 ? "+" : ""}${value}`)} ${localized["sequencer-filter-semitones"]}`
             }
             parse={parseSigned}
             onChange={(transpose) => setFilter({ transpose })}

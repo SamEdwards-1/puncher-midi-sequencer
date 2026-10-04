@@ -1,3 +1,4 @@
+import { LocalizedError } from "../localize/messages"
 import type { WavBitDepth } from "./audioExport"
 
 // A plain WAV file's header: RIFF, a format chunk, and the data chunk's own
@@ -51,9 +52,7 @@ export class WavWriter {
     this.bytesPerSample = bitDepth / 8
     this.dataSize = frames * channels * this.bytesPerSample
     if (HEADER - 8 + this.dataSize > MAX_RIFF_SIZE) {
-      throw new Error(
-        "This render is too long for a WAV file, which can hold no more than 4 GB. MP3, a lower bit depth, or mono can hold it.",
-      )
+      throw new LocalizedError("sequencer-render-too-long-for-wav")
     }
   }
 

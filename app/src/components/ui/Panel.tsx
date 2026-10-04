@@ -12,7 +12,7 @@ import { cn } from "./cn"
 /**
  * The width `ref`'s scrollbar takes beside its content. A scrollbar drawn
  * clear until it is wanted still takes its room, so the gutters inside give
- * it up: see `GUTTER_RIGHT`.
+ * it up: see `GUTTER_END`.
  */
 export const useScrollbarGutter = (ref: RefObject<HTMLElement | null>) => {
   const [gutter, setGutter] = useState(0)
@@ -72,14 +72,15 @@ export const Panel: FC<HTMLAttributes<HTMLElement> & { scrolls?: boolean }> = ({
 }
 
 /**
- * A panel's gutter on the right, in an area that scrolls: 1rem, less the
- * width its scrollbar takes, which the area sets as --scrollbar-gutter, so
- * the content sits as far from the right edge as from the left. `BLEED_RIGHT`
- * reaches back out to the edge, for a divider across the panel. Something
- * floating over the area, clear of its scrollbar, sets the width back to 0.
+ * A panel's gutter at its end, where the scrollbar is (the right, or the
+ * left in Persian), in an area that scrolls: 1rem, less the width its
+ * scrollbar takes, which the area sets as --scrollbar-gutter, so the content
+ * sits as far from that edge as from the other. `BLEED_END` reaches back out
+ * to the edge, for a divider across the panel. Something floating over the
+ * area, clear of its scrollbar, sets the width back to 0.
  */
-export const GUTTER_RIGHT = "pr-[calc(1rem-var(--scrollbar-gutter,0px))]"
-export const BLEED_RIGHT = "-mr-[calc(1rem-var(--scrollbar-gutter,0px))]"
+export const GUTTER_END = "pe-[calc(1rem-var(--scrollbar-gutter,0px))]"
+export const BLEED_END = "-me-[calc(1rem-var(--scrollbar-gutter,0px))]"
 
 export interface PanelHeaderProps extends HTMLAttributes<HTMLElement> {
   as?: "h2" | "div"
@@ -92,8 +93,8 @@ export const PanelHeader: FC<PanelHeaderProps> = ({
 }) => (
   <Tag
     className={cn(
-      "m-0 border-b border-divider pl-4",
-      GUTTER_RIGHT,
+      "m-0 border-b border-divider ps-4",
+      GUTTER_END,
       "py-3 text-title font-semibold text-fg",
       className,
     )}

@@ -11,7 +11,7 @@ import { Localized, useLocalization } from "../../localize/useLocalization"
 import { targetKey, useShownModulation } from "../Modulation/ModulatedField"
 import { ModulationButton } from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
-import { GUTTER_RIGHT } from "../ui/Panel"
+import { GUTTER_END } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 
 const ACTION_BUTTON = "h-8 min-w-20 touch-none rounded-2xl text-body"
@@ -118,7 +118,7 @@ const ActionButton: FC<{ action: Action }> = ({ action }) => {
       <ModulationButton
         key={targetKey(target)}
         target={target}
-        className="absolute -top-2 -right-2 bg-background"
+        className="absolute -top-2 -inset-e-2 bg-background"
       />
     </span>
   )
@@ -168,8 +168,8 @@ export const ActionButtons: FC = memo(() => {
     <div
       data-action-buttons
       className={cn(
-        "flex items-center justify-center gap-2 border-t border-divider pl-4",
-        GUTTER_RIGHT,
+        "flex items-center justify-center gap-2 border-t border-divider ps-4",
+        GUTTER_END,
         "py-3",
       )}
     >
@@ -190,7 +190,7 @@ const Latch: FC = () => {
     // a div, not a label: a label wrapping the switch would double-fire
     // clicks
     <div
-      className="ml-2 flex items-center gap-[0.4rem] text-small font-normal text-fg-secondary"
+      className="ms-2 flex items-center gap-[0.4rem] text-small font-normal text-fg-secondary"
       title={localized["sequencer-action-latch-hint"]}
     >
       <Toggle

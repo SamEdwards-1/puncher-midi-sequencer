@@ -56,7 +56,7 @@ export const MenuBarMenu: FC<{
       <button
         type="button"
         aria-expanded={open}
-        className={cn(TITLE, "pr-2 pl-3", open ? TITLE_OPEN : TITLE_SHUT)}
+        className={cn(TITLE, "pe-2 ps-3", open ? TITLE_OPEN : TITLE_SHUT)}
         onClick={() => setOpen(!open)}
       >
         {label}
@@ -69,7 +69,7 @@ export const MenuBarMenu: FC<{
           role="menu"
           aria-label={label}
           className={cn(
-            "absolute top-[calc(100%+0.25rem)] left-0 z-20 w-max",
+            "absolute top-[calc(100%+0.25rem)] inset-s-0 z-20 w-max",
             LIST,
           )}
         >
@@ -124,7 +124,7 @@ export const MenuItem: FC<{
   <button
     type="button"
     disabled={disabled}
-    className="flex items-center gap-6 px-4 py-2 text-left text-body text-fg enabled:hover:bg-highlight disabled:text-fg-tertiary"
+    className="flex items-center gap-6 px-4 py-2 text-start text-body text-fg enabled:hover:bg-highlight disabled:text-fg-tertiary"
     onClick={() => {
       close()
       void onSelect()

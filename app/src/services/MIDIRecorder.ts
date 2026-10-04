@@ -21,6 +21,7 @@ import {
   updateEnvelope,
 } from "@midiseq/core"
 import { makeObservable, observable } from "mobx"
+import { LocalizedError } from "../localize/messages"
 import { SequencerStore } from "../stores/SequencerStore"
 import { MIDICCMessage, MIDIInput, MIDIInputMessage } from "./MIDIInput"
 import type { StepProgress } from "./SequencerPlayer"
@@ -119,7 +120,7 @@ export interface RecordedLane {
 export class MIDIRecorder {
   isRecording = false
   target = 0
-  recordingError: string | null = null
+  recordingError: LocalizedError | null = null
   // A new object only when a controller starts writing a different
   // envelope, so the editor can open it once rather than on every value.
   recordedLane: RecordedLane | null = null
@@ -321,7 +322,10 @@ export class MIDIRecorder {
       this.takeSamples >= this.limits.takeSamples
     ) {
       this.setRecording(false)
-      this.recordingError = `CC recording stopped at the supported limit (${this.limits.laneSamples.toLocaleString()} samples per lane, ${this.limits.takeSamples.toLocaleString()} per take). The captured samples were kept.`
+      this.recordingError = new LocalizedError("sequencer-recording-limit", {
+        lane: this.limits.laneSamples,
+        take: this.limits.takeSamples,
+      })
       return
     }
     const index = collection.count++

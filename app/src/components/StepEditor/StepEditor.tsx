@@ -24,7 +24,7 @@ import { ScaleKeys } from "../Scale/ScaleKeys"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
-import { GUTTER_RIGHT, PanelHeader } from "../ui/Panel"
+import { GUTTER_END, PanelHeader } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { EnvelopeEditor } from "./EnvelopeEditor"
@@ -50,7 +50,7 @@ const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
   return (
     <span
       role="img"
-      aria-label={`${localized["sequencer-voices"]} ${voices.map((voice) => voice + 1).join(", ")}`}
+      aria-label={`${localized["sequencer-voices"]} ${voices.map((voice) => voice + 1).join(localized["sequencer-list-separator"])}`}
       className="flex gap-[0.2rem]"
     >
       {voices.map((voice) => (
@@ -167,8 +167,8 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
       {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
       <div
         className={cn(
-          "flex flex-col gap-2 pl-4",
-          GUTTER_RIGHT,
+          "flex flex-col gap-2 ps-4",
+          GUTTER_END,
           "pt-2 text-body text-fg-secondary",
         )}
       >
@@ -176,11 +176,12 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
           {/* the scale the patch is in */}
           {scale !== null && (
             <span className="text-small text-fg-tertiary" data-step-scale>
-              {scaleLabel(scale)}
+              {scaleLabel(scale, localized)}
             </span>
           )}
           <div className="grow" />
-          <ButtonGroup>
+          {/* down to up, as the keys go, whichever way the text runs */}
+          <ButtonGroup dir="ltr">
             {[-12, -1, 1, 12].map((semitones) => (
               <Button
                 key={semitones}

@@ -8,6 +8,7 @@ import {
   ScaleGuess,
   sameScale,
   scaleLabel,
+  scaleName,
   TONICS,
 } from "../../theory/scales"
 import { Button } from "../ui/Button"
@@ -51,15 +52,13 @@ export const ScaleSelects: FC<{
       ? [
           {
             value: scale.name,
-            label:
-              SCALE_CHOICES.find((choice) => choice.name === scale.name)
-                ?.label ?? scale.name,
+            label: scaleName(scale.name, localized),
           },
         ]
       : []),
     ...(grouped ? [...common, ...more] : choices).map((choice) => ({
       value: choice.name,
-      label: choice.label,
+      label: scaleName(choice.name, localized),
       group: !grouped
         ? undefined
         : choice.common
@@ -148,40 +147,47 @@ export const ScaleGuesses: FC<{
   scale: ScaleJSON | null
   onScale: (scale: ScaleJSON | null) => void
   className?: string
-}> = ({ guesses, scale, onScale, className }) => (
-  <div
-    className={cn("flex min-w-0 flex-wrap gap-1", className)}
-    data-scale-guesses
-  >
-    {guesses.map((guess) => {
-      const label = scaleLabel(guess)
-      const on = sameScale(guess, scale)
-      return (
-        <Button
-          key={label}
-          type="button"
-          size="pill"
-          active={on}
-          aria-pressed={on}
-          onClick={() => {
-            const next = makeScale(guess.tonic, guess.name, scale?.fit ?? "up")
-            if (next !== null) {
-              onScale(next)
-            }
-          }}
-        >
-          {label}
-        </Button>
-      )
-    })}
-    <Button
-      type="button"
-      size="pill"
-      active={scale === null}
-      aria-pressed={scale === null}
-      onClick={() => onScale(null)}
+}> = ({ guesses, scale, onScale, className }) => {
+  const localized = useLocalization()
+  return (
+    <div
+      className={cn("flex min-w-0 flex-wrap gap-1", className)}
+      data-scale-guesses
     >
-      <Localized name="sequencer-scale-chromatic" />
-    </Button>
-  </div>
-)
+      {guesses.map((guess) => {
+        const label = scaleLabel(guess, localized)
+        const on = sameScale(guess, scale)
+        return (
+          <Button
+            key={label}
+            type="button"
+            size="pill"
+            active={on}
+            aria-pressed={on}
+            onClick={() => {
+              const next = makeScale(
+                guess.tonic,
+                guess.name,
+                scale?.fit ?? "up",
+              )
+              if (next !== null) {
+                onScale(next)
+              }
+            }}
+          >
+            {label}
+          </Button>
+        )
+      })}
+      <Button
+        type="button"
+        size="pill"
+        active={scale === null}
+        aria-pressed={scale === null}
+        onClick={() => onScale(null)}
+      >
+        <Localized name="sequencer-scale-chromatic" />
+      </Button>
+    </div>
+  )
+}

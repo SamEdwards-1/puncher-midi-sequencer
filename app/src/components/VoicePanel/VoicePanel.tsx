@@ -7,7 +7,6 @@ import {
   NoteCollision,
   noteCollisions,
   noteNumberToName,
-  PACE_LABELS,
   PACES,
   PatternStepJSON,
   playedVelocity,
@@ -51,6 +50,7 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
+import { instrumentName, paceLabel } from "../Modulation/labels"
 import { ModulatedField } from "../Modulation/ModulatedField"
 import { FitSelect } from "../Scale/ScalePicker"
 import { ButtonGroup, IconButton } from "../ui/Button"
@@ -62,16 +62,6 @@ import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import { StepOptions } from "./StepOptions"
-
-const PACE_OPTIONS = PACES.map((pace) => ({
-  value: pace,
-  label: PACE_LABELS[pace],
-}))
-
-const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
-  value,
-  label,
-}))
 
 const TAB =
   "flex h-9 flex-1 items-center justify-center gap-[0.4rem] whitespace-nowrap border-b-[0.15rem] bg-transparent text-body hover:bg-highlight"
@@ -109,7 +99,7 @@ const describeCollision = (
   return format("sequencer-dot-collision", {
     note: noteNumberToName(collision.note),
     count: others.length,
-    voices: others.join(", "),
+    voices: others.join(format("sequencer-list-separator")),
   })
 }
 
@@ -194,7 +184,7 @@ const noteMarkClass = (dot: PatternStepJSON) =>
 // `header` is left off when the panel sits under a tab that names it.
 export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
   header = true,
-  className = "border-l border-divider",
+  className = "border-s border-divider",
 }) => {
   const voices = usePatchSelector((patch) => patch.voices)
   const [selected, setSelected] = useSelectedVoice()
@@ -269,7 +259,10 @@ export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
           {(shown) => (
             <ComboBox
               value={shown(voice.pace)}
-              options={PACE_OPTIONS}
+              options={PACES.map((pace) => ({
+                value: pace,
+                label: paceLabel(pace, localized),
+              }))}
               onChange={(pace) => editVoice(selected, { pace })}
             />
           )}
@@ -375,7 +368,10 @@ export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
             <div className="grid min-w-0 flex-1">
               <ComboBox
                 value={voice.program}
-                options={INSTRUMENT_OPTIONS}
+                options={GM_PROGRAMS.map((_, program) => ({
+                  value: program,
+                  label: instrumentName(program, localized),
+                }))}
                 // muted, it has nothing to play the instrument
                 disabled={!playsBuiltIn}
                 onChange={(program) => editVoice(selected, { program })}
@@ -572,7 +568,7 @@ const Patterns: FC<{
       aria-busy={preview.status === "pending"}
       // 0.75rem each side, the right less the panel's scrollbar, though
       // never less than the 0.25rem a band hangs past its dots
-      className="flex flex-col gap-[1.1rem] border-t border-divider pr-[max(0.25rem,calc(0.75rem-var(--scrollbar-gutter,0px)))] pt-3 pl-3"
+      className="flex flex-col gap-[1.1rem] border-t border-divider pe-[max(0.25rem,calc(0.75rem-var(--scrollbar-gutter,0px)))] pt-3 ps-3"
     >
       {preview.status !== undefined && (
         <span className="text-small text-fg-tertiary">
@@ -603,6 +599,8 @@ const Patterns: FC<{
         return (
           <fieldset
             key={voiceIndex}
+            // a pattern plays left to right, whichever way the text runs
+            dir="ltr"
             aria-label={format("sequencer-voice-pattern", {
               voice: voiceIndex + 1,
             })}
@@ -821,7 +819,7 @@ const Patterns: FC<{
           </fieldset>
         )
       })}
-      <div className="flex items-center gap-1 pt-1 pb-4 pl-1">
+      <div className="flex items-center gap-1 pt-1 pb-4 ps-1">
         <span className="flex-1 text-tiny text-fg-tertiary">
           <Localized name="sequencer-dot-hint" />
         </span>
@@ -904,7 +902,7 @@ const VoiceButtons: FC<{
   ]
   return (
     // the select button's width and the gap after it
-    <ButtonGroup className="ml-7 self-start">
+    <ButtonGroup className="ms-7 self-start">
       {buttons.map(({ label, named, on, onClick, icon }) => (
         // square, so not a Button: its padding would crowd the icon
         <button

@@ -515,7 +515,7 @@ describe("MIDIRecorder", () => {
       recorder.setRecording(true)
       play(cc(74, 10), cc(74, 10), cc(74, 20), cc(74, 30))
       expect(recorder.isRecording).toBe(false)
-      expect(recorder.recordingError).toContain("supported limit")
+      expect(recorder.recordingError?.message).toContain("supported limit")
       expect(store.patch.steps[0].envelopes[0].points).toEqual([
         { time: 0, value: 10 },
         { time: Math.round((8 / 3) * 1e9) / 1e9, value: 20 },

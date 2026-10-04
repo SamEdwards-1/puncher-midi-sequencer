@@ -89,7 +89,8 @@ export const SoundFontSettings: FC = () => {
 
       {inUse && synthState === "error" && (
         <p className={MESSAGE}>
-          <Localized name="sequencer-synth-error" /> {synthError}
+          <Localized name="sequencer-synth-error" />{" "}
+          {errorMessage(synthError, format)}
         </p>
       )}
       {!inUse && (
@@ -186,7 +187,7 @@ const SoundFontRow: FC<{
         // under the name: past the radio, its border and the gap
         <p
           id={creditId}
-          className="m-0 pb-1 pl-[calc(1.75rem+2px)] text-small text-fg-tertiary"
+          className="m-0 pb-1 ps-[calc(1.75rem+2px)] text-small text-fg-tertiary"
         >
           {format("sequencer-soundfont-by", { author: credit.author })} ·{" "}
           <a

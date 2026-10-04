@@ -28,7 +28,7 @@ const VALUE =
 // A marker drawn over the value's left end, just past the down button. It
 // lets the mouse through to the value.
 const MARKER =
-  "pointer-events-none absolute top-1/2 left-[2.1rem] flex -translate-y-1/2 items-center"
+  "pointer-events-none absolute top-1/2 inset-s-[2.1rem] flex -translate-y-1/2 items-center"
 
 // A plain number is typed as one: "3", "+3" and "3.2" all read as 3.
 const parseWhole = (text: string) => {
@@ -221,7 +221,7 @@ export const Stepper: FC<StepperProps> = ({
       )}
       <button
         type="button"
-        className={cn(STEP, "order-1 rounded-l-sm")}
+        className={cn(STEP, "order-1 rounded-s-sm")}
         aria-label={`${label} down`}
         disabled={value <= min}
         onClick={() => onChange(clamp(value - step))}
@@ -230,7 +230,7 @@ export const Stepper: FC<StepperProps> = ({
       </button>
       <button
         type="button"
-        className={cn(STEP, "order-3 rounded-r-sm")}
+        className={cn(STEP, "order-3 rounded-e-sm")}
         aria-label={`${label} up`}
         disabled={value >= max}
         onClick={() => onChange(clamp(value + step))}

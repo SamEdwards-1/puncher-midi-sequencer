@@ -2,7 +2,8 @@ import { FC, lazy, Suspense } from "react"
 import logo from "../../assets/puncher-logo.svg?raw"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
-import { Localized } from "../../localize/useLocalization"
+import { docsPath } from "../../localize/localization"
+import { Localized, useCurrentLanguage } from "../../localize/useLocalization"
 import { EditMenu } from "../EditMenu/EditMenu"
 import { FileMenu } from "../FileMenu/FileMenu"
 import { Columns, THREE_COLUMN_TRACKS } from "../SequencerEditor/layout"
@@ -20,14 +21,15 @@ const SettingsDialog = lazy(() =>
 export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   const { settingsTab } = useStores()
   const settingsOpen = useMobxGetter(settingsTab, "open")
+  const language = useCurrentLanguage()
 
   const menus = (
     <div className="flex items-center gap-2">
       {/* inline rather than an <img>, so the logo's currentColor is ours.
           The site's front page; leaving with unsaved work asks first. */}
       <a
-        href="/"
-        className="flex h-7 flex-none pr-2 text-logo [&>svg]:h-full [&>svg]:w-auto"
+        href={docsPath(language, "/")}
+        className="flex h-7 flex-none pe-2 text-logo [&>svg]:h-full [&>svg]:w-auto"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
         dangerouslySetInnerHTML={{ __html: logo }}
       />
@@ -36,7 +38,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       <MenuBarButton active={settingsOpen} onClick={() => settingsTab.show()}>
         <Localized name="sequencer-settings" />
       </MenuBarButton>
-      <MenuBarLink href="/docs/introduction">
+      <MenuBarLink href={docsPath(language, "/docs/introduction")}>
         <Localized name="sequencer-help" />
       </MenuBarLink>
     </div>

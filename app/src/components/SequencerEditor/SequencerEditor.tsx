@@ -37,7 +37,7 @@ export const SequencerEditor: FC = () => {
       ) : two ? (
         // the settings on the left, the grid on the right
         <div className={cn("grid min-h-0 grow", TWO_COLUMN_TRACKS)}>
-          <Panes panes={["sequencer", "voices"]} className="border-r" />
+          <Panes panes={["sequencer", "voices"]} className="border-e" />
           <SequenceGrid />
         </div>
       ) : (

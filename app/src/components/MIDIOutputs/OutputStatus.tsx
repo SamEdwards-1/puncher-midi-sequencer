@@ -4,12 +4,21 @@ import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
 import { useStores } from "../../hooks/useStores"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import { docsPath } from "../../localize/localization"
+import { errorMessage } from "../../localize/messages"
+import {
+  Language,
+  Localized,
+  useCurrentLanguage,
+  useFormat,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { Toast, ToastAction, ToastLink, ToastTone } from "../ui/Toast"
 
-// The docs' list of browsers with Web MIDI, and what to do in Safari
-const BROWSER_SUPPORT_URL =
-  "https://www.punchermidi.app/docs/introduction#browser-support"
+// The docs' list of browsers with Web MIDI, and what to do in Safari, in
+// the reader's language
+const browserSupportUrl = (language: Language) =>
+  `https://www.punchermidi.app${docsPath(language, "/docs/introduction")}#browser-support`
 
 /**
  * Why nothing is happening, said in a toast rather than inside the
@@ -27,6 +36,8 @@ export const OutputStatus: FC = () => {
   const { isRecording } = useRecorder()
   const { isPlaying } = usePlayer()
   const localized = useLocalization()
+  const format = useFormat()
+  const language = useCurrentLanguage()
   // dismissed until it's something else that's wrong, or play is pressed
   // with it still wrong
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -86,12 +97,16 @@ export const OutputStatus: FC = () => {
             <Localized name="sequencer-status-open-settings" />
           </ToastAction>
         ) : shown === "midi-unsupported" ? (
-          <ToastLink href={BROWSER_SUPPORT_URL}>
+          <ToastLink href={browserSupportUrl(language)}>
             <Localized name="sequencer-midi-unsupported-browsers" />
           </ToastLink>
         ) : undefined
       }
-      title={recordingError ?? undefined}
+      title={
+        recordingError === null
+          ? undefined
+          : errorMessage(recordingError, format)
+      }
       dismissLabel={localized["sequencer-status-dismiss"]}
       onDismiss={() =>
         shown === "midi-unsupported"
@@ -102,14 +117,15 @@ export const OutputStatus: FC = () => {
       {shown === "midi-unsupported" ? (
         <Localized name="sequencer-midi-unsupported-toast" />
       ) : shown === "recording-error" ? (
-        recordingError
+        errorMessage(recordingError, format)
       ) : shown === "no-input" ? (
         <Localized name="sequencer-no-input" />
       ) : shown === "synth-loading" ? (
         <Localized name="sequencer-synth-loading" />
       ) : shown === "synth-error" ? (
         <>
-          <Localized name="sequencer-synth-error" /> {error}
+          <Localized name="sequencer-synth-error" />{" "}
+          {errorMessage(error, format)}
         </>
       ) : (
         <Localized name="sequencer-no-output" />

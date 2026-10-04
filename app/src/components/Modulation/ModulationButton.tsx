@@ -257,7 +257,7 @@ const ModulationPopover: FC<{
             className="min-w-0 truncate text-small text-fg-tertiary"
             title={CC_NAMES[shown.cc]}
           >
-            {CC_NAMES[shown.cc]}
+            <bdi>{CC_NAMES[shown.cc]}</bdi>
           </span>
         </div>
 
@@ -285,7 +285,9 @@ const ModulationPopover: FC<{
           ) : (
             format("sequencer-modulation-on", {
               count: onSteps.length,
-              steps: onSteps.map((index) => index + 1).join(", "),
+              steps: onSteps
+                .map((index) => index + 1)
+                .join(localized["sequencer-list-separator"]),
             })
           )}
         </div>

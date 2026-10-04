@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
-import { Header } from "../components/header"
-import { ScrollingMark } from "../components/scrolling-mark"
 import { tagManagerId } from "../lib/config"
 import { docs } from "../lib/docs"
+import { SITE_LANGUAGES, segmentOf } from "../lib/i18n"
 import "./globals.css"
 import "@fontsource-variable/dm-sans"
 import "@fontsource-variable/space-grotesk"
@@ -20,6 +19,62 @@ export const metadata: Metadata = {
 
 const themeScript = `(function(){try{var m=localStorage.getItem('puncher-docs-mode');document.documentElement.dataset.mode=m==='dark'||m==='light'?m:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.skin='moss'}catch(e){}})()`
 
+/**
+ * The page's language and direction, from its path, set before it's drawn
+ * so Persian lays out right to left from the first paint. On an English
+ * guide (or the home page), a reader who hasn't chosen English goes to the
+ * same page in their language: the one chosen in this site's menu, else the
+ * one chosen in the editor (the same site, so its settings are here), else
+ * the browser's, its tag matched as the editor matches it. It runs as the
+ * page's first script, so it stands alone: `segments` maps each path
+ * segment to its language, and `slugs` are the guides there are.
+ */
+function setLanguage(segments: Record<string, string>, slugs: string[]) {
+  try {
+    const path = location.pathname.replace(/\/$/, "") || "/"
+    const language = segments[path.split("/")[1]] || "en"
+    const root = document.documentElement
+    root.lang = language
+    root.dir = language === "fa" ? "rtl" : "ltr"
+    const known =
+      path === "/" ||
+      (path.startsWith("/docs/") && slugs.includes(path.slice(6)))
+    if (language !== "en" || !known) return
+    let chosen: string | null = null
+    try {
+      chosen =
+        localStorage.getItem("puncher-docs-language") ||
+        JSON.parse(localStorage.getItem("midiseq.settings") || "null")?.language
+    } catch {}
+    const tag = chosen || navigator.language || ""
+    const aliases: [RegExp, string][] = [
+      [/^fr\b/i, "fr"],
+      [/^sk\b/i, "sk"],
+      [/^ja\b/i, "ja"],
+      [/^ko\b/i, "ko"],
+      [/^zh\b(?!-(hant|tw|hk|mo)\b)/i, "zh-hans"],
+      [/^th\b/i, "th"],
+      [/^fa\b/i, "fa"],
+    ]
+    const wanted = aliases.find(([alias]) => alias.test(tag))?.[1]
+    if (wanted) {
+      location.replace(
+        `/${wanted}${path === "/" ? "" : path}${location.search}${location.hash}`,
+      )
+    }
+  } catch {}
+}
+
+const languageScript = (slugs: string[]) =>
+  `(${setLanguage.toString()})(${JSON.stringify(
+    Object.fromEntries(
+      SITE_LANGUAGES.filter((each) => each !== "en").map((each) => [
+        segmentOf(each),
+        each,
+      ]),
+    ),
+  )},${JSON.stringify(slugs)})`
+
 // Google Tag Manager's own loader, as its install instructions give it
 const tagManagerScript = (id: string) =>
   `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${id}');`
@@ -29,18 +84,20 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const searchIndex = docs.map(
-    ({ slug, title, description, group, sections }) => ({
-      slug,
-      title,
-      description,
-      group,
-      sections: sections.map(({ id, title, body }) => ({ id, title, body })),
-    }),
-  )
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      dir="ltr"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+    >
       <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Fixed bootstrap code, no user input; sets the language and direction before first paint.
+          dangerouslySetInnerHTML={{
+            __html: languageScript(docs.map(({ slug }) => slug)),
+          }}
+        />
         {tagManagerId !== null && (
           <script
             // biome-ignore lint/security/noDangerouslySetInnerHtml: Google Tag Manager's fixed loader, no user input; as high in the head as it goes.
@@ -62,11 +119,6 @@ export default function RootLayout({
             />
           </noscript>
         )}
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
-        <Header index={searchIndex} />
-        <ScrollingMark />
         {children}
       </body>
     </html>

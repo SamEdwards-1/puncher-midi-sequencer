@@ -1,3 +1,4 @@
+import { LocalizedError } from "../localize/messages"
 import type { AudioWorkerMessage, AudioWorkerReply } from "./audioExport"
 import { renderAudio } from "./renderAudio"
 
@@ -45,6 +46,9 @@ self.onmessage = async ({ data }: MessageEvent<AudioWorkerMessage>) => {
     reply({
       type: "error",
       message: error instanceof Error ? error.message : String(error),
+      ...(error instanceof LocalizedError
+        ? { key: error.key, values: error.values }
+        : {}),
     })
   }
 }

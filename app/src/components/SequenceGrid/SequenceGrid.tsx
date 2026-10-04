@@ -29,12 +29,7 @@ import {
 import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
-import {
-  GUTTER_RIGHT,
-  Panel,
-  PanelHeader,
-  useScrollbarGutter,
-} from "../ui/Panel"
+import { GUTTER_END, Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import { PatchName } from "./PatchName"
@@ -487,8 +482,8 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             data-grid-frame
             // without Preflight, padding would add to the height it is given
             className={cn(
-              "pointer-events-auto box-border flex items-center justify-center bg-background pl-4",
-              GUTTER_RIGHT,
+              "pointer-events-auto box-border flex items-center justify-center bg-background ps-4",
+              GUTTER_END,
               "shadow-[0_1px_0_var(--midiseq-divider)]",
             )}
             style={
@@ -504,6 +499,9 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                 square sits in its middle. */}
             <div
               className="relative grid aspect-square h-full max-w-full content-center gap-[0.4rem]"
+              // the steps read left to right, like the patterns and the
+              // envelopes, whichever way the text runs
+              dir="ltr"
               style={{
                 gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 gridTemplateRows: `repeat(${rows}, auto)`,

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { screenshots } from "./screenshots"
 
@@ -18,9 +18,14 @@ export type Doc = {
 }
 
 const contentDir = join(process.cwd(), "content", "docs")
+// the guides in other languages, a folder each, named by language tag
+const translationsDir = join(process.cwd(), "content", "i18n")
 
-function parseDoc(filename: string): { doc: Doc; order: number } {
-  const source = readFileSync(join(contentDir, filename), "utf8")
+function parseDoc(
+  filename: string,
+  dir = contentDir,
+): { doc: Doc; order: number } {
+  const source = readFileSync(join(dir, filename), "utf8")
   const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
   if (!frontmatter) throw new Error(`${filename}: missing frontmatter`)
 
@@ -76,9 +81,32 @@ function parseDoc(filename: string): { doc: Doc; order: number } {
 
 export const docs: Doc[] = readdirSync(contentDir)
   .filter((filename) => filename.endsWith(".md"))
-  .map(parseDoc)
+  .map((filename) => parseDoc(filename))
   .sort((a, b) => a.order - b.order)
   .map(({ doc }) => doc)
 
 export const groups = [...new Set(docs.map((doc) => doc.group))]
 export const getDoc = (slug: string) => docs.find((doc) => doc.slug === slug)
+
+/**
+ * The guides as a language has them (content/i18n/<language>/<slug>.md):
+ * the English ones' slugs, order and section IDs, with any guide not yet
+ * translated in English.
+ */
+export const docsFor = (language: string): Doc[] => {
+  const dir = join(translationsDir, language)
+  if (language === "en" || !existsSync(dir)) return docs
+  return docs.map((doc) =>
+    existsSync(join(dir, `${doc.slug}.md`))
+      ? parseDoc(`${doc.slug}.md`, dir).doc
+      : doc,
+  )
+}
+
+/** The languages with guides of their own, by their folders' names. */
+export const translatedLanguages = (): string[] =>
+  existsSync(translationsDir)
+    ? readdirSync(translationsDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+    : []

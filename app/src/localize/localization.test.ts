@@ -1,4 +1,6 @@
+import { GM_PROGRAMS, PACE_LABELS, PACES } from "@midiseq/core"
 import { beforeAll, describe, expect, it } from "vitest"
+import { SCALE_CHOICES } from "../theory/scales"
 import en from "./en"
 import { format, templateParts } from "./format"
 import localization, {
@@ -52,6 +54,35 @@ describe("format", () => {
     expect(format("en", "round {times}×", { times: 1.5 })).toBe("round 1.5×")
     expect(format("fr", "tour {times}×", { times: 1.5 })).toBe("tour 1,5×")
     expect(format("en", "{n} notes", { n: 1234 })).toBe("1234 notes")
+    expect(format("en", "{n} samples", { n: 100000 })).toBe("100,000 samples")
+    // in Latin digits, as every other number in the app is
+    expect(format("fa", "{times}×", { times: 1.5 })).toBe("\u20681.5\u2069×")
+  })
+
+  it("keeps a value whole in right-to-left text", () => {
+    // isolated, "+3" can't come out "3+" among Persian words
+    expect(format("fa", "{amount} نیم‌پرده", { amount: "+3" })).toBe(
+      "\u2068+3\u2069 نیم‌پرده",
+    )
+    expect(format("en", "{amount} st", { amount: "+3" })).toBe("+3 st")
+  })
+})
+
+// The English for the libraries' names is the libraries' own, which WebMCP
+// reads and takes too, so the two can't drift apart.
+describe("names from the libraries", () => {
+  const english = en as Record<string, string>
+
+  it("are the English the libraries give", () => {
+    for (const pace of PACES) {
+      expect(english[`sequencer-pace-${pace}`]).toBe(PACE_LABELS[pace])
+    }
+    GM_PROGRAMS.forEach((name, program) => {
+      expect(english[`sequencer-instrument-${program}`]).toBe(name)
+    })
+    for (const { name, label } of SCALE_CHOICES) {
+      expect(english[`sequencer-scale-name-${name}`]).toBe(label)
+    }
   })
 })
 

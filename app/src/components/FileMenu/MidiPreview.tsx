@@ -614,7 +614,8 @@ export const MidiPreview: FC<{
     }
 
     return (
-      <div className="flex gap-1">
+      // time runs left to right, as in any DAW, whichever way the text runs
+      <div className="flex gap-1" dir="ltr">
         <div style={{ marginTop: RULER_HEIGHT }}>
           <PianoKeys rows={rows} collapsed={false} height={height} pad={PAD} />
         </div>

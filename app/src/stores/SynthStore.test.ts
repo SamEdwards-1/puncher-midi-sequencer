@@ -143,6 +143,8 @@ describe("SynthStore", () => {
       throw new Error("Couldn't fetch the SoundFont (503)")
     })
     expect(store.state).toBe("error")
-    expect(store.error).toBe("Couldn't fetch the SoundFont (503)")
+    expect((store.error as Error).message).toBe(
+      "Couldn't fetch the SoundFont (503)",
+    )
   })
 })

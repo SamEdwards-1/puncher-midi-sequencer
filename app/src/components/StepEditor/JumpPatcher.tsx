@@ -12,7 +12,7 @@ import {
 } from "../../localize/useLocalization"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
-import { BLEED_RIGHT, GUTTER_RIGHT } from "../ui/Panel"
+import { BLEED_END, GUTTER_END } from "../ui/Panel"
 import { Select } from "../ui/Select"
 
 const VALUE = "font-mono text-fg"
@@ -124,10 +124,10 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
   return (
     <div
       className={cn(
-        "-ml-4",
-        BLEED_RIGHT,
-        "flex flex-col gap-2 border-t border-divider pl-4",
-        GUTTER_RIGHT,
+        "-ms-4",
+        BLEED_END,
+        "flex flex-col gap-2 border-t border-divider ps-4",
+        GUTTER_END,
         "pt-2",
       )}
     >

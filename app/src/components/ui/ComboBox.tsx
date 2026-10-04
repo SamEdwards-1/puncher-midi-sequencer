@@ -276,7 +276,7 @@ export const ComboBox = <T,>({
         disabled={disabled}
         autoComplete="off"
         spellCheck={false}
-        className="h-[1.9rem] w-full min-w-0 grow cursor-ns-resize truncate bg-transparent pl-[0.4rem] font-normal text-fg outline-none focus:cursor-text disabled:cursor-default"
+        className="h-[1.9rem] w-full min-w-0 grow cursor-ns-resize truncate bg-transparent ps-[0.4rem] font-normal text-fg outline-none focus:cursor-text disabled:cursor-default"
         value={query ?? options[selected]?.label ?? ""}
         onMouseDown={disabled ? undefined : onMouseDown}
         onFocus={(event) => {
@@ -362,7 +362,7 @@ export const ComboBox = <T,>({
                   role="option"
                   aria-selected={current}
                   className={cn(
-                    "flex cursor-pointer items-center gap-[0.3rem] whitespace-nowrap py-[0.3rem] pr-3 pl-[0.4rem] text-body",
+                    "flex cursor-pointer items-center gap-[0.3rem] whitespace-nowrap py-[0.3rem] pe-3 ps-[0.4rem] text-body",
                     index === active ? "bg-theme text-on-surface" : "text-fg",
                   )}
                   onMouseMove={() => index !== active && setActive(index)}

@@ -3,6 +3,7 @@ import { FC } from "react"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
+import { errorMessage } from "../../localize/messages"
 import {
   Localized,
   useFormat,
@@ -135,7 +136,8 @@ export const MIDISettings: FC = () => {
         )}
         {synthState === "error" && (
           <div className={MESSAGE}>
-            <Localized name="sequencer-synth-error" /> {synthError}
+            <Localized name="sequencer-synth-error" />{" "}
+            {errorMessage(synthError, format)}
           </div>
         )}
         {withMissing(connectedOutputNames, outputNames.all).map((name) => (

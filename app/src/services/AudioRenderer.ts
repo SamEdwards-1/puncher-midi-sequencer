@@ -4,6 +4,7 @@ import type {
   AudioWorkerMessage,
   AudioWorkerReply,
 } from "../audio/audioExport"
+import { LocalizedError } from "../localize/messages"
 
 /** A render under way: when its file is all written, and a way to stop it. */
 export interface AudioRenderJob {
@@ -75,13 +76,21 @@ export const workerAudioRenderer: AudioRenderer = (
           writing.then(() => end(resolve), fail)
           break
         case "error":
-          fail(new Error(data.message))
+          fail(
+            data.key === undefined
+              ? new Error(data.message)
+              : new LocalizedError(data.key, data.values),
+          )
           break
       }
     }
     worker.onerror = (event) => {
       event.preventDefault()
-      fail(new Error(event.message || "The render stopped unexpectedly"))
+      fail(
+        event.message
+          ? new Error(event.message)
+          : new LocalizedError("sequencer-render-stopped"),
+      )
     }
   })
   // the SoundFont is the render's own, read afresh for it, so it moves to

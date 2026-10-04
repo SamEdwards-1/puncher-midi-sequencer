@@ -179,7 +179,7 @@ export const LaneTabs: FC<{
             <div
               role="menu"
               aria-label={localized["sequencer-step-more-lanes"]}
-              className="absolute top-[calc(100%+0.25rem)] right-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto rounded-lg border border-popup-border bg-background-secondary py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+              className="absolute top-[calc(100%+0.25rem)] inset-e-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto rounded-lg border border-popup-border bg-background-secondary py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
             >
               {hidden.map((index) => {
                 const tab = tabs[index]
@@ -189,7 +189,7 @@ export const LaneTabs: FC<{
                     type="button"
                     role="menuitem"
                     className={cn(
-                      "flex items-center gap-2 px-3 py-[0.35rem] text-left text-small text-fg hover:bg-highlight",
+                      "flex items-center gap-2 px-3 py-[0.35rem] text-start text-small text-fg hover:bg-highlight",
                       tab.off && "opacity-55",
                     )}
                     style={tabColor(tab)}

@@ -13,12 +13,26 @@
  * inside a plural's branch.
  */
 
+import { directionOf, type Language } from "./localization"
+
 export type Values = Record<string, string | number>
 
-// whole numbers as they are, "1234 notes" not "1,234"; fractions with the
-// language's decimal mark, "1,5" in French
+/**
+ * A value set into right-to-left text, kept whole: isolated, it runs its own
+ * way, so "+3" in Persian doesn't come out "3+", nor a list of steps
+ * reversed. Left-to-right text needs nothing.
+ */
+export const isolateIn = (language: string, text: string) =>
+  directionOf(language as Language) === "rtl" ? `\u2068${text}\u2069` : text
+
+// whole numbers as they are, "1234 notes" not "1,234", until they're long
+// enough to want grouping, "100,000 samples"; fractions with the language's
+// decimal mark, "1,5" in French. Always in Latin digits, as every other
+// number in the app is: Persian's own would be "۱٫۵".
 const number = (language: string, value: number) =>
-  Number.isInteger(value) ? String(value) : value.toLocaleString(language)
+  Number.isInteger(value) && Math.abs(value) < 10000
+    ? String(value)
+    : value.toLocaleString(`${language}-u-nu-latn`)
 
 // where the brace at `open` closes, or -1 if it doesn't
 const closing = (text: string, open: number) => {
@@ -65,7 +79,12 @@ const placeholder = (
   const plural = PLURAL.exec(inner)
   if (plural === null) {
     const value = values[inner.trim()]
-    return typeof value === "number" ? number(language, value) : value
+    return value === undefined
+      ? undefined
+      : isolateIn(
+          language,
+          typeof value === "number" ? number(language, value) : value,
+        )
   }
   const count = Number(values[plural[1]])
   const branches = branchesOf(inner.slice(plural[0].length))

@@ -1,3 +1,4 @@
+import type { FileFailure, MidiFailure } from "@midiseq/core"
 import {
   createDefaultPatch,
   createFile,
@@ -105,6 +106,30 @@ const alertFailure = (failed: string, error: unknown) =>
     error instanceof Error ? `${failed} ${errorMessage(error)}` : failed,
   )
 
+// Why a file wasn't read, in the reader's language. What's wrong inside a
+// patch or patterns file, or what broke in a MIDI file, is the reader's own
+// detail and stays as the file reader gives it.
+const PATCH_FAILURES: Partial<Record<FileFailure, LocalizationKey>> = {
+  "not-json": "sequencer-file-error-not-json",
+  newer: "sequencer-file-error-newer-patch",
+}
+const PATTERNS_FAILURES: Partial<Record<FileFailure, LocalizationKey>> = {
+  "not-json": "sequencer-file-error-not-json",
+  newer: "sequencer-file-error-newer-patterns",
+}
+const MIDI_FAILURES: Partial<Record<MidiFailure, LocalizationKey>> = {
+  "not-midi": "sequencer-file-error-not-midi",
+  "midi-type": "sequencer-file-error-midi-type",
+  smpte: "sequencer-file-error-smpte",
+}
+const why = <Reason extends string>(
+  failure: { error: string; reason: Reason },
+  keys: Partial<Record<Reason, LocalizationKey>>,
+) => {
+  const key = keys[failure.reason]
+  return key === undefined ? failure.error : formatInPage(key)
+}
+
 const complain = (what: Attempt, error: unknown) =>
   alertFailure(formatInPage(FAILURES[what]), error)
 
@@ -189,7 +214,7 @@ export function useFileActions() {
       const result = parseFile(opened.text)
       if (!result.ok) {
         window.alert(
-          `${formatInPage("sequencer-failed-read-patch")} ${result.error}`,
+          `${formatInPage("sequencer-failed-read-patch")} ${why(result, PATCH_FAILURES)}`,
         )
         return
       }
@@ -314,7 +339,7 @@ export function usePatternFileActions() {
       const result = parsePatternsFile(opened.text)
       if (!result.ok) {
         window.alert(
-          `${formatInPage("sequencer-failed-read-patterns")} ${result.error}`,
+          `${formatInPage("sequencer-failed-read-patterns")} ${why(result, PATTERNS_FAILURES)}`,
         )
         return
       }
@@ -620,7 +645,7 @@ export function useMidiFileLoader() {
       const result = readMidiFile(bytes)
       if (!result.ok) {
         window.alert(
-          `${formatInPage("sequencer-failed-read-midi-file")} ${result.error}`,
+          `${formatInPage("sequencer-failed-read-midi-file")} ${why(result, MIDI_FAILURES)}`,
         )
         return null
       }

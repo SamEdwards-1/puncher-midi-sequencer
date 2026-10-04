@@ -1,4 +1,6 @@
 import { exportBeats, type PatchJSON } from "@midiseq/core"
+import type { Values } from "../localize/format"
+import type { LocalizationKey } from "../localize/messages"
 
 // What an audio export can be, and what is said between the page and the
 // render. The page reads these to draw its dialog and keep its settings, so
@@ -79,4 +81,10 @@ export type AudioWorkerReply =
   | { type: "progress"; progress: AudioRenderProgress }
   | { type: "piece"; bytes: Uint8Array<ArrayBuffer> }
   | { type: "done" }
-  | { type: "error"; message: string }
+  // a LocalizedError's key and values come too, to say it on the page
+  | {
+      type: "error"
+      message: string
+      key?: LocalizationKey
+      values?: Values
+    }

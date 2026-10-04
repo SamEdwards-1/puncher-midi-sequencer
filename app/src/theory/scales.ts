@@ -6,6 +6,7 @@ import {
   SEQUENCER_SCALES,
 } from "@midiseq/core"
 import { detectKey, SCALE_DEFINITIONS, scalesContaining } from "musictheoryjs"
+import type { LocalizationKey } from "../localize/messages"
 
 /** A scale to choose from, as MusicTheoryJS names and builds it. */
 export interface ScaleChoice {
@@ -90,9 +91,39 @@ export const makeScale = (
     : { tonic, name, steps: [...choice.steps], fit }
 }
 
-/** "D dorian"; a scale from a file the library doesn't know keeps its name. */
-export const scaleLabel = (scale: Pick<ScaleJSON, "tonic" | "name">) =>
-  `${TONICS[scale.tonic]} ${choiceOf(scale.name)?.label ?? scale.name}`
+/**
+ * A scale's own name, "dorian", in `localized`'s language if given (the
+ * English is the library's, as WebMCP names it); a scale from a file the
+ * library doesn't know keeps its name.
+ */
+export const scaleName = (
+  name: string,
+  localized?: Record<LocalizationKey, string>,
+) => {
+  const choice = choiceOf(name)
+  return choice === undefined
+    ? name
+    : localized === undefined
+      ? choice.label
+      : localized[`sequencer-scale-name-${name}` as LocalizationKey]
+}
+
+// letters of the right-to-left scripts: Hebrew, Arabic and Persian
+const RIGHT_TO_LEFT = /[\u0590-\u08FF]/
+
+/**
+ * "D dorian", in `localized`'s language if given. A name in a right-to-left
+ * script makes the label run that way too, though it starts with the
+ * tonic's Latin letter, so a button showing it reads "C ماژور" in order.
+ */
+export const scaleLabel = (
+  scale: Pick<ScaleJSON, "tonic" | "name">,
+  localized?: Record<LocalizationKey, string>,
+) => {
+  const name = scaleName(scale.name, localized)
+  const mark = RIGHT_TO_LEFT.test(name) ? "\u200F" : ""
+  return `${mark}${TONICS[scale.tonic]} ${name}`
+}
 
 export const sameScale = (
   a: Pick<ScaleJSON, "tonic" | "name"> | null,

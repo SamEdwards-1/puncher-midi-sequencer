@@ -34,7 +34,7 @@ export const Toast: FC<{
     aria-hidden={!open}
     inert={!open}
     className={cn(
-      "fixed bottom-4 left-4 z-40 flex max-w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-lg border py-2 pl-4 pr-2 text-small leading-5 text-white shadow-[0_1rem_3rem_var(--midiseq-shadow)]",
+      "fixed bottom-4 inset-s-4 z-40 flex max-w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-lg border py-2 ps-4 pe-2 text-small leading-5 text-white shadow-[0_1rem_3rem_var(--midiseq-shadow)]",
       // visibility flips at the end of the slide down, the start of the up
       "motion-safe:transition-[translate,visibility] motion-safe:duration-200 motion-safe:ease-out",
       // starting from below the window's edge when it first appears

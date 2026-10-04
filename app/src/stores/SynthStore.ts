@@ -14,7 +14,9 @@ export type SynthState = "off" | "loading" | "ready" | "error"
  */
 export class SynthStore {
   state: SynthState = "off"
-  error: string | null = null
+  // an Error to say in the reader's language (see errorMessage), or a
+  // string as some callers set it
+  error: Error | string | null = null
   synth: SoundFontSynth | null = null
   // the SoundFont it plays, once one has loaded
   fontId: number | null = null
@@ -71,7 +73,7 @@ export class SynthStore {
       if (request !== this.request) {
         return
       }
-      this.error = error instanceof Error ? error.message : String(error)
+      this.error = error instanceof Error ? error : String(error)
       this.state = "error"
     }
   }

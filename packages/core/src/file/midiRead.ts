@@ -38,9 +38,15 @@ export interface ImportedMidi {
   lengthBeats: number
 }
 
+/**
+ * Why a MIDI file wasn't read, for saying so in the reader's language:
+ * "unreadable" says what broke, in `error`, which is always the English.
+ */
+export type MidiFailure = "not-midi" | "midi-type" | "smpte" | "unreadable"
+
 export type MidiReadResult =
   | { ok: true; midi: ImportedMidi }
-  | { ok: false; error: string }
+  | { ok: false; error: string; reason: MidiFailure }
 
 class Reader {
   at = 0
@@ -243,7 +249,7 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
   try {
     const reader = new Reader(bytes)
     if (reader.text(4) !== "MThd") {
-      return { ok: false, error: "That isn't a MIDI file." }
+      return { ok: false, error: "That isn't a MIDI file.", reason: "not-midi" }
     }
     const headerLength = reader.word(4)
     const format = reader.word(2)
@@ -254,12 +260,14 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
       return {
         ok: false,
         error: "Only type 0 and type 1 MIDI files can be imported.",
+        reason: "midi-type",
       }
     }
     if (division & 0x8000) {
       return {
         ok: false,
         error: "This file is timed in SMPTE frames rather than beats.",
+        reason: "smpte",
       }
     }
     const ppq = division
@@ -308,6 +316,7 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
     return {
       ok: false,
       error: error instanceof Error ? error.message : "It couldn't be read.",
+      reason: "unreadable",
     }
   }
 }

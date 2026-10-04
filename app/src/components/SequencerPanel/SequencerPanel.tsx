@@ -4,7 +4,6 @@ import {
   MAX_STEPS,
   maxStepIndex,
   NOTES_PER_STEP,
-  PACE_LABELS,
   PACES,
   ScaleChoiceJSON,
   SequencerSetting,
@@ -24,6 +23,7 @@ import {
   SEQUENCER_SCALE_CHOICES,
   weightsOfNotes,
 } from "../../theory/scales"
+import { paceLabel } from "../Modulation/labels"
 import { ModulatedField } from "../Modulation/ModulatedField"
 import { FitSelect, ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
 import { IconButton } from "../ui/Button"
@@ -32,11 +32,6 @@ import { Field, Fields } from "../ui/Field"
 import { Panel, PanelHeader } from "../ui/Panel"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
-
-const PACE_OPTIONS = PACES.map((pace) => ({
-  value: pace,
-  label: PACE_LABELS[pace],
-}))
 
 const DIRECTIONS: Direction[] = [
   "fwd",
@@ -56,7 +51,7 @@ const target = (setting: SequencerSetting) =>
 // `header` is left off when the panel sits under a tab that names it.
 export const SequencerPanel: FC<{ header?: boolean; className?: string }> = ({
   header = true,
-  className = "border-r border-divider",
+  className = "border-e border-divider",
 }) => {
   // the settings shown here, which edits to the steps and voices leave be
   const settings = usePatchSelector(
@@ -149,7 +144,10 @@ export const SequencerPanel: FC<{ header?: boolean; className?: string }> = ({
           {(shown) => (
             <ComboBox
               value={shown(settings.pace)}
-              options={PACE_OPTIONS}
+              options={PACES.map((pace) => ({
+                value: pace,
+                label: paceLabel(pace, localized),
+              }))}
               onChange={(pace) => editSequencer({ pace })}
             />
           )}

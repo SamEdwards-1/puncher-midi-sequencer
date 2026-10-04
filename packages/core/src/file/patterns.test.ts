@@ -145,6 +145,7 @@ describe("pattern files", () => {
     expect(parsePatternsFile("not json")).toEqual({
       ok: false,
       error: "That file isn't JSON.",
+      reason: "not-json",
     })
 
     const three = JSON.parse(
