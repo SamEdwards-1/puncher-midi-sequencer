@@ -2,7 +2,7 @@
 title: Troubleshooting
 group: Reference
 description: Check the signal path, recording filters, and playback rules when something sounds wrong.
-order: 16
+order: 17
 ---
 
 ## There is no sound {#no-sound}

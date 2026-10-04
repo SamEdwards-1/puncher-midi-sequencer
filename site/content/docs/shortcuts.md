@@ -2,7 +2,7 @@
 title: Keyboard shortcuts
 group: Reference
 description: Common editing commands and the keys used during a performance.
-order: 15
+order: 16
 ---
 
 ## Editing and files {#editing}
