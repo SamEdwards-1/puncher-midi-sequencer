@@ -451,8 +451,8 @@ export interface SequencerSettings {
 
 /**
  * The sequencer's settings `time` beats into `step`, as modulatedVoice has
- * a voice's. A scale a modulation moves to fits imports and recordings as
- * the patch's own scale does.
+ * a voice's. The voices fit their notes to a scale a modulation moves to as
+ * they do to the patch's own.
  */
 export const modulatedSequencer = (
   patch: PatchJSON,

@@ -40,7 +40,6 @@ import {
 import {
   boolean,
   changesAny,
-  FIT_HINT,
   fieldsOf,
   integer,
   list,
@@ -52,6 +51,7 @@ import {
   ToolContext,
   text,
   tool,
+  VOICE_FIT_HINT,
 } from "./tool"
 
 const DOT = object(
@@ -110,7 +110,7 @@ const VOICE = object(
       "Which of the step's notes it plays: nth, voice N the Nth from the bottom; lowest; highest; random; up and down run through them; updown and downup bounce between the ends, updown+ and downup+ playing the ends twice; rise goes up 2 and down 1, fall down 2 and up 1; outsidein and insideout alternate from the ends or middle; ends alternates the lowest and highest; shuffle plays every note once per random order; walk moves to a neighboring note; norepeat picks randomly without repeating the previous note",
     ),
     transpose: integer("Semitones its notes are moved by", -24, 24),
-    transpose_fit: oneOf(FIT_NAMES, FIT_HINT),
+    transpose_fit: oneOf(FIT_NAMES, VOICE_FIT_HINT),
     velocity: integer("How hard it plays", 1, 127),
     channel: integer(
       "The MIDI channel it plays on. No two voices share one: a channel another voice has moves it on to the next free one",

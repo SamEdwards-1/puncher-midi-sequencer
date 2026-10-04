@@ -9,7 +9,7 @@ import {
   stepPace,
 } from "../entities/modulation"
 import { onPaceGrid, PACE_GRID, paceBeats } from "../entities/paces"
-import { fitToScale } from "../entities/scale"
+import { voicedNote } from "../entities/scale"
 import {
   ActionTarget,
   Direction,
@@ -89,9 +89,6 @@ export interface EngineRender {
   // how much of its budget it used
   spent: number
 }
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value))
 
 // How often an envelope is read across its step: the finest grid every pace
 // sits on, about 10 ms at 120 BPM.
@@ -758,13 +755,12 @@ export class Engine {
       { kind: "action", setting: "transpose" },
       beat,
     )
-    const moved = clamp(
-      picked.note + voice.transposeAmt + (transposing ? transposeAmt : 0),
-      0,
-      127,
+    const note = voicedNote(
+      scale,
+      picked.note,
+      voice.transposeAmt + (transposing ? transposeAmt : 0),
+      voice.transposeFit,
     )
-    const note =
-      scale === null ? moved : fitToScale(scale, moved, voice.transposeFit)
     if (note === null) {
       return
     }

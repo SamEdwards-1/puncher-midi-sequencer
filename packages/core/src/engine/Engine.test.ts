@@ -614,6 +614,13 @@ describe("Engine", () => {
         patch.transposeFit = "exclude"
         expect(played(0.9, true)).toEqual([63])
       })
+
+      it("plays every note as written without a scale", () => {
+        patch.scale = null
+        patch.steps[0].notes = [61]
+        patch.voices[0].transposeFit = "exclude"
+        expect(played(0.9)).toEqual([61])
+      })
     })
 
     describe("sync", () => {
