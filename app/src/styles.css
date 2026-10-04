@@ -356,10 +356,12 @@
      own size the moment it is over: the transition is the playing step's
      alone. It scales by `scale`, apart from the `transform` the bounces
      above move, so the two never cut each other short. Grown, it overlaps
-     its neighbours, so it sits above the steps after it rather than under. */
+     its neighbours, so it sits above the steps after it rather than under.
+     The grid sets how much it grows, and leaves it that much room round its
+     edges: see gridFit. */
   .step-playing {
     z-index: 1;
-    scale: 1.12;
+    scale: var(--step-playing-scale);
     transition: scale 400ms
       linear(
         0,

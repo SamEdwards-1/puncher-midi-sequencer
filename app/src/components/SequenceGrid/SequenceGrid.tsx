@@ -25,14 +25,10 @@ import { Localized, useLocalization } from "../../localize/useLocalization"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
-import {
-  GUTTER_RIGHT,
-  Panel,
-  PanelHeader,
-  useScrollbarGutter,
-} from "../ui/Panel"
+import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
+import { fitGrid, PLAYING_SCALE, playingReach } from "./gridFit"
 import { PatchName } from "./PatchName"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
@@ -307,6 +303,9 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
     () => sequencerStore.patch.size,
     [sequencerStore],
   )
+  const columns = gridWidth(size)
+  const rows = gridRows(size)
+  const last = stepCount(size) - 1
   /**
    * What each cell draws, as a compact signature so the grid only re-renders
    * when it changes. A jump's colour comes from the step it leaves, so adding
@@ -393,10 +392,6 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
   // the step whose menu a right-click opened, and where
   const [menu, setMenu] = useState<{ index: number; at: Point } | null>(null)
 
-  const columns = gridWidth(size)
-  const rows = gridRows(size)
-  const last = stepCount(size) - 1
-
   /**
    * The column scrolls as one, with the grid stuck to its top. The grid's
    * layer keeps its full height in the layout while the grid inside it
@@ -415,10 +410,17 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
   const gutter = useScrollbarGutter(scroller)
   const fullGrid = Math.max(
     MIN_GRID,
-    Math.min(width + gutter - 32, height * START_SHARE - 2 * GRID_PAD),
+    fitGrid(
+      Math.min(width + gutter - 32, height * START_SHARE - 2 * GRID_PAD),
+      columns,
+    ),
   )
-  const fullLayer = fullGrid + 2 * GRID_PAD
-  const smallestLayer = MIN_GRID + 2 * GRID_PAD
+  // The playing step grows past its cell, so the grid keeps that much
+  // clear on every side, as it is at its largest: as it shrinks the step
+  // does too, and the room is still enough.
+  const reach = playingReach(fullGrid, columns)
+  const fullLayer = fullGrid + 2 * (GRID_PAD + reach)
+  const smallestLayer = MIN_GRID + 2 * (GRID_PAD + reach)
   // the same while the view is, so the step editor below sits out the grid
   // drawing again
   const view = Math.max(0, height - smallestLayer)
@@ -486,16 +488,17 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             ref={frame}
             data-grid-frame
             // without Preflight, padding would add to the height it is given
-            className={cn(
-              "pointer-events-auto box-border flex items-center justify-center bg-background pl-4",
-              GUTTER_RIGHT,
-              "shadow-[0_1px_0_var(--midiseq-divider)]",
-            )}
+            className="pointer-events-auto box-border flex items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
             style={
               {
                 "--grid-scroll": "0px",
+                "--step-playing-scale": PLAYING_SCALE,
                 height: `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                paddingBlock: GRID_PAD,
+                paddingBlock: GRID_PAD + reach,
+                // the panel's gutters, as `GUTTER_RIGHT` has them, and the
+                // playing step's reach
+                paddingLeft: `calc(1rem + ${reach}px)`,
+                paddingRight: `calc(1rem - var(--scrollbar-gutter, 0px) + ${reach}px)`,
               } as CSSProperties
             }
           >
