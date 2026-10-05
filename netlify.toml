@@ -14,3 +14,10 @@
   for = "/edit/*"
   [headers.values]
     Origin-Trial = "ApAiCKkcRwxEryjUF/rMzfBEUv3BRixUze4mL+I/XZPKg7fsi2yaqxfkcxOECbhWuNDGORD5tPKaJh1tXPPhWQIAAABmeyJvcmlnaW4iOiJodHRwczovL3d3dy5wdW5jaGVybWlkaS5hcHA6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMCwiaXNTdWJkb21haW4iOnRydWV9"
+
+# The built-in synth's SoundFont has its version in its name, so a copy never
+# goes stale: browsers can keep it for good.
+[[headers]]
+  for = "/edit/soundfonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

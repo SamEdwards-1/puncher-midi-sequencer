@@ -147,7 +147,7 @@ describe("rendering audio", () => {
     expect(radio("16-bit")).toBeChecked()
     expect(radio("Stereo")).toBeChecked()
     // names the SoundFont it plays through
-    expect(dialog().getByText(/A320U\.sf2/)).toBeTruthy()
+    expect(dialog().getByText(/MuseScore_General\.sf3/)).toBeTruthy()
   })
 
   it("offers bitrates for MP3 in place of bit depths", () => {

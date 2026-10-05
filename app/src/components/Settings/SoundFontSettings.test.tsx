@@ -94,10 +94,10 @@ describe("the SoundFont settings", () => {
     // credited as its licence asks
     expect(
       list.getByRole("radio", { name: FACTORY }),
-    ).toHaveAccessibleDescription("By Milton Paredes · GNU GPL v2")
-    expect(dialog.getByRole("link", { name: "GNU GPL v2" })).toHaveAttribute(
+    ).toHaveAccessibleDescription("By S. Christian Collins and Frank Wen · MIT")
+    expect(dialog.getByRole("link", { name: "MIT" })).toHaveAttribute(
       "href",
-      "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+      "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md",
     )
     // the app's own can't be removed
     expect(dialog.queryByRole("button", { name: /Remove/ })).toBeNull()

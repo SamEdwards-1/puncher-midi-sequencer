@@ -392,6 +392,7 @@ const zhHans: Translation = {
   "sequencer-import-no-parts": "全不选",
   "sequencer-settings": "设置",
   "sequencer-help": "帮助",
+  "sequencer-third-party-notices": "第三方许可声明",
   "sequencer-settings-general": "常规",
   "sequencer-settings-theme": "主题",
   "sequencer-settings-midi": "MIDI",
