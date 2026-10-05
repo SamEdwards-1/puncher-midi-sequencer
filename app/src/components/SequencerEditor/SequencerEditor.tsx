@@ -7,6 +7,7 @@ import {
   useSidePane,
 } from "../../hooks/useSequencerView"
 import { useLocalization } from "../../localize/useLocalization"
+import { Footer } from "../Footer/Footer"
 import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
 import { SequencerPanel } from "../SequencerPanel/SequencerPanel"
@@ -48,6 +49,7 @@ export const SequencerEditor: FC = () => {
           />
         </div>
       )}
+      <Footer />
       <OutputStatus />
     </div>
   )

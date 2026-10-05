@@ -409,6 +409,7 @@ const ja: Translation = {
   "sequencer-import-no-parts": "なし",
   "sequencer-settings": "設定",
   "sequencer-help": "ヘルプ",
+  "sequencer-third-party-notices": "サードパーティライセンス",
   "sequencer-settings-general": "一般",
   "sequencer-settings-theme": "テーマ",
   "sequencer-settings-midi": "MIDI",

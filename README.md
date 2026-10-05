@@ -31,7 +31,7 @@ chevrons above two of them mark voices sounding the same note at once.
   [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) — a free
   virtual cable — unless you have hardware plugged in. Browsers can't create
   ports of their own. The built-in synth needs none; the first time it's
-  switched on, it fetches Signal's factory SoundFont and keeps it in the
+  switched on, it fetches the MuseScore General SoundFont and keeps it in the
   browser.
 
 ## Running it
@@ -489,14 +489,16 @@ choices are kept for next time.
 
 Tick **Built-in synth** among the outputs in **Settings → MIDI** and midiseq
 plays on its own, each voice with a General MIDI instrument of its own, chosen
-under **Instrument** in the Voices panel. It plays Signal's factory SoundFont,
-A320U by Milton Paredes (GNU GPL v2), fetched the first time it's wanted and
-kept in the browser; its sound starts with your first click or key press, as
+under **Instrument** in the Voices panel. It plays MuseScore General, by
+S. Christian Collins and Frank Wen (MIT), served with the app, fetched the
+first time it's wanted and kept in the browser; `npm run dev` and the build
+download it for you (see `scripts/fetch-soundfont.mjs`). Its sound starts with
+your first click or key press, as
 browsers ask. **Settings → SoundFont** lists it, and any SF2, SF3 or DLS files
 you **Add**, which are kept in the browser too; the one chosen is what the
 synth and **Render Audio** play.
 
-<img src="screenshots/settings-soundfont.png" width="738" alt="Settings → SoundFont: A320U.sf2, Signal's factory sound, by Milton Paredes under the GNU GPL v2, and an Add button">
+<img src="screenshots/settings-soundfont.png" width="738" alt="Settings → SoundFont: MuseScore_General.sf3, by S. Christian Collins and Frank Wen under the MIT licence, and an Add button">
 
 ### Clock
 

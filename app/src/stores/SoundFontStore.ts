@@ -17,20 +17,22 @@ export interface SoundFontFile {
   credit?: { author: string; licence: string; licenceUrl: string }
 }
 
-// The GM set Signal ships, so the built-in sound needs nothing bundled.
-export const FACTORY_SOUNDFONT_URL =
-  "https://cdn.jsdelivr.net/gh/ryohey/signal@6959f35/public/A320U.sf2"
+// The GM set the built-in sound plays. It is too big for git, so it is
+// fetched into the app's public folder by scripts/fetch-soundfont.mjs, and
+// served from the app's own origin: its upstream host sends no CORS headers.
+export const FACTORY_SOUNDFONT_URL = `${import.meta.env.BASE_URL}soundfonts/MuseScore_General-0.2.0.sf3`
 
 // Below zero, so it can never be an id IndexedDB hands out.
 export const FACTORY_SOUNDFONT: SoundFontFile = {
   id: -1,
-  name: "A320U.sf2 (Signal Factory Sound)",
+  name: "MuseScore_General.sf3",
   builtIn: true,
-  // as the licence file Signal ships beside it says
+  // as the licence file that comes with it says
   credit: {
-    author: "Milton Paredes",
-    licence: "GNU GPL v2",
-    licenceUrl: "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+    author: "S. Christian Collins and Frank Wen",
+    licence: "MIT",
+    licenceUrl:
+      "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md",
   },
 }
 
@@ -52,8 +54,8 @@ export const isSoundBank = (data: ArrayBuffer) => {
 
 /**
  * Blanks a sound bank's creation date, in place. Nothing here shows it, and
- * spessasynth warns in the console over one it can't read, as the factory
- * set's "17-7-05"; a blank one it quietly takes as today.
+ * spessasynth warns in the console over one it can't read, as a set's
+ * "17-7-05"; a blank one it quietly takes as today.
  */
 export const withoutCreationDate = (data: ArrayBuffer): ArrayBuffer => {
   if (!isSoundBank(data)) {
