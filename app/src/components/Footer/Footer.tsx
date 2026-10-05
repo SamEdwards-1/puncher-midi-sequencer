@@ -14,7 +14,9 @@ export const Footer: FC = () => (
     href={NOTICES_URL}
     target="_blank"
     rel="noopener noreferrer"
-    className="fixed bottom-1 left-2 z-30 text-small text-fg-secondary hover:text-fg hover:underline"
+    // styled as the app's other inline links, as the SoundFont credit's, with
+    // the design system's focus ring (design-system/components.css)
+    className="fixed bottom-1 left-2 z-30 rounded-sm text-small text-fg-secondary underline hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--midiseq-focus,var(--midiseq-theme))]"
   >
     <Localized name="sequencer-third-party-notices" />
   </a>
