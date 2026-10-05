@@ -1,0 +1,48 @@
+/* The catalog shell only. Production components live in components.css. */
+body:has(.ds-story-root) { overflow: auto; }
+.ds-story-root { min-height: 100vh; box-sizing: border-box; padding: 36px; }
+.ds-page { max-width: 1160px; margin: 0 auto; font-size: 13px; line-height: 1.6; }
+.ds-page h1 { font-size: clamp(26px, 4vw, 40px); font-weight: 600; letter-spacing: -0.045em; margin: 6px 0 12px; line-height: 1.15; }
+.ds-page h2 { margin: 0 0 16px; font-size: 16px; letter-spacing: -0.02em; font-weight: 600; }
+.ds-page h3 { margin: 0 0 12px; font-size: 13px; font-weight: 500; }
+.ds-page p { margin: 0 0 16px; max-width: 680px; }
+.ds-muted { color: var(--midiseq-fg-secondary); }
+.ds-eyebrow { display: flex; align-items: center; gap: 8px; font: 10px var(--midiseq-mono-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--midiseq-logo); }
+.ds-header { padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid var(--midiseq-divider); }
+.ds-section { margin: 28px 0; }
+.ds-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ds-icon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+.ds-icon-card { display: flex; align-items: center; gap: 12px; font-size: 11px; }
+.ds-icon-card svg { display: block; flex: none; }
+.ds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 16px; }
+.ds-card { padding: 20px; border: 1px solid var(--midiseq-divider); border-radius: 8px; background: var(--midiseq-background-dark); }
+.ds-swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+.ds-swatch { border: 1px solid var(--midiseq-divider); border-radius: 6px; overflow: hidden; }
+.ds-swatch-color { height: 54px; border-bottom: 1px solid var(--midiseq-divider); }
+.ds-swatch-label { padding: 10px; font-size: 11px; }
+.ds-code { font: 11px/1.7 var(--midiseq-mono-font); overflow-wrap: anywhere; }
+.ds-swatch-label code { display: block; color: var(--midiseq-fg-secondary); }
+.ds-workbench { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.ds-inspector { max-height: 650px; overflow-y: auto; }
+.ds-token-row { display: grid; grid-template-columns: 1fr 100px; gap: 8px; align-items: center; margin: 10px 0; font-size: 11px; }
+.midiseq .ds-token-input, .midiseq .ds-export { box-sizing: border-box; border: 1px solid var(--midiseq-divider); border-radius: 4px; padding: 6px; background: var(--midiseq-background); color: var(--midiseq-fg); font: 11px var(--midiseq-mono-font); width: 100%; }
+.midiseq .ds-token-input[aria-invalid="true"] { border-color: var(--midiseq-red); }
+.ds-export { min-height: 170px; resize: vertical; }
+.ds-step-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.midiseq .ds-step-grid > .ds-step { width: 100%; min-width: 0; }
+.ds-step-states { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.ds-step-example { display: flex; align-items: center; min-height: 100px; padding: 8px; margin-bottom: 16px; }
+.midiseq .ds-step-example > .ds-step { width: 80px; }
+.ds-transport { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 0 20px; border-bottom: 1px solid var(--midiseq-divider); margin-bottom: 20px; }
+.ds-position { margin-left: auto; font: 14px var(--midiseq-mono-font); }
+.ds-roll-preview { margin-top: 12px; }
+.ds-roll-preview svg { display: block; box-sizing: border-box; border: 1px solid var(--midiseq-editor-grid); font-family: var(--midiseq-mono-font); }
+.ds-mini-label { font: 10px var(--midiseq-mono-font); color: var(--midiseq-fg-secondary); }
+.ds-theme-tile { padding: 20px; border: 1px solid var(--midiseq-divider); border-radius: 8px; }
+.ds-theme-tile h3 { margin-bottom: 18px; }
+.ds-scale { display: flex; gap: 20px; align-items: end; }
+.ds-scale-item { background: var(--midiseq-theme); width: var(--space); height: var(--space); margin-bottom: 8px; }
+.ds-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.ds-table td, .ds-table th { border-bottom: 1px solid var(--midiseq-divider); padding: 10px; }
+@media (max-width: 850px) { .ds-workbench { grid-template-columns: 1fr; } .ds-inspector { max-height: 400px; } .ds-story-root { padding: 20px; } }
+@media (max-width: 480px) { .ds-step-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

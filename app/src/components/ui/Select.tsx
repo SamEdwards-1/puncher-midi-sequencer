@@ -12,9 +12,10 @@ export const Select: FC<SelectProps> = ({
   ...props
 }) => (
   <select
+    data-compact={compact}
     className={cn(
-      "rounded-sm border border-divider bg-background px-[0.4rem] font-normal text-fg focus:border-theme focus:outline-none",
-      compact ? "h-[1.7rem] text-small" : "h-[1.9rem] text-body",
+      "ds-select border px-[0.4rem] font-normal",
+      compact ? "text-small" : "text-body",
       className,
     )}
     {...props}

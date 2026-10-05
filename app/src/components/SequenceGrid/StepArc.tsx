@@ -1,8 +1,6 @@
 import { FC, useEffect, useRef } from "react"
 import { useStores } from "../../hooks/useStores"
-
-// how much of the ring the arc covers, in degrees
-const ARC = 45
+import { StepArcGraphic } from "./StepArcGraphic"
 
 /**
  * A short arc riding the playing step's ring, once round in the time the
@@ -43,29 +41,5 @@ export const StepArc: FC = () => {
     return () => cancelAnimationFrame(frame)
   }, [player])
 
-  return (
-    <svg
-      ref={arc}
-      aria-hidden="true"
-      data-step-arc
-      className="pointer-events-none absolute top-[-2px] left-[-2px] h-[calc(100%+4px)] w-[calc(100%+4px)] overflow-visible"
-      style={{ visibility: "hidden" }}
-    >
-      {/* Along the border's middle. A circle's stroke starts at three
-          o'clock, so it is turned back a quarter and half the arc, which
-          centres the arc on the top at the step's start. */}
-      <circle
-        cx="50%"
-        cy="50%"
-        style={{ r: "calc(50% - 1px)" }}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        pathLength={360}
-        strokeDasharray={`${ARC} ${360 - ARC}`}
-        strokeDashoffset={90 + ARC / 2}
-      />
-    </svg>
-  )
+  return <StepArcGraphic ref={arc} style={{ visibility: "hidden" }} />
 }

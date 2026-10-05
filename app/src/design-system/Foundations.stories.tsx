@@ -1,0 +1,184 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useGlobals } from "storybook/preview-api"
+import { Button } from "../components/ui/Button"
+import { presetById, themePresets } from "./presets"
+import { VoiceBadge } from "./SequencerPrimitives"
+import { StoryLayout } from "./StoryLayout"
+import { ThemeScope } from "./ThemeScope"
+import { tokenGroups } from "./tokens"
+
+const meta = { title: "Foundations/Design language" } satisfies Meta
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Overview: Story = {
+  render: function Overview() {
+    const [globals] = useGlobals()
+    return (
+      <StoryLayout
+        title="A system for making music."
+        description="Compact, precise controls. Quiet surfaces. Color with a purpose. Built from Puncher’s default dark theme and shared with the sequencer itself."
+      >
+        <div className="ds-grid">
+          {[
+            [
+              "01 / Palette",
+              "The existing app colors are the foundation. Every surface, voice, jump and collision has an independent CSS variable.",
+            ],
+            [
+              "02 / Meaning",
+              "Selection, recording, modulation and voice identity stay distinct. Color is paired with text, shape and pressed states.",
+            ],
+            [
+              "03 / Control",
+              "Override the whole palette, a subtree or an individual component. No rebuild, global mutation or second component library.",
+            ],
+          ].map(([title, text]) => (
+            <section className="ds-card" key={title}>
+              <h2>{title}</h2>
+              <p className="ds-muted">{text}</p>
+            </section>
+          ))}
+        </div>
+        <section className="ds-section">
+          <h2>The default palette</h2>
+          <div className="ds-swatch-grid">
+            {[
+              "background",
+              "background-secondary",
+              "theme",
+              "fg",
+              "record",
+              "logo",
+            ].map((key) => (
+              <div className="ds-swatch" key={key}>
+                <div
+                  className="ds-swatch-color"
+                  style={{ background: `var(--midiseq-${key})` }}
+                />
+                <div className="ds-swatch-label">
+                  {key}
+                  <code>
+                    {
+                      presetById(globals.theme).tokens[
+                        key as keyof ReturnType<typeof presetById>["tokens"]
+                      ]
+                    }
+                  </code>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="ds-section">
+          <h2>How to use the catalog</h2>
+          <p className="ds-muted">
+            Choose a theme or density from the toolbar. Use the Theme lab to
+            edit every color and export CSS. Controls are the app’s actual React
+            components; Sequencer contains reusable musical primitives and
+            compositions.
+          </p>
+        </section>
+        <section className="ds-section">
+          <h2>Typography & rhythm</h2>
+          <div className="ds-grid">
+            <div className="ds-card">
+              <div style={{ fontSize: 24 }}>Inter · Interface</div>
+              <div
+                style={{ fontFamily: "var(--midiseq-mono-font)", fontSize: 24 }}
+              >
+                120.00 / C♯4
+              </div>
+              <p className="ds-muted">
+                Proportional labels, monospaced musical values. Both font stacks
+                are themeable.
+              </p>
+            </div>
+            <div className="ds-card">
+              <h3>4 px spacing rhythm</h3>
+              <div className="ds-scale">
+                {[4, 8, 12, 16, 24, 32].map((size) => (
+                  <div key={size}>
+                    <div
+                      style={{
+                        width: size,
+                        height: size,
+                        background: "var(--midiseq-theme)",
+                        marginBottom: 8,
+                      }}
+                    />
+                    <code>{size}</code>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </StoryLayout>
+    )
+  },
+}
+
+export const ColorTokens: Story = {
+  render: function Colors() {
+    const [globals] = useGlobals()
+    const preset = presetById(globals.theme)
+    return (
+      <StoryLayout
+        title="Color, with a job to do."
+        description="The complete live palette. Token names stay stable across themes; values come directly from the app’s stylesheets."
+      >
+        {Object.entries(tokenGroups).map(([group, tokens]) => (
+          <section className="ds-section" key={group}>
+            <h2>{group}</h2>
+            <div className="ds-swatch-grid">
+              {tokens.map((token) => (
+                <div key={token} className="ds-swatch">
+                  <div
+                    className="ds-swatch-color"
+                    style={{ background: `var(--midiseq-${token})` }}
+                  />
+                  <div className="ds-swatch-label">
+                    {token}
+                    <code className="ds-code">{preset.tokens[token]}</code>
+                    <code className="ds-code">--midiseq-{token}</code>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </StoryLayout>
+    )
+  },
+}
+
+export const ThemeGallery: Story = {
+  render: () => (
+    <StoryLayout
+      title="One system. Many atmospheres."
+      description="Default dark and default light, isolated side by side. Each scope owns its colors, including control states and voice identity."
+    >
+      <div className="ds-grid">
+        {themePresets.map((preset) => (
+          <ThemeScope
+            key={preset.id}
+            tokens={preset.tokens}
+            colorScheme={preset.type}
+            className="ds-theme-tile"
+          >
+            <h3>{preset.name}</h3>
+            <div className="ds-row">
+              <Button primary>Play</Button>
+              <Button>Stop</Button>
+            </div>
+            <div className="ds-row" style={{ marginTop: 16 }}>
+              <VoiceBadge voice={0} />
+              <VoiceBadge voice={1} />
+            </div>
+          </ThemeScope>
+        ))}
+      </div>
+    </StoryLayout>
+  ),
+}
