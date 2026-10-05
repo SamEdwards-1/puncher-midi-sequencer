@@ -302,7 +302,7 @@ export const transposeStep = (
 /**
  * The scale the patch is in, or none. The notes the steps hold are let be:
  * those outside it are only marked, and the scale's `fit` waits for the
- * notes imported or recorded.
+ * notes imported.
  */
 export const setScale = (
   patch: PatchJSON,

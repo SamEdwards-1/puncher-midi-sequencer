@@ -71,14 +71,51 @@ describe("the envelope editor", () => {
     })
 
     it("moves when a key is set beyond them", () => {
-      setup([], (start) =>
-        setStepNotes(setStepNotes(start, 0, [67]), 5, [72, 76]),
-      )
+      setup([], (start) => {
+        const next = setStepNotes(setStepNotes(start, 0, [67]), 5, [72, 76])
+        // played as written, in the scale the app finds for it or not
+        next.voices[0] = { ...next.voices[0], transposeFit: "ignore" }
+        return next
+      })
       const keys = () => svg().getAttribute("data-keys")
       expect(keys()).toBe("67-76")
 
       // step 1's G4 down a semitone: the bottom row follows it
       click("Note 1 down")
+      expect(keys()).toBe("66-76")
+    })
+
+    it("follow the voice's scale fit, though it doesn't transpose", () => {
+      setup([], (start) => ({
+        ...setStepNotes(setStepNotes(start, 0, [66]), 5, [72, 76]),
+        scale: {
+          tonic: 0,
+          name: "major",
+          steps: [0, 2, 4, 5, 7, 9, 11],
+          fit: "up",
+        },
+      }))
+      const keys = () => svg().getAttribute("data-keys")
+      const played = () => notes().map((note) => note.getAttribute("data-note"))
+      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const fitTo = (label: string) =>
+        choose(voices.getByLabelText("Scale fit"), label)
+
+      // F#4, outside C major, played up at G4
+      expect(played()).toEqual(["67", "67"])
+      expect(keys()).toBe("67-76")
+
+      fitTo("Down")
+      expect(played()).toEqual(["65", "65"])
+      expect(keys()).toBe("65-76")
+
+      // left out, it leaves no row behind
+      fitTo("Exclude")
+      expect(played()).toEqual([])
+      expect(keys()).toBe("72-76")
+
+      fitTo("Ignore")
+      expect(played()).toEqual(["66", "66"])
       expect(keys()).toBe("66-76")
     })
 
@@ -92,6 +129,16 @@ describe("the envelope editor", () => {
       const shown = notes().map((note) => note.getAttribute("data-voice"))
       expect(shown).toContain("1")
       expect(shown).toContain("0")
+    })
+
+    it("reach the keys Transpose takes the notes to while it is on", () => {
+      setup([], (start) => setStepNotes(start, 0, [60, 64]))
+      expect(svg().getAttribute("data-keys")).toBe("60-64")
+      // an octave up, the sequencer's Transpose
+      act(() => rootStore.player.setAction("transpose", true))
+      expect(svg().getAttribute("data-keys")).toBe("60-76")
+      act(() => rootStore.player.setAction("transpose", false))
+      expect(svg().getAttribute("data-keys")).toBe("60-64")
     })
 
     it("can't be dragged or clicked", () => {

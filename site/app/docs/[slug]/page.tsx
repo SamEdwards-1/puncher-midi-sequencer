@@ -6,7 +6,6 @@ import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { Navigation } from "../../../components/navigation"
 import { Screenshot } from "../../../components/screenshot"
-import { githubUrl } from "../../../lib/config"
 import { docs, getDoc } from "../../../lib/docs"
 
 export function generateStaticParams() {
@@ -98,14 +97,6 @@ export default async function DocPage({
             </section>
           ))}
         </article>
-        <div className="doc-feedback">
-          <span>Something missing or unclear?</span>
-          <a
-            href={`${githubUrl}/issues/new?title=${encodeURIComponent(`Documentation: ${doc.title}`)}`}
-          >
-            Suggest an improvement <ArrowUpRight size={14} />
-          </a>
-        </div>
         <nav aria-label="Adjacent guides" className="page-pagination">
           {previous ? (
             <Link href={`/docs/${previous.slug}`}>

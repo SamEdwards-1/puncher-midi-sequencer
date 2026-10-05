@@ -30,8 +30,3 @@ A step advances only after it reaches **Step notes**. Playing the same key again
 Voice patterns normally continue through step changes. Enable **Sync voices** to restart them at each step. Check dot probability and conditions, jump rules, and modulation when playback varies.
 
 If the sequence stays on one step, check the **Hold** action, Latch, and any Hold envelope. A Hold envelope that is still On at step end can keep repeating the step.
-
-## Report a problem {#report-a-problem}
-
-If the issue persists, [open a GitHub issue](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues). Include your browser and operating system, the steps to reproduce the problem, and what you expected to hear or see. A small saved patch helps reproduce sequencing issues. Remove any material you do not want to share before attaching it.
-

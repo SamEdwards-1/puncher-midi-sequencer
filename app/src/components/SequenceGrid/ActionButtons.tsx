@@ -1,6 +1,5 @@
 import { ActionTarget, EngineActions } from "@midiseq/core"
 import type { MdiReactIconComponentType } from "mdi-react"
-import FlipHorizontalIcon from "mdi-react/FlipHorizontalIcon"
 import HandBackRightIcon from "mdi-react/HandBackRightIcon"
 import SwapVerticalIcon from "mdi-react/SwapVerticalIcon"
 import SyncIcon from "mdi-react/SyncIcon"
@@ -13,6 +12,7 @@ import { ModulationButton } from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
+import { FlipIcon } from "./FlipIcon"
 
 const ACTION_BUTTON = "h-8 min-w-20 touch-none rounded-2xl text-body"
 
@@ -28,7 +28,7 @@ const ACTIONS: {
 }[] = [
   { action: "hold", key: "KeyH", icon: HandBackRightIcon },
   { action: "sync", key: "KeyY", icon: SyncIcon },
-  { action: "flip", key: "KeyF", icon: FlipHorizontalIcon },
+  { action: "flip", key: "KeyF", icon: FlipIcon },
   { action: "transpose", key: "KeyT", icon: SwapVerticalIcon },
 ]
 

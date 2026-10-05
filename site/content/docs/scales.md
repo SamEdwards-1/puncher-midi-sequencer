@@ -16,7 +16,7 @@ The step editor marks notes outside the scale in red, but does not change notes 
 Two fit settings decide what happens to notes outside the scale, at different times:
 
 - **Recording fit** (Sequencer panel) — applies only to notes coming in while you [record](/docs/recording#record-notes). It never changes playback.
-- **Scale fit** (each voice) — applies to every note the voice plays, after the voice's own **Transpose** and the sequencer's. It applies even when neither moves the note, so steps entered by hand with notes outside the scale are fitted too.
+- **Scale fit** (each voice) — applies to every note the voice plays, after the voice's own **Transpose** and the sequencer's. It applies even when neither moves the note, so steps entered by hand with notes outside the scale are fitted too. The piano roll shows the notes as the voices fit them.
 
 | Fit | Result |
 | --- | --- |

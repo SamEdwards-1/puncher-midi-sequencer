@@ -1,4 +1,12 @@
-import { addEnvelope, createDefaultPatch, setStepNotes } from "@midiseq/core"
+import {
+  addEnvelope,
+  createDefaultPatch,
+  ModulationJSON,
+  modulationCC,
+  ScaleFit,
+  ScaleJSON,
+  setStepNotes,
+} from "@midiseq/core"
 import { describe, expect, it } from "vitest"
 import {
   areaPath,
@@ -12,7 +20,6 @@ import {
   linePath,
   Plot,
   patchNoteKeys,
-  patchNoteSpan,
   pianoRows,
   stepCorners,
   timeAtX,
@@ -20,6 +27,13 @@ import {
   toY,
   valueAtY,
 } from "./envelopeGeometry"
+
+const C_MAJOR: ScaleJSON = {
+  tonic: 0,
+  name: "major",
+  steps: [0, 2, 4, 5, 7, 9, 11],
+  fit: "up",
+}
 
 // 100 by 127 inside a 10 pixel inset, so a unit of time or value is easy
 const plot: Plot = { width: 120, height: 147, pad: 10 }
@@ -168,7 +182,7 @@ describe("envelope geometry", () => {
     patch = setStepNotes(patch, 9, [48])
     patch = setStepNotes(patch, 40, [79])
     // only voice 1 plays, untransposed
-    expect(patchNoteSpan(patch)).toEqual([48, 48, 79, 79])
+    expect(keyRange(patchNoteKeys(patch))).toEqual({ low: 48, high: 79 })
   })
 
   it("reaches as far as the playing voices' transposes take the keys", () => {
@@ -180,8 +194,7 @@ describe("envelope geometry", () => {
     patch.voices[3].enabled = true
     patch.voices[3].transposeAmt = 12
     // voice 3 is off, so its three octaves up play nothing
-    const span = patchNoteSpan(patch)
-    expect([Math.min(...span), Math.max(...span)]).toEqual([36, 76])
+    expect(keyRange(patchNoteKeys(patch))).toEqual({ low: 36, high: 76 })
   })
 
   it("collapses the scale to the keys the grid plays, top first", () => {
@@ -216,9 +229,135 @@ describe("envelope geometry", () => {
       1,
       { cc: 3, channel: 1, shape: "steps", points: [{ time: 0, value: 127 }] },
     )
-    // step 2's D an octave up; step 1's C where it is
-    expect(patchNoteKeys(patch)).toEqual([60, 62, 74])
-    expect(Math.max(...patchNoteSpan(patch))).toBe(74)
+    // step 2's D an octave up, and only there, as nothing plays it where it
+    // is; step 1's C where it is
+    expect(patchNoteKeys(patch)).toEqual([60, 74])
+  })
+
+  it("follows the playing voices' fits into the scale", () => {
+    const patch = setStepNotes(createDefaultPatch(), 0, [61, 64])
+    patch.scale = C_MAJOR
+    const fitted = (fit: ScaleFit) => {
+      patch.voices[0].transposeFit = fit
+      return patchNoteKeys(patch)
+    }
+    // C# up to D, or down to C, though nothing transposes it
+    expect(fitted("up")).toEqual([62, 64])
+    expect(fitted("down")).toEqual([60, 64])
+    // left out, it has no row, collapsed or not
+    expect(fitted("exclude")).toEqual([64])
+    expect(pianoRows(patch, false)).toEqual([64])
+    expect(fitted("ignore")).toEqual([61, 64])
+    // with no scale, nothing to fit to
+    patch.scale = null
+    expect(fitted("exclude")).toEqual([61, 64])
+  })
+
+  it("reaches the fits and scales a step modulates to, on that step alone", () => {
+    let patch = setStepNotes(createDefaultPatch(), 0, [61])
+    patch = setStepNotes(patch, 1, [63])
+    patch = setStepNotes(patch, 2, [63])
+    patch.scale = C_MAJOR
+    patch.voices[0].transposeFit = "exclude"
+    const fits: ModulationJSON = {
+      target: { kind: "voice", voice: 0, setting: "transposeFit" },
+      cc: 3,
+      from: "up",
+      to: "ignore",
+    }
+    const scales: ModulationJSON = {
+      target: { kind: "sequencer", setting: "scale" },
+      cc: 4,
+      from: { tonic: 0, name: "major" },
+      to: { tonic: 0, name: "minor" },
+    }
+    patch = { ...patch, modulations: [fits, scales] }
+    const fitsOn = (shape: "steps" | "ramps") =>
+      addEnvelope(patch, 1, {
+        cc: 3,
+        channel: 1,
+        shape,
+        points: [
+          { time: 0, value: modulationCC(fits, "up") },
+          { time: 0.5, value: modulationCC(fits, "ignore") },
+        ],
+      })
+    // step 1's C# left out; step 2's D# up to E, then let be
+    expect(patchNoteKeys(fitsOn("steps"))).toEqual([63, 64])
+    // ramping, it passes through down to D, and exclude, on the way
+    expect(patchNoteKeys(fitsOn("ramps"))).toEqual([62, 63, 64])
+    // step 3's D#, left out of C major, is in C minor
+    expect(patchNoteKeys(patch)).toEqual([])
+    patch = addEnvelope(patch, 2, {
+      cc: 4,
+      channel: 1,
+      points: [
+        { time: 0, value: modulationCC(scales, { tonic: 0, name: "minor" }) },
+      ],
+    })
+    expect(patchNoteKeys(patch)).toEqual([63])
+  })
+
+  it("reaches the keys Transpose moves the notes to while it is on", () => {
+    const patch = setStepNotes(createDefaultPatch(), 0, [61, 76])
+    patch.scale = C_MAJOR
+    patch.transposeAmt = 12
+    expect(patchNoteKeys(patch)).toEqual([62, 76])
+    // an octave up, then fitted as the voice says, and only there
+    expect(patchNoteKeys(patch, true)).toEqual([74, 88])
+    expect(pianoRows(patch, false, { transposing: true })[0]).toBe(88)
+  })
+
+  it("takes a step's envelope for Transpose over its button", () => {
+    let patch = setStepNotes(createDefaultPatch(), 0, [60])
+    patch = setStepNotes(patch, 1, [62])
+    const action: ModulationJSON = {
+      target: { kind: "action", setting: "transpose" },
+      cc: 5,
+      from: false,
+      to: true,
+    }
+    patch = { ...patch, modulations: [action], transposeAmt: 12 }
+    patch = addEnvelope(patch, 0, {
+      cc: 5,
+      channel: 1,
+      points: [{ time: 0, value: modulationCC(action, true) }],
+    })
+    patch = addEnvelope(patch, 1, {
+      cc: 5,
+      channel: 1,
+      points: [{ time: 0, value: modulationCC(action, false) }],
+    })
+    // step 1 transposes with the button off; step 2 doesn't with it on
+    expect(patchNoteKeys(patch)).toEqual([62, 72])
+    expect(patchNoteKeys(patch, true)).toEqual([62, 72])
+  })
+
+  it("reaches the notes past the limit a step raises it to", () => {
+    let patch = setStepNotes(createDefaultPatch(), 0, [60, 62, 64])
+    const limit: ModulationJSON = {
+      target: { kind: "sequencer", setting: "maxNotesPerStep" },
+      cc: 6,
+      from: 1,
+      to: 4,
+    }
+    patch = { ...patch, modulations: [limit], maxNotesPerStep: 1 }
+    expect(patchNoteKeys(patch)).toEqual([60])
+    patch = addEnvelope(patch, 0, {
+      cc: 6,
+      channel: 1,
+      points: [{ time: 0, value: modulationCC(limit, 3) }],
+    })
+    expect(patchNoteKeys(patch)).toEqual([60, 62, 64])
+  })
+
+  it("always has rows for the notes drawn", () => {
+    // a round played live, or the picture from before an edit, can sound
+    // where the grid as it is now doesn't reach
+    const patch = setStepNotes(createDefaultPatch(), 0, [60, 64])
+    expect(pianoRows(patch, true, { shown: [61, 64] })).toEqual([64, 61, 60])
+    const all = pianoRows(patch, false, { shown: [72] })
+    expect([all[0], all[all.length - 1]]).toEqual([72, 60])
   })
 
   it("keeps the whole range when there is nothing to collapse to", () => {
@@ -230,7 +369,7 @@ describe("envelope geometry", () => {
     const patch = setStepNotes(createDefaultPatch(), 0, [120])
     patch.voices[0].enabled = true
     patch.voices[0].transposeAmt = 24
-    expect(Math.max(...patchNoteSpan(patch))).toBe(127)
+    expect(Math.max(...patchNoteKeys(patch))).toBe(127)
   })
 
   it("leaves out notes no voice can play", () => {
@@ -238,8 +377,8 @@ describe("envelope geometry", () => {
     let patch = setStepNotes(createDefaultPatch(), 0, [60, 62, 64, 65, 96])
     patch = setStepNotes(patch, 20, [20])
     patch = { ...patch, size: 16 }
-    expect(patchNoteSpan(patch)).toEqual([60, 60, 65, 65])
-    expect(patchNoteSpan(createDefaultPatch())).toEqual([])
+    expect(patchNoteKeys(patch)).toEqual([60, 62, 64, 65])
+    expect(patchNoteKeys(createDefaultPatch())).toEqual([])
   })
 
   it("shows exactly the lowest key to the highest, nothing either side", () => {

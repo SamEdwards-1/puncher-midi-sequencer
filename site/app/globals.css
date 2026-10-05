@@ -226,8 +226,6 @@
   .toc-help p { @apply my-3 text-[11px] leading-5 text-muted; }
   .toc-help a { @apply flex items-center gap-1 text-[11px] text-accent; }
   .mobile-toc { display: none; }
-  .doc-feedback { @apply flex flex-wrap items-center justify-between gap-3 border-t border-line py-6 text-[11px] text-muted; }
-  .doc-feedback a { @apply flex items-center gap-1.5 text-accent; }
   .page-pagination { @apply grid grid-cols-2 gap-4; }
   .page-pagination a { @apply rounded-lg border border-line bg-surface p-4 hover:border-accent; }
   .page-pagination span { @apply mb-2 flex items-center gap-2 text-[10px] text-muted; }

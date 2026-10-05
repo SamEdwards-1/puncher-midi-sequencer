@@ -6,6 +6,7 @@ import {
   normalizeSteps,
   ScaleJSON,
   scaleNoteToward,
+  voicedNote,
 } from "./scale"
 import { PatchSchema } from "./schema"
 
@@ -45,6 +46,16 @@ describe("scales", () => {
     // the pentatonic has no E: up to F, or down to D
     expect(fitToScale(D_MINOR_PENTATONIC, 64, "up")).toBe(65)
     expect(fitToScale(D_MINOR_PENTATONIC, 64, "down")).toBe(62)
+  })
+
+  it("fit a voice's notes whether its transpose moves them or not", () => {
+    expect(voicedNote(C_MAJOR, 61, 0, "up")).toBe(62)
+    expect(voicedNote(C_MAJOR, 60, 1, "down")).toBe(60)
+    expect(voicedNote(C_MAJOR, 61, 0, "exclude")).toBeNull()
+    expect(voicedNote(C_MAJOR, 61, 0, "ignore")).toBe(61)
+    // without a scale, only moved, and kept on the keyboard
+    expect(voicedNote(null, 61, 0, "exclude")).toBe(61)
+    expect(voicedNote(null, 120, 24, "up")).toBe(127)
   })
 
   it("turn back at the keyboard's ends", () => {

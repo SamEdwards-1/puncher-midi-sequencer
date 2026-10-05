@@ -156,5 +156,10 @@ export const tool = ({ input, run, ...spec }: ToolSpec): ModelContextTool => ({
 export const PACE_HINT =
   "D is dotted and T triplet: 8thT is an eighth-note triplet, 1bar a whole bar"
 
-export const FIT_HINT =
-  "What becomes of a note moved out of the scale: up or down to the nearest note in it, left out (exclude), or let be (ignore)"
+// what each fit makes of a note outside the scale
+const FITS =
+  "up or down to the nearest note in it, left out (exclude), or let be (ignore)"
+
+export const RECORDING_FIT_HINT = `The Recording fit: what becomes of a note recorded outside the scale, ${FITS}. It never changes what plays; each voice's transpose_fit does that`
+
+export const VOICE_FIT_HINT = `What becomes of a note the voice plays outside the scale, transposed or not: ${FITS}`

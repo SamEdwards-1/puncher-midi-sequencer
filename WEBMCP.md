@@ -231,7 +231,7 @@ No input. Returns:
 | `pace` | how often it plays a dot. See paces below |
 | `length` | note length, 10 to 100 % of its pace, rounded to 5 |
 | `rule` | `nth`, `lowest`, `highest`, `random`, `up`, `down`, `updown`, `downup`, `updown+`, `downup+`, `rise`, `fall`, `outsidein`, `insideout`, `ends`, `shuffle`, `walk`, `norepeat` (or labels such as "Outside In") |
-| `transpose`, `transpose_fit` | −24 to 24 semitones; `up`, `down`, `exclude` or `ignore` for notes moved out of the scale |
+| `transpose`, `transpose_fit` | −24 to 24 semitones; `up`, `down`, `exclude` or `ignore` for the notes it plays outside the scale, transposed or not |
 | `velocity` | 1 to 127 |
 | `channel` | 1 to 16. No two voices share one: a channel already taken moves the voice on to the next free one, with a warning |
 | `instrument` | a General MIDI name, or enough of one to be unique ("vibraphone"), or 1 to 128. Only the built-in synth plays it |
@@ -261,9 +261,9 @@ Give any of these:
 | `direction` | `fwd`, `bwd`, `fwdbwd`, `bwdfwd`, `random` or `random+` |
 | `loop`, `loop_end` | `recorded`, `all` or `custom`. Giving `loop_end` makes it custom |
 | `sync_voices` | whether every voice restarts its pattern on each step |
-| `transpose`, `transpose_fit` | the Transpose action's semitones (−24 to 24) and its fit |
+| `transpose`, `transpose_fit` | the Transpose action's semitones (−24 to 24); the Recording fit, `up`, `down`, `exclude` or `ignore` for notes recorded outside the scale. It never changes what plays: each voice's `transpose_fit` fits its notes, Transpose's too |
 | `step_notes` | 1 to 4, how many of a step's notes play, lowest first |
-| `scale` | `"A minor"`, `"F# dorian"` or `"none"`. The scales are major, minor, dorian, phrygian, lydian, mixolydian, harmonic minor, major pentatonic, minor pentatonic and minor blues. Notes outside the scale are only marked |
+| `scale` | `"A minor"`, `"F# dorian"` or `"none"`. The scales are major, minor, dorian, phrygian, lydian, mixolydian, harmonic minor, major pentatonic, minor pentatonic and minor blues. The steps' notes outside the scale are only marked, never changed; each voice fits what it plays to it as its `transpose_fit` says |
 | `name` | the patch's name |
 
 **Paces,** slowest first as the pace fields list them: `16bar`, `8bar`,

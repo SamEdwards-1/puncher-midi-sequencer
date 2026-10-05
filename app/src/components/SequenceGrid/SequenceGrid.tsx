@@ -30,6 +30,7 @@ import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
+import { RestIcon } from "../ui/RestIcon"
 import { Toggle } from "../ui/Toggle"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import { fitGrid, PLAYING_SCALE, playingReach } from "./gridFit"
@@ -607,7 +608,11 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     onFocus={() => stepMidi.prepare(index)}
                     onDragStart={(event) => stepMidi.drag(index, event)}
                   >
-                    {index + 1}
+                    {state === "rest" ? (
+                      <RestIcon aria-hidden="true" className="mx-auto" />
+                    ) : (
+                      index + 1
+                    )}
                     {active && <StepArc />}
                   </button>
                 )

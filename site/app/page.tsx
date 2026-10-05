@@ -13,7 +13,6 @@ import Link from "next/link"
 import { Footer } from "../components/footer"
 import { SearchTrigger } from "../components/header"
 import { Screenshot } from "../components/screenshot"
-import { githubUrl } from "../lib/config"
 import { screenshots } from "../lib/screenshots"
 
 export default function Home() {
@@ -231,18 +230,12 @@ export default function Home() {
           <div>
             <p className="eyebrow">WHEN SOMETHING DOESN'T SOUND RIGHT</p>
             <h2>Let's get you playing.</h2>
-            <p>
-              Check the signal path, find a missing setting, or report a
-              problem.
-            </p>
+            <p>Check the signal path or find a missing setting.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/docs/troubleshooting" className="secondary-button">
               Troubleshooting <ArrowRight size={16} />
             </Link>
-            <a href={`${githubUrl}/issues`} className="text-link">
-              GitHub issues <ArrowUpRight size={16} />
-            </a>
           </div>
         </section>
       </main>

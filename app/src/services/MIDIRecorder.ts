@@ -196,8 +196,8 @@ export class MIDIRecorder {
   }
 
   private record(played: number) {
-    // fitted to the patch's scale, as the sequencer's Scale fit says; a note
-    // the fit leaves out is not written at all
+    // fitted to the patch's scale, as the sequencer's Recording fit says; a
+    // note the fit leaves out is not written at all
     const { scale, transposeFit } = this.sequencerStore.patch
     const note =
       scale === null ? played : fitToScale(scale, played, transposeFit)
