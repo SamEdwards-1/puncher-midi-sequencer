@@ -1,0 +1,49 @@
+/* Component fallbacks are resolved at the element, never on :root. This is
+   essential: nested palette overrides must re-resolve semantic colors. */
+@layer components {
+  .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); }
+  .midiseq-theme[data-density="comfortable"] { --midiseq-control-height: 2.4rem; }
+  .midiseq-theme[data-density="compact"] { --midiseq-control-height: initial; }
+  .midiseq :where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-button { height: var(--midiseq-control-height, 2rem); border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
+  .midiseq .ds-button[data-size="sm"] { height: var(--midiseq-control-height, 1.7rem); }
+  .midiseq .ds-button[data-size="field"] { height: var(--midiseq-control-height, 1.9rem); }
+  .midiseq .ds-button[data-size="pill"] { height: var(--midiseq-control-height, 1.4rem); border-radius: 999px; }
+  .midiseq .ds-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  .midiseq .ds-button:is([data-active="true"], [data-primary="true"]) { color: var(--midiseq-button-active-fg, var(--midiseq-on-surface)); background: var(--midiseq-button-active-bg, var(--midiseq-theme)); }
+  .midiseq .ds-button:is([data-active="true"], [data-primary="true"]):enabled:hover { background: var(--midiseq-button-active-hover, var(--midiseq-button-active-bg, var(--midiseq-theme))); filter: brightness(1.1); }
+  .midiseq .ds-button:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  .midiseq .ds-select { height: var(--midiseq-control-height, 1.9rem); border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-field-fg, var(--midiseq-fg)); background: var(--midiseq-field-bg, var(--midiseq-background)); border-color: var(--midiseq-field-border, var(--midiseq-divider)); }
+  .midiseq .ds-select[data-compact="true"] { height: var(--midiseq-control-height, 1.7rem); }
+  .midiseq .ds-select:focus { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
+  .midiseq .ds-select:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  .midiseq .ds-combobox { border-radius: var(--midiseq-radius, 0.125rem); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-combobox:not([data-disabled="true"]):hover { background: var(--midiseq-field-hover, color-mix(in srgb, var(--midiseq-fg) 5%, var(--midiseq-field-bg, var(--midiseq-background)))); }
+  .midiseq .ds-combobox:focus-within { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
+  .midiseq .ds-combobox[data-disabled="true"] { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  .midiseq .ds-combobox > input { height: var(--midiseq-control-height, 1.9rem); color: var(--midiseq-field-fg, var(--midiseq-fg)); }
+  .midiseq .ds-panel { background: var(--midiseq-panel-bg, var(--midiseq-background)); }
+  .midiseq .ds-checkbox:has(input:focus-visible) { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-step { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 4rem; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--midiseq-step); color: var(--midiseq-step-label, var(--midiseq-fg)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; }
+  .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
+  .midiseq .ds-step:where([data-state="note"][data-has-notes="false"]) { background: transparent; border-color: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
+  .midiseq .ds-step[data-state="rest"] { background: var(--midiseq-step-rest); }
+  .midiseq .ds-step[data-state="skip"] { background: var(--midiseq-step-skip); color: var(--midiseq-fg-tertiary); }
+  .midiseq .ds-step[aria-pressed="true"] { border-color: var(--midiseq-step-selected, var(--midiseq-fg)); box-shadow: 0 0 0 1px var(--midiseq-step-selected, var(--midiseq-fg)); color: var(--midiseq-step-selected-label, var(--midiseq-fg)); font-weight: bold; }
+  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { background: var(--midiseq-step-playing, var(--midiseq-theme)); color: var(--midiseq-on-surface); }
+  .midiseq .ds-step[data-state="rest"][data-playing="true"] { background: var(--midiseq-step-rest); }
+  .midiseq .ds-step[data-recording-target="true"] { border-color: var(--midiseq-record); box-shadow: 0 0 0 1px var(--midiseq-record); }
+  .ds-step-progress { color: var(--midiseq-step-progress, currentColor); }
+  .ds-step-progress[data-animated="true"] { animation: ds-step-progress var(--midiseq-step-duration, 2000ms) linear infinite; }
+  .midiseq .ds-step:enabled:hover { filter: brightness(1.12); }
+  .midiseq .ds-step:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); cursor: default; }
+  .ds-voice-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; border: 1px solid var(--midiseq-voice); border-radius: var(--midiseq-radius, 0.25rem); color: var(--midiseq-fg); background: color-mix(in srgb, var(--midiseq-voice) 12%, var(--midiseq-background)); font-size: 0.75rem; }
+  .ds-voice-number { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 1.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; color: var(--midiseq-voice-on, var(--midiseq-on-surface)); background: var(--midiseq-voice); font: 0.65rem/1 var(--midiseq-mono-font); font-variant-numeric: lining-nums tabular-nums; }
+  /* Center the digit's cap height, excluding the font's ascender/descender space. */
+  .ds-voice-number > span { display: block; text-box: trim-both cap alphabetic; }
+  .ds-tooltip-anchor { display: inline-flex; }
+  .ds-tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--midiseq-tooltip-border, var(--midiseq-popup-border)); border-radius: var(--midiseq-radius, 4px); background: var(--midiseq-tooltip-bg, var(--midiseq-background-secondary)); color: var(--midiseq-tooltip-fg, var(--midiseq-fg)); box-shadow: 0 4px 16px var(--midiseq-shadow); font: 12px/1.5 var(--midiseq-font); }
+  @media (prefers-reduced-motion: reduce) { .midiseq-theme *, .midiseq-theme *::after, .midiseq-theme *::before { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } .midiseq-theme .ds-step-progress { animation: none !important; } }
+}
+
+@keyframes ds-step-progress { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

@@ -258,10 +258,7 @@ export const ComboBox = <T,>({
       ref={box}
       data-combobox
       data-disabled={disabled}
-      className={cn(
-        "flex min-w-0 rounded-sm border border-divider bg-background text-body focus-within:border-theme data-[disabled=true]:opacity-40",
-        className,
-      )}
+      className={cn("ds-combobox flex min-w-0 border text-body", className)}
     >
       <input
         ref={input}
@@ -276,7 +273,7 @@ export const ComboBox = <T,>({
         disabled={disabled}
         autoComplete="off"
         spellCheck={false}
-        className="h-[1.9rem] w-full min-w-0 grow cursor-ns-resize truncate bg-transparent pl-[0.4rem] font-normal text-fg outline-none focus:cursor-text disabled:cursor-default"
+        className="w-full min-w-0 grow cursor-ns-resize truncate bg-transparent pl-[0.4rem] font-normal outline-none focus:cursor-text disabled:cursor-default"
         value={query ?? options[selected]?.label ?? ""}
         onMouseDown={disabled ? undefined : onMouseDown}
         onFocus={(event) => {

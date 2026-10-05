@@ -4,12 +4,12 @@ import { cn } from "./cn"
 export type ButtonSize = "md" | "sm" | "field" | "pill"
 
 const SIZES: Record<ButtonSize, string> = {
-  md: "h-8 px-3 text-body",
-  sm: "h-[1.7rem] px-[0.6rem] text-small",
+  md: "px-3 text-body",
+  sm: "px-[0.6rem] text-small",
   // the height of a select, so it lines up inside a field row
-  field: "h-[1.9rem] px-[0.6rem] text-small",
+  field: "px-[0.6rem] text-small",
   // a small rounded tag, many to a row
-  pill: "h-[1.4rem] rounded-full px-2 text-small",
+  pill: "px-2 text-small",
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -27,14 +27,13 @@ export const Button: FC<ButtonProps> = ({
   ...props
 }) => (
   <button
+    type="button"
     data-active={active}
+    data-primary={primary}
+    data-size={size}
     className={cn(
-      "flex items-center gap-[0.4rem] disabled:opacity-40",
-      size !== "pill" && "rounded-sm",
+      "ds-button flex items-center gap-[0.4rem]",
       SIZES[size],
-      active || primary
-        ? "bg-theme text-on-surface enabled:hover:brightness-110"
-        : "bg-background-secondary text-fg enabled:hover:bg-highlight",
       className,
     )}
     {...props}

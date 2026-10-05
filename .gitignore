@@ -4,6 +4,7 @@ dist
 /docs/
 .turbo
 coverage
+storybook-static
 *.log
 .DS_Store
 .next

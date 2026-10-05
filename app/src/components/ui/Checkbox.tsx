@@ -31,7 +31,7 @@ export const Checkbox: FC<{
         disabled ? "cursor-default opacity-50" : "cursor-pointer",
       )}
     >
-      <span className="relative inline-flex h-4 w-4 flex-none items-center justify-center rounded-xs border border-divider bg-background">
+      <span className="ds-checkbox relative inline-flex h-4 w-4 flex-none items-center justify-center rounded-xs border border-divider bg-background">
         <input
           ref={input}
           type="checkbox"

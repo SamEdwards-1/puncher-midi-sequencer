@@ -58,7 +58,7 @@ export const Panel: FC<HTMLAttributes<HTMLElement> & { scrolls?: boolean }> = ({
     <section
       ref={ref}
       className={cn(
-        "flex min-h-0 flex-col bg-background",
+        "ds-panel flex min-h-0 flex-col",
         scrolls && "overflow-y-auto",
         className,
       )}
