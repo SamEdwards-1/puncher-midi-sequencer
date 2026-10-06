@@ -67,7 +67,10 @@ describe("editing the sequencer", () => {
       typeSize("10")
       expect(patch().size).toBe(10)
       expect(steps()).toEqual(
-        Array.from({ length: 10 }, (_, index) => String(index + 1)),
+        // each pad shows its number in two digits
+        Array.from({ length: 10 }, (_, index) =>
+          String(index + 1).padStart(2, "0"),
+        ),
       )
 
       typeSize("200")
