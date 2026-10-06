@@ -37,6 +37,7 @@
   --midiseq-step: #d3c4fa;                  /* derived, dramatised, lightened */
   --midiseq-step-rest: #baa8ea;             /* derived from tab.activeBorderTop, dramatised */
   --midiseq-step-skip: #dad3ef;             /* derived, dramatised */
+  --midiseq-step-progress: #1c1e34;         /* darkest, fg, darkened */
   --midiseq-scrollbar: #acb0be80;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #9ca0b0;       /* scrollbarSlider.hoverBackground */
   --midiseq-jump-0: #a88700;                /* bright, from plum-dusk syntax variable.parameter, darkened */

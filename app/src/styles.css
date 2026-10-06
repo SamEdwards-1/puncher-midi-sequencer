@@ -54,6 +54,8 @@
   --midiseq-step: #3f4a60;
   --midiseq-step-rest: #30394b;
   --midiseq-step-skip: #2a3242;
+  /* the playing step's spinner: the darkest colour here */
+  --midiseq-step-progress: #141820;
 
   /* translucent, so scrollbars float over the content, macOS style */
   --midiseq-scrollbar: #ffffff38;
@@ -143,6 +145,7 @@
   --midiseq-step: #c7ccd1;
   --midiseq-step-rest: #d7dfe5;
   --midiseq-step-skip: #dfe3e6;
+  --midiseq-step-progress: #000000;
   --midiseq-scrollbar: #00000040;
   --midiseq-scrollbar-hover: #00000073;
   --midiseq-jump-0: #a88700;
