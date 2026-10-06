@@ -89,8 +89,15 @@ export default defineConfig(async ({ command }) => {
       // only the render worker and what it loads import these, and the
       // dependency scan doesn't follow workers: left to be found when the
       // first render starts, they're optimized then and the page reloaded
-      // under it
-      include: ["spessasynth_core", "wav-encoder", "@breezystack/lamejs"],
+      // under it. The core package's own dependencies aren't scanned either,
+      // it being excluded above, so the first visit found zod late and
+      // reloaded the page.
+      include: [
+        "spessasynth_core",
+        "wav-encoder",
+        "@breezystack/lamejs",
+        "@midiseq/core > zod",
+      ],
     },
   }
 })
