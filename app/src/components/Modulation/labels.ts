@@ -44,6 +44,8 @@ export const modulationValueLabel = (
       return value === null
         ? localized["sequencer-scale-none"]
         : scaleLabel(value as ScaleChoiceJSON)
+    case "enabled":
+    case "syncVoices":
     case "hold":
     case "sync":
     case "flip":
@@ -63,6 +65,8 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   loop: "sequencer-loop",
   transposeAmt: "sequencer-transpose-amt",
   maxNotesPerStep: "sequencer-max-notes",
+  enabled: "sequencer-voice-enable",
+  syncVoices: "sequencer-sync-voices",
   pace: "sequencer-pace",
   length: "sequencer-voice-length",
   rule: "sequencer-voice-rule",
@@ -104,6 +108,8 @@ const TABS: Record<ModulationTarget["setting"], LocalizationKey> = {
   loop: "sequencer-loop",
   transposeAmt: "sequencer-transpose-amt",
   maxNotesPerStep: "sequencer-max-notes",
+  enabled: "sequencer-voice-enable",
+  syncVoices: "sequencer-sync-voices",
   pace: "sequencer-pace",
   length: "sequencer-voice-length",
   rule: "sequencer-voice-rule",

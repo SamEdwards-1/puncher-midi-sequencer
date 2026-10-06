@@ -414,6 +414,7 @@ export const readInstrument = (value: unknown, what = "instrument"): number => {
  * Sync, the sequencer's, and the actions.
  */
 const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
+  { value: "enabled", names: ["enabled"] },
   { value: "pace", names: ["pace"] },
   { value: "length", names: ["length"] },
   { value: "rule", names: ["rule"] },
@@ -429,6 +430,7 @@ const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "direction", names: ["direction"] },
   { value: "loop", names: ["loop"] },
   { value: "maxNotesPerStep", names: ["max_notes_per_step", "step_notes"] },
+  { value: "syncVoices", names: ["sync_voices"] },
 ]
 
 export const MODULATION_SETTING_NAMES = namesOf(MODULATION_SETTING_CHOICES)
@@ -441,7 +443,8 @@ export const modulationSettingName = (setting: ModulationTarget["setting"]) =>
   MODULATION_SETTING_CHOICES.find((choice) => choice.value === setting)
     ?.names[0] ?? setting
 
-// An action is on or off, as its button is.
+// An action is on or off, as its button is, and a voice as its Enable is,
+// and Sync voices as its switch is.
 const readSwitch = (value: unknown, what: string): boolean =>
   typeof value === "string" && /^\s*(on|off)\s*$/i.test(value)
     ? value.trim().toLowerCase() === "on"
@@ -492,6 +495,8 @@ export const readModulationValue = (
       const scale = readScale(value, "up", what)
       return scale === null ? null : { tonic: scale.tonic, name: scale.name }
     }
+    case "enabled":
+    case "syncVoices":
     case "hold":
     case "sync":
     case "flip":

@@ -417,6 +417,8 @@ export class Engine {
     // as long as the sequencer's pace as it lands, which the step itself
     // may modulate
     const lengthBeats = paceBeats(stepPace(patch, step))
+    // Sync voices as the step lands, which it may modulate too
+    const syncVoices = modulatedSequencer(patch, step, 0).syncVoices
     runtime.nextSeqBeat = onPaceGrid(beat + lengthBeats)
     events.push({
       type: "step",
@@ -428,7 +430,7 @@ export class Engine {
       // plays on this step — or the first of its pattern, once sync resets it.
       // A pattern the step shortens is carried on from within it.
       voiceDots: voiceIndexes.map((index) =>
-        patch.syncVoices
+        syncVoices
           ? 0
           : runtime.voices[index].patternIndex %
             modulatedVoice(patch, index, step, 0).patternLength,
@@ -438,7 +440,7 @@ export class Engine {
     this.landEnvelopes(step, beat, lengthBeats, events)
     this.emitSequencerMods(beat, position, flip, events, navigationPatch)
 
-    if (patch.syncVoices) {
+    if (syncVoices) {
       for (const voice of runtime.voices) {
         voice.patternIndex = 0
         voice.cursor = null

@@ -250,13 +250,18 @@ export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
       </div>
 
       <Fields>
-        <Field label={localized["sequencer-voice-enable"]}>
-          <Toggle
-            label={localized["sequencer-voice-enable"]}
-            checked={voice.enabled}
-            onChange={(enabled) => editVoice(selected, { enabled })}
-          />
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-voice-enable"]}
+          target={target("enabled")}
+        >
+          {(shown) => (
+            <Toggle
+              label={localized["sequencer-voice-enable"]}
+              checked={shown(voice.enabled)}
+              onChange={(enabled) => editVoice(selected, { enabled })}
+            />
+          )}
+        </ModulatedField>
 
         <ModulatedField
           label={localized["sequencer-pace"]}

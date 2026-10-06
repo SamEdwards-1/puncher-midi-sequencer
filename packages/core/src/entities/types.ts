@@ -180,6 +180,7 @@ export interface ModOutJSON {
 
 /** A voice's settings that a CC can modulate. */
 export type VoiceSetting =
+  | "enabled"
   | "pace"
   | "length"
   | "rule"
@@ -197,6 +198,7 @@ export type SequencerSetting =
   | "loop"
   | "transposeAmt"
   | "maxNotesPerStep"
+  | "syncVoices"
 
 /**
  * An action a CC can drive: Hold, Flip and Transpose for the whole sequence,

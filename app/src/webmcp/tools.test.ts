@@ -875,6 +875,7 @@ describe("set_modulations", () => {
         { setting: "transpose_amt", from: -12, to: 12 },
         { setting: "transpose_fit", from: "up", to: "down" },
         { setting: "step_notes", from: 1, to: 4 },
+        { setting: "sync_voices", from: "off", to: "on" },
       ],
     })
     expect(result.error).toBeUndefined()
@@ -886,6 +887,7 @@ describe("set_modulations", () => {
         "transposeAmt",
         "transposeFit",
         "maxNotesPerStep",
+        "syncVoices",
       ].map((setting) => ({ kind: "sequencer", setting })),
     )
     const invalid = await call("set_modulations", {
@@ -929,6 +931,27 @@ describe("set_modulations", () => {
 
     rootStore.history.undo()
     expect(patch().modulations).toEqual([])
+  })
+
+  it("binds a voice's Enable, on and off, and only for a voice", async () => {
+    const result = await call("set_modulations", {
+      modulations: [{ setting: "enabled", voice: 3, from: "on", to: "off" }],
+    })
+    expect(result.modulations).toEqual([
+      expect.objectContaining({
+        setting: "enabled",
+        voice: 3,
+        label: "Voice 3 · Enable",
+        values: [
+          { value: true, cc: 0 },
+          { value: false, cc: 127 },
+        ],
+      }),
+    ])
+    const invalid = await call("set_modulations", {
+      modulations: [{ setting: "enabled" }],
+    })
+    expect(invalid.error).toContain("give the voice")
   })
 
   it("takes a range as the setting's field has it, and moves envelopes with a change", async () => {
@@ -1018,7 +1041,7 @@ describe("set_modulations", () => {
       "modulations[0]: scale is the sequencer's, so give no voice",
     )
     expect(await refused({ setting: "tempo" })).toMatch(
-      /^modulations\[0\]\.setting can't be "tempo"; it is one of pace, length/,
+      /^modulations\[0\]\.setting can't be "tempo"; it is one of enabled, pace, length/,
     )
     expect(await refused({ setting: "pace", voice: 1, from: "17th" })).toMatch(
       /^modulations\[0\]\.from can't be "17th"/,

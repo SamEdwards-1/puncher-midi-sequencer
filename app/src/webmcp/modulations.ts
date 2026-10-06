@@ -40,7 +40,7 @@ const MODULATION = object(
   {
     setting: oneOf(
       MODULATION_SETTING_NAMES,
-      "The setting the CC drives: a voice's pace, length, rule, transpose_amt, transpose_fit or pattern_length, or its sync; the sequencer's pace, scale, transpose_amt, transpose_fit, size, direction, loop or max_notes_per_step; or the hold, flip or transpose action",
+      "The setting the CC drives: a voice's enabled, pace, length, rule, transpose_amt, transpose_fit or pattern_length, or its sync; the sequencer's pace, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
     ),
     voice: integer(
       "The voice whose setting it is, 1 to 4: needed for a voice's settings and sync. Without one, pace, transpose_amt and transpose_fit are the sequencer's",
@@ -53,7 +53,7 @@ const MODULATION = object(
       119,
     ),
     from: text(
-      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a scale ("A minor", or "none"), or on or off for an action. A new modulation runs across all of the setting\'s values unless given, or for the scale, the ten scales at its tonic',
+      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a scale ("A minor", or "none"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for the scale, the ten scales at its tonic',
     ),
     to: text(
       "The value the CC's 127 stands for. The values between from and to spread evenly across the CC's, in the order the setting's field lists them, backwards when from comes after to",
@@ -98,6 +98,7 @@ const readTarget = (
     case "direction":
     case "loop":
     case "maxNotesPerStep":
+    case "syncVoices":
       if (voice !== null) {
         throw new InputError(
           `${where}: ${name} is the sequencer's, so give no voice`,
