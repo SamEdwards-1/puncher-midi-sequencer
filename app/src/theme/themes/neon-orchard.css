@@ -37,6 +37,7 @@
   --midiseq-step: #443165;                  /* derived, dramatised, darkened */
   --midiseq-step-rest: #82ad68;             /* derived from statusBar.background, chosen, dramatised */
   --midiseq-step-skip: #302746;             /* derived, dramatised */
+  --midiseq-step-progress: #010004;         /* darkest, ruler-background */
   --midiseq-scrollbar: #4b4363aa;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #7cd82766;     /* scrollbarSlider.hoverBackground, more opaque */
   --midiseq-jump-0: #ffce03;                /* bright, from plum-dusk syntax variable.parameter */
@@ -59,5 +60,4 @@
   --midiseq-voice-3: #9e6df8;               /* editorOverviewRuler.infoForeground, chosen, made vivid */
   --midiseq-envelope: #7cd827;              /* statusBar.background, chosen */
   --midiseq-logo: #fbbbd1;                  /* built-in */
-  --midiseq-step-progress: #010004;         /* darkest, ruler-background */
 }

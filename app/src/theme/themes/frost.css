@@ -37,6 +37,7 @@
   --midiseq-step: #d4dbdf;                  /* derived */
   --midiseq-step-rest: #a6cfe6;             /* derived from button.background */
   --midiseq-step-skip: #eef2f4;             /* derived */
+  --midiseq-step-progress: #000b14;         /* darkest, theme, darkened */
   --midiseq-scrollbar: #084d8180;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #084d8180;     /* scrollbarSlider.hoverBackground */
   --midiseq-jump-0: #b49000;                /* bright, from plum-dusk syntax variable.parameter, darkened */
@@ -59,5 +60,4 @@
   --midiseq-voice-3: #9b4ed2;               /* terminal.ansiMagenta, made vivid in another hue */
   --midiseq-envelope: #03648a;              /* button.background */
   --midiseq-logo: #da4e88;                  /* built-in */
-  --midiseq-step-progress: #000b14;         /* darkest, theme, darkened */
 }

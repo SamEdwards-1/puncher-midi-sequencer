@@ -37,6 +37,7 @@
   --midiseq-step: #28334a;                  /* derived, dramatised, darkened */
   --midiseq-step-rest: #c59d50;             /* derived from activityBar.activeBorder, dramatised */
   --midiseq-step-skip: #18243d;             /* derived, dramatised */
+  --midiseq-step-progress: #000107;         /* darkest, ruler-background */
   --midiseq-scrollbar: #5a637866;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #5a637899;     /* scrollbarSlider.hoverBackground */
   --midiseq-jump-0: #ffdd71;                /* bright, from espresso terminal.ansiBrightYellow */
@@ -59,5 +60,4 @@
   --midiseq-voice-3: #d0a1ff;               /* terminal.ansiMagenta, made vivid */
   --midiseq-envelope: #e6b450;              /* activityBar.activeBorder */
   --midiseq-logo: #fbbbd1;                  /* built-in */
-  --midiseq-step-progress: #000107;         /* darkest, ruler-background */
 }

@@ -1327,53 +1327,49 @@ export const themeFromVSCode = (
   // Anything the built-in theme has that isn't made above, say a colour
   // added since, still gets one: a hue of its own kept, a grey placed from
   // the background.
-  const colours: ThemeColour[] = []
-  for (const name of Object.keys(bases.dark)) {
-    const colour = parseColour(base[name])
-    if (colour === null) {
-      continue // a font, say
+  const names = Object.keys(bases.dark).filter(
+    (name) => parseColour(base[name]) !== null, // a font, say, isn't
+  )
+  for (const name of names) {
+    if (name === "step-progress" || made.has(name)) {
+      continue // that one's made from all the others, below
     }
-    if (name === "step-progress") {
-      continue // made from all the others, below
+    const colour = parseColour(base[name]) as RGBA
+    if (toOKLCH(colour).c >= 0.03) {
+      set(name, colour, "built-in")
+    } else {
+      set(name, placed(name, "background"), "derived")
     }
-    if (!made.has(name)) {
-      if (toOKLCH(colour).c >= 0.03) {
-        set(name, colour, "built-in")
-      } else {
-        set(name, placed(name, "background"), "derived")
-      }
-      notes.push(
-        `Nothing here makes ${name}, so it was ${made.get(name)?.source}.`,
-      )
-    }
-    const done = made.get(name) as { colour: RGBA; source: string }
-    colours.push({ name, value: toHex(done.colour), source: done.source })
+    notes.push(
+      `Nothing here makes ${name}, so it was ${made.get(name)?.source}.`,
+    )
   }
 
   // The playing step's spinner is the darkest of them all, translucent ones
   // aside, unless it's told otherwise. Darkened further where it would
   // vanish into the accent it spins over: the accent itself, say, in a
   // theme whose accent is its darkest colour.
-  if ("step-progress" in bases.dark) {
-    let progress = made.get("step-progress")
-    if (progress === undefined) {
-      const [name, darkest] = [...made.entries()]
-        .filter(([, { colour }]) => colour.a >= 0.95)
-        .reduce((one, other) =>
-          toOKLCH(other[1].colour).l < toOKLCH(one[1].colour).l ? other : one,
-        )
-      const seen = darkerApart(darkest.colour, get("theme"), 3)
-      progress = {
-        colour: seen,
-        source: describeMove(darkest.colour, seen, `darkest, ${name}`),
-      }
-    }
-    colours.push({
-      name: "step-progress",
-      value: toHex(progress.colour),
-      source: progress.source,
-    })
+  if (names.includes("step-progress") && !made.has("step-progress")) {
+    const [name, darkest] = [...made.entries()]
+      .filter(([, { colour }]) => colour.a >= 0.95)
+      .reduce((one, other) =>
+        toOKLCH(other[1].colour).l < toOKLCH(one[1].colour).l ? other : one,
+      )
+    const seen = darkerApart(darkest.colour, get("theme"), 3)
+    set(
+      "step-progress",
+      seen,
+      describeMove(darkest.colour, seen, `darkest, ${name}`),
+    )
   }
+
+  const colours: ThemeColour[] = names.map((name) => {
+    const { colour, source } = made.get(name) as {
+      colour: RGBA
+      source: string
+    }
+    return { name, value: toHex(colour), source }
+  })
 
   return { type, colours, notes }
 }
