@@ -50,7 +50,7 @@ describe("the playing step's arc", () => {
     expect(arcs()).toHaveLength(0)
   })
 
-  it("goes round the step playing as it plays, then moves on", async () => {
+  it("spins around the number at the step pace, then moves on", async () => {
     setup()
     act(() => rootStore.player.play())
 
@@ -59,7 +59,9 @@ describe("the playing step's arc", () => {
     expect(arcs()).toHaveLength(1)
     expect(step(2).querySelector("[data-step-arc]")).not.toBeNull()
     await waitFor(() => expect(progress()).toBeCloseTo(0.1))
-    expect(arcs()[0].style.transform).toBe(`rotate(${progress() * 360}deg)`)
+    expect(arcs()[0].style.strokeDashoffset).toBe(
+      String(7.5 - progress() * 360),
+    )
 
     runFor(250)
     await waitFor(() => expect(progress()).toBeCloseTo(0.6))
@@ -72,13 +74,14 @@ describe("the playing step's arc", () => {
     expect(arcs()).toHaveLength(0)
   })
 
-  it("comes with the step growing as it starts, back the moment it ends", () => {
+  it("marks playback without growing the pad", () => {
     setup()
     act(() => rootStore.player.play())
 
     // step 2 lands at 1550 ms
     runFor(600)
-    expect(step(2)).toHaveClass("step-playing")
+    expect(step(2)).toHaveAttribute("data-playing", "true")
+    expect(step(2)).not.toHaveClass("step-playing")
     expect(step(1)).not.toHaveClass("step-playing")
 
     act(() => rootStore.player.stop())
@@ -97,7 +100,9 @@ describe("the playing step's arc", () => {
 
     await waitFor(() => expect(arcs()).toHaveLength(1))
     expect(step(3)).toHaveAttribute("data-active", "true")
-    expect(step(3)).toHaveClass("step-playing", "bg-theme")
+    expect(step(3)).toHaveClass("ds-step")
+    expect(step(3)).not.toHaveClass("step-playing")
+    expect(step(3)).toHaveAttribute("data-playing", "true")
     expect(step(3).querySelector("[data-step-arc]")).not.toBeNull()
 
     clock.time += 250

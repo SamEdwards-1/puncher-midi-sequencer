@@ -40,6 +40,8 @@ type Listed = {
   id: string
   name: string
   type: ThemeKind
+  /** Native themes from /theme have no VS Code source to regenerate. */
+  source?: "native"
   drama?: number
   accent?: string
   tint?: string
@@ -257,7 +259,7 @@ const drawDefaults = (brights: Bright[]) => {
 }
 
 if (values.all) {
-  const listed = readList()
+  const listed = readList().filter(({ source }) => source !== "native")
   const brights = brightsOf(
     listed.map(({ id }) => ({
       id,

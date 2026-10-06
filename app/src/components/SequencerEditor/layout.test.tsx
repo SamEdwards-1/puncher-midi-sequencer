@@ -32,8 +32,8 @@ const region = (name: string) => screen.queryByRole("region", { name })
 const tab = (name: string) => screen.getByRole("tab", { name })
 
 describe("the layout", () => {
-  it("gives the sequencer, the grid and the voices a column each from 1200px", () => {
-    windowWidth(1200)
+  it("gives the sequencer, the grid and the voices a column each from 1650px", () => {
+    windowWidth(1650)
     setup()
     expect(region("Sequencer")).toBeInTheDocument()
     expect(region("Grid")).toBeInTheDocument()
@@ -42,8 +42,8 @@ describe("the layout", () => {
   })
 
   // before any test here picks a tab, so the grid's is the one open
-  it("puts everything in one column below 876px, the grid's tab first", () => {
-    windowWidth(875)
+  it("puts everything in one column below 1320px, the grid's tab first", () => {
+    windowWidth(1319)
     setup()
     const panes = within(
       screen.getByRole("tablist", { name: "Settings panes" }),
@@ -66,8 +66,8 @@ describe("the layout", () => {
     expect(region("Grid")).toBeNull()
   })
 
-  it("puts the settings on the left and the grid on the right below 1200px", () => {
-    windowWidth(876)
+  it("puts the settings on the left and the grid on the right below 1650px", () => {
+    windowWidth(1320)
     setup()
     const panes = screen.getByRole("tablist", { name: "Settings panes" })
     const grid = region("Grid") as HTMLElement
@@ -79,8 +79,8 @@ describe("the layout", () => {
     expect(within(panes).queryByRole("tab", { name: "Grid" })).toBeNull()
   })
 
-  it("folds the sequencer into a tab before Voices below 1200px", () => {
-    windowWidth(1199)
+  it("folds the sequencer into a tab before Voices below 1650px", () => {
+    windowWidth(1649)
     setup()
     const panes = within(
       screen.getByRole("tablist", { name: "Settings panes" }),

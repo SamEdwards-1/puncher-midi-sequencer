@@ -40,7 +40,12 @@ describe("the themes made from VS Code themes", () => {
       sheets[`./themes/${id}.css`],
       `:root[data-theme="${id}"]`,
     )
-    expect(Object.keys(palette).sort()).toEqual([...colourNames].sort())
+    if (generatedThemes.find((theme) => theme.id === id)?.source === "native") {
+      // Native themes can also override component tokens and typography.
+      expect(Object.keys(palette)).toEqual(expect.arrayContaining(colourNames))
+    } else {
+      expect(Object.keys(palette).sort()).toEqual([...colourNames].sort())
+    }
   })
 })
 

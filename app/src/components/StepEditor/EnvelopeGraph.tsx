@@ -1121,7 +1121,7 @@ export const EnvelopeGraph: FC<{
                 // all but those standing out
                 fillOpacity={
                   lane.kind === "velocity" && !pointedAt && !lit
-                    ? 0.25
+                    ? "var(--midiseq-roll-note-opacity, 0.25)"
                     : undefined
                 }
               />

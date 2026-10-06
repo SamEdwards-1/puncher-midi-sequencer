@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { bundleBudget } from "./scripts/bundleBudget.ts"
 import { tagManager } from "./scripts/tagManager.ts"
+import { themeEditor } from "./scripts/themeEditor.ts"
 
 // the app's own types are the browser's; the dev server needs PORT
 declare const process: { env: Record<string, string | undefined> }
@@ -47,6 +48,7 @@ export default defineConfig(async ({ command }) => {
   return {
     base: command === "build" ? "/edit/" : "/",
     plugins: [
+      themeEditor(),
       react(),
       tailwindcss(),
       tagManager("GTM-TGX7SPN4"),

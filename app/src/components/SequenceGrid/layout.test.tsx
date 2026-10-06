@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
-import { fitGrid, PLAYING_SCALE, playingReach } from "./gridFit"
 
 const scroller = () =>
   document.querySelector("[data-grid-scroller]") as HTMLElement
@@ -12,14 +11,20 @@ const scroller = () =>
 const frame = () => document.querySelector("[data-grid-frame]") as HTMLElement
 
 // jsdom lays nothing out, so the column is given a height: 800, from 100 to
-// 900 down the window. Given no width, the grid is at its smallest, 288,
-// with 3 round it for the playing step and 12 more above and below, which
-// leaves 482 under it.
+// 900 down the window. Given no width, the grid uses 85px-wide steps,
+// with top and bottom padding of one step height divided by phi.
 const COLUMN = { top: 100, height: 800 }
-const SMALLEST = 288 + 2 * (12 + 3)
+const PHI = 1.618034
+const layerAtWidth = (width: number, columns: number, rows: number) =>
+  ((width - (columns - 1) * 6.4) / columns / PHI) * (rows + 2 / PHI) +
+  (rows - 1) * 6.4
+const SMALLEST = layerAtWidth(4 * 85 + 3 * 6.4, 4, 4)
 const VIEW = COLUMN.height - SMALLEST
 
-const show = (patch: PatchJSON = createDefaultPatch(), width = 0) => {
+const show = (
+  patch: PatchJSON = { ...createDefaultPatch(), size: 16 },
+  width = 0,
+) => {
   vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(
     function (this: Element) {
       return this.hasAttribute("data-grid-scroller") ? COLUMN.height : 0
@@ -77,47 +82,42 @@ describe("the centre column", () => {
 })
 
 describe("the room round the grid", () => {
-  it("is enough on every side for the playing step to grow into", () => {
-    for (const columns of [1, 2, 3, 8]) {
-      for (const room of [200, 288, 456, 900]) {
-        const grid = fitGrid(room, columns)
-        const reach = playingReach(grid, columns)
-        // half the most a step, a whole column, grows by
-        expect(reach).toBeGreaterThanOrEqual(
-          (((PLAYING_SCALE - 1) / 2) * grid) / columns,
-        )
-        // the grid shrinking for it, the whole within the room
-        expect(grid + 2 * reach).toBeLessThanOrEqual(room)
-        expect(grid + 2 * reach).toBeGreaterThan(room - 2)
-      }
-    }
+  it("preserves eight columns for 64 steps even in a narrow panel", () => {
+    show({ ...createDefaultPatch(), size: 64 }, 400)
+    const grid = screen.getByRole("button", { name: "Step 1" })
+      .parentElement as HTMLElement
+    expect(grid.style.gridTemplateColumns).toBe("repeat(8, minmax(0, 1fr))")
+    expect(grid.style.gridTemplateRows).toBe("repeat(8, auto)")
   })
 
-  it("pads the frame on every side by the playing step's reach", () => {
-    // 2 by 2 in a wide column: the share of its height, 480, less 12 above
-    // and below, is 456, which takes a grid of 430 and 13 round it
+  it("keeps 64-step grids at the reference minimum size", () => {
+    show({ ...createDefaultPatch(), size: 64 })
+    expect(frame().style.paddingInline).toBe("var(--grid-step-height)")
+    expect(frame().style.getPropertyValue("--grid-height")).toContain(
+      `${layerAtWidth(8 * 85 + 7 * 6.4, 8, 8)}px`,
+    )
+  })
+
+  it("sizes vertical padding from the current step height", () => {
     show({ ...createDefaultPatch(), size: 4 }, 1000)
     const { style } = frame()
-    expect(style.paddingBlock).toBe("25px")
-    // the panel's gutters, and the reach added to each
-    for (const side of [style.paddingLeft, style.paddingRight]) {
-      expect(side).toContain("1rem")
-      expect(side).toContain("13px")
-    }
-    expect(style.paddingRight).toContain("- var(--scrollbar-gutter, 0px)")
-    expect(frame().style.height).toBe(
-      `max(${288 + 50}px, ${430 + 50}px - var(--grid-scroll))`,
+    expect(style.paddingBlock).toBe(`calc(var(--grid-step-height) / ${PHI})`)
+    expect(style.paddingInline).toBe("var(--grid-step-height)")
+    expect(style.height).toBe("var(--grid-height)")
+    expect(style.getPropertyValue("--grid-height")).toBe(
+      `max(${layerAtWidth(2 * 85 + 6.4, 2, 2)}px, 480px - var(--grid-scroll))`,
     )
-    // and grows the playing step by just as much as it leaves room for
-    expect(frame().style.getPropertyValue("--step-playing-scale")).toBe(
-      String(PLAYING_SCALE),
+    expect(style.getPropertyValue("--grid-step-height")).toBe(
+      `calc((var(--grid-height) - 6.4px) / ${2 + 2 / PHI})`,
     )
   })
 
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
-    expect(frame().style.paddingBlock).toBe("15px")
-    expect(frame().style.height).toBe(
+    expect(frame().style.paddingBlock).toBe(
+      `calc(var(--grid-step-height) / ${PHI})`,
+    )
+    expect(frame().style.getPropertyValue("--grid-height")).toBe(
       `max(${SMALLEST}px, ${SMALLEST}px - var(--grid-scroll))`,
     )
   })
@@ -175,18 +175,19 @@ describe("the envelope editor, at the column's end", () => {
     layOut()
     for (const at of [440, 430, 420]) {
       scrollTo(at)
-      expect(bottom()).toBe(BOTTOM)
+      expect(bottom()).toBeCloseTo(BOTTOM, 0)
     }
     expect(graph()).toBe(BOTTOM - 420 - REST)
   })
 
   it("fills the view once the step editor is under the grid, and stops", () => {
     layOut()
+    // The graph rounds its height to whole pixels; the grid is fractional.
     scrollTo(COLUMN.top + SMALLEST)
-    expect(bottom()).toBe(BOTTOM)
-    expect(REST + graph()).toBe(VIEW)
-    scrollTo(COLUMN.top + 280)
-    expect(REST + graph()).toBe(VIEW)
+    expect(bottom()).toBeCloseTo(BOTTOM, 0)
+    expect(REST + graph()).toBeCloseTo(VIEW, 0)
+    scrollTo(COLUMN.top + SMALLEST - 38)
+    expect(REST + graph()).toBeCloseTo(VIEW, 0)
   })
 
   it("shrinks back as the column scrolls back", () => {
@@ -202,6 +203,6 @@ describe("the envelope editor, at the column's end", () => {
     // a note added above pushes the editor down, with no scroll
     top = 440
     fireEvent.click(screen.getByRole("button", { name: "Add note" }))
-    expect(bottom()).toBe(BOTTOM)
+    expect(bottom()).toBeCloseTo(BOTTOM, 0)
   })
 })

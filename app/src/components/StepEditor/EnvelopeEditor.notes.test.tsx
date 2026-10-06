@@ -122,14 +122,20 @@ describe("pointing at a note in the piano roll", () => {
     // out of the velocity lane's dimming, unlike the note beside it
     expect(first).not.toHaveAttribute("fill-opacity")
     expect(second).toHaveAttribute("fill", "var(--midiseq-voice-0)")
-    expect(second).toHaveAttribute("fill-opacity", "0.25")
+    expect(second).toHaveAttribute(
+      "fill-opacity",
+      "var(--midiseq-roll-note-opacity, 0.25)",
+    )
     // drawn last, so nothing lies over it
     const drawn = svg().querySelectorAll("[data-note]")
     expect(drawn[drawn.length - 1]).toBe(first)
 
     fireEvent.mouseLeave(svg())
     expect(first).toHaveAttribute("fill", "var(--midiseq-voice-0)")
-    expect(first).toHaveAttribute("fill-opacity", "0.25")
+    expect(first).toHaveAttribute(
+      "fill-opacity",
+      "var(--midiseq-roll-note-opacity, 0.25)",
+    )
   })
 
   it("marks another voice's dot", () => {
@@ -269,17 +275,26 @@ describe("pointing at a pattern dot", () => {
   it("brings its notes up out of a velocity lane's dimmed ones", () => {
     setup()
     const [first, second] = bars(1)
-    expect(second).toHaveAttribute("fill-opacity", "0.25")
+    expect(second).toHaveAttribute(
+      "fill-opacity",
+      "var(--midiseq-roll-note-opacity, 0.25)",
+    )
 
     fireEvent.mouseEnter(dot(1, 2))
     expect(second).toHaveAttribute("data-lit", "true")
     expect(second).not.toHaveAttribute("fill-opacity")
     // in its voice's own colour, and the rest left dimmed
     expect(second).toHaveAttribute("fill", "var(--midiseq-voice-0)")
-    expect(first).toHaveAttribute("fill-opacity", "0.25")
+    expect(first).toHaveAttribute(
+      "fill-opacity",
+      "var(--midiseq-roll-note-opacity, 0.25)",
+    )
 
     fireEvent.mouseLeave(dot(1, 2))
-    expect(second).toHaveAttribute("fill-opacity", "0.25")
+    expect(second).toHaveAttribute(
+      "fill-opacity",
+      "var(--midiseq-roll-note-opacity, 0.25)",
+    )
   })
 
   it("brings up another voice's notes too", () => {
@@ -289,7 +304,10 @@ describe("pointing at a pattern dot", () => {
     })
     fireEvent.mouseEnter(dot(2, 1))
     expect(bars(2)[0]).not.toHaveAttribute("fill-opacity")
-    expect(bars(1)[0]).toHaveAttribute("fill-opacity", "0.25")
+    expect(bars(1)[0]).toHaveAttribute(
+      "fill-opacity",
+      "var(--midiseq-roll-note-opacity, 0.25)",
+    )
   })
 
   it("brings up nothing for a dot that plays nothing on the step", () => {

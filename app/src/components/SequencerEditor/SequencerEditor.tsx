@@ -18,8 +18,8 @@ import { THREE_COLUMN_TRACKS, TWO_COLUMN_TRACKS } from "./layout"
 
 // Narrower than this, the sequencer's settings give up their own column and
 // share the voices'; narrower still, everything shares one.
-const THREE_COLUMNS = "(min-width: 1200px)"
-const TWO_COLUMNS = "(min-width: 876px)"
+const THREE_COLUMNS = "(min-width: 1650px)"
+const TWO_COLUMNS = "(min-width: 1320px)"
 
 export const SequencerEditor: FC = () => {
   const three = useMediaQuery(THREE_COLUMNS)

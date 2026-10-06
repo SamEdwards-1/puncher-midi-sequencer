@@ -89,10 +89,25 @@ export const IconButton: FC<IconButtonProps> = ({
     type="button"
     data-active={active}
     className={cn(
-      "flex h-[1.6rem] w-[1.6rem] flex-none items-center justify-center rounded-sm disabled:opacity-40",
-      active
-        ? "bg-highlight text-theme"
-        : "text-fg-secondary enabled:hover:bg-highlight enabled:hover:text-fg",
+      "ds-icon-button flex h-[1.6rem] w-[1.6rem] flex-none items-center justify-center",
+      className,
+    )}
+    {...props}
+  />
+)
+
+/** Standalone toggle glyph with a transparent surface in every state. */
+export const IconToggleButton: FC<IconButtonProps> = ({
+  active = false,
+  className,
+  ...props
+}) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    data-active={active}
+    className={cn(
+      "ds-icon-toggle flex h-8 w-8 flex-none items-center justify-center",
       className,
     )}
     {...props}
@@ -121,12 +136,10 @@ export const ToolbarButton: FC<ToolbarButtonProps> = ({
 }) => (
   <button
     data-active={active}
+    data-accent={accent}
     className={cn(
-      "flex h-8 flex-none items-center gap-[0.4rem] self-center whitespace-nowrap rounded-full text-small",
+      "ds-toolbar-button flex h-8 flex-none items-center gap-[0.4rem] self-center whitespace-nowrap rounded-full text-small",
       round ? "w-8 justify-center" : "px-4",
-      active
-        ? cn(accent === "record" ? "bg-record" : "bg-theme", "text-on-surface")
-        : "bg-transparent text-fg disabled:text-fg-tertiary enabled:hover:bg-highlight",
       className,
     )}
     {...props}

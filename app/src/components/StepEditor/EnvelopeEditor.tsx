@@ -14,15 +14,9 @@ import PencilIcon from "mdi-react/PencilIcon"
 import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
 import SquareWaveIcon from "mdi-react/SquareWaveIcon"
 import { comparer } from "mobx"
-import {
-  CSSProperties,
-  FC,
-  ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import { FC, ReactNode, useEffect, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
@@ -73,9 +67,6 @@ const parseNumber = (text: string) => {
 
 // a new CC starts as a flat line at the middle, which sends one value
 const NEW_ENVELOPE_VALUE = 64
-
-const voiceColor = (voice: VoiceIndex): CSSProperties =>
-  ({ "--midiseq-voice": `var(--midiseq-voice-${voice})` }) as CSSProperties
 
 const sameLane = (a: EnvelopeLane, b: EnvelopeLane) =>
   a.kind === "velocity"
@@ -322,7 +313,7 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
             </div>
             <div
               className="flex min-w-0 flex-1 items-center gap-[0.35rem] truncate pb-[0.35rem] text-small text-fg-secondary"
-              style={voiceColor(lane.voice)}
+              style={voiceStyle(lane.voice)}
             >
               <span
                 aria-hidden

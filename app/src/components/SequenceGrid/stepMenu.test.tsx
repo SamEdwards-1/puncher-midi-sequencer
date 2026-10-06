@@ -143,8 +143,9 @@ describe("a step's menu", () => {
 
   it("fills a step with notes in, leaving an empty one a ring", () => {
     setup()
-    expect(step(1)).toHaveClass("bg-step", "border-transparent")
-    expect(step(5)).toHaveClass("bg-transparent", "border-step")
+    expect(step(1)).toHaveClass("ds-step")
+    expect(step(1)).toHaveAttribute("data-has-notes", "true")
+    expect(step(5)).toHaveAttribute("data-has-notes", "false")
   })
 
   it("squashes a cleared step, and bounces a pasted one in", async () => {
@@ -180,7 +181,8 @@ describe("a step's menu", () => {
     choose(2, "Insert before")
     const falling = document.querySelector("[data-falling-step]")
     expect(falling).toHaveTextContent("64")
-    expect(falling).toHaveClass("step-fall", "bg-step")
+    expect(falling).toHaveClass("ds-step", "step-fall")
+    expect(falling).toHaveAttribute("data-state", "normal")
     expect(falling).toHaveAttribute("aria-hidden", "true")
     await waitFor(
       () => expect(document.querySelector("[data-falling-step]")).toBeNull(),

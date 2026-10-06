@@ -331,7 +331,7 @@ export const ComboBox = <T,>({
           id={`${id}-list`}
           role="listbox"
           style={place}
-          className="fixed z-[60] flex flex-col overflow-y-auto rounded-sm border border-popup-border bg-background-secondary py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+          className="fixed z-[60] flex flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
           // a press on the list keeps the focus in the field
           onMouseDown={(event) => event.preventDefault()}
           // and the label around the field doesn't hand it the click

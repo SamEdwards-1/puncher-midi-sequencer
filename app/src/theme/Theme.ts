@@ -19,6 +19,7 @@ export const generatedThemes: readonly {
   id: string
   name: string
   type: ThemeKind
+  source?: "native"
 }[] = generated as { id: string; name: string; type: ThemeKind }[]
 
 export const themesOfKind = (kind: ThemeKind) =>

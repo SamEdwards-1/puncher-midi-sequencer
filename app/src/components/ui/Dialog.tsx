@@ -41,7 +41,7 @@ export const Dialog: FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="ds-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose()
@@ -56,7 +56,7 @@ export const Dialog: FC<{
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the panel takes focus so Escape reaches it
         tabIndex={0}
         className={cn(
-          "flex max-h-[min(44rem,90vh)] flex-col rounded-lg border border-popup-border bg-background shadow-[0_1rem_3rem_var(--midiseq-shadow)] focus:outline-none",
+          "ds-dialog flex max-h-[min(44rem,90vh)] flex-col border focus:outline-none",
           narrow && "w-[min(26rem,100%)]",
           medium && "w-[min(36rem,100%)]",
           !narrow && !medium && "w-[min(46rem,100%)]",

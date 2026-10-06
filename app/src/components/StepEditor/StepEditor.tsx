@@ -10,8 +10,9 @@ import AlertIcon from "mdi-react/AlertIcon"
 import CloseIcon from "mdi-react/CloseIcon"
 import PlusIcon from "mdi-react/PlusIcon"
 import { comparer } from "mobx"
-import { CSSProperties, FC, HTMLAttributes, memo, useState } from "react"
+import { FC, HTMLAttributes, memo, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useCopiedStep, useSelectedStep } from "../../hooks/useSequencerView"
 import {
@@ -40,9 +41,6 @@ const Row: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
 
 const STATES: StepState[] = ["normal", "rest", "skip"]
 
-const voiceColor = (voice: VoiceIndex): CSSProperties =>
-  ({ "--midiseq-voice": `var(--midiseq-voice-${voice})` }) as CSSProperties
-
 // a dot in each voice's colour, as the Voices panel's tabs have it, for the
 // voices that can play a note
 const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
@@ -57,7 +55,7 @@ const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
         <span
           key={voice}
           className="h-2 w-2 rounded-full bg-voice"
-          style={voiceColor(voice)}
+          style={voiceStyle(voice)}
         />
       ))}
     </span>

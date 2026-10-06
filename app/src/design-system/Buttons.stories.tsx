@@ -1,13 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import PlayIcon from "mdi-react/PlayIcon"
 import PlusIcon from "mdi-react/PlusIcon"
 import RecordIcon from "mdi-react/RecordIcon"
+import VolumeOffIcon from "mdi-react/VolumeOffIcon"
+import { useState } from "react"
 import { useArgs } from "storybook/preview-api"
 import { expect, fn, userEvent, within } from "storybook/test"
 import {
   Button,
   ButtonGroup,
   IconButton,
+  IconToggleButton,
   ToolbarButton,
 } from "../components/ui/Button"
 import { StoryLayout } from "./StoryLayout"
@@ -74,6 +78,49 @@ export const ToggleButton: Story = {
     )
   },
 }
+export const IconToggles: Story = {
+  parameters: { controls: { disable: true } },
+  render: function Render() {
+    const [muted, setMuted] = useState(false)
+    const [soloed, setSoloed] = useState(true)
+    return (
+      <StoryLayout
+        title="Standalone icon toggles."
+        description="Voice mute and solo use 24px icons in 32px targets. The background stays transparent, including on hover and when active. Color indicates the pressed state; keyboard focus keeps a visible outline."
+      >
+        <div className="ds-row">
+          <IconToggleButton
+            aria-label="Mute Voice 1"
+            title="Mute"
+            active={muted}
+            onClick={() => setMuted(!muted)}
+          >
+            <VolumeOffIcon size={24} aria-hidden="true" />
+          </IconToggleButton>
+          <IconToggleButton
+            aria-label="Solo Voice 1"
+            title="Solo"
+            active={soloed}
+            onClick={() => setSoloed(!soloed)}
+          >
+            <HeadphonesIcon size={24} aria-hidden="true" />
+          </IconToggleButton>
+          <IconToggleButton aria-label="Mute Voice 2" disabled>
+            <VolumeOffIcon size={24} aria-hidden="true" />
+          </IconToggleButton>
+          <IconToggleButton aria-label="Solo Voice 2" active disabled>
+            <HeadphonesIcon size={24} aria-hidden="true" />
+          </IconToggleButton>
+        </div>
+        <p>
+          Mute: {muted ? "on" : "off"}. Solo: {soloed ? "on" : "off"}. The final
+          pair shows disabled states.
+        </p>
+      </StoryLayout>
+    )
+  },
+}
+
 export const StateMatrix: Story = {
   render: () => (
     <StoryLayout

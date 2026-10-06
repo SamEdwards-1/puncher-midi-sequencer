@@ -42,7 +42,7 @@ export const SharedAppearance: Story = {
   render: () => (
     <StoryLayout
       title="One range control."
-      description="Velocity and modulation share the same track, thumb shape, focus and disabled styling. Active modulation keeps its envelope color, as shown below."
+      description="Velocity and modulation share the same track, thumb shape, focus and disabled styling. During active playback modulation, both the track and thumb use the envelope accent color, as shown below."
     >
       <div className="ds-card" style={{ maxWidth: 360 }}>
         <Fields>

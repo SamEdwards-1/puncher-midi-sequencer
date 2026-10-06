@@ -29,10 +29,10 @@ import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
 import SquareWaveIcon from "mdi-react/SquareWaveIcon"
 import StopIcon from "mdi-react/StopIcon"
 import SwapVerticalIcon from "mdi-react/SwapVerticalIcon"
-import SyncIcon from "mdi-react/SyncIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FlipIcon } from "../components/SequenceGrid/FlipIcon"
+import { SyncIcon } from "../components/SequenceGrid/SyncIcon"
 import { IconButton, ToolbarButton } from "../components/ui/Button"
 import { MaximizeIcon, MinimizeIcon } from "../components/ui/icons"
 import { RestIcon } from "../components/ui/RestIcon"
@@ -82,7 +82,7 @@ function IconCatalog({ size, color }: { size: number; color: string }) {
   return (
     <StoryLayout
       title="Icons with a shared language."
-      description="The sequencer’s actual MDI icons and custom Flip, Maximize, Minimize and QuarterRest glyphs. Each uses a 24-unit viewBox, scales to the control, and inherits its foreground color. Labeled buttons hide decorative icons from assistive technology; icon-only actions name the button."
+      description="The sequencer’s actual MDI icons and custom Sync, Flip, Maximize, Minimize and QuarterRest glyphs. Sync shows two aligned pulse trains: the selected voice follows the sequencer’s beat. Each uses a 24-unit viewBox, scales to the control, and inherits its foreground color. Labeled buttons hide decorative icons from assistive technology; icon-only actions name the button."
     >
       <div className="ds-icon-grid">
         {icons.map(({ name, Component }) => (

@@ -92,7 +92,7 @@ export const StepOptions: FC<StepOptionsProps> = ({
         dot: dotIndex + 1,
       })}
       // over the panel, not beside its scrollbar, so its gutters are whole
-      className="fixed z-20 max-h-[calc(100vh-1rem)] w-60 overflow-y-auto rounded-lg border border-popup-border bg-background-secondary px-3 pt-1 pb-3 shadow-[0_1rem_3rem_var(--midiseq-shadow)] [--scrollbar-gutter:0px]"
+      className="fixed z-20 max-h-[calc(100vh-1rem)] w-60 overflow-y-auto ds-popover border px-3 pt-1 pb-3 shadow-[0_1rem_3rem_var(--midiseq-shadow)] [--scrollbar-gutter:0px]"
       style={{ left: at.x, top: at.y }}
     >
       <div className="pt-2 pb-1 text-small font-semibold text-fg">
