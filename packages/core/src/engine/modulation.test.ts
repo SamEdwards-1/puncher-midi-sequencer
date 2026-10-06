@@ -279,6 +279,48 @@ describe("modulation as the sequence plays", () => {
     expect(noteOns(play(patch, 0))[0].note).toBe(67)
   })
 
+  const enabled: ModulationJSON = {
+    target: { kind: "voice", voice: 0, setting: "enabled" },
+    cc: 3,
+    from: false,
+    to: true,
+  }
+  const noteBeats = (events: EngineEvent[]) =>
+    noteOns(events).map(({ beat }) => beat)
+
+  it("mutes a voice on the steps its envelope switches it off", () => {
+    modulate(enabled, [0, at(0)])
+    // off for the first step, then as its own switch is: on
+    expect(noteBeats(play(patch, 7.9))).toEqual([4, 5, 6, 7])
+  })
+
+  it("plays a voice that is off on the steps its envelope switches it on", () => {
+    patch.voices[0] = { ...patch.voices[0], enabled: false }
+    modulate(enabled, [1, at(127)])
+    expect(noteBeats(play(patch, 7.9))).toEqual([4, 5, 6, 7])
+  })
+
+  it("restarts the voices' patterns on the steps that switch Sync voices on", () => {
+    // a dot an eighth, so a bar-long step plays eight of a 12-dot pattern
+    patch.voices[0] = { ...patch.voices[0], pace: "8th", patternLength: 12 }
+    patch.steps[2].notes = [67]
+    patch.size = 3
+    modulate(
+      {
+        target: { kind: "sequencer", setting: "syncVoices" },
+        cc: 3,
+        from: false,
+        to: true,
+      },
+      [2, at(127)],
+    )
+    const landings = play(patch, 8.5).flatMap((event) =>
+      event.type === "step" ? [event.voiceDots[0]] : [],
+    )
+    // on from dot 8 into the second step, then from the first on the third
+    expect(landings).toEqual([0, 8, 0])
+  })
+
   it("wraps the pattern at its modulated length", () => {
     modulate(
       {

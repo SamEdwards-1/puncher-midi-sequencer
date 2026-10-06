@@ -209,13 +209,18 @@ export const SequencerPanel: FC<{ header?: boolean; className?: string }> = ({
           </Field>
         )}
 
-        <Field label={localized["sequencer-sync-voices"]}>
-          <Toggle
-            label={localized["sequencer-sync-voices"]}
-            checked={settings.syncVoices}
-            onChange={(syncVoices) => editSequencer({ syncVoices })}
-          />
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-sync-voices"]}
+          target={target("syncVoices")}
+        >
+          {(shown) => (
+            <Toggle
+              label={localized["sequencer-sync-voices"]}
+              checked={shown(settings.syncVoices)}
+              onChange={(syncVoices) => editSequencer({ syncVoices })}
+            />
+          )}
+        </ModulatedField>
 
         <ModulatedField
           label={localized["sequencer-max-notes"]}

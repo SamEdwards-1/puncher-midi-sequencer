@@ -94,8 +94,8 @@ const PATTERN_LENGTHS = Array.from(
   { length: MAX_PATTERN_LENGTH },
   (_, index) => index + 1,
 )
-// an action is off or on
-const ACTION_STATES = [false, true]
+// an action, a voice's Enable or Sync voices is off or on
+const SWITCH_STATES = [false, true]
 // none, then every scale at C, then at C#, and so on
 const SCALES: (ScaleChoiceJSON | null)[] = [
   null,
@@ -135,11 +135,13 @@ export const modulationChoices = (
       return PATTERN_LENGTHS
     case "scale":
       return SCALES
+    case "enabled":
+    case "syncVoices":
     case "hold":
     case "sync":
     case "flip":
     case "transpose":
-      return ACTION_STATES
+      return SWITCH_STATES
   }
 }
 
@@ -328,6 +330,8 @@ export const settingValue = (
       return patch[target.setting]
     case "loop":
       return patch.loop.mode
+    case "syncVoices":
+      return patch.syncVoices
     case "pace":
       return patch.pace
     case "transposeFit":
@@ -437,6 +441,33 @@ export const modulatedVoice = (
   return settings
 }
 
+/**
+ * Whether a voice plays anywhere in the patch: it is on, or a step's
+ * envelope switches it on. An envelope reaches no CC value beyond its
+ * points', and Enable has only off and on, so a point says it.
+ */
+export const voiceSwitchedOn = (patch: PatchJSON, voice: VoiceIndex) => {
+  if (patch.voices[voice].enabled) {
+    return true
+  }
+  const modulation = modulationOf(patch, {
+    kind: "voice",
+    voice,
+    setting: "enabled",
+  })
+  return (
+    modulation !== undefined &&
+    patch.steps.some((step) =>
+      envelopeLookup(step.envelopes)
+        .firstByCC.get(modulation.cc)
+        ?.points.some(
+          ({ value }) =>
+            modulationValueAt(modulation, Math.round(value)) === true,
+        ),
+    )
+  )
+}
+
 /** The sequencer's settings that can be modulated. */
 export interface SequencerSettings {
   size: number
@@ -447,6 +478,7 @@ export interface SequencerSettings {
   pace: PaceId
   scale: ScaleJSON | null
   transposeFit: ScaleFit
+  syncVoices: boolean
 }
 
 /**
@@ -468,6 +500,7 @@ export const modulatedSequencer = (
     pace: patch.pace,
     scale: patch.scale,
     transposeFit: patch.transposeFit,
+    syncVoices: patch.syncVoices,
   }
   for (const modulation of modulationLookup(patch.modulations).sequencer) {
     const { target } = modulation
@@ -492,6 +525,8 @@ export const modulatedSequencer = (
       settings.direction = value as Direction
     } else if (target.setting === "loop") {
       settings.loop = value as LoopMode
+    } else if (target.setting === "syncVoices") {
+      settings.syncVoices = value as boolean
     } else {
       settings[target.setting] = value as number
     }
@@ -539,9 +574,9 @@ export interface ModulatedSetting {
 
 /**
  * Every setting `step` modulates, `time` beats in, and what it has them at:
- * those with an envelope for their CC on the step. The sequencer's pace and
- * a voice's Sync are as the step landed, since that is the only time they
- * are read.
+ * those with an envelope for their CC on the step. The sequencer's pace,
+ * Sync voices and a voice's Sync are as the step landed, since that is the
+ * only time they are read.
  */
 export const modulatedSettings = (
   patch: PatchJSON,
@@ -551,7 +586,8 @@ export const modulatedSettings = (
   patch.modulations.flatMap((modulation) => {
     const { target, cc } = modulation
     const landed =
-      (target.kind === "sequencer" && target.setting === "pace") ||
+      (target.kind === "sequencer" &&
+        (target.setting === "pace" || target.setting === "syncVoices")) ||
       target.setting === "sync"
     const ccValue = envelopeCC(patch.steps[step], cc, landed ? 0 : time)
     return ccValue === null

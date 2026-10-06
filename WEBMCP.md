@@ -282,10 +282,10 @@ the setting keeps its own value.
 
 | Field | Takes |
 |---|---|
-| `setting` | a voice's `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length` or `sync`; the sequencer's `pace`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`); or the `hold`, `flip` or `transpose` action |
+| `setting` | a voice's `enabled`, `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length` or `sync`; the sequencer's `pace`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
 | `voice` | 1 to 4, for a voice's settings and `sync`. Without it, `pace`, `transpose_amt` and `transpose_fit` are the sequencer's |
 | `cc` | 0 to 119, one no other modulation has. A new modulation takes the first undefined controller nothing uses, unless given |
-| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a scale (`"A minor"` or `"none"`), or `on`/`off` for an action. A new modulation spans every value unless given; for the scale, the ten scales at its tonic |
+| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a scale (`"A minor"` or `"none"`), or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for the scale, the ten scales at its tonic |
 | `remove` | `true` stops the CC driving the setting. Its envelopes stay, as plain CCs |
 
 - The values from `from` to `to` spread evenly over CC 0 to 127, in the

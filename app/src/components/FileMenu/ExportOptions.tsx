@@ -4,6 +4,7 @@ import {
   gmProgramName,
   SequenceCC,
   VoiceIndex,
+  voiceSwitchedOn,
 } from "@midiseq/core"
 import { CSSProperties, FC, ReactNode } from "react"
 import { exportsCC } from "../../actions/file"
@@ -103,6 +104,8 @@ export const ExportOptions: FC<{
       <Section label={<Localized name="sequencer-export-voices" />}>
         {VOICES.map((index) => {
           const voice = patch.voices[index]
+          // off, it still plays where a step's envelope switches it on
+          const plays = voiceSwitchedOn(patch, index)
           return (
             <div
               key={index}
@@ -115,10 +118,10 @@ export const ExportOptions: FC<{
             >
               <Checkbox
                 label={`${localized["sequencer-voice"]} ${index + 1}`}
-                checked={voice.enabled && settings.voices[index]}
-                disabled={!voice.enabled}
+                checked={plays && settings.voices[index]}
+                disabled={!plays}
                 note={
-                  voice.enabled
+                  plays
                     ? `${format("sequencer-channel-short", { channel: voice.channel })} · ${gmProgramName(voice.program)}`
                     : localized["sequencer-export-voice-off"]
                 }
