@@ -68,7 +68,8 @@
   .midiseq .ds-dialog-backdrop { background: var(--midiseq-dialog-backdrop, #0008); }
   .midiseq .ds-step { --step-fill: var(--midiseq-step); --step-edge: transparent; --step-edge-width: 2px; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 6.4rem; aspect-ratio: 1.618034; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--midiseq-step-label, var(--midiseq-fg)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; }
   .ds-step-surface { position: absolute; inset: 0; box-sizing: border-box; border-radius: 4px; pointer-events: none; background: var(--step-fill); border: var(--step-edge-width) solid var(--step-edge); outline: 0 solid transparent; outline-offset: 2px; transition: outline-color 150ms ease, outline-width 150ms ease, outline-offset 150ms ease; }
-  .ds-step-label { position: absolute; top: max(12%, 0.8em); left: max(9%, 0.6em); width: 2ch; height: 1em; }
+  /* Top-aligned with the jump-source glyph, which starts 1/24 into its icon box. */
+  .ds-step-label { position: absolute; top: calc(12% + clamp(8px, 0.85em, 14px) / 24); left: max(9%, 0.6em); width: 2ch; height: 1em; }
   .ds-step-notes { position: absolute; bottom: 12%; left: 9%; display: flex; align-items: center; gap: 0; line-height: 1; }
   .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--step-edge); outline-offset: 2px; }
   .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
@@ -76,7 +77,8 @@
   .ds-step-jump-destinations { position: absolute; bottom: 8%; right: 6%; display: flex; justify-content: flex-end; gap: 1px; pointer-events: none; }
   .ds-step-jump-destination { position: static; flex: none; }
   .ds-step-rest { display: block; width: 1em; height: 1em; }
-  .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
+  /* Tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
+  .ds-step-number { display: block; font-size: clamp(0.9rem, 0.42rem + 0.8em, 1.1rem); text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
   .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: transparent; --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
   .midiseq .ds-step[data-state="rest"] { --step-fill: var(--midiseq-step-rest); }

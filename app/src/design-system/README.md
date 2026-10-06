@@ -138,7 +138,7 @@ only runtime primitives; presets, stories and catalog stores stay out of its bun
 Reduced-motion settings suppress decorative bounces and catalog animation while
 the production arc remains tied to the audio clock.
 
-Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. Step tiles do not show voice markers.
+Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. The number scales from 0.9rem on the smallest steps to 1.1rem on the largest, its cap height top-aligned with the jump-source icon. Step tiles do not show voice markers.
 The surface and selection border share the same outline. Playback never scales the pad or animates its border.
 
 `StepArcGraphic` is shared by the app and catalog: a round-ended 15-degree spinner

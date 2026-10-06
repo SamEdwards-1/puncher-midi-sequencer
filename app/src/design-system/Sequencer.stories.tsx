@@ -170,7 +170,7 @@ export const JumpIndicators: Story = {
   render: () => (
     <StoryLayout
       title="Follow the target."
-      description="Matching colors link a jump source at the upper right to its destination at the lower right. Target icons stay inside the pad, clear of the two-digit number at the upper right and playback spinner."
+      description="Matching colors link a jump source at the upper right to its destination at the lower right. Target icons stay inside the pad, clear of the playback spinner. The two-digit number at the upper left top-aligns with the jump source icon."
     >
       <div className="ds-grid">
         <div className="ds-card">
