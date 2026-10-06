@@ -1,4 +1,15 @@
-import { useEffect, useRef, useState } from "react"
+import AlertOutlineIcon from "mdi-react/AlertOutlineIcon"
+import LinkVariantIcon from "mdi-react/LinkVariantIcon"
+import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
+import RestoreIcon from "mdi-react/RestoreIcon"
+import {
+  type CSSProperties,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { themePresets } from "../design-system/presets"
 import { SequencerDemo } from "../design-system/SequencerDemo"
 import { SequencerStoryScope } from "../design-system/SequencerStoryScope"
@@ -8,19 +19,47 @@ import {
   type DesignToken,
   tokenGroups,
 } from "../design-system/tokens"
-import { fromOKLCH, parseColour, toHex, toOKLCH } from "../theme/colour"
+import { useScrollingMark } from "../hooks/useScrollingMark"
 import {
+  fromOKLCH,
+  type OKLCH,
+  parseColour,
+  toHex,
+  toOKLCH,
+} from "../theme/colour"
+import { ColorPicker } from "./ColorPicker"
+import { type Part, pickAt, tokensOf } from "./inspect"
+import { LightnessRail } from "./LightnessRail"
+import {
+  type Assignment,
+  changed,
   contrastChecks,
   createProject,
   exportCSS,
+  followers,
+  groupByRole,
+  knownTokens,
   movePalette,
+  outOfGamut,
+  type PaletteColor,
   type Project,
   parseProject,
+  resetColor,
   resolveTokens,
+  setLinked,
   slug,
+  usage,
 } from "./model"
+import { PaletteWheel } from "./PaletteWheel"
+import { ScrubNumber } from "./ScrubNumber"
 
 const storageKey = "puncher.theme-studio.project.v1"
+const paneKey = "puncher.theme-studio.pane"
+// the editor pane's width, in pixels, between the splitter's limits
+const PANE = { min: 340, initial: 410, max: 960 }
+// the wheel's share of the pane's height, so the list still has room under it
+const WHEEL_HEIGHT = 0.55
+const RAIL = 54
 const initial = () =>
   createProject("Untitled harbor", "dark", themePresets[0].tokens)
 const download = (
@@ -38,6 +77,90 @@ const download = (
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+// Each link group has its own tint, on the wheel's lines and the list's rows.
+const namedTints: Record<string, string> = {
+  Surfaces: "#8b9bb4",
+  Text: "#c8d2e6",
+  "Piano roll": "#4fc1a0",
+  Accent: "#5fb4ff",
+  Status: "#f07b8b",
+  Voices: "#c58af9",
+  Markers: "#e0a040",
+  Neutrals: "#8b9bb4",
+  Accents: "#e0a040",
+}
+const tints = ["#d4c35a", "#7fd6e8", "#e89a6f", "#a3b6ff", "#9ed46f"]
+const groupTints = (palette: PaletteColor[]) => {
+  const found = new Map<string, string>()
+  let next = 0
+  for (const { group } of palette)
+    if (group && !found.has(group))
+      found.set(group, namedTints[group] ?? tints[next++ % tints.length])
+  return found
+}
+
+const partNames: Record<Part, string> = {
+  fill: "Fill",
+  text: "Text",
+  border: "Border",
+}
+
+const percent = (text: string) => {
+  const number = Number.parseFloat(text.replace(/[^0-9.-]/g, ""))
+  return Number.isFinite(number) ? number / 100 : null
+}
+const axes = [
+  {
+    axis: "l",
+    label: "Lightness",
+    max: 1,
+    step: 0.005,
+    stops: 8,
+    format: (value: number) => `${Number((value * 100).toFixed(1))}%`,
+    parse: percent,
+  },
+  {
+    axis: "c",
+    label: "Chroma",
+    max: 0.4,
+    step: 0.002,
+    stops: 8,
+    format: (value: number) => value.toFixed(3),
+  },
+  {
+    axis: "h",
+    label: "Hue",
+    max: 360,
+    step: 1,
+    stops: 12,
+    format: (value: number) => `${Math.round(value)}°`,
+  },
+] as const
+// the anchor's color along one axis, as the slider's track
+const track = (color: OKLCH, axis: keyof OKLCH, max: number, stops: number) =>
+  `linear-gradient(to right, ${Array.from({ length: stops + 1 }, (_, i) =>
+    toHex(fromOKLCH({ ...color, [axis]: (i / stops) * max })),
+  ).join(", ")})`
+
+const withRole = (
+  project: Project,
+  key: DesignToken,
+  change: Partial<Assignment>,
+): Project => {
+  const role = project.roles[key]
+  return role
+    ? { ...project, roles: { ...project.roles, [key]: { ...role, ...change } } }
+    : project
+}
+
+type Box = { left: number; top: number; width: number; height: number }
+type Picked = {
+  x: number
+  y: number
+  colors: { part: Part; color: string; tokens: string[] }[]
+  part: Part | null
+}
+
 export function ThemeEditor() {
   const [project, setProject] = useState<Project>(() => {
     try {
@@ -50,7 +173,7 @@ export function ThemeEditor() {
   const [history, setHistory] = useState<Project[]>([])
   const [future, setFuture] = useState<Project[]>([])
   const [selected, setSelected] = useState("theme")
-  const [linked, setLinked] = useState(true)
+  const [linked, setLinkedMoves] = useState(true)
   const [all, setAll] = useState(false)
   const [rigid, setRigid] = useState(true)
   const [tab, setTab] = useState("Palette")
@@ -58,33 +181,101 @@ export function ThemeEditor() {
   const [notice, setNotice] = useState(
     "Drafts save automatically in this browser.",
   )
-  const [inspect, setInspect] = useState(false)
+  const [inspect, setInspect] = useState(true)
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [hoverBox, setHoverBox] = useState<(Box & { part: Part }) | null>(null)
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const [reveal, setReveal] = useState<{ id: string } | null>(null)
+  const [picking, setPicking] = useState<{
+    id: string
+    anchor: HTMLElement
+    original: OKLCH
+    palette: PaletteColor[]
+  } | null>(null)
+  const [pane, setPane] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem(paneKey))
+      return saved >= PANE.min && saved <= PANE.max ? saved : PANE.initial
+    } catch {
+      return PANE.initial
+    }
+  })
+  const [space, setSpace] = useState({ width: PANE.initial, height: 720 })
+  // made once: only the tokens around it change, so its controls needn't
+  // render again for every move of a color
+  const demo = useMemo(
+    () => (
+      <SequencerStoryScope>
+        <SequencerDemo />
+      </SequencerStoryScope>
+    ),
+    [],
+  )
   const file = useRef<HTMLInputElement>(null)
+  const editor = useRef<HTMLElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLFieldSetElement>(null)
+  const hovering = useRef(0)
+  const resizing = useRef<{ x: number; width: number } | null>(null)
   const gesture = useRef<{ snapshot: Project; recorded: boolean } | null>(null)
+  const shortcuts = useRef<(event: KeyboardEvent) => void>(() => {})
+  useScrollingMark()
   const tokens = resolveTokens(project)
   const anchor =
     project.palette.find(({ id }) => id === selected) ?? project.palette[0]
+  const following = followers(project, anchor.id, linked, all)
+  const tintOf = groupTints(project.palette)
+  const tint = (color: PaletteColor) =>
+    (!color.unlinked && tintOf.get(color.group)) || "#8291af"
+  const uses = usage(project)
+  const takers = new Map<string, string[]>()
+  for (const [key, { source }] of Object.entries(project.roles))
+    takers.set(source, [...(takers.get(source) ?? []), key])
+  const wheel = Math.round(
+    Math.max(
+      180,
+      Math.min(space.width - RAIL - 14, space.height * WHEEL_HEIGHT, 620),
+    ),
+  )
+
   const change = (next: Project) => {
     setHistory((past) => [...past.slice(-99), project])
     setFuture([])
     setProject(next)
   }
+  // A drag is one undo step: every move in it starts again from the project
+  // as it was when the drag began.
   const beginGesture = () => {
     gesture.current = { snapshot: project, recorded: false }
   }
   const endGesture = () => {
     gesture.current = null
   }
-  const moveAnchor = (next: { l: number; c: number; h: number }) => {
+  const apply = (edit: (base: Project) => Project) => {
     const current = gesture.current
-    const snapshot = current?.snapshot ?? project
+    const base = current?.snapshot ?? project
     if (!current || !current.recorded) {
-      setHistory((past) => [...past.slice(-99), snapshot])
+      setHistory((past) => [...past.slice(-99), base])
       setFuture([])
       if (current) current.recorded = true
     }
-    setProject(movePalette(snapshot, anchor.id, next, linked, all, rigid))
+    setProject(edit(base))
   }
+  const moveColor = (id: string, next: Partial<OKLCH>) =>
+    apply((base) => {
+      const color = base.palette.find((each) => each.id === id)
+      return color
+        ? movePalette(base, id, { ...color, ...next }, linked, all, rigid)
+        : base
+    })
+  const dragHandlers = {
+    onSelect: setSelected,
+    onDragStart: beginGesture,
+    onDrag: moveColor,
+    onDragEnd: endGesture,
+    onHover: setHovered,
+  }
+
   useEffect(() => {
     try {
       localStorage.setItem(storageKey, JSON.stringify(project))
@@ -94,6 +285,74 @@ export function ThemeEditor() {
       )
     }
   }, [project])
+  useEffect(() => {
+    try {
+      localStorage.setItem(paneKey, String(pane))
+    } catch {
+      // the width is only a convenience; it resets next time
+    }
+  }, [pane])
+  // the wheel grows with the pane, as far as the pane's height allows
+  useLayoutEffect(() => {
+    const element = editor.current
+    if (!element || typeof ResizeObserver === "undefined") return
+    const measure = () => {
+      const style = getComputedStyle(element)
+      setSpace({
+        width:
+          element.clientWidth -
+          Number.parseFloat(style.paddingLeft) -
+          Number.parseFloat(style.paddingRight),
+        height: element.clientHeight,
+      })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  // a color picked in the preview is scrolled to, clear of the sticky wheel
+  useEffect(() => {
+    const scroller = editor.current
+    const row =
+      reveal &&
+      scroller?.querySelector(`[data-palette-id="${CSS.escape(reveal.id)}"]`)
+    if (!scroller || !row) return
+    if (scroller.scrollHeight > scroller.clientHeight + 1) {
+      const sticky = scroller.querySelector(".te-wheel-row")
+      const top = (sticky ?? scroller).getBoundingClientRect().bottom + 8
+      const bottom = scroller.getBoundingClientRect().bottom - 8
+      const box = row.getBoundingClientRect()
+      if (box.top < top)
+        scroller.scrollBy({ top: box.top - top, behavior: "smooth" })
+      else if (box.bottom > bottom)
+        scroller.scrollBy({ top: box.bottom - bottom, behavior: "smooth" })
+    } else {
+      row.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    }
+    row.animate?.(
+      [
+        { boxShadow: "0 0 0 3px #7ba4f8aa" },
+        { boxShadow: "0 0 0 3px #7ba4f800" },
+      ],
+      { duration: 900, easing: "ease-out" },
+    )
+  }, [reveal])
+  // the picked colors close on a press anywhere but on them or the preview
+  useEffect(() => {
+    if (!picked) return
+    const close = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (
+        !card.current?.contains(target) &&
+        !frame.current?.querySelector(".te-preview")?.contains(target)
+      )
+        setPicked(null)
+    }
+    document.addEventListener("pointerdown", close)
+    return () => document.removeEventListener("pointerdown", close)
+  }, [picked])
+
   const undo = () => {
     const previous = history.at(-1)
     if (previous) {
@@ -111,30 +370,94 @@ export function ThemeEditor() {
       setNotice("Redid the last edit.")
     }
   }
+  // Undo and redo answer anywhere on the page, since a drag on the wheel or
+  // a number leaves nothing focused; text fields keep their own.
+  shortcuts.current = (event) => {
+    const target = event.target as HTMLElement
+    if (event.key === "Escape") {
+      setPicked(null)
+      setPicking(null)
+    }
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === "z" &&
+      !target.matches?.(
+        'textarea,input:not([type="range"]):not([type="checkbox"])',
+      )
+    ) {
+      event.preventDefault()
+      if (event.shiftKey) redo()
+      else undo()
+    }
+  }
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => shortcuts.current(event)
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
   const selectRole = (role: string) => {
     setTab("Roles")
     setSearch(role)
     setNotice(`Inspecting ${role}. Clear the search to see every role.`)
   }
+  // A swatch opens the picker for its color, which becomes the anchor; the
+  // same swatch closes it again.
+  const openPicker = (color: PaletteColor, element: HTMLElement) => {
+    setSelected(color.id)
+    setPicking((open) =>
+      open?.anchor === element
+        ? null
+        : {
+            id: color.id,
+            anchor: element,
+            original: { l: color.l, c: color.c, h: color.h },
+            palette: project.palette,
+          },
+    )
+  }
+  const pickingColor =
+    picking && project.palette.find(({ id }) => id === picking.id)
+  // the picker is for the anchor; choosing another color closes it
+  useEffect(() => {
+    if (picking && picking.id !== anchor.id) setPicking(null)
+  }, [picking, anchor.id])
+  const selectColor = (id: string) => {
+    setTab("Palette")
+    setSelected(id)
+    setReveal({ id })
+  }
+  // A token picked in the preview selects the palette color behind it, or,
+  // for a custom value, its role.
+  const goTo = (token: string, part: Part) => {
+    const source = project.roles[token as DesignToken]?.source
+    const color = project.palette.find(({ id }) => id === source)
+    if (!color) {
+      selectRole(token)
+      return
+    }
+    selectColor(color.id)
+    setNotice(`${partNames[part]} here is ${token}, from ${color.name}.`)
+  }
+  const relative = (box: DOMRect): Box => {
+    const origin = frame.current?.getBoundingClientRect()
+    return {
+      left: box.left - (origin?.left ?? 0),
+      top: box.top - (origin?.top ?? 0),
+      width: box.width,
+      height: box.height,
+    }
+  }
+  const resize = (width: number) =>
+    setPane(Math.round(Math.min(PANE.max, Math.max(PANE.min, width))))
+
   const groups = { ...tokenGroups, "Component overrides": componentTokens }
+  const hoveredColor = project.palette.find(({ id }) => id === hovered)
+  const hoveredTokens = hoveredColor ? (takers.get(hoveredColor.id) ?? []) : []
+  const tokenList =
+    hoveredTokens.slice(0, 2).join(", ") +
+    (hoveredTokens.length > 2 ? ` +${hoveredTokens.length - 2}` : "")
   return (
-    <div
-      className="theme-studio"
-      onKeyDown={(event) => {
-        const target = event.target as HTMLElement
-        if (
-          (event.ctrlKey || event.metaKey) &&
-          event.key.toLowerCase() === "z" &&
-          !target.matches(
-            'textarea,input:not([type="range"]):not([type="checkbox"])',
-          )
-        ) {
-          event.preventDefault()
-          if (event.shiftKey) redo()
-          else undo()
-        }
-      }}
-    >
+    <div className="theme-studio">
       <header className="te-header">
         <div>
           <a className="te-brand" href="/">
@@ -262,8 +585,11 @@ export function ThemeEditor() {
         </label>
         <output className="te-status">{notice}</output>
       </div>
-      <main className="te-workspace">
-        <section className="te-editor" aria-label="Theme editor">
+      <main
+        className="te-workspace"
+        style={{ "--te-pane": `${pane}px` } as CSSProperties}
+      >
+        <section ref={editor} className="te-editor" aria-label="Theme editor">
           <nav className="te-tabs" aria-label="Editor sections">
             {["Palette", "Roles", "Contrast", "Export"].map((name) => (
               <button
@@ -278,84 +604,127 @@ export function ThemeEditor() {
           </nav>
           {tab === "Palette" && (
             <>
-              <div className="te-section-heading">
-                <div>
-                  <h1>A palette that moves together.</h1>
-                  <p>
-                    Edit an anchor in OKLCH. Linked colors follow its hue,
-                    chroma and lightness changes.
-                  </p>
-                </div>
-              </div>
-              <div className="te-palette-layout">
-                <section
-                  className="te-wheel"
-                  aria-label="Palette hue and chroma map"
-                >
-                  <span className="te-wheel-label">OKLCH</span>
-                  {project.palette.map((color) => {
-                    const radians = (color.h * Math.PI) / 180
-                    const radius = Math.min(color.c / 0.4, 1) * 44
-                    return (
-                      <button
-                        type="button"
-                        key={color.id}
-                        title={color.name}
-                        aria-label={`Select ${color.name} palette color`}
-                        aria-pressed={anchor.id === color.id}
+              <div className="te-wheel-row">
+                <div className="te-wheel-area">
+                  <PaletteWheel
+                    size={wheel}
+                    palette={project.palette}
+                    anchorId={anchor.id}
+                    followers={following}
+                    tint={tint}
+                    {...dragHandlers}
+                  />
+                  {hoveredColor && (
+                    <output className="te-wheel-token">
+                      <span
                         style={{
-                          left: `${50 + Math.cos(radians) * radius}%`,
-                          top: `${50 + Math.sin(radians) * radius}%`,
-                          background: toHex(fromOKLCH(color)),
+                          background: toHex(fromOKLCH(hoveredColor)),
                         }}
-                        onClick={() => setSelected(color.id)}
-                        onPointerDown={(event) => {
-                          setSelected(color.id)
-                          beginGesture()
-                          event.currentTarget.setPointerCapture(event.pointerId)
-                        }}
-                        onPointerMove={(event) => {
-                          if (
-                            !event.currentTarget.hasPointerCapture(
-                              event.pointerId,
-                            )
-                          )
-                            return
-                          const box =
-                            event.currentTarget.parentElement?.getBoundingClientRect()
-                          if (!box) return
-                          const x =
-                            (event.clientX - box.left - box.width / 2) /
-                            (box.width * 0.44)
-                          const y =
-                            (event.clientY - box.top - box.height / 2) /
-                            (box.height * 0.44)
-                          moveAnchor({
-                            ...color,
-                            c: Math.min(0.4, Math.hypot(x, y) * 0.4),
-                            h: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360,
-                          })
-                        }}
-                        onPointerUp={endGesture}
-                        onPointerCancel={endGesture}
                       />
-                    )
-                  })}
-                </section>
-                <div className="te-anchor">
+                      {hoveredTokens.length === 0
+                        ? `${hoveredColor.name} · no role`
+                        : hoveredTokens.includes(hoveredColor.name)
+                          ? tokenList
+                          : `${hoveredColor.name} → ${tokenList}`}
+                    </output>
+                  )}
+                </div>
+                <LightnessRail
+                  height={wheel}
+                  palette={project.palette}
+                  anchorId={anchor.id}
+                  followers={following}
+                  {...dragHandlers}
+                />
+              </div>
+              <div className="te-moves">
+                <div className="te-options">
                   <label>
-                    Anchor
-                    <select
-                      value={anchor.id}
-                      onChange={(event) => setSelected(event.target.value)}
-                    >
-                      {project.palette.map((color) => (
-                        <option key={color.id} value={color.id}>
-                          {color.name}
-                        </option>
-                      ))}
-                    </select>
+                    <input
+                      type="checkbox"
+                      checked={linked}
+                      onChange={(event) => setLinkedMoves(event.target.checked)}
+                    />
+                    Move linked colors
                   </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={all}
+                      disabled={!linked}
+                      onChange={(event) => setAll(event.target.checked)}
+                    />
+                    Whole palette
+                  </label>
+                </div>
+                <label>
+                  At the lightness / chroma boundary
+                  <select
+                    value={rigid ? "rigid" : "clamp"}
+                    onChange={(event) =>
+                      setRigid(event.target.value === "rigid")
+                    }
+                  >
+                    <option value="rigid">
+                      Rigid — stop the group together
+                    </option>
+                    <option value="clamp">
+                      Clamp — limit each color separately
+                    </option>
+                  </select>
+                </label>
+              </div>
+              <section className="te-anchor" aria-label="Anchor color">
+                <h2 className="te-section-title">
+                  Anchor: {anchor.name}
+                  <span>
+                    {anchor.unlinked
+                      ? "unlinked"
+                      : `${following.size} follower${following.size === 1 ? "" : "s"}`}
+                  </span>
+                </h2>
+                <div className="te-anchor-head">
+                  <button
+                    type="button"
+                    className="te-anchor-swatch"
+                    aria-label={`Pick ${anchor.name}'s color`}
+                    aria-expanded={picking?.id === anchor.id}
+                    aria-haspopup="dialog"
+                    style={{ background: toHex(fromOKLCH(anchor)) }}
+                    onClick={(event) => openPicker(anchor, event.currentTarget)}
+                  />
+                  <input
+                    className="te-hex"
+                    aria-label="Anchor hex"
+                    spellCheck={false}
+                    key={toHex(fromOKLCH(anchor))}
+                    defaultValue={toHex(fromOKLCH(anchor))}
+                    onBlur={(event) => {
+                      const color = parseColour(event.target.value)
+                      if (color) {
+                        if (event.target.value !== toHex(fromOKLCH(anchor)))
+                          moveColor(anchor.id, toOKLCH(color))
+                      } else {
+                        setNotice(
+                          "Use a hex, rgb(), or hsl() color for the anchor.",
+                        )
+                        event.target.value = toHex(fromOKLCH(anchor))
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur()
+                    }}
+                  />
+                  {outOfGamut(anchor) && (
+                    <span
+                      className="te-gamut"
+                      title="Outside sRGB: chroma is reduced for display and export."
+                    >
+                      <AlertOutlineIcon size={14} aria-hidden="true" /> gamut
+                    </span>
+                  )}
+                </div>
+                <div className="te-anchor-fields">
                   <label>
                     Color name
                     <input
@@ -391,151 +760,198 @@ export function ThemeEditor() {
                     />
                   </label>
                   <datalist id="te-groups">
-                    {[
-                      ...new Set(
-                        project.palette
-                          .map(({ group }) => group)
-                          .filter(Boolean),
-                      ),
-                    ].map((group) => (
+                    {[...tintOf.keys()].map((group) => (
                       <option key={group} value={group} />
                     ))}
                   </datalist>
-                  <label>
-                    Anchor hex
-                    <input
-                      key={toHex(fromOKLCH(anchor))}
-                      defaultValue={toHex(fromOKLCH(anchor))}
-                      onBlur={(event) => {
-                        const color = parseColour(event.target.value)
-                        if (color) {
-                          if (event.target.value !== toHex(fromOKLCH(anchor)))
-                            moveAnchor(toOKLCH(color))
-                        } else {
-                          setNotice(
-                            "Use a hex, rgb(), or hsl() color for the anchor.",
-                          )
-                          event.target.value = toHex(fromOKLCH(anchor))
+                </div>
+                {axes.map(
+                  ({ axis, label, max, step, stops, format, ...rest }) => (
+                    <div key={axis} className="te-axis">
+                      <div className="te-axis-head">
+                        <span>{label}</span>
+                        <ScrubNumber
+                          label={`${label} value`}
+                          value={anchor[axis]}
+                          min={0}
+                          max={max}
+                          step={step}
+                          format={format}
+                          parse={"parse" in rest ? rest.parse : undefined}
+                          onStart={beginGesture}
+                          onEnd={endGesture}
+                          onChange={(value) =>
+                            moveColor(anchor.id, { [axis]: value })
+                          }
+                        />
+                      </div>
+                      <input
+                        type="range"
+                        aria-label={label}
+                        style={
+                          {
+                            "--te-track": track(anchor, axis, max, stops),
+                          } as CSSProperties
                         }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") event.currentTarget.blur()
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-              <div className="te-controls">
-                {(
-                  [
-                    { axis: "l", label: "Lightness", max: 1, step: 0.005 },
-                    { axis: "c", label: "Chroma", max: 0.4, step: 0.002 },
-                    { axis: "h", label: "Hue", max: 360, step: 1 },
-                  ] as const
-                ).map(({ axis, label, max, step }) => (
-                  <label key={axis} className="te-axis">
-                    <span>
-                      {label}
-                      <output>
-                        {axis === "h"
-                          ? `${Math.round(anchor[axis])}°`
-                          : anchor[axis].toFixed(3)}
-                      </output>
-                    </span>
-                    <input
-                      type="range"
-                      aria-label={label}
-                      onPointerDown={beginGesture}
-                      onPointerUp={endGesture}
-                      onPointerCancel={endGesture}
-                      onKeyDown={() => {
-                        if (!gesture.current) beginGesture()
-                      }}
-                      onKeyUp={endGesture}
-                      onBlur={endGesture}
-                      min={0}
-                      max={max}
-                      step={step}
-                      value={anchor[axis]}
-                      onChange={(event) =>
-                        moveAnchor({
-                          ...anchor,
-                          [axis]: Number(event.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                ))}
-                <div className="te-options">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={linked}
-                      onChange={(event) => setLinked(event.target.checked)}
-                    />
-                    Move linked colors
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={all}
-                      disabled={!linked}
-                      onChange={(event) => setAll(event.target.checked)}
-                    />
-                    Whole palette
-                  </label>
-                </div>
-                <label>
-                  At the lightness / chroma boundary
-                  <select
-                    value={rigid ? "rigid" : "clamp"}
-                    onChange={(event) =>
-                      setRigid(event.target.value === "rigid")
-                    }
-                  >
-                    <option value="rigid">
-                      Rigid — stop the group together
-                    </option>
-                    <option value="clamp">
-                      Clamp — limit each color separately
-                    </option>
-                  </select>
-                </label>
-              </div>
-              <div className="te-section-heading">
-                <h2>Palette colors</h2>
+                        onPointerDown={beginGesture}
+                        onPointerUp={endGesture}
+                        onPointerCancel={endGesture}
+                        onKeyDown={() => {
+                          if (!gesture.current) beginGesture()
+                        }}
+                        onKeyUp={endGesture}
+                        onBlur={endGesture}
+                        min={0}
+                        max={max}
+                        step={step}
+                        value={anchor[axis]}
+                        onChange={(event) =>
+                          moveColor(anchor.id, {
+                            [axis]: Number(event.target.value),
+                          })
+                        }
+                      />
+                    </div>
+                  ),
+                )}
+              </section>
+              <h2 className="te-section-title">
+                Palette
                 <button
                   type="button"
+                  className="te-add"
                   onClick={() => {
                     const id = `color-${crypto.randomUUID()}`
+                    const { unlinked: _, ...base } = anchor
+                    const { l, c, h } = anchor
                     change({
                       ...project,
                       palette: [
                         ...project.palette,
-                        { ...anchor, id, name: "New color", group: "" },
+                        {
+                          ...base,
+                          id,
+                          name: "New color",
+                          group: "",
+                          start: { l, c, h },
+                        },
                       ],
                     })
-                    setSelected(id)
+                    selectColor(id)
                   }}
                 >
                   + Add color
                 </button>
-              </div>
-              <div className="te-swatches">
-                {project.palette.map((color) => (
-                  <button
-                    type="button"
-                    key={color.id}
-                    aria-pressed={anchor.id === color.id}
-                    onClick={() => setSelected(color.id)}
-                  >
-                    <span style={{ background: toHex(fromOKLCH(color)) }} />
-                    <span>
-                      {color.name}
-                      <small>{color.group || "Unlinked"}</small>
-                    </span>
-                  </button>
+              </h2>
+              <ul className="te-palette-list" aria-label="Palette colors">
+                {project.palette.map((color) => {
+                  const hex = toHex(fromOKLCH(color))
+                  const count = uses.get(color.id) ?? 0
+                  const group = color.group || "the whole palette"
+                  return (
+                    <li
+                      key={color.id}
+                      data-palette-id={color.id}
+                      className="te-palette-row"
+                      data-anchor={color.id === anchor.id || undefined}
+                      data-follower={following.has(color.id) || undefined}
+                      style={{ "--te-link": tint(color) } as CSSProperties}
+                    >
+                      <button
+                        type="button"
+                        className="te-palette-swatch"
+                        aria-label={`Pick ${color.name}'s color`}
+                        aria-expanded={picking?.id === color.id}
+                        aria-haspopup="dialog"
+                        style={{ background: hex }}
+                        onClick={(event) =>
+                          openPicker(color, event.currentTarget)
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="te-palette-select"
+                        aria-pressed={color.id === anchor.id}
+                        onClick={() => setSelected(color.id)}
+                      >
+                        <span className="te-palette-text">
+                          <span className="te-palette-name">{color.name}</span>
+                          <code>
+                            {hex}
+                            {outOfGamut(color) && (
+                              <span
+                                className="te-gamut"
+                                title="Outside sRGB: chroma is reduced for display and export."
+                              >
+                                {" "}
+                                ⚠
+                              </span>
+                            )}
+                          </code>
+                        </span>
+                      </button>
+                      <span
+                        className="te-palette-uses"
+                        title={`Used by ${count} role${count === 1 ? "" : "s"}`}
+                      >
+                        {count || ""}
+                      </span>
+                      {changed(color) && color.start ? (
+                        <button
+                          type="button"
+                          className="te-icon"
+                          aria-label={`Reset ${color.name}`}
+                          title={`Reset to ${toHex(fromOKLCH(color.start))}, where it started`}
+                          onClick={() => change(resetColor(project, color.id))}
+                        >
+                          <RestoreIcon size={16} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                      <button
+                        type="button"
+                        className="te-icon te-link"
+                        aria-label={`Link ${color.name}`}
+                        aria-pressed={!color.unlinked}
+                        title={
+                          color.unlinked
+                            ? `Unlinked: moves on its own. Link it back to ${group}.`
+                            : `Follows ${group}. Unlink it to move it on its own.`
+                        }
+                        onClick={() =>
+                          change(setLinked(project, color.id, !!color.unlinked))
+                        }
+                      >
+                        {color.unlinked ? (
+                          <LinkVariantOffIcon size={16} aria-hidden="true" />
+                        ) : (
+                          <LinkVariantIcon size={16} aria-hidden="true" />
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+              <div className="te-legend">
+                {[...tintOf].map(([group, color]) => (
+                  <span key={group}>
+                    <span style={{ background: color }} /> {group}
+                  </span>
                 ))}
+                <button
+                  type="button"
+                  className="te-add"
+                  title="Put each token's color back in its role's link group, linked: surfaces, text, piano roll, accent, status, voices and markers"
+                  onClick={() => {
+                    change(groupByRole(project))
+                    setNotice(
+                      "Grouped colors by role. Undo restores your groups.",
+                    )
+                  }}
+                >
+                  Group by role
+                </button>
               </div>
             </>
           )}
@@ -602,48 +1018,44 @@ export function ThemeEditor() {
                             </label>
                             {role && (
                               <div className="te-role-offsets">
+                                {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the ScrubNumber */}
                                 <label>
                                   Lightness offset
-                                  <input
-                                    type="number"
+                                  <ScrubNumber
+                                    label={`${key} lightness offset`}
+                                    value={role.lightness}
                                     min={-1}
                                     max={1}
                                     step={0.01}
-                                    value={role.lightness}
-                                    onChange={(event) => {
-                                      const lightness = Number(
-                                        event.target.value,
+                                    format={(value) =>
+                                      `${value > 0 ? "+" : ""}${value.toFixed(2)}`
+                                    }
+                                    onStart={beginGesture}
+                                    onEnd={endGesture}
+                                    onChange={(lightness) =>
+                                      apply((base) =>
+                                        withRole(base, key, { lightness }),
                                       )
-                                      if (lightness >= -1 && lightness <= 1)
-                                        change({
-                                          ...project,
-                                          roles: {
-                                            ...project.roles,
-                                            [key]: { ...role, lightness },
-                                          },
-                                        })
-                                    }}
+                                    }
                                   />
                                 </label>
+                                {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the ScrubNumber */}
                                 <label>
                                   Opacity
-                                  <input
-                                    type="number"
+                                  <ScrubNumber
+                                    label={`${key} opacity`}
+                                    value={role.alpha}
                                     min={0}
                                     max={1}
-                                    step={0.05}
-                                    value={role.alpha}
-                                    onChange={(event) => {
-                                      const alpha = Number(event.target.value)
-                                      if (alpha >= 0 && alpha <= 1)
-                                        change({
-                                          ...project,
-                                          roles: {
-                                            ...project.roles,
-                                            [key]: { ...role, alpha },
-                                          },
-                                        })
-                                    }}
+                                    step={0.01}
+                                    format={(value) => value.toFixed(2)}
+                                    onStart={beginGesture}
+                                    onEnd={endGesture}
+                                    onChange={(alpha) =>
+                                      apply((base) =>
+                                        withRole(base, key, { alpha }),
+                                      )
+                                    }
                                   />
                                 </label>
                               </div>
@@ -792,48 +1204,192 @@ export function ThemeEditor() {
             </>
           )}
         </section>
+        {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't be dragged or focused as a splitter */}
+        <div
+          className="te-splitter"
+          role="separator"
+          tabIndex={0}
+          aria-label="Resize the editor"
+          aria-orientation="vertical"
+          aria-valuemin={PANE.min}
+          aria-valuemax={PANE.max}
+          aria-valuenow={pane}
+          title="Drag to resize · double-click to reset"
+          onPointerDown={(event) => {
+            if (event.button !== 0 || !editor.current) return
+            event.preventDefault()
+            event.currentTarget.setPointerCapture(event.pointerId)
+            resizing.current = {
+              x: event.clientX,
+              width: editor.current.getBoundingClientRect().width,
+            }
+            document.documentElement.dataset.teResizing = ""
+          }}
+          onPointerMove={(event) => {
+            const from = resizing.current
+            if (from) resize(from.width + event.clientX - from.x)
+          }}
+          onLostPointerCapture={() => {
+            resizing.current = null
+            delete document.documentElement.dataset.teResizing
+          }}
+          onDoubleClick={() => resize(PANE.initial)}
+          onKeyDown={(event) => {
+            const by = event.shiftKey ? 64 : 16
+            if (event.key === "ArrowLeft") resize(pane - by)
+            else if (event.key === "ArrowRight") resize(pane + by)
+            else return
+            event.preventDefault()
+          }}
+        />
         <section className="te-preview-area" aria-label="Live Puncher preview">
           <div className="te-preview-heading">
             <div>
               <span className="te-badge">LIVE PREVIEW</span>
               <h2>{project.name || "Untitled theme"}</h2>
             </div>
-            <label>
+            <label title="Turn off to use the preview's controls">
               <input
                 type="checkbox"
                 checked={inspect}
-                onChange={(event) => setInspect(event.target.checked)}
+                onChange={(event) => {
+                  setInspect(event.target.checked)
+                  setPicked(null)
+                  setHoverBox(null)
+                }}
               />
-              Inspect colors
+              Pick colors
             </label>
           </div>
           <p className="te-preview-note">
-            Real Puncher controls · independent demo state · no audio or MIDI
+            {inspect
+              ? "Click any part to select its palette color: on text for its text color, on an edge for its border, anywhere else for its fill."
+              : "Real Puncher controls · independent demo state · no audio or MIDI"}
           </p>
-          <ThemeScope
-            tokens={tokens}
-            colorScheme={project.type}
-            density="compact"
-            className="te-preview"
-            onClickCapture={(event) => {
-              if (!inspect) return
-              event.preventDefault()
-              event.stopPropagation()
-              const target = event.target as Element
-              let role: DesignToken = "background"
-              if (target.closest(".ds-step")) role = "step"
-              else if (target.closest(".ds-voice-badge")) role = "voice-0"
-              else if (target.closest(".ds-roll-preview")) role = "roll-white"
-              else if (target.closest(".slider")) role = "slider-track"
-              else if (target.closest("input,.ds-combobox")) role = "field-bg"
-              else if (target.closest("button")) role = "theme"
-              selectRole(role)
-            }}
-          >
-            <SequencerStoryScope>
-              <SequencerDemo />
-            </SequencerStoryScope>
-          </ThemeScope>
+          <div className="te-preview-frame" ref={frame}>
+            <ThemeScope
+              tokens={tokens}
+              colorScheme={project.type}
+              density="compact"
+              className="te-preview"
+              data-inspect={inspect ? "" : undefined}
+              onPointerMove={(event) => {
+                if (!inspect) return
+                const scope = event.currentTarget
+                const { clientX, clientY } = event
+                cancelAnimationFrame(hovering.current)
+                hovering.current = requestAnimationFrame(() => {
+                  const pick = pickAt(scope, clientX, clientY)
+                  setHoverBox(
+                    pick && { ...relative(pick.box), part: pick.guess },
+                  )
+                })
+              }}
+              onPointerLeave={() => {
+                cancelAnimationFrame(hovering.current)
+                setHoverBox(null)
+              }}
+              onClick={(event) => {
+                if (!inspect) return
+                event.preventDefault()
+                const scope = event.currentTarget
+                const pick = pickAt(scope, event.clientX, event.clientY)
+                if (!pick) return
+                const found = tokensOf(scope, pick.samples, knownTokens)
+                const colors = pick.samples
+                  .map(({ part, element, property }, i) => ({
+                    part,
+                    color: getComputedStyle(element).getPropertyValue(property),
+                    tokens: found[i],
+                  }))
+                  .filter(({ tokens }) => tokens.length > 0)
+                const chosen =
+                  colors.find(({ part }) => part === pick.guess) ?? colors[0]
+                const origin = frame.current?.getBoundingClientRect()
+                setPicked({
+                  x: event.clientX - (origin?.left ?? 0),
+                  y: event.clientY - (origin?.top ?? 0),
+                  colors,
+                  part: chosen?.part ?? null,
+                })
+                if (chosen) goTo(chosen.tokens[0], chosen.part)
+              }}
+            >
+              {demo}
+            </ThemeScope>
+            {inspect && hoverBox && (
+              <div
+                className="te-inspect-box"
+                style={{
+                  left: hoverBox.left,
+                  top: hoverBox.top,
+                  width: hoverBox.width,
+                  height: hoverBox.height,
+                }}
+              >
+                <span>{partNames[hoverBox.part]}</span>
+              </div>
+            )}
+            {picked && (
+              <fieldset
+                ref={card}
+                className="te-inspect-card"
+                aria-label="Colors here"
+                style={{
+                  left: Math.max(
+                    0,
+                    Math.min(
+                      picked.x + 12,
+                      (frame.current?.clientWidth ?? 0) - 290,
+                    ),
+                  ),
+                  top: picked.y + 14,
+                }}
+              >
+                {picked.colors.length === 0 && (
+                  <p>No theme token colors this.</p>
+                )}
+                {picked.colors.map(
+                  ({ part, color, tokens: [token, ...more] }) => {
+                    const source = project.roles[token as DesignToken]?.source
+                    const from = project.palette.find(({ id }) => id === source)
+                    return (
+                      <button
+                        type="button"
+                        key={part}
+                        aria-pressed={picked.part === part}
+                        title={
+                          more.length ? `Also ${more.join(", ")}` : undefined
+                        }
+                        onClick={() => {
+                          setPicked({ ...picked, part })
+                          goTo(token, part)
+                        }}
+                      >
+                        <span
+                          className="te-inspect-swatch"
+                          style={{ background: color }}
+                        />
+                        <span className="te-inspect-part">
+                          {partNames[part]}
+                        </span>
+                        <code>{token}</code>
+                        <span className="te-inspect-source">
+                          {from
+                            ? from.name === token
+                              ? ""
+                              : `→ ${from.name}`
+                            : project.overrides[token as DesignToken]
+                              ? "custom value"
+                              : "inherited"}
+                        </span>
+                      </button>
+                    )
+                  },
+                )}
+              </fieldset>
+            )}
+          </div>
           <div className="te-preview-links">
             {[
               "background",
@@ -864,6 +1420,33 @@ export function ThemeEditor() {
           </p>
         </section>
       </main>
+      {picking && pickingColor && (
+        <ColorPicker
+          name={pickingColor.name}
+          color={pickingColor}
+          original={picking.original}
+          anchor={picking.anchor}
+          onStart={beginGesture}
+          onChange={(next) => moveColor(pickingColor.id, next)}
+          onEnd={endGesture}
+          onRestore={() => {
+            // its followers too, which may not come back by moving it alone
+            const was = new Map(
+              picking.palette.map((color) => [color.id, color]),
+            )
+            change({
+              ...project,
+              palette: project.palette.map((color) => {
+                const before = was.get(color.id)
+                return before
+                  ? { ...color, l: before.l, c: before.c, h: before.h }
+                  : color
+              }),
+            })
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
     </div>
   )
 }

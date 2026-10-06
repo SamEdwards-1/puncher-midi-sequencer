@@ -136,6 +136,10 @@ const rawFromOKLCH = ({ l, c, h }: OKLCH) => {
 const inGamut = (channels: number[]) =>
   channels.every((value) => value >= -1e-4 && value <= 1 + 1e-4)
 
+/** Whether sRGB can show an OKLCH colour without giving up any chroma. */
+export const isInGamut = (colour: OKLCH) =>
+  inGamut(rawFromOKLCH({ ...colour, l: clamp(colour.l) }))
+
 /**
  * An OKLCH colour in sRGB. One too vivid to show keeps its lightness and
  * hue and gives up chroma until it fits.
