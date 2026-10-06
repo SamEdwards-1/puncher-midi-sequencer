@@ -89,7 +89,7 @@ export default defineConfig(async ({ command }) => {
       // only the render worker and what it loads import these, and the
       // dependency scan doesn't follow workers: left to be found when the
       // first render starts, they're optimized then and the page reloaded
-      // under it
+      // under it.
       include: ["spessasynth_core", "wav-encoder", "@breezystack/lamejs"],
     },
   }

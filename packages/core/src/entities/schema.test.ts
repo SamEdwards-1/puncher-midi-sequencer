@@ -3,6 +3,7 @@ import { createDefaultPatch } from "./defaults"
 import { defaultModulation } from "./modulation"
 import { PatchSchema } from "./schema"
 import { SequencerSetting } from "./types"
+import { validate } from "./validate"
 
 describe("PatchSchema", () => {
   it("preserves all sequencer modulation settings through JSON", () => {
@@ -19,52 +20,52 @@ describe("PatchSchema", () => {
     patch.modulations = settings.map((setting, index) =>
       defaultModulation(patch, { kind: "sequencer", setting }, 20 + index),
     )
-    expect(
-      PatchSchema.parse(JSON.parse(JSON.stringify(patch))).modulations,
-    ).toEqual(patch.modulations)
+    expect(PatchSchema(JSON.parse(JSON.stringify(patch))).modulations).toEqual(
+      patch.modulations,
+    )
   })
   it("accepts the default patch", () => {
-    expect(PatchSchema.safeParse(createDefaultPatch()).success).toBe(true)
+    expect(validate(PatchSchema, createDefaultPatch()).ok).toBe(true)
   })
 
   it("rejects out-of-range values", () => {
     const patch = createDefaultPatch()
     patch.voices[0].channel = 17
-    expect(PatchSchema.safeParse(patch).success).toBe(false)
+    expect(validate(PatchSchema, patch).ok).toBe(false)
 
     const withBadNote = createDefaultPatch()
     withBadNote.steps[0].notes = [128]
-    expect(PatchSchema.safeParse(withBadNote).success).toBe(false)
+    expect(validate(PatchSchema, withBadNote).ok).toBe(false)
 
     const withBadPace = createDefaultPatch()
     // biome-ignore lint/suspicious/noExplicitAny: testing invalid input
     ;(withBadPace as any).pace = "64th"
-    expect(PatchSchema.safeParse(withBadPace).success).toBe(false)
+    expect(validate(PatchSchema, withBadPace).ok).toBe(false)
   })
 
   it("rejects a patch with the wrong number of steps or voices", () => {
     const short = createDefaultPatch()
     short.steps = short.steps.slice(0, 16)
-    expect(PatchSchema.safeParse(short).success).toBe(false)
+    expect(validate(PatchSchema, short).ok).toBe(false)
 
     const fewVoices = createDefaultPatch()
     fewVoices.voices = fewVoices.voices.slice(0, 3)
-    expect(PatchSchema.safeParse(fewVoices).success).toBe(false)
+    expect(validate(PatchSchema, fewVoices).ok).toBe(false)
   })
 
   describe("modulations", () => {
     const read = (modulations: unknown[]) => {
-      const parsed = PatchSchema.safeParse({
+      const parsed = validate(PatchSchema, {
         ...createDefaultPatch(),
         modulations,
       })
-      expect(parsed.success).toBe(true)
-      return parsed.data?.modulations
+      expect(parsed.ok).toBe(true)
+      return parsed.ok ? parsed.value.modulations : undefined
     }
 
     it("reads a patch from before them as having none", () => {
       const { modulations: _, ...older } = createDefaultPatch()
-      expect(PatchSchema.parse(older).modulations).toEqual([])
+      expect(PatchSchema(older).modulations).toEqual([])
     })
 
     it("reads an end the setting hasn't as its nearest value, or its first or last", () => {
@@ -110,7 +111,7 @@ describe("PatchSchema", () => {
     })
 
     it("rejects a setting that can't be modulated", () => {
-      const parsed = PatchSchema.safeParse({
+      const parsed = validate(PatchSchema, {
         ...createDefaultPatch(),
         modulations: [
           {
@@ -121,7 +122,7 @@ describe("PatchSchema", () => {
           },
         ],
       })
-      expect(parsed.success).toBe(false)
+      expect(parsed.ok).toBe(false)
     })
   })
 })
