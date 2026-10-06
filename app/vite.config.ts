@@ -78,6 +78,17 @@ export default defineConfig(async ({ command }) => {
     server: {
       port,
       strictPort: chosen !== undefined,
+      watch: {
+        // the watcher gives every file its own handle, and on Windows setting
+        // those up holds the server up while the first page loads. Tests and
+        // stories are never served here: Vitest and Storybook watch their own.
+        ignored: [
+          "**/*.test.ts",
+          "**/*.test.tsx",
+          "**/*.stories.tsx",
+          "**/src/test/**",
+        ],
+      },
     },
     resolve: {
       dedupe: ["react", "react-dom"],
