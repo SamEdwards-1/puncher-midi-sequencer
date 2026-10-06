@@ -415,8 +415,9 @@ describe("the settings dialog", () => {
           .map((option) => option.textContent),
       ).toEqual(["English", "Français", "Slovenčina", "日本語", "简体中文"])
 
+      // French loads when first wanted, so the switch isn't immediate
       fireEvent.change(language(dialog), { target: { value: "fr" } })
-      expect(document.documentElement.lang).toBe("fr")
+      await waitFor(() => expect(document.documentElement.lang).toBe("fr"))
       expect(
         dialog.getByRole("button", { name: fr["sequencer-settings-general"] }),
       ).toBeInTheDocument()
@@ -429,7 +430,7 @@ describe("the settings dialog", () => {
         dialog.getByRole("combobox", { name: fr["sequencer-language"] }),
         { target: { value: "en" } },
       )
-      expect(document.documentElement.lang).toBe("en")
+      await waitFor(() => expect(document.documentElement.lang).toBe("en"))
     })
   })
 
