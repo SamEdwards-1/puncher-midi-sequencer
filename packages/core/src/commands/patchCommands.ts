@@ -526,6 +526,123 @@ export const insertStep = (patch: PatchJSON, index: StepIndex): PatchJSON => {
 }
 
 /**
+ * `count` empty steps at `index`, the steps from there on each moving along
+ * by as many, as that many inserts one after another would.
+ */
+export const insertSteps = (
+  patch: PatchJSON,
+  index: StepIndex,
+  count: number,
+): PatchJSON =>
+  Array.from({ length: count }).reduce<PatchJSON>(
+    (next) => insertStep(next, index),
+    patch,
+  )
+
+/**
+ * Steps copied, in their order in the sequence. Along with each step goes
+ * where its jumps lead when that is another of the steps copied — as its
+ * position in the run — so a copy can lead to the copy of that step instead
+ * of the step itself. A jump to a step outside the run, or none, is null.
+ */
+export interface StepClip {
+  steps: readonly StepJSON[]
+  within: readonly {
+    dest: number | null
+    normal: number | null
+  }[]
+}
+
+export const clipSteps = (
+  patch: PatchJSON,
+  indices: readonly StepIndex[],
+): StepClip => {
+  const run = [...new Set(indices)].sort((a, b) => a - b)
+  const position = (step: StepIndex | null) => {
+    const found = step === null ? -1 : run.indexOf(step)
+    return found === -1 ? null : found
+  }
+  const steps = run.map((index) => patch.steps[index])
+  return {
+    steps,
+    within: steps.map(({ jump }) => ({
+      dest: position(jump.dest),
+      normal: position(jump.normal),
+    })),
+  }
+}
+
+/**
+ * The copies put down from `index`, each with its own jumps: to the copy of
+ * a step in the run, where it led to one, and otherwise where it led,
+ * `follow`ed to wherever that step now is, or dropped if it is gone.
+ */
+const landSteps = (
+  patch: PatchJSON,
+  index: StepIndex,
+  clip: StepClip,
+  follow: (step: StepIndex) => StepIndex | null,
+): PatchJSON => {
+  const room = clip.steps.length
+  const lead = (step: StepIndex | null, inside: number | null) =>
+    inside !== null && inside < room
+      ? index + inside
+      : step === null
+        ? null
+        : follow(step)
+  return clip.steps.reduce((next, source, offset) => {
+    const at = index + offset
+    const { dest, normal } = clip.within[offset]
+    return setJump(pasteStep(next, at, source), at, {
+      dest: lead(source.jump.dest, dest),
+      normal: lead(source.jump.normal, normal),
+    })
+  }, patch)
+}
+
+/**
+ * The first of the steps copied onto the step at `index`, in place of what it
+ * held. A jump from it to itself stays a jump to itself.
+ */
+export const pasteStepClip = (
+  patch: PatchJSON,
+  index: StepIndex,
+  clip: StepClip,
+): PatchJSON =>
+  landSteps(
+    patch,
+    index,
+    { steps: clip.steps.slice(0, 1), within: clip.within.slice(0, 1) },
+    (step) => step,
+  )
+
+/**
+ * The steps copied put in at `index`, the steps from there on moving along
+ * to make room, so each lands as its own copy. Copies of steps that jump to
+ * one another jump to one another; a copy's jump to a step outside the run
+ * goes on to that step, wherever the insert has moved it. Those the patch
+ * has no room for are left out.
+ */
+export const pasteSteps = (
+  patch: PatchJSON,
+  index: StepIndex,
+  clip: StepClip,
+): PatchJSON => {
+  const count = Math.max(
+    0,
+    Math.min(clip.steps.length, patch.steps.length - index),
+  )
+  const fitting = {
+    steps: clip.steps.slice(0, count),
+    within: clip.within.slice(0, count),
+  }
+  return landSteps(insertSteps(patch, index, count), index, fitting, (step) => {
+    const moved = step < index ? step : step + count
+    return moved < patch.steps.length ? moved : null
+  })
+}
+
+/**
  * Takes the step at `index` out, the steps after it each moving one back so
  * no gap is left, and an empty step coming in at the end.
  */
@@ -541,6 +658,18 @@ export const deleteStep = (patch: PatchJSON, index: StepIndex): PatchJSON =>
     (step) => (step === index ? null : step - 1),
     -1,
   )
+
+/**
+ * Takes each of the steps out, those after them moving back to close every
+ * gap. They go from the last, so each index is still where it was named.
+ */
+export const deleteSteps = (
+  patch: PatchJSON,
+  indices: readonly StepIndex[],
+): PatchJSON =>
+  [...new Set(indices)]
+    .sort((a, b) => b - a)
+    .reduce((next, index) => deleteStep(next, index), patch)
 
 export const setStepState = (
   patch: PatchJSON,

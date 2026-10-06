@@ -1,36 +1,54 @@
 import { FC } from "react"
-import { usePatchEditor } from "../../actions/patch"
+import { useSelectionActions } from "../../actions/selection"
 import { usePatch } from "../../hooks/usePatch"
-import { useCopiedStep, useSelectedStep } from "../../hooks/useSequencerView"
+import { useCopiedSteps, useStepSelection } from "../../hooks/useSequencerView"
 import { Localized, useFormat } from "../../localize/useLocalization"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
+import { onMac } from "../ui/platform"
+import { isEmpty, showsAsRest } from "./restSteps"
+
+// the keys already bound in useKeyboardShortcuts, spelt the platform's way
+const COPY_KEYS = onMac ? "⌘C" : "Ctrl+C"
+const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
 
 /**
- * What a right-click on a step offers: the step editor's copy, paste and
- * clear, and room made for a step either side of it, or the step taken out
- * with those after it moving back to close the gap. The selection goes to
- * a step inserted, so the editor shows the room made. There is no inserting
- * after the grid's last step: the room would be past its end, out of sight.
+ * What a right-click on a step offers, for the steps selected — the one
+ * clicked, or the group it is in: copy, paste and clear, turning them into
+ * rests or skips, and room made for
+ * as many steps either side, or the steps taken out with those after them
+ * moving back to close the gap. A group pastes in as a run, shifting the
+ * steps from there on along. The selection goes to the steps inserted, so
+ * the editor shows the room made. There is no inserting after the grid's
+ * last step: the room would be past its end, out of sight.
  */
 export const StepMenu: FC<{
-  index: number
   at: Point
   onClose: () => void
-}> = ({ index, at, onClose }) => {
+}> = ({ at, onClose }) => {
   const patch = usePatch()
-  const { copiedStep, setCopiedStep } = useCopiedStep()
-  const [, setSelected] = useSelectedStep()
-  const { paste, clearStepContent, insertStep, deleteStep } = usePatchEditor()
+  const [copied] = useCopiedSteps()
+  const selected = useStepSelection(patch.size)
+  const states = new Set(selected.map((step) => patch.steps[step].state))
+  // a rest has nothing to clear, or to make a rest of
+  const resting = selected.every((step) =>
+    showsAsRest(patch.steps, step, patch.size),
+  )
+  // an empty step, that is no rest, has nothing to copy, or to take out
+  const empty = selected.every(
+    (step) =>
+      isEmpty(patch.steps[step]) && !showsAsRest(patch.steps, step, patch.size),
+  )
+  const actions = useSelectionActions()
   const format = useFormat()
-
-  const insert = (at: number) => {
-    insertStep(at)
-    setSelected(at)
-  }
+  const last = selected[selected.length - 1]
 
   return (
     <ContextMenu
-      label={format("sequencer-step-number", { step: index + 1 })}
+      label={
+        selected.length === 1
+          ? format("sequencer-step-number", { step: selected[0] + 1 })
+          : format("sequencer-steps-selected", { count: selected.length })
+      }
       at={at}
       onClose={onClose}
     >
@@ -38,37 +56,51 @@ export const StepMenu: FC<{
         <>
           <MenuItem
             close={close}
-            onSelect={() => setCopiedStep(patch.steps[index])}
+            disabled={empty}
+            shortcut={COPY_KEYS}
+            onSelect={actions.copy}
           >
             <Localized name="sequencer-step-copy" />
           </MenuItem>
           <MenuItem
             close={close}
-            disabled={copiedStep === null}
-            onSelect={() => {
-              if (copiedStep !== null) {
-                paste(index, copiedStep)
-              }
-            }}
+            disabled={copied === null}
+            shortcut={PASTE_KEYS}
+            onSelect={actions.paste}
           >
             <Localized name="sequencer-step-paste" />
           </MenuItem>
           <MenuDivider />
-          <MenuItem close={close} onSelect={() => insert(index)}>
+          <MenuItem
+            close={close}
+            disabled={resting}
+            onSelect={() => actions.setState("rest")}
+          >
+            <Localized name="sequencer-step-convert-rest" />
+          </MenuItem>
+          <MenuItem
+            close={close}
+            disabled={states.size === 1 && states.has("skip")}
+            onSelect={() => actions.setState("skip")}
+          >
+            <Localized name="sequencer-step-skip" />
+          </MenuItem>
+          <MenuDivider />
+          <MenuItem close={close} onSelect={actions.insertBefore}>
             <Localized name="sequencer-step-insert-before" />
           </MenuItem>
           <MenuItem
             close={close}
-            disabled={index + 1 >= patch.size}
-            onSelect={() => insert(index + 1)}
+            disabled={last + 1 >= patch.size}
+            onSelect={actions.insertAfter}
           >
             <Localized name="sequencer-step-insert-after" />
           </MenuItem>
           <MenuDivider />
-          <MenuItem close={close} onSelect={() => clearStepContent(index)}>
+          <MenuItem close={close} disabled={resting} onSelect={actions.clear}>
             <Localized name="sequencer-step-clear" />
           </MenuItem>
-          <MenuItem close={close} onSelect={() => deleteStep(index)}>
+          <MenuItem close={close} disabled={empty} onSelect={actions.remove}>
             <Localized name="sequencer-step-delete" />
           </MenuItem>
         </>

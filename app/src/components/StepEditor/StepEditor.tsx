@@ -12,9 +12,10 @@ import PlusIcon from "mdi-react/PlusIcon"
 import { comparer } from "mobx"
 import { FC, HTMLAttributes, memo, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useSelectionActions } from "../../actions/selection"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { usePatchSelector } from "../../hooks/usePatch"
-import { useCopiedStep, useSelectedStep } from "../../hooks/useSequencerView"
+import { useCopiedSteps, useSelectedStep } from "../../hooks/useSequencerView"
 import {
   Localized,
   useFormat,
@@ -89,7 +90,8 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
     [selected],
     comparer.structural,
   )
-  const { copiedStep, setCopiedStep } = useCopiedStep()
+  const [copiedSteps] = useCopiedSteps()
+  const selection = useSelectionActions()
   const localized = useLocalization()
   const format = useFormat()
   const {
@@ -98,8 +100,6 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
     editNote,
     removeNote,
     transpose,
-    clearStepContent,
-    paste,
     trimToLimit,
   } = usePatchEditor()
 
@@ -141,22 +141,18 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
           ))}
         </Select>
         <ButtonGroup>
-          <Button type="button" size="sm" onClick={() => setCopiedStep(step)}>
+          <Button type="button" size="sm" onClick={selection.copy}>
             <Localized name="sequencer-step-copy" />
           </Button>
           <Button
             type="button"
             size="sm"
-            disabled={copiedStep === null}
-            onClick={() => copiedStep !== null && paste(selected, copiedStep)}
+            disabled={copiedSteps === null}
+            onClick={selection.paste}
           >
             <Localized name="sequencer-step-paste" />
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => clearStepContent(selected)}
-          >
+          <Button type="button" size="sm" onClick={selection.clear}>
             <Localized name="sequencer-step-clear" />
           </Button>
         </ButtonGroup>

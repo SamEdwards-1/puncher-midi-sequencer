@@ -2,13 +2,13 @@ import {
   addEnvelope,
   addStepNote,
   clearStep,
-  deleteStep,
+  deleteSteps,
   EnvelopeJSON,
   EnvelopeValues,
   editPattern,
   freeVoiceChannel,
   importMidi,
-  insertStep,
+  insertSteps,
   JumpJSON,
   MidiImportOptions,
   ModulationJSON,
@@ -19,10 +19,13 @@ import {
   PreparedMidi,
   pasteEnvelopeValues,
   pasteStep,
+  pasteStepClip,
+  pasteSteps,
   removeEnvelope,
   removeModulation,
   removeStepNote,
   ScaleJSON,
+  StepClip,
   StepJSON,
   StepState,
   setJump,
@@ -225,13 +228,27 @@ export function usePatchEditor() {
       [apply, sequencerStore],
     ),
     // Clearing ends a take first, so what was recorded and the clear are
-    // two undo entries rather than one that loses both. This and the three
+    // two undo entries rather than one that loses both. This and the ones
     // below show on the grid, its steps moving with the edit.
     clearStepContent: useCallback(
       (step: number) => {
         recorder.setRecording(false)
         apply(clearStep(sequencerStore.patch, step))
         showGridEdit("clear", step)
+      },
+      [apply, recorder, sequencerStore, showGridEdit],
+    ),
+    // each of the steps, as one undo entry
+    clearSteps: useCallback(
+      (steps: readonly number[]) => {
+        recorder.setRecording(false)
+        apply(
+          steps.reduce(
+            (patch, step) => clearStep(patch, step),
+            sequencerStore.patch,
+          ),
+        )
+        showGridEdit("clear", Math.min(...steps), { steps })
       },
       [apply, recorder, sequencerStore, showGridEdit],
     ),
@@ -242,28 +259,65 @@ export function usePatchEditor() {
       },
       [apply, sequencerStore, showGridEdit],
     ),
-    // Moving steps ends a take too, since it is recording into a step by
-    // where it is. The grid's last step goes off its end: with notes, it is
-    // shown falling away.
-    insertStep: useCallback(
-      (step: number) => {
-        recorder.setRecording(false)
+    // each of the steps made `state`, as one undo entry
+    editStepStates: useCallback(
+      (steps: readonly number[], state: StepState) =>
+        apply(
+          steps.reduce(
+            (patch, step) => setStepState(patch, step, state),
+            sequencerStore.patch,
+          ),
+        ),
+      [apply, sequencerStore],
+    ),
+    // Steps copied, in at `step`, those from there on moving along to make
+    // room, as one undo entry. A single step lands over the one there
+    // instead, as `paste` has it. Jumps among the steps copied go on among
+    // their copies. Moving steps ends a take too, since it is
+    // recording into a step by where it is. The grid's last steps go off its
+    // end: the last, with notes, is shown falling away.
+    pasteSteps: useCallback(
+      (step: number, clip: StepClip) => {
         const patch = sequencerStore.patch
+        if (clip.steps.length === 1) {
+          apply(pasteStepClip(patch, step, clip))
+          showGridEdit("paste", step)
+          return
+        }
+        const count = Math.min(clip.steps.length, patch.steps.length - step)
+        if (count <= 0) {
+          return
+        }
+        recorder.setRecording(false)
         const last = patch.steps[stepCount(patch.size) - 1]
-        apply(insertStep(patch, step))
-        showGridEdit(
-          "insert",
-          step,
-          last.notes.length > 0 ? last.state : undefined,
-        )
+        apply(pasteSteps(patch, step, clip))
+        showGridEdit("insert", step, {
+          count,
+          pushedOff: last.notes.length > 0 ? last.state : undefined,
+        })
       },
       [apply, recorder, sequencerStore, showGridEdit],
     ),
-    deleteStep: useCallback(
-      (step: number) => {
+    // `count` empty steps in at `step`, as one undo entry
+    insertStep: useCallback(
+      (step: number, count = 1) => {
         recorder.setRecording(false)
-        apply(deleteStep(sequencerStore.patch, step))
-        showGridEdit("delete", step)
+        const patch = sequencerStore.patch
+        const last = patch.steps[stepCount(patch.size) - 1]
+        apply(insertSteps(patch, step, count))
+        showGridEdit("insert", step, {
+          count,
+          pushedOff: last.notes.length > 0 ? last.state : undefined,
+        })
+      },
+      [apply, recorder, sequencerStore, showGridEdit],
+    ),
+    // each of the steps taken out, as one undo entry
+    deleteSteps: useCallback(
+      (steps: readonly number[]) => {
+        recorder.setRecording(false)
+        apply(deleteSteps(sequencerStore.patch, steps))
+        showGridEdit("delete", Math.min(...steps))
       },
       [apply, recorder, sequencerStore, showGridEdit],
     ),

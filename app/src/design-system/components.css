@@ -73,7 +73,9 @@
   .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--step-edge); outline-offset: 2px; }
   .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
   .ds-step-jump-source { top: 12%; right: 6%; }
-  .ds-step-jump-destination { bottom: 8%; right: 6%; }
+  .ds-step-jump-destinations { position: absolute; bottom: 8%; right: 6%; display: flex; justify-content: flex-end; gap: 1px; pointer-events: none; }
+  .ds-step-jump-destination { position: static; flex: none; }
+  .ds-step-rest { display: block; width: 1em; height: 1em; }
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
   .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: transparent; --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }

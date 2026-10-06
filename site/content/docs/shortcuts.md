@@ -16,8 +16,9 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | Ctrl + S | Save patch |
 | Ctrl + Shift + S | Save patch as |
 | Ctrl + O | Open patch |
-| Ctrl + C | Copy selected step |
-| Ctrl + V | Paste onto selected step |
+| Ctrl + C | Copy selected step or steps |
+| Ctrl + V | Paste onto selected step, or a copied group in at it |
+| Shift + click a step | Select the steps between the selected one and it |
 | Ctrl + = / Ctrl + − / Ctrl + 0 | Browser zoom in / out / reset |
 | Esc | Close a dialog, menu, or popup |
 

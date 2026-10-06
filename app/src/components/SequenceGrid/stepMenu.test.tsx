@@ -71,6 +71,18 @@ describe("a step's menu", () => {
     expect(patch().steps[4].notes).toEqual([60])
   })
 
+  it("hints the keys beside Copy and Paste", () => {
+    setup()
+    fireEvent.contextMenu(step(1))
+    const menu = within(screen.getByRole("menu", { name: "Step 1" }))
+    expect(menu.getByRole("button", { name: "Copy" })).toHaveTextContent(
+      /Ctrl\+C|⌘C/,
+    )
+    expect(menu.getByRole("button", { name: "Paste" })).toHaveTextContent(
+      /Ctrl\+V|⌘V/,
+    )
+  })
+
   it("copies and pastes the selected step with Ctrl+C and Ctrl+V", () => {
     setup()
     fireEvent.click(step(2))

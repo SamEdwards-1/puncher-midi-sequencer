@@ -2,6 +2,8 @@ import { gridWidth, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
+  MouseEvent,
+  PointerEvent,
   RefObject,
   useEffect,
   useLayoutEffect,
@@ -19,6 +21,9 @@ import {
   useGridMode,
   usePreviewOnClick,
   useSelectedStep,
+  useSelectGroup,
+  useSelectThrough,
+  useStepSelection,
 } from "../../hooks/useSequencerView"
 import { useStepMidiDrag } from "../../hooks/useStepMidiDrag"
 import { useStores } from "../../hooks/useStores"
@@ -34,6 +39,7 @@ import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import { PatchName } from "./PatchName"
+import { isAutoRest } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
 
@@ -122,8 +128,8 @@ const useEditShown = (count: number): GridEdit | null => {
 
 /**
  * How a step moves with an edit, if it does. A cleared step squashes and
- * springs back empty; a pasted or an inserted one bounces in as an import's
- * steps do. The steps an insert or a delete moved nudge in from the side
+ * springs back empty; a pasted or an inserted one, each of a run, bounces
+ * in as an import's steps do. The steps an insert or a delete moved nudge in from the side
  * they came from, in a wave from the edit to the grid's end. As with an
  * import, each edit takes the other of two classes, so one that follows
  * another mid-move starts it over.
@@ -131,7 +137,7 @@ const useEditShown = (count: number): GridEdit | null => {
 const editBounce = (edit: GridEdit, index: number, count: number) => {
   const again = edit.id % 2 === 0 ? "" : "-again"
   if (edit.kind === "clear" || edit.kind === "paste") {
-    return index === edit.step
+    return (edit.steps ?? [edit.step]).includes(index)
       ? {
           className: `${edit.kind === "clear" ? "step-clear" : "step-land"}${again}`,
           delay: 0,
@@ -144,7 +150,7 @@ const editBounce = (edit: GridEdit, index: number, count: number) => {
   const name =
     edit.kind === "delete"
       ? "step-shift-back"
-      : index === edit.step
+      : index < edit.step + edit.count
         ? "step-land"
         : "step-shift-on"
   return {
@@ -298,12 +304,14 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
    * carry it. Where an earlier step's jump already has that colour, as steps
    * 1 and 9 would, it takes the next one free, so no two share one until
    * there are more jumps than colours. A step targeted by several jumps shows
-   * the first one's colour.
+   * each one's colour, in a row of target icons, as a copy of a step that
+   * jumps to a step outside those copied leaves it. An empty step between
+   * two with notes is shown as a rest.
    */
   const marks = useMobxSelector(() => {
     const { steps, size } = sequencerStore.patch
     const source: (number | null)[] = steps.map(() => null)
-    const dest: (number | null)[] = steps.map(() => null)
+    const dest: number[][] = steps.map(() => [])
     const taken = new Set<number>()
     // only the steps in the grid, so a hidden one's jump holds no colour
     steps.slice(0, stepCount(size)).forEach((step, index) => {
@@ -316,15 +324,15 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
       }
       taken.add(colour)
       source[index] = colour
-      dest[step.jump.dest] ??= colour
+      dest[step.jump.dest].push(colour)
     })
     return steps
-      .map(
-        (step, index) =>
-          `${step.notes.length > 0 ? "n" : "-"}${step.state[0]}${
-            source[index] ?? "-"
-          }${dest[index] ?? "-"}`,
-      )
+      .map((step, index) => {
+        const between = isAutoRest(steps, index, stepCount(size))
+        return `${step.notes.length > 0 ? "n" : "-"}${between ? "a" : step.state[0]}${
+          source[index] ?? "-"
+        }${dest[index].join("") || "-"}`
+      })
       .join(",")
   }, [sequencerStore]).split(",")
 
@@ -342,15 +350,26 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
   const auditioned = useAuditioned()
   const playing = isPlaying ? position : auditioned
   const [selected, setSelected] = useSelectedStep()
+  const selectThrough = useSelectThrough()
+  const selectGroup = useSelectGroup()
+  const group = useStepSelection(size)
+  const grouped = useMemo(() => new Set(group), [group])
   const landing = useLanding(stepCount(size))
   const arrivals = useArrivals(stepCount(size))
   const edit = useEditShown(stepCount(size))
 
-  const onStepClick = (index: number) => {
+  const onStepClick = (index: number, event: MouseEvent) => {
     // a mode takes over the click: set a jump target
     if (mode === "dest" || mode === "normal") {
       editJump(selected, { [mode]: index })
       setMode(null)
+      return
+    }
+
+    // with shift, the steps from the one selected to this one are selected
+    // too, none of them sounding or queued
+    if (event.shiftKey) {
+      selectThrough(index)
       return
     }
 
@@ -369,8 +388,84 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
     recorder.setTarget(index)
   }
 
-  // the step whose menu a right-click opened, and where
-  const [menu, setMenu] = useState<{ index: number; at: Point } | null>(null)
+  // where a right-click opened the menu of the steps selected
+  const [menu, setMenu] = useState<Point | null>(null)
+
+  /**
+   * A block dragged around steps, from the space between and around them.
+   * The steps it touches are selected as it grows, the first of them shown
+   * in the editor. A press there that goes nowhere takes the selection back
+   * to the step shown. A step itself can't start one: dragging a step out of
+   * the browser exports it as MIDI.
+   */
+  const grid = useRef<HTMLDivElement>(null)
+  const dragging = useRef<{ x: number; y: number; touched: string } | null>(
+    null,
+  )
+  const [block, setBlock] = useState<{
+    left: number
+    top: number
+    width: number
+    height: number
+  } | null>(null)
+
+  const onFramePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (
+      event.button !== 0 ||
+      event.pointerType === "touch" ||
+      (event.target !== event.currentTarget && event.target !== grid.current)
+    ) {
+      return
+    }
+    dragging.current = { x: event.clientX, y: event.clientY, touched: "" }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onFramePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragging.current
+    if (drag === null) {
+      return
+    }
+    const left = Math.min(drag.x, event.clientX)
+    const top = Math.min(drag.y, event.clientY)
+    const right = Math.max(drag.x, event.clientX)
+    const bottom = Math.max(drag.y, event.clientY)
+    if (block === null && right - left < 4 && bottom - top < 4) {
+      return
+    }
+    const frameBox = event.currentTarget.getBoundingClientRect()
+    setBlock({
+      left: left - frameBox.left,
+      top: top - frameBox.top,
+      width: right - left,
+      height: bottom - top,
+    })
+    const touched = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>("[data-step-index]"),
+    ).flatMap((element) => {
+      const box = element.getBoundingClientRect()
+      return box.right >= left &&
+        box.left <= right &&
+        box.bottom >= top &&
+        box.top <= bottom
+        ? [Number(element.dataset.stepIndex)]
+        : []
+    })
+    // only when it reaches another step, so a drag over one never redraws
+    const key = touched.join()
+    if (touched.length > 0 && key !== drag.touched) {
+      drag.touched = key
+      selectGroup(touched)
+    }
+  }
+
+  const onFramePointerUp = () => {
+    if (dragging.current !== null && block === null) {
+      setSelected(selected)
+    }
+    dragging.current = null
+    setBlock(null)
+  }
 
   /**
    * The column scrolls as one, with the grid stuck to its top. The grid's
@@ -473,7 +568,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             ref={frame}
             data-grid-frame
             // without Preflight, padding would add to the height it is given
-            className="pointer-events-auto box-border flex items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
+            className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
             style={
               {
                 minWidth: minimumGridWidth + (2 * MIN_STEP_WIDTH) / PHI,
@@ -485,10 +580,15 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                 paddingInline: "var(--grid-step-height)",
               } as CSSProperties
             }
+            onPointerDown={onFramePointerDown}
+            onPointerMove={onFramePointerMove}
+            onPointerUp={onFramePointerUp}
+            onPointerCancel={onFramePointerUp}
           >
             {/* Keep each pad at the golden ratio as the frame shrinks. Incomplete rows
                 remain centered in the grid. */}
             <div
+              ref={grid}
               className="relative grid content-center"
               style={{
                 width: `calc(var(--grid-step-height) * ${PHI * columns} + ${(columns - 1) * GRID_GAP}px)`,
@@ -501,9 +601,16 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
               {Array.from({ length: stepCount(size) }, (_, index) => {
                 const mark = marks[index]
                 const source = jumpColour(mark[2])
-                const dest = jumpColour(mark[3])
+                // every jump's colour that leads here, in the order they go
+                const dests =
+                  mark[3] === "-" ? [] : Array.from(mark.slice(3), Number)
+                const autoRest = mark[1] === "a"
                 const state =
-                  mark[1] === "r" ? "rest" : mark[1] === "s" ? "skip" : "normal"
+                  mark[1] === "r" || autoRest
+                    ? "rest"
+                    : mark[1] === "s"
+                      ? "skip"
+                      : "normal"
                 const hasNotes = mark[0] === "n"
                 const active = playing === index
                 const arrival = arrivals.get(index)
@@ -525,7 +632,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     step={index + 1}
                     state={state}
                     hasNotes={hasNotes}
-                    selected={selected === index}
+                    selected={grouped.has(index)}
                     playing={active}
                     recordingTarget={isRecording && target === index}
                     playbackIndicator={<StepArc />}
@@ -536,12 +643,17 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     data-has-notes={hasNotes}
                     data-state={state}
                     data-jump-source={source}
-                    data-jump-dest={dest}
+                    data-jump-dest={dests[0]}
+                    data-jump-dests={
+                      dests.length > 1 ? dests.join(",") : undefined
+                    }
                     data-active={active}
-                    data-selected={selected === index}
+                    data-selected={grouped.has(index)}
+                    data-step-index={index}
                     data-target={isRecording && target === index}
                     jumpSource={source}
-                    jumpDestination={dest}
+                    jumpDestination={dests.length > 0 ? dests : undefined}
+                    autoRest={autoRest}
                     className={bounce?.className}
                     style={
                       {
@@ -549,11 +661,20 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                           bounce === null ? undefined : `${bounce.delay}ms`,
                       } as CSSProperties
                     }
-                    onClick={() => onStepClick(index)}
+                    onClick={(event) => onStepClick(index, event)}
+                    // a shift-click would also select the text between
+                    onMouseDown={(event) => {
+                      if (event.shiftKey) {
+                        event.preventDefault()
+                      }
+                    }}
                     onContextMenu={(event) => {
                       event.preventDefault()
-                      setSelected(index)
-                      setMenu({ index, at: menuPoint(event) })
+                      // a step in the group has the menu act on all of it
+                      if (!grouped.has(index)) {
+                        setSelected(index)
+                      }
+                      setMenu(menuPoint(event))
                     }}
                     draggable
                     onPointerEnter={() => stepMidi.prepare(index)}
@@ -589,6 +710,14 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                 />
               )}
             </div>
+            {block !== null && (
+              <div
+                aria-hidden
+                data-step-block
+                className="pointer-events-none absolute z-20 rounded-sm border border-theme bg-theme/15"
+                style={block}
+              />
+            )}
           </div>
         </div>
         {/* no taller than it is, the envelope editor's room to grow at its
@@ -601,13 +730,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
           <StepEditor column={column} />
         </div>
       </div>
-      {menu !== null && (
-        <StepMenu
-          index={menu.index}
-          at={menu.at}
-          onClose={() => setMenu(null)}
-        />
-      )}
+      {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}
     </Panel>
   )
 }
