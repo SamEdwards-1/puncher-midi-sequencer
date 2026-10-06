@@ -59,4 +59,5 @@
   --midiseq-voice-3: #d654bb;               /* syntax constant.numeric, made vivid in another hue */
   --midiseq-envelope: #9a80bb;              /* tab.activeBorderTop */
   --midiseq-logo: #fbbbd1;                  /* built-in */
+  --midiseq-step-progress: #131018;         /* darkest, ruler-background */
 }

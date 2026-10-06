@@ -59,4 +59,5 @@
   --midiseq-voice-3: #900382;               /* syntax markup.italic, made vivid */
   --midiseq-envelope: #005fb8;              /* activityBar.activeBorder */
   --midiseq-logo: #da4e88;                  /* built-in */
+  --midiseq-step-progress: #101010;         /* darkest, fg, darkened */
 }

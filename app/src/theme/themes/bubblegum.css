@@ -59,4 +59,5 @@
   --midiseq-voice-3: #a042c0;               /* syntax keyword.control, made vivid */
   --midiseq-envelope: #ed3166;              /* button.background, darkened */
   --midiseq-logo: #da4e88;                  /* built-in */
+  --midiseq-step-progress: #333333;         /* darkest, fg */
 }

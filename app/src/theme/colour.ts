@@ -248,6 +248,24 @@ export const apart = (colour: RGBA, against: RGBA, minimum: number): RGBA => {
     : darker
 }
 
+/**
+ * The colour, darkened as little as it takes to stand at least `minimum`
+ * apart from a lighter one, or as dark as it goes if that isn't enough.
+ */
+export const darkerApart = (
+  colour: RGBA,
+  against: RGBA,
+  minimum: number,
+): RGBA => {
+  if (contrast(colour, against) >= minimum) {
+    return colour
+  }
+  return withLightness(
+    colour,
+    lightnessFor(colour, against, minimum + 0.02, false) ?? 0,
+  )
+}
+
 /** A colour part of the way to another, mixed in OKLab. */
 export const mix = (from: RGBA, to: RGBA, amount: number): RGBA => {
   const lab = (colour: RGBA) => {

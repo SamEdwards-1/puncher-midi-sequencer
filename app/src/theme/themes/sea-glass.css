@@ -59,4 +59,5 @@
   --midiseq-voice-3: #b4339e;               /* built-in, made vivid in another hue */
   --midiseq-envelope: #610da4;              /* editorOverviewRuler.infoForeground, chosen, darkened */
   --midiseq-logo: #8a004a;                  /* built-in, darkened */
+  --midiseq-step-progress: #000002;         /* darkest, piano-label, darkened */
 }

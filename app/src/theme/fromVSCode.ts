@@ -23,6 +23,7 @@ import { BRIGHTS, type Bright } from "./brights.ts"
 import {
   apart,
   contrast,
+  darkerApart,
   difference,
   fromOKLCH,
   hueDistance,
@@ -1332,6 +1333,9 @@ export const themeFromVSCode = (
     if (colour === null) {
       continue // a font, say
     }
+    if (name === "step-progress") {
+      continue // made from all the others, below
+    }
     if (!made.has(name)) {
       if (toOKLCH(colour).c >= 0.03) {
         set(name, colour, "built-in")
@@ -1344,6 +1348,31 @@ export const themeFromVSCode = (
     }
     const done = made.get(name) as { colour: RGBA; source: string }
     colours.push({ name, value: toHex(done.colour), source: done.source })
+  }
+
+  // The playing step's spinner is the darkest of them all, translucent ones
+  // aside, unless it's told otherwise. Darkened further where it would
+  // vanish into the accent it spins over: the accent itself, say, in a
+  // theme whose accent is its darkest colour.
+  if ("step-progress" in bases.dark) {
+    let progress = made.get("step-progress")
+    if (progress === undefined) {
+      const [name, darkest] = [...made.entries()]
+        .filter(([, { colour }]) => colour.a >= 0.95)
+        .reduce((one, other) =>
+          toOKLCH(other[1].colour).l < toOKLCH(one[1].colour).l ? other : one,
+        )
+      const seen = darkerApart(darkest.colour, get("theme"), 3)
+      progress = {
+        colour: seen,
+        source: describeMove(darkest.colour, seen, `darkest, ${name}`),
+      }
+    }
+    colours.push({
+      name: "step-progress",
+      value: toHex(progress.colour),
+      source: progress.source,
+    })
   }
 
   return { type, colours, notes }

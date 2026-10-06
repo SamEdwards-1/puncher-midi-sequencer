@@ -59,4 +59,5 @@
   --midiseq-voice-3: #ad67ee;               /* charts.purple, chosen, made vivid */
   --midiseq-envelope: #d7827e;              /* button.background, chosen */
   --midiseq-logo: #fbbbd1;                  /* built-in */
+  --midiseq-step-progress: #000000;         /* darkest, on-surface */
 }

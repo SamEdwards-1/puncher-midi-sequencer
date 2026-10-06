@@ -59,4 +59,5 @@
   --midiseq-voice-3: #ce49ae;               /* terminal.ansiMagenta, made vivid */
   --midiseq-envelope: #8839ef;              /* tab.activeBorderTop */
   --midiseq-logo: #ce447f;                  /* built-in, darkened */
+  --midiseq-step-progress: #1c1e34;         /* darkest, fg, darkened */
 }

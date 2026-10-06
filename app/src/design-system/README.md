@@ -60,7 +60,7 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `panel-bg` | Panel |
 | `slider-track`, `slider-thumb` | Slider; live modulation sets both track and thumb to the envelope accent. Live fields also set `field-fg` and `field-border` to that accent for numeric values, text and selects. Stopped or unmodulated controls use their normal tokens; pointing at or editing a live control shows its own value and normal color. |
 | `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`, number to `fg` |
-| `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (inherits the playing number color), and default number |
+| `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (the theme's darkest color, darkened to 3:1 against the accent where needed), and default number |
 | `roll-note-opacity` | Piano-roll background notes; defaults to 0.25, matching the velocity editor |
 | `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
@@ -122,7 +122,7 @@ independent indicators, so several can be present at once.
 | --- | --- |
 | Normal, with notes (`state="note"`) | Visited in sequence; filled with `step`, two-digit number at the upper left. |
 | Normal, empty (`hasNotes={false}`) | Still visited; transparent fill with a `step` border. |
-| Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon at the lower left. The accessible name retains the step number. |
+| Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon at the lower left, the height of the number's digits. The accessible name retains the step number. |
 | Skip | Bypassed; `step-skip` fill and tertiary number, no playing arc. |
 | Selected | Open in the editor; high-contrast 3px outline and bold number. Does not imply playback. |
 | Playing / auditioning | Accent fill (rest retains its own fill), on-surface number, unchanged pad size and a 15-degree spinner around the number. No border while playing. |
@@ -138,11 +138,11 @@ only runtime primitives; presets, stories and catalog stores stay out of its bun
 Reduced-motion settings suppress decorative bounces and catalog animation while
 the production arc remains tied to the audio clock.
 
-Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. The number scales from 0.9rem on the smallest steps to 1.1rem on the largest, its cap height top-aligned with the jump-source icon. Step tiles do not show voice markers.
+Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. The number scales from 0.9rem on the smallest steps to 1.1rem on the largest, its cap height top-aligned with the jump-source icon. The number, and the rest icon in the lower left, sit 1/φ of the number size in from the pad's corner; a rest between steps with notes replaces the number with a rest icon of the digits' height. Step tiles do not show voice markers.
 The surface and selection border share the same outline. Playback never scales the pad or animates its border.
 
 `StepArcGraphic` is shared by the app and catalog: a round-ended 15-degree spinner
-around the number, centered at the top at zero progress. One clockwise
+centered on the number's digits and clear of them, centered at the top at zero progress. One clockwise
 revolution represents one step duration. The app's `StepArc` reads the audio
 playhead every frame, repeats during Hold, freezes on pause and disappears
 when playback/audition ends. Its clock behavior is unchanged.
