@@ -154,7 +154,8 @@ export const States: Story = {
         <p>
           Keyboard focus adds a 3px outline with a 150ms CSS transition. Colored
           target icons inside the pad mark jump sources at the upper right and
-          destinations at the lower right; they are annotations, independent of
+          destinations in a row along the bottom, right-justified, one for each
+          jump that leads to the step; they are annotations, independent of
           selection and playback.
         </p>
       </section>
@@ -183,6 +184,14 @@ export const JumpIndicators: Story = {
         <div className="ds-card">
           <StepPad step={3} jumpSource={4} jumpDestination={1} playing />
           <h2>Both, playing</h2>
+        </div>
+        <div className="ds-card">
+          <StepPad step={4} jumpDestination={[1, 4, 6]} />
+          <h2>Two jumps lead here</h2>
+        </div>
+        <div className="ds-card">
+          <StepPad step={5} state="rest" autoRest hasNotes={false} />
+          <h2>Rest between steps with notes</h2>
         </div>
       </div>
     </StoryLayout>

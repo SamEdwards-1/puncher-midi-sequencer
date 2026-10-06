@@ -31,6 +31,7 @@ const sk: Translation = {
   "sequencer-stop": "Stop",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Krok {step}",
+  "sequencer-steps-selected": "Kroky: {count}",
   "sequencer-steps-count":
     "{count, plural, one {# krok} few {# kroky} other {# krokov}}",
   "sequencer-ccs-count": "{count, plural, one {# CC} few {# CC} other {# CC}}",
@@ -386,6 +387,8 @@ const sk: Translation = {
   "sequencer-step-copy": "Kopírovať",
   "sequencer-step-paste": "Prilepiť",
   "sequencer-step-clear": "Vyprázdniť",
+  "sequencer-step-convert-rest": "Zmeniť na pomlčku",
+  "sequencer-step-skip": "Preskočiť",
   "sequencer-step-insert-before": "Vložiť pred",
   "sequencer-step-insert-after": "Vložiť za",
   "sequencer-step-delete": "Odstrániť",

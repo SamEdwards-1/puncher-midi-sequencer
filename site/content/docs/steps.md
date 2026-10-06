@@ -13,6 +13,23 @@ Audition step also makes the editor follow playback. Turn it off to keep a parti
 
 ![Filled circles contain material; colored pairs mark jumps. Step 8 is selected.](/screenshots/grid.png)
 
+## Select several steps {#select-several}
+
+Hold **Shift** and click a step to select every step from the selected one through it. Or drag a box around steps, starting from the space between or around them; a step itself can't start one, because dragging a step out of the browser exports it as MIDI. The editor keeps showing the first step selected.
+
+A group is what the step menu, **Copy**, **Paste** and **Clear** act on, along with **Ctrl + C** and **Ctrl + V**. Right-click a step in the group to keep it selected; right-click one outside it to select that step alone.
+
+- **Copy** takes the steps in sequence order. **Paste** puts a copied group in at the selected step, moving the steps from there on along to make room; a single copied step still replaces the step it is pasted onto. The steps pasted are selected afterward.
+- **Insert before** and **Insert after** make as many empty steps as are selected.
+- **Convert to rest** and **Skip** set each step's state. An empty step that is not a rest has nothing to copy or delete, so those two are off for it.
+- **Clear** empties each step, unless every step selected is a rest, which has nothing to clear; **Delete** takes them all out, closing the gaps.
+
+Each is one undo.
+
+Copies keep their jumps in step with the copy. A copied step that jumped to another step in the group jumps to that step's copy, and takes a jump color of its own. One that jumped to a step outside the group still jumps there, and that step shows a target icon for each jump that leads to it, in a row along its bottom edge, right-justified, in each jump's color.
+
+An empty step with a step that has notes before it and after it shows as a rest, with the rest icon in place of its number. It plays as it did; only its look changes.
+
 ## Edit the notes {#notes}
 
 Use **+ Add note**, then type or step a note name. `G#5` sets pitch and octave; `D` keeps the existing octave. The editor can transpose one note or the whole chord by a semitone or octave. **Copy**, **Paste**, and **Clear** apply to the selected step.

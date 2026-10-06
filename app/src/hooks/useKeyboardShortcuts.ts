@@ -1,7 +1,6 @@
 import { useEffect } from "react"
 import { useFileActions } from "../actions/file"
-import { usePatchEditor } from "../actions/patch"
-import { useSelectionAccess } from "./useSequencerView"
+import { useSelectionActions } from "../actions/selection"
 import { useStores } from "./useStores"
 
 const isTyping = (target: EventTarget | null) =>
@@ -25,12 +24,11 @@ const copyingText = () => {
 }
 
 // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes, Ctrl/Cmd+C and V
-// copy and paste the selected step, as its menu's Copy and Paste do.
+// copy and paste the selected steps, as the step menu's Copy and Paste do.
 export function useKeyboardShortcuts() {
-  const { history, sequencerStore } = useStores()
+  const { history } = useStores()
   const { open, save, saveAs } = useFileActions()
-  const { paste } = usePatchEditor()
-  const { selectedStep, copiedStep, copyStep } = useSelectionAccess()
+  const selection = useSelectionActions()
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -44,15 +42,12 @@ export function useKeyboardShortcuts() {
       }
       if (copy) {
         event.preventDefault()
-        copyStep(sequencerStore.patch.steps[selectedStep()])
+        selection.copy()
         return
       }
       if (pasting) {
         event.preventDefault()
-        const copied = copiedStep()
-        if (copied !== null) {
-          paste(selectedStep(), copied)
-        }
+        selection.paste()
         return
       }
       const redo =
@@ -74,15 +69,5 @@ export function useKeyboardShortcuts() {
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [
-    history,
-    sequencerStore,
-    open,
-    save,
-    saveAs,
-    paste,
-    selectedStep,
-    copiedStep,
-    copyStep,
-  ])
+  }, [history, open, save, saveAs, selection])
 }

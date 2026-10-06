@@ -178,6 +178,19 @@ or just `D` to stay in the octave it is already on. Its header makes the step
 **Step notes** below what a step holds and the notes past it are dimmed and
 silent, with **Trim to limit** to drop them.
 
+Several steps can be selected at once: `Shift`+click a step to select those
+between the selected one and it, or drag a box around steps from the space
+between and around them (a step itself drags out as a MIDI file). The step
+menu, **Copy**, **Paste**, **Clear** and `Ctrl+C` / `Ctrl+V` then act on the
+group. A copied group pastes in at a step, the steps after it moving along to
+make room; **Insert** makes as many empty steps as are selected, **Convert to rest** and
+**Skip** set their state, and **Delete** takes them all out. Each is one undo.
+A copy that jumped to another step in the group jumps to that step's copy, in
+a colour of its own; one that jumped outside the group still jumps there, and
+that step shows a target icon for each jump that leads to it, in a row along
+its bottom edge. An empty step between
+two steps with notes shows as a rest, its icon in place of the number.
+
 <img src="screenshots/step-editor.png" width="693" alt="The step editor for step 8: E3, G#3, B3 and D4, the G#3 in red with a warning beside the A minor keys; below them, its jump: 50% to step 1, otherwise the next step">
 
 **Jumps** are what make a sequence wander. Any step can jump to any other step
@@ -585,7 +598,8 @@ a worked example, and how it's built.
 | `Ctrl+Z` / `Ctrl+Shift+Z` or `Ctrl+Y` | undo / redo |
 | `Ctrl+S` / `Ctrl+Shift+S` | save / save as |
 | `Ctrl+O` | open |
-| `Ctrl+C` / `Ctrl+V` | copy the selected step / paste onto it |
+| `Ctrl+C` / `Ctrl+V` | copy the selected step or steps / paste onto it, or a copied group in at it |
+| `Shift`+click a step | select the steps between the selected one and it |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | zoom the whole app in / out / back to 100%, as the browser does any page |
 | `H` `Y` `F` `T` | hold Hold, Sync, Flip, Transpose — or, with Latch on, turn them on and off |
 | `B` | Draw, and back to Edit, with the envelope graph focused |

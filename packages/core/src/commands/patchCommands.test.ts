@@ -9,14 +9,19 @@ import {
   addStepNote,
   clearPatch,
   clearStep,
+  clipSteps,
   deleteStep,
+  deleteSteps,
   editPattern,
   envelopeValues,
   freeVoiceChannel,
   insertStep,
+  insertSteps,
   nextFreeCC,
   pasteEnvelopeValues,
   pasteStep,
+  pasteStepClip,
+  pasteSteps,
   removeEnvelope,
   removeModulation,
   removeStepNote,
@@ -517,6 +522,63 @@ describe("patch commands", () => {
       // a loop that isn't custom finds its own end
       const recorded = numbered()
       expect(insertStep(recorded, 0).loop).toBe(recorded.loop)
+    })
+
+    it("insert several empty steps at once", () => {
+      const next = insertSteps(numbered(), 1, 2)
+      expect(notes(next)).toEqual([60, null, null, 61, 62])
+      expect(next.steps).toHaveLength(64)
+    })
+
+    it("paste a run of steps in, moving the rest along", () => {
+      const patch = numbered()
+      const next = pasteSteps(patch, 1, clipSteps(patch, [2, 3]))
+      expect(notes(next)).toEqual([60, 62, 63, 61, 62])
+      // each a copy, with an envelope of its own
+      expect(next.steps[1]).not.toBe(patch.steps[2])
+    })
+
+    it("paste only as many steps as the patch has room for", () => {
+      const patch = numbered()
+      const next = pasteSteps(patch, 62, clipSteps(patch, [0, 1, 2]))
+      expect(next.steps).toHaveLength(64)
+      expect(next.steps[62].notes).toEqual([60])
+      expect(next.steps[63].notes).toEqual([61])
+    })
+
+    it("point a copy's jump at the copy of the step it jumped to", () => {
+      let patch = numbered()
+      patch = setJump(patch, 0, { dest: 2, normal: 1 })
+      const next = pasteSteps(patch, 4, clipSteps(patch, [0, 1, 2]))
+      // the originals still jump among themselves
+      expect(next.steps[0].jump).toMatchObject({ dest: 2, normal: 1 })
+      // the copies jump among the copies
+      expect(next.steps[4].jump).toMatchObject({ dest: 6, normal: 5 })
+    })
+
+    it("keep a copy's jump to a step outside the run on that step", () => {
+      let patch = numbered()
+      patch = setJump(patch, 1, { dest: 3 })
+      // pasted before the step it jumps to, which then moves on by the run
+      const before = pasteSteps(patch, 2, clipSteps(patch, [1]))
+      expect(before.steps[1].jump.dest).toBe(4)
+      expect(before.steps[2].jump.dest).toBe(4)
+      // pasted after it, the destination stays
+      const after = pasteSteps(patch, 6, clipSteps(patch, [1]))
+      expect(after.steps[6].jump.dest).toBe(3)
+    })
+
+    it("keep a step's jump to itself a jump to the copy, pasted over one", () => {
+      let patch = numbered()
+      patch = setJump(patch, 1, { dest: 1 })
+      const next = pasteStepClip(patch, 5, clipSteps(patch, [1]))
+      expect(next.steps[5].jump.dest).toBe(5)
+      expect(next.steps[1].jump.dest).toBe(1)
+    })
+
+    it("delete several steps, whatever order they are named in", () => {
+      const next = deleteSteps(numbered(), [2, 0, 2])
+      expect(notes(next)).toEqual([61, 63, null, null, null])
     })
   })
 

@@ -2,10 +2,9 @@ import { FC } from "react"
 import { useHistory } from "../../hooks/useHistory"
 import { Localized, useLocalization } from "../../localize/useLocalization"
 import { MenuBarMenu, MenuItem } from "../ui/Menu"
+import { onMac } from "../ui/platform"
 
 // The keys already bound in useKeyboardShortcuts, spelt the platform's way.
-const onMac =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 const UNDO_KEYS = onMac ? "⌘Z" : "Ctrl+Z"
 const REDO_KEYS = onMac ? "⇧⌘Z" : "Ctrl+Shift+Z"
 

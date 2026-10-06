@@ -1,8 +1,10 @@
 import {
   EnvelopeValues,
   PatternStepJSON,
+  StepClip,
   StepJSON,
   StepState,
+  stepCount,
   VoiceDot,
   VoiceIndex,
 } from "@midiseq/core"
@@ -12,9 +14,39 @@ import { useCallback, useMemo } from "react"
 
 // View state, kept out of the patch so it is never saved or undone.
 const selectedVoiceAtom = atom<VoiceIndex>(0)
-const selectedStepAtom = atom(0)
-// an in-app clipboard, so copying a step needs no clipboard permission
-const copiedStepAtom = atom<StepJSON | null>(null)
+// The step the editor shows, which a click sets. More steps can be selected
+// with it — a run shift-clicked, a block dragged around — and a click that
+// sets the step sets them again, to it alone.
+const anchorStepAtom = atom(0)
+const stepGroupAtom = atom<readonly number[] | null>(null)
+const selectedStepAtom = atom(
+  (get) => get(anchorStepAtom),
+  (_get, set, step: number) => {
+    set(anchorStepAtom, step)
+    set(stepGroupAtom, null)
+  },
+)
+// in order, always holding at least the anchor
+const selectedStepsAtom = atom(
+  (get) => get(stepGroupAtom) ?? [get(anchorStepAtom)],
+)
+// the steps from the anchor to another, the anchor staying the step shown
+const selectThroughAtom = atom(null, (get, set, to: number) => {
+  const from = get(anchorStepAtom)
+  const first = Math.min(from, to)
+  set(
+    stepGroupAtom,
+    Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => first + i),
+  )
+})
+// these steps, the first of them the one shown
+const selectGroupAtom = atom(null, (_get, set, steps: readonly number[]) => {
+  const sorted = [...new Set(steps)].sort((a, b) => a - b)
+  set(anchorStepAtom, sorted[0] ?? 0)
+  set(stepGroupAtom, sorted.length > 1 ? sorted : null)
+})
+// an in-app clipboard, so copying steps needs no clipboard permission
+const copiedStepsAtom = atom<StepClip | null>(null)
 const copiedDotAtom = atom<PatternStepJSON | null>(null)
 
 export function useCopiedDot() {
@@ -41,17 +73,21 @@ export function useLandGrid() {
 }
 
 /**
- * The last edit made to one step in place — cleared, pasted onto, or a step
+ * The last edit made to steps in place — cleared, pasted onto, or steps
  * inserted or deleted there — so the grid can move its steps to show it.
- * `id` counts the edits, so the same one twice over is still news. An
- * insert that pushes a step with notes off the grid's end says what state
- * that step was in, so the grid can show it falling away.
+ * `id` counts the edits, so the same one twice over is still news. `step` is
+ * the first step it touched. `count` is how many an insert brought in, one
+ * unless a run was pasted, and `steps` which a clear emptied. An insert that
+ * pushes a step with notes off the grid's end says what state that step was
+ * in, so the grid can show it falling away.
  */
 export type GridEditKind = "clear" | "paste" | "insert" | "delete"
 export interface GridEdit {
   kind: GridEditKind
   step: number
   id: number
+  count: number
+  steps?: readonly number[]
   pushedOff?: StepState
 }
 const gridEditAtom = atom<GridEdit | null>(null)
@@ -63,8 +99,23 @@ export function useGridEdit() {
 export function useShowGridEdit() {
   const set = useSetAtom(gridEditAtom)
   return useCallback(
-    (kind: GridEditKind, step: number, pushedOff?: StepState) =>
-      set((last) => ({ kind, step, id: (last?.id ?? 0) + 1, pushedOff })),
+    (
+      kind: GridEditKind,
+      step: number,
+      more: {
+        count?: number
+        steps?: readonly number[]
+        pushedOff?: StepState
+      } = {},
+    ) =>
+      set((last) => ({
+        kind,
+        step,
+        id: (last?.id ?? 0) + 1,
+        count: more.count ?? 1,
+        steps: more.steps,
+        pushedOff: more.pushedOff,
+      })),
     [set],
   )
 }
@@ -180,11 +231,33 @@ export function useSetSelectedStep() {
   return useSetAtom(selectedStepAtom)
 }
 
-export function useCopiedStep() {
-  return {
-    copiedStep: useAtomValue(copiedStepAtom),
-    setCopiedStep: useSetAtom(copiedStepAtom),
-  }
+/**
+ * The steps selected, in order: the one shown, and any shift-clicked or
+ * dragged around with it. The grid's size is what they are within, so steps
+ * a smaller size has hidden are not among them.
+ */
+export function useStepSelection(size: number) {
+  const steps = useAtomValue(selectedStepsAtom)
+  const anchor = useAtomValue(selectedStepAtom)
+  return useMemo(() => withinGrid(steps, anchor, size), [steps, anchor, size])
+}
+
+const withinGrid = (steps: readonly number[], anchor: number, size: number) => {
+  const shown = steps.filter((step) => step < stepCount(size))
+  return shown.length > 0 ? shown : [anchor]
+}
+
+export function useSelectThrough() {
+  return useSetAtom(selectThroughAtom)
+}
+
+export function useSelectGroup() {
+  return useSetAtom(selectGroupAtom)
+}
+
+// What copy and paste work with: one step, or a run of them.
+export function useCopiedSteps() {
+  return useAtom(copiedStepsAtom)
 }
 
 /**
@@ -202,9 +275,25 @@ export function useSelectionAccess() {
       selectVoice: (voice: VoiceIndex) => store.set(selectedVoiceAtom, voice),
       // whether a click on a step sounds it
       auditions: () => store.get(previewOnClickAtom),
-      // the step copied, which the grid's menu and the step editor paste
-      copiedStep: () => store.get(copiedStepAtom),
-      copyStep: (step: StepJSON) => store.set(copiedStepAtom, step),
+      // the steps selected, within the grid's size
+      selectedSteps: (size: number) =>
+        withinGrid(
+          store.get(selectedStepsAtom),
+          store.get(selectedStepAtom),
+          size,
+        ),
+      selectGroup: (steps: readonly number[]) =>
+        store.set(selectGroupAtom, steps),
+      // the steps copied, which the grid's menu and the step editor paste
+      copiedSteps: () => store.get(copiedStepsAtom),
+      copySteps: (clip: StepClip) => store.set(copiedStepsAtom, clip),
+      // the first of them, for what handles one step
+      copiedStep: () => store.get(copiedStepsAtom)?.steps[0] ?? null,
+      copyStep: (step: StepJSON) =>
+        store.set(copiedStepsAtom, {
+          steps: [step],
+          within: [{ dest: null, normal: null }],
+        }),
     }),
     [store],
   )

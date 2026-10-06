@@ -53,7 +53,16 @@ export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   recordingTarget?: boolean
   /** Matching jump colors, indexed by the app's jump palette (0–7). */
   jumpSource?: number
-  jumpDestination?: number
+  /**
+   * One color, or one for each jump that leads here: target icons in a row
+   * along the bottom, right-justified, the first jump's at the right.
+   */
+  jumpDestination?: number | readonly number[]
+  /**
+   * A rest nobody set: the quarter rest stands where the number would, which
+   * the step's name still gives.
+   */
+  autoRest?: boolean
   /** Progress from 0 to 1. Omit for the catalog's looping preview animation. */
   progress?: number
   /** Duration of one preview revolution in milliseconds. */
@@ -65,6 +74,8 @@ export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   voices?: VoiceIndex[]
 }
 
+const MAX_DESTINATIONS = 4
+
 /** Presentational pad: sequencing, keyboard shortcuts and playback stay with the caller. */
 export function StepPad({
   step,
@@ -75,6 +86,7 @@ export function StepPad({
   recordingTarget = false,
   jumpSource,
   jumpDestination,
+  autoRest = false,
   progress,
   durationMs = 2000,
   playbackIndicator,
@@ -84,6 +96,16 @@ export function StepPad({
   style,
   ...props
 }: StepPadProps) {
+  // as many as fit along the bottom, the first jump's at the right
+  const destinations = (
+    jumpDestination === undefined
+      ? []
+      : typeof jumpDestination === "number"
+        ? [jumpDestination]
+        : jumpDestination.slice(0, MAX_DESTINATIONS)
+  )
+    .slice()
+    .reverse()
   const active = playing && state !== "skip"
   const normal = state === "note" || state === "normal"
   const position =
@@ -112,7 +134,13 @@ export function StepPad({
     >
       <span className="ds-step-surface" aria-hidden="true" />
       <span className="ds-step-label">
-        <span className="ds-step-number">{String(step).padStart(2, "0")}</span>
+        {autoRest ? (
+          <RestIcon className="ds-step-rest" size={14} />
+        ) : (
+          <span className="ds-step-number">
+            {String(step).padStart(2, "0")}
+          </span>
+        )}
         {active &&
           (playbackIndicator !== undefined ? (
             playbackIndicator
@@ -130,7 +158,7 @@ export function StepPad({
           ))}
       </span>
       <span className="ds-step-notes" aria-hidden="true">
-        {state === "rest" ? (
+        {state === "rest" && !autoRest ? (
           <RestIcon size={12} />
         ) : state === "skip" ? (
           "\u00d7"
@@ -143,12 +171,17 @@ export function StepPad({
           style={{ color: `var(--midiseq-jump-${jumpSource})` }}
         />
       )}
-      {jumpDestination !== undefined && (
-        <CrosshairsGpsIcon
-          className="ds-step-jump ds-step-jump-destination"
-          aria-hidden="true"
-          style={{ color: `var(--midiseq-jump-${jumpDestination})` }}
-        />
+      {destinations.length > 0 && (
+        <span className="ds-step-jump-destinations" aria-hidden="true">
+          {destinations.map((color, place) => (
+            <CrosshairsGpsIcon
+              // biome-ignore lint/suspicious/noArrayIndexKey: a place in the row is its identity
+              key={place}
+              className="ds-step-jump ds-step-jump-destination"
+              style={{ color: `var(--midiseq-jump-${color})` }}
+            />
+          ))}
+        </span>
       )}
     </button>
   )
