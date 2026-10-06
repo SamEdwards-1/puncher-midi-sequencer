@@ -7,6 +7,7 @@ import {
 import {
   contrast,
   fromOKLCH,
+  isInGamut,
   type OKLCH,
   over,
   parseColour,
@@ -14,7 +15,15 @@ import {
   toOKLCH,
 } from "../theme/colour"
 
-export type PaletteColor = OKLCH & { id: string; name: string; group: string }
+export type PaletteColor = OKLCH & {
+  id: string
+  name: string
+  group: string
+  /** Kept in its group, but it no longer follows the group's moves. */
+  unlinked?: boolean
+  /** Where the color began, so Reset can put it back. */
+  start?: OKLCH
+}
 export type Assignment = { source: string; lightness: number; alpha: number }
 export type Project = {
   format: "puncher-theme-project"
@@ -39,6 +48,60 @@ export const slug = (name: string) =>
       .replace(/^-|-$/g, "") || "theme"
   }`
 
+// What moves together by default: the colors that do one job. Overlays at
+// the ends of the scale (shadows, scrollbars, white on the accent) stay
+// unlinked, or a rigid move of their group could go neither lighter nor
+// darker.
+const roleGroups = new Map(
+  Object.entries({
+    Surfaces: [
+      "background",
+      "background-secondary",
+      "background-dark",
+      "editor-background",
+      "ruler-background",
+      "divider",
+      "popup-border",
+      "highlight",
+      "step",
+      "step-rest",
+      "step-skip",
+    ],
+    Text: ["fg", "fg-secondary", "fg-tertiary", "ruler-label"],
+    "Piano roll": [
+      "roll-white",
+      "roll-black",
+      "piano-octave",
+      "piano-white",
+      "piano-black",
+      "piano-edge",
+      "piano-label",
+      "editor-grid",
+      "editor-grid-secondary",
+    ],
+    Accent: ["theme", "envelope", "logo"],
+    Status: ["record", "green", "red", "yellow"],
+    Voices: ["voice-0", "voice-1", "voice-2", "voice-3"],
+    Markers: [...tokenGroups.Jumps, ...tokenGroups.Collisions],
+  }).flatMap(([group, keys]) => keys.map((key) => [key, group] as const)),
+)
+
+/** The link group a token's color starts in; blank for one that moves alone. */
+export const roleGroup = (key: string) => roleGroups.get(key) ?? ""
+
+/**
+ * Puts every color named after a token back in its role's group, linked.
+ * Colors added by hand are left as they are.
+ */
+export const groupByRole = (project: Project): Project => ({
+  ...project,
+  palette: project.palette.map(({ unlinked, ...color }) =>
+    knownTokens.has(color.id)
+      ? { ...color, group: roleGroup(color.id) }
+      : { ...color, ...(unlinked && { unlinked }) },
+  ),
+})
+
 export function createProject(
   name: string,
   type: Project["type"],
@@ -58,8 +121,9 @@ export function createProject(
     palette.push({
       id: key,
       name: key,
-      group: lch.c < 0.065 ? "Neutrals" : "Accents",
+      group: roleGroup(key),
       ...lch,
+      start: lch,
     })
     roles[key as DesignToken] = { source: key, lightness: 0, alpha: color.a }
   }
@@ -89,6 +153,27 @@ export function resolveTokens(project: Project): TokenOverrides {
   return { ...tokens, ...project.overrides }
 }
 
+/** The colors that move with an anchor. An unlinked color moves only itself. */
+export function followers(
+  project: Project,
+  id: string,
+  linked: boolean,
+  all: boolean,
+): Set<string> {
+  const anchor = project.palette.find((color) => color.id === id)
+  if (!anchor || !linked || anchor.unlinked) return new Set()
+  return new Set(
+    project.palette
+      .filter(
+        (color) =>
+          color.id !== id &&
+          !color.unlinked &&
+          (all || (anchor.group !== "" && color.group === anchor.group)),
+      )
+      .map((color) => color.id),
+  )
+}
+
 /** Shared OKLCH deltas retain relationships; rigid boundaries stop the entire group. */
 export function movePalette(
   project: Project,
@@ -100,9 +185,9 @@ export function movePalette(
 ): Project {
   const anchor = project.palette.find((color) => color.id === id)
   if (!anchor) return project
+  const following = followers(project, id, linked, all)
   const moves = (color: PaletteColor) =>
-    color.id === id ||
-    (linked && (all || (anchor.group !== "" && color.group === anchor.group)))
+    color.id === id || following.has(color.id)
   const targets = project.palette.filter(moves)
   let dl = next.l - anchor.l
   let dc = next.c - anchor.c
@@ -132,6 +217,48 @@ export function movePalette(
         : color,
     ),
   }
+}
+
+const editColor = (
+  project: Project,
+  id: string,
+  edit: (color: PaletteColor) => PaletteColor,
+): Project => ({
+  ...project,
+  palette: project.palette.map((color) =>
+    color.id === id ? edit(color) : color,
+  ),
+})
+
+/** Unlinks a color from its group's moves, or links it back to the same group. */
+export const setLinked = (project: Project, id: string, linked: boolean) =>
+  editColor(project, id, ({ unlinked: _, ...color }) =>
+    linked ? color : { ...color, unlinked: true },
+  )
+
+/** Puts one color back where it started; its group stays where it is. */
+export const resetColor = (project: Project, id: string) =>
+  editColor(project, id, (color) =>
+    color.start ? { ...color, ...color.start } : color,
+  )
+
+/** Whether a color has moved from where it started. */
+export const changed = ({ l, c, h, start }: PaletteColor) =>
+  start !== undefined &&
+  (Math.abs(l - start.l) > 5e-4 ||
+    Math.abs(c - start.c) > 5e-4 ||
+    (Math.min(c, start.c) > 2e-3 &&
+      Math.abs(((h - start.h + 540) % 360) - 180) > 0.5))
+
+/** Whether sRGB has to give up some of a color's chroma to show it. */
+export const outOfGamut = (color: OKLCH) => !isInGamut(color)
+
+/** How many roles take each palette color. */
+export function usage(project: Project) {
+  const counts = new Map<string, number>()
+  for (const { source } of Object.values(project.roles))
+    counts.set(source, (counts.get(source) ?? 0) + 1)
+  return counts
 }
 
 export function exportCSS(project: Project) {
@@ -166,6 +293,17 @@ export function parseProject(text: string): Project {
     Array.isArray(data.overrides)
   )
     fail()
+  const valid = (color: OKLCH) =>
+    Boolean(color) &&
+    Number.isFinite(color.l) &&
+    color.l >= 0 &&
+    color.l <= 1 &&
+    Number.isFinite(color.c) &&
+    color.c >= 0 &&
+    color.c <= 0.4 &&
+    Number.isFinite(color.h) &&
+    color.h >= 0 &&
+    color.h <= 360
   const ids = new Set<string>()
   for (const color of data.palette) {
     if (
@@ -174,15 +312,9 @@ export function parseProject(text: string): Project {
       ids.has(color.id) ||
       typeof color.name !== "string" ||
       typeof color.group !== "string" ||
-      !Number.isFinite(color.l) ||
-      color.l < 0 ||
-      color.l > 1 ||
-      !Number.isFinite(color.c) ||
-      color.c < 0 ||
-      color.c > 0.4 ||
-      !Number.isFinite(color.h) ||
-      color.h < 0 ||
-      color.h > 360
+      !valid(color) ||
+      (color.unlinked !== undefined && typeof color.unlinked !== "boolean") ||
+      (color.start !== undefined && !valid(color.start))
     )
       fail()
     ids.add(color.id)
@@ -209,7 +341,15 @@ export function parseProject(text: string): Project {
     )
       fail()
   }
-  return data
+  // a project saved before colors kept their start starts where it opens
+  return {
+    ...data,
+    palette: data.palette.map((color) =>
+      color.start
+        ? color
+        : { ...color, start: { l: color.l, c: color.c, h: color.h } },
+    ),
+  }
 }
 
 export function contrastChecks(tokens: TokenOverrides) {

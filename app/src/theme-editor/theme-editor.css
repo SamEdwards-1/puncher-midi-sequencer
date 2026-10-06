@@ -1,47 +1,135 @@
-body:has(.theme-studio) { overflow: auto; background: #10151f; }
-.theme-studio { --te-border: #303a4e; font: 13px/1.5 Inter, system-ui, sans-serif; color: #c8d2e6; background: #141a25; min-height: 100vh; color-scheme: dark; }
+body:has(.theme-studio) { margin: 0; overflow: hidden; background: #10151f; }
+.theme-studio { --te-border: #303a4e; --te-panel: #141a25; --te-accent: #7ba4f8; --te-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; font: 13px/1.5 Inter, system-ui, sans-serif; color: #c8d2e6; background: var(--te-panel); height: 100vh; height: 100dvh; display: flex; flex-direction: column; color-scheme: dark; }
 .theme-studio * { box-sizing: border-box; }
-.theme-studio .te-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 28px; border-bottom: 1px solid var(--te-border); background: #10151f; }
+.theme-studio .te-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 28px; border-bottom: 1px solid var(--te-border); background: #10151f; }
 .theme-studio .te-brand { color: #f2abc8; text-decoration: none; letter-spacing: .04em; font-size: 22px; font-weight: 800; margin-right: 22px; }
 .theme-studio .te-badge { color: #8291af; font-size: 10px; letter-spacing: .14em; }
 .theme-studio nav, .te-export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .theme-studio :is(.te-header,.te-project,.te-editor,.te-preview-heading,.te-preview-links) button { border: 1px solid var(--te-border); background: #222c3d; color: #c8d2e6; padding: 7px 12px; border-radius: 5px; font: inherit; cursor: pointer; }
 .theme-studio :is(.te-header,.te-editor,.te-preview-links) button:hover { background: #303e56; }
 .theme-studio button:disabled:not(.te-preview *) { opacity: .35; cursor: default; }
-.theme-studio :is(button,input,select,textarea):focus-visible:not(.te-preview *) { outline: 2px solid #91b4ff; outline-offset: 2px; }
+.theme-studio :is(button,input,select,textarea,[tabindex]):focus-visible:not(.te-preview *) { outline: 2px solid #91b4ff; outline-offset: 2px; }
 .theme-studio :is(.te-header,.te-editor) .te-primary { color: white; background: #426bd0; }
-.theme-studio .te-project { display: flex; gap: 24px; align-items: end; flex-wrap: wrap; padding: 18px 28px; border-bottom: 1px solid var(--te-border); }
+.theme-studio .te-project { flex: none; display: flex; gap: 24px; align-items: end; flex-wrap: wrap; padding: 14px 28px; border-bottom: 1px solid var(--te-border); }
 .theme-studio :is(.te-project,.te-editor) label { display: grid; gap: 5px; color: #92a2bf; font-size: 11px; }
-.theme-studio :is(.te-project,.te-editor) :is(input:not([type=checkbox]):not([type=range]),select,textarea) { background: #101722; color: #d2def1; padding: 8px; border: 1px solid var(--te-border); border-radius: 4px; font: 12px/1.5 inherit; min-width: 0; width: 100%; }
-.theme-studio :is(.te-project,.te-editor) input:hover, .theme-studio :is(.te-project,.te-editor) select:hover { background: #202d43; }
+.theme-studio :where(.te-project,.te-editor) :where(input:not([type=checkbox]):not([type=range]),select,textarea) { background: #101722; color: #d2def1; padding: 8px; border: 1px solid var(--te-border); border-radius: 4px; font: 12px/1.5 inherit; min-width: 0; width: 100%; }
+.theme-studio :where(.te-project,.te-editor) :where(input:not([type=checkbox]):not([type=range]),select):hover { background: #202d43; }
 .theme-studio .te-status { margin: 0 0 8px auto; max-width: 360px; color: #7f94b9; font-size: 11px; }
-.theme-studio .te-workspace { display: grid; grid-template-columns: minmax(330px, 410px) minmax(0, 1fr); }
-.theme-studio .te-editor { padding: 22px; border-right: 1px solid var(--te-border); max-height: calc(100vh - 180px); overflow: auto; }
-.theme-studio h1:not(.te-preview *) { font-size: 20px; line-height: 1.25; margin: 26px 0 10px; letter-spacing: -.03em; }
+
+/* The editor and the preview scroll on their own; the editor is as wide as
+   its splitter makes it, and always leaves the preview some room. */
+.theme-studio .te-workspace { --te-pane-shown: clamp(300px, var(--te-pane), calc(100vw - 360px)); position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--te-pane-shown) minmax(0, 1fr); }
+.theme-studio .te-editor { padding: 0 22px 22px; border-right: 1px solid var(--te-border); overflow: auto; min-height: 0; }
+.theme-studio .te-splitter { position: absolute; top: 0; bottom: 0; left: calc(var(--te-pane-shown) - 4px); width: 8px; z-index: 5; cursor: col-resize; touch-action: none; }
+.theme-studio .te-splitter::after { content: ""; position: absolute; inset: 0 3px; transition: background .15s; }
+.theme-studio .te-splitter:is(:hover,:focus-visible)::after, [data-te-resizing] .theme-studio .te-splitter::after { background: var(--te-accent); }
+.theme-studio .te-splitter:focus-visible { outline: none; }
+[data-te-resizing], [data-te-resizing] * { cursor: col-resize !important; user-select: none !important; }
+
+.theme-studio h1:not(.te-preview *) { font-size: 20px; line-height: 1.25; margin: 18px 0 10px; letter-spacing: -.03em; }
 .theme-studio h2:not(.te-preview *) { font-size: 14px; margin: 0; }
 .theme-studio p:not(.te-preview *) { color: #8899b7; }
-.theme-studio .te-tabs { position: sticky; top: -22px; padding: 10px 0; background: #141a25; z-index: 3; }
+.theme-studio .te-tabs { position: sticky; top: 0; height: 52px; padding: 10px 0; align-items: center; flex-wrap: nowrap; background: var(--te-panel); z-index: 3; }
 .theme-studio .te-tabs button { flex: 1; padding: 7px 3px; background: none; border-color: transparent; }
+.theme-studio .te-tabs button:hover { background: #222c3d; }
 .theme-studio .te-tabs button[aria-pressed=true] { background: #263757; color: #b6d1ff; }
-.theme-studio .te-palette-layout { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 18px; align-items: center; margin: 24px 0; }
-.theme-studio .te-wheel { height: 160px; position: relative; border-radius: 50%; background: radial-gradient(circle, #151b27 3%, transparent), conic-gradient(#9a2c2c44,#817a2644,#28794044,#287b9744,#4b3ba244,#963d7944,#9a2c2c44); box-shadow: inset 0 0 0 1px #62729055; }
-.theme-studio .te-wheel::before { content: ""; position: absolute; inset: 25%; border: 1px solid #ffffff15; border-radius: 50%; }
-.theme-studio .te-wheel-label { position: absolute; inset: 44% 0; text-align: center; font-size: 9px; color: #8291af; pointer-events: none; }
-.theme-studio .te-wheel button { position: absolute; width: 10px; height: 10px; border-radius: 50%; padding: 0; border: 1px solid #ffffff88; transform: translate(-50%,-50%); touch-action: none; }
-.theme-studio .te-wheel button[aria-pressed=true] { outline: 2px solid white; outline-offset: 2px; z-index: 2; }
-.theme-studio .te-anchor { display: grid; gap: 8px; }
-.theme-studio code:not(.te-preview *) { font: 11px/1.7 monospace; overflow-wrap: anywhere; color: #aec5ed; }
-.theme-studio .te-controls { padding: 15px; border: 1px solid var(--te-border); border-radius: 7px; display: grid; gap: 15px; }
-.theme-studio .te-axis span { display: flex; justify-content: space-between; }
-.theme-studio .te-editor input[type=range] { width: 100%; accent-color: #7ba4f8; }
-.theme-studio input[type=checkbox]:not(.te-preview *) { accent-color: #7ba4f8; }
+
+/* The wheel stays put under the tabs while the rest scrolls beneath it. */
+.theme-studio .te-wheel-row { position: sticky; top: 52px; z-index: 2; display: flex; justify-content: center; align-items: center; gap: 14px; margin: 0 -22px; padding: 12px 22px 14px; background: var(--te-panel); border-bottom: 1px solid var(--te-border); }
+.theme-studio .te-wheel-area { position: relative; flex: none; }
+.theme-studio .te-wheel { position: relative; }
+.theme-studio .te-wheel-hues { position: absolute; border-radius: 50%; opacity: .4; }
+.theme-studio .te-wheel-hues::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, var(--te-panel) 0%, #141a258c 45%, transparent 75%); }
+.theme-studio .te-wheel svg { position: relative; display: block; overflow: visible; touch-action: none; cursor: crosshair; }
+.theme-studio .te-wheel-grid { fill: none; stroke: #ffffff14; }
+.theme-studio .te-wheel-link { stroke-width: 1.25; stroke-dasharray: 4 3; opacity: .85; }
+.theme-studio .te-wheel-dot { cursor: grab; }
+.theme-studio .te-wheel-anchor { fill: none; stroke: #fff; stroke-width: 2; }
+.theme-studio .te-wheel-label { fill: #fff; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: #000000bf; stroke-width: 3px; pointer-events: none; }
+.theme-studio .te-wheel-token { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px 3px 4px; border: 1px solid var(--te-border); border-radius: 5px; background: #101722; color: #d2def1; font: 11px/1.4 var(--te-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.theme-studio .te-wheel-token span { flex: none; width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px #ffffff26; }
+.theme-studio .te-rail { position: relative; flex: none; width: 54px; touch-action: none; cursor: ns-resize; border-radius: 6px; }
+.theme-studio .te-rail-track { position: absolute; left: 21px; width: 10px; border-radius: 5px; background: linear-gradient(to bottom in oklab, #fff, #000); opacity: .55; }
+.theme-studio .te-rail-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 1px solid #0009; box-shadow: 0 0 0 1px #ffffff26; cursor: grab; }
+.theme-studio .te-rail-dot[data-follower] { box-shadow: 0 0 0 2px #ffffff59; }
+.theme-studio .te-rail-dot[data-anchor] { width: 18px; height: 18px; margin: -9px 0 0 -9px; box-shadow: 0 0 0 2px #fff; z-index: 2; }
+
+.theme-studio .te-moves { display: grid; gap: 12px; margin: 16px 0 0; }
 .theme-studio .te-options { display: flex; gap: 14px; }
 .theme-studio .te-options label { display: flex; align-items: center; gap: 4px; }
-.theme-studio .te-section-heading { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; gap: 10px; }
-.theme-studio .te-swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.theme-studio .te-swatches button { display: flex; align-items: center; text-align: left; gap: 8px; padding: 7px; background: transparent; min-width: 0; font-size: 10px; }
-.theme-studio .te-swatches button > span:first-child { width: 24px; height: 28px; border-radius: 3px; flex: none; }
-.theme-studio .te-swatches button[aria-pressed=true] { border-color: #7ba4f8; background: #222f47; }
+.theme-studio input[type=checkbox]:not(.te-preview *) { accent-color: var(--te-accent); }
+.theme-studio .te-editor .te-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 24px 0 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--te-accent); }
+.theme-studio .te-section-title span { text-transform: none; letter-spacing: 0; font-weight: 500; color: #8291af; }
+.theme-studio .te-section-title .te-add { padding: 3px 8px; border-color: transparent; background: none; color: var(--te-accent); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.theme-studio .te-anchor { display: grid; gap: 12px; }
+.theme-studio .te-editor .te-anchor .te-section-title { margin-bottom: 0; }
+.theme-studio .te-anchor-head { display: flex; align-items: center; gap: 10px; }
+.theme-studio .te-anchor-swatch { flex: none; width: 36px; height: 36px; border-radius: 8px; box-shadow: inset 0 0 0 1px #ffffff26; }
+.theme-studio .te-hex { width: 120px; font-family: var(--te-mono); }
+.theme-studio .te-gamut { display: inline-flex; align-items: center; gap: 4px; color: #ff9f43; font-size: 11px; }
+.theme-studio .te-anchor-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Each slider's track shows the anchor's color along its axis. */
+.theme-studio .te-axis { display: grid; gap: 4px; }
+.theme-studio .te-axis-head { display: flex; justify-content: space-between; align-items: center; color: #92a2bf; font-size: 12px; }
+.theme-studio .te-axis input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer; }
+.theme-studio .te-axis input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--te-track); box-shadow: inset 0 0 0 1px #ffffff14; }
+.theme-studio .te-axis input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: var(--te-track); box-shadow: inset 0 0 0 1px #ffffff14; }
+.theme-studio .te-axis input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -3px; border-radius: 50%; border: 2px solid #fff; background: transparent; box-shadow: 0 1px 4px #0008, inset 0 0 0 1px #0006; }
+.theme-studio .te-axis input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: transparent; box-shadow: 0 1px 4px #0008; }
+.theme-studio .te-axis input[type=range]:focus-visible { outline: none; }
+.theme-studio .te-axis input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #91b4ff; }
+
+/* The color picker: lightness and chroma at one hue, with what sRGB can't
+   show left clear over a hatch, and a hue strip under it. */
+.theme-studio .te-picker { position: fixed; z-index: 20; width: 266px; padding: 12px; display: grid; gap: 10px; border: 1px solid var(--te-border); border-radius: 10px; background: #10151f; box-shadow: 0 16px 40px #000b; }
+.theme-studio .te-picker-plane { position: relative; aspect-ratio: 240 / 150; border-radius: 6px; background: repeating-linear-gradient(135deg, #1b2231 0 4px, #141a25 4px 8px); box-shadow: inset 0 0 0 1px #ffffff14; cursor: crosshair; touch-action: none; }
+.theme-studio .te-picker-plane canvas { display: block; width: 100%; height: 100%; border-radius: 6px; }
+.theme-studio .te-picker-hue { position: relative; height: 12px; border-radius: 6px; cursor: pointer; touch-action: none; }
+.theme-studio .te-picker-mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0009, 0 1px 4px #0008; pointer-events: none; }
+.theme-studio .te-picker-plane .te-picker-mark { top: auto; }
+.theme-studio .te-picker-row { display: flex; align-items: center; gap: 8px; }
+.theme-studio .te-picker-compare { flex: none; display: flex; width: 52px; height: 30px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff26; }
+.theme-studio .te-picker-compare > * { flex: 1; }
+.theme-studio .te-picker-compare button { padding: 0; border: 0; cursor: pointer; }
+.theme-studio .te-picker .te-hex { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--te-border); border-radius: 5px; background: #141a25; color: #d2def1; font: 12px/1.4 var(--te-mono); }
+.theme-studio .te-picker-dropper { flex: none; display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border: 1px solid var(--te-border); border-radius: 6px; background: #222c3d; color: #c8d2e6; cursor: pointer; }
+.theme-studio .te-picker-dropper:hover:enabled { background: #303e56; }
+.theme-studio .te-picker-dropper:disabled { opacity: .35; cursor: default; }
+.theme-studio .te-picker-axes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.theme-studio .te-picker-axes label { display: flex; align-items: center; gap: 4px; color: #8291af; font-size: 11px; }
+.theme-studio .te-picker-axes .te-scrub { width: 100%; min-width: 0; text-align: left; }
+
+/* A number that drags up and down, and types once clicked. */
+.theme-studio .te-scrub { width: 76px; padding: 2px 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #e3e9f5; font: 600 12px/1.4 var(--te-mono); font-variant-numeric: tabular-nums; text-align: right; cursor: ns-resize; }
+.theme-studio .te-scrub:hover { background: #202d43; }
+.theme-studio .te-scrub:focus { cursor: text; border-color: var(--te-border); background: #101722; }
+.theme-studio .te-role-offsets .te-scrub { width: 100%; padding: 7px 8px; border-color: var(--te-border); background: #101722; text-align: left; font-weight: 500; }
+.theme-studio .te-role-offsets .te-scrub:hover { background: #202d43; }
+
+.theme-studio .te-palette-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.theme-studio .te-palette-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 24px 28px 28px; align-items: center; gap: 4px 8px; padding: 3px 4px 3px 3px; border: 1px solid transparent; border-radius: 6px; scroll-margin: 12px; }
+.theme-studio .te-palette-row:hover { background: #1b2230; }
+.theme-studio .te-palette-row[data-follower] { border-color: var(--te-link); border-style: dashed; }
+.theme-studio .te-palette-row[data-anchor] { border-color: var(--te-accent); border-style: solid; background: #222f47; }
+.theme-studio .te-palette-row .te-palette-select { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
+.theme-studio .te-palette-row .te-palette-select:hover { background: none; }
+/* A swatch opens the color picker. */
+.theme-studio .te-palette-row .te-palette-swatch, .theme-studio .te-anchor-head .te-anchor-swatch { padding: 0; border: 0; cursor: pointer; transition: box-shadow .15s; }
+.theme-studio .te-palette-row .te-palette-swatch { flex: none; width: 30px; height: 30px; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.theme-studio :is(.te-palette-swatch, .te-anchor-swatch):is(:hover, [aria-expanded=true]) { box-shadow: inset 0 0 0 1px #ffffff1f, 0 0 0 2px var(--te-panel), 0 0 0 4px var(--te-accent); }
+.theme-studio .te-palette-text { display: grid; min-width: 0; }
+.theme-studio .te-palette-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d2def1; font-size: 12px; }
+.theme-studio .te-palette-text code { font: 10.5px/1.5 var(--te-mono); color: #8291af; }
+.theme-studio .te-palette-uses { color: #6b7a96; font-size: 10px; text-align: right; }
+.theme-studio .te-palette-row .te-icon { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: #8291af; }
+.theme-studio .te-palette-row .te-icon:hover { background: #303e56; color: #e3e9f5; }
+.theme-studio .te-palette-row .te-link[aria-pressed=true] { color: var(--te-link); }
+.theme-studio .te-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; color: #8291af; font-size: 11px; }
+.theme-studio .te-legend .te-add { margin-left: auto; padding: 3px 8px; border-color: transparent; background: none; color: var(--te-accent); font-size: 12px; }
+.theme-studio .te-legend > span > span { display: inline-block; width: 8px; height: 8px; margin-right: 2px; border-radius: 50%; }
+
+.theme-studio code:not(.te-preview *) { font: 11px/1.7 var(--te-mono); overflow-wrap: anywhere; color: #aec5ed; }
 .theme-studio small:not(.te-preview *) { display: block; color: #8291af; font-size: 10px; }
 .theme-studio details { border-bottom: 1px solid var(--te-border); margin-top: 12px; }
 .theme-studio summary { cursor: pointer; padding: 12px 0; }
@@ -54,15 +142,57 @@ body:has(.theme-studio) { overflow: auto; background: #10151f; }
 .theme-studio .te-export-actions { margin: 22px 0; }
 .theme-studio ol { padding-left: 20px; color: #9caac2; line-height: 1.8; }
 .theme-studio textarea { min-height: 300px; resize: vertical; }
-.theme-studio .te-preview-area { padding: 28px; min-width: 0; }
+
+.theme-studio .te-preview-area { padding: 24px 28px; min-width: 0; min-height: 0; overflow: auto; }
 .theme-studio .te-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .theme-studio .te-preview-heading h2 { font-size: 24px; letter-spacing: -.03em; margin-top: 5px; }
-.theme-studio .te-preview-heading label { color: #9bacca; font-size: 12px; }
-.theme-studio .te-preview-note { font-size: 11px; margin: 10px 0 24px; }
+.theme-studio .te-preview-heading label { display: flex; align-items: center; gap: 6px; color: #9bacca; font-size: 12px; cursor: pointer; }
+.theme-studio .te-preview-note { font-size: 11px; margin: 10px 0 20px; }
+.theme-studio .te-preview-frame { position: relative; }
 .theme-studio .te-preview { padding: 22px; border: 1px solid var(--midiseq-divider); border-radius: 10px; background: var(--midiseq-background); color: var(--midiseq-fg); font: 12px/1.5 var(--midiseq-font); box-shadow: 0 14px 60px #0003; }
+
+/* Picking colors: the preview's contents ignore the mouse, so nothing in it
+   lights up as hovered, and a press can't work its controls. */
+.theme-studio .te-preview[data-inspect] { cursor: crosshair; }
+.theme-studio .te-preview[data-inspect] * { pointer-events: none !important; }
+.theme-studio .te-preview[data-probing], .theme-studio .te-preview[data-probing] * { transition: none !important; }
+.theme-studio .te-inspect-box { position: absolute; z-index: 4; border-radius: 3px; outline: 1px dashed #fff; outline-offset: 1px; box-shadow: 0 0 0 2px #0009; pointer-events: none; }
+.theme-studio .te-inspect-box span { position: absolute; left: -2px; bottom: calc(100% + 4px); padding: 1px 6px; border-radius: 3px; background: #10151f; color: #e3e9f5; font: 600 10px/1.5 Inter, system-ui, sans-serif; white-space: nowrap; }
+.theme-studio .te-inspect-card { position: absolute; z-index: 6; width: 290px; min-width: 0; margin: 0; padding: 6px; display: grid; gap: 2px; border: 1px solid var(--te-border); border-radius: 8px; background: #10151f; box-shadow: 0 12px 32px #000a; }
+.theme-studio .te-inspect-card p { margin: 6px; font-size: 12px; }
+.theme-studio .te-inspect-card button { display: grid; grid-template-columns: 18px 46px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 6px; border: 1px solid transparent; border-radius: 5px; background: none; color: #c8d2e6; font: 12px/1.4 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.theme-studio .te-inspect-card button:hover { background: #1c2433; }
+.theme-studio .te-inspect-card button[aria-pressed=true] { border-color: var(--te-accent); background: #222f47; }
+.theme-studio .te-inspect-swatch { width: 18px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff26; }
+.theme-studio .te-inspect-part { color: #8291af; }
+.theme-studio .te-inspect-card code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d2def1; }
+.theme-studio .te-inspect-source { color: #8291af; font-size: 11px; white-space: nowrap; }
 .theme-studio .te-preview-links { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 20px; }
 .theme-studio .te-preview-links button { font-size: 10px; background: transparent; padding: 5px 8px; }
 .theme-studio .te-footnote { font-size: 11px; max-width: 680px; margin-top: 24px; }
 .theme-studio .te-footnote a { color: #9dbcf5; }
-@media (max-width: 1050px) { .theme-studio .te-workspace { grid-template-columns: 340px minmax(0,1fr); } .theme-studio .te-preview-area { padding: 18px; } .theme-studio .te-preview { padding: 14px; } .theme-studio .te-palette-layout { grid-template-columns: 130px minmax(0,1fr); gap: 12px; } .theme-studio .te-wheel { height: 130px; } }
-@media (max-width: 760px) { .theme-studio .te-workspace { display: flex; flex-direction: column-reverse; } .theme-studio .te-editor { max-height: none; border-right: 0; } .theme-studio .te-header { align-items: start; flex-direction: column; padding: 16px; } .theme-studio .te-project { padding: 16px; gap: 12px; } .theme-studio .te-preview-area { padding: 16px; } .theme-studio .te-palette-layout { grid-template-columns: 160px 1fr; } .theme-studio .te-wheel { height: 160px; } }
+
+/* The app's scrollbars: no track, and a thin thumb only while an area
+   scrolls (useScrollingMark marks it) or the mouse is over it. */
+.theme-studio, .theme-studio * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.theme-studio [data-scrolling], .theme-studio *:hover { scrollbar-color: #ffffff38 transparent; }
+.theme-studio ::-webkit-scrollbar { width: .75rem; height: .75rem; }
+.theme-studio ::-webkit-scrollbar-track, .theme-studio ::-webkit-scrollbar-corner { background: transparent; }
+.theme-studio ::-webkit-scrollbar-button { display: none; }
+.theme-studio ::-webkit-scrollbar-thumb { min-height: 2rem; border: .25rem solid transparent; border-radius: 999px; background-color: transparent; background-clip: content-box; }
+.theme-studio [data-scrolling]::-webkit-scrollbar-thumb, .theme-studio *:hover::-webkit-scrollbar-thumb { background-color: #ffffff38; }
+.theme-studio ::-webkit-scrollbar-thumb:hover { background-color: #ffffff66; }
+
+@media (max-width: 1050px) { .theme-studio .te-preview-area { padding: 18px; } .theme-studio .te-preview { padding: 14px; } }
+@media (max-width: 760px) {
+  body:has(.theme-studio) { overflow: auto; }
+  .theme-studio { height: auto; }
+  .theme-studio .te-workspace { display: flex; flex-direction: column-reverse; }
+  .theme-studio .te-splitter { display: none; }
+  .theme-studio .te-editor { overflow: visible; border-right: 0; }
+  .theme-studio .te-preview-area { overflow: visible; }
+  .theme-studio :is(.te-tabs, .te-wheel-row) { position: static; }
+  .theme-studio .te-header { align-items: start; flex-direction: column; padding: 16px; }
+  .theme-studio .te-project { padding: 16px; gap: 12px; }
+  .theme-studio .te-preview-area { padding: 16px; }
+}
