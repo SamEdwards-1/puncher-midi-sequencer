@@ -226,7 +226,7 @@ const ModulationPopover: FC<{
       role="dialog"
       aria-label={format("sequencer-modulation-of", { target: title })}
       data-modulation-popover
-      className="fixed z-30 flex w-72 flex-col gap-2 rounded-lg border border-popup-border bg-background-secondary px-3 pt-3 pb-3 text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      className="fixed z-30 flex w-72 flex-col gap-2 ds-popover border px-3 pt-3 pb-3 text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
       style={{ left: at.x, top: at.y }}
     >
       <div className="text-small font-semibold text-fg">

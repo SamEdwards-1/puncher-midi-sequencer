@@ -31,7 +31,7 @@ const meta = {
     recordingTarget: {
       control: "boolean",
       description:
-        "The next step MIDI recording writes into; its red ring takes precedence over selection.",
+        "The next step MIDI recording writes into; its red border takes precedence over selection.",
     },
     progress: {
       control: { type: "range", min: 0, max: 1, step: 0.01 },
@@ -55,7 +55,7 @@ export const Playground: Story = {
   render: function Pad(args) {
     const [, updateArgs] = useArgs()
     return (
-      <div style={{ width: 80 }}>
+      <div style={{ width: 120 }}>
         <StepPad
           {...args}
           onClick={() => updateArgs({ selected: !args.selected })}
@@ -76,19 +76,19 @@ export const States: Story = {
             {
               title: "Normal · notes",
               description:
-                "Visited in sequence. Its notes are available to the voices; a filled circle indicates note content.",
+                "Visited in sequence. Its notes are available to the voices; a filled rounded rectangle indicates note content.",
               props: {},
             },
             {
               title: "Normal · empty",
               description:
-                "Still visited, but contains no notes. A hollow circle distinguishes it from a filled step.",
+                "Still visited, but contains no notes. An outlined rounded rectangle distinguishes it from a filled step.",
               props: { hasNotes: false },
             },
             {
               title: "Rest",
               description:
-                "Visited for its normal duration without note playback. CC envelopes can still run. A quarter-rest icon replaces the number; the muted fill sits close to Skip.",
+                "Visited for its normal duration without note playback. CC envelopes can still run. A quarter-rest icon appears at the lower left; the muted fill sits close to Skip.",
               props: { state: "rest" },
             },
             {
@@ -100,25 +100,25 @@ export const States: Story = {
             {
               title: "Selected",
               description:
-                "Open in the step editor. A high-contrast ring and bold number remain visible without implying playback.",
+                "Open in the step editor. A high-contrast 3px outline and bold number remain visible without implying playback.",
               props: { selected: true },
             },
             {
               title: "Playing / auditioning",
               description:
-                "Grows to 1.12× with the app’s bounce. A 15° arc starts at the top and travels clockwise once per step.",
+                "Stays the same size. A 15-degree spinner circles the number clockwise once per step, timed to the step pace.",
               props: { playing: true },
             },
             {
               title: "Selected + playing",
               description:
-                "The selection ring stays visible while the accent fill and rotating arc show playback.",
+                "The bold number and 3px focus outline retain selection, including while paused. The accent fill and spinner around the number show playback.",
               props: { selected: true, playing: true },
             },
             {
               title: "Recording target",
               description:
-                "The step incoming MIDI will record into. Its red ring takes precedence over the selection ring.",
+                "The step incoming MIDI will record into. Its red border takes precedence over the selection border while stopped; playback hides the recording border, while selection retains its focus outline.",
               props: { recordingTarget: true, selected: true },
             },
             {
@@ -149,12 +149,12 @@ export const States: Story = {
           workstation follows its BPM at four beats per step. In the app, the
           audio playhead drives the arc; Hold repeats it, pause freezes it, and
           stop removes it. Reduced motion stops the catalog’s automatic
-          rotation.
+          animation.
         </p>
         <p>
-          Keyboard focus adds a separate focus outline. In the app, colored dots
-          outside the circle mark jump sources at the upper right and
-          destinations at the lower left; they are annotations, independent of
+          Keyboard focus adds a 3px outline with a 150ms CSS transition. Colored
+          target icons inside the pad mark jump sources at the upper right and
+          destinations at the lower right; they are annotations, independent of
           selection and playback.
         </p>
       </section>
@@ -164,6 +164,29 @@ export const States: Story = {
 export const Progress: Story = {
   ...Playground,
   args: { playing: true, selected: true, progress: 0.25 },
+}
+export const JumpIndicators: Story = {
+  render: () => (
+    <StoryLayout
+      title="Follow the target."
+      description="Matching colors link a jump source at the upper right to its destination at the lower right. Target icons stay inside the pad, clear of the two-digit number at the upper right and playback spinner."
+    >
+      <div className="ds-grid">
+        <div className="ds-card">
+          <StepPad step={1} jumpSource={1} />
+          <h2>Jump source</h2>
+        </div>
+        <div className="ds-card">
+          <StepPad step={2} jumpDestination={1} />
+          <h2>Destination</h2>
+        </div>
+        <div className="ds-card">
+          <StepPad step={3} jumpSource={4} jumpDestination={1} playing />
+          <h2>Both, playing</h2>
+        </div>
+      </div>
+    </StoryLayout>
+  ),
 }
 export const Workstation: Story = {
   render: () => (

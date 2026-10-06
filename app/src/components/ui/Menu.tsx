@@ -80,8 +80,7 @@ export const MenuBarMenu: FC<{
   )
 }
 
-const LIST =
-  "flex min-w-[10rem] flex-col rounded-lg border border-popup-border bg-background-secondary py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+const LIST = "ds-popover flex min-w-[10rem] flex-col border py-1"
 
 /** A menu-bar title that acts rather than opening a list. */
 export const MenuBarButton: FC<{
@@ -124,7 +123,7 @@ export const MenuItem: FC<{
   <button
     type="button"
     disabled={disabled}
-    className="flex items-center gap-6 px-4 py-2 text-left text-body text-fg enabled:hover:bg-highlight disabled:text-fg-tertiary"
+    className="ds-menu-item flex items-center gap-6 px-4 py-2 text-left text-body"
     onClick={() => {
       close()
       void onSelect()

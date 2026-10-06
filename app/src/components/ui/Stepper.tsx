@@ -15,15 +15,15 @@ import { dragTravel } from "./dragSpeed"
 // The buttons and the value are one control: the buttons round only their
 // outer corners, and meet the value square-on.
 const STEP =
-  "flex w-[1.6rem] flex-none items-center justify-center bg-background-secondary text-fg enabled:hover:bg-highlight disabled:text-fg-tertiary"
+  "ds-stepper-button flex w-[1.6rem] flex-none items-center justify-center"
 
 // Framed top and bottom in the buttons' fill, the value closes the gap
-// between them; the frame shows only while it is being typed in. Hovered
-// while not, it is faintly lit, as something that can be pressed. A label
+// between them; the frame shows only while it is being typed in. Hovered,
+// it is faintly lit, as something that can be pressed. A label
 // around the stepper passes its hover on to the value, so a hovered button
 // doesn't light the value too.
 const VALUE =
-  "order-2 box-border flex min-w-0 grow items-center justify-center border-y border-transparent text-center font-mono text-body [:not(:has(>button:hover))>&:not(:focus):hover]:bg-fg/5"
+  "ds-stepper-value order-2 box-border flex min-w-0 grow items-center justify-center border-y border-transparent text-center font-mono text-body"
 
 // A marker drawn over the value's left end, just past the down button. It
 // lets the mouse through to the value.
@@ -69,7 +69,7 @@ export const Stepper: FC<StepperProps> = ({
   onChange,
 }) => {
   const parse = given ?? (format === undefined ? parseWhole : undefined)
-  const tone = invalid ? "text-error" : "text-fg"
+  const tone = invalid ? "text-error" : undefined
   const clamp = (next: number) => Math.min(max, Math.max(min, next))
   const [draft, setDraft] = useState<string | null>(null)
   // outside the app's stores, as in a lone test, a drag just isn't one edit
@@ -169,7 +169,7 @@ export const Stepper: FC<StepperProps> = ({
     // The value comes first, the buttons placed either side of it: a label
     // around the stepper names its first control, which would otherwise be
     // the down button, pressed by a click on the label.
-    <div className="relative flex h-[1.6rem] items-stretch">
+    <div className="ds-stepper relative flex items-stretch">
       {parse === undefined ? (
         <span
           className={cn(VALUE, tone, "cursor-ns-resize select-none")}
@@ -185,7 +185,7 @@ export const Stepper: FC<StepperProps> = ({
           aria-invalid={invalid || undefined}
           className={cn(
             VALUE,
-            "w-full cursor-ns-resize bg-transparent focus:cursor-text focus:border-background-secondary focus:bg-background focus:outline-none",
+            "w-full cursor-ns-resize focus:cursor-text",
             tone,
           )}
           value={

@@ -18,22 +18,76 @@
   .midiseq .ds-select:focus { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-select:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
   .midiseq .ds-combobox { border-radius: var(--midiseq-radius, 0.125rem); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
-  .midiseq .ds-combobox:not([data-disabled="true"]):hover { background: var(--midiseq-field-hover, color-mix(in srgb, var(--midiseq-fg) 5%, var(--midiseq-field-bg, var(--midiseq-background)))); }
   .midiseq .ds-combobox:focus-within { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-combobox[data-disabled="true"] { opacity: var(--midiseq-disabled-opacity, 0.4); }
   .midiseq .ds-combobox > input { height: var(--midiseq-control-height, 1.9rem); color: var(--midiseq-field-fg, var(--midiseq-fg)); }
   .midiseq .ds-panel { background: var(--midiseq-panel-bg, var(--midiseq-background)); }
+  .midiseq .ds-field-control[data-live="true"] {
+    --midiseq-field-fg: var(--midiseq-envelope);
+    --midiseq-field-border: var(--midiseq-envelope);
+    --midiseq-slider-track: var(--midiseq-envelope);
+    --midiseq-slider-thumb: var(--midiseq-envelope);
+  }
   .midiseq .ds-checkbox:has(input:focus-visible) { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
-  .midiseq .ds-step { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 4rem; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--midiseq-step); color: var(--midiseq-step-label, var(--midiseq-fg)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; }
+  .midiseq .ds-icon-button { border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-button-fg, var(--midiseq-fg-secondary)); }
+  .midiseq .ds-icon-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  .midiseq .ds-icon-button[data-active="true"] { color: var(--midiseq-theme); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  .midiseq .ds-icon-button:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, 0.125rem); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
+  .midiseq .ds-icon-toggle:enabled:hover { color: var(--midiseq-icon-toggle-hover, var(--midiseq-fg)); }
+  .midiseq .ds-icon-toggle[data-active="true"],
+  .midiseq .ds-icon-toggle[data-active="true"]:enabled:hover { color: var(--midiseq-icon-toggle-active, var(--midiseq-theme)); }
+  .midiseq .ds-icon-toggle[data-active="true"]:enabled:hover { filter: brightness(1.15); }
+  .midiseq .ds-icon-toggle:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  .midiseq .ds-toolbar-button { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: transparent; }
+  .midiseq .ds-toolbar-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  .midiseq .ds-toolbar-button[data-active="true"] { color: var(--midiseq-button-active-fg, var(--midiseq-on-surface)); background: var(--midiseq-button-active-bg, var(--midiseq-theme)); }
+  .midiseq .ds-toolbar-button[data-active="true"][data-accent="record"] { background: var(--midiseq-record); }
+  .midiseq .ds-toolbar-button:disabled { color: var(--midiseq-fg-tertiary); }
+  .midiseq .ds-stepper { height: var(--midiseq-control-height, 1.6rem); }
+  .midiseq .ds-stepper-button { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
+  .midiseq .ds-stepper-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  .midiseq .ds-stepper-button:disabled { color: var(--midiseq-fg-tertiary); }
+  .midiseq .ds-stepper-value { color: var(--midiseq-field-fg, var(--midiseq-fg)); background: transparent; }
+  .midiseq .ds-stepper-value:focus { border-color: var(--midiseq-field-border, var(--midiseq-background-secondary)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-text-input { background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-combobox:not([data-disabled="true"]):hover,
+  .midiseq .ds-stepper:not(:has(> button:hover)) .ds-stepper-value:not(:disabled):hover,
+  .midiseq .ds-text-input:enabled:hover { background: var(--midiseq-field-hover, color-mix(in srgb, var(--midiseq-fg) 5%, var(--midiseq-field-bg, var(--midiseq-background)))); }
+  .midiseq .ds-toggle-track { background: var(--midiseq-toggle-track, var(--midiseq-background-secondary)); outline-color: var(--midiseq-focus, var(--midiseq-theme)); }
+  .midiseq .ds-toggle-track::after { background: var(--midiseq-toggle-thumb, var(--midiseq-fg-secondary)); }
+  .midiseq .ds-toggle input:checked + .ds-toggle-track { background: var(--midiseq-toggle-active, var(--midiseq-theme)); }
+  .midiseq .ds-toggle input:checked + .ds-toggle-track::after { background: var(--midiseq-on-surface); }
+  .midiseq .ds-toggle[data-disabled="true"], .midiseq .ds-checkbox-label[data-disabled="true"] { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  .midiseq .ds-checkbox { border-radius: var(--midiseq-radius, 0.125rem); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); color: var(--midiseq-field-fg, var(--midiseq-fg)); }
+  .midiseq .ds-popover { border-radius: var(--midiseq-radius, 0.5rem); border-color: var(--midiseq-popover-border, var(--midiseq-popup-border)); background: var(--midiseq-popover-bg, var(--midiseq-background-secondary)); box-shadow: 0 1rem 3rem var(--midiseq-shadow); }
+  .midiseq .ds-menu-item { color: var(--midiseq-popover-fg, var(--midiseq-fg)); }
+  .midiseq .ds-menu-item:enabled:hover { background: var(--midiseq-popover-hover, var(--midiseq-highlight)); }
+  .midiseq .ds-menu-item:disabled { color: var(--midiseq-fg-tertiary); }
+  .midiseq .ds-dialog { border-radius: var(--midiseq-radius, 0.5rem); border-color: var(--midiseq-popover-border, var(--midiseq-popup-border)); background: var(--midiseq-dialog-bg, var(--midiseq-background)); box-shadow: 0 1rem 3rem var(--midiseq-shadow); }
+  .midiseq .ds-dialog-backdrop { background: var(--midiseq-dialog-backdrop, #0008); }
+  .midiseq .ds-step { --step-fill: var(--midiseq-step); --step-edge: transparent; --step-edge-width: 2px; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 6.4rem; aspect-ratio: 1.618034; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--midiseq-step-label, var(--midiseq-fg)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; }
+  .ds-step-surface { position: absolute; inset: 0; box-sizing: border-box; border-radius: 4px; pointer-events: none; background: var(--step-fill); border: var(--step-edge-width) solid var(--step-edge); outline: 0 solid transparent; outline-offset: 2px; transition: outline-color 150ms ease, outline-width 150ms ease, outline-offset 150ms ease; }
+  .ds-step-label { position: absolute; top: max(12%, 0.8em); left: max(9%, 0.6em); width: 2ch; height: 1em; }
+  .ds-step-notes { position: absolute; bottom: 12%; left: 9%; display: flex; align-items: center; gap: 0; line-height: 1; }
+  .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--step-edge); outline-offset: 2px; }
+  .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
+  .ds-step-jump-source { top: 12%; right: 6%; }
+  .ds-step-jump-destination { bottom: 8%; right: 6%; }
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
-  .midiseq .ds-step:where([data-state="note"][data-has-notes="false"]) { background: transparent; border-color: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
-  .midiseq .ds-step[data-state="rest"] { background: var(--midiseq-step-rest); }
-  .midiseq .ds-step[data-state="skip"] { background: var(--midiseq-step-skip); color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-step[aria-pressed="true"] { border-color: var(--midiseq-step-selected, var(--midiseq-fg)); box-shadow: 0 0 0 1px var(--midiseq-step-selected, var(--midiseq-fg)); color: var(--midiseq-step-selected-label, var(--midiseq-fg)); font-weight: bold; }
-  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { background: var(--midiseq-step-playing, var(--midiseq-theme)); color: var(--midiseq-on-surface); }
-  .midiseq .ds-step[data-state="rest"][data-playing="true"] { background: var(--midiseq-step-rest); }
-  .midiseq .ds-step[data-recording-target="true"] { border-color: var(--midiseq-record); box-shadow: 0 0 0 1px var(--midiseq-record); }
-  .ds-step-progress { color: var(--midiseq-step-progress, currentColor); }
+  .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
+  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: transparent; --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
+  .midiseq .ds-step[data-state="rest"] { --step-fill: var(--midiseq-step-rest); }
+  .midiseq .ds-step[data-state="skip"] { --step-fill: var(--midiseq-step-skip); color: var(--midiseq-fg-tertiary); }
+  .midiseq .ds-step[aria-pressed="true"] { --step-edge: var(--midiseq-step-selected, var(--midiseq-theme)); --step-edge-width: 1px; color: var(--midiseq-step-selected-label, var(--midiseq-fg)); font-weight: bold; }
+  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { --step-fill: var(--midiseq-step-playing, var(--midiseq-theme)); color: var(--midiseq-on-surface); }
+  .midiseq .ds-step[data-state="rest"][data-playing="true"] { --step-fill: var(--midiseq-step-rest); }
+  .midiseq .ds-step[data-recording-target="true"] { --step-edge: var(--midiseq-record); --step-edge-width: 3px; }
+  .midiseq .ds-step:focus-visible { outline: none; }
+  .midiseq .ds-step:focus-visible .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-step[data-playing="true"] .ds-step-surface { border-color: transparent; outline: none; }
+  .midiseq .ds-step[data-playing="true"][aria-pressed="true"] .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .ds-step-progress { top: 50%; left: 50%; width: 2.4em; height: 2.4em;  transform: translate(-50%, -50%); color: var(--midiseq-step-progress, currentColor); stroke-dashoffset: 7.5; }
   .ds-step-progress[data-animated="true"] { animation: ds-step-progress var(--midiseq-step-duration, 2000ms) linear infinite; }
   .midiseq .ds-step:enabled:hover { filter: brightness(1.12); }
   .midiseq .ds-step:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); cursor: default; }
@@ -43,7 +97,7 @@
   .ds-voice-number > span { display: block; text-box: trim-both cap alphabetic; }
   .ds-tooltip-anchor { display: inline-flex; }
   .ds-tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--midiseq-tooltip-border, var(--midiseq-popup-border)); border-radius: var(--midiseq-radius, 4px); background: var(--midiseq-tooltip-bg, var(--midiseq-background-secondary)); color: var(--midiseq-tooltip-fg, var(--midiseq-fg)); box-shadow: 0 4px 16px var(--midiseq-shadow); font: 12px/1.5 var(--midiseq-font); }
-  @media (prefers-reduced-motion: reduce) { .midiseq-theme *, .midiseq-theme *::after, .midiseq-theme *::before { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } .midiseq-theme .ds-step-progress { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .ds-toggle-track, .ds-toggle-track::after, .ds-step-surface { transition: none; } .ds-step-progress[data-animated="true"] { animation: none; } }
 }
 
-@keyframes ds-step-progress { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes ds-step-progress { from { stroke-dashoffset: 7.5; } to { stroke-dashoffset: -352.5; } }

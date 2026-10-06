@@ -27,9 +27,13 @@ import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { comparer } from "mobx"
-import { CSSProperties, FC, memo, ReactNode, useMemo, useState } from "react"
+import { FC, memo, ReactNode, useMemo, useState } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import { usePatchEditor } from "../../actions/patch"
+import {
+  VoiceNumber,
+  voiceStyle,
+} from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useActions } from "../../hooks/useActions"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
@@ -53,7 +57,7 @@ import {
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
 import { ModulatedField } from "../Modulation/ModulatedField"
 import { FitSelect } from "../Scale/ScalePicker"
-import { ButtonGroup, IconButton } from "../ui/Button"
+import { IconButton, IconToggleButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { Field, FieldGroup, Fields } from "../ui/Field"
@@ -115,9 +119,6 @@ const describeCollision = (
 
 // Points the `voice` colour at one voice's, for the element and whatever is
 // inside it.
-const voiceColor = (index: VoiceIndex): CSSProperties =>
-  ({ "--midiseq-voice": `var(--midiseq-voice-${index})` }) as CSSProperties
-
 // Spells the options out on hover, since the marks are necessarily terse.
 const describe = (
   dot: PatternStepJSON,
@@ -240,15 +241,10 @@ export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
                 : "border-transparent text-fg-secondary",
               !voices[index].enabled && "opacity-55",
             )}
-            style={voiceColor(index)}
+            style={voiceStyle(index)}
             onClick={() => setSelected(index)}
           >
-            {/* the voice's colour, as its dots and notes have it */}
-            <span
-              aria-hidden
-              className="h-2 w-2 flex-none rounded-full bg-voice"
-            />
-            {localized["sequencer-voice"]} {index + 1}
+            {localized["sequencer-voice"]} <VoiceNumber voice={index} />
           </button>
         ))}
       </div>
@@ -610,7 +606,7 @@ const Patterns: FC<{
             data-enabled={voice.enabled}
             data-reach={reach}
             className="m-0 flex min-w-0 flex-col gap-[0.6rem] border-0 px-0 py-[0.4rem]"
-            style={voiceColor(voiceIndex)}
+            style={voiceStyle(voiceIndex)}
           >
             <div
               className={cn(
@@ -892,40 +888,33 @@ const VoiceButtons: FC<{
       named: "sequencer-voice-mute-of" as const,
       on: muted,
       onClick: onMute,
-      icon: <VolumeOffIcon size={16} />,
+      icon: <VolumeOffIcon size={24} aria-hidden="true" />,
     },
     {
       label: localized["sequencer-voice-solo"],
       named: "sequencer-voice-solo-of" as const,
       on: soloed,
       onClick: onSolo,
-      icon: <HeadphonesIcon size={16} />,
+      icon: <HeadphonesIcon size={24} aria-hidden="true" />,
     },
   ]
   return (
     // the select button's width and the gap after it
-    <ButtonGroup className="ml-7 self-start">
+    <div className="ml-7 flex self-start gap-1">
       {buttons.map(({ label, named, on, onClick, icon }) => (
-        // square, so not a Button: its padding would crowd the icon
-        <button
+        <IconToggleButton
           key={label}
           type="button"
-          data-active={on}
+          active={on}
           aria-pressed={on}
           aria-label={format(named, { voice: voice + 1 })}
           title={label}
-          className={cn(
-            "flex w-[1.7rem] items-center justify-center",
-            on
-              ? "bg-theme text-on-surface hover:brightness-110"
-              : "bg-background-secondary text-fg-secondary hover:bg-highlight hover:text-fg",
-          )}
           onClick={() => onClick(voice)}
         >
           {icon}
-        </button>
+        </IconToggleButton>
       ))}
-    </ButtonGroup>
+    </div>
   )
 }
 

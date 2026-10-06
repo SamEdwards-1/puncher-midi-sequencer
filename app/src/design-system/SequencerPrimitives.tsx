@@ -1,5 +1,5 @@
-import type { ButtonHTMLAttributes, HTMLAttributes } from "react"
-import { PLAYING_SCALE } from "../components/SequenceGrid/gridFit"
+import CrosshairsGpsIcon from "mdi-react/CrosshairsGpsIcon"
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react"
 import { StepArcGraphic } from "../components/SequenceGrid/StepArcGraphic"
 import { cn } from "../components/ui/cn"
 import { RestIcon } from "../components/ui/RestIcon"
@@ -9,6 +9,21 @@ export type VoiceIndex = 0 | 1 | 2 | 3
 export const voiceStyle = (voice: VoiceIndex): TokenStyle => ({
   "--midiseq-voice": `var(--midiseq-voice-${voice})`,
 })
+
+export function VoiceNumber({
+  voice,
+  ...props
+}: HTMLAttributes<HTMLSpanElement> & { voice: VoiceIndex }) {
+  return (
+    <span
+      {...props}
+      className={cn("ds-voice-number", props.className)}
+      style={{ ...voiceStyle(voice), ...props.style }}
+    >
+      <span>{voice + 1}</span>
+    </span>
+  )
+}
 
 export function VoiceBadge({
   voice,
@@ -23,9 +38,7 @@ export function VoiceBadge({
       className={cn("ds-voice-badge", className)}
       style={{ ...voiceStyle(voice), ...style }}
     >
-      <span className="ds-voice-number" aria-hidden="true">
-        <span>{voice + 1}</span>
-      </span>
+      <VoiceNumber voice={voice} aria-hidden="true" />
       {children ?? `Voice ${voice + 1}`}
     </span>
   )
@@ -33,15 +46,22 @@ export function VoiceBadge({
 
 export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   step: number
-  state?: "note" | "rest" | "skip"
+  state?: "note" | "normal" | "rest" | "skip"
   hasNotes?: boolean
   selected?: boolean
   playing?: boolean
   recordingTarget?: boolean
+  /** Matching jump colors, indexed by the app's jump palette (0–7). */
+  jumpSource?: number
+  jumpDestination?: number
   /** Progress from 0 to 1. Omit for the catalog's looping preview animation. */
   progress?: number
   /** Duration of one preview revolution in milliseconds. */
   durationMs?: number
+  /** Supply the app's audio-clock arc; null suppresses the preview arc. */
+  playbackIndicator?: ReactNode
+  /** Fill a responsive grid cell rather than using the catalog size. */
+  fluid?: boolean
   voices?: VoiceIndex[]
 }
 
@@ -53,19 +73,24 @@ export function StepPad({
   selected = false,
   playing = false,
   recordingTarget = false,
+  jumpSource,
+  jumpDestination,
   progress,
   durationMs = 2000,
+  playbackIndicator,
+  fluid = false,
   voices = [0],
   className,
   style,
   ...props
 }: StepPadProps) {
   const active = playing && state !== "skip"
+  const normal = state === "note" || state === "normal"
   const position =
     progress === undefined
       ? undefined
       : Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0))
-  const name = `Step ${step}, ${state === "note" && !hasNotes ? "empty" : state}${state === "note" && hasNotes ? `, voices ${voices.map((voice) => voice + 1).join(", ")}` : ""}${active ? ", playing" : ""}${recordingTarget ? ", recording target" : ""}`
+  const name = `Step ${step}, ${normal && !hasNotes ? "empty" : state}${normal && hasNotes ? `, voices ${voices.map((voice) => voice + 1).join(", ")}` : ""}${active ? ", playing" : ""}${recordingTarget ? ", recording target" : ""}`
   return (
     <button
       type="button"
@@ -73,33 +98,56 @@ export function StepPad({
       aria-pressed={selected}
       {...props}
       data-state={state}
+      data-fluid={fluid || undefined}
       data-has-notes={hasNotes}
       data-playing={active}
       data-recording-target={recordingTarget}
-      className={cn("ds-step", active && "step-playing", className)}
+      className={cn("ds-step", className)}
       style={
         {
-          "--step-playing-scale": PLAYING_SCALE,
           "--midiseq-step-duration": `${Math.max(1, Number.isFinite(durationMs) ? durationMs : 2000)}ms`,
           ...style,
         } as React.CSSProperties
       }
     >
-      {state === "rest" ? (
-        <RestIcon size={20} aria-hidden="true" />
-      ) : (
-        <span className="ds-step-number">{step}</span>
+      <span className="ds-step-surface" aria-hidden="true" />
+      <span className="ds-step-label">
+        <span className="ds-step-number">{String(step).padStart(2, "0")}</span>
+        {active &&
+          (playbackIndicator !== undefined ? (
+            playbackIndicator
+          ) : (
+            <StepArcGraphic
+              className="ds-step-progress"
+              data-progress={position}
+              data-animated={position === undefined}
+              style={
+                position === undefined
+                  ? undefined
+                  : { strokeDashoffset: 7.5 - position * 360 }
+              }
+            />
+          ))}
+      </span>
+      <span className="ds-step-notes" aria-hidden="true">
+        {state === "rest" ? (
+          <RestIcon size={12} />
+        ) : state === "skip" ? (
+          "\u00d7"
+        ) : null}
+      </span>
+      {jumpSource !== undefined && (
+        <CrosshairsGpsIcon
+          className="ds-step-jump ds-step-jump-source"
+          aria-hidden="true"
+          style={{ color: `var(--midiseq-jump-${jumpSource})` }}
+        />
       )}
-      {active && (
-        <StepArcGraphic
-          className="ds-step-progress"
-          data-progress={position}
-          data-animated={position === undefined}
-          style={
-            position === undefined
-              ? undefined
-              : { transform: `rotate(${position * 360}deg)` }
-          }
+      {jumpDestination !== undefined && (
+        <CrosshairsGpsIcon
+          className="ds-step-jump ds-step-jump-destination"
+          aria-hidden="true"
+          style={{ color: `var(--midiseq-jump-${jumpDestination})` }}
         />
       )}
     </button>

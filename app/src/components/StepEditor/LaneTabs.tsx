@@ -1,14 +1,8 @@
 import { VoiceIndex } from "@midiseq/core"
 import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import PlusIcon from "mdi-react/PlusIcon"
-import {
-  CSSProperties,
-  FC,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
+import { FC, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 import { fitTabs } from "./fitTabs"
@@ -30,12 +24,9 @@ const GAP = 4
 const MORE = 40
 const ADD = 24
 
-const voiceColor = (voice: VoiceIndex): CSSProperties =>
-  ({ "--midiseq-voice": `var(--midiseq-voice-${voice})` }) as CSSProperties
-
 const tabColor = (tab: LaneTab) => {
   const voice = tab.voice ?? tab.dot
-  return voice !== undefined ? voiceColor(voice) : undefined
+  return voice !== undefined ? voiceStyle(voice) : undefined
 }
 
 // the voice's colour, as the Voices panel's tab has it
@@ -179,7 +170,7 @@ export const LaneTabs: FC<{
             <div
               role="menu"
               aria-label={localized["sequencer-step-more-lanes"]}
-              className="absolute top-[calc(100%+0.25rem)] right-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto rounded-lg border border-popup-border bg-background-secondary py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+              className="absolute top-[calc(100%+0.25rem)] right-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
             >
               {hidden.map((index) => {
                 const tab = tabs[index]

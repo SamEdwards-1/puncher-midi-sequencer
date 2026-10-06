@@ -1,4 +1,5 @@
 import { FC, useEffect } from "react"
+import { ThemeScope } from "../../design-system/ThemeScope"
 import { useSelectedVoiceSync } from "../../hooks/useActions"
 import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts"
 import { useScrollingMark } from "../../hooks/useScrollingMark"
@@ -29,10 +30,10 @@ export const RootView: FC = () => {
   // The stylesheet scopes its own resets to midiseq, so they stop at the
   // sequencer and leave a host page's elements alone.
   return (
-    <div className="midiseq flex h-full flex-col overflow-hidden">
+    <ThemeScope className="flex h-full flex-col overflow-hidden">
       <SequencerProvider>
         <SequencerEditor />
       </SequencerProvider>
-    </div>
+    </ThemeScope>
   )
 }

@@ -26,12 +26,13 @@ export const Checkbox: FC<{
 
   return (
     <label
+      data-disabled={disabled}
       className={cn(
-        "flex items-center gap-3 py-[0.3rem] text-body text-fg",
-        disabled ? "cursor-default opacity-50" : "cursor-pointer",
+        "ds-checkbox-label flex items-center gap-3 py-[0.3rem] text-body text-fg",
+        disabled ? "cursor-default" : "cursor-pointer",
       )}
     >
-      <span className="ds-checkbox relative inline-flex h-4 w-4 flex-none items-center justify-center rounded-xs border border-divider bg-background">
+      <span className="ds-checkbox relative inline-flex h-4 w-4 flex-none items-center justify-center border">
         <input
           ref={input}
           type="checkbox"

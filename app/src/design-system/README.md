@@ -51,18 +51,22 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | --- | --- |
 | `button-bg`, `button-fg`, `button-hover` | Neutral Button |
 | `button-active-bg`, `button-active-fg`, `button-active-hover` | Primary / active Button |
-| `field-bg`, `field-fg`, `field-border`, `field-hover` | Split ComboBox parameter select and native Select; ComboBox hover matches the numeric input's 5% foreground tint |
+| `icon-toggle-fg`, `icon-toggle-hover`, `icon-toggle-active` | Standalone `IconToggleButton` for voice mute/solo: 24px glyphs in 32px targets, transparent in every state. Active state tints the glyph; `aria-pressed` exposes the state and keyboard focus keeps its outline. |
+| `field-bg`, `field-fg`, `field-border`, `field-hover` | Shared field styling; text inputs, Stepper values and split ComboBox controls use the same 5% foreground hover tint, including while focused. `field-hover` overrides that tint. |
 | `tooltip-bg`, `tooltip-fg`, `tooltip-border` | Contextual Tooltip surface and text |
+| `popover-bg`, `popover-fg`, `popover-border`, `popover-hover` | Context menus, parameter dropdowns, and editor popovers |
+| `dialog-bg`, `dialog-backdrop` | Modal surface and scrim |
+| `toggle-track`, `toggle-thumb`, `toggle-active` | Switch states |
 | `panel-bg` | Panel |
-| `slider-track`, `slider-thumb` | Slider; live fields set the thumb to envelope color |
-| `step-selected`, `step-selected-label` | StepPad selection ring and bold number; both default to `fg` for contrast |
+| `slider-track`, `slider-thumb` | Slider; live modulation sets both track and thumb to the envelope accent. Live fields also set `field-fg` and `field-border` to that accent for numeric values, text and selects. Stopped or unmodulated controls use their normal tokens; pointing at or editing a live control shows its own value and normal color. |
+| `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`, number to `fg` |
 | `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (inherits the playing number color), and default number |
 | `roll-note-opacity` | Piano-roll background notes; defaults to 0.25, matching the velocity editor |
 | `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
 | `font`, `mono-font` | Interface and musical-value typography |
 
-Button, ComboBox and Select support comfortable density; other controls retain the
+Button, ComboBox, Select and Stepper support comfortable density; other controls retain the
 sequencer's compact geometry. Existing className utilities still override
 component defaults. Default app colors and sizes are preserved.
 
@@ -79,8 +83,11 @@ component defaults. Default app colors and sizes are preserved.
   modulation use the same Slider geometry; active modulation retains the
   envelope color. The slider catalog shows both idle and active states.
 - **Sequencer:** reusable StepPad / VoiceBadge and an interactive workstation
-  composition. These new primitives are available for adoption; they do not
-  replace the application's specialized sequence grid. The example transport
+  composition. The app grid uses StepPad in fluid mode, with its audio-clock
+  StepArc supplied through `playbackIndicator`. Grid selection, jumps, MIDI
+  drag, edit animations and responsive sizing stay in SequenceGrid. Voice tabs
+  use the centered VoiceNumber primitive; voice fields and envelope lanes share
+  its voice identity helper. The example transport
   illustrates states with a silent looping progress arc; it does not sequence
   notes, send MIDI or play audio.
   The piano-roll specimen uses the production `bandBeats` and `rulerMarks`
@@ -95,13 +102,14 @@ component defaults. Default app colors and sizes are preserved.
 - **Patterns:** the production dialog and accordion, context/menu-bar actions,
   the working modulation popover, and themed hover/focus tooltips. Menus and
   popovers inherit `background-secondary`, `popup-border`, `fg` and `shadow`.
+  Compact app transport controls use Tooltip for their accessible context.
   Tooltips supplement a control's accessible name and dismiss on Escape;
   their popup remains inside the theme wrapper.
 
 Storybook's Accessibility panel reports contrast and semantic issues. Custom
 colors are not automatically contrast-corrected: check text against surfaces,
 voice counts against fills, and selected/focus indicators in both themes.
-Voice numbers, selection rings, progress arcs and accessible step names keep
+Voice numbers, selection borders, progress arcs and accessible step names keep
 meaning available beyond color. Reduced motion is respected inside ThemeScope.
 
 ## Step states
@@ -112,20 +120,29 @@ independent indicators, so several can be present at once.
 
 | State | Behavior and appearance |
 | --- | --- |
-| Normal, with notes (`state="note"`) | Visited in sequence; filled with `step`, centered number. |
-| Normal, empty (`hasNotes={false}`) | Still visited; transparent fill with a `step` ring. |
-| Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon in place of the number. The accessible name retains the step number. |
+| Normal, with notes (`state="note"`) | Visited in sequence; filled with `step`, two-digit number at the upper left. |
+| Normal, empty (`hasNotes={false}`) | Still visited; transparent fill with a `step` border. |
+| Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon at the lower left. The accessible name retains the step number. |
 | Skip | Bypassed; `step-skip` fill and tertiary number, no playing arc. |
-| Selected | Open in the editor; high-contrast 3px ring and bold number. Does not imply playback. |
-| Playing / auditioning | Accent fill (rest retains its own fill), on-surface number, production 1.12× bounce and rotating 15° progress arc. |
-| Selected + playing | Selection ring remains visible around the playing fill and arc. |
-| Recording target | Incoming MIDI writes here; the record-colored ring takes precedence over selection. |
+| Selected | Open in the editor; high-contrast 3px outline and bold number. Does not imply playback. |
+| Playing / auditioning | Accent fill (rest retains its own fill), on-surface number, unchanged pad size and a 15-degree spinner around the number. No border while playing. |
+| Selected + playing | Bold number and 3px focus outline retain selection while playing or paused. |
+| Recording target | Incoming MIDI writes here; the record-colored border takes precedence over selection while stopped. Playback hides the recording border; a selected playing step retains its focus outline. |
 | Disabled | Unavailable UI control; dimmed, not clickable or keyboard-focusable. Not a sequencer mode. |
-| Keyboard focus | Separate focus outline; can coexist with selection. |
-| Jump annotations (app) | Paired color dots outside the circle: source upper-right, destination lower-left. Independent of step mode. |
+| Keyboard focus | 3px focus outline with a 150ms CSS transition; can coexist with selection. Reduced motion disables the transition. |
+| Jump annotations (app) | Paired color target icons inside the pad: source upper-right, destination lower-right. Independent of step mode. |
 
-`StepArcGraphic` is shared by the app and catalog: a round-ended 15° segment
-over the 2px border, centered at twelve o'clock at zero progress. One clockwise
+The app root uses ThemeScope without choosing a palette or density: existing
+settings and embedding themes continue to inherit normally. Production imports
+only runtime primitives; presets, stories and catalog stores stay out of its bundle.
+Reduced-motion settings suppress decorative bounces and catalog animation while
+the production arc remains tied to the audio clock.
+
+Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. Step tiles do not show voice markers.
+The surface and selection border share the same outline. Playback never scales the pad or animates its border.
+
+`StepArcGraphic` is shared by the app and catalog: a round-ended 15-degree spinner
+around the number, centered at the top at zero progress. One clockwise
 revolution represents one step duration. The app's `StepArc` reads the audio
 playhead every frame, repeats during Hold, freezes on pause and disappears
 when playback/audition ends. Its clock behavior is unchanged.
@@ -133,8 +150,12 @@ when playback/audition ends. Its clock behavior is unchanged.
 The catalog loops the same graphic with `durationMs` (default 2000); the
 workstation uses four beats at the chosen BPM. Pass `progress` from 0 to 1 for
 externally controlled or frozen progress instead. The **Progress** story
-exposes this control. Reduced motion freezes automatic catalog rotation.
+exposes this control. Reduced motion freezes automatic catalog animation.
 
 Run `npm run typecheck --workspace app` and `npm test --workspace app` for the
 theme contract and application quick suite. Button, input and workstation
 stories include browser interaction checks in Storybook's Interactions panel.
+
+The app grid uses top and bottom padding equal to one step height divided by phi. Padding follows the step size continuously as the grid shrinks on scroll.
+
+The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell uses three columns from 1650px, two from 1320px, and tabs below that.

@@ -10,6 +10,7 @@ import { useRecorder } from "../../hooks/useRecorder"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { Stepper } from "../ui/Stepper"
+import { Tooltip } from "../ui/Tooltip"
 
 /**
  * A transport button: its glyph and name, or with `compact` the glyph alone,
@@ -19,15 +20,11 @@ const TransportButton: FC<
   ToolbarButtonProps & { icon: ReactNode; label: string; compact: boolean }
 > = ({ icon, label, compact, ...props }) =>
   compact ? (
-    <ToolbarButton
-      type="button"
-      aria-label={label}
-      title={label}
-      round
-      {...props}
-    >
-      {icon}
-    </ToolbarButton>
+    <Tooltip content={label}>
+      <ToolbarButton type="button" aria-label={label} round {...props}>
+        {icon}
+      </ToolbarButton>
+    </Tooltip>
   ) : (
     <ToolbarButton type="button" {...props}>
       {icon}

@@ -63,7 +63,7 @@ export const PatchName: FC = () => {
             cancel()
           }
         }}
-        className="box-border w-full min-w-0 rounded-sm border border-theme bg-background px-[0.3rem] py-0 font-semibold text-title text-fg focus:outline-none"
+        className="ds-text-input box-border w-full min-w-0 rounded-sm border border-theme px-[0.3rem] py-0 font-semibold text-title text-fg focus:outline-none"
       />
     )
   }

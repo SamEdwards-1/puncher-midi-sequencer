@@ -1,10 +1,12 @@
 // Import app/src/styles.css once in the host; all primitives share that stylesheet.
 
+export { SyncIcon } from "../components/SequenceGrid/SyncIcon"
 export { Accordion } from "../components/ui/Accordion"
 export {
   Button,
   ButtonGroup,
   IconButton,
+  IconToggleButton,
   ToolbarButton,
 } from "../components/ui/Button"
 export { Checkbox } from "../components/ui/Checkbox"
@@ -31,6 +33,7 @@ export {
   type StepPadProps,
   VoiceBadge,
   type VoiceIndex,
+  VoiceNumber,
   voiceStyle,
 } from "./SequencerPrimitives"
 export { ThemeScope, type ThemeScopeProps } from "./ThemeScope"

@@ -10,12 +10,8 @@ const ROW =
 const LABEL = "order-1 min-w-0 max-w-[5.5rem]"
 const ASIDE = "order-2 mr-0.5 flex flex-none items-center"
 // a grid of one, so the control is stretched across it as it always was
-const CONTROL = "order-3 ml-auto grid w-[calc(100%-6rem)] flex-none"
-// A control showing what a step's envelope has its setting at, rather than
-// its own value, does so in the envelopes' colour: a select's text and edge,
-// a typed value, a combo box's edge, a slider's thumb.
-const LIVE =
-  "[&_input]:text-envelope [&_select]:border-envelope [&_select]:text-envelope [&_[data-combobox]]:border-envelope [--midiseq-slider-thumb:var(--midiseq-envelope)]"
+const CONTROL =
+  "ds-field-control order-3 ml-auto grid w-[calc(100%-6rem)] flex-none"
 
 export const Fields: FC<{ children: ReactNode }> = ({ children }) => (
   <div className={cn("flex flex-col pl-4", GUTTER_RIGHT, "pt-2 pb-3")}>
@@ -65,7 +61,7 @@ export const Field: FC<FieldProps> = ({
       <span data-field-label className={LABEL}>
         {label}
       </span>
-      <div {...control} className={cn(CONTROL, live && LIVE)} data-live={live}>
+      <div {...control} className={CONTROL} data-live={live}>
         {children}
       </div>
     </label>
@@ -87,7 +83,7 @@ export const ButtonField: FC<FieldProps> = ({
       {label}
     </span>
     {aside !== undefined && <span className={ASIDE}>{aside}</span>}
-    <div {...control} className={cn(CONTROL, live && LIVE)} data-live={live}>
+    <div {...control} className={CONTROL} data-live={live}>
       {children}
     </div>
   </div>

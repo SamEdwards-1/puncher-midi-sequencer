@@ -1,4 +1,4 @@
-import { gridRows, gridWidth, stepCount } from "@midiseq/core"
+import { gridWidth, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
@@ -10,6 +10,7 @@ import {
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { StepPad } from "../../design-system/SequencerPrimitives"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import {
   GridEdit,
@@ -30,35 +31,11 @@ import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
-import { RestIcon } from "../ui/RestIcon"
 import { Toggle } from "../ui/Toggle"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
-import { fitGrid, PLAYING_SCALE, playingReach } from "./gridFit"
 import { PatchName } from "./PatchName"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
-
-const STEP_FACE =
-  "rounded-full border-2 font-mono text-[clamp(0.6rem,1.1vmin,0.85rem)]"
-const STEP = `relative aspect-square min-w-[1.25rem] ${STEP_FACE}`
-
-// a step's fill and number, by its state, where it has notes
-const FULL_FILL = {
-  normal: "bg-step text-fg",
-  rest: "bg-step-rest text-fg",
-  skip: "bg-step-skip text-fg-tertiary",
-} as const
-
-/* A jump shows as a pair sharing a colour: the source is marked at the
-   north-east, its destination at the south-west, each just outside the
-   circle so it never crowds the number however small the step gets. The
-   mark's centre sits on the diagonal, the circle's radius (half the padding
-   box plus the 2px border) and a gap away from the middle. */
-const SOURCE_MARK =
-  "after:absolute after:top-[calc(50%_-_(50%_+_2px_+_0.22rem)_*_0.7071_-_0.16rem)] after:left-[calc(50%_+_(50%_+_2px_+_0.22rem)_*_0.7071_-_0.16rem)] after:h-[0.32rem] after:w-[0.32rem] after:rounded-full after:bg-[var(--jump-source-color)] after:content-['']"
-
-const DEST_MARK =
-  "before:absolute before:top-[calc(50%_+_(50%_+_2px_+_0.22rem)_*_0.7071_-_0.16rem)] before:left-[calc(50%_-_(50%_+_2px_+_0.22rem)_*_0.7071_-_0.16rem)] before:h-[0.32rem] before:w-[0.32rem] before:rounded-full before:bg-[var(--jump-dest-color)] before:content-['']"
 
 const JUMP_COLOURS = 8
 
@@ -265,11 +242,10 @@ const useAuditioned = (): number | null => {
   return sounding && preview !== null && !isPlaying ? preview.step : null
 }
 
-// The smallest the grid shrinks to as the column scrolls: eight steps of
-// about 30px, comfortably big enough to hit and read.
-const MIN_GRID = 288
-// room above and below the grid
-const GRID_PAD = 12
+// Keep every step readable at the smallest scroll size, including 64-step grids.
+const MIN_STEP_WIDTH = 85
+const PHI = 1.618034
+const GRID_GAP = 6.4
 // the share of the column's height the grid starts at, so the editors below
 // it are in view from the first
 const START_SHARE = 0.6
@@ -309,8 +285,11 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
     () => sequencerStore.patch.size,
     [sequencerStore],
   )
+  const scroller = useRef<HTMLDivElement>(null)
+  const { width, height } = useSize(scroller)
+  const gutter = useScrollbarGutter(scroller)
   const columns = gridWidth(size)
-  const rows = gridRows(size)
+  const rows = Math.ceil(stepCount(size) / columns)
   const last = stepCount(size) - 1
   /**
    * What each cell draws, as a compact signature so the grid only re-renders
@@ -406,22 +385,24 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
    * it grows rather than moving, its bottom staying at the window's, until
    * the step editor is under the grid and it fills the view below.
    */
-  const scroller = useRef<HTMLDivElement>(null)
-  const { width, height } = useSize(scroller)
-  const gutter = useScrollbarGutter(scroller)
-  const fullGrid = Math.max(
-    MIN_GRID,
-    fitGrid(
-      Math.min(width + gutter - 32, height * START_SHARE - 2 * GRID_PAD),
-      columns,
+  // Each side's padding is stepHeight / phi. Include row gaps in the
+  // total height so the same relationship holds for every grid shape.
+  const layerAtWidth = (gridWidth: number) => {
+    const stepHeight = (gridWidth - (columns - 1) * GRID_GAP) / columns / PHI
+    return stepHeight * (rows + 2 / PHI) + (rows - 1) * GRID_GAP
+  }
+  const minimumGridWidth = columns * MIN_STEP_WIDTH + (columns - 1) * GRID_GAP
+  const smallestLayer = layerAtWidth(minimumGridWidth)
+  const fullLayer = Math.max(
+    smallestLayer,
+    Math.min(
+      layerAtWidth(
+        ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
+          (columns - 1) * GRID_GAP,
+      ),
+      height * START_SHARE,
     ),
   )
-  // The playing step grows past its cell, so the grid keeps that much
-  // clear on every side, as it is at its largest: as it shrinks the step
-  // does too, and the room is still enough.
-  const reach = playingReach(fullGrid, columns)
-  const fullLayer = fullGrid + 2 * (GRID_PAD + reach)
-  const smallestLayer = MIN_GRID + 2 * (GRID_PAD + reach)
   // the same while the view is, so the step editor below sits out the grid
   // drawing again
   const view = Math.max(0, height - smallestLayer)
@@ -468,7 +449,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
       <div
         ref={scroller}
         data-grid-scroller
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto"
         style={
           {
             // what focus scrolls to lands below the grid, not under it
@@ -482,7 +463,10 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div
-          className="pointer-events-none sticky top-0 z-10"
+          className={cn(
+            "pointer-events-none top-0 z-10",
+            height > 0 && smallestLayer > height ? "relative" : "sticky",
+          )}
           style={{ height: fullLayer }}
         >
           <div
@@ -492,23 +476,24 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             className="pointer-events-auto box-border flex items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
             style={
               {
+                minWidth: minimumGridWidth + (2 * MIN_STEP_WIDTH) / PHI,
                 "--grid-scroll": "0px",
-                "--step-playing-scale": PLAYING_SCALE,
-                height: `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                paddingBlock: GRID_PAD + reach,
-                // the panel's gutters, as `GUTTER_RIGHT` has them, and the
-                // playing step's reach
-                paddingLeft: `calc(1rem + ${reach}px)`,
-                paddingRight: `calc(1rem - var(--scrollbar-gutter, 0px) + ${reach}px)`,
+                "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
+                "--grid-step-height": `calc((var(--grid-height) - ${(rows - 1) * GRID_GAP}px) / ${rows + 2 / PHI})`,
+                height: "var(--grid-height)",
+                paddingBlock: `calc(var(--grid-step-height) / ${PHI})`,
+                paddingInline: "var(--grid-step-height)",
               } as CSSProperties
             }
           >
-            {/* A square as tall as the frame allows, so the cells stay round
-                however far the grid has shrunk. A grid a row short of
-                square sits in its middle. */}
+            {/* Keep each pad at the golden ratio as the frame shrinks. Incomplete rows
+                remain centered in the grid. */}
             <div
-              className="relative grid aspect-square h-full max-w-full content-center gap-[0.4rem]"
+              className="relative grid content-center"
               style={{
+                width: `calc(var(--grid-step-height) * ${PHI * columns} + ${(columns - 1) * GRID_GAP}px)`,
+                height: `calc(var(--grid-step-height) * ${rows} + ${(rows - 1) * GRID_GAP}px)`,
+                gap: GRID_GAP,
                 gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 gridTemplateRows: `repeat(${rows}, auto)`,
               }}
@@ -521,8 +506,6 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                   mark[1] === "r" ? "rest" : mark[1] === "s" ? "skip" : "normal"
                 const hasNotes = mark[0] === "n"
                 const active = playing === index
-                // an empty step is only its ring, a step with notes filled in
-                const hollow = state === "normal" && !hasNotes && !active
                 const arrival = arrivals.get(index)
                 const bounce =
                   arrival !== undefined
@@ -536,10 +519,17 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                             delay: index * landing.gap,
                           }
                 return (
-                  <button
+                  <StepPad
                     // biome-ignore lint/suspicious/noArrayIndexKey: a step's index is its identity in the grid
                     key={index}
-                    type="button"
+                    step={index + 1}
+                    state={state}
+                    hasNotes={hasNotes}
+                    selected={selected === index}
+                    playing={active}
+                    recordingTarget={isRecording && target === index}
+                    playbackIndicator={<StepArc />}
+                    fluid
                     aria-label={format("sequencer-step-number", {
                       step: index + 1,
                     })}
@@ -550,48 +540,11 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     data-active={active}
                     data-selected={selected === index}
                     data-target={isRecording && target === index}
-                    className={cn(
-                      STEP,
-                      state === "skip"
-                        ? "bg-step-skip text-fg-tertiary"
-                        : cn(
-                            state === "rest"
-                              ? "bg-step-rest"
-                              : active
-                                ? "bg-theme"
-                                : hasNotes
-                                  ? "bg-step"
-                                  : "bg-transparent",
-                            active
-                              ? "text-on-surface"
-                              : hasNotes
-                                ? "text-fg"
-                                : "text-fg-secondary",
-                          ),
-                      selected === index &&
-                        (active ? "font-bold" : "font-bold text-theme"),
-                      isRecording && target === index
-                        ? "border-record"
-                        : selected === index
-                          ? "border-fg-secondary"
-                          : hollow
-                            ? "border-step"
-                            : "border-transparent",
-                      source !== undefined && SOURCE_MARK,
-                      dest !== undefined && DEST_MARK,
-                      bounce?.className,
-                      active && "step-playing",
-                    )}
+                    jumpSource={source}
+                    jumpDestination={dest}
+                    className={bounce?.className}
                     style={
                       {
-                        "--jump-source-color":
-                          source === undefined
-                            ? undefined
-                            : `var(--midiseq-jump-${source})`,
-                        "--jump-dest-color":
-                          dest === undefined
-                            ? undefined
-                            : `var(--midiseq-jump-${dest})`,
                         animationDelay:
                           bounce === null ? undefined : `${bounce.delay}ms`,
                       } as CSSProperties
@@ -607,14 +560,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     onPointerDown={() => stepMidi.prepare(index)}
                     onFocus={() => stepMidi.prepare(index)}
                     onDragStart={(event) => stepMidi.drag(index, event)}
-                  >
-                    {state === "rest" ? (
-                      <RestIcon aria-hidden="true" className="mx-auto" />
-                    ) : (
-                      index + 1
-                    )}
-                    {active && <StepArc />}
-                  </button>
+                  />
                 )
               })}
               {/* The grid's last step as it was before an insert pushed it
@@ -623,15 +569,15 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                   Placed absolutely, it takes the cell without moving the
                   steps. */}
               {edit?.pushedOff !== undefined && (
-                <div
+                <StepPad
                   key={edit.id}
+                  step={last + 1}
+                  state={edit.pushedOff}
+                  fluid
                   aria-hidden
+                  tabIndex={-1}
                   data-falling-step
-                  className={cn(
-                    STEP_FACE,
-                    FULL_FILL[edit.pushedOff],
-                    "step-fall pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-transparent",
-                  )}
+                  className="step-fall pointer-events-none absolute inset-0 z-10"
                   style={
                     {
                       gridRow: Math.floor(last / columns) + 1,
@@ -640,9 +586,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                       animationDelay: `${waveDelay(edit, last, last + 1)}ms`,
                     } as CSSProperties
                   }
-                >
-                  {last + 1}
-                </div>
+                />
               )}
             </div>
           </div>
