@@ -215,6 +215,7 @@ const CurrentModulationTargetSchema = z.union([
     kind: z.literal("voice"),
     voice: voiceIndex,
     setting: z.enum([
+      "enabled",
       "pace",
       "length",
       "rule",
@@ -234,6 +235,7 @@ const CurrentModulationTargetSchema = z.union([
       "loop",
       "transposeAmt",
       "maxNotesPerStep",
+      "syncVoices",
     ]),
   }),
   z.object({

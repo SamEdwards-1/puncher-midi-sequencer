@@ -21,9 +21,11 @@ Click the gear again to change the mapping, find the affected steps, or remove t
 
 ## When changes take effect {#timing}
 
-A step's duration is determined by the sequencer pace when the step begins. Voices follow their envelopes as they play. Size, Direction, and Loop are read from the outgoing step at each transition. Changes to Size or Step notes keep the underlying stored steps and notes.
+A step's duration is determined by the sequencer pace when the step begins. Voices follow their envelopes as they play. Size, Direction, and Loop are read from the outgoing step at each transition. **Sync voices** is read as each step begins, so its envelope's Off/On value at the start of the step decides whether the voices restart there. Changes to Size or Step notes keep the underlying stored steps and notes.
 
 **Hold**, **Sync**, **Flip**, and **Transpose** also accept modulation from their action buttons' gears. Their envelopes use Off and On. Hold and Flip are read at step end, Sync at step entry, and Transpose at each note.
+
+A voice's **Enable** switch has a gear too, with Off and On, so an envelope can mute or bring in a voice on chosen steps. It is read at each of the voice's dots. Mute and solo change the saved value, which steps without an envelope keep.
 
 ## Sending modulation CCs {#external-ccs}
 

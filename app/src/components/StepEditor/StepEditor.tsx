@@ -79,14 +79,13 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
     comparer.shallow,
   )
   // each voice's rule as the step lands, where its envelopes may set it;
-  // null for a voice that is off
+  // null for a voice that is off then, as they may switch it
   const rules = usePatchSelector(
     (patch) =>
-      patch.voices.map((voice, index) =>
-        voice.enabled
-          ? modulatedVoice(patch, index as VoiceIndex, selected, 0).rule
-          : null,
-      ),
+      patch.voices.map((_, index) => {
+        const voice = modulatedVoice(patch, index as VoiceIndex, selected, 0)
+        return voice.enabled ? voice.rule : null
+      }),
     [selected],
     comparer.structural,
   )

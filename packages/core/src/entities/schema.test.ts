@@ -14,6 +14,7 @@ describe("PatchSchema", () => {
       "transposeAmt",
       "transposeFit",
       "maxNotesPerStep",
+      "syncVoices",
     ]
     patch.modulations = settings.map((setting, index) =>
       defaultModulation(patch, { kind: "sequencer", setting }, 20 + index),

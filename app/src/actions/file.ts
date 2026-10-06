@@ -19,6 +19,7 @@ import {
   serializeFile,
   serializePatterns,
   VoiceIndex,
+  voiceSwitchedOn,
   withPatchName,
 } from "@midiseq/core"
 import { useCallback } from "react"
@@ -341,7 +342,8 @@ export const exportsCC = (
     each.mods.length > 0)
 
 /**
- * The export settings as they apply to a patch: the voices ticked that play,
+ * The export settings as they apply to a patch: the voices ticked that play
+ * — on, or switched on by a step's envelope —
  * and the CCs ticked among `ccs`, the ones it can send.
  */
 export const exportOptionsFor = (
@@ -353,7 +355,7 @@ export const exportOptionsFor = (
   ccs: SequenceCC[],
 ): MidiExportOptions => ({
   voices: VOICES.filter(
-    (index) => patch.voices[index].enabled && settings.voices[index],
+    (index) => voiceSwitchedOn(patch, index) && settings.voices[index],
   ),
   ccs: ccs
     .filter((each) => exportsCC(settings, each))

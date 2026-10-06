@@ -19,6 +19,7 @@ import {
   SEQUENCER_SCALES,
   snapToModulation,
   stepPace,
+  voiceSwitchedOn,
 } from "./modulation"
 import { ModulationJSON, ModulationTarget, PatchJSON } from "./types"
 
@@ -107,6 +108,7 @@ describe("a modulation", () => {
 
   it("reaches every value of every setting, each at a CC value of its own", () => {
     const targets: ModulationTarget[] = [
+      "enabled",
       "pace",
       "length",
       "rule",
@@ -127,6 +129,7 @@ describe("a modulation", () => {
           "loop",
           "transposeAmt",
           "maxNotesPerStep",
+          "syncVoices",
         ].map(
           (setting) => ({ kind: "sequencer", setting }) as ModulationTarget,
         ),
@@ -331,5 +334,30 @@ describe("modulated settings", () => {
     expect(modulatedSettings(patch, 2, 1)).toMatchObject([
       { target: sync(1), ccValue: 127, value: true },
     ])
+  })
+
+  it("switch a voice on or off, and say whether it plays anywhere", () => {
+    const enabled = {
+      kind: "voice",
+      voice: 1,
+      setting: "enabled",
+    } as const
+    const off = createDefaultPatch()
+    expect(off.voices[1].enabled).toBe(false)
+    expect(voiceSwitchedOn(off, 1)).toBe(false)
+    const modulation = { target: enabled, cc: 3, from: false, to: true }
+    // an envelope that only keeps it off doesn't make it play
+    const kept = withModulation(off, modulation, [[0, 10]])
+    expect(modulatedVoice(kept, 1, 0, 0).enabled).toBe(false)
+    expect(voiceSwitchedOn(kept, 1)).toBe(false)
+    const patch = withModulation(off, modulation, [
+      [0, 10],
+      [1, 127],
+    ])
+    expect(modulatedVoice(patch, 1, 1, 0).enabled).toBe(true)
+    // a step without the envelope leaves it as its switch is
+    expect(modulatedVoice(patch, 1, 2, 0).enabled).toBe(false)
+    expect(voiceSwitchedOn(patch, 1)).toBe(true)
+    expect(voiceSwitchedOn(patch, 2)).toBe(false)
   })
 })

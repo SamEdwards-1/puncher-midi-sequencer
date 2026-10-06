@@ -403,8 +403,18 @@ const stepKeys = (
   transposing: boolean,
 ): number[] => {
   const notes = playable(patch, index)
+  // the voices on somewhere in the step, as its envelopes switch them
   const playing = patch.voices.flatMap((voice, at) =>
-    voice.enabled ? [at as VoiceIndex] : [],
+    orOwn(
+      stepModulates(patch, index, {
+        kind: "voice",
+        voice: at as VoiceIndex,
+        setting: "enabled",
+      }) as boolean[],
+      voice.enabled,
+    ).includes(true)
+      ? [at as VoiceIndex]
+      : [],
   )
   if (notes.length === 0 || playing.length === 0) {
     return notes
