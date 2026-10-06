@@ -1,7 +1,16 @@
-import { z } from "zod"
-import { VoiceSchema } from "../entities/schema"
+import { VOICE_FIELDS } from "../entities/schema"
 import { PatchJSON, VOICE_COUNT, VoiceJSON } from "../entities/types"
-import { describeIssue } from "./file"
+import {
+  array,
+  Check,
+  integer,
+  object,
+  oneOf,
+  optional,
+  optionalFields,
+  string,
+  validate,
+} from "../entities/validate"
 import { renamedVoice, savedBefore } from "./renames"
 
 export const PATTERNS_FORMAT = "midiseq-patterns"
@@ -15,24 +24,33 @@ export const PATTERNS_EXTENSION = ".midiseqpat.json"
 // The sequencer and its steps stay with the patch, so a set of voices can be
 // tried against another sequence. Files from before the settings came along
 // hold only the dots and their length; those still open, and change only
-// that. Version 2 renamed a voice's Offset to its Transpose; see renames.ts.
-export const VoicePatternSchema = VoiceSchema.partial().required({
-  patternLength: true,
-  pattern: true,
-})
-
+// that — a setting missing from the file isn't given its default, but kept
+// as the voice has it. Version 2 renamed a voice's Offset to its Transpose;
+// see renames.ts.
 export type VoicePattern = Partial<VoiceJSON> &
   Pick<VoiceJSON, "patternLength" | "pattern">
 
-export const PatternsFileSchema = z.object({
-  format: z.literal(PATTERNS_FORMAT),
-  version: z.number().int().min(1),
-  app: z.object({ name: z.string(), version: z.string() }).optional(),
-  savedAt: z.string().optional(),
-  voices: z.array(VoicePatternSchema).length(VOICE_COUNT),
+export const VoicePatternSchema: Check<VoicePattern> = object({
+  ...optionalFields(VOICE_FIELDS),
+  patternLength: VOICE_FIELDS.patternLength,
+  pattern: VOICE_FIELDS.pattern,
 })
 
-export type PatternsFile = z.infer<typeof PatternsFileSchema>
+export interface PatternsFile {
+  format: typeof PATTERNS_FORMAT
+  version: number
+  app?: { name: string; version: string }
+  savedAt?: string
+  voices: VoicePattern[]
+}
+
+export const PatternsFileSchema: Check<PatternsFile> = object({
+  format: oneOf([PATTERNS_FORMAT]),
+  version: integer(1),
+  app: optional(object({ name: string, version: string })),
+  savedAt: optional(string),
+  voices: array(VoicePatternSchema, { length: VOICE_COUNT }),
+})
 
 export const createPatternsFile = (
   patch: PatchJSON,
@@ -60,21 +78,22 @@ export const parsePatternsFile = (text: string): PatternsParseResult => {
     return { ok: false, error: "That file isn't JSON." }
   }
 
-  const parsed = PatternsFileSchema.safeParse(
+  const checked = validate(
+    PatternsFileSchema,
     savedBefore(json, 2) && Array.isArray(json.voices)
       ? { ...json, voices: json.voices.map(renamedVoice) }
       : json,
   )
-  if (!parsed.success) {
-    return { ok: false, error: describeIssue(parsed.error) }
+  if (!checked.ok) {
+    return checked
   }
-  if (parsed.data.version > PATTERNS_VERSION) {
+  if (checked.value.version > PATTERNS_VERSION) {
     return {
       ok: false,
       error: "Those patterns were saved by a newer version of midiseq.",
     }
   }
-  return { ok: true, voices: parsed.data.voices as VoicePattern[] }
+  return { ok: true, voices: checked.value.voices }
 }
 
 /** Puts every voice in place, with whatever the file holds of it. */

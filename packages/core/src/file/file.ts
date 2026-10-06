@@ -1,50 +1,63 @@
-import { z } from "zod"
 import { toBeatTimes } from "../entities/envelope"
 import { paceBeats } from "../entities/paces"
 import { PatchSchema } from "../entities/schema"
 import { PatchJSON } from "../entities/types"
+import {
+  Check,
+  integer,
+  object,
+  oneOf,
+  optional,
+  string,
+  validate,
+} from "../entities/validate"
 import { renamedPatch, savedBefore } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
 export const FILE_VERSION = 3
 export const FILE_EXTENSION = ".midiseq.json"
 
-export const MidiseqFileSchema = z.object({
-  // checked on open, so another JSON file is refused rather than misread
-  format: z.literal(FILE_FORMAT),
-  version: z.number().int().min(1),
-  app: z.object({ name: z.string(), version: z.string() }).optional(),
-  savedAt: z.string().optional(),
-  patch: PatchSchema,
-  ui: z
-    .object({
-      selectedVoice: z.number().int().min(0).max(3),
-      selectedStep: z.number().int().min(0).max(63),
-    })
-    .partial()
-    .optional(),
-})
-
-export type MidiseqFile = z.infer<typeof MidiseqFileSchema>
-
 export interface FileView {
   selectedVoice?: number
   selectedStep?: number
 }
 
+export interface MidiseqFile {
+  format: typeof FILE_FORMAT
+  version: number
+  app?: { name: string; version: string }
+  savedAt?: string
+  patch: PatchJSON
+  ui?: FileView
+}
+
+export const MidiseqFileSchema: Check<MidiseqFile> = object({
+  // checked on open, so another JSON file is refused rather than misread
+  format: oneOf([FILE_FORMAT]),
+  version: integer(1),
+  app: optional(object({ name: string, version: string })),
+  savedAt: optional(string),
+  patch: PatchSchema,
+  ui: optional(
+    object({
+      selectedVoice: optional(integer(0, 3)),
+      selectedStep: optional(integer(0, 63)),
+    }),
+  ),
+})
+
 export const createFile = (
   patch: PatchJSON,
   ui: FileView = {},
   appVersion = "0.0.1",
-): MidiseqFile =>
-  ({
-    format: FILE_FORMAT,
-    version: FILE_VERSION,
-    app: { name: "midiseq", version: appVersion },
-    savedAt: new Date().toISOString(),
-    patch,
-    ui,
-  }) as MidiseqFile
+): MidiseqFile => ({
+  format: FILE_FORMAT,
+  version: FILE_VERSION,
+  app: { name: "midiseq", version: appVersion },
+  savedAt: new Date().toISOString(),
+  patch,
+  ui,
+})
 
 // Pretty-printed, so saved files diff well in version control.
 export const serializeFile = (file: MidiseqFile): string =>
@@ -53,13 +66,6 @@ export const serializeFile = (file: MidiseqFile): string =>
 export type ParseResult =
   | { ok: true; file: MidiseqFile; patch: PatchJSON }
   | { ok: false; error: string }
-
-// The first thing wrong with a file, and where, e.g. "patch.tempo: Too big".
-export const describeIssue = (error: z.ZodError): string => {
-  const issue = error.issues[0]
-  const where = issue.path.join(".")
-  return where === "" ? issue.message : `${where}: ${issue.message}`
-}
 
 /**
  * Brings a file up to the current version, one step at a time.
@@ -76,13 +82,10 @@ const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
     return file
   }
-  const patch = file.patch as unknown as PatchJSON
   return {
     ...file,
     version: FILE_VERSION,
-    patch: (file.version < 2
-      ? inBeats(patch)
-      : patch) as unknown as MidiseqFile["patch"],
+    patch: file.version < 2 ? inBeats(file.patch) : file.patch,
   }
 }
 
@@ -109,19 +112,21 @@ export const parseFile = (text: string): ParseResult => {
     return { ok: false, error: "That file isn't JSON." }
   }
 
-  const parsed = MidiseqFileSchema.safeParse(
+  // the first thing wrong with it, and where
+  const checked = validate(
+    MidiseqFileSchema,
     savedBefore(json, 3) ? { ...json, patch: renamedPatch(json.patch) } : json,
   )
-  if (!parsed.success) {
-    return { ok: false, error: describeIssue(parsed.error) }
+  if (!checked.ok) {
+    return checked
   }
-  if (parsed.data.version > FILE_VERSION) {
+  if (checked.value.version > FILE_VERSION) {
     return {
       ok: false,
       error: "That file was saved by a newer version of midiseq.",
     }
   }
 
-  const file = migrate(parsed.data)
-  return { ok: true, file, patch: file.patch as unknown as PatchJSON }
+  const file = migrate(checked.value)
+  return { ok: true, file, patch: file.patch }
 }

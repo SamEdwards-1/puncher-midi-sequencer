@@ -220,7 +220,7 @@ app/
                MIDIRecorder, ClockIn/Out, AutoSave, IndexedDB, FileService
   webmcp/      the tools an agent in the browser calls (§5.7)
 packages/core/
-  entities/    types, paces, defaults, PatchSchema (zod), noteName
+  entities/    types, paces, defaults, PatchSchema (validate.ts), noteName
   engine/      Engine, direction, loopRange, jumpRules, voiceRules,
                patternConditions, modOuts, rng, runtime, events
   commands/    (milestone 3)   file/ (milestone 8)
@@ -276,7 +276,7 @@ and never saved in the file.
 { "format": "midiseq", "version": 1, "app": {...}, "savedAt": "...",
   "patch": { /* PatchJSON */ }, "ui": { "selectedVoice": 0, "selectedStep": 0 } }
 ```
-Pretty-printed; validated with zod on open; migrations by version; File System
+Pretty-printed; validated on open (validate.ts); migrations by version; File System
 Access API with a download/upload fallback; dirty tracking and unload warning;
 localStorage autosave for crash recovery; presets stored in the same format.
 
@@ -410,7 +410,7 @@ person, not to a piece of music, so it lives under `midiseq.theme` in local
 storage beside `themeType` and never enters `.midiseq.json`: opening someone
 else's sequence must not repaint your app. Themes take the versioned envelope
 §4.3 already defines, so one can be exported and imported as
-`*.midiseqtheme.json`, validated with zod and migrated by version. The stored
+`*.midiseqtheme.json`, validated on open and migrated by version. The stored
 setting today is `{ themeType }`, so reading an older one has to keep working.
 
 **In the Signal tab**, the sequencer follows Signal's theme by default. A

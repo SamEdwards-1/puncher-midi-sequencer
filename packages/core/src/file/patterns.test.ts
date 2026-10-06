@@ -111,6 +111,8 @@ describe("pattern files", () => {
     }
     const target = createDefaultPatch()
     target.voices[2].rule = "rise"
+    target.voices[2].transposeFit = "down"
+    target.voices[2].program = 40
 
     const result = parsePatternsFile(JSON.stringify(older))
     if (!result.ok) {
@@ -122,6 +124,9 @@ describe("pattern files", () => {
     expect(next.voices[2].patternLength).toBe(7)
     expect(next.voices[2].rule).toBe("rise")
     expect(next.voices[2].pace).toBe(target.voices[2].pace)
+    // settings with defaults of their own keep the voice's
+    expect(next.voices[2].transposeFit).toBe("down")
+    expect(next.voices[2].program).toBe(40)
   })
 
   it("refuses a voice setting out of range, and says where", () => {

@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest"
 import { Engine } from "../engine/Engine"
 import { createDemoPatch } from "./demoPatch"
 import { PatchSchema } from "./schema"
+import { validate } from "./validate"
 
 describe("createDemoPatch", () => {
   it("is a valid patch", () => {
-    expect(PatchSchema.safeParse(createDemoPatch()).success).toBe(true)
+    expect(validate(PatchSchema, createDemoPatch()).ok).toBe(true)
   })
 
   it("plays notes on three channels", () => {

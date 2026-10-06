@@ -9,6 +9,7 @@ import {
   voicedNote,
 } from "./scale"
 import { PatchSchema } from "./schema"
+import { validate } from "./validate"
 
 const C_MAJOR: ScaleJSON = {
   tonic: 0,
@@ -70,7 +71,7 @@ describe("scales", () => {
   })
 
   it("are kept in a patch, and missing from older ones", () => {
-    const parsed = PatchSchema.parse({
+    const parsed = PatchSchema({
       ...createDefaultPatch(),
       scale: { tonic: 2, name: "dorian", steps: [9, 0, 2, 3, 5, 7, 10] },
     })
@@ -82,13 +83,13 @@ describe("scales", () => {
     })
 
     const { scale: _, ...older } = createDefaultPatch()
-    expect(PatchSchema.parse(older).scale).toBeNull()
+    expect(PatchSchema(older).scale).toBeNull()
 
     expect(
-      PatchSchema.safeParse({
+      validate(PatchSchema, {
         ...createDefaultPatch(),
         scale: { tonic: 12, name: "major", steps: [0] },
-      }).success,
+      }).ok,
     ).toBe(false)
   })
 })

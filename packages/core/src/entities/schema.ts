@@ -1,76 +1,102 @@
-import { z } from "zod"
 import { choiceIndex, modulationChoices, sameTarget } from "./modulation"
-import { MAX_PACE_BEATS, migratePace, PACE_BEATS } from "./paces"
-import { normalizeSteps, SCALE_FITS } from "./scale"
+import { MAX_PACE_BEATS, migratePace, PACE_BEATS, PaceId } from "./paces"
+import { normalizeSteps, SCALE_FITS, ScaleJSON } from "./scale"
 import {
+  EnvelopeJSON,
+  EnvelopePointJSON,
+  JumpJSON,
+  JumpRule,
   MAX_NOTES_PER_STEP,
   MAX_PATTERN_LENGTH,
   MAX_STEPS,
+  ModOutJSON,
+  ModulationJSON,
+  ModulationTarget,
   ModulationValue,
   NOTES_PER_STEP,
+  OutputTarget,
+  PatchJSON,
+  PatternStepJSON,
+  Probability,
+  StepJSON,
+  VoiceJSON,
 } from "./types"
+import {
+  after,
+  array,
+  before,
+  boolean,
+  Check,
+  integer,
+  nullable,
+  number,
+  object,
+  oneOf,
+  optional,
+  string,
+  union,
+  variant,
+  withDefault,
+} from "./validate"
 
-const midiValue = z.number().int().min(0).max(127)
-const channel = z.number().int().min(1).max(16)
+const midiValue = integer(0, 127)
+const channel = integer(1, 16)
+const stepIndex = integer(0, 63)
 // how notes outside a scale are fitted; files from before one was kept
 // read as up
-const fit = z.enum(SCALE_FITS as [string, ...string[]]).default("up")
+const fit = withDefault(oneOf(SCALE_FITS), "up")
 
-export const PaceIdSchema = z.preprocess(
+export const PaceIdSchema: Check<PaceId> = before(
   (value) => (typeof value === "string" ? migratePace(value) : value),
-  z.enum(Object.keys(PACE_BEATS) as [string, ...string[]]),
+  oneOf(Object.keys(PACE_BEATS) as PaceId[]),
 )
 
-export const ProbabilitySchema = z.union([
-  z.literal(10),
-  z.literal(25),
-  z.literal(33),
-  z.literal(50),
-  z.literal(67),
-  z.literal(75),
-  z.literal(90),
-  z.literal(100),
+export const ProbabilitySchema: Check<Probability> = oneOf([
+  10, 25, 33, 50, 67, 75, 90, 100,
 ])
 
-export const JumpRuleSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("always") }),
-  z.object({ kind: z.literal("times"), n: z.number().int().min(1).max(7) }),
-  z.object({ kind: z.literal("every"), n: z.number().int().min(2).max(8) }),
-  z.object({ kind: z.literal("chance"), pct: ProbabilitySchema }),
-  z.object({ kind: z.literal("last") }),
-  z.object({ kind: z.literal("notLast") }),
-])
-
-export const JumpSchema = z.object({
-  rule: JumpRuleSchema,
-  dest: z.number().int().min(0).max(63).nullable(),
-  normal: z.number().int().min(0).max(63).nullable(),
+export const JumpRuleSchema: Check<JumpRule> = variant("kind", {
+  always: object({ kind: oneOf(["always"]) }),
+  times: object({
+    kind: oneOf(["times"]),
+    n: oneOf([1, 2, 3, 4, 5, 6, 7]),
+  }),
+  every: object({ kind: oneOf(["every"]), n: oneOf([2, 3, 4, 5, 6, 7, 8]) }),
+  chance: object({ kind: oneOf(["chance"]), pct: ProbabilitySchema }),
+  last: object({ kind: oneOf(["last"]) }),
+  notLast: object({ kind: oneOf(["notLast"]) }),
 })
 
-export const OutputTargetSchema = z.union([
-  z.literal("all"),
-  z.literal(0),
-  z.literal(1),
-  z.literal(2),
-  z.literal(3),
+export const JumpSchema: Check<JumpJSON> = object({
+  rule: JumpRuleSchema,
+  dest: nullable(stepIndex),
+  normal: nullable(stepIndex),
+})
+
+export const OutputTargetSchema: Check<OutputTarget> = oneOf([
+  "all",
+  0,
+  1,
+  2,
+  3,
 ])
 
-export const EnvelopePointSchema = z.object({
+export const EnvelopePointSchema: Check<EnvelopePointJSON> = object({
   // beats from the step's start
-  time: z.number().min(0).max(MAX_PACE_BEATS),
+  time: number(0, MAX_PACE_BEATS),
   value: midiValue,
 })
 
-export const EnvelopeSchema = z.object({
-  id: z.number().int(),
+export const EnvelopeSchema: Check<EnvelopeJSON> = object({
+  id: integer(),
   cc: midiValue,
   // a file written when a CC could follow a voice's channel lands on 1
-  channel: z.preprocess((value) => (value === "voice" ? 1 : value), channel),
-  shape: z.enum(["steps", "ramps"]).optional(),
+  channel: before((value) => (value === "voice" ? 1 : value), channel),
+  shape: optional(oneOf(["steps", "ramps"])),
   // Stable, so two points at one time keep the order that makes their jump.
-  points: z
-    .array(EnvelopePointSchema)
-    .transform((points) => [...points].sort((a, b) => a.time - b.time)),
+  points: after(array(EnvelopePointSchema), (points) =>
+    points.sort((a, b) => a.time - b.time),
+  ),
 })
 
 /**
@@ -105,25 +131,25 @@ const envelopesFromCCs = (step: unknown): unknown => {
   }
 }
 
-export const StepSchema = z.preprocess(
+export const StepSchema: Check<StepJSON> = before(
   envelopesFromCCs,
-  z.object({
-    notes: z.array(midiValue).max(MAX_NOTES_PER_STEP),
-    envelopes: z.array(EnvelopeSchema),
-    state: z.enum(["normal", "rest", "skip"]),
+  object({
+    notes: array(midiValue, { max: MAX_NOTES_PER_STEP }),
+    envelopes: array(EnvelopeSchema),
+    state: oneOf(["normal", "rest", "skip"]),
     jump: JumpSchema,
   }),
 )
 
-export const PatternStepSchema = z.object({
-  on: z.boolean(),
-  articulation: z.enum(["none", "hold", "tie"]),
-  accent: z.enum(["none", "+", "-"]),
+export const PatternStepSchema: Check<PatternStepJSON> = object({
+  on: boolean,
+  articulation: oneOf(["none", "hold", "tie"]),
+  accent: oneOf(["none", "+", "-"]),
   // dots saved before they had velocities of their own play the voice's
-  velocityOffset: z.number().int().min(-126).max(126).default(0),
-  ratchet: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  velocityOffset: withDefault(integer(-126, 126), 0),
+  ratchet: oneOf([1, 2, 3, 4]),
   probability: ProbabilitySchema,
-  condition: z.enum([
+  condition: oneOf([
     "always",
     "2:2",
     "3:3",
@@ -136,11 +162,12 @@ export const PatternStepSchema = z.object({
   ]),
 })
 
-export const VoiceSchema = z.object({
-  enabled: z.boolean(),
+/** A voice's fields, each with its check. */
+export const VOICE_FIELDS = {
+  enabled: boolean,
   pace: PaceIdSchema,
-  length: z.number().min(0.1).max(1),
-  rule: z.enum([
+  length: number(0.1, 1),
+  rule: oneOf([
     "nth",
     "lowest",
     "highest",
@@ -160,18 +187,20 @@ export const VoiceSchema = z.object({
     "walk",
     "norepeat",
   ]),
-  transposeAmt: z.number().int().min(-24).max(24),
+  transposeAmt: integer(-24, 24),
   transposeFit: fit,
-  patternLength: z.number().int().min(1).max(MAX_PATTERN_LENGTH),
-  pattern: z.array(PatternStepSchema).length(MAX_PATTERN_LENGTH),
-  velocity: z.number().int().min(1).max(127),
+  patternLength: integer(1, MAX_PATTERN_LENGTH),
+  pattern: array(PatternStepSchema, { length: MAX_PATTERN_LENGTH }),
+  velocity: integer(1, 127),
   channel,
   // older files predate the built-in sound
-  program: midiValue.default(0),
-})
+  program: withDefault(midiValue, 0),
+}
 
-export const ModOutSchema = z.object({
-  source: z.enum([
+export const VoiceSchema: Check<VoiceJSON> = object(VOICE_FIELDS)
+
+export const ModOutSchema: Check<ModOutJSON> = object({
+  source: oneOf([
     "seqX",
     "seqY",
     "phase",
@@ -181,19 +210,14 @@ export const ModOutSchema = z.object({
     "voice3Random",
     "voice4Random",
   ]),
-  enabled: z.boolean(),
+  enabled: boolean,
   cc: midiValue,
   min: midiValue,
   max: midiValue,
-  smoothing: z.number().min(0).max(1),
+  smoothing: number(0, 1),
 })
 
-const voiceIndex = z.union([
-  z.literal(0),
-  z.literal(1),
-  z.literal(2),
-  z.literal(3),
-])
+const voiceIndex = oneOf([0, 1, 2, 3])
 
 // Hold and Sync were Hang and Bump; a patch saved then reads as now.
 const RENAMED_ACTIONS: Record<string, string> = { hang: "hold", bump: "sync" }
@@ -209,72 +233,72 @@ const renamedAction = (value: unknown) =>
     ? { ...value, setting: RENAMED_ACTIONS[value.setting] }
     : value
 
-// a plain union, since an action is one kind whether or not it has a voice
-const CurrentModulationTargetSchema = z.union([
-  z.object({
-    kind: z.literal("voice"),
-    voice: voiceIndex,
-    setting: z.enum([
-      "enabled",
-      "pace",
-      "length",
-      "rule",
-      "transposeAmt",
-      "transposeFit",
-      "patternLength",
-    ]),
-  }),
-  z.object({
-    kind: z.literal("sequencer"),
-    setting: z.enum([
-      "pace",
-      "scale",
-      "transposeFit",
-      "size",
-      "direction",
-      "loop",
-      "transposeAmt",
-      "maxNotesPerStep",
-      "syncVoices",
-    ]),
-  }),
-  z.object({
-    kind: z.literal("action"),
-    setting: z.literal("sync"),
-    voice: voiceIndex,
-  }),
-  z.object({
-    kind: z.literal("action"),
-    setting: z.enum(["hold", "flip", "transpose"]),
-  }),
-])
-
-export const ModulationTargetSchema = z.preprocess(
+export const ModulationTargetSchema: Check<ModulationTarget> = before(
   renamedAction,
-  CurrentModulationTargetSchema,
+  variant("kind", {
+    voice: object({
+      kind: oneOf(["voice"]),
+      voice: voiceIndex,
+      setting: oneOf([
+        "enabled",
+        "pace",
+        "length",
+        "rule",
+        "transposeAmt",
+        "transposeFit",
+        "patternLength",
+      ]),
+    }),
+    sequencer: object({
+      kind: oneOf(["sequencer"]),
+      setting: oneOf([
+        "pace",
+        "scale",
+        "transposeFit",
+        "size",
+        "direction",
+        "loop",
+        "transposeAmt",
+        "maxNotesPerStep",
+        "syncVoices",
+      ]),
+    }),
+    // a plain union, since an action is one kind whether or not it has a
+    // voice
+    action: union(
+      object({
+        kind: oneOf(["action"]),
+        setting: oneOf(["sync"]),
+        voice: voiceIndex,
+      }),
+      object({
+        kind: oneOf(["action"]),
+        setting: oneOf(["hold", "flip", "transpose"]),
+      }),
+    ),
+  }),
 )
 
-const ModulationValueSchema = z.union([
-  z.null(),
-  z.boolean(),
-  z.number(),
-  z.string(),
-  z.object({ tonic: z.number().int().min(0).max(11), name: z.string() }),
-])
+const ModulationValueSchema: Check<ModulationValue> = union(
+  nullable(boolean),
+  number(),
+  string,
+  object({ tonic: integer(0, 11), name: string }),
+)
 
 /**
  * A range's end is read as the setting's value nearest it, for a number;
  * one the setting has no such value for — a scale the sequencer no longer
  * offers, say — as the setting's first or last value.
  */
-export const ModulationSchema = z
-  .object({
+export const ModulationSchema: Check<ModulationJSON> = after(
+  object({
     target: ModulationTargetSchema,
     cc: midiValue,
     from: ModulationValueSchema,
     to: ModulationValueSchema,
-  })
-  .transform((modulation) => {
+  }),
+  (modulation) => {
     const choices = modulationChoices(modulation.target)
     const read = (value: ModulationValue, otherwise: ModulationValue) => {
       const at = choiceIndex(choices, value)
@@ -285,62 +309,56 @@ export const ModulationSchema = z
       from: read(modulation.from, choices[0]),
       to: read(modulation.to, choices[choices.length - 1]),
     }
-  })
+  },
+)
 
-export const ScaleSchema = z.object({
-  tonic: z.number().int().min(0).max(11),
-  name: z.string(),
-  steps: z
-    .array(z.number().int().min(0).max(11))
-    .min(1)
-    .max(12)
-    .transform(normalizeSteps),
+export const ScaleSchema: Check<ScaleJSON> = object({
+  tonic: integer(0, 11),
+  name: string,
+  steps: after(array(integer(0, 11), { min: 1, max: 12 }), normalizeSteps),
   fit,
 })
 
-export const PatchSchema = z.object({
-  version: z.literal(1),
-  name: z.string(),
+export const PatchSchema: Check<PatchJSON> = object({
+  version: oneOf([1]),
+  name: string,
   // files from when the grid was 4 × 4 or 8 × 8 named the size instead
-  size: z.preprocess(
+  size: before(
     (value) => (value === "small" ? 16 : value === "large" ? MAX_STEPS : value),
-    z.number().int().min(1).max(MAX_STEPS),
+    integer(1, MAX_STEPS),
   ),
-  loop: z.object({
-    mode: z.enum(["recorded", "all", "custom"]),
-    end: z.number().int().min(0).max(63),
+  loop: object({
+    mode: oneOf(["recorded", "all", "custom"]),
+    end: stepIndex,
   }),
   // a file from when this was fixed at four, or could ask for sixteen, is
   // read as whatever it meant within today's range
-  maxNotesPerStep: z.preprocess(
+  maxNotesPerStep: before(
     (value) =>
       typeof value === "number"
         ? Math.min(NOTES_PER_STEP, Math.max(1, Math.round(value)))
         : value,
-    z.number().int().min(1).max(NOTES_PER_STEP).default(NOTES_PER_STEP),
+    withDefault(integer(1, NOTES_PER_STEP), NOTES_PER_STEP),
   ),
-  syncVoices: z.boolean(),
+  syncVoices: boolean,
   pace: PaceIdSchema,
-  direction: z.enum(["fwd", "bwd", "fwdbwd", "bwdfwd", "random", "random+"]),
-  transposeAmt: z.number().int().min(-24).max(24),
+  direction: oneOf(["fwd", "bwd", "fwdbwd", "bwdfwd", "random", "random+"]),
+  transposeAmt: integer(-24, 24),
   transposeFit: fit,
-  tempo: z.number().min(20).max(400),
+  tempo: number(20, 400),
   // files from before scales have none
-  scale: ScaleSchema.nullable().default(null),
-  steps: z.array(StepSchema).length(64),
-  voices: z.array(VoiceSchema).length(4),
-  modOuts: z.array(ModOutSchema).length(8),
+  scale: withDefault(nullable(ScaleSchema), null),
+  steps: array(StepSchema, { length: 64 }),
+  voices: array(VoiceSchema, { length: 4 }),
+  modOuts: array(ModOutSchema, { length: 8 }),
   // files from before modulation have none; a setting modulated twice keeps
   // the first
-  modulations: z
-    .array(ModulationSchema)
-    .default([])
-    .transform((modulations) =>
-      modulations.filter(
-        (modulation, index) =>
-          modulations.findIndex((each) =>
-            sameTarget(each.target, modulation.target),
-          ) === index,
-      ),
+  modulations: after(withDefault(array(ModulationSchema), []), (modulations) =>
+    modulations.filter(
+      (modulation, index) =>
+        modulations.findIndex((each) =>
+          sameTarget(each.target, modulation.target),
+        ) === index,
     ),
+  ),
 })
