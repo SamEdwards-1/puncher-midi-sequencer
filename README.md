@@ -93,7 +93,7 @@ holds **Undo** and **Redo**, and **Settings** opens the settings. When
 nothing seems to happen, the right of the bar says why: nothing is ticked to
 play through, nothing to record from, or the built-in synth is still starting.
 
-<img src="screenshots/file-menu.png" width="416" alt="The File menu: New, Open, Save, Save as, Import MIDI, Export MIDI, Export Step MIDI, Render Audio">
+<img src="screenshots/file-menu.png" width="417" alt="The File menu: New, Open, Save, Save as, Import MIDI, Export MIDI, Export Step MIDI, Render Audio">
 
 **Numbers.** A number can be stepped with its **−** and **+**, typed straight
 into, or dragged up and down: slowly for one at a time, quickly to sweep its
@@ -101,7 +101,7 @@ range. A drag is one undo.
 
 ### The grid
 
-Each circle is a step holding up to four notes, one for each voice to draw
+Each tile is a step holding up to four notes, one for each voice to draw
 from, and any number of CC envelopes; its number brightens once it has notes.
 Clicking one selects it, sounds it, and shows it in the step editor. While
 the sequence plays, a click also queues that step to come next — or, while
@@ -111,7 +111,7 @@ the step being recorded into has a red ring. With **Audition step** on, the
 step editor also follows the sequence as it plays, showing each step as it
 sounds; turn it off to keep one step open while you edit.
 
-<img src="screenshots/grid.png" width="483" alt="The grid's first two rows: jumps from 3 to 6, 8 to 1 and 12 to 14 as pairs of coloured dots, step 8 selected, step 11 a rest and step 15 a skip">
+<img src="screenshots/grid.png" width="600" alt="The grid's first two rows: jumps from 3 to 6, 8 to 1 and 12 to 14 as pairs of coloured markers, step 8 selected, step 11 a rest and step 15 a skip">
 
 A step can be a **Rest** — visited, but silent bar its CCs — or a **Skip**,
 never visited. Set it in the step editor.
@@ -145,7 +145,7 @@ Down the left are the sequencer's own settings:
 - **Transpose** — how far the **Transpose** action moves new notes, up to 24
   semitones either way — and its **Scale fit** (see [Scales](#scales)).
 
-<img src="screenshots/sequencer.png" width="295" alt="The sequencer's settings: Size, Pace, Direction, Loop, Sync voices, Step notes, Scale, the detected scales, Transpose and Recording fit">
+<img src="screenshots/sequencer.png" width="380" alt="The sequencer's settings: Size, Pace, Direction, Loop, Sync voices, Step notes, Scale, the detected scales, Transpose and Recording fit">
 
 ### Scales
 
@@ -310,7 +310,7 @@ four voices — their patterns and settings — to a `.midiseqpat.json` file, to
 try against another sequence, or import them in one undo, leaving the
 sequencer and its steps as they are.
 
-<img src="screenshots/voices.png" width="452" alt="The Voices panel for voice 4, its four pattern rows below, and the step options of voice 4's fourth dot: a tie with the condition 3:3">
+<img src="screenshots/voices.png" width="451" alt="The Voices panel for voice 4, its four pattern rows below, and the step options of voice 4's fourth dot: a tie with the condition 3:3">
 
 **Where a step comes in.** Voices run on through their patterns at their own
 paces from step to step, so a step usually comes in partway through them —
@@ -545,12 +545,12 @@ nine light, the two defaults and twenty made from VS Code themes (see
 
 ### Narrow windows
 
-Below 1200px wide, the Sequencer settings leave their own column and become a
-tab beside Voices, on the left, with the grid on the right. Below 876px
+Below 1650px wide, the Sequencer settings leave their own column and become a
+tab beside Voices, on the left, with the grid on the right. Below 1320px
 everything shares one column, with a tab each for the Grid, Voices and
 Sequencer.
 
-![The window at 1100px, the sequencer's settings and the voices tabbed on the left, and at 760px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
+![The window at 1440px, the sequencer's settings and the voices tabbed on the left, and at 1000px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
 
 ## Agents
 

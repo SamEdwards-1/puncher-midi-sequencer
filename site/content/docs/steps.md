@@ -7,11 +7,11 @@ order: 5
 
 ## Select a step {#select-a-step}
 
-Click a circle to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking queues that step to play next; during recording, it changes the recording target.
+Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking queues that step to play next; during recording, it changes the recording target.
 
 Audition step also makes the editor follow playback. Turn it off to keep a particular step open while the sequence runs.
 
-![Filled circles contain material; colored pairs mark jumps. Step 8 is selected.](/screenshots/grid.png)
+![Filled steps contain material; colored pairs mark jumps. Step 8 is selected.](/screenshots/grid.png)
 
 ## Select several steps {#select-several}
 
