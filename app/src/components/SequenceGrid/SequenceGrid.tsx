@@ -578,6 +578,9 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                 height: "var(--grid-height)",
                 paddingBlock: `calc(var(--grid-step-height) / ${PHI})`,
                 paddingInline: "var(--grid-step-height)",
+                backgroundImage:
+                  "radial-gradient(var(--midiseq-grid-dot) 1px, transparent 1px)",
+                backgroundSize: "12px 12px",
               } as CSSProperties
             }
             onPointerDown={onFramePointerDown}

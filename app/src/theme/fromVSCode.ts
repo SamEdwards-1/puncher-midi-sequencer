@@ -771,7 +771,7 @@ export const themeFromVSCode = (
   ]) {
     set(name, placed(name, "editor-background"), "derived")
   }
-  for (const name of ["step", "step-skip"]) {
+  for (const name of ["step", "step-skip", "grid-dot"]) {
     set(name, placed(name, "background"), "derived")
   }
 

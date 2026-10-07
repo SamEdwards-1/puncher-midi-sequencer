@@ -85,7 +85,7 @@
   /* --step-number-size tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
-  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: transparent; --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
+  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: var(--midiseq-background); --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
   .midiseq .ds-step[data-state="rest"] { --step-fill: var(--midiseq-step-rest); }
   .midiseq .ds-step[data-state="skip"] { --step-fill: var(--midiseq-step-skip); color: var(--midiseq-fg-tertiary); }
   .midiseq .ds-step[aria-pressed="true"] { --step-edge: var(--midiseq-step-selected, var(--midiseq-theme)); --step-edge-width: 1px; color: var(--midiseq-step-selected-label, var(--midiseq-fg)); font-weight: bold; }

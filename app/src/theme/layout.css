@@ -41,6 +41,8 @@
   --midiseq-step: hsl(224, 12%, 30%);
   --midiseq-step-rest: hsl(210, 30%, 45%);
   --midiseq-step-skip: hsl(228, 10%, 20%);
+  /* the dot pattern behind the grid of steps */
+  --midiseq-grid-dot: hsl(224, 12%, 24%);
   /* made as the darkest of the colours, so these only hold the place */
   --midiseq-step-progress: hsl(228, 10%, 8%);
 
@@ -116,6 +118,7 @@
   --midiseq-step: hsl(223, 12%, 86%);
   --midiseq-step-rest: hsl(210, 60%, 80%);
   --midiseq-step-skip: hsl(228, 20%, 95%);
+  --midiseq-grid-dot: hsl(223, 12%, 84%);
   --midiseq-step-progress: #000000;
   --midiseq-scrollbar: rgba(0, 0, 0, 0.25);
   --midiseq-scrollbar-hover: rgba(0, 0, 0, 0.45);
