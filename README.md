@@ -651,6 +651,19 @@ long ticks take, and any events sent late. `midiseq.player.roundStats.report()`
 does the same for the rounds: how many were asked for, how often the patch went
 with them, and how long each took to post, to play, and waiting in between.
 
+### Releases
+
+Merging to main doesn't change the live site. Netlify publishes the `release`
+branch, and publishing a GitHub release moves that branch to the release's tag
+(`.github/workflows/release.yml`), so a release is made with, say:
+
+```bash
+gh release create v1.2.0 --target main --generate-notes
+```
+
+The tag has to be on main, and a pre-release is tagged but not deployed. To
+roll back, run the Release workflow from the Actions tab with an older tag.
+
 ### Themes
 
 Every colour is a CSS variable, and a theme is a set of them selected by
