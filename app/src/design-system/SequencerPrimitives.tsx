@@ -135,7 +135,7 @@ export function StepPad({
       <span className="ds-step-surface" aria-hidden="true" />
       <span className="ds-step-label">
         {autoRest ? (
-          <RestIcon className="ds-step-rest" size={14} />
+          <RestIcon className="ds-step-rest" />
         ) : (
           <span className="ds-step-number">
             {String(step).padStart(2, "0")}
@@ -159,7 +159,7 @@ export function StepPad({
       </span>
       <span className="ds-step-notes" aria-hidden="true">
         {state === "rest" && !autoRest ? (
-          <RestIcon size={12} />
+          <RestIcon className="ds-step-rest" />
         ) : state === "skip" ? (
           "\u00d7"
         ) : null}

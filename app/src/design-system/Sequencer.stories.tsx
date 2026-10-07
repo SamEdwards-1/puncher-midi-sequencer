@@ -88,7 +88,7 @@ export const States: Story = {
             {
               title: "Rest",
               description:
-                "Visited for its normal duration without note playback. CC envelopes can still run. A quarter-rest icon appears at the lower left; the muted fill sits close to Skip.",
+                "Visited for its normal duration without note playback. CC envelopes can still run. A quarter-rest icon, the height of the number's digits, appears at the lower left; the muted fill sits close to Skip.",
               props: { state: "rest" },
             },
             {
@@ -106,7 +106,7 @@ export const States: Story = {
             {
               title: "Playing / auditioning",
               description:
-                "Stays the same size. A 15-degree spinner circles the number clockwise once per step, timed to the step pace.",
+                "Stays the same size. A 15-degree spinner in the theme's darkest color circles the number clockwise once per step, clear of its digits and timed to the step pace.",
               props: { playing: true },
             },
             {

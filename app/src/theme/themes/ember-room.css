@@ -37,6 +37,7 @@
   --midiseq-step: #642019;                  /* derived */
   --midiseq-step-rest: #936159;             /* derived from inputOption.activeBorder */
   --midiseq-step-skip: #450805;             /* derived */
+  --midiseq-step-progress: #1f0000;         /* darkest, ruler-background */
   --midiseq-scrollbar: #ffffff38;           /* built-in */
   --midiseq-scrollbar-hover: #ffffff66;     /* built-in */
   --midiseq-jump-0: #ffce03;                /* bright, from plum-dusk syntax variable.parameter */
