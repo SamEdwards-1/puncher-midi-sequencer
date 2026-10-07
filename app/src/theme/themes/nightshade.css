@@ -37,6 +37,7 @@
   --midiseq-step: #4b476a;                  /* derived */
   --midiseq-step-rest: #6d6a95;             /* derived from activityBar.activeBorder */
   --midiseq-step-skip: #33304c;             /* derived */
+  --midiseq-grid-dot: #3c3959;              /* derived */
   --midiseq-step-progress: #171523;         /* darkest, divider */
   --midiseq-scrollbar: #7060eb38;           /* scrollbarSlider.background, more opaque */
   --midiseq-scrollbar-hover: #7060eb66;     /* scrollbarSlider.hoverBackground, more opaque */

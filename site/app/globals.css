@@ -128,11 +128,13 @@
   .time-label { @apply font-mono text-[9px] tracking-widest text-muted; }
   .hero-search { @apply mt-7 flex w-full max-w-[345px] items-center gap-3 text-[12px] text-muted; }
   .hero-search kbd { @apply ml-auto; }
-  .hero-visual { @apply relative min-w-0 rounded-2xl px-7 pb-7 pt-5; background-color: var(--stage); }
+  .hero-visual { @apply relative min-w-0 rounded-2xl px-7 pb-7 pt-5; background-color: var(--stage); background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 12px 12px; }
   /* The poster's orb: plum at the heart through magenta and orange to yellow, fading into the stage. */
-  :root:not([data-mode="dark"]) .hero-visual { background-image: radial-gradient(circle 260px at 100% 52%, #3a0c3a 0, #c4106c 25%, #f26a2e 45%, #f7a823 62%, #f8d36a 78%, transparent 100%); }
+  :root:not([data-mode="dark"]) .hero-visual { background-size: 12px 12px, 100% 100%; background-image: radial-gradient(var(--line) 1px, transparent 1px), radial-gradient(circle 260px at 100% 52%, #3a0c3a 0, #c4106c 25%, #f26a2e 45%, #f7a823 62%, #f8d36a 78%, transparent 100%); }
   .visual-label { @apply mb-6 flex items-center justify-between font-mono text-[9px] tracking-wider text-muted; }
   .visual-label > span:first-child { @apply flex items-center gap-2; }
+  /* A patch of plain stage behind each label, so the dots don't run through the text. */
+  .visual-label > span, .visual-bottom > span:not(.signal-bars) { @apply -mx-2 rounded px-2 py-1; background: var(--stage); }
   .app-frame { @apply overflow-hidden rounded-lg border; border-color: var(--screen); box-shadow: 0 18px 40px var(--shadow); transform: rotate(-1.5deg); transition: transform .3s; }
   .app-frame:hover { transform: rotate(0); }
   .frame-top { @apply flex h-8 items-center justify-between px-3 font-mono text-[7px] tracking-wider; background: var(--screen); color: var(--screen-ink); }

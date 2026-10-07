@@ -15,7 +15,14 @@ export const tokenGroups = {
   ],
   Text: ["fg", "fg-secondary", "fg-tertiary", "on-surface", "ruler-label"],
   Actions: ["theme", "record", "green", "red", "yellow", "logo"],
-  Steps: ["step", "step-rest", "step-skip", "step-progress", "envelope"],
+  Steps: [
+    "step",
+    "step-rest",
+    "step-skip",
+    "step-progress",
+    "grid-dot",
+    "envelope",
+  ],
   "Piano roll": [
     "roll-white",
     "roll-black",

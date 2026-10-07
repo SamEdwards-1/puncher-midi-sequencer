@@ -61,6 +61,7 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `slider-track`, `slider-thumb` | Slider; live modulation sets both track and thumb to the envelope accent. Live fields also set `field-fg` and `field-border` to that accent for numeric values, text and selects. Stopped or unmodulated controls use their normal tokens; pointing at or editing a live control shows its own value and normal color. |
 | `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`, number to `fg` |
 | `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (the theme's darkest color, darkened to 3:1 against the accent where needed), and default number |
+| `grid-dot` | The dot pattern behind the sequence grid |
 | `roll-note-opacity` | Piano-roll background notes; defaults to 0.25, matching the velocity editor |
 | `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
@@ -121,7 +122,7 @@ independent indicators, so several can be present at once.
 | State | Behavior and appearance |
 | --- | --- |
 | Normal, with notes (`state="note"`) | Visited in sequence; filled with `step`, two-digit number at the upper left. |
-| Normal, empty (`hasNotes={false}`) | Still visited; transparent fill with a `step` border. |
+| Normal, empty (`hasNotes={false}`) | Still visited; `background` fill, so the grid's dots stay behind it, with a `step` border. |
 | Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon at the lower left, the height of the number's digits. The accessible name retains the step number. |
 | Skip | Bypassed; `step-skip` fill and tertiary number, no playing arc. |
 | Selected | Open in the editor; high-contrast 3px outline and bold number. Does not imply playback. |
