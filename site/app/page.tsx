@@ -12,6 +12,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { Footer } from "../components/footer"
 import { SearchTrigger } from "../components/header"
+import { LaunchButton } from "../components/launch-button"
 import { Screenshot } from "../components/screenshot"
 import { screenshots } from "../lib/screenshots"
 
@@ -37,9 +38,7 @@ export default function Home() {
               own rhythm, and see where the next step takes you.
             </p>
             <div className="hero-actions">
-              <Link href="/docs/getting-started" className="primary-button">
-                Make your first sequence <ArrowRight size={18} />
-              </Link>
+              <LaunchButton>Make your first sequence</LaunchButton>
               <span className="time-label">START HERE</span>
             </div>
             <SearchTrigger />
