@@ -12,6 +12,7 @@ import {
 
 export const createDefaultJump = (): JumpJSON => ({
   rule: { kind: "always" },
+  probability: 100,
   dest: null,
   normal: null,
 })

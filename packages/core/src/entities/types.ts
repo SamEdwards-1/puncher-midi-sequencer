@@ -36,12 +36,11 @@ export type JumpRule =
   | { kind: "always" }
   | { kind: "times"; n: 1 | 2 | 3 | 4 | 5 | 6 | 7 }
   | { kind: "every"; n: 2 | 3 | 4 | 5 | 6 | 7 | 8 }
-  | { kind: "chance"; pct: Probability }
-  | { kind: "last" }
-  | { kind: "notLast" }
 
 export interface JumpJSON {
   rule: JumpRule
+  // the chance the jump is taken when its rule lets it be
+  probability: Probability
   dest: StepIndex | null
   // null means "the next step in the current direction"
   normal: StepIndex | null
@@ -98,16 +97,29 @@ export type Articulation = "none" | "hold" | "tie"
 export type Accent = "none" | "+" | "-"
 export type Ratchet = 1 | 2 | 3 | 4
 export type Probability = 10 | 25 | 33 | 50 | 67 | 75 | 90 | 100
-export type PatternCondition =
-  | "always"
-  | "2:2"
-  | "3:3"
-  | "4:4"
-  | "1x"
-  | "2x"
-  | "3x"
-  | "last"
-  | "notLast"
+// The passes a dot plays on, in the order they are listed: every pass; the
+// last of every 2 to 8; 1 to 7 passes on, then one off; or by whether the
+// voice's dot before it played. The same cycles as a jump's rules.
+export const PATTERN_CONDITIONS = [
+  "always",
+  "2:2",
+  "3:3",
+  "4:4",
+  "5:5",
+  "6:6",
+  "7:7",
+  "8:8",
+  "1x",
+  "2x",
+  "3x",
+  "4x",
+  "5x",
+  "6x",
+  "7x",
+  "last",
+  "notLast",
+] as const
+export type PatternCondition = (typeof PATTERN_CONDITIONS)[number]
 
 export interface PatternStepJSON {
   on: boolean
@@ -187,10 +199,27 @@ export type VoiceSetting =
   | "transposeAmt"
   | "transposeFit"
   | "patternLength"
+  | "channel"
+  | "program"
+
+/**
+ * A dot's options that a CC can drive, each dot of each voice on its own.
+ * Velocity is the velocity the dot plays at, from 1 to 127, in place of its
+ * voice's moved by its accent and its own offset.
+ */
+export type DotSetting =
+  | "articulation"
+  | "accent"
+  | "velocity"
+  | "ratchet"
+  | "probability"
+  | "condition"
 
 /** The sequencer's settings that a CC can modulate. */
 export type SequencerSetting =
   | "pace"
+  // the scale's tonic, and the scale at it, each driven on its own
+  | "tonic"
   | "scale"
   | "transposeFit"
   | "size"
@@ -208,12 +237,21 @@ export type ActionTarget =
   | { kind: "action"; setting: "hold" | "flip" | "transpose" }
   | { kind: "action"; setting: "sync"; voice: VoiceIndex }
 
+export interface DotTarget {
+  kind: "dot"
+  voice: VoiceIndex
+  // its place in the voice's pattern, from 0
+  dot: number
+  setting: DotSetting
+}
+
 export type ModulationTarget =
   | { kind: "voice"; voice: VoiceIndex; setting: VoiceSetting }
   | { kind: "sequencer"; setting: SequencerSetting }
   | ActionTarget
+  | DotTarget
 
-/** A scale a modulation can move to: a tonic and one of SEQUENCER_SCALES. */
+/** One of SEQUENCER_SCALES at a tonic. */
 export interface ScaleChoiceJSON {
   tonic: number
   name: string
@@ -221,10 +259,10 @@ export interface ScaleChoiceJSON {
 
 /**
  * One of a setting's values, as the setting holds it: a pace's id, a
- * length, a rule, a transpose, a fit, a pattern length, a scale — null for
- * none — or whether an action is on.
+ * length, a rule, a transpose, a fit, a pattern length, a tonic, a scale's
+ * name — null for none — whether an action is on, or a dot's option.
  */
-export type ModulationValue = number | string | boolean | ScaleChoiceJSON | null
+export type ModulationValue = number | string | boolean | null
 
 /**
  * A setting driven by a CC. Where a step has an envelope for `cc`, the

@@ -128,6 +128,17 @@ export class OutputRouter {
         }
         break
       }
+      // a modulated instrument, for the synth on the voice's port, or on
+      // all of them
+      case "program": {
+        const bytes = [0xc0 | ((event.channel - 1) & 0x0f), event.program]
+        for (const sink of new Set([...all, voices[event.voice]])) {
+          if (sink?.takesPrograms) {
+            sink.send(bytes, timestamp)
+          }
+        }
+        break
+      }
       case "step":
         break
     }

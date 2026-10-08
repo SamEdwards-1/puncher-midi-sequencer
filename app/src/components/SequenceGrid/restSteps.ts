@@ -21,7 +21,8 @@ export const isEmpty = (step: StepJSON) =>
   step.envelopes.every((envelope) => envelope.points.length === 0) &&
   step.jump.dest === null &&
   step.jump.normal === null &&
-  step.jump.rule.kind === "always"
+  step.jump.rule.kind === "always" &&
+  step.jump.probability === 100
 
 /** An empty step between two with notes, though it holds no Rest. */
 export const isAutoRest = (

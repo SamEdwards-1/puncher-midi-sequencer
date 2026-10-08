@@ -90,9 +90,12 @@ export const makeScale = (
     : { tonic, name, steps: [...choice.steps], fit }
 }
 
-/** "D dorian"; a scale from a file the library doesn't know keeps its name. */
+/** "dorian"; a scale from a file the library doesn't know keeps its name. */
+export const scaleNameLabel = (name: string) => choiceOf(name)?.label ?? name
+
+/** "D dorian", with its tonic. */
 export const scaleLabel = (scale: Pick<ScaleJSON, "tonic" | "name">) =>
-  `${TONICS[scale.tonic]} ${choiceOf(scale.name)?.label ?? scale.name}`
+  `${TONICS[scale.tonic]} ${scaleNameLabel(scale.name)}`
 
 export const sameScale = (
   a: Pick<ScaleJSON, "tonic" | "name"> | null,

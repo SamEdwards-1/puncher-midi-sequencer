@@ -102,7 +102,7 @@
   .midiseq .ds-step:enabled:hover { filter: brightness(1.12); }
   .midiseq .ds-step:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); cursor: default; }
   .ds-voice-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.55rem; border: 1px solid var(--midiseq-voice); border-radius: var(--midiseq-radius, 0.25rem); color: var(--midiseq-fg); background: color-mix(in srgb, var(--midiseq-voice) 12%, var(--midiseq-background)); font-size: 0.75rem; }
-  .ds-voice-number { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 1.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; color: var(--midiseq-voice-on, var(--midiseq-on-surface)); background: var(--midiseq-voice); font: 0.65rem/1 var(--midiseq-mono-font); font-variant-numeric: lining-nums tabular-nums; }
+  .ds-voice-number { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 1.2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; color: var(--midiseq-voice-on, var(--midiseq-on-surface)); background: var(--midiseq-voice); font: 700 0.65rem/1 var(--midiseq-mono-font); font-variant-numeric: lining-nums tabular-nums; }
   /* Center the digit's cap height, excluding the font's ascender/descender space. */
   .ds-voice-number > span { display: block; text-box: trim-both cap alphabetic; }
   .ds-tooltip-anchor { display: inline-flex; }

@@ -407,6 +407,7 @@ describe("patch commands", () => {
     const jumped = setJump(patch, 4, { dest: 9 })
     expect(jumped.steps[4].jump).toEqual({
       rule: { kind: "always" },
+      probability: 100,
       dest: 9,
       normal: null,
     })

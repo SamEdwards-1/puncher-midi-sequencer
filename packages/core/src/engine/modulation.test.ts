@@ -362,7 +362,7 @@ describe("modulation as the sequence plays", () => {
         target: { kind: "sequencer", setting: "scale" },
         cc: 3,
         from: null,
-        to: { tonic: 0, name: "major" },
+        to: "major",
       },
       [0, at(127)],
     )
@@ -371,6 +371,132 @@ describe("modulation as the sequence plays", () => {
     // E moves up to F as asked
     expect(notes[0].note).toBe(62)
     expect(notes[4].note).toBe(65)
+  })
+
+  it("plays each dot's options as the step's envelopes have them", () => {
+    // step 1's envelopes give dot 2 a ratchet of 3 and dot 3 a velocity of
+    // 127; elsewhere the dots play as they are
+    modulate(
+      {
+        target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
+        cc: 3,
+        from: 1,
+        to: 4,
+      },
+      [0, at(85)],
+    )
+    modulate(
+      {
+        target: { kind: "dot", voice: 0, dot: 2, setting: "velocity" },
+        cc: 4,
+        from: 1,
+        to: 127,
+      },
+      [0, at(127)],
+    )
+    const notes = noteOns(play(patch, 7.9))
+    // four dots on step 1, the second hit three times
+    expect(notes.slice(0, 6).map((note) => note.beat)).toEqual([
+      0,
+      1,
+      1 + 1 / 3,
+      1 + 2 / 3,
+      2,
+      3,
+    ])
+    expect(notes[4].velocity).toBe(127)
+    // on step 2 the second dot hits once, and the third plays the voice's
+    expect(notes.filter((note) => note.beat >= 4)).toHaveLength(4)
+    expect(notes[8].velocity).toBe(patch.voices[0].velocity)
+  })
+
+  it("holds a dot through the next where an envelope makes that a hold", () => {
+    modulate(
+      {
+        target: { kind: "dot", voice: 0, dot: 1, setting: "articulation" },
+        cc: 3,
+        from: "none",
+        to: "hold",
+      },
+      [0, at(127)],
+    )
+    const events = play(patch, 3.9)
+    expect(noteOns(events).map((note) => note.beat)).toEqual([0, 2, 3])
+    // the first note lasts its own half beat and the held dot's whole one
+    expect(noteOffs(events)[0].beat).toBe(1.5)
+  })
+
+  it("moves the scale's tonic and name apart", () => {
+    patch.scale = {
+      tonic: 0,
+      name: "major",
+      steps: [0, 2, 4, 5, 7, 9, 11],
+      fit: "up",
+    }
+    patch.steps[0].notes = [61]
+    modulate(
+      {
+        target: { kind: "sequencer", setting: "tonic" },
+        cc: 3,
+        from: 0,
+        to: 11,
+      },
+      // D major, which C# is in; C major would fit it up to D
+      [0, at(Math.round((2 * 127) / 11))],
+    )
+    modulate(
+      {
+        target: { kind: "sequencer", setting: "scale" },
+        cc: 4,
+        from: null,
+        to: "minorBlues",
+      },
+      // none, so C# plays as it is
+      [1, at(0)],
+    )
+    patch.steps[1].notes = [61]
+    const notes = noteOns(play(patch, 7.9))
+    expect(notes[0].note).toBe(61)
+    expect(notes[4].note).toBe(61)
+  })
+
+  it("plays a voice on the channel the step's envelope has it on", () => {
+    modulate(
+      {
+        target: { kind: "voice", voice: 0, setting: "channel" },
+        cc: 3,
+        from: 1,
+        to: 16,
+      },
+      [1, at(127)],
+    )
+    const notes = noteOns(play(patch, 7.9))
+    expect(notes[0].channel).toBe(1)
+    expect(notes[4].channel).toBe(16)
+  })
+
+  it("changes a voice's instrument as the step's envelope does, and back", () => {
+    modulate(
+      {
+        target: { kind: "voice", voice: 0, setting: "program" },
+        cc: 3,
+        from: 0,
+        to: 127,
+      },
+      [1, at(127)],
+    )
+    const programs = play(patch, 11.9).filter(
+      (event) => event.type === "program",
+    )
+    expect(
+      programs.map(
+        (event) => event.type === "program" && [event.beat, event.program],
+      ),
+    ).toEqual([
+      [0, 0],
+      [4, 127],
+      [8, 0],
+    ])
   })
 
   it("fits what Transpose moves by the voice's modulated fit", () => {

@@ -80,8 +80,8 @@ describe("PatchSchema", () => {
           {
             target: { kind: "sequencer", setting: "scale" },
             cc: 9,
-            from: { tonic: 2, name: "hirajoshi" },
-            to: { tonic: 11, name: "phrygian" },
+            from: "hirajoshi",
+            to: "phrygian",
           },
         ]),
       ).toEqual([
@@ -95,7 +95,7 @@ describe("PatchSchema", () => {
           target: { kind: "sequencer", setting: "scale" },
           cc: 9,
           from: null,
-          to: { tonic: 11, name: "phrygian" },
+          to: "phrygian",
         },
       ])
     })

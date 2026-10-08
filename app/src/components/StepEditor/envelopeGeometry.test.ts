@@ -268,8 +268,8 @@ describe("envelope geometry", () => {
     const scales: ModulationJSON = {
       target: { kind: "sequencer", setting: "scale" },
       cc: 4,
-      from: { tonic: 0, name: "major" },
-      to: { tonic: 0, name: "minor" },
+      from: "major",
+      to: "minor",
     }
     patch = { ...patch, modulations: [fits, scales] }
     const fitsOn = (shape: "steps" | "ramps") =>
@@ -291,9 +291,7 @@ describe("envelope geometry", () => {
     patch = addEnvelope(patch, 2, {
       cc: 4,
       channel: 1,
-      points: [
-        { time: 0, value: modulationCC(scales, { tonic: 0, name: "minor" }) },
-      ],
+      points: [{ time: 0, value: modulationCC(scales, "minor") }],
     })
     expect(patchNoteKeys(patch)).toEqual([63])
   })

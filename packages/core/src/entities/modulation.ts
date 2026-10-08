@@ -1,11 +1,19 @@
 import { UNDEFINED_CCS } from "../midi/ccNames"
 import { envelopeShape, valueAt } from "./envelope"
-import { envelopeLookup, modulationLookup, modulationTargetKey } from "./lookup"
+import {
+  dotKey,
+  envelopeLookup,
+  modulationLookup,
+  modulationTargetKey,
+} from "./lookup"
 import { PACES, PaceId } from "./paces"
 import { SCALE_FITS, ScaleFit, ScaleJSON } from "./scale"
 import {
+  Accent,
   ActionTarget,
+  Articulation,
   Direction,
+  DotSetting,
   LoopMode,
   MAX_PATTERN_LENGTH,
   MAX_STEPS,
@@ -13,7 +21,11 @@ import {
   ModulationTarget,
   ModulationValue,
   NOTES_PER_STEP,
+  PATTERN_CONDITIONS,
   PatchJSON,
+  PatternStepJSON,
+  Probability,
+  Ratchet,
   ScaleChoiceJSON,
   StepIndex,
   StepJSON,
@@ -21,6 +33,7 @@ import {
   VoiceJSON,
   VoiceRule,
 } from "./types"
+import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "./velocity"
 
 /** The rules in the order the Rule field lists them. */
 export const VOICE_RULES: VoiceRule[] = [
@@ -96,13 +109,30 @@ const PATTERN_LENGTHS = Array.from(
 )
 // an action, a voice's Enable or Sync voices is off or on
 const SWITCH_STATES = [false, true]
-// none, then every scale at C, then at C#, and so on
-const SCALES: (ScaleChoiceJSON | null)[] = [
+// C to B
+const TONICS = Array.from({ length: 12 }, (_, tonic) => tonic)
+// none, then each scale the Scale field offers
+const SCALES: (string | null)[] = [
   null,
-  ...Array.from({ length: 12 }, (_, tonic) =>
-    SEQUENCER_SCALES.map(({ name }) => ({ tonic, name })),
-  ).flat(),
+  ...SEQUENCER_SCALES.map(({ name }) => name),
 ]
+const CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1)
+const PROGRAMS = Array.from({ length: 128 }, (_, program) => program)
+const ARTICULATIONS: Articulation[] = ["none", "hold", "tie"]
+const ACCENTS: Accent[] = ["none", "+", "-"]
+const VELOCITIES = Array.from({ length: 127 }, (_, index) => index + 1)
+const RATCHETS: Ratchet[] = [1, 2, 3, 4]
+const PROBABILITIES: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
+
+// a dot's options, as its options list each of them
+const DOT_CHOICES: Record<DotSetting, readonly ModulationValue[]> = {
+  articulation: ARTICULATIONS,
+  accent: ACCENTS,
+  velocity: VELOCITIES,
+  ratchet: RATCHETS,
+  probability: PROBABILITIES,
+  condition: PATTERN_CONDITIONS,
+}
 
 /**
  * Every value a setting can take, in the order its field lists them — a
@@ -112,6 +142,9 @@ const SCALES: (ScaleChoiceJSON | null)[] = [
 export const modulationChoices = (
   target: ModulationTarget,
 ): readonly ModulationValue[] => {
+  if (target.kind === "dot") {
+    return DOT_CHOICES[target.setting]
+  }
   switch (target.setting) {
     case "pace":
       return PACES
@@ -133,8 +166,14 @@ export const modulationChoices = (
       return SCALE_FITS
     case "patternLength":
       return PATTERN_LENGTHS
+    case "tonic":
+      return TONICS
     case "scale":
       return SCALES
+    case "channel":
+      return CHANNELS
+    case "program":
+      return PROGRAMS
     case "enabled":
     case "syncVoices":
     case "hold":
@@ -146,11 +185,7 @@ export const modulationChoices = (
 }
 
 const keyOf = (value: ModulationValue): string =>
-  value === null
-    ? "none"
-    : typeof value === "object"
-      ? `${value.tonic} ${value.name}`
-      : String(value)
+  value === null ? "none" : String(value)
 
 /** Whether two of a setting's values are the same one. */
 export const sameModulationValue = (
@@ -289,8 +324,15 @@ export const modulationStops = (
 const voiceOf = (target: ModulationTarget) =>
   "voice" in target ? target.voice : null
 
+// the dot a target belongs to, if it is a dot's
+const dotOf = (target: ModulationTarget) =>
+  target.kind === "dot" ? target.dot : null
+
 export const sameTarget = (a: ModulationTarget, b: ModulationTarget) =>
-  a.kind === b.kind && a.setting === b.setting && voiceOf(a) === voiceOf(b)
+  a.kind === b.kind &&
+  a.setting === b.setting &&
+  voiceOf(a) === voiceOf(b) &&
+  dotOf(a) === dotOf(b)
 
 /** The modulation a setting has, if any. */
 export const modulationOf = (
@@ -315,12 +357,20 @@ export const modulationForCC = (
 export const settingValue = (
   patch: PatchJSON,
   target: ModulationTarget,
+  accentAmount = DEFAULT_ACCENT_AMOUNT,
 ): ModulationValue => {
   if (target.kind === "action") {
     return false
   }
   if (target.kind === "voice") {
     return patch.voices[target.voice][target.setting]
+  }
+  if (target.kind === "dot") {
+    const voice = patch.voices[target.voice]
+    const dot = voice.pattern[target.dot]
+    return target.setting === "velocity"
+      ? playedVelocity(voice.velocity, accentAmount, dot)
+      : dot[target.setting]
   }
   switch (target.setting) {
     case "size":
@@ -336,37 +386,31 @@ export const settingValue = (
       return patch.pace
     case "transposeFit":
       return patch.transposeFit
+    case "tonic":
+      return patch.scale?.tonic ?? 0
     case "scale":
-      return patch.scale === null
-        ? null
-        : { tonic: patch.scale.tonic, name: patch.scale.name }
+      return patch.scale?.name ?? null
   }
 }
 
 /**
  * A modulation of a setting as it starts: across all of the setting's
- * values, or for a scale, the ten at its tonic. With no scale, that is
- * none and C's ten, which lie together, so the range holds the setting's
- * own value as the others' do.
+ * values — but for a scale the patch has, its scales without none, so the
+ * envelope can't take it away by accident.
  */
 export const defaultModulation = (
   patch: PatchJSON,
   target: ModulationTarget,
   cc: number,
 ): ModulationJSON => {
-  if (target.setting === "scale") {
-    const tonic = patch.scale?.tonic ?? 0
-    const first = SEQUENCER_SCALES[0]
-    const last = SEQUENCER_SCALES[SEQUENCER_SCALES.length - 1]
-    return {
-      target,
-      cc,
-      from: patch.scale === null ? null : { tonic, name: first.name },
-      to: { tonic, name: last.name },
-    }
-  }
   const choices = modulationChoices(target)
-  return { target, cc, from: choices[0], to: choices[choices.length - 1] }
+  const from =
+    target.kind === "sequencer" &&
+    target.setting === "scale" &&
+    patch.scale !== null
+      ? choices[1]
+      : choices[0]
+  return { target, cc, from, to: choices[choices.length - 1] }
 }
 
 /** Whether a modulation's range holds one of its setting's values. */
@@ -502,6 +546,9 @@ export const modulatedSequencer = (
     transposeFit: patch.transposeFit,
     syncVoices: patch.syncVoices,
   }
+  // the scale's tonic and name, where a step moves either
+  let tonic = patch.scale?.tonic
+  let name: string | null | undefined = patch.scale?.name
   for (const modulation of modulationLookup(patch.modulations).sequencer) {
     const { target } = modulation
     if (target.kind !== "sequencer") {
@@ -512,11 +559,10 @@ export const modulatedSequencer = (
       continue
     }
     const value = modulationValueAt(modulation, cc)
-    if (target.setting === "scale") {
-      settings.scale =
-        value === null
-          ? null
-          : sequencerScale(value as ScaleChoiceJSON, patch.scale?.fit ?? "up")
+    if (target.setting === "tonic") {
+      tonic = value as number
+    } else if (target.setting === "scale") {
+      name = value as string | null
     } else if (target.setting === "pace") {
       settings.pace = value as PaceId
     } else if (target.setting === "transposeFit") {
@@ -531,7 +577,76 @@ export const modulatedSequencer = (
       settings[target.setting] = value as number
     }
   }
+  settings.scale = movedScale(patch.scale, tonic, name)
   return settings
+}
+
+/**
+ * The patch's scale as a step moves its tonic, its name, or both: a name of
+ * null is none; a name the Scale field offers is that scale, at the tonic;
+ * a tonic alone moves the scale the patch has, whatever it is, and has
+ * nothing to move without one.
+ */
+export const movedScale = (
+  scale: ScaleJSON | null,
+  tonic: number | undefined,
+  name: string | null | undefined,
+): ScaleJSON | null => {
+  if (name === (scale?.name ?? null)) {
+    return scale === null || tonic === scale.tonic
+      ? scale
+      : { ...scale, tonic: tonic ?? scale.tonic }
+  }
+  return name === null || name === undefined
+    ? null
+    : sequencerScale({ tonic: tonic ?? 0, name }, scale?.fit ?? "up")
+}
+
+/** A dot's options, as `modulatedDot` has them on a step. */
+export interface ModulatedDot {
+  dot: PatternStepJSON
+  // the velocity it plays at, where a step sets that; otherwise null, and
+  // it plays its voice's, moved by its accent and its own
+  velocity: number | null
+}
+
+/**
+ * A voice's dot `time` beats into `step`, its options as the step's
+ * envelopes drive them; null where nothing drives any of them, and the dot
+ * plays as the pattern has it.
+ */
+export const modulatedDot = (
+  patch: PatchJSON,
+  voice: VoiceIndex,
+  dot: number,
+  step: StepIndex,
+  time: number,
+): ModulatedDot | null => {
+  const modulations = modulationLookup(patch.modulations).dots.get(
+    dotKey(voice, dot),
+  )
+  if (modulations === undefined) {
+    return null
+  }
+  let settings = patch.voices[voice].pattern[dot]
+  let velocity: number | null = null
+  for (const modulation of modulations) {
+    const { target } = modulation
+    if (target.kind !== "dot") {
+      continue
+    }
+    const cc = envelopeCC(patch.steps[step], modulation.cc, time)
+    if (cc === null) {
+      continue
+    }
+    const value = modulationValueAt(modulation, cc)
+    if (target.setting === "velocity") {
+      velocity = value as number
+    } else {
+      settings = { ...settings, [target.setting]: value }
+    }
+  }
+  return { dot: settings, velocity }
 }
 
 /**

@@ -107,7 +107,7 @@ export const IconToggleButton: FC<IconButtonProps> = ({
     aria-pressed={active}
     data-active={active}
     className={cn(
-      "ds-icon-toggle flex h-8 w-8 flex-none items-center justify-center",
+      "ds-icon-toggle flex h-[1.6rem] w-[1.6rem] flex-none items-center justify-center",
       className,
     )}
     {...props}

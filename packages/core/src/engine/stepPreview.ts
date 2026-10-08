@@ -1,3 +1,4 @@
+import { createDefaultJump } from "../entities/defaults"
 import { stepPace } from "../entities/modulation"
 import { paceBeats } from "../entities/paces"
 import {
@@ -26,7 +27,7 @@ export const oneStepPatch = (patch: PatchJSON, step: StepIndex): PatchJSON => ({
     index === 0
       ? {
           ...patch.steps[step],
-          jump: { rule: { kind: "always" }, dest: null, normal: null },
+          jump: createDefaultJump(),
         }
       : existing,
   ),

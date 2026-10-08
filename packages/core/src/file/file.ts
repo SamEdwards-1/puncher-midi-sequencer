@@ -11,10 +11,15 @@ import {
   string,
   validate,
 } from "../entities/validate"
-import { renamedPatch, savedBefore } from "./renames"
+import {
+  renamedPatch,
+  savedBefore,
+  withJumpProbabilities,
+  withScaleNames,
+} from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 3
+export const FILE_VERSION = 4
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -77,6 +82,13 @@ export type ParseResult =
  * 2 → 3: Shift became Transpose, and a voice's Offset its own Transpose. The
  * settings are renamed before the file is checked, as it is checked under
  * the new names; see renames.ts.
+ *
+ * 3 → 4: a jump's chance was one of its rules, and is now a probability of
+ * its own beside the rule. A chance becomes an always rule at that
+ * probability, and every other rule is taken every time it passes. This too
+ * happens before the check, as the chance rule no longer exists. A scale's
+ * modulation, which ran between scales at tonics, became two, the tonic's
+ * and the scale's: one from before runs between the scales' names alone.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
@@ -104,6 +116,16 @@ const inBeats = (patch: PatchJSON): PatchJSON => {
   }
 }
 
+// a file from before a version that changed what it may hold, in what it
+// holds now, ready to be checked
+const brought = (json: unknown): unknown => {
+  let patch = savedBefore(json, 3) ? renamedPatch(json.patch) : undefined
+  if (savedBefore(json, 4)) {
+    patch = withScaleNames(withJumpProbabilities(patch ?? json.patch))
+  }
+  return patch === undefined ? json : { ...(json as object), patch }
+}
+
 export const parseFile = (text: string): ParseResult => {
   let json: unknown
   try {
@@ -113,10 +135,7 @@ export const parseFile = (text: string): ParseResult => {
   }
 
   // the first thing wrong with it, and where
-  const checked = validate(
-    MidiseqFileSchema,
-    savedBefore(json, 3) ? { ...json, patch: renamedPatch(json.patch) } : json,
-  )
+  const checked = validate(MidiseqFileSchema, brought(json))
   if (!checked.ok) {
     return checked
   }

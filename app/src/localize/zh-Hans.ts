@@ -194,6 +194,7 @@ const zhHans: Translation = {
   "sequencer-modulation-remove-hint":
     "停止此 CC 对该项的调制。它的包络会保留为普通 CC。",
   "sequencer-modulation-tab-transpose-fit": "移调适配",
+  "sequencer-modulation-tab-tonic": "主音",
   "sequencer-modulation-tab-sequencer-pace": "音序步速",
   "sequencer-modulation-tab-sequencer-transpose": "音序移调",
   "sequencer-modulation-tab-sequencer-transpose-fit": "录制适配",
@@ -245,6 +246,7 @@ const zhHans: Translation = {
   "sequencer-voice-velocity-of": "声部 {voice} 力度",
   "sequencer-voice-channel": "通道",
   "sequencer-voice-instrument": "乐器",
+  "sequencer-voice-sync-instruments": "所有声部都使用此乐器",
   "sequencer-voice-pattern-length": "节奏型",
   "sequencer-voice-dot": "点",
   "sequencer-voice-dot-of": "声部 {voice} 第 {dot} 点",
@@ -299,6 +301,7 @@ const zhHans: Translation = {
   "sequencer-patch-name-of": "工程名称：{name}",
   "sequencer-patch-rename": "重命名工程",
   "sequencer-jump-rule": "规则",
+  "sequencer-jump-probability": "概率",
   "sequencer-jump-dest": "目标",
   "sequencer-jump-normal": "常规",
   "sequencer-jump-pick-dest": "选择目标",
@@ -308,8 +311,6 @@ const zhHans: Translation = {
   "sequencer-jump-none": "无",
   "sequencer-jump-next": "下一步",
   "sequencer-jump-always": "始终",
-  "sequencer-jump-last": "上次通过",
-  "sequencer-jump-not-last": "上次未通过",
   "sequencer-jump-hint": "在网格中单击一个步来设置。",
   "sequencer-dot-collision": "与其他声部音符相同：{note} · 声部 {voices}",
   "sequencer-dot-hint": "右键单击点可打开其步选项。",
@@ -335,18 +336,10 @@ const zhHans: Translation = {
   "sequencer-dot-last": "同前",
   "sequencer-dot-not-last": "反前",
   "sequencer-dot-condition-always-hint": "始终：节奏型每次到达此点时都播放",
-  "sequencer-dot-condition-2:2-hint":
-    "2:2：第 1 次循环不发声，每两次循环中的第 2 次播放（第 2、4、6… 次）",
-  "sequencer-dot-condition-3:3-hint":
-    "3:3：第 1、2 次循环不发声，每三次循环中的第 3 次播放（第 3、6、9… 次）",
-  "sequencer-dot-condition-4:4-hint":
-    "4:4：第 1–3 次循环不发声，每四次循环中的第 4 次播放（第 4、8、12… 次）",
-  "sequencer-dot-condition-1x-hint":
-    "1x：播放一次循环，跳过下一次，依此类推（第 1、3、5… 次）",
-  "sequencer-dot-condition-2x-hint":
-    "2x：连续播放两次循环，然后跳过第三次（第 1、2、4、5… 次）",
-  "sequencer-dot-condition-3x-hint":
-    "3x：连续播放三次循环，然后跳过第四次（第 1、2、3、5… 次）",
+  "sequencer-dot-condition-every-hint":
+    "{n}:{n}：每 {n} 次循环中的最后一次播放，其余不发声",
+  "sequencer-dot-condition-times-hint":
+    "{n}x：连续播放 {n} 次循环，然后跳过一次",
   "sequencer-dot-condition-last-hint":
     "同前：仅当紧邻的前一个点播放时才播放；若前一个点未通过概率、被条件跳过或处于关闭状态，则不播放",
   "sequencer-dot-condition-notLast-hint":

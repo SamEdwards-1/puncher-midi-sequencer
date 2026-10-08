@@ -24,12 +24,14 @@ import { describeStep, stepHasContent } from "./describe"
 import {
   InputError,
   JUMP_RULE_NAMES,
+  PROBABILITIES,
   readBoolean,
   readFields,
   readJumpRule,
   readList,
   readNotes,
   readNumber,
+  readProbability,
   readShape,
   readStep,
   readStepState,
@@ -55,8 +57,14 @@ const JUMP = object(
   {
     rule: oneOf(
       JUMP_RULE_NAMES,
-      "When the jump is taken: always; 1x to 7x take it that many times, then fall through once; 2:2 to 8:8 take it on the last of every 2 to 8 visits; a percentage is a chance; last and not last, when the last jump anywhere was or wasn't taken",
+      "When the jump may be taken: always; 2:2 to 8:8 on the last of every 2 to 8 visits; 1x to 7x that many times, then fall through once",
     ),
+    probability: {
+      type: "integer",
+      enum: PROBABILITIES,
+      description:
+        "The chance, in percent, that the jump is taken when its rule lets it be",
+    },
     destination: integer(
       "The step it jumps to when the rule passes; null for none, so the step always goes to its normal step",
       1,
@@ -70,7 +78,7 @@ const JUMP = object(
     remove: boolean("Takes the step's jump away"),
   },
   [],
-  "What to change in the step's jump. Leaving the step, the sequencer goes to the destination when the rule passes, and to the normal step when it doesn't",
+  "What to change in the step's jump. Leaving the step, the sequencer goes to the destination when the rule passes and the probability is rolled, and to the normal step when not",
 )
 
 const POINT = object(
@@ -150,6 +158,12 @@ const editJump = (
   if (present(fields.rule)) {
     changes.rule = readJumpRule(fields.rule, `${where}.rule`)
   }
+  if (present(fields.probability)) {
+    changes.probability = readProbability(
+      fields.probability,
+      `${where}.probability`,
+    )
+  }
   // null means something here: no destination, or the next step
   if (fields.destination !== undefined) {
     changes.dest =
@@ -165,7 +179,7 @@ const editJump = (
   }
   if (Object.keys(changes).length === 0) {
     throw new InputError(
-      `${where} changes nothing: give its rule, destination or normal, or remove it`,
+      `${where} changes nothing: give its rule, probability, destination or normal, or remove it`,
     )
   }
   return setJump(patch, index, changes)

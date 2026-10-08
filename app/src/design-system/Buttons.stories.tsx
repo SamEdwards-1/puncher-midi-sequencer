@@ -86,7 +86,7 @@ export const IconToggles: Story = {
     return (
       <StoryLayout
         title="Standalone icon toggles."
-        description="Voice mute and solo use 24px icons in 32px targets. The background stays transparent, including on hover and when active. Color indicates the pressed state; keyboard focus keeps a visible outline."
+        description="Voice mute and solo use 16px icons in the same targets as other icon buttons. The background stays transparent, including on hover and when active. Color indicates the pressed state; keyboard focus keeps a visible outline."
       >
         <div className="ds-row">
           <IconToggleButton
@@ -95,7 +95,7 @@ export const IconToggles: Story = {
             active={muted}
             onClick={() => setMuted(!muted)}
           >
-            <VolumeOffIcon size={24} aria-hidden="true" />
+            <VolumeOffIcon size={16} aria-hidden="true" />
           </IconToggleButton>
           <IconToggleButton
             aria-label="Solo Voice 1"
@@ -103,13 +103,13 @@ export const IconToggles: Story = {
             active={soloed}
             onClick={() => setSoloed(!soloed)}
           >
-            <HeadphonesIcon size={24} aria-hidden="true" />
+            <HeadphonesIcon size={16} aria-hidden="true" />
           </IconToggleButton>
           <IconToggleButton aria-label="Mute Voice 2" disabled>
-            <VolumeOffIcon size={24} aria-hidden="true" />
+            <VolumeOffIcon size={16} aria-hidden="true" />
           </IconToggleButton>
           <IconToggleButton aria-label="Solo Voice 2" active disabled>
-            <HeadphonesIcon size={24} aria-hidden="true" />
+            <HeadphonesIcon size={16} aria-hidden="true" />
           </IconToggleButton>
         </div>
         <p>

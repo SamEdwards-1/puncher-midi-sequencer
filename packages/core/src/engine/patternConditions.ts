@@ -15,25 +15,15 @@ export const evalCondition = (
   switch (condition) {
     case "always":
       return true
-    // the last loop of every two, three or four
-    case "2:2":
-      return pass % 2 === 1
-    case "3:3":
-      return pass % 3 === 2
-    case "4:4":
-      return pass % 4 === 3
-    // once on, once off
-    case "1x":
-      return pass % 2 === 0
-    // twice on, once off
-    case "2x":
-      return pass % 3 < 2
-    // three on, once off
-    case "3x":
-      return pass % 4 < 3
     case "last":
       return lastPlayed === true
     case "notLast":
       return lastPlayed !== true
   }
+  const n = Number.parseInt(condition, 10)
+  return condition.endsWith("x")
+    ? // n on, once off
+      pass % (n + 1) < n
+    : // the last loop of every n
+      pass % n === n - 1
 }

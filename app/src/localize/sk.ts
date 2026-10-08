@@ -210,6 +210,7 @@ const sk: Translation = {
   "sequencer-modulation-remove-hint":
     "CC prestane modulovať toto nastavenie. Jeho obálky ostanú ako CC.",
   "sequencer-modulation-tab-transpose-fit": "Do stupnice",
+  "sequencer-modulation-tab-tonic": "Tónika",
   "sequencer-modulation-tab-sequencer-pace": "Rýchlosť sekv.",
   "sequencer-modulation-tab-sequencer-transpose": "Transp. sekv.",
   "sequencer-modulation-tab-sequencer-transpose-fit": "Pri nahrávaní",
@@ -261,6 +262,7 @@ const sk: Translation = {
   "sequencer-voice-velocity-of": "Velocity hlasu {voice}",
   "sequencer-voice-channel": "Kanál",
   "sequencer-voice-instrument": "Nástroj",
+  "sequencer-voice-sync-instruments": "Použiť tento nástroj pre všetky hlasy",
   "sequencer-voice-pattern-length": "Vzor",
   "sequencer-voice-dot": "Bodka",
   "sequencer-voice-dot-of": "Hlas {voice}, bodka {dot}",
@@ -321,6 +323,7 @@ const sk: Translation = {
   "sequencer-patch-name-of": "Názov patchu: {name}",
   "sequencer-patch-rename": "Premenovať patch",
   "sequencer-jump-rule": "Pravidlo",
+  "sequencer-jump-probability": "Šanca",
   "sequencer-jump-dest": "Cieľ",
   "sequencer-jump-normal": "Normálne",
   "sequencer-jump-pick-dest": "Vybrať cieľ",
@@ -330,8 +333,6 @@ const sk: Translation = {
   "sequencer-jump-none": "Žiadny",
   "sequencer-jump-next": "Ďalší",
   "sequencer-jump-always": "Vždy",
-  "sequencer-jump-last": "Predošlý",
-  "sequencer-jump-not-last": "Nie predošlý",
   "sequencer-jump-hint": "Kliknutím na krok v mriežke ho nastavíte.",
   "sequencer-dot-collision":
     "Rovnaká nota ako iný hlas: {note} · {count, plural, one {Hlas {voices}} few {Hlasy {voices}} other {Hlasy {voices}}}",
@@ -359,18 +360,10 @@ const sk: Translation = {
   "sequencer-dot-not-last": "Nie predošlá",
   "sequencer-dot-condition-always-hint":
     "Vždy: hrá zakaždým, keď vzor dosiahne túto bodku",
-  "sequencer-dot-condition-2:2-hint":
-    "2:2: v prvom cykle ticho, hrá v druhom z každých dvoch (cykly 2, 4, 6…)",
-  "sequencer-dot-condition-3:3-hint":
-    "3:3: v cykloch 1 a 2 ticho, hrá v treťom z každých troch (cykly 3, 6, 9…)",
-  "sequencer-dot-condition-4:4-hint":
-    "4:4: v cykloch 1 až 3 ticho, hrá vo štvrtom z každých štyroch (cykly 4, 8, 12…)",
-  "sequencer-dot-condition-1x-hint":
-    "1x: jeden cyklus hrá, ďalší vynechá a tak ďalej (cykly 1, 3, 5…)",
-  "sequencer-dot-condition-2x-hint":
-    "2x: hrá dva cykly za sebou, potom tretí vynechá (cykly 1, 2, 4, 5…)",
-  "sequencer-dot-condition-3x-hint":
-    "3x: hrá tri cykly za sebou, potom štvrtý vynechá (cykly 1, 2, 3, 5…)",
+  "sequencer-dot-condition-every-hint":
+    "{n}:{n}: hrá v poslednom z každých {n} cyklov, v ostatných je ticho",
+  "sequencer-dot-condition-times-hint":
+    "{n}x: hrá {n, plural, one {jeden cyklus} few {# cykly za sebou} other {# cyklov za sebou}}, potom jeden vynechá",
   "sequencer-dot-condition-last-hint":
     "Predošlá: hrá, iba ak hrala bodka tesne pred ňou — nie ak neprešla šancou, vynechala ju podmienka alebo bola vypnutá",
   "sequencer-dot-condition-notLast-hint":

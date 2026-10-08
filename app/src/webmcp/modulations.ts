@@ -1,5 +1,6 @@
 import {
   defaultModulation,
+  MAX_PATTERN_LENGTH,
   ModulationJSON,
   ModulationTarget,
   modulationOf,
@@ -40,12 +41,17 @@ const MODULATION = object(
   {
     setting: oneOf(
       MODULATION_SETTING_NAMES,
-      "The setting the CC drives: a voice's enabled, pace, length, rule, transpose_amt, transpose_fit or pattern_length, or its sync; the sequencer's pace, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
+      "The setting the CC drives: a voice's enabled, pace, length, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; one of a voice's dots' articulation, accent, velocity, ratchet, probability or condition; the sequencer's pace, tonic, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
     ),
     voice: integer(
-      "The voice whose setting it is, 1 to 4: needed for a voice's settings and sync. Without one, pace, transpose_amt and transpose_fit are the sequencer's",
+      "The voice whose setting it is, 1 to 4: needed for a voice's settings, its dots' and sync. Without one, pace, transpose_amt and transpose_fit are the sequencer's",
       1,
       4,
+    ),
+    dot: integer(
+      "The dot of the voice's pattern whose option it is, 1 to 16: needed for a dot's articulation, accent, velocity, ratchet, probability and condition, and for nothing else",
+      1,
+      16,
     ),
     cc: integer(
       "The controller that drives it; each drives one setting. A new modulation takes the first undefined controller nothing uses unless given",
@@ -53,7 +59,7 @@ const MODULATION = object(
       119,
     ),
     from: text(
-      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a scale ("A minor", or "none"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for the scale, the ten scales at its tonic',
+      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), accent ("+"), velocity (1 to 127), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
     ),
     to: text(
       "The value the CC's 127 stands for. The values between from and to spread evenly across the CC's, in the order the setting's field lists them, backwards when from comes after to",
@@ -76,6 +82,26 @@ const readTarget = (
     ? readVoice(fields.voice, `${where}.voice`)
     : null
   const name = modulationSettingName(setting)
+  const dot = present(fields.dot)
+    ? readNumber(fields.dot, `${where}.dot`, 1, MAX_PATTERN_LENGTH) - 1
+    : null
+  switch (setting) {
+    case "articulation":
+    case "accent":
+    case "velocity":
+    case "ratchet":
+    case "probability":
+    case "condition":
+      if (voice === null || dot === null) {
+        throw new InputError(
+          `${where}: ${name} is a dot's, so give the voice, 1 to 4, and the dot, 1 to 16`,
+        )
+      }
+      return { kind: "dot", voice, dot, setting }
+  }
+  if (dot !== null) {
+    throw new InputError(`${where}: ${name} isn't a dot's, so give no dot`)
+  }
   switch (setting) {
     case "hold":
     case "flip":
@@ -93,6 +119,7 @@ const readTarget = (
         )
       }
       return { kind: "action", setting, voice }
+    case "tonic":
     case "scale":
     case "size":
     case "direction":

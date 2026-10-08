@@ -72,7 +72,9 @@ export function* audioTimeline(
           : event.type === "cc" &&
               (modulationCCs || event.source !== "modulation")
             ? [controlChangeBytes(event.channel, event.cc, event.value)]
-            : []
+            : event.type === "program"
+              ? [[0xc0 | ((event.channel - 1) & 0x0f), event.program]]
+              : []
     for (const data of sent) {
       yield { time, data }
     }

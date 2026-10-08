@@ -1,4 +1,9 @@
-import { createDefaultJump, JumpJSON, JumpRule } from "@midiseq/core"
+import {
+  createDefaultJump,
+  JumpJSON,
+  JumpRule,
+  Probability,
+} from "@midiseq/core"
 import CloseIcon from "mdi-react/CloseIcon"
 import CrosshairsGpsIcon from "mdi-react/CrosshairsGpsIcon"
 import { FC } from "react"
@@ -11,34 +16,32 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { IconButton } from "../ui/Button"
+import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { BLEED_RIGHT, GUTTER_RIGHT } from "../ui/Panel"
+import { jumpRulePasses, PassDots } from "../ui/PassDots"
 import { Select } from "../ui/Select"
 
 const VALUE = "font-mono text-fg"
 
-// The rules a jump can follow, flattened for a select: words to translate,
-// or notation that reads the same in every language.
-const RULES: ({ value: string } & (
+// The rules a jump can follow, in the order a dot's conditions are listed:
+// words to translate, or notation that reads the same in every language.
+const RULES: ({ rule: JumpRule } & (
   | { key: LocalizationKey }
   | { label: string }
 ))[] = [
-  { value: "always", key: "sequencer-jump-always" },
-  ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({
-    value: `times:${n}`,
-    label: `${n}x`,
-  })),
-  ...[2, 3, 4, 5, 6, 7, 8].map((n) => ({
-    value: `every:${n}`,
+  { rule: { kind: "always" }, key: "sequencer-jump-always" },
+  ...([2, 3, 4, 5, 6, 7, 8] as const).map((n) => ({
+    rule: { kind: "every", n } as const,
     label: `${n}:${n}`,
   })),
-  ...[10, 25, 33, 50, 67, 75, 90].map((pct) => ({
-    value: `chance:${pct}`,
-    label: `${pct}%`,
+  ...([1, 2, 3, 4, 5, 6, 7] as const).map((n) => ({
+    rule: { kind: "times", n } as const,
+    label: `${n}x`,
   })),
-  { value: "last", key: "sequencer-jump-last" },
-  { value: "notLast", key: "sequencer-jump-not-last" },
 ]
+
+const PROBABILITIES: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
 
 const ruleValue = (rule: JumpRule): string => {
   switch (rule.kind) {
@@ -46,8 +49,6 @@ const ruleValue = (rule: JumpRule): string => {
       return `times:${rule.n}`
     case "every":
       return `every:${rule.n}`
-    case "chance":
-      return `chance:${rule.pct}`
     default:
       return rule.kind
   }
@@ -60,12 +61,6 @@ const parseRule = (value: string): JumpRule => {
       return { kind: "times", n: Number(amount) as 1 }
     case "every":
       return { kind: "every", n: Number(amount) as 2 }
-    case "chance":
-      return { kind: "chance", pct: Number(amount) as 10 }
-    case "last":
-      return { kind: "last" }
-    case "notLast":
-      return { kind: "notLast" }
     default:
       return { kind: "always" }
   }
@@ -74,7 +69,10 @@ const parseRule = (value: string): JumpRule => {
 // A jump that does anything: somewhere to go, a rule other than always, or a
 // step to carry on to.
 export const hasJump = (jump: JumpJSON) =>
-  jump.dest !== null || jump.normal !== null || jump.rule.kind !== "always"
+  jump.dest !== null ||
+  jump.normal !== null ||
+  jump.rule.kind !== "always" ||
+  jump.probability !== 100
 
 /**
  * The step's own jump, on one row, so it sits in the step editor: the step it
@@ -133,17 +131,39 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex items-center gap-[0.4rem]">
-          <label htmlFor="jump-rule">{localized["sequencer-jump-rule"]}</label>
-          <Select
-            id="jump-rule"
+          <span>{localized["sequencer-jump-rule"]}</span>
+          <ComboBox
+            aria-label={localized["sequencer-jump-rule"]}
+            className="w-[7.5rem]"
             value={ruleValue(jump.rule)}
+            options={RULES.map((each) => {
+              const passes = jumpRulePasses(each.rule)
+              return {
+                value: ruleValue(each.rule),
+                label: "key" in each ? localized[each.key] : each.label,
+                hint:
+                  passes === null ? undefined : <PassDots passes={passes} />,
+              }
+            })}
+            onChange={(value) => editJump(selected, { rule: parseRule(value) })}
+          />
+        </div>
+        <div className="flex items-center gap-[0.4rem]">
+          <label htmlFor="jump-probability">
+            {localized["sequencer-jump-probability"]}
+          </label>
+          <Select
+            id="jump-probability"
+            value={String(jump.probability)}
             onChange={(event) =>
-              editJump(selected, { rule: parseRule(event.target.value) })
+              editJump(selected, {
+                probability: Number(event.target.value) as Probability,
+              })
             }
           >
-            {RULES.map((rule) => (
-              <option key={rule.value} value={rule.value}>
-                {"key" in rule ? localized[rule.key] : rule.label}
+            {PROBABILITIES.map((value) => (
+              <option key={value} value={value}>
+                {value}%
               </option>
             ))}
           </Select>

@@ -7,7 +7,7 @@ order: 6
 
 ## Four independent voices {#independent-voices}
 
-Each voice has its own pace, gate length, note rule, transposition, [scale fit](/docs/scales#scale-fit), velocity, MIDI channel, and rhythm pattern. With the built-in synth enabled, it also has an instrument.
+Each voice has its own pace, gate length, note rule, transposition, [scale fit](/docs/scales#scale-fit), velocity, MIDI channel, and rhythm pattern. With the built-in synth enabled, it also has an instrument. The link button beside **Instrument** syncs the voices: turned on, every voice takes the selected voice's instrument, and changing one changes them all.
 
 The sequencer chooses the current chord. At each active pattern dot, a voice chooses one note from that chord using its **Rule**. With no notes, it is silent. With one note, every rule chooses that note.
 
@@ -40,7 +40,7 @@ Dots show their settings: ratchets carry a number, low-probability dots are holl
 
 A dot's **Condition** decides which passes it plays on. A pass is one visit of the voice to that dot, so each dot gets one pass every time its pattern loops. The cycle conditions work like Elektron-style conditional trigs. A dot with a condition other than Always has a small mark at its corner.
 
-A dot plays only when its condition and its **Probability** roll both pass.
+A dot plays only when its condition and its **Probability** roll both pass. The condition menu draws each cycle's first eight passes beside its name, as the table below does. The cycles are the same as a [jump's rules](/docs/jumps#rules).
 
 | Condition | Kind | When it plays | Passes 1–8 |
 | --- | --- | --- | --- |
@@ -48,9 +48,11 @@ A dot plays only when its condition and its **Probability** roll both pass.
 | 2:2 | Second of two | Silent on the first pass; plays on the second of every two (passes 2, 4, 6, 8…). | ○ ● ○ ● ○ ● ○ ● |
 | 3:3 | Third of three | Silent on passes 1 and 2; plays on the third of every three (passes 3, 6, 9, 12…). | ○ ○ ● ○ ○ ● ○ ○ |
 | 4:4 | Fourth of four | Silent on passes 1–3; plays on the fourth of every four (passes 4, 8, 12, 16…). | ○ ○ ○ ● ○ ○ ○ ● |
+| 5:5–8:8 | Last of five to eight | Plays on the last pass of every five, six, seven or eight. 8:8 plays once in eight passes. | ○ ○ ○ ○ ○ ○ ○ ● (8:8) |
 | 1x | Once on, once off | Alternates: plays one pass, skips the next. | ● ○ ● ○ ● ○ ● ○ |
 | 2x | Twice on, once off | Plays two passes in a row, then skips the third. | ● ● ○ ● ● ○ ● ● |
 | 3x | Three on, once off | Plays three passes in a row, then skips the fourth. | ● ● ● ○ ● ● ● ○ |
+| 4x–7x | Four to seven on, once off | Plays four to seven passes in a row, then skips one. 7x skips only the eighth. | ● ● ● ● ● ● ● ○ (7x) |
 | Last | Follows the previous dot | Plays only if the voice's previous dot played. If that dot failed its probability roll or its condition, this one stays silent. | Depends on the previous dot |
 | Not last | Inverse of Last | Plays only if the voice's previous dot didn't. Useful for fallback notes and alternating responses. | Depends on the previous dot |
 

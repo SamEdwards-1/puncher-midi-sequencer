@@ -143,12 +143,18 @@ describe("a step's notes", () => {
   })
 
   it("puts the step first, jumpless, in a loop of one", () => {
-    patch.steps[5].jump = { rule: { kind: "always" }, dest: 9, normal: 2 }
+    patch.steps[5].jump = {
+      rule: { kind: "always" },
+      probability: 100,
+      dest: 9,
+      normal: 2,
+    }
     const one = oneStepPatch(patch, 5)
 
     expect(one.steps[0].notes).toEqual([60, 64])
     expect(one.steps[0].jump).toEqual({
       rule: { kind: "always" },
+      probability: 100,
       dest: null,
       normal: null,
     })
@@ -301,7 +307,12 @@ describe("previews kept to share", () => {
       withStep(patch, 3, { notes: [70] }),
       // jumps, skips and rests on the way there
       withStep(patch, 0, {
-        jump: { rule: { kind: "always" }, dest: 2, normal: null },
+        jump: {
+          rule: { kind: "always" },
+          probability: 100,
+          dest: 2,
+          normal: null,
+        },
       }),
       withStep(patch, 1, { state: "skip" }),
       withStep(patch, 1, { state: "rest" }),
@@ -706,7 +717,12 @@ describe("the sequencer's next round", () => {
     // may jump back
     patch.steps[1] = {
       ...patch.steps[1],
-      jump: { rule: { kind: "chance", pct: 50 }, dest: 0, normal: null },
+      jump: {
+        rule: { kind: "always" },
+        probability: 50,
+        dest: 0,
+        normal: null,
+      },
       envelopes: [
         {
           id: 1,

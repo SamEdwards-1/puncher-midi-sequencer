@@ -7,11 +7,10 @@ import {
   ModulationValue,
   modulationOf,
   modulationValueAt,
+  movedScale,
   PatchJSON,
-  ScaleChoiceJSON,
   ScaleFit,
   StepIndex,
-  sequencerScale,
   stepCount,
   VoiceIndex,
   VoiceSetting,
@@ -436,14 +435,23 @@ const stepKeys = (
   )
   const added = [...new Set(on.flatMap((each) => (each ? amounts : [0])))]
   // a scale a modulation moves to, as the engine takes it up
-  const scales = orOwn(
-    stepModulates(patch, index, { kind: "sequencer", setting: "scale" }).map(
-      (value) =>
-        value === null
-          ? null
-          : sequencerScale(value as ScaleChoiceJSON, patch.scale?.fit ?? "up"),
-    ),
-    patch.scale,
+  const tonics = orOwn(
+    stepModulates(patch, index, { kind: "sequencer", setting: "tonic" }) as (
+      | number
+      | undefined
+    )[],
+    patch.scale?.tonic,
+  )
+  const names = orOwn(
+    stepModulates(patch, index, { kind: "sequencer", setting: "scale" }) as (
+      | string
+      | null
+      | undefined
+    )[],
+    patch.scale?.name,
+  )
+  const scales = tonics.flatMap((tonic) =>
+    names.map((name) => movedScale(patch.scale, tonic, name)),
   )
   return playing.flatMap((voice) => {
     const reached = (setting: VoiceSetting) =>

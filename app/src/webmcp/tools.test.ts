@@ -165,7 +165,7 @@ describe("get_sequence", () => {
         step: 2,
         notes: ["F3", "A3", "C4", "E4"],
         state: "normal",
-        jump: { rule: "2:2", destination: 4, normal: null },
+        jump: { rule: "2:2", probability: 100, destination: 4, normal: null },
         envelopes: [],
       },
       expect.objectContaining({ step: 3, notes: ["C3", "E3", "G3", "C4"] }),
@@ -291,7 +291,7 @@ describe("set_steps", () => {
       "steps[0].transpose would move step 2's notes past MIDI's range, 0 to 127",
     )
     expect(await error({ step: 2, jump: { rule: "sometimes" } })).toMatch(
-      /^steps\[0\]\.jump\.rule can't be "sometimes"; it is one of always, 1x/,
+      /^steps\[0\]\.jump\.rule can't be "sometimes"; it is one of always, 2:2/,
     )
   })
 
@@ -332,15 +332,17 @@ describe("set_steps", () => {
     })
     expect(patch().steps[4].jump).toEqual({
       rule: { kind: "times", n: 3 },
+      probability: 100,
       dest: 8,
       normal: null,
     })
 
     const { steps } = await call("set_steps", {
-      steps: [{ step: 5, jump: { rule: "Not Last", normal: 2 } }],
+      steps: [{ step: 5, jump: { rule: "2:2", probability: 67, normal: 2 } }],
     })
     expect(steps[0].jump).toEqual({
-      rule: "not last",
+      rule: "2:2",
+      probability: 67,
       destination: 9,
       normal: 2,
     })
@@ -353,6 +355,7 @@ describe("set_steps", () => {
     await call("set_steps", { steps: [{ step: 2, jump: { remove: true } }] })
     expect(patch().steps[1].jump).toEqual({
       rule: { kind: "always" },
+      probability: 100,
       dest: null,
       normal: null,
     })
@@ -989,7 +992,9 @@ describe("set_modulations", () => {
     const made = await call("set_modulations", {
       modulations: [
         { setting: "pace", cc: 21 },
-        { setting: "scale", cc: 22, from: "A minor", to: "A minor blues" },
+        { setting: "scale", cc: 22, from: "minor", to: "minor blues" },
+        { setting: "tonic", cc: 26, from: "C", to: "B" },
+        { setting: "condition", voice: 2, dot: 5, cc: 27, to: "8:8" },
         { setting: "sync", voice: 3, cc: 23 },
         { setting: "hold", cc: 24, from: "off", to: "on" },
         { setting: "length", voice: 4, cc: 25, from: "50%", to: 100 },
@@ -1009,12 +1014,20 @@ describe("set_modulations", () => {
       ),
     ).toEqual([
       ["Sequencer · Pace", "16bar", "32ndT"],
-      ["Sequencer · Scale", "A minor", "A minor blues"],
+      ["Sequencer · Scale", "minor", "minor blues"],
+      ["Sequencer · Scale tonic", "C", "B"],
+      ["Voice 2 · Dot 5 · Condition", "always", "8:8"],
       ["Voice 3 · Sync", false, true],
       ["Actions · Hold", false, true],
       ["Voice 4 · Length", 50, 100],
     ])
-    expect(patch().modulations[2].target).toEqual({
+    expect(patch().modulations[3].target).toEqual({
+      kind: "dot",
+      voice: 1,
+      dot: 4,
+      setting: "condition",
+    })
+    expect(patch().modulations[4].target).toEqual({
       kind: "action",
       setting: "sync",
       voice: 2,

@@ -167,7 +167,8 @@ export const renderSequence = (
 
 const ticks = (beat: number) => beat * MIDI_FILE_PPQ
 
-// A voice's part: its instrument set first, then its notes on its channel.
+// A voice's part: its instrument set first, then its notes on its channel,
+// and any instrument a modulation changes it to.
 const voicePart = (
   patch: PatchJSON,
   index: VoiceIndex,
@@ -191,7 +192,15 @@ const voicePart = (
                 data: noteOff(event.channel, event.note),
               },
             ]
-          : [],
+          : // an instrument a step's envelope changes to
+            event.type === "program" && event.voice === index
+            ? [
+                {
+                  tick: ticks(event.beat),
+                  data: programChange(event.channel, event.program),
+                },
+              ]
+            : [],
     ),
   ]
 }
