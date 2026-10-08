@@ -1,0 +1,43 @@
+@font-face {
+  font-family: "PUNCHER Notes";
+  src: url("./puncher-notes.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+E000-E013;
+}
+
+@font-face {
+  font-family: "PUNCHER Notes Pixel";
+  src: url("./puncher-notes-pixel.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+E000-E013;
+}
+
+.puncher-note {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  font: normal 400 1.5rem/1 "PUNCHER Notes";
+  font-synthesis: none;
+  text-transform: none;
+  letter-spacing: 0;
+  color: inherit;
+  vertical-align: middle;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Optional pixel edition; both pace inputs use the smooth default above. */
+.puncher-note--pixel {
+  height: 28px;
+  font: normal 400 32px/28px "PUNCHER Notes Pixel";
+}
+
+/* Keep private-use characters out of copied labels and text searches. */
+.puncher-note::before {
+  content: attr(data-glyph);
+}

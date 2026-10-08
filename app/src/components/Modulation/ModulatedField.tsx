@@ -12,6 +12,7 @@ import {
   useState,
 } from "react"
 import { useLiveModulation } from "../../hooks/useLiveModulation"
+import { cn } from "../ui/cn"
 import { ButtonField, Field } from "../ui/Field"
 import { ModulationButton } from "./ModulationButton"
 
@@ -20,7 +21,12 @@ export type Shown = <T extends ModulationValue>(own: T) => T
 
 /** A name for a setting of its own, so a gear left open for one isn't another's. */
 export const targetKey = (target: ModulationTarget) =>
-  [target.kind, "voice" in target ? target.voice : "", target.setting].join("-")
+  [
+    target.kind,
+    "voice" in target ? target.voice : "",
+    target.kind === "dot" ? target.dot : "",
+    target.setting,
+  ].join("-")
 
 /**
  * What a setting's control shows while the sequence plays: the value a
@@ -112,3 +118,33 @@ export const ModulatedField: FC<{
     </Row>
   )
 }
+
+/**
+ * One control of a row that has several, with the gear for its own setting
+ * at its top corner, showing while that control is hovered — not the row —
+ * as an action button's does. `live` and `control` are from useShownModulation for the
+ * same target, which the row reads to show the step's value.
+ */
+export const ModulatedControl: FC<{
+  target: ModulationTarget
+  live: boolean
+  control: HTMLAttributes<HTMLElement>
+  className?: string
+  children: ReactNode
+}> = ({ target, live, control, className, children }) => (
+  <div className={cn("group/control relative grid min-w-0", className)}>
+    <div
+      {...control}
+      data-live={live}
+      className="ds-field-control grid min-w-0"
+    >
+      {children}
+    </div>
+    <ModulationButton
+      key={targetKey(target)}
+      target={target}
+      ofControl
+      className="absolute -top-2 -right-2 z-10 bg-background"
+    />
+  </div>
+)

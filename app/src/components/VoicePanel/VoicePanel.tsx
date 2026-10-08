@@ -7,8 +7,6 @@ import {
   NoteCollision,
   noteCollisions,
   noteNumberToName,
-  PACE_LABELS,
-  PACES,
   PatternStepJSON,
   playedVelocity,
   shownAccent,
@@ -23,6 +21,7 @@ import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
 import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import ChevronRightIcon from "mdi-react/ChevronRightIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
+import LinkVariantIcon from "mdi-react/LinkVariantIcon"
 import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
@@ -45,6 +44,7 @@ import {
   useSelectedStep,
   useSelectedVoice,
   useSoloRestore,
+  useSyncInstruments,
 } from "../../hooks/useSequencerView"
 import { useStepPreview } from "../../hooks/useStepPreview"
 import { useStores } from "../../hooks/useStores"
@@ -55,22 +55,20 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
+import { conditionLabel } from "../Modulation/labels"
 import { ModulatedField } from "../Modulation/ModulatedField"
 import { FitSelect } from "../Scale/ScalePicker"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { Field, FieldGroup, Fields } from "../ui/Field"
+import { PACE_OPTIONS } from "../ui/PaceIcon"
 import { Panel, PanelHeader } from "../ui/Panel"
+import { conditionPasses, passesText } from "../ui/PassDots"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import { StepOptions } from "./StepOptions"
-
-const PACE_OPTIONS = PACES.map((pace) => ({
-  value: pace,
-  label: PACE_LABELS[pace],
-}))
 
 const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
   value,
@@ -141,13 +139,13 @@ const describe = (
     dot.probability < 100 ? `${dot.probability}%` : null,
     dot.condition === "always"
       ? null
-      : dot.condition === "last"
-        ? localized["sequencer-dot-last"]
-        : dot.condition === "notLast"
-          ? localized["sequencer-dot-not-last"]
-          : dot.condition,
+      : conditionLabel(dot.condition, localized),
   ].filter((part) => part !== null)
-  return parts.join(" · ")
+  // a cycle drawn under the rest, as the condition menu draws it
+  const passes = conditionPasses(dot.condition)
+  return passes === null || dot.condition === "always"
+    ? parts.join(" · ")
+    : `${parts.join(" · ")}\n${passesText(passes)}`
 }
 
 /**
@@ -199,9 +197,15 @@ export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
 }) => {
   const voices = usePatchSelector((patch) => patch.voices)
   const [selected, setSelected] = useSelectedVoice()
-  const { editVoice } = usePatchEditor()
+  const { editVoice, editVoicesProgram } = usePatchEditor()
   const localized = useLocalization()
   const voice = voices[selected]
+  // with Sync on, a voice's instrument is every voice's
+  const [syncInstruments, setSyncInstruments] = useSyncInstruments()
+  const setProgram = (program: number) =>
+    syncInstruments
+      ? editVoicesProgram(program)
+      : editVoice(selected, { program })
   // An instrument only means something to the built-in synth: the voice
   // reaches it when it is one of the outputs, or the voice's own. Otherwise
   // it is shown but can't be changed.
@@ -359,46 +363,75 @@ export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
           />
         </Field>
 
-        <Field label={localized["sequencer-voice-channel"]}>
-          <Stepper
-            label={localized["sequencer-voice-channel"]}
-            value={voice.channel}
-            min={1}
-            max={16}
-            onChange={(channel) =>
-              editVoice(selected, { channel }, `channel-${selected}`)
-            }
-          />
-        </Field>
-
-        <Field label={localized["sequencer-voice-instrument"]}>
-          <div className="flex min-w-0 items-center gap-1">
-            <div className="grid min-w-0 flex-1">
-              <ComboBox
-                value={voice.program}
-                options={INSTRUMENT_OPTIONS}
-                // muted, it has nothing to play the instrument
-                disabled={!playsBuiltIn}
-                onChange={(program) => editVoice(selected, { program })}
-              />
-            </div>
-            <IconButton
-              aria-label={localized["sequencer-synth-mute"]}
-              aria-pressed={!builtInOn}
-              title={localized["sequencer-synth-mute-hint"]}
-              active={!builtInOn}
-              onClick={() =>
-                midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
+        <ModulatedField
+          label={localized["sequencer-voice-channel"]}
+          target={target("channel")}
+        >
+          {(shown) => (
+            <Stepper
+              label={localized["sequencer-voice-channel"]}
+              value={shown(voice.channel)}
+              min={1}
+              max={16}
+              onChange={(channel) =>
+                editVoice(selected, { channel }, `channel-${selected}`)
               }
-            >
-              {builtInOn ? (
-                <VolumeHighIcon size={16} />
-              ) : (
-                <VolumeOffIcon size={16} />
-              )}
-            </IconButton>
-          </div>
-        </Field>
+            />
+          )}
+        </ModulatedField>
+
+        <ModulatedField
+          label={localized["sequencer-voice-instrument"]}
+          target={target("program")}
+        >
+          {(shown) => (
+            <div className="flex min-w-0 items-center gap-1">
+              <div className="grid min-w-0 flex-1">
+                <ComboBox
+                  value={shown(voice.program)}
+                  options={INSTRUMENT_OPTIONS}
+                  // muted, it has nothing to play the instrument
+                  disabled={!playsBuiltIn}
+                  onChange={setProgram}
+                />
+              </div>
+              <IconButton
+                aria-label={localized["sequencer-voice-sync-instruments"]}
+                aria-pressed={syncInstruments}
+                title={localized["sequencer-voice-sync-instruments"]}
+                active={syncInstruments}
+                disabled={!playsBuiltIn}
+                onClick={() => {
+                  // turned on, the voices take this one's instrument
+                  if (
+                    !syncInstruments &&
+                    voices.some((each) => each.program !== voice.program)
+                  ) {
+                    editVoicesProgram(voice.program)
+                  }
+                  setSyncInstruments(!syncInstruments)
+                }}
+              >
+                <LinkVariantIcon size={16} />
+              </IconButton>
+              <IconButton
+                aria-label={localized["sequencer-synth-mute"]}
+                aria-pressed={!builtInOn}
+                title={localized["sequencer-synth-mute-hint"]}
+                active={!builtInOn}
+                onClick={() =>
+                  midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
+                }
+              >
+                {builtInOn ? (
+                  <VolumeHighIcon size={16} />
+                ) : (
+                  <VolumeOffIcon size={16} />
+                )}
+              </IconButton>
+            </div>
+          )}
+        </ModulatedField>
 
         <ModulatedField
           label={localized["sequencer-voice-pattern-length"]}
@@ -893,14 +926,14 @@ const VoiceButtons: FC<{
       named: "sequencer-voice-mute-of" as const,
       on: muted,
       onClick: onMute,
-      icon: <VolumeOffIcon size={24} aria-hidden="true" />,
+      icon: <VolumeOffIcon size={16} aria-hidden="true" />,
     },
     {
       label: localized["sequencer-voice-solo"],
       named: "sequencer-voice-solo-of" as const,
       on: soloed,
       onClick: onSolo,
-      icon: <HeadphonesIcon size={24} aria-hidden="true" />,
+      icon: <HeadphonesIcon size={16} aria-hidden="true" />,
     },
   ]
   return (

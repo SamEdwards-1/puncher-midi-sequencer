@@ -155,25 +155,27 @@ describe("a modulation", () => {
     }
   })
 
-  it("moves through ten scales at each tonic, and none", () => {
+  it("moves through the ten scales and none, and the twelve tonics apart", () => {
     const scales = modulationChoices({ kind: "sequencer", setting: "scale" })
     expect(SEQUENCER_SCALES).toHaveLength(10)
-    expect(scales).toHaveLength(121)
+    expect(scales).toHaveLength(11)
     expect(scales[0]).toBeNull()
-    expect(scales[1]).toEqual({ tonic: 0, name: "major" })
-    expect(scales[11]).toEqual({ tonic: 1, name: "major" })
+    expect(scales[1]).toBe("major")
+    expect(modulationChoices({ kind: "sequencer", setting: "tonic" })).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    ])
   })
 
-  it("starts across all of a setting's values, or a scale's ten at its tonic", () => {
+  it("starts across all of a setting's values, or for a scale it has, its ten", () => {
     const patch = createDefaultPatch()
-    // with no scale, none and C's ten, which lie together
+    // with no scale, none and the ten
     const none = defaultModulation(
       patch,
       { kind: "sequencer", setting: "scale" },
       9,
     )
     expect(none.from).toBeNull()
-    expect(none.to).toEqual({ tonic: 0, name: "minorBlues" })
+    expect(none.to).toBe("minorBlues")
     expect(modulationRange(none)).toHaveLength(11)
     expect(defaultModulation(patch, VOICE_PACE, 3)).toEqual({
       target: VOICE_PACE,
@@ -192,8 +194,8 @@ describe("a modulation", () => {
       { kind: "sequencer", setting: "scale" },
       9,
     )
-    expect(scale.from).toEqual({ tonic: 2, name: "major" })
-    expect(scale.to).toEqual({ tonic: 2, name: "minorBlues" })
+    expect(scale.from).toBe("major")
+    expect(scale.to).toBe("minorBlues")
   })
 })
 
@@ -247,7 +249,7 @@ describe("modulated settings", () => {
         target: { kind: "sequencer", setting: "scale" },
         cc: 3,
         from: null,
-        to: { tonic: 0, name: "minor" },
+        to: "minor",
       },
       [
         [0, 127],

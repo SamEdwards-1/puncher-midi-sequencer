@@ -12,12 +12,35 @@ describe("evalCondition", () => {
     expect(run("2:2", 4)).toEqual([false, true, false, true])
     expect(run("3:3", 6)).toEqual([false, false, true, false, false, true])
     expect(run("4:4", 4)).toEqual([false, false, false, true])
+    expect(run("7:7", 14).map((plays, pass) => plays && pass)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      6,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      13,
+    ])
+    expect(run("8:8", 8).indexOf(true)).toBe(7)
   })
 
   it("handles the on/off conditions", () => {
     expect(run("1x", 4)).toEqual([true, false, true, false])
     expect(run("2x", 6)).toEqual([true, true, false, true, true, false])
     expect(run("3x", 4)).toEqual([true, true, true, false])
+    expect(run("7x", 16)).toEqual([
+      ...Array(7).fill(true),
+      false,
+      ...Array(7).fill(true),
+      false,
+    ])
   })
 
   it("follows the voice's previous result", () => {

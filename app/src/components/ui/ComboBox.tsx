@@ -19,6 +19,12 @@ import { dragTravel } from "./dragSpeed"
 export interface ComboOption<T> {
   value: T
   label: string
+  // drawn before the label in the list, which alone is what is typed,
+  // searched and read out
+  icon?: ReactNode
+  // drawn in a column of its own at the list's right, such as a rule's
+  // cycle; the label still says it
+  hint?: ReactNode
   // options under the same heading sit together, one after another
   group?: string
 }
@@ -252,6 +258,8 @@ export const ComboBox = <T,>({
   // the index in `options` of each shown one, and the heading it starts, if
   // it is the first of its group
   let group: string | undefined
+  // a column for hints, where any option has one, so they line up
+  const hints = options.some((option) => option.hint !== undefined)
 
   return (
     <div
@@ -372,7 +380,26 @@ export const ComboBox = <T,>({
                     size={14}
                     className={cn("flex-none", !current && "invisible")}
                   />
-                  {option.label}
+                  {option.icon !== undefined && (
+                    <span
+                      aria-hidden="true"
+                      className="flex h-[1lh] flex-none items-center"
+                    >
+                      {option.icon}
+                    </span>
+                  )}
+                  <span className="grow">{option.label}</span>
+                  {hints && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "flex min-w-[4.5rem] flex-none justify-end pl-4",
+                        index !== active && "text-fg-secondary",
+                      )}
+                    >
+                      {option.hint}
+                    </span>
+                  )}
                 </div>
               </div>
             )

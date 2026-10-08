@@ -462,7 +462,7 @@ describe("modulating an action", () => {
   const icons = () =>
     document.querySelector("[data-action-icons]") as HTMLElement
 
-  it("offers a gear on each action's button under the grid, and none on the title bar's icons", () => {
+  it("offers a gear on each action's button under the grid, and on the title bar's icons", () => {
     setup()
     for (const name of [
       "Actions · Hold",
@@ -479,7 +479,7 @@ describe("modulating an action", () => {
         name: /Modulation settings/,
         hidden: true,
       }),
-    ).toEqual([])
+    ).toHaveLength(4)
   })
 
   it("turns an action on or off on the steps with its CC, starting off", () => {
@@ -588,7 +588,7 @@ describe("modulating an action", () => {
 })
 
 describe("the sequencer's scale", () => {
-  it("offers the ten scales its modulation reaches at every tonic", () => {
+  it("offers the ten scales its modulation reaches, and the tonics apart", () => {
     setup()
     const names = comboOptions(sequencer().getByLabelText("Scale"))
     expect(names.map((option) => option.textContent)).toEqual([
@@ -607,12 +607,31 @@ describe("the sequencer's scale", () => {
 
     fireEvent.click(gear("Sequencer · Scale"))
     const from = screen.getByLabelText("Sequencer · Scale From")
-    expect((from as HTMLSelectElement).options).toHaveLength(121)
-    // with no scale, from none to C's last
+    expect((from as HTMLSelectElement).options).toHaveLength(11)
+    // with no scale, from none to the last
     expect(from).toHaveDisplayValue("Chromatic")
     expect(screen.getByLabelText("Sequencer · Scale To")).toHaveDisplayValue(
-      "C minor blues",
+      "minor blues",
     )
+
+    fireEvent.click(gear("Sequencer · Scale tonic"))
+    const tonics = screen.getByLabelText(
+      "Sequencer · Scale tonic From",
+    ) as HTMLSelectElement
+    expect([...tonics.options].map((option) => option.text)).toEqual([
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B",
+    ])
   })
 })
 

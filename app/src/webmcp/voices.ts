@@ -83,7 +83,7 @@ const DOT = object(
     },
     condition: oneOf(
       CONDITION_NAMES,
-      "The visits it plays on: 2:2 to 4:4, the last of every 2 to 4; 1x to 3x, that many, then one off; last and not last, when the voice's dot before it played or didn't",
+      "The visits it plays on: 2:2 to 8:8, the last of every 2 to 8; 1x to 7x, that many, then one off; last and not last, when the voice's dot before it played or didn't",
     ),
     reset: boolean(
       "Returns its options to a plain dot's first, leaving it on or off",

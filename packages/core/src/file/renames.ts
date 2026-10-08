@@ -69,6 +69,60 @@ export const renamedPatch = (patch: unknown): unknown => {
   }
 }
 
+// Version 4 of a patch file took a jump's chance out of its rules and gave
+// every jump a probability of its own. It also dropped Last and Not last,
+// which followed whatever jump came before anywhere in the sequence; a jump
+// with either is taken every time.
+const withProbability = (jump: unknown): unknown => {
+  if (!isObject(jump) || "probability" in jump) {
+    return jump
+  }
+  const { rule } = jump
+  if (isObject(rule) && rule.kind === "chance") {
+    return { ...jump, rule: { kind: "always" }, probability: rule.pct }
+  }
+  return isObject(rule) && (rule.kind === "last" || rule.kind === "notLast")
+    ? { ...jump, rule: { kind: "always" }, probability: 100 }
+    : { ...jump, probability: 100 }
+}
+
+/** A patch from a file before version 4, its jumps' chances as probabilities. */
+export const withJumpProbabilities = (patch: unknown): unknown =>
+  isObject(patch) && Array.isArray(patch.steps)
+    ? {
+        ...patch,
+        steps: patch.steps.map((step) =>
+          isObject(step) ? { ...step, jump: withProbability(step.jump) } : step,
+        ),
+      }
+    : patch
+
+// Version 4 of a patch file split a scale's modulation in two: the scale's
+// tonic and its name, each driven on its own. One from before moved between
+// scales at tonics; it keeps the names it ran between, as the Scale's.
+const scaleName = (value: unknown): unknown =>
+  isObject(value) && typeof value.name === "string" ? value.name : value
+
+/** A patch from a file before version 4, its scale modulation by name. */
+export const withScaleNames = (patch: unknown): unknown =>
+  isObject(patch) && Array.isArray(patch.modulations)
+    ? {
+        ...patch,
+        modulations: patch.modulations.map((modulation) =>
+          isObject(modulation) &&
+          isObject(modulation.target) &&
+          modulation.target.kind === "sequencer" &&
+          modulation.target.setting === "scale"
+            ? {
+                ...modulation,
+                from: scaleName(modulation.from),
+                to: scaleName(modulation.to),
+              }
+            : modulation,
+        ),
+      }
+    : patch
+
 /** Whether `json` is a file saved before `version`, as far as it says. */
 export const savedBefore = (
   json: unknown,

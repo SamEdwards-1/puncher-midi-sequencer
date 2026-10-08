@@ -211,25 +211,34 @@ const Latch: FC = () => {
   )
 }
 
-// an action as an icon, for the title bar: no gear there
+// An action as an icon, for the title bar, with its gear on top at its
+// corner, as the button's is.
 const ActionIcon: FC<{
   action: Action
   icon: MdiReactIconComponentType
 }> = ({ action, icon: Icon }) => {
-  const { held, live, className, handlers } = useAction(action)
+  const { target, held, live, className, handlers } = useAction(action)
   const localized = useLocalization()
   return (
-    <button
-      type="button"
-      aria-label={localized[`sequencer-action-${action}`]}
-      title={localized[`sequencer-action-${action}-hint`]}
-      data-held={held}
-      data-live={live}
-      className={cn(ACTION_ICON, className)}
-      {...handlers}
-    >
-      <Icon size={16} />
-    </button>
+    <span className="group/field relative flex">
+      <button
+        type="button"
+        aria-label={localized[`sequencer-action-${action}`]}
+        title={localized[`sequencer-action-${action}-hint`]}
+        data-field-label
+        data-held={held}
+        data-live={live}
+        className={cn(ACTION_ICON, className)}
+        {...handlers}
+      >
+        <Icon size={16} />
+      </button>
+      <ModulationButton
+        key={targetKey(target)}
+        target={target}
+        className="absolute -top-2 -right-2 z-10 bg-background"
+      />
+    </span>
   )
 }
 

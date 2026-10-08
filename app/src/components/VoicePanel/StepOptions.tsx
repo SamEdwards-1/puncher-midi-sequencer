@@ -2,6 +2,9 @@ import {
   Accent,
   Articulation,
   createDefaultPatternStep,
+  DotSetting,
+  DotTarget,
+  PATTERN_CONDITIONS,
   PatternCondition,
   PatternStepJSON,
   Probability,
@@ -9,19 +12,25 @@ import {
   Ratchet,
   shownAccent,
   typedVelocityToDot,
+  VoiceIndex,
 } from "@midiseq/core"
 import { FC } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useCopiedDot } from "../../hooks/useSequencerView"
+import { Format } from "../../localize/messages"
 import {
   Localized,
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { conditionLabel } from "../Modulation/labels"
+import { ModulatedField } from "../Modulation/ModulatedField"
 import { Button } from "../ui/Button"
-import { Field, Fields } from "../ui/Field"
+import { ComboBox } from "../ui/ComboBox"
+import { Fields } from "../ui/Field"
+import { conditionPasses, PassDots } from "../ui/PassDots"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { usePopup } from "../ui/usePopup"
@@ -36,17 +45,17 @@ const ARTICULATIONS: Articulation[] = ["none", "hold", "tie"]
 const ACCENTS: Accent[] = ["none", "+", "-"]
 const RATCHETS: Ratchet[] = [1, 2, 3, 4]
 const PROBABILITIES: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
-const CONDITIONS: PatternCondition[] = [
-  "always",
-  "2:2",
-  "3:3",
-  "4:4",
-  "1x",
-  "2x",
-  "3x",
-  "last",
-  "notLast",
-]
+
+// what a condition does, in a sentence
+export const conditionHint = (condition: PatternCondition, format: Format) =>
+  condition === "always" || condition === "last" || condition === "notLast"
+    ? format(`sequencer-dot-condition-${condition}-hint`)
+    : format(
+        condition.endsWith("x")
+          ? "sequencer-dot-condition-times-hint"
+          : "sequencer-dot-condition-every-hint",
+        { n: Number.parseInt(condition, 10) },
+      )
 
 export interface StepOptionsProps {
   voiceIndex: number
@@ -79,6 +88,14 @@ export const StepOptions: FC<StepOptionsProps> = ({
   // opened from a right-click, nudged inside the window, and closed on a
   // click elsewhere or on Escape
   const { popup, at } = usePopup(requestedAt, onClose)
+
+  // one of this dot's options, as a CC can drive it
+  const target = (setting: DotSetting): DotTarget => ({
+    kind: "dot",
+    voice: voiceIndex as VoiceIndex,
+    dot: dotIndex,
+    setting,
+  })
 
   const change = (changes: Partial<PatternStepJSON>) =>
     editPatternStep(voiceIndex, dotIndex, changes)
@@ -182,112 +199,150 @@ export const StepOptions: FC<StepOptionsProps> = ({
         </Button>
       </div>
       <Fields>
-        <Field label={localized["sequencer-dot-articulation"]}>
-          <Select
-            value={dot.articulation}
-            onChange={(event) =>
-              change({ articulation: event.target.value as Articulation })
-            }
-          >
-            {ARTICULATIONS.map((value) => (
-              <option key={value} value={value}>
-                {localized[`sequencer-dot-articulation-${value}`]}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-dot-articulation"]}
+          target={target("articulation")}
+        >
+          {(shown) => (
+            <Select
+              value={shown(dot.articulation)}
+              onChange={(event) =>
+                change({ articulation: event.target.value as Articulation })
+              }
+            >
+              {ARTICULATIONS.map((value) => (
+                <option key={value} value={value}>
+                  {localized[`sequencer-dot-articulation-${value}`]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </ModulatedField>
 
-        <Field label={localized["sequencer-dot-accent"]}>
-          <Select
-            value={shownAccent(voiceVelocity, accentAmount, dot)}
-            // an accent picked here is exactly that accent, so it clears any
-            // velocity of the dot's own
-            onChange={(event) =>
-              change({
-                accent: event.target.value as Accent,
-                velocityOffset: 0,
-              })
-            }
-          >
-            {ACCENTS.map((value) => (
-              <option key={value} value={value}>
-                {value === "none" ? localized["sequencer-dot-none"] : value}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-dot-accent"]}
+          target={target("accent")}
+        >
+          {(shown) => (
+            <Select
+              value={shown(shownAccent(voiceVelocity, accentAmount, dot))}
+              // an accent picked here is exactly that accent, so it clears
+              // any velocity of the dot's own
+              onChange={(event) =>
+                change({
+                  accent: event.target.value as Accent,
+                  velocityOffset: 0,
+                })
+              }
+            >
+              {ACCENTS.map((value) => (
+                <option key={value} value={value}>
+                  {value === "none" ? localized["sequencer-dot-none"] : value}
+                </option>
+              ))}
+            </Select>
+          )}
+        </ModulatedField>
 
-        <Field label={localized["sequencer-voice-velocity"]}>
-          <Stepper
-            label={localized["sequencer-voice-velocity"]}
-            value={playedVelocity(voiceVelocity, accentAmount, dot)}
-            min={1}
-            max={127}
-            parse={parseNumber}
-            // exactly as typed or stepped: an accent only where it lands on
-            // one, and one undo entry for a run of steps
-            onChange={(velocity) =>
-              editPatternStep(
-                voiceIndex,
-                dotIndex,
-                typedVelocityToDot(voiceVelocity, accentAmount, velocity),
-                `dot-velocity-${voiceIndex}-${dotIndex}`,
-              )
-            }
-          />
-        </Field>
+        {/* A step drives the velocity the dot plays at, not its accent and
+            offset, so its gear is the played velocity's. */}
+        <ModulatedField
+          label={localized["sequencer-voice-velocity"]}
+          target={target("velocity")}
+        >
+          {(shown) => (
+            <Stepper
+              label={localized["sequencer-voice-velocity"]}
+              value={shown(playedVelocity(voiceVelocity, accentAmount, dot))}
+              min={1}
+              max={127}
+              parse={parseNumber}
+              // exactly as typed or stepped: an accent only where it lands
+              // on one, and one undo entry for a run of steps
+              onChange={(velocity) =>
+                editPatternStep(
+                  voiceIndex,
+                  dotIndex,
+                  typedVelocityToDot(voiceVelocity, accentAmount, velocity),
+                  `dot-velocity-${voiceIndex}-${dotIndex}`,
+                )
+              }
+            />
+          )}
+        </ModulatedField>
 
-        <Field label={localized["sequencer-dot-ratchet"]}>
-          <Select
-            value={String(dot.ratchet)}
-            onChange={(event) =>
-              change({ ratchet: Number(event.target.value) as Ratchet })
-            }
-          >
-            {RATCHETS.map((value) => (
-              <option key={value} value={value}>
-                {value === 1 ? localized["sequencer-dot-none"] : `${value}x`}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-dot-ratchet"]}
+          target={target("ratchet")}
+        >
+          {(shown) => (
+            <Select
+              value={String(shown(dot.ratchet))}
+              onChange={(event) =>
+                change({ ratchet: Number(event.target.value) as Ratchet })
+              }
+            >
+              {RATCHETS.map((value) => (
+                <option key={value} value={value}>
+                  {value === 1 ? localized["sequencer-dot-none"] : `${value}x`}
+                </option>
+              ))}
+            </Select>
+          )}
+        </ModulatedField>
 
-        <Field label={localized["sequencer-dot-probability"]}>
-          <Select
-            value={String(dot.probability)}
-            onChange={(event) =>
-              change({ probability: Number(event.target.value) as Probability })
-            }
-          >
-            {PROBABILITIES.map((value) => (
-              <option key={value} value={value}>
-                {value}%
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-dot-probability"]}
+          target={target("probability")}
+        >
+          {(shown) => (
+            <Select
+              value={String(shown(dot.probability))}
+              onChange={(event) =>
+                change({
+                  probability: Number(event.target.value) as Probability,
+                })
+              }
+            >
+              {PROBABILITIES.map((value) => (
+                <option key={value} value={value}>
+                  {value}%
+                </option>
+              ))}
+            </Select>
+          )}
+        </ModulatedField>
 
-        <Field label={localized["sequencer-dot-condition"]}>
-          <Select
-            value={dot.condition}
-            title={localized[`sequencer-dot-condition-${dot.condition}-hint`]}
-            onChange={(event) =>
-              change({ condition: event.target.value as PatternCondition })
-            }
-          >
-            {CONDITIONS.map((value) => (
-              <option key={value} value={value}>
-                {value === "always"
-                  ? localized["sequencer-dot-always"]
-                  : value === "last"
-                    ? localized["sequencer-dot-last"]
-                    : value === "notLast"
-                      ? localized["sequencer-dot-not-last"]
-                      : value}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <ModulatedField
+          label={localized["sequencer-dot-condition"]}
+          target={target("condition")}
+        >
+          {(shown) => {
+            const condition = shown(dot.condition)
+            return (
+              <div
+                className="grid min-w-0"
+                title={conditionHint(condition, format)}
+              >
+                <ComboBox
+                  value={condition}
+                  options={PATTERN_CONDITIONS.map((value) => {
+                    const passes = conditionPasses(value)
+                    return {
+                      value,
+                      label: conditionLabel(value, localized),
+                      hint:
+                        passes === null ? undefined : (
+                          <PassDots passes={passes} />
+                        ),
+                    }
+                  })}
+                  onChange={(next) => change({ condition: next })}
+                />
+              </div>
+            )
+          }}
+        </ModulatedField>
       </Fields>
 
       <Button

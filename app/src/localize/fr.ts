@@ -207,6 +207,7 @@ const fr: Translation = {
   "sequencer-modulation-remove-hint":
     "Le CC cesse de moduler ce paramètre. Ses enveloppes restent, en tant que CC.",
   "sequencer-modulation-tab-transpose-fit": "Ajust. transp.",
+  "sequencer-modulation-tab-tonic": "Tonique",
   "sequencer-modulation-tab-sequencer-pace": "Cadence séq.",
   "sequencer-modulation-tab-sequencer-transpose": "Transp. séq.",
   "sequencer-modulation-tab-sequencer-transpose-fit": "Ajust. enreg.",
@@ -258,6 +259,8 @@ const fr: Translation = {
   "sequencer-voice-velocity-of": "Vélocité de la voix {voice}",
   "sequencer-voice-channel": "Canal",
   "sequencer-voice-instrument": "Instrument",
+  "sequencer-voice-sync-instruments":
+    "Utiliser cet instrument pour toutes les voix",
   "sequencer-voice-pattern-length": "Motif",
   "sequencer-voice-dot": "Pastille",
   "sequencer-voice-dot-of": "Voix {voice}, pastille {dot}",
@@ -320,6 +323,7 @@ const fr: Translation = {
   "sequencer-patch-name-of": "Nom du patch : {name}",
   "sequencer-patch-rename": "Renommer le patch",
   "sequencer-jump-rule": "Règle",
+  "sequencer-jump-probability": "Probabilité",
   "sequencer-jump-dest": "Destination",
   "sequencer-jump-normal": "Sinon",
   "sequencer-jump-pick-dest": "Choisir la destination",
@@ -329,8 +333,6 @@ const fr: Translation = {
   "sequencer-jump-none": "Aucune",
   "sequencer-jump-next": "Suivant",
   "sequencer-jump-always": "Toujours",
-  "sequencer-jump-last": "Précédent",
-  "sequencer-jump-not-last": "Non précédent",
   "sequencer-jump-hint": "Cliquez sur un pas de la grille pour le définir.",
   "sequencer-dot-collision":
     "{count, plural, one {Même note qu’une autre voix : {note} · Voix {voices}} other {Même note que d’autres voix : {note} · Voix {voices}}}",
@@ -359,18 +361,10 @@ const fr: Translation = {
   "sequencer-dot-not-last": "Non précédent",
   "sequencer-dot-condition-always-hint":
     "Toujours : joue chaque fois que le motif atteint cette pastille",
-  "sequencer-dot-condition-2:2-hint":
-    "2:2 : muette à la première boucle, joue à la deuxième de chaque série de deux (boucles 2, 4, 6…)",
-  "sequencer-dot-condition-3:3-hint":
-    "3:3 : muette aux boucles 1 et 2, joue à la troisième de chaque série de trois (boucles 3, 6, 9…)",
-  "sequencer-dot-condition-4:4-hint":
-    "4:4 : muette aux boucles 1 à 3, joue à la quatrième de chaque série de quatre (boucles 4, 8, 12…)",
-  "sequencer-dot-condition-1x-hint":
-    "1x : joue une boucle, saute la suivante, et ainsi de suite (boucles 1, 3, 5…)",
-  "sequencer-dot-condition-2x-hint":
-    "2x : joue deux boucles d’affilée, puis saute la troisième (boucles 1, 2, 4, 5…)",
-  "sequencer-dot-condition-3x-hint":
-    "3x : joue trois boucles d’affilée, puis saute la quatrième (boucles 1, 2, 3, 5…)",
+  "sequencer-dot-condition-every-hint":
+    "{n}:{n} : joue à la dernière boucle de chaque série de {n}, muette sur les autres",
+  "sequencer-dot-condition-times-hint":
+    "{n}x : joue {n, plural, one {une boucle} other {# boucles d’affilée}}, puis en saute une",
   "sequencer-dot-condition-last-hint":
     "Précédent : joue seulement si la pastille juste avant a joué — pas si son tirage de probabilité a échoué, si sa condition l’a sautée ou si elle était éteinte",
   "sequencer-dot-condition-notLast-hint":

@@ -1,10 +1,13 @@
 import { envelopeShape, valueAt } from "../entities/envelope"
 import { envelopeLookup } from "../entities/lookup"
 import {
+  ModulatedDot,
   modulatedAction,
+  modulatedDot,
   modulatedSequencer,
   modulatedVoice,
   modulationForCC,
+  modulationOf,
   SequencerSettings,
   stepPace,
 } from "../entities/modulation"
@@ -480,13 +483,10 @@ export class Engine {
 
     const visitCount = runtime.jumpCounts[runtime.position] ?? 0
     runtime.jumpCounts[runtime.position] = visitCount + 1
-    const passed = evalJumpRule(
-      jump.rule,
-      visitCount,
-      runtime.lastJumpResult,
-      this.rng,
-    )
-    runtime.lastJumpResult = passed
+    // as a dot's: the roll, then the rule
+    const passed =
+      evalProbability(jump.probability, this.rng) &&
+      evalJumpRule(jump.rule, visitCount)
 
     if (passed) {
       return this.intoRange(jump.dest, steps, direction)
@@ -715,7 +715,8 @@ export class Engine {
     }
     events.push({ type: "dot", beat, voice: index, dot: patternIndex })
 
-    const patternStep = voice.pattern[patternIndex]
+    const played = this.dotAt(index, patternIndex, beat)
+    const patternStep = played.dot
     const step = this.currentStep()
     // a step keeps its notes in the order they were entered; the rules read
     // them lowest first
@@ -767,14 +768,19 @@ export class Engine {
       return
     }
     runtime.lastPlayed = true
-    const velocity = playedVelocity(
-      voice.velocity,
-      this.accentAmount,
-      patternStep,
-    )
+    const velocity =
+      played.velocity ??
+      playedVelocity(voice.velocity, this.accentAmount, patternStep)
     const hits = patternStep.ratchet
     const hitPace = pace / hits
-    const holdBeats = this.holdBeatsAfter(voice, patternIndex, pace)
+    const holdBeats = this.holdBeatsAfter(
+      voice,
+      index,
+      patternIndex,
+      pace,
+      beat,
+    )
+    this.sendProgram(index, voice, beat, events)
 
     for (let hit = 0; hit < hits; hit++) {
       const onBeat = beat + hit * hitPace
@@ -838,15 +844,70 @@ export class Engine {
     )
   }
 
+  /**
+   * A voice's dot as it plays at `beat`: as the pattern has it, but for any
+   * of its options the step the sequencer landed on modulates.
+   */
+  private dotAt(index: VoiceIndex, dot: number, beat: number): ModulatedDot {
+    const envelope = this.runtime.envelope
+    return (
+      (envelope !== null &&
+        modulatedDot(
+          this.patch,
+          index,
+          dot,
+          envelope.step,
+          beat - envelope.startBeat,
+        )) || { dot: this.patch.voices[index].pattern[dot], velocity: null }
+    )
+  }
+
+  // While a modulation drives a voice's instrument, the instrument it has
+  // now, if it isn't the one last sent; with none, the instrument is the
+  // voice's own, which the synth is given as it changes.
+  private sendProgram(
+    index: VoiceIndex,
+    voice: VoiceJSON,
+    beat: number,
+    events: EngineEvent[],
+  ) {
+    const runtime = this.runtime.voices[index]
+    if (
+      modulationOf(this.patch, {
+        kind: "voice",
+        voice: index,
+        setting: "program",
+      }) === undefined ||
+      (runtime.program?.channel === voice.channel &&
+        runtime.program.program === voice.program)
+    ) {
+      return
+    }
+    runtime.program = { channel: voice.channel, program: voice.program }
+    events.push({
+      type: "program",
+      beat,
+      voice: index,
+      channel: voice.channel,
+      program: voice.program,
+    })
+  }
+
   // Extra sustain contributed by the hold dots that follow this one.
   private holdBeatsAfter(
     voice: VoiceJSON,
+    index: VoiceIndex,
     patternIndex: number,
     pace: number,
+    beat: number,
   ): number {
     let held = 0
     for (let offset = 1; offset < voice.patternLength; offset++) {
-      const dot = voice.pattern[(patternIndex + offset) % voice.patternLength]
+      const dot = this.dotAt(
+        index,
+        (patternIndex + offset) % voice.patternLength,
+        beat,
+      ).dot
       if (dot.articulation !== "hold") {
         break
       }

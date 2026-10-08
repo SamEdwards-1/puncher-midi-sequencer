@@ -198,14 +198,15 @@ No input. Returns:
 | `notes` | a list or `"C4 E4 G4"`. Replaces the step's notes, and `[]` leaves none. At most Step Notes of them (4 unless lowered) |
 | `transpose` | semitones, applied after `notes` |
 | `state` | `normal`, `rest` (visited but silent; envelopes still go out) or `skip` (never visited) |
-| `jump` | `{ rule, destination, normal, remove }`. See below |
+| `jump` | `{ rule, probability, destination, normal, remove }`. See below |
 | `envelopes` | `[ { cc, channel, points, shape, remove } ]`. See below |
 | `clear` | empties the notes and envelopes first, like the step editor's Clear (which also ends a take) |
 
-- **Jump rules:** `always`; `1x` to `7x`, which jump that many times and
-  then fall through once; `2:2` to `8:8`, on the last of every 2 to 8
-  visits; `10%`, `25%`, `33%`, `50%`, `67%`, `75%` or `90%`; `last` or
-  `not last`, whether the last jump anywhere was taken.
+- **Jump rules:** `always`; `2:2` to `8:8`, on the last of every 2 to 8
+  visits; `1x` to `7x`, which jump that many times and then fall through
+  once.
+- **Jump probability:** 100, 90, 75, 67, 50, 33, 25 or 10, the chance the
+  jump is taken each time its rule lets it be. 100 unless given.
 - **Jump targets:** `destination: null` means no jump target, and
   `normal: null` means the next step in the sequencer's direction.
 - **Envelopes:** `cc` is 0 to 119, and `channel` is 1 unless given.
@@ -245,7 +246,7 @@ No input. Returns:
   - `velocity`: 1 to 127, exact
   - `ratchet`: 1 to 4
   - `probability`: 100, 90, 75, 67, 50, 33, 25 or 10
-  - `condition`: `always`, `2:2`, `3:3`, `4:4`, `1x`, `2x`, `3x`, `last` or
+  - `condition`: `always`, `2:2` to `8:8`, `1x` to `7x`, `last` or
     `not last`
   - `reset: true`: back to a plain dot, keeping on or off
 
@@ -282,10 +283,11 @@ the setting keeps its own value.
 
 | Field | Takes |
 |---|---|
-| `setting` | a voice's `enabled`, `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length` or `sync`; the sequencer's `pace`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
-| `voice` | 1 to 4, for a voice's settings and `sync`. Without it, `pace`, `transpose_amt` and `transpose_fit` are the sequencer's |
+| `setting` | a voice's `enabled`, `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length`, `channel`, `instrument` or `sync`; a dot's `articulation`, `accent`, `velocity`, `ratchet`, `probability` or `condition`; the sequencer's `pace`, `tonic`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
+| `voice` | 1 to 4, for a voice's settings, its dots' and `sync`. Without it, `pace`, `transpose_amt` and `transpose_fit` are the sequencer's |
+| `dot` | 1 to 16, the dot of the voice's pattern, for a dot's settings only. Each dot of each voice has its own |
 | `cc` | 0 to 119, one no other modulation has. A new modulation takes the first undefined controller nothing uses, unless given |
-| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a scale (`"A minor"` or `"none"`), or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for the scale, the ten scales at its tonic |
+| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, accent, velocity (1 to 127, played as is in place of the voice's, accent and offset), ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none` |
 | `remove` | `true` stops the CC driving the setting. Its envelopes stay, as plain CCs |
 
 - The values from `from` to `to` spread evenly over CC 0 to 127, in the

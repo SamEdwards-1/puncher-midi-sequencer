@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { setStepNotes } from "../commands/patchCommands"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
-import { PatchJSON, VoiceJSON } from "../entities/types"
+import { PatchJSON, StepJSON, VoiceJSON } from "../entities/types"
 import { createFile, FILE_VERSION, parseFile, serializeFile } from "./file"
 
 // Every sequencer and voice setting moved off its default, each voice
@@ -47,7 +47,12 @@ const everySettingChanged = (): PatchJSON => {
               },
             ],
             state: "rest",
-            jump: { rule: { kind: "every", n: 3 }, dest: 2, normal: 7 },
+            jump: {
+              rule: { kind: "every", n: 3 },
+              probability: 100,
+              dest: 2,
+              normal: 7,
+            },
           }
         : step,
     ),
@@ -92,7 +97,7 @@ const everySettingChanged = (): PatchJSON => {
         target: { kind: "sequencer", setting: "scale" },
         cc: 14,
         from: null,
-        to: { tonic: 7, name: "dorian" },
+        to: "dorian",
       },
       {
         target: { kind: "action", setting: "sync", voice: 1 },
@@ -197,6 +202,93 @@ describe("the file format", () => {
     expect(saved(23)).toBe(23)
     expect(saved(0)).toBe("refused")
     expect(saved(65)).toBe("refused")
+  })
+
+  // A file as version 3 saved it, when a jump's chance was one of its rules
+  const beforeJumpProbability = () => {
+    const file = JSON.parse(serializeFile(createFile(createDemoPatch())))
+    return {
+      ...file,
+      version: 3,
+      patch: {
+        ...file.patch,
+        steps: file.patch.steps.map(
+          (
+            { jump: { probability, ...jump }, ...step }: StepJSON,
+            index: number,
+          ) => ({
+            ...step,
+            jump:
+              index === 2
+                ? { ...jump, rule: { kind: "chance", pct: 33 }, dest: 0 }
+                : jump,
+          }),
+        ),
+      },
+    }
+  }
+
+  it("reads a jump's chance rule, in a file from before jumps had probabilities, as a probability", () => {
+    const result = parseFile(JSON.stringify(beforeJumpProbability()))
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.file.version).toBe(FILE_VERSION)
+      expect(result.patch.steps[2].jump).toEqual({
+        rule: { kind: "always" },
+        probability: 33,
+        dest: 0,
+        normal: null,
+      })
+      // the demo's every-other-pass jump keeps its rule, taken every time
+      expect(result.patch.steps[1].jump).toMatchObject({
+        rule: { kind: "every", n: 2 },
+        probability: 100,
+      })
+    }
+  })
+
+  it("reads a scale's modulation, in a file from before tonics had their own, by the scales' names", () => {
+    const file = beforeJumpProbability()
+    file.patch.modulations = [
+      {
+        target: { kind: "sequencer", setting: "scale" },
+        cc: 20,
+        from: null,
+        to: { tonic: 7, name: "dorian" },
+      },
+    ]
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && result.patch.modulations).toEqual([
+      {
+        target: { kind: "sequencer", setting: "scale" },
+        cc: 20,
+        from: null,
+        to: "dorian",
+      },
+    ])
+  })
+
+  it("reads a jump's Last or Not last rule, in a file from before they were dropped, as always", () => {
+    const file = beforeJumpProbability()
+    file.patch.steps[5].jump = {
+      rule: { kind: "notLast" },
+      dest: 0,
+      normal: null,
+    }
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && result.patch.steps[5].jump).toEqual({
+      rule: { kind: "always" },
+      probability: 100,
+      dest: 0,
+      normal: null,
+    })
+  })
+
+  it("refuses a chance rule in a file saved since jumps had probabilities", () => {
+    const file = beforeJumpProbability()
+    file.version = FILE_VERSION
+    expect(parseFile(JSON.stringify(file)).ok).toBe(false)
   })
 
   // A file as version 2 saved it, when Transpose was Shift and a voice's

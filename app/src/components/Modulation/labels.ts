@@ -1,19 +1,41 @@
 import {
+  Accent,
+  Articulation,
   Direction,
+  gmProgramName,
   LoopMode,
   ModulationTarget,
   ModulationValue,
   PACE_LABELS,
   PaceId,
-  ScaleChoiceJSON,
+  PatternCondition,
   ScaleFit,
   SequencerSetting,
   VoiceRule,
 } from "@midiseq/core"
 import { LocalizationKey } from "../../localize/useLocalization"
-import { scaleLabel } from "../../theory/scales"
+import { scaleNameLabel, TONICS } from "../../theory/scales"
 
 type Localized = Record<LocalizationKey, string>
+
+/**
+ * A condition as the app names it: words for those that are words, and
+ * notation, the same in every language, for the cycles.
+ */
+export const conditionLabel = (
+  condition: PatternCondition,
+  localized: Record<
+    "sequencer-dot-always" | "sequencer-dot-last" | "sequencer-dot-not-last",
+    string
+  >,
+) =>
+  condition === "always"
+    ? localized["sequencer-dot-always"]
+    : condition === "last"
+      ? localized["sequencer-dot-last"]
+      : condition === "notLast"
+        ? localized["sequencer-dot-not-last"]
+        : condition
 
 /** One of a setting's values as its field shows it: "8th D", "35%", "+7". */
 export const modulationValueLabel = (
@@ -39,11 +61,29 @@ export const modulationValueLabel = (
     case "patternLength":
     case "size":
     case "maxNotesPerStep":
+    case "channel":
+    case "velocity":
       return String(value)
+    case "tonic":
+      return TONICS[value as number]
     case "scale":
       return value === null
         ? localized["sequencer-scale-none"]
-        : scaleLabel(value as ScaleChoiceJSON)
+        : scaleNameLabel(value as string)
+    case "program":
+      return gmProgramName(value as number)
+    case "articulation":
+      return localized[`sequencer-dot-articulation-${value as Articulation}`]
+    case "accent":
+      return (value as Accent) === "none"
+        ? localized["sequencer-dot-none"]
+        : String(value)
+    case "ratchet":
+      return value === 1 ? localized["sequencer-dot-none"] : `${value}x`
+    case "probability":
+      return `${value}%`
+    case "condition":
+      return conditionLabel(value as PatternCondition, localized)
     case "enabled":
     case "syncVoices":
     case "hold":
@@ -71,29 +111,44 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   length: "sequencer-voice-length",
   rule: "sequencer-voice-rule",
   patternLength: "sequencer-voice-pattern-length",
+  channel: "sequencer-voice-channel",
+  program: "sequencer-voice-instrument",
+  tonic: "sequencer-scale-tonic",
   scale: "sequencer-scale",
   transposeFit: "sequencer-modulation-tab-transpose-fit",
   hold: "sequencer-action-hold",
   sync: "sequencer-action-sync",
   flip: "sequencer-action-flip",
   transpose: "sequencer-action-transpose",
+  articulation: "sequencer-dot-articulation",
+  accent: "sequencer-dot-accent",
+  velocity: "sequencer-voice-velocity",
+  ratchet: "sequencer-dot-ratchet",
+  probability: "sequencer-dot-probability",
+  condition: "sequencer-dot-condition",
 }
+
+// whose a setting is: "Voice 2", "Voice 2 · Dot 5", the Actions' or the
+// Sequencer's
+const ownerLabel = (target: ModulationTarget, localized: Localized) =>
+  target.kind === "dot"
+    ? `${localized["sequencer-voice"]} ${target.voice + 1} · ${localized["sequencer-voice-dot"]} ${target.dot + 1}`
+    : "voice" in target
+      ? `${localized["sequencer-voice"]} ${target.voice + 1}`
+      : target.kind === "action"
+        ? localized["sequencer-actions"]
+        : localized["sequencer-panel"]
 
 /**
  * Where a setting is and what it's called: "Voice 2 · Pace". A voice's
- * Sync is its voice's, the other actions the Actions'.
+ * Sync is its voice's, the other actions the Actions'; a dot's options are
+ * its voice's and its own.
  */
 export const modulationTargetLabel = (
   target: ModulationTarget,
   localized: Localized,
 ): string =>
-  `${
-    "voice" in target
-      ? `${localized["sequencer-voice"]} ${target.voice + 1}`
-      : target.kind === "action"
-        ? localized["sequencer-actions"]
-        : localized["sequencer-panel"]
-  } · ${
+  `${ownerLabel(target, localized)} · ${
     localized[
       target.kind === "sequencer" && target.setting === "transposeFit"
         ? "sequencer-record-fit"
@@ -103,23 +158,8 @@ export const modulationTargetLabel = (
 
 // shorter, for a lane's tab
 const TABS: Record<ModulationTarget["setting"], LocalizationKey> = {
-  size: "sequencer-size",
-  direction: "sequencer-direction",
-  loop: "sequencer-loop",
-  transposeAmt: "sequencer-transpose-amt",
-  maxNotesPerStep: "sequencer-max-notes",
-  enabled: "sequencer-voice-enable",
-  syncVoices: "sequencer-sync-voices",
-  pace: "sequencer-pace",
-  length: "sequencer-voice-length",
-  rule: "sequencer-voice-rule",
-  patternLength: "sequencer-voice-pattern-length",
-  scale: "sequencer-scale",
-  transposeFit: "sequencer-modulation-tab-transpose-fit",
-  hold: "sequencer-action-hold",
-  sync: "sequencer-action-sync",
-  flip: "sequencer-action-flip",
-  transpose: "sequencer-action-transpose",
+  ...FIELDS,
+  tonic: "sequencer-modulation-tab-tonic",
 }
 
 // the sequencer's tabs for the settings a voice has too
@@ -131,16 +171,19 @@ const SEQUENCER_TABS: Partial<Record<SequencerSetting, LocalizationKey>> = {
 
 /**
  * A modulation's lane, named for the setting it drives: a voice's with the
- * voice's number, as its Velocity tab is — "Pace 2", "Sync 2" — and the
- * sequencer's pace and transpose told apart from the voices'.
+ * voice's number, as its Velocity tab is — "Pace 2", "Sync 2" — a dot's
+ * with its voice's and its own — "Ratchet 2·5" — and the sequencer's pace
+ * and transpose told apart from the voices'.
  */
 export const modulationTabLabel = (
   target: ModulationTarget,
   localized: Localized,
 ): string =>
-  "voice" in target
-    ? `${localized[TABS[target.setting]]} ${target.voice + 1}`
-    : localized[
-        (target.kind === "sequencer" && SEQUENCER_TABS[target.setting]) ||
-          TABS[target.setting]
-      ]
+  target.kind === "dot"
+    ? `${localized[TABS[target.setting]]} ${target.voice + 1}·${target.dot + 1}`
+    : "voice" in target
+      ? `${localized[TABS[target.setting]]} ${target.voice + 1}`
+      : localized[
+          (target.kind === "sequencer" && SEQUENCER_TABS[target.setting]) ||
+            TABS[target.setting]
+        ]

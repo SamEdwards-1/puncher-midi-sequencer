@@ -15,6 +15,7 @@ import {
   ModulationValue,
   NOTES_PER_STEP,
   OutputTarget,
+  PATTERN_CONDITIONS,
   PatchJSON,
   PatternStepJSON,
   Probability,
@@ -62,13 +63,11 @@ export const JumpRuleSchema: Check<JumpRule> = variant("kind", {
     n: oneOf([1, 2, 3, 4, 5, 6, 7]),
   }),
   every: object({ kind: oneOf(["every"]), n: oneOf([2, 3, 4, 5, 6, 7, 8]) }),
-  chance: object({ kind: oneOf(["chance"]), pct: ProbabilitySchema }),
-  last: object({ kind: oneOf(["last"]) }),
-  notLast: object({ kind: oneOf(["notLast"]) }),
 })
 
 export const JumpSchema: Check<JumpJSON> = object({
   rule: JumpRuleSchema,
+  probability: ProbabilitySchema,
   dest: nullable(stepIndex),
   normal: nullable(stepIndex),
 })
@@ -149,17 +148,7 @@ export const PatternStepSchema: Check<PatternStepJSON> = object({
   velocityOffset: withDefault(integer(-126, 126), 0),
   ratchet: oneOf([1, 2, 3, 4]),
   probability: ProbabilitySchema,
-  condition: oneOf([
-    "always",
-    "2:2",
-    "3:3",
-    "4:4",
-    "1x",
-    "2x",
-    "3x",
-    "last",
-    "notLast",
-  ]),
+  condition: oneOf(PATTERN_CONDITIONS),
 })
 
 /** A voice's fields, each with its check. */
@@ -247,12 +236,15 @@ export const ModulationTargetSchema: Check<ModulationTarget> = before(
         "transposeAmt",
         "transposeFit",
         "patternLength",
+        "channel",
+        "program",
       ]),
     }),
     sequencer: object({
       kind: oneOf(["sequencer"]),
       setting: oneOf([
         "pace",
+        "tonic",
         "scale",
         "transposeFit",
         "size",
@@ -276,6 +268,19 @@ export const ModulationTargetSchema: Check<ModulationTarget> = before(
         setting: oneOf(["hold", "flip", "transpose"]),
       }),
     ),
+    dot: object({
+      kind: oneOf(["dot"]),
+      voice: voiceIndex,
+      dot: integer(0, MAX_PATTERN_LENGTH - 1),
+      setting: oneOf([
+        "articulation",
+        "accent",
+        "velocity",
+        "ratchet",
+        "probability",
+        "condition",
+      ]),
+    }),
   }),
 )
 
@@ -283,7 +288,6 @@ const ModulationValueSchema: Check<ModulationValue> = union(
   nullable(boolean),
   number(),
   string,
-  object({ tonic: integer(0, 11), name: string }),
 )
 
 /**

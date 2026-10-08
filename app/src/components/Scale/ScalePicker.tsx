@@ -1,5 +1,5 @@
 import { SCALE_FITS, ScaleFit, ScaleJSON } from "@midiseq/core"
-import { FC, useState } from "react"
+import { FC, ReactNode, useState } from "react"
 import { Localized, useLocalization } from "../../localize/useLocalization"
 import {
   makeScale,
@@ -32,7 +32,15 @@ export const ScaleSelects: FC<{
   onScale: (scale: ScaleJSON | null) => void
   choices?: readonly ScaleChoice[]
   className?: string
-}> = ({ scale, onScale, choices = SCALE_CHOICES, className }) => {
+  // each select as it is to be shown, such as with a gear of its own
+  wrap?: (part: "tonic" | "scale", select: ReactNode) => ReactNode
+}> = ({
+  scale,
+  onScale,
+  choices = SCALE_CHOICES,
+  className,
+  wrap = (_, select) => select,
+}) => {
   const localized = useLocalization()
   const [tonic, setTonic] = useState(scale?.tonic ?? 0)
   const shownTonic = scale?.tonic ?? tonic
@@ -70,27 +78,33 @@ export const ScaleSelects: FC<{
 
   return (
     <div className={cn("flex min-w-0 gap-1", className)}>
-      <ComboBox
-        aria-label={localized["sequencer-scale-tonic"]}
-        className="w-[3.4rem] flex-none"
-        value={shownTonic}
-        options={TONIC_OPTIONS}
-        onChange={(next) => {
-          setTonic(next)
-          if (scale !== null) {
-            onScale({ ...scale, tonic: next })
+      {wrap(
+        "tonic",
+        <ComboBox
+          aria-label={localized["sequencer-scale-tonic"]}
+          className="w-[3.4rem] flex-none"
+          value={shownTonic}
+          options={TONIC_OPTIONS}
+          onChange={(next) => {
+            setTonic(next)
+            if (scale !== null) {
+              onScale({ ...scale, tonic: next })
+            }
+          }}
+        />,
+      )}
+      {wrap(
+        "scale",
+        <ComboBox
+          aria-label={localized["sequencer-scale"]}
+          className="min-w-0 flex-1"
+          value={scale?.name ?? NONE}
+          options={names}
+          onChange={(name) =>
+            onScale(name === NONE ? null : makeScale(shownTonic, name, fit))
           }
-        }}
-      />
-      <ComboBox
-        aria-label={localized["sequencer-scale"]}
-        className="min-w-0 flex-1"
-        value={scale?.name ?? NONE}
-        options={names}
-        onChange={(name) =>
-          onScale(name === NONE ? null : makeScale(shownTonic, name, fit))
-        }
-      />
+        />,
+      )}
     </div>
   )
 }

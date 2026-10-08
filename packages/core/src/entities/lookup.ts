@@ -34,13 +34,20 @@ export const envelopeLookup = (items: EnvelopeJSON[]): EnvelopeLookup => {
 }
 
 export const modulationTargetKey = (target: ModulationTarget): string =>
-  `${target.kind}:${"voice" in target ? target.voice : ""}:${target.setting}`
+  `${target.kind}:${"voice" in target ? target.voice : ""}:${
+    target.kind === "dot" ? target.dot : ""
+  }:${target.setting}`
+
+// a voice's dot, as the lookup files the modulations driving it
+export const dotKey = (voice: number, dot: number) => `${voice}:${dot}`
 
 interface ModulationLookup {
   firstByCC: Map<number, ModulationJSON>
   firstByTarget: Map<string, ModulationJSON>
   voices: ModulationJSON[][]
   sequencer: ModulationJSON[]
+  // by dotKey, only the dots something drives
+  dots: Map<string, ModulationJSON[]>
 }
 
 const modulations = new WeakMap<ModulationJSON[], ModulationLookup>()
@@ -57,6 +64,7 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
     () => [],
   )
   const sequencer: ModulationJSON[] = []
+  const dots = new Map<string, ModulationJSON[]>()
   for (const item of items) {
     if (!firstByCC.has(item.cc)) {
       firstByCC.set(item.cc, item)
@@ -71,9 +79,12 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
       voices[item.target.voice].push(item)
     } else if (item.target.kind === "sequencer") {
       sequencer.push(item)
+    } else if (item.target.kind === "dot") {
+      const key = dotKey(item.target.voice, item.target.dot)
+      dots.set(key, [...(dots.get(key) ?? []), item])
     }
   }
-  const found = { firstByCC, firstByTarget, voices, sequencer }
+  const found = { firstByCC, firstByTarget, voices, sequencer, dots }
   modulations.set(items, found)
   return found
 }

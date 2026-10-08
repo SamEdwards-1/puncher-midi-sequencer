@@ -20,6 +20,7 @@ export const createDemoPatch = (): PatchJSON => {
   // every second pass, Fmaj7 skips straight to G
   patch.steps[1].jump = {
     rule: { kind: "every", n: 2 },
+    probability: 100,
     dest: 3,
     normal: null,
   }

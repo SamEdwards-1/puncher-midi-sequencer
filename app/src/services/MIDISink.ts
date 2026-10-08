@@ -7,4 +7,7 @@ export interface MIDISink {
   minimumLeadMs?(now: number): number
   // cancels queued messages; not every browser implements it
   clear?(): void
+  // whether it takes a voice's instrument as a program change: only the
+  // built-in synth, as an instrument means nothing to a MIDI port here
+  readonly takesPrograms?: boolean
 }

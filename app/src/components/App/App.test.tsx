@@ -22,8 +22,9 @@ describe("App", () => {
     for (const action of ["Hold", "Sync", "Flip", "Transpose"]) {
       expect(screen.getByRole("button", { name: action })).toBeInTheDocument()
     }
-    // the large grid draws 64 steps
-    expect(screen.getByRole("button", { name: "Step 64" })).toBeInTheDocument()
+    // the first patch, Bitter Flare, has a grid of 16 steps
+    expect(screen.getByRole("button", { name: "Step 16" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Step 17" })).toBeNull()
   })
 
   it("plays, pauses and plays on, and stops", () => {
@@ -182,6 +183,14 @@ describe("App", () => {
 
   it("drags a number off its limit a few pixels at a time, the mouse hidden meanwhile", () => {
     const rootStore = createStore()
+    // the first voice's pattern at its longest
+    const { patch } = rootStore.sequencerStore
+    rootStore.sequencerStore.patch = {
+      ...patch,
+      voices: patch.voices.map((voice, index) =>
+        index === 0 ? { ...voice, patternLength: 16 } : voice,
+      ),
+    }
     render(<App rootStore={rootStore} />)
     const pattern = screen.getByRole("textbox", { name: "Pattern" })
     const dragging = () => "midiseqDragging" in document.documentElement.dataset

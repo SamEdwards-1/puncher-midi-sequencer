@@ -59,6 +59,7 @@ const defaultCreateSynth = async (
  * waiting for a click to start, so it is ready the moment one comes.
  */
 export class SoundFontSynth implements MIDISink {
+  readonly takesPrograms = true
   private synth: SynthLike | null = null
   private created: Promise<SynthLike> | null = null
   private loaded = false

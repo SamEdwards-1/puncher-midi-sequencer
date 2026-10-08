@@ -30,7 +30,6 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { trackModulationSet } from "../../services/analytics"
-import { TONICS } from "../../theory/scales"
 import { Button } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { Select } from "../ui/Select"
@@ -43,6 +42,10 @@ const GEAR =
 // has the keyboard's focus; where nothing can hover, always there.
 const UNTIL_HOVERED =
   "opacity-0 group-has-[[data-field-label]:hover]/field:opacity-100 hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+// the same for a gear of one control among several in a row, which shows
+// while that control is hovered, not the row
+const UNTIL_CONTROL_HOVERED =
+  "opacity-0 group-hover/control:opacity-100 hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 
 // digits are all a typed CC number means; the stepper clamps it
 const parseNumber = (text: string) => {
@@ -59,7 +62,9 @@ const parseNumber = (text: string) => {
 export const ModulationButton: FC<{
   target: ModulationTarget
   className?: string
-}> = ({ target, className }) => {
+  // shown while its own control is hovered, in a group/control
+  ofControl?: boolean
+}> = ({ target, className, ofControl = false }) => {
   const localized = useLocalization()
   const format = useFormat()
   // the setting's own modulation, which most edits leave as it was; a
@@ -93,7 +98,11 @@ export const ModulationButton: FC<{
           modulation !== undefined
             ? "text-envelope"
             : "text-fg-tertiary hover:text-fg",
-          modulation !== undefined || open ? "opacity-100" : UNTIL_HOVERED,
+          modulation !== undefined || open
+            ? "opacity-100"
+            : ofControl
+              ? UNTIL_CONTROL_HOVERED
+              : UNTIL_HOVERED,
           className,
         )}
         onClick={() => setOpen(!open)}
@@ -372,7 +381,6 @@ const RangeSelect: FC<{
       {modulationValueLabel(target, choices[index], localized)}
     </option>
   )
-  const indexes = choices.map((_, index) => index)
   return (
     <>
       <span>{label}</span>
@@ -382,28 +390,7 @@ const RangeSelect: FC<{
         value={String(Math.max(0, choiceIndex(choices, value)))}
         onChange={(event) => onChange(choices[Number(event.target.value)])}
       >
-        {target.setting === "scale" ? (
-          // none, then a group of scales for each tonic
-          <>
-            {option(0)}
-            {TONICS.map((tonic, pitch) => (
-              <optgroup key={tonic} label={tonic}>
-                {indexes
-                  .filter((index) => {
-                    const choice = choices[index]
-                    return (
-                      typeof choice === "object" &&
-                      choice !== null &&
-                      choice.tonic === pitch
-                    )
-                  })
-                  .map(option)}
-              </optgroup>
-            ))}
-          </>
-        ) : (
-          indexes.map(option)
-        )}
+        {choices.map((_, index) => option(index))}
       </Select>
     </>
   )

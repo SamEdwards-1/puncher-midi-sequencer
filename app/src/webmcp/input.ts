@@ -14,6 +14,7 @@ import {
   noteNameToNumber,
   PACE_LABELS,
   PACES,
+  PATTERN_CONDITIONS,
   PaceId,
   PatchJSON,
   PatternCondition,
@@ -221,7 +222,7 @@ export const readAccent = (value: unknown, what = "accent") =>
   readChoice(value, what, plain(ACCENT_NAMES))
 
 const CONDITION_CHOICES: Choice<PatternCondition>[] = [
-  ...plain(["always", "2:2", "3:3", "4:4", "1x", "2x", "3x", "last"] as const),
+  ...plain(PATTERN_CONDITIONS.filter((condition) => condition !== "notLast")),
   { value: "notLast", names: ["not last", "notLast"] },
 ]
 
@@ -290,42 +291,29 @@ export const readNotes = (value: unknown, what = "notes"): number[] => {
 }
 
 /**
- * Jump rules as the step editor lists them: always; 1x to 7x, which jump
- * that many times and then fall through once; 2:2 to 8:8, which jump on the
- * last of every so many visits; a chance; or whether the last jump taken
- * anywhere was.
+ * Jump rules as the step editor lists them: always; 2:2 to 8:8, which jump
+ * on the last of every so many visits; 1x to 7x, which jump that many times
+ * and then fall through once; or whether the last jump taken anywhere was.
+ * A jump's chance is its probability, beside its rule.
  */
 export const JUMP_RULE_NAMES = [
   "always",
-  ...[1, 2, 3, 4, 5, 6, 7].map((n) => `${n}x`),
   ...[2, 3, 4, 5, 6, 7, 8].map((n) => `${n}:${n}`),
-  ...[10, 25, 33, 50, 67, 75, 90].map((pct) => `${pct}%`),
-  "last",
-  "not last",
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => `${n}x`),
 ]
 
 export const readJumpRule = (value: unknown, what = "rule"): JumpRule => {
   const key = typeof value === "string" ? choiceKey(value) : ""
   const times = /^([1-7])x$/.exec(key)
   const every = /^([2-8]):\1$/.exec(key)
-  const chance = /^(10|25|33|50|67|75|90)%$/.exec(key)
   if (key === "always") {
     return { kind: "always" }
-  }
-  if (key === "last") {
-    return { kind: "last" }
-  }
-  if (key === "notlast") {
-    return { kind: "notLast" }
   }
   if (times !== null) {
     return { kind: "times", n: Number(times[1]) as 1 }
   }
   if (every !== null) {
     return { kind: "every", n: Number(every[1]) as 2 }
-  }
-  if (chance !== null) {
-    return { kind: "chance", pct: Number(chance[1]) as Probability }
   }
   throw new InputError(
     `${what} can't be ${show(value)}; it is one of ${JUMP_RULE_NAMES.join(", ")}`,
@@ -378,6 +366,41 @@ export const readScale = (
   return makeScale(tonic, choice.name, fit)
 }
 
+/** One of the Scale field's scales without a tonic, "harmonic minor", or "none". */
+export const readScaleName = (
+  value: unknown,
+  what = "scale",
+): string | null => {
+  if (typeof value === "string" && /^\s*none\s*$/i.test(value)) {
+    return null
+  }
+  const choice =
+    typeof value === "string"
+      ? SEQUENCER_SCALE_CHOICES.find(
+          ({ name, label }) =>
+            scaleKey(name) === scaleKey(value) ||
+            scaleKey(label) === scaleKey(value),
+        )
+      : undefined
+  if (choice === undefined) {
+    throw new InputError(
+      `${what} can't be ${show(value)}; it is one of ${SCALE_NAMES.join(", ")}, or "none"`,
+    )
+  }
+  return choice.name
+}
+
+/** A tonic as a note name without its octave: "F#", "Bb". */
+export const readTonicName = (value: unknown, what = "tonic"): number => {
+  const tonic = typeof value === "string" ? readTonic(value.trim()) : null
+  if (tonic === null) {
+    throw new InputError(
+      `${what} can't be ${show(value)}; it is one of ${TONICS.join(", ")}`,
+    )
+  }
+  return tonic
+}
+
 /**
  * A General MIDI instrument by name, or by its number from 1 to 128 as GM
  * numbers them. A name needn't be whole where only one instrument has it:
@@ -421,7 +444,10 @@ const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "transposeAmt", names: ["transpose_amt"] },
   { value: "transposeFit", names: ["transpose_fit"] },
   { value: "patternLength", names: ["pattern_length"] },
+  { value: "channel", names: ["channel"] },
+  { value: "program", names: ["instrument", "program"] },
   { value: "sync", names: ["sync"] },
+  { value: "tonic", names: ["tonic"] },
   { value: "scale", names: ["scale"] },
   { value: "hold", names: ["hold"] },
   { value: "flip", names: ["flip"] },
@@ -431,6 +457,12 @@ const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "loop", names: ["loop"] },
   { value: "maxNotesPerStep", names: ["max_notes_per_step", "step_notes"] },
   { value: "syncVoices", names: ["sync_voices"] },
+  { value: "articulation", names: ["articulation"] },
+  { value: "accent", names: ["accent"] },
+  { value: "velocity", names: ["velocity"] },
+  { value: "ratchet", names: ["ratchet"] },
+  { value: "probability", names: ["probability"] },
+  { value: "condition", names: ["condition"] },
 ]
 
 export const MODULATION_SETTING_NAMES = namesOf(MODULATION_SETTING_CHOICES)
@@ -490,11 +522,26 @@ export const readModulationValue = (
       return readFit(value, what)
     case "patternLength":
       return readNumber(value, what, 1, MAX_PATTERN_LENGTH)
-    case "scale": {
-      // its fit is the patch's, whatever this one would say
-      const scale = readScale(value, "up", what)
-      return scale === null ? null : { tonic: scale.tonic, name: scale.name }
-    }
+    case "tonic":
+      return readTonicName(value, what)
+    case "scale":
+      return readScaleName(value, what)
+    case "channel":
+      return readNumber(value, what, 1, 16)
+    case "program":
+      return readInstrument(value, what)
+    case "articulation":
+      return readArticulation(value, what)
+    case "accent":
+      return readAccent(value, what)
+    case "velocity":
+      return readNumber(value, what, 1, 127)
+    case "ratchet":
+      return readRatchet(value, what)
+    case "probability":
+      return readProbability(value, what)
+    case "condition":
+      return readCondition(value, what)
     case "enabled":
     case "syncVoices":
     case "hold":

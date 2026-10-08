@@ -1,9 +1,10 @@
-import { createDemoPatch, PatchJSON, withPatchName } from "@midiseq/core"
+import { PatchJSON } from "@midiseq/core"
 import { makeObservable, observable } from "mobx"
+import { firstPatch } from "./firstPatch"
 
 export class SequencerStore {
-  // the demo under a name of its own, as any new patch gets
-  patch: PatchJSON = withPatchName({ ...createDemoPatch(), name: "" })
+  // until a kept or opened patch takes its place
+  patch: PatchJSON = firstPatch()
   // the file this patch came from, and whether it has changed since
   fileName: string | null = null
   isSaved = true

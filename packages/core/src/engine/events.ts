@@ -17,6 +17,16 @@ export interface NoteOffEvent {
   channel: number
 }
 
+// A voice's instrument changing, as a modulation drives it: for the
+// built-in synth, which is all an instrument means anything to.
+export interface ProgramEvent {
+  type: "program"
+  beat: number
+  voice: VoiceIndex
+  channel: number
+  program: number
+}
+
 // What sends a CC: a step's envelope — told apart where its CC drives a
 // modulated setting — or a mod output.
 export interface CCOutEvent {
@@ -53,6 +63,7 @@ export interface VoiceDotEvent {
 export type EngineEvent =
   | NoteOnEvent
   | NoteOffEvent
+  | ProgramEvent
   | CCOutEvent
   | StepAdvanceEvent
   | VoiceDotEvent

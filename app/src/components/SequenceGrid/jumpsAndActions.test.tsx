@@ -2,6 +2,7 @@ import { createDefaultPatch } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { choose, comboOptions } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 
@@ -67,8 +68,9 @@ describe("jumps", () => {
     click("Step 5")
     click("Pick normal")
     click("Step 7")
-    fireEvent.change(stepEditor().getByLabelText("Rule"), {
-      target: { value: "every:3" },
+    choose(stepEditor().getByLabelText("Rule"), "3:3")
+    fireEvent.change(stepEditor().getByLabelText("Probability"), {
+      target: { value: "50" },
     })
 
     click("Step 2")
@@ -78,6 +80,7 @@ describe("jumps", () => {
     click("Remove jump")
     expect(patch().steps[0].jump).toEqual({
       rule: { kind: "always" },
+      probability: 100,
       dest: null,
       normal: null,
     })
@@ -168,15 +171,42 @@ describe("jumps", () => {
   it("changes the jump rule", () => {
     setup()
     openJump()
-    fireEvent.change(stepEditor().getByLabelText("Rule"), {
-      target: { value: "every:3" },
-    })
+    choose(stepEditor().getByLabelText("Rule"), "3:3")
     expect(patch().steps[0].jump.rule).toEqual({ kind: "every", n: 3 })
 
-    fireEvent.change(stepEditor().getByLabelText("Rule"), {
-      target: { value: "chance:25" },
+    choose(stepEditor().getByLabelText("Rule"), "7x")
+    expect(patch().steps[0].jump.rule).toEqual({ kind: "times", n: 7 })
+  })
+
+  it("draws each cycling rule's first eight visits beside it", () => {
+    setup()
+    openJump()
+    const option = comboOptions(stepEditor().getByLabelText("Rule")).find(
+      (each) => each.textContent === "2x",
+    )
+    const dots = option?.querySelectorAll("[data-plays]") ?? []
+    expect([...dots].map((dot) => dot.getAttribute("data-plays"))).toEqual([
+      "true",
+      "true",
+      "false",
+      "true",
+      "true",
+      "false",
+      "true",
+      "true",
+    ])
+  })
+
+  it("rolls a jump's probability apart from its rule", () => {
+    setup()
+    openJump()
+    fireEvent.change(stepEditor().getByLabelText("Probability"), {
+      target: { value: "25" },
     })
-    expect(patch().steps[0].jump.rule).toEqual({ kind: "chance", pct: 25 })
+    expect(patch().steps[0].jump).toMatchObject({
+      rule: { kind: "always" },
+      probability: 25,
+    })
   })
 })
 
@@ -363,10 +393,8 @@ describe("step options", () => {
     })
     expect(patch().voices[0].pattern[1].ratchet).toBe(3)
 
-    fireEvent.change(options.getByLabelText("Condition"), {
-      target: { value: "3:3" },
-    })
-    expect(patch().voices[0].pattern[1].condition).toBe("3:3")
+    choose(options.getByLabelText("Condition"), "7:7")
+    expect(patch().voices[0].pattern[1].condition).toBe("7:7")
 
     fireEvent.click(options.getByRole("button", { name: "Reset dot" }))
     expect(patch().voices[0].pattern[1]).toMatchObject({
@@ -399,9 +427,7 @@ describe("step options", () => {
     fireEvent.change(options().getByLabelText("Probability"), {
       target: { value: "50" },
     })
-    fireEvent.change(options().getByLabelText("Condition"), {
-      target: { value: "2:2" },
-    })
+    choose(options().getByLabelText("Condition"), "2:2")
 
     // the ratchet count sits inside the dot, the rest show as marks
     expect(dot().textContent).toBe("3")
@@ -409,7 +435,9 @@ describe("step options", () => {
     expect(dot()).toHaveAttribute("data-accent", "+")
     expect(dot()).toHaveAttribute("data-chance", "true")
     expect(dot()).toHaveAttribute("data-condition", "true")
-    expect(dot().title).toBe("Hold · Accent + · Ratchet 3x · 50% · 2:2")
+    expect(dot().title).toBe(
+      "Hold · Accent + · Ratchet 3x · 50% · 2:2\n○ ● ○ ● ○ ● ○ ●",
+    )
   })
 
   it("marks the dot being edited", () => {

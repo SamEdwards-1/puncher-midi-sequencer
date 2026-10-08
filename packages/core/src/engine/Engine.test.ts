@@ -453,6 +453,7 @@ describe("Engine", () => {
       patch.steps[2].notes = [64]
       patch.steps[0].jump = {
         rule: { kind: "times", n: 1 },
+        probability: 100,
         dest: 2,
         normal: null,
       }
@@ -465,7 +466,12 @@ describe("Engine", () => {
 
     it("walks back into the loop range from a destination outside it", () => {
       patch.loop = { mode: "custom", end: 1 }
-      patch.steps[0].jump = { rule: { kind: "always" }, dest: 40, normal: null }
+      patch.steps[0].jump = {
+        rule: { kind: "always" },
+        probability: 100,
+        dest: 40,
+        normal: null,
+      }
 
       const engine = new Engine(patch)
       engine.start(0)
@@ -475,14 +481,33 @@ describe("Engine", () => {
     it("honours an explicit normal step", () => {
       patch.steps[3].notes = [65]
       patch.steps[0].jump = {
-        rule: { kind: "notLast" },
+        rule: { kind: "every", n: 2 },
+        probability: 100,
         dest: 1,
         normal: 3,
       }
 
+      // the first visit of a 2:2 falls through, to the normal step
       const engine = new Engine(patch)
       engine.start(0)
-      expect(positions(engine.render(1.1).events)).toEqual([0, 1])
+      expect(positions(engine.render(1.1).events)).toEqual([0, 3])
+    })
+
+    it("takes a jump its rule passes only as often as its probability", () => {
+      patch.steps[2].notes = [64]
+      patch.steps[0].jump = {
+        rule: { kind: "always" },
+        probability: 25,
+        dest: 2,
+        normal: null,
+      }
+
+      const engine = new Engine(patch, { seed: 3 })
+      engine.start(0)
+      const visited = positions(engine.render(1200).events)
+      const leaving = visited.filter((step) => step === 0).length
+      const fallingThrough = visited.filter((step) => step === 1).length
+      expect(fallingThrough / leaving).toBeCloseTo(0.75, 1)
     })
   })
 

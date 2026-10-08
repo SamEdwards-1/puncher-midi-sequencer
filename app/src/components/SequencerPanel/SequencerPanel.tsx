@@ -3,13 +3,9 @@ import {
   LoopMode,
   MAX_STEPS,
   maxStepIndex,
+  movedScale,
   NOTES_PER_STEP,
-  PACE_LABELS,
-  PACES,
-  ScaleChoiceJSON,
   SequencerSetting,
-  sequencerScale,
-  settingValue,
   stepCount,
 } from "@midiseq/core"
 import AutoFixIcon from "mdi-react/AutoFixIcon"
@@ -24,19 +20,19 @@ import {
   SEQUENCER_SCALE_CHOICES,
   weightsOfNotes,
 } from "../../theory/scales"
-import { ModulatedField } from "../Modulation/ModulatedField"
+import {
+  ModulatedControl,
+  ModulatedField,
+  useShownModulation,
+} from "../Modulation/ModulatedField"
 import { FitSelect, ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
-import { Field, Fields } from "../ui/Field"
+import { ButtonField, Field, Fields } from "../ui/Field"
+import { PACE_OPTIONS } from "../ui/PaceIcon"
 import { Panel, PanelHeader } from "../ui/Panel"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
-
-const PACE_OPTIONS = PACES.map((pace) => ({
-  value: pace,
-  label: PACE_LABELS[pace],
-}))
 
 const DIRECTIONS: Direction[] = [
   "fwd",
@@ -74,12 +70,21 @@ export const SequencerPanel: FC<{ header?: boolean; className?: string }> = ({
     [],
     comparer.shallow,
   )
-  // the patch's own scale as a modulation of it has it: tonic and name
-  const ownScale = usePatchSelector(
-    (patch) => settingValue(patch, target("scale")),
-    [],
-    comparer.structural,
-  )
+  // The scale's tonic and its name are each a setting of their own, with a
+  // gear on its select; the selects show the scale a step moves them to.
+  const tonicShown = useShownModulation(target("tonic"))
+  const nameShown = useShownModulation(target("scale"))
+  const shownScale =
+    tonicShown.showing === undefined && nameShown.showing === undefined
+      ? settings.scale
+      : movedScale(
+          settings.scale,
+          (tonicShown.showing?.value as number | undefined) ??
+            settings.scale?.tonic,
+          nameShown.showing === undefined
+            ? settings.scale?.name
+            : (nameShown.showing.value as string | null),
+        )
   // every step's notes, which an edit to anything else on a step keeps
   const notes = usePatchSelector(
     (patch) => patch.steps.map((step) => step.notes),
@@ -242,48 +247,41 @@ export const SequencerPanel: FC<{ header?: boolean; className?: string }> = ({
         <div className="mt-3">
           {/* two selects, each with a name of its own, offering the scales a
               modulation can reach */}
-          <ModulatedField
-            label={localized["sequencer-scale"]}
-            target={target("scale")}
-            buttons
-          >
-            {(shown) => {
-              // the patch's own scale as it is, fit and all, unless a step
-              // has moved it to another
-              const choice = shown(ownScale)
-              return (
-                <div className="flex min-w-0 items-center gap-1">
-                  <ScaleSelects
-                    className="flex-1"
-                    scale={
-                      choice === ownScale
-                        ? settings.scale
-                        : choice === null
-                          ? null
-                          : sequencerScale(
-                              choice as ScaleChoiceJSON,
-                              settings.scale?.fit ?? "up",
-                            )
-                    }
-                    onScale={editScale}
-                    choices={SEQUENCER_SCALE_CHOICES}
-                  />
-                  <IconButton
-                    aria-label={localized["sequencer-scale-detect"]}
-                    title={
-                      best
-                        ? localized["sequencer-scale-detect"]
-                        : localized["sequencer-scale-no-notes"]
-                    }
-                    disabled={!best}
-                    onClick={detect}
-                  >
-                    <AutoFixIcon size={16} />
-                  </IconButton>
-                </div>
-              )
-            }}
-          </ModulatedField>
+          <ButtonField label={localized["sequencer-scale"]}>
+            <div className="flex min-w-0 items-center gap-1">
+              <ScaleSelects
+                className="flex-1"
+                scale={shownScale}
+                onScale={editScale}
+                choices={SEQUENCER_SCALE_CHOICES}
+                wrap={(part, select) => {
+                  const shown = part === "tonic" ? tonicShown : nameShown
+                  return (
+                    <ModulatedControl
+                      target={target(part)}
+                      live={shown.showing !== undefined}
+                      control={shown.control}
+                      className={part === "tonic" ? "flex-none" : "flex-1"}
+                    >
+                      {select}
+                    </ModulatedControl>
+                  )
+                }}
+              />
+              <IconButton
+                aria-label={localized["sequencer-scale-detect"]}
+                title={
+                  best
+                    ? localized["sequencer-scale-detect"]
+                    : localized["sequencer-scale-no-notes"]
+                }
+                disabled={!best}
+                onClick={detect}
+              >
+                <AutoFixIcon size={16} />
+              </IconButton>
+            </div>
+          </ButtonField>
           {/* the scales found in the notes, across the whole column */}
           <ScaleGuesses
             className="pt-[0.1rem] pb-[0.4rem]"

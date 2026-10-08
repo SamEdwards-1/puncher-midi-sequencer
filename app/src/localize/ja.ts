@@ -202,6 +202,7 @@ const ja: Translation = {
   "sequencer-modulation-remove-hint":
     "この CC によるモジュレーションを解除します。エンベロープは CC として残ります。",
   "sequencer-modulation-tab-transpose-fit": "移調補正",
+  "sequencer-modulation-tab-tonic": "主音",
   "sequencer-modulation-tab-sequencer-pace": "Seq レート",
   "sequencer-modulation-tab-sequencer-transpose": "Seq 移調",
   "sequencer-modulation-tab-sequencer-transpose-fit": "録音補正",
@@ -253,6 +254,7 @@ const ja: Translation = {
   "sequencer-voice-velocity-of": "ボイス {voice} のベロシティ",
   "sequencer-voice-channel": "チャンネル",
   "sequencer-voice-instrument": "音色",
+  "sequencer-voice-sync-instruments": "この音色をすべてのボイスで使う",
   "sequencer-voice-pattern-length": "パターン長",
   "sequencer-voice-dot": "ドット",
   "sequencer-voice-dot-of": "ボイス {voice} のドット {dot}",
@@ -315,6 +317,7 @@ const ja: Translation = {
   "sequencer-patch-name-of": "パッチ名: {name}",
   "sequencer-patch-rename": "パッチ名を変更",
   "sequencer-jump-rule": "ルール",
+  "sequencer-jump-probability": "確率",
   "sequencer-jump-dest": "ジャンプ先",
   "sequencer-jump-normal": "通常時",
   "sequencer-jump-pick-dest": "ジャンプ先を選択",
@@ -324,8 +327,6 @@ const ja: Translation = {
   "sequencer-jump-none": "なし",
   "sequencer-jump-next": "次へ",
   "sequencer-jump-always": "常に",
-  "sequencer-jump-last": "前回が成立",
-  "sequencer-jump-not-last": "前回が不成立",
   "sequencer-jump-hint": "グリッドのステップをクリックして設定します。",
   "sequencer-dot-collision": "他のボイスと同じノート: {note} · ボイス {voices}",
   "sequencer-dot-hint": "ドットを右クリックすると、オプションが開きます。",
@@ -352,18 +353,10 @@ const ja: Translation = {
   "sequencer-dot-not-last": "直前が不成立",
   "sequencer-dot-condition-always-hint":
     "常に: パターンがこのドットに来るたびに鳴ります",
-  "sequencer-dot-condition-2:2-hint":
-    "2:2: 1 回目のループでは鳴らず、2 回ごとに 2 回目で鳴ります（ループ 2, 4, 6…）",
-  "sequencer-dot-condition-3:3-hint":
-    "3:3: ループ 1, 2 では鳴らず、3 回ごとに 3 回目で鳴ります（ループ 3, 6, 9…）",
-  "sequencer-dot-condition-4:4-hint":
-    "4:4: ループ 1–3 では鳴らず、4 回ごとに 4 回目で鳴ります（ループ 4, 8, 12…）",
-  "sequencer-dot-condition-1x-hint":
-    "1x: 1 ループ鳴らして次の 1 ループを休み、これを繰り返します（ループ 1, 3, 5…）",
-  "sequencer-dot-condition-2x-hint":
-    "2x: 2 ループ続けて鳴らし、3 ループ目を休みます（ループ 1, 2, 4, 5…）",
-  "sequencer-dot-condition-3x-hint":
-    "3x: 3 ループ続けて鳴らし、4 ループ目を休みます（ループ 1, 2, 3, 5…）",
+  "sequencer-dot-condition-every-hint":
+    "{n}:{n}: {n} ループごとに最後のループで鳴り、それ以外では鳴りません",
+  "sequencer-dot-condition-times-hint":
+    "{n}x: {n} ループ鳴らし、次の 1 ループを休みます",
   "sequencer-dot-condition-last-hint":
     "直前が成立: 直前のドットが鳴った場合だけ鳴ります。直前のドットが確率で外れた、条件でスキップされた、またはオフだった場合は鳴りません",
   "sequencer-dot-condition-notLast-hint":

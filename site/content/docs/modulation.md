@@ -27,6 +27,20 @@ A step's duration is determined by the sequencer pace when the step begins. Voic
 
 A voice's **Enable** switch has a gear too, with Off and On, so an envelope can mute or bring in a voice on chosen steps. It is read at each of the voice's dots. Mute and solo change the saved value, which steps without an envelope keep.
 
+A voice's **Channel** and **Instrument** have gears as well. A modulated channel moves the voice's notes to another MIDI channel as they start. A modulated instrument sends the built-in synth a program change before the voice's next note whenever the instrument changes, and switches back on steps without an envelope. MIDI exports include those program changes.
+
+The Sequencer panel's **Scale** row has two gears, one on the tonic and one on the scale, so an envelope can move the key, the scale, or both. The tonic alone keeps whichever scale the patch has. Patches saved before this split keep their scale modulation's range of scale names.
+
+The small **Hold**, **Sync**, **Flip**, and **Transpose** icons in the grid's title bar show the same gears on hover as the buttons under the grid.
+
+## Modulate one dot {#dot-options}
+
+Right-click a dot to open its options. **Articulation**, **Accent**, **Velocity**, **Ratchet**, **Probability**, and **Condition** each have a gear, which binds that option of that dot, in that voice, to a CC of its own. A dot's options are read each time the voice reaches it.
+
+**Velocity** is a special case. It covers the velocity the dot plays at, 1 to 127, and replaces the voice's velocity, the accent, and the dot's own offset for as long as the envelope sets it.
+
+A dot modulation belongs to the dot's place in the pattern. Shifting, swapping, or inserting dots doesn't move it.
+
 ## Sending modulation CCs {#external-ccs}
 
 Modulation envelopes also send their MIDI CC messages unless **Settings → MIDI → Send modulation CCs** is off. Disable this when the controller would unintentionally change an external instrument. MIDI export has a separate **Modulation CCs** choice.

@@ -20,7 +20,6 @@ import {
   PatternStepJSON,
   paceBeats,
   playedVelocity,
-  ScaleChoiceJSON,
   StepIndex,
   stepPace,
   VoiceIndex,
@@ -39,6 +38,8 @@ import {
   guessScales,
   SEQUENCER_SCALE_CHOICES,
   scaleLabel,
+  scaleNameLabel,
+  TONICS,
   weightsOfNotes,
 } from "../theory/scales"
 import { modulationSettingName } from "./input"
@@ -59,10 +60,6 @@ export const jumpRuleName = (rule: JumpRule): string => {
       return `${rule.n}x`
     case "every":
       return `${rule.n}:${rule.n}`
-    case "chance":
-      return `${rule.pct}%`
-    case "notLast":
-      return "not last"
     default:
       return rule.kind
   }
@@ -73,6 +70,7 @@ const conditionName = (condition: PatternCondition) =>
 
 const describeJump = (jump: JumpJSON) => ({
   rule: jumpRuleName(jump.rule),
+  probability: jump.probability,
   destination: jump.dest === null ? null : jump.dest + 1,
   // null goes on to the next step, in the sequencer's direction
   normal: jump.normal === null ? null : jump.normal + 1,
@@ -219,8 +217,14 @@ export const modulationValueName = (
   switch (target.setting) {
     case "length":
       return Math.round((value as number) * 100)
+    case "tonic":
+      return TONICS[value as number]
     case "scale":
-      return value === null ? "none" : scaleLabel(value as ScaleChoiceJSON)
+      return value === null ? "none" : scaleNameLabel(value as string)
+    case "program":
+      return gmProgramName(value as number)
+    case "condition":
+      return conditionName(value as PatternCondition)
     default:
       return value as string | number | boolean
   }

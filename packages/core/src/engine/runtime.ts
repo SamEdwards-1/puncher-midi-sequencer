@@ -23,6 +23,9 @@ export interface VoiceRuntime {
   // whether the voice's previous dot played a note; null before its first
   lastPlayed: boolean | null
   activeNote: ActiveNote | null
+  // the instrument last sent for the voice, and on which channel, while a
+  // modulation drives its instrument; null until one is
+  program: { channel: number; program: number } | null
 }
 
 // The envelopes of the step the sequencer is on, played across its length.
@@ -47,7 +50,6 @@ export interface EngineRuntime {
   seqBeat: number
   directionState: DirectionState
   jumpCounts: number[]
-  lastJumpResult: boolean | null
   queued: StepIndex | null
   voices: VoiceRuntime[]
   envelope: EnvelopeRuntime | null
@@ -60,6 +62,7 @@ export const createVoiceRuntime = (): VoiceRuntime => ({
   conditionCounts: Array.from({ length: MAX_PATTERN_LENGTH }, () => 0),
   lastPlayed: null,
   activeNote: null,
+  program: null,
 })
 
 export const createRuntime = (patch: PatchJSON): EngineRuntime => ({
@@ -70,7 +73,6 @@ export const createRuntime = (patch: PatchJSON): EngineRuntime => ({
   seqBeat: Number.NEGATIVE_INFINITY,
   directionState: initialDirectionState(patch.direction),
   jumpCounts: Array.from({ length: patch.steps.length }, () => 0),
-  lastJumpResult: null,
   queued: null,
   voices: patch.voices.map(createVoiceRuntime),
   envelope: null,

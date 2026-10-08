@@ -206,6 +206,7 @@ const en = {
   "sequencer-modulation-remove-hint":
     "Stops the CC modulating this. Its envelopes stay, as CCs.",
   "sequencer-modulation-tab-transpose-fit": "Transpose fit",
+  "sequencer-modulation-tab-tonic": "Tonic",
   "sequencer-modulation-tab-sequencer-pace": "Seq pace",
   "sequencer-modulation-tab-sequencer-transpose": "Seq transpose",
   "sequencer-modulation-tab-sequencer-transpose-fit": "Recording fit",
@@ -257,6 +258,7 @@ const en = {
   "sequencer-voice-velocity-of": "Voice {voice} velocity",
   "sequencer-voice-channel": "Channel",
   "sequencer-voice-instrument": "Instrument",
+  "sequencer-voice-sync-instruments": "Use this instrument on every voice",
   "sequencer-voice-pattern-length": "Pattern",
   "sequencer-voice-dot": "Dot",
   "sequencer-voice-dot-of": "Voice {voice} Dot {dot}",
@@ -317,6 +319,7 @@ const en = {
   "sequencer-patch-name-of": "Patch name: {name}",
   "sequencer-patch-rename": "Rename the patch",
   "sequencer-jump-rule": "Rule",
+  "sequencer-jump-probability": "Probability",
   "sequencer-jump-dest": "Destination",
   "sequencer-jump-normal": "Normal",
   "sequencer-jump-pick-dest": "Pick destination",
@@ -326,8 +329,6 @@ const en = {
   "sequencer-jump-none": "None",
   "sequencer-jump-next": "Next",
   "sequencer-jump-always": "Always",
-  "sequencer-jump-last": "Last",
-  "sequencer-jump-not-last": "Not last",
   "sequencer-jump-hint": "Click a step in the grid to set it.",
   "sequencer-dot-collision":
     "Same note as another voice: {note} · {count, plural, one {Voice {voices}} other {Voices {voices}}}",
@@ -355,18 +356,10 @@ const en = {
   "sequencer-dot-not-last": "Not last",
   "sequencer-dot-condition-always-hint":
     "Always: plays every time the pattern reaches this dot",
-  "sequencer-dot-condition-2:2-hint":
-    "2:2: silent on the first loop, plays on the second of every two (loops 2, 4, 6…)",
-  "sequencer-dot-condition-3:3-hint":
-    "3:3: silent on loops 1 and 2, plays on the third of every three (loops 3, 6, 9…)",
-  "sequencer-dot-condition-4:4-hint":
-    "4:4: silent on loops 1 to 3, plays on the fourth of every four (loops 4, 8, 12…)",
-  "sequencer-dot-condition-1x-hint":
-    "1x: plays one loop, skips the next, and so on (loops 1, 3, 5…)",
-  "sequencer-dot-condition-2x-hint":
-    "2x: plays two loops in a row, then skips the third (loops 1, 2, 4, 5…)",
-  "sequencer-dot-condition-3x-hint":
-    "3x: plays three loops in a row, then skips the fourth (loops 1, 2, 3, 5…)",
+  "sequencer-dot-condition-every-hint":
+    "{n}:{n}: plays on the last loop of every {n}, and is silent on the others",
+  "sequencer-dot-condition-times-hint":
+    "{n}x: plays {n, plural, one {one loop} other {# loops in a row}}, then skips one",
   "sequencer-dot-condition-last-hint":
     "Last: plays only if the dot just before played — not if it failed its probability, was skipped by its condition or was off",
   "sequencer-dot-condition-notLast-hint":
