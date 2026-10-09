@@ -1,6 +1,8 @@
+import { sequenceCCs } from "@midiseq/core"
 import { FC } from "react"
-import { useMidiExport } from "../../actions/file"
+import { exportOptionsFor, useMidiExport } from "../../actions/file"
 import { useSelectionActions } from "../../actions/selection"
+import { useExportSettings } from "../../hooks/useExportSettings"
 import { usePatch } from "../../hooks/usePatch"
 import { useCopiedSteps, useStepSelection } from "../../hooks/useSequencerView"
 import { Localized, useFormat } from "../../localize/useLocalization"
@@ -24,7 +26,8 @@ const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
  *
  * A single step also exports as a MIDI file: the step as the voices play
  * it, a track each, as the sequence's export has them, with the export
- * settings.
+ * settings — unless, as the export dialog would say, those leave it no
+ * voice and no CC to write.
  */
 export const StepMenu: FC<{
   at: Point
@@ -45,8 +48,15 @@ export const StepMenu: FC<{
   )
   const actions = useSelectionActions()
   const { exportStep } = useMidiExport()
+  const exportSettings = useExportSettings()
   const format = useFormat()
   const last = selected[selected.length - 1]
+  const exported =
+    selected.length === 1
+      ? exportOptionsFor(exportSettings, patch, sequenceCCs(patch, selected))
+      : null
+  const exportable =
+    exported !== null && (exported.voices.length > 0 || exported.ccs.length > 0)
 
   return (
     <ContextMenu
@@ -78,7 +88,7 @@ export const StepMenu: FC<{
           </MenuItem>
           <MenuItem
             close={close}
-            disabled={selected.length !== 1}
+            disabled={!exportable}
             onSelect={() => void exportStep(selected[0])}
           >
             <Localized name="sequencer-step-export-midi" />

@@ -331,6 +331,30 @@ describe("exporting a step", () => {
     ).toBeDisabled()
   })
 
+  it("has nothing to export from the menu with every voice left out", () => {
+    for (const voice of [0, 1, 2, 3]) {
+      act(() => rootStore.exportSettings.setVoice(voice, false))
+    }
+    // step 3 sends no CCs, so its file would be empty
+    step(3)
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 3" }))
+    const step3 = within(screen.getByRole("menu", { name: "Step 3" }))
+    expect(
+      step3.getByRole("button", { name: "Export step as MIDI" }),
+    ).toBeDisabled()
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    })
+
+    // step 2's CCs are still something to write
+    step(2)
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    const step2 = within(screen.getByRole("menu", { name: "Step 2" }))
+    expect(
+      step2.getByRole("button", { name: "Export step as MIDI" }),
+    ).toBeEnabled()
+  })
+
   it("waits for current step bytes instead of dragging an older patch", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test/current")
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})

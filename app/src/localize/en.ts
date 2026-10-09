@@ -387,7 +387,7 @@ const en = {
   "sequencer-step-delete": "Delete",
   "sequencer-step-export-midi": "Export step as MIDI",
   "sequencer-step-menu-hint":
-    "Long-press or right-click a step for copy, paste, export, rest, skip, insert, clear and delete",
+    "Right-click a step for copy, paste, export, rest, skip, insert, clear and delete",
   "sequencer-scale": "Scale",
   "sequencer-scale-tonic": "Scale tonic",
   "sequencer-scale-none": "Chromatic",

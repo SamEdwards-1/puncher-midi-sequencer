@@ -391,7 +391,7 @@ const sk: Translation = {
   "sequencer-step-delete": "Odstrániť",
   "sequencer-step-export-midi": "Exportovať krok ako MIDI",
   "sequencer-step-menu-hint":
-    "Dlhým stlačením alebo pravým kliknutím na krok: kopírovať, prilepiť, exportovať, pomlčka, preskočiť, vložiť, vyprázdniť a odstrániť",
+    "Ponuka kroku (pravé kliknutie): kopírovať, prilepiť, exportovať, zmeniť na pomlčku, preskočiť, vložiť, vyprázdniť a odstrániť",
   "sequencer-scale": "Stupnica",
   "sequencer-scale-tonic": "Tónika stupnice",
   "sequencer-scale-none": "Chromatická",

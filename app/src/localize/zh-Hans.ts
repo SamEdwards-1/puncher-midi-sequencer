@@ -367,7 +367,7 @@ const zhHans: Translation = {
   "sequencer-step-delete": "删除",
   "sequencer-step-export-midi": "将此步导出为 MIDI",
   "sequencer-step-menu-hint":
-    "长按或右键单击一个步，可复制、粘贴、导出、休止、跳过、插入、清除和删除",
+    "右键单击某一步，可复制、粘贴、导出、设为休止、跳过、插入、清除和删除",
   "sequencer-scale": "音阶",
   "sequencer-scale-tonic": "音阶主音",
   "sequencer-scale-none": "半音阶",

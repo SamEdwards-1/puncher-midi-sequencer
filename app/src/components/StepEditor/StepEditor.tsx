@@ -163,9 +163,12 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
         className="@container"
         data-step-editor
       >
+        {/* one 40 px row; in a phone's narrow column, where the step's
+            actions and state don't fit beside its number, they wrap under
+            it rather than run out of sight */}
         <div
           className={cn(
-            "flex h-10 items-center gap-3 border-b border-divider pl-4",
+            "box-border flex min-h-10 items-center gap-x-3 gap-y-1 border-b border-divider py-[0.3rem] pl-4 @max-[30rem]:flex-wrap",
             GUTTER_RIGHT,
           )}
           data-step-editor-header
@@ -187,7 +190,8 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
               ]
             }
             aria-expanded={open}
-            aria-controls={body}
+            // the body is only there to point to while it is open
+            aria-controls={open ? body : undefined}
             className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center rounded-[0.3rem] bg-background-secondary text-fg-secondary hover:bg-highlight"
             onClick={() => setOpen(!open)}
           >
@@ -245,7 +249,7 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
               ))}
             </ul>
           )}
-          <div className="ml-auto flex flex-none items-center gap-2">
+          <div className="ml-auto flex flex-none items-center justify-end gap-2 @max-[30rem]:shrink @max-[30rem]:flex-wrap">
             <ButtonGroup>
               <Button type="button" size="sm" onClick={selection.copy}>
                 <Localized name="sequencer-step-copy" />

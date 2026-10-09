@@ -392,7 +392,7 @@ const fr: Translation = {
   "sequencer-step-delete": "Supprimer",
   "sequencer-step-export-midi": "Exporter le pas en MIDI",
   "sequencer-step-menu-hint":
-    "Appui long ou clic droit sur un pas pour copier, coller, exporter, silence, ignorer, insérer, effacer et supprimer",
+    "Clic droit sur un pas pour copier, coller, exporter, mettre en silence, ignorer, insérer, effacer et supprimer",
   "sequencer-scale": "Gamme",
   "sequencer-scale-tonic": "Tonique de la gamme",
   "sequencer-scale-none": "Chromatique",
