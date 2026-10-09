@@ -18,17 +18,20 @@ import {
 } from "@midiseq/core"
 import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
 import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import ChevronRightIcon from "mdi-react/ChevronRightIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import LinkVariantIcon from "mdi-react/LinkVariantIcon"
-import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { comparer } from "mobx"
 import { FC, memo, ReactNode, useMemo, useState } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import { usePatchEditor } from "../../actions/patch"
+import {
+  dotState,
+  PatternDot,
+  PatternDotPlayhead,
+} from "../../design-system/PatternDot"
 import {
   VoiceNumber,
   voiceStyle,
@@ -78,23 +81,7 @@ const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
 const TAB =
   "flex h-9 flex-1 items-center justify-center gap-[0.4rem] whitespace-nowrap border-b-[0.15rem] bg-transparent text-body hover:bg-highlight"
 
-const DOT =
-  "relative aspect-square rounded-full border-2 font-mono text-micro leading-none transition-transform duration-100"
-
-// a tail towards the next dot: solid for a hold, hollow for a tie
-const TAIL =
-  "before:absolute before:top-1/2 before:right-[-0.35rem] before:h-[0.16rem] before:w-[0.35rem] before:-translate-y-1/2 before:content-['']"
-
-// a condition is otherwise invisible, so it marks the corner
-const CONDITION_MARK =
-  "after:absolute after:top-[-0.1rem] after:right-[-0.1rem] after:h-[0.3rem] after:w-[0.3rem] after:rounded-full after:bg-yellow after:content-['']"
-
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
-
-// the colours collisions take in turn, as styles.css defines them
-const COLLISION_COLORS = 6
-const collisionColor = (index: number) =>
-  `var(--midiseq-collision-${index % COLLISION_COLORS})`
 
 // Names what a dot collides with, for its tooltip: the key, and the other
 // voices sounding it.
@@ -147,48 +134,6 @@ const describe = (
     ? parts.join(" · ")
     : `${parts.join(" · ")}\n${passesText(passes)}`
 }
-
-/**
- * A dot shows its own step options: a ratchet count sits inside it, an accent
- * makes it bigger or smaller, a probability below 100% hollows it out, a hold
- * or tie draws a tail towards the next dot, and a condition marks the corner.
- */
-const dotClass = (
-  dot: PatternStepJSON,
-  accent: Accent,
-  beyond: boolean,
-  editing: boolean,
-) => {
-  const chance = dot.probability < 100
-  return cn(
-    DOT,
-    dot.on
-      ? // played only sometimes: hollow, so it reads as less certain
-        chance
-        ? "border-voice bg-transparent text-fg"
-        : "border-transparent bg-voice text-on-surface"
-      : "border-transparent bg-step text-on-surface",
-    beyond && "opacity-25",
-    accent === "+" && "scale-[1.15]",
-    accent === "-" && "scale-80",
-    // the dot whose options are open
-    editing && "outline-2 outline-offset-2 outline-fg",
-    dot.articulation === "hold" && cn(TAIL, "before:bg-voice"),
-    dot.articulation === "tie" &&
-      cn(TAIL, "before:border-t-2 before:border-voice before:bg-transparent"),
-    dot.condition !== "always" && CONDITION_MARK,
-  )
-}
-
-/**
- * The colour of the music note a dot shows while a note it played is pointed
- * at in the piano roll, picked to stand out from what lies under it: the
- * on-surface colour on a filled dot, as a ratchet count has, and otherwise
- * the text's — a hollow dot's outline leaves the panel showing through, and
- * one off is the steps' grey.
- */
-const noteMarkClass = (dot: PatternStepJSON) =>
-  dot.on && dot.probability >= 100 ? "text-on-surface" : "text-fg"
 
 // `header` is left off when the panel sits under a tab that names it.
 export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
@@ -550,6 +495,8 @@ const Patterns: FC<{
   )
   // the dot that played the note pointed at in the piano roll
   const pointedNoteDot = usePointedNoteDot()
+  const isPointed = (voice: VoiceIndex, dot: number) =>
+    pointedNoteDot?.voice === voice && pointedNoteDot.dot === dot
 
   // Editing a dot brings its voice up: its tab in the fields above, and its
   // Velocity tab in the step editor if a Velocity tab is what is open there.
@@ -698,54 +645,67 @@ const Patterns: FC<{
                     }}
                   />
                 ))}
+                {/* a hold or a tie, drawn from its dot to the next, behind
+                    them both: a bridge for a hold, a slur for a tie */}
+                {voice.pattern.map((dot, dotIndex) =>
+                  dot.articulation === "none" ? null : (
+                    <span
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position in the pattern
+                      key={`join-${dotIndex}`}
+                      aria-hidden
+                      data-join={dot.articulation}
+                      className={cn(
+                        JOIN[dot.articulation],
+                        // dimmed with its dot
+                        dotIndex >= voice.patternLength &&
+                          !isPointed(voiceIndex, dotIndex) &&
+                          "opacity-25",
+                      )}
+                      style={joinPlace(dotIndex, voice.pattern.length)}
+                    />
+                  ),
+                )}
                 {voice.pattern.map((dot, dotIndex) => {
-                  const editing =
-                    options?.voiceIndex === voiceIndex &&
-                    options.dotIndex === dotIndex
                   // a velocity landing on an accent's shows as that accent
                   const accent = shownAccent(voice.velocity, accentAmount, dot)
                   const collided =
                     collisionsAt.get(`${voiceIndex}:${dotIndex}`) ?? []
-                  const pointed =
-                    pointedNoteDot?.voice === voiceIndex &&
-                    pointedNoteDot.dot === dotIndex
+                  const state = dotState({
+                    on: dot.on,
+                    probability: dot.probability,
+                    accent,
+                    ratchet: dot.ratchet,
+                    condition: dot.condition !== "always",
+                    selected:
+                      options?.voiceIndex === voiceIndex &&
+                      options.dotIndex === dotIndex,
+                    beyond: dotIndex >= voice.patternLength,
+                    pointed: isPointed(voiceIndex, dotIndex),
+                  })
                   return (
-                    <button
+                    <PatternDot
                       // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position in the pattern
                       key={dotIndex}
-                      type="button"
+                      state={state}
+                      fluid
+                      collisions={collided.map((index) => ({
+                        index,
+                        bouncing: bouncing.has(index),
+                      }))}
                       aria-label={format("sequencer-voice-dot-of", {
                         voice: voiceIndex + 1,
                         dot: dotIndex + 1,
                       })}
-                      data-on={dot.on}
-                      data-beyond={dotIndex >= voice.patternLength}
                       data-reached={reached(dotIndex)}
-                      data-editing={editing}
                       data-articulation={dot.articulation}
-                      data-accent={accent}
                       data-velocity={playedVelocity(
                         voice.velocity,
                         accentAmount,
                         dot,
                       )}
-                      data-chance={dot.probability < 100}
-                      data-condition={dot.condition !== "always"}
                       data-collisions={
                         collided.length > 0 ? collided.join(" ") : undefined
                       }
-                      className={cn(
-                        dotClass(
-                          dot,
-                          accent,
-                          // past the pattern's end, though a step
-                          // lengthening it may play it: whole while marked
-                          dotIndex >= voice.patternLength && !pointed,
-                          editing,
-                        ),
-                        // a quick bounce as its music note appears
-                        pointed && "dot-pulse",
-                      )}
                       style={{ gridRow: 1, gridColumn: dotIndex + 1 }}
                       title={[
                         describe(
@@ -782,64 +742,8 @@ const Patterns: FC<{
                         })
                       }}
                     >
-                      {pointed ? (
-                        // in place of any ratchet count while it shows
-                        <span
-                          aria-hidden
-                          data-note-mark
-                          className={cn(
-                            "absolute inset-0 flex items-center justify-center",
-                            noteMarkClass(dot),
-                          )}
-                        >
-                          <MusicNoteIcon size="85%" />
-                        </span>
-                      ) : dot.ratchet > 1 ? (
-                        dot.ratchet
-                      ) : (
-                        ""
-                      )}
-                      {collided.length > 0 && (
-                        // above the dot and clear of the band's line, one
-                        // chevron per collision it is in, each in that
-                        // collision's colour. An accent scales the dot, and
-                        // everything in it, about its middle, so the marks
-                        // undo that: the same size and height on every dot.
-                        <span
-                          aria-hidden
-                          data-collision-mark
-                          className={cn(
-                            "pointer-events-none absolute left-1/2 flex origin-bottom -translate-x-1/2 -space-x-3",
-                            accent === "-"
-                              ? "bottom-[calc(112.5%+2.5px)] scale-[1.25]"
-                              : accent === "+"
-                                ? "bottom-[calc(93.5%+1.75px)] scale-[0.87]"
-                                : "bottom-[calc(100%+2px)]",
-                          )}
-                        >
-                          {collided.map((index) => (
-                            <span
-                              key={index}
-                              data-collision={index}
-                              data-bouncing={bouncing.has(index)}
-                              className={cn(
-                                "flex",
-                                bouncing.has(index) && "collision-bounce",
-                              )}
-                              style={{ color: collisionColor(index) }}
-                            >
-                              <ChevronDownIcon
-                                size={22}
-                                stroke="currentColor"
-                                strokeWidth={1.2}
-                                strokeLinejoin="round"
-                              />
-                            </span>
-                          ))}
-                        </span>
-                      )}
                       <DotPlayhead voice={voiceIndex} dot={dotIndex} />
-                    </button>
+                    </PatternDot>
                   )
                 })}
               </span>
@@ -887,10 +791,10 @@ const Patterns: FC<{
 }
 
 /**
- * The mark under the dot a voice is playing. It moves on several times a
- * step, so each dot watches for it on its own rather than the whole pattern
- * drawing again every time it does; and the pattern drawing again leaves
- * the marks be.
+ * The mark under the dot a voice is playing, and its glow. It moves on
+ * several times a step, so each dot watches for it on its own rather than the
+ * whole pattern drawing again every time it does; and the pattern drawing
+ * again leaves the marks be.
  */
 const DotPlayhead: FC<{ voice: VoiceIndex; dot: number }> = memo(
   ({ voice, dot }) => {
@@ -899,17 +803,35 @@ const DotPlayhead: FC<{ voice: VoiceIndex; dot: number }> = memo(
       () => player.playingDots?.[voice] === dot,
       [player, voice, dot],
     )
-    return playing ? (
-      // under the dot rather than on it, so it reads the same on a dot that is
-      // on, off or hollow
-      <span
-        aria-hidden
-        data-playhead
-        className="absolute -bottom-[0.3rem] left-1/2 h-[0.13rem] w-3/4 -translate-x-1/2 rounded-full bg-white"
-      />
-    ) : null
+    return playing ? <PatternDotPlayhead /> : null
   },
 )
+
+// A hold's bridge, low and solid, and a tie's slur, an arch over the gap.
+const JOIN = {
+  hold: "h-[0.3rem] self-center rounded-full bg-voice opacity-90",
+  tie: "-mt-[0.2rem] h-[45%] self-start rounded-[50%_50%_0_0/100%_100%_0_0] border-2 border-b-0 border-voice",
+} as const
+
+/**
+ * Where a join sits in the row of dots: from the middle of its dot to the
+ * middle of the next, or, from the last, out past its edge as far as the gap
+ * between two dots. A grid item's margins are shares of the cells it spans,
+ * so a quarter of the two cells less the gap is half a dot.
+ */
+const joinPlace = (dotIndex: number, dots: number) =>
+  dotIndex < dots - 1
+    ? {
+        gridRow: 1,
+        gridColumn: `${dotIndex + 1} / span 2`,
+        marginInline: "calc((100% - 0.3rem) / 4)",
+      }
+    : {
+        gridRow: 1,
+        gridColumn: dotIndex + 1,
+        marginLeft: "50%",
+        marginRight: "-0.3rem",
+      }
 
 const VoiceButtons: FC<{
   voice: VoiceIndex

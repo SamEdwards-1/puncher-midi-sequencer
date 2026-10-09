@@ -197,8 +197,8 @@ describe("editing the sequencer", () => {
       })
       expect(patch().voices[1].pattern[4].ratchet).toBe(2)
       expect(patch().voices[0].pattern[4].ratchet).toBe(1)
-      expect(dot(2, 5)).toHaveAttribute("data-editing", "true")
-      expect(dot(1, 5)).toHaveAttribute("data-editing", "false")
+      expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
+      expect(dot(1, 5)).toHaveAttribute("data-selected", "false")
       // opening a dot's options selects its voice too
       expect(screen.getByRole("button", { name: "Voice 2" })).toHaveAttribute(
         "data-active",

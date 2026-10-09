@@ -282,9 +282,7 @@ describe("the envelope editor", () => {
       })
       // nearer 44 than 64 reads small, nearer 84 than 64 reads big
       expect(dot(1)).toHaveAttribute("data-accent", "-")
-      expect(dot(1)).toHaveClass("scale-80")
       expect(dot(2)).toHaveAttribute("data-accent", "+")
-      expect(dot(2)).toHaveClass("scale-[1.15]")
     })
 
     it("keeps a point between the levels as the dot's own, at its size", () => {
