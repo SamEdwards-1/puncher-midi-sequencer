@@ -250,8 +250,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     pointedNoteDot?.voice === voice ? pointedNoteDot.dot : null
 
   // Editing a dot brings its voice up: selected, as a phone's Voices tab
-  // shows it, and its Velocity tab in the envelope editor if a Velocity tab is what is open
-  // there.
+  // shows it, and its Velocity tab in the envelope editor if a Velocity tab
+  // is what is open there.
   const focusVoice = (voice: VoiceIndex) => {
     setSelected(voice)
     setLane((lane) =>

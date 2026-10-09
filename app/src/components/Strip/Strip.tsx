@@ -1,12 +1,21 @@
 import { ModulationTarget } from "@midiseq/core"
-import { FC, ReactNode, useLayoutEffect, useRef, useState } from "react"
+import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
+import {
+  FC,
+  ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { useCurrentLanguage } from "../../localize/useLocalization"
 import {
   ModulatedControl,
   Shown,
   useShownModulation,
 } from "../Modulation/ModulatedField"
-import { Button, ButtonGroup } from "../ui/Button"
+import { Button, ButtonGroup, IconButton } from "../ui/Button"
+import { cn } from "../ui/cn"
 
 // The strips of controls under a name each: the open voice's settings over
 // its dots and the selected dot's options under them, and the sequencer's
@@ -148,6 +157,92 @@ export const Choices = <T extends string | number>({
     ))}
   </ButtonGroup>
 )
+
+/**
+ * The ⋯ a strip's far end is where it folded what is there away, lit while
+ * its panel is open. A press on it while the panel is open is the panel's
+ * to close, not a press elsewhere that closes it only for the click to
+ * reopen it.
+ */
+export const StripMore: FC<{
+  label: string
+  open: boolean
+  onToggle: () => void
+}> = ({ label, open, onToggle }) => (
+  <IconButton
+    data-strip-more
+    aria-label={label}
+    title={label}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    active={open}
+    className={cn(
+      "h-7 w-7",
+      open ? "bg-theme text-on-surface" : "bg-background-secondary",
+    )}
+    onPointerDown={(event) => {
+      if (open) event.stopPropagation()
+    }}
+    onClick={onToggle}
+  >
+    <DotsHorizontalIcon size={16} aria-hidden="true" />
+  </IconButton>
+)
+
+/**
+ * The controls a strip folded away, in a small panel hung under its ⋯ at
+ * the strip's right (`className` places it): a row each, its name then its
+ * control, as a sheet has them, gears and all. A press outside it, or
+ * Escape, closes it; Escape gives the focus back to ⋯.
+ */
+export const StripPanel: FC<{
+  label: string
+  onClose: (refocus: boolean) => void
+  className?: string
+  children: ReactNode
+}> = ({ label, onClose, className, children }) => {
+  const panel = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (!panel.current?.contains(event.target as Node)) {
+        close.current(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      // a list or a popover opened from the panel, a gear's, closes first
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        panel.current?.querySelector(
+          "[role='dialog'], [role='listbox'], [data-modulation-popover]",
+        ) === null
+      ) {
+        close.current(true)
+      }
+    }
+    window.addEventListener("pointerdown", onPointerDown)
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("keydown", onKeyDown)
+    }
+  }, [])
+  return (
+    <div
+      ref={panel}
+      role="dialog"
+      aria-label={label}
+      className={cn(
+        "ds-popover absolute top-full z-30 mt-1 box-border flex flex-col border px-3 py-1 [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
 
 /**
  * Whether what a strip keeps at its far end fits in a row beside its

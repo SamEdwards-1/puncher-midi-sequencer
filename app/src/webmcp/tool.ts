@@ -7,7 +7,8 @@ import { ModelContextTool, ToolAnnotations } from "./modelContext"
 /**
  * The view state the tools act on, as a person's clicks would: the step in
  * the step editor, and the voice selected, its card open in the lanes,
- * which is also the one Sync plays. Read as a tool runs rather than held, so it is always current.
+ * which is also the one Sync plays. Read as a tool runs rather than held,
+ * so it is always current.
  */
 export interface ToolView {
   selectedStep(): StepIndex

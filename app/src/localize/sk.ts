@@ -361,6 +361,7 @@ const sk: Translation = {
   "sequencer-voice-close": "Zavrieť hlas {voice}",
   "sequencer-voice-settings-of": "Nastavenia hlasu {voice}",
   "sequencer-voice-more": "Kanál, nástroj",
+  "sequencer-voice-more-panel": "Ďalšie nastavenia hlasu",
   "sequencer-dot-of-length": "Bodka {dot} · z {length}",
   "sequencer-dot-on": "Bodka {dot} zapnutá",
   "sequencer-dot-more":

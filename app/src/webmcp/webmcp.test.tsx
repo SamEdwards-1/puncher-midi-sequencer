@@ -106,9 +106,13 @@ describe("WebMCP", () => {
     ).toHaveAttribute("data-has-notes", "true")
 
     await run("set_voices", { voices: [{ voice: 3, enabled: true }] })
+    // selected, its card open in the lanes with its settings in it
+    const voice3 = screen.getByRole("button", { name: "Select voice 3" })
+    expect(voice3).toHaveAttribute("aria-pressed", "true")
+    expect(voice3).toHaveAttribute("aria-expanded", "true")
     expect(
-      screen.getByRole("button", { name: "Select voice 3" }),
-    ).toHaveAttribute("aria-pressed", "true")
+      screen.getByRole("group", { name: "Voice 3 settings" }),
+    ).toBeInTheDocument()
 
     // and Edit → Undo takes it back, one call at a time
     await act(async () => rootStore.history.undo())

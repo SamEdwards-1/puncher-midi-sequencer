@@ -4,18 +4,10 @@ import {
   VoiceIndex,
   VoiceSetting,
 } from "@midiseq/core"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
 import LinkVariantIcon from "mdi-react/LinkVariantIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
-import {
-  FC,
-  RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
+import { FC, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
@@ -28,9 +20,9 @@ import { FitSelect } from "../Scale/ScalePicker"
 import {
   COMPACT,
   Named,
-  STRIP_LABEL,
-  STRIP_SHEET_LABEL,
   StripControl,
+  StripMore,
+  StripPanel,
   StripPart,
   StripRow,
   useStripFold,
@@ -73,10 +65,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
     end: "[data-voice-end]",
     inline: "[data-voice-set-once]",
   })
-  // the far end, which holds ⋯ alone where the panel hangs from it
-  const end = useRef<HTMLDivElement>(null)
   const [moreOpen, setMoreOpen] = useState(false)
-  const moreName = localized["sequencer-voice-more"]
   // a setting of the voice's that a CC can drive
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
@@ -216,40 +205,40 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
       </StripRow>
 
       {/* The strip's far end, one element whichever it holds, so the lanes'
-          motion drops it in with the rest. */}
+          motion drops it in with the rest: channel and instrument in a row
+          where they fit, otherwise the ⋯ button, at the end of the last
+          line. */}
       <div
-        ref={end}
-        className={cn(
-          "flex flex-none items-end",
-          // ⋯ at the strip's end; the two themselves follow on
-          !inline && "ml-auto",
-        )}
+        className={cn("flex flex-none items-end", !inline && "ml-auto")}
         data-voice-end
       >
         {inline ? (
           <div className="flex items-end gap-x-2.5" data-voice-set-once>
-            <ChannelInstrument voiceIndex={voiceIndex} />
+            <ChannelInstrument voiceIndex={voiceIndex} sheet={false} />
           </div>
         ) : (
-          <IconButton
-            aria-label={moreName}
-            title={moreName}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            className="h-7 w-7 bg-background-secondary"
-            onClick={() => setMoreOpen(!moreOpen)}
-          >
-            <DotsHorizontalIcon size={16} aria-hidden="true" />
-          </IconButton>
+          <StripMore
+            label={localized["sequencer-voice-more"]}
+            open={moreOpen}
+            onToggle={() => setMoreOpen(!moreOpen)}
+          />
         )}
       </div>
       {!inline && moreOpen && (
-        <MorePanel
-          voiceIndex={voiceIndex}
-          label={moreName}
-          anchor={end}
-          onClose={() => setMoreOpen(false)}
-        />
+        <StripPanel
+          label={localized["sequencer-voice-more-panel"]}
+          className="right-0"
+          onClose={(refocus) => {
+            setMoreOpen(false)
+            if (refocus) {
+              strip.current
+                ?.querySelector<HTMLElement>("[data-strip-more]")
+                ?.focus()
+            }
+          }}
+        >
+          <ChannelInstrument voiceIndex={voiceIndex} sheet />
+        </StripPanel>
       )}
     </fieldset>
   )
@@ -258,12 +247,12 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
 /**
  * The voice's channel, and its instrument with the buttons beside it: one
  * that gives every voice this one's instrument, and one that mutes the
- * built-in synth. In the strip each is under its name; in the ⋯ panel each
- * is a row, its name beside it.
+ * built-in synth. In the strip each is under its name; in the ⋯ panel, a
+ * `sheet`, each is a row, its name beside it.
  */
-const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; rows?: boolean }> = ({
+const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; sheet: boolean }> = ({
   voiceIndex,
-  rows = false,
+  sheet,
 }) => {
   const voices = usePatchSelector((patch) => patch.voices)
   const voice = voices[voiceIndex]
@@ -286,37 +275,29 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; rows?: boolean }> = ({
     builtInOn || outputNames.voices[voiceIndex] === BUILTIN_OUTPUT
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
-  // in the panel, a row each, its name to the left
-  const row = rows
-    ? "grid min-h-10 grid-cols-[5.5rem_auto] items-center gap-2.5"
-    : undefined
-  const rowLabel = rows ? STRIP_SHEET_LABEL : STRIP_LABEL
 
   return (
     <>
-      <div className={row ?? "flex flex-col gap-[3px]"}>
-        <span aria-hidden className={rowLabel}>
-          {localized["sequencer-voice-channel"]}
-        </span>
-        <StripPart target={target("channel")} className="w-[6.5rem]">
-          {(shown) => (
-            <Stepper
-              label={localized["sequencer-voice-channel"]}
-              value={shown(voice.channel)}
-              min={1}
-              max={16}
-              onChange={(channel) =>
-                editVoice(voiceIndex, { channel }, `channel-${voiceIndex}`)
-              }
-            />
-          )}
-        </StripPart>
-      </div>
+      <StripControl
+        label={localized["sequencer-voice-channel"]}
+        target={target("channel")}
+        sheet={sheet}
+        className="w-[6.5rem]"
+      >
+        {(shown) => (
+          <Stepper
+            label={localized["sequencer-voice-channel"]}
+            value={shown(voice.channel)}
+            min={1}
+            max={16}
+            onChange={(channel) =>
+              editVoice(voiceIndex, { channel }, `channel-${voiceIndex}`)
+            }
+          />
+        )}
+      </StripControl>
 
-      <div className={row ?? "flex flex-col gap-[3px]"}>
-        <span aria-hidden className={rowLabel}>
-          {localized["sequencer-voice-instrument"]}
-        </span>
+      <StripRow label={localized["sequencer-voice-instrument"]} sheet={sheet}>
         <div className="flex min-w-0 items-center gap-0.5">
           <StripPart target={target("program")} className="w-[9.5rem]">
             {(shown) => (
@@ -366,89 +347,7 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; rows?: boolean }> = ({
             )}
           </IconButton>
         </div>
-      </div>
+      </StripRow>
     </>
-  )
-}
-
-/**
- * Channel and instrument, behind ⋯ where the strip hasn't the room for
- * them: a panel of the same controls, a row each, hung under the button and
- * kept inside the window. It closes on a press elsewhere — the button
- * toggles it itself — or on Escape.
- */
-const MorePanel: FC<{
-  voiceIndex: VoiceIndex
-  label: string
-  anchor: RefObject<HTMLElement | null>
-  onClose: () => void
-}> = ({ voiceIndex, label, anchor, onClose }) => {
-  const panel = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState({ x: 0, y: 0 })
-  // under the button, its right edge with the button's
-  useLayoutEffect(() => {
-    const element = panel.current
-    const button = anchor.current?.getBoundingClientRect()
-    if (element === null || button === undefined) {
-      return
-    }
-    const { width, height } = element.getBoundingClientRect()
-    const margin = 8
-    setAt({
-      x: Math.min(
-        Math.max(margin, button.right - width),
-        window.innerWidth - width - margin,
-      ),
-      y: Math.min(
-        Math.max(margin, button.bottom + 4),
-        window.innerHeight - height - margin,
-      ),
-    })
-  }, [anchor])
-
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (
-        !panel.current?.contains(target) &&
-        !anchor.current?.contains(target)
-      ) {
-        closeRef.current()
-      }
-    }
-    // a list or a popover of its own closes first
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        !event.defaultPrevented &&
-        panel.current?.querySelector(
-          "[role='listbox'], [data-modulation-popover]",
-        ) === null
-      ) {
-        closeRef.current()
-        anchor.current?.querySelector("button")?.focus()
-      }
-    }
-    window.addEventListener("pointerdown", onPointerDown)
-    window.addEventListener("keydown", onKeyDown)
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown)
-      window.removeEventListener("keydown", onKeyDown)
-    }
-  }, [anchor])
-
-  return (
-    <div
-      ref={panel}
-      role="dialog"
-      aria-label={label}
-      data-voice-more
-      className="fixed z-30 flex flex-col ds-popover border px-3 py-1.5 shadow-[0_1rem_3rem_var(--midiseq-shadow)] [&>*+*]:border-t [&>*+*]:border-divider"
-      style={{ left: at.x, top: at.y }}
-    >
-      <ChannelInstrument voiceIndex={voiceIndex} rows />
-    </div>
   )
 }

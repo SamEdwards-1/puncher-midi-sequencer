@@ -375,7 +375,9 @@ export const OpenVoice: Story = {
     await userEvent.click(within(narrower).getByRole("button", more))
     await waitFor(() =>
       expect(
-        within(canvas.getByRole("dialog", more)).getByLabelText("Instrument"),
+        within(
+          canvas.getByRole("dialog", { name: "More voice settings" }),
+        ).getByLabelText("Instrument"),
       ).toBeVisible(),
     )
     await userEvent.click(within(narrower).getByRole("button", more))

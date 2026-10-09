@@ -361,6 +361,7 @@ const fr: Translation = {
   "sequencer-voice-close": "Fermer la voix {voice}",
   "sequencer-voice-settings-of": "Réglages de la voix {voice}",
   "sequencer-voice-more": "Canal, instrument",
+  "sequencer-voice-more-panel": "Autres réglages de la voix",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
   "sequencer-dot-on": "Pastille {dot} active",
   "sequencer-dot-more":

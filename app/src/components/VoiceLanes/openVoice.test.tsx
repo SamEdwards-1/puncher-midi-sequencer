@@ -501,17 +501,31 @@ describe("the voice's settings", () => {
 
     fireEvent.click(more)
     const panel = within(
-      screen.getByRole("dialog", { name: "Channel, instrument" }),
+      screen.getByRole("dialog", { name: "More voice settings" }),
     )
     expect(panel.getByLabelText("Instrument")).toBeInTheDocument()
+    expect(
+      panel.getByRole("button", {
+        name: "Modulation settings: Voice 1 · Instrument",
+      }),
+    ).toBeInTheDocument()
     fireEvent.click(panel.getByRole("button", { name: "Channel up" }))
     expect(patch().voices[0].channel).toBe(5)
 
-    // Escape closes the panel, and then the voice
+    // a press on ⋯ while it is open closes it, and doesn't reopen it
+    fireEvent.pointerDown(more)
+    fireEvent.click(more)
+    expect(
+      screen.queryByRole("dialog", { name: "More voice settings" }),
+    ).toBeNull()
+    fireEvent.click(more)
+
+    // Escape closes the panel, giving ⋯ the focus back, and then the voice
     fireEvent.keyDown(window, { key: "Escape" })
     expect(
-      screen.queryByRole("dialog", { name: "Channel, instrument" }),
+      screen.queryByRole("dialog", { name: "More voice settings" }),
     ).toBeNull()
+    expect(more).toHaveFocus()
     expect(isOpen(1)).toBe("true")
     fireEvent.keyDown(window, { key: "Escape" })
     expect(isOpen(1)).toBe("false")
