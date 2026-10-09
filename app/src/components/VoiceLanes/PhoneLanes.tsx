@@ -60,7 +60,7 @@ const VoiceButton: FC<{
       data-lane-head={open ? undefined : ""}
       title={instrument}
       className={cn(
-        "flex h-full min-w-0 items-center gap-1.5 rounded px-1 text-left hover:bg-highlight",
+        "flex h-full min-w-0 items-center gap-group rounded px-label text-left hover:bg-highlight",
         open ? "flex-1" : "text-tiny",
         selected ? "text-fg" : "text-fg-secondary",
         !voice.enabled && "opacity-55",
@@ -142,13 +142,13 @@ export const PhoneOpenVoice: FC<
       // the card, which a stand-in draws while it moves
       data-frame="card"
       // the narrowest phones need every pixel for eight dots in a row
-      className="relative mx-1 my-1 min-w-0 rounded-[12px] border border-voice bg-background-dark px-1 pt-1.5 pb-2 min-[400px]:mx-2 min-[400px]:px-2.5"
+      className="relative m-label min-w-0 rounded-[12px] border border-voice bg-background-dark px-label pt-group pb-group min-[400px]:mx-group min-[400px]:px-strip"
       style={voiceStyle(voiceIndex)}
     >
       <div
         data-lane-head
         className={cn(
-          "flex h-8 min-w-0 items-center gap-1 [&_[data-head-button]]:size-7",
+          "flex h-8 min-w-0 items-center gap-label [&_[data-head-button]]:size-7",
           // driven by a CC, the mute shows the step's value in the
           // envelopes' colour
           "[&_[data-live=true]]:[--midiseq-icon-toggle-active:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-icon-toggle-fg:var(--midiseq-envelope)]",
@@ -171,7 +171,7 @@ export const PhoneOpenVoice: FC<
           aria-expanded={settingsOpen}
           data-head-button
           data-voice-settings={voiceIndex}
-          className={cn("mr-1", !settingsOpen && "bg-background")}
+          className={cn("mr-label", !settingsOpen && "bg-background")}
           onClick={() => onSettings(voiceIndex)}
         >
           <TuneVariantIcon size={16} aria-hidden="true" />
@@ -182,7 +182,7 @@ export const PhoneOpenVoice: FC<
             the gear takes none of solo's presses. */}
         <StripPart
           target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
-          className="mr-1 flex-none"
+          className="mr-label flex-none"
         >
           {(shown) => (
             <IconToggleButton
@@ -268,7 +268,7 @@ export const PhonePipRow: FC<PhoneVoiceProps> = ({
       data-enabled={voice.enabled}
       data-size="pip"
       data-open={false}
-      className="m-0 grid h-[30px] min-w-0 grid-cols-[96px_minmax(0,1fr)] items-stretch border-x-0 border-t-0 border-b border-divider p-0 pr-2 pl-2"
+      className="m-0 grid h-[30px] min-w-0 grid-cols-[96px_minmax(0,1fr)] items-stretch border-x-0 border-t-0 border-b border-divider py-0 px-strip min-[400px]:px-panel"
       style={voiceStyle(voiceIndex)}
     >
       <VoiceButton

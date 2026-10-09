@@ -169,9 +169,9 @@ export const ActionButtons: FC = memo(() => {
     <div
       data-action-buttons
       className={cn(
-        "flex flex-wrap items-center justify-center gap-2 border-t border-divider pl-4",
+        "flex flex-wrap items-center justify-center gap-strip border-t border-divider pl-panel",
         GUTTER_RIGHT,
-        "pt-3 pb-2",
+        "py-strip",
       )}
     >
       {ACTIONS.map(({ action }) => (
@@ -191,7 +191,7 @@ const Latch: FC = () => {
     // a div, not a label: a label wrapping the switch would double-fire
     // clicks
     <div
-      className="ml-2 flex items-center gap-[0.4rem] text-small font-normal text-fg-secondary"
+      className="ml-group flex items-center gap-group text-small font-normal text-fg-secondary"
       title={localized["sequencer-action-latch-hint"]}
     >
       <Toggle
@@ -255,7 +255,7 @@ export const ActionIcons: FC<{ shown: boolean }> = ({ shown }) => (
     aria-hidden={!shown}
     inert={!shown}
     className={cn(
-      "flex items-center gap-1 transition-[translate,opacity] duration-200 ease-out",
+      "flex items-center gap-label transition-[translate,opacity] duration-200 ease-out",
       shown ? "translate-y-0 opacity-100" : "-translate-y-8 opacity-0",
     )}
   >

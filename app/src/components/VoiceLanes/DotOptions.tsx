@@ -39,6 +39,7 @@ import {
   Choices,
   COMPACT,
   STRIP_LABEL,
+  STRIP_NAMED,
   STRIP_SHEET,
   STRIP_SHEET_LABEL,
   STRIP_SHEET_ROW,
@@ -250,14 +251,14 @@ export const DotOptions: FC<DotOptionsProps> = ({
         sheet
           ? STRIP_SHEET
           : // placed, and padded, by the card it is in
-            "flex-wrap items-end gap-x-2.5 gap-y-2 p-0",
+            "flex-wrap items-end gap-strip p-0",
         "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-toggle-active:var(--midiseq-voice)]",
         // a control showing a step's value is in the envelopes' colour
         "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",
       )}
       style={voiceStyle(voiceIndex)}
     >
-      <div className={sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]"}>
+      <div className={sheet ? STRIP_SHEET_ROW : STRIP_NAMED}>
         <span aria-hidden className={sheet ? STRIP_SHEET_LABEL : STRIP_LABEL}>
           {dotOfLength}
         </span>
@@ -408,7 +409,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
         // in a sheet, in three columns: the moves in pairs, left and
         // right, then the clipboard and the reset
         <div
-          className="mt-2 grid grid-cols-3 gap-2 [&>button]:justify-center [&>button]:text-center [&>button]:leading-tight"
+          className="mt-group grid grid-cols-3 gap-group [&>button]:justify-center [&>button]:text-center [&>button]:leading-tight"
           data-dot-edits
         >
           {SHEET_EDITS.map((key) => {
@@ -431,9 +432,9 @@ export const DotOptions: FC<DotOptionsProps> = ({
         <div className="ml-auto flex flex-none items-end" data-dot-end>
           {inline ? (
             // a bar for each group, a move's under its name
-            <div className="flex items-end gap-1.5" data-dot-edits>
+            <div className="flex items-end gap-group" data-dot-edits>
               {EDIT_GROUPS.map(({ name, keys }) => (
-                <div key={keys[0]} className="flex flex-col gap-[3px]">
+                <div key={keys[0]} className={STRIP_NAMED}>
                   {name !== undefined && (
                     <span aria-hidden className={STRIP_LABEL}>
                       {localized[name]}

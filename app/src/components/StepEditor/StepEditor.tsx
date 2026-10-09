@@ -44,8 +44,9 @@ import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
 
+// a row of the step's notes or of what goes with them; `className` spaces it
 const Row: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
-  <div className={cn("flex items-center gap-2", className)} {...props} />
+  <div className={cn("flex items-center", className)} {...props} />
 )
 
 const STATES: StepState[] = ["normal", "rest", "skip"]
@@ -68,7 +69,7 @@ const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
     <span
       role="img"
       aria-label={`${localized["sequencer-voices"]} ${voices.map((voice) => voice + 1).join(", ")}`}
-      className="flex gap-[0.2rem]"
+      className="flex gap-bar"
     >
       {voices.map((voice) => (
         <span
@@ -187,7 +188,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
             stays one row, the scale giving way. */}
           <div
             className={cn(
-              "box-border flex min-h-10 items-center gap-x-3 gap-y-1 border-b border-divider py-[0.3rem] pl-4",
+              "box-border flex min-h-10 items-center gap-x-strip gap-y-label border-b border-divider py-label pl-panel",
               !phone && "@max-[30rem]:flex-wrap",
               GUTTER_RIGHT,
             )}
@@ -248,14 +249,14 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
             {notes.length > 0 && (
               <ul
                 aria-label={localized["sequencer-step-notes"]}
-                className="m-0 hidden min-w-0 list-none gap-2 overflow-hidden p-0 @min-[44rem]:flex"
+                className="m-0 hidden min-w-0 list-none gap-group overflow-hidden p-0 @min-[44rem]:flex"
                 data-note-chips
               >
                 {notes.map(({ note, beyond, voices, outside }) => (
                   <li
                     key={note}
                     className={cn(
-                      "flex h-[1.4rem] flex-none items-center gap-[0.3rem] rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
+                      "flex h-[1.4rem] flex-none items-center gap-label rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
                       outside ? "text-error" : "text-fg-secondary",
                       beyond && "opacity-45",
                     )}
@@ -275,7 +276,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
             )}
             <div
               className={cn(
-                "ml-auto flex flex-none items-center justify-end gap-2",
+                "ml-auto flex flex-none items-center justify-end gap-strip",
                 !phone && "@max-[30rem]:shrink @max-[30rem]:flex-wrap",
               )}
             >
@@ -345,9 +346,9 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
             >
               {/* the scale's keys, and how many notes the step has of those
                 the voices can play */}
-              <div className="flex flex-col items-start gap-2 border-r border-divider px-3 py-[0.6rem] @min-[36rem]:flex-row @min-[36rem]:gap-3">
+              <div className="flex flex-col items-start gap-strip border-r border-divider px-panel py-strip @min-[36rem]:flex-row">
                 {scale !== null && <ScaleKeys scale={scale} />}
-                <dl className="m-0 flex flex-col gap-[0.2rem]">
+                <dl className="m-0 flex flex-col gap-label">
                   <dt className={LABEL}>{localized["sequencer-step-notes"]}</dt>
                   <dd className={LABELLED} data-note-count>
                     {format("sequencer-step-notes-of", {
@@ -366,9 +367,9 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
 
               <div
                 className={cn(
-                  "flex min-w-0 flex-col gap-2 pl-4",
+                  "flex min-w-0 flex-col gap-label pl-panel",
                   GUTTER_RIGHT,
-                  "py-2 text-fg-secondary",
+                  "py-strip text-fg-secondary",
                 )}
               >
                 {notes.length === 0 && (
@@ -380,7 +381,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
                 {notes.map(({ note, beyond, voices, outside }, position) => (
                   <Row
                     key={note}
-                    className={cn(beyond && "opacity-45")}
+                    className={cn("gap-group", beyond && "opacity-45")}
                     data-beyond={beyond}
                     data-out-of-scale={outside}
                   >
@@ -425,6 +426,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
                       </span>
                     )}
                     <IconButton
+                      bare
                       aria-label={format("sequencer-step-remove-note-of", {
                         note: position + 1,
                       })}
@@ -437,7 +439,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
                 ))}
 
                 {beyondLimit && (
-                  <Row>
+                  <Row className="gap-strip">
                     <div className="text-yellow">
                       <Localized name="sequencer-step-over-limit" />
                     </div>
@@ -448,7 +450,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
                   </Row>
                 )}
 
-                <Row className="flex-wrap">
+                <Row className="mt-group flex-wrap gap-strip">
                   <Button
                     type="button"
                     size="sm"

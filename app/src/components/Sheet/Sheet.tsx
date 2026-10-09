@@ -112,14 +112,14 @@ export const Sheet: FC<
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="sheet-rise flex max-h-[calc(100%-2rem)] flex-col rounded-t-[18px] bg-background-dark px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_var(--midiseq-shadow)] outline-none"
+        className="sheet-rise flex max-h-[calc(100%-2rem)] flex-col rounded-t-[18px] bg-background-dark px-panel pt-strip pb-[max(var(--midiseq-space-panel),env(safe-area-inset-bottom))] shadow-[0_-12px_40px_var(--midiseq-shadow)] outline-none"
         style={voice === undefined ? undefined : voiceStyle(voice)}
       >
         <i
           aria-hidden
-          className="mx-auto mb-2 block h-1 w-9 flex-none rounded-full bg-step"
+          className="mx-auto mb-group block h-1 w-9 flex-none rounded-full bg-step"
         />
-        <div className="flex h-11 flex-none items-center gap-2.5 [&>[data-sheet-close]]:size-9">
+        <div className="flex h-11 flex-none items-center gap-strip [&>[data-sheet-close]]:size-9">
           {voice !== undefined && (
             <VoiceNumber
               voice={voice}
@@ -143,12 +143,12 @@ export const Sheet: FC<
             <CloseIcon size={18} aria-hidden="true" />
           </IconButton>
         </div>
-        <div className="-mx-4 min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-1">
+        <div className="-mx-panel min-h-0 overflow-y-auto overscroll-contain px-panel py-label">
           {children}
         </div>
         <Button
           primary
-          className="mt-3 h-12 flex-none justify-center rounded-[12px] font-semibold"
+          className="mt-strip h-12 flex-none justify-center rounded-[12px] font-semibold"
           onClick={onClose}
         >
           {localized["sequencer-sheet-done"]}

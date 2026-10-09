@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { createDefaultPatch, PatchJSON } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
+import { GRID_BREATHING, GRID_GAP } from "./SequenceGrid"
 
 const scroller = () =>
   document.querySelector("[data-grid-scroller]") as HTMLElement
@@ -11,14 +14,13 @@ const scroller = () =>
 const frame = () => document.querySelector("[data-grid-frame]") as HTMLElement
 
 // jsdom lays nothing out, so the column is given a height: 800, from 100 to
-// 900 down the window. Given no width, the grid uses 85px-wide steps,
-// with top and bottom padding of one step height divided by phi.
+// 900 down the window. Given no width, the grid uses 85px-wide steps, 6 px
+// apart, and breathes 42 px above and below them.
 const COLUMN = { top: 100, height: 800 }
 const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
-  ((width - (columns - 1) * 6.4) / columns / PHI) * (rows + 2 / PHI) +
-  (rows - 1) * 6.4
-const SMALLEST = layerAtWidth(4 * 85 + 3 * 6.4, 4, 4)
+  ((width - (columns - 1) * 6) / columns / PHI) * rows + (rows - 1) * 6 + 2 * 42
+const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
 const VIEW = COLUMN.height - SMALLEST
 
 const show = (
@@ -96,22 +98,34 @@ describe("the room round the grid", () => {
     show({ ...createDefaultPatch(), size: 64 })
     expect(frame().style.paddingInline).toBe("var(--grid-step-height)")
     expect(frame().style.getPropertyValue("--grid-height")).toContain(
-      `${layerAtWidth(8 * 85 + 7 * 6.4, 8, 8)}px`,
+      `${layerAtWidth(8 * 85 + 7 * 6, 8, 8)}px`,
     )
   })
 
-  it("sizes vertical padding from the current step height", () => {
-    show({ ...createDefaultPatch(), size: 4 }, 1000)
+  it("breathes the scale's grid step above and below the steps", () => {
+    show({ ...createDefaultPatch(), size: 4 }, 1200)
     const { style } = frame()
-    expect(style.paddingBlock).toBe(`calc(var(--grid-step-height) / ${PHI})`)
+    expect(style.paddingBlock).toBe("var(--midiseq-space-grid)")
     expect(style.paddingInline).toBe("var(--grid-step-height)")
     expect(style.height).toBe("var(--grid-height)")
     expect(style.getPropertyValue("--grid-height")).toBe(
-      `max(${layerAtWidth(2 * 85 + 6.4, 2, 2)}px, 480px - var(--grid-scroll))`,
+      `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 480px - var(--grid-scroll))`,
     )
     expect(style.getPropertyValue("--grid-step-height")).toBe(
-      `calc((var(--grid-height) - 6.4px) / ${2 + 2 / PHI})`,
+      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - 2 * var(--midiseq-space-grid)) / 2)",
     )
+  })
+
+  // The sums above are in px; the styles take the steps from the stylesheet.
+  it("lays the grid out with the spacing scale's own steps", () => {
+    const css = readFileSync(
+      resolve(import.meta.dirname, "../../styles.css"),
+      "utf8",
+    )
+    const step = (name: string) =>
+      Number(css.match(new RegExp(`--midiseq-space-${name}:\\s*(\\d+)px`))?.[1])
+    expect(GRID_GAP).toBe(step("group"))
+    expect(GRID_BREATHING).toBe(step("grid"))
   })
 
   describe("left to the editors under it", () => {
@@ -135,15 +149,15 @@ describe("the room round the grid", () => {
 
     it("starts the grid no taller than leaves them all in view", () => {
       // as wide as gives it 60% of the column, 480
-      show({ ...createDefaultPatch(), size: 4 }, 1000)
+      show({ ...createDefaultPatch(), size: 4 }, 1200)
       measure(400)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
-        `max(${layerAtWidth(2 * 85 + 6.4, 2, 2)}px, 400px - var(--grid-scroll))`,
+        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 400px - var(--grid-scroll))`,
       )
     })
 
     it("leaves the grid as tall as it would be where they fit", () => {
-      show({ ...createDefaultPatch(), size: 4 }, 1000)
+      show({ ...createDefaultPatch(), size: 4 }, 1200)
       measure(200)
       expect(frame().style.getPropertyValue("--grid-height")).toContain(
         "480px - var(--grid-scroll)",
@@ -151,8 +165,8 @@ describe("the room round the grid", () => {
     })
 
     it("never starts the grid under its smallest", () => {
-      show({ ...createDefaultPatch(), size: 4 }, 1000)
-      const smallest = layerAtWidth(2 * 85 + 6.4, 2, 2)
+      show({ ...createDefaultPatch(), size: 4 }, 1200)
+      const smallest = layerAtWidth(2 * 85 + 6, 2, 2)
       measure(780)
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
         `max(${smallest}px, ${smallest}px - var(--grid-scroll))`,
@@ -263,9 +277,7 @@ describe("the room round the grid", () => {
 
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
-    expect(frame().style.paddingBlock).toBe(
-      `calc(var(--grid-step-height) / ${PHI})`,
-    )
+    expect(frame().style.paddingBlock).toBe("var(--midiseq-space-grid)")
     expect(frame().style.getPropertyValue("--grid-height")).toBe(
       `max(${SMALLEST}px, ${SMALLEST}px - var(--grid-scroll))`,
     )

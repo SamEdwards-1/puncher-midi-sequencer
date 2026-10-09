@@ -95,6 +95,10 @@ describe("step editor", () => {
     expect(patch().steps[0].notes).toEqual([61])
     expect(screen.getByLabelText("Note 1")).toHaveValue("C#4")
 
+    // a bare glyph, as every remove is
+    expect(
+      screen.getByRole("button", { name: "Remove note 1" }),
+    ).toHaveAttribute("data-bare", "true")
     click("Remove note 1")
     expect(patch().steps[0].notes).toEqual([])
   })

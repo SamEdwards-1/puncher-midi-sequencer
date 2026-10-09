@@ -47,12 +47,18 @@ export const COMPACT_ALL =
 export const LIVE_IN_ENVELOPE =
   "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-toggle-active:var(--midiseq-envelope)]"
 
-/** A hairline between the row's groups; it goes where the row wraps. */
+/**
+ * A hairline between the row's groups, a group step clear of them past the
+ * strip's own gap; it goes where the row wraps.
+ */
 const Rule: FC<{ hidden: boolean }> = ({ hidden }) => (
   <span
     aria-hidden
     data-strip-rule
-    className={cn("h-7 w-px flex-none bg-divider", hidden && "invisible")}
+    className={cn(
+      "mx-group h-7 w-px flex-none bg-divider",
+      hidden && "invisible",
+    )}
   />
 )
 
@@ -143,7 +149,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
       aria-label={localized["sequencer-panel"]}
       data-sequence-row
       className={cn(
-        "relative z-20 m-0 flex min-w-0 flex-wrap items-end gap-x-2.5 gap-y-2 border-0 border-b border-divider border-solid bg-background-dark pt-1.5 pr-3.5 pb-2.5 pl-4",
+        "relative z-20 m-0 flex min-w-0 flex-wrap items-end gap-strip border-0 border-b border-divider border-solid bg-background-dark px-panel py-strip",
         LIVE_IN_ENVELOPE,
         COMPACT_ALL,
         className,
@@ -226,7 +232,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
         }
         sheet={false}
       >
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-group">
           <ModulatedControl
             target={target("loop")}
             live={loop.showing !== undefined}
@@ -272,7 +278,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
           scales a modulation can reach, those found in the notes at the
           head of the names; and the wand, which takes the best of them */}
       <StripRow label={localized["sequencer-scale"]} sheet={false}>
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-group">
           <ScaleSelects
             scale={shownScale}
             onScale={editScale}
@@ -350,7 +356,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
         data-row-end
       >
         {inline ? (
-          <div className="flex items-end gap-x-2.5" data-row-set-once>
+          <div className="flex items-end gap-strip" data-row-set-once>
             <Rule hidden={false} />
             {setOnce(false)}
           </div>
@@ -365,7 +371,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
       {!inline && moreOpen && (
         <StripPanel
           label={localized["sequencer-row-more-panel"]}
-          className="right-3.5 w-[16.5rem]"
+          className="right-panel w-[16.5rem]"
           onClose={(refocus) => {
             setMoreOpen(false)
             if (refocus) {

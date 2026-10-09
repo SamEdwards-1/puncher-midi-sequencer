@@ -235,7 +235,7 @@ const ModulationPopover: FC<{
       role="dialog"
       aria-label={format("sequencer-modulation-of", { target: title })}
       data-modulation-popover
-      className="fixed z-30 flex w-72 flex-col gap-2 ds-popover border px-3 pt-3 pb-3 text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      className="fixed z-30 flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
       style={{ left: at.x, top: at.y }}
     >
       <div className="text-small font-semibold text-fg">
@@ -246,11 +246,11 @@ const ModulationPopover: FC<{
         </span>
       </div>
 
-      <div className="grid grid-cols-[3rem_1fr] items-center gap-x-2 gap-y-2">
+      <div className="grid grid-cols-[3rem_1fr] items-center gap-group">
         <span>
           <Localized name="sequencer-modulation-cc" />
         </span>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-group">
           <div className="w-28 flex-none">
             <Stepper
               label={format("sequencer-modulation-cc-of", { target: title })}
@@ -325,7 +325,7 @@ const ModulationPopover: FC<{
         />
       </p>
 
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex items-center gap-group pt-label">
         {existing === undefined ? (
           <Button
             type="button"

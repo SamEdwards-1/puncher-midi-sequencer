@@ -85,6 +85,11 @@ describe("the envelope editor", () => {
 
     it("removes the open CC", () => {
       setup()
+      // a bare glyph, as every remove is
+      expect(screen.getByRole("button", { name: "Remove CC" })).toHaveAttribute(
+        "data-bare",
+        "true",
+      )
       click("Remove CC")
       expect(envelopes()).toEqual([])
       expect(tab("CC 74")).toBeNull()

@@ -77,15 +77,15 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
       role="dialog"
       aria-label={label}
       data-envelope-point-options={index}
-      className="fixed z-20 w-56 ds-popover border px-3 pt-1 pb-3 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      className="fixed z-20 w-56 ds-popover border p-strip shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
       style={{ left: at.x, top: at.y }}
     >
-      <div className="pt-2 pb-1 text-small font-semibold text-fg">{label}</div>
-      <div className="flex flex-col gap-1">
+      <div className="pb-label text-small font-semibold text-fg">{label}</div>
+      <div className="flex flex-col gap-label">
         <span className="text-tiny text-fg-tertiary">
           {localized["sequencer-envelope-point-value"]}
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-group">
           <div className="min-w-0 grow">
             {modulation === undefined ? (
               <Stepper
@@ -106,6 +106,7 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
             )}
           </div>
           <IconButton
+            bare
             aria-label={localized["sequencer-envelope-point-delete"]}
             title={localized["sequencer-envelope-point-delete"]}
             onClick={() => {

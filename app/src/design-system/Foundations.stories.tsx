@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { CSSProperties } from "react"
 import { useGlobals } from "storybook/preview-api"
 import { Button } from "../components/ui/Button"
 import { presetById, themePresets } from "./presets"
@@ -6,6 +7,17 @@ import { VoiceBadge } from "./SequencerPrimitives"
 import { StoryLayout } from "./StoryLayout"
 import { ThemeScope } from "./ThemeScope"
 import { tokenGroups } from "./tokens"
+
+// the spacing scale's steps, deepest last, as styles.css has them
+const SPACING = [
+  { step: "grid", px: 42 },
+  { step: "section", px: 26 },
+  { step: "panel", px: 16 },
+  { step: "strip", px: 10 },
+  { step: "group", px: 6 },
+  { step: "label", px: 4 },
+  { step: "bar", px: 2 },
+]
 
 const meta = { title: "Foundations/Design language" } satisfies Meta
 export default meta
@@ -107,22 +119,30 @@ export const Overview: Story = {
               </p>
             </div>
             <div className="ds-card">
-              <h3>4 px spacing rhythm</h3>
+              <h3>φ spacing scale</h3>
               <div className="ds-scale">
-                {[4, 8, 12, 16, 24, 32].map((size) => (
-                  <div key={size}>
+                {SPACING.map(({ step, px }) => (
+                  <div key={step}>
                     <div
-                      style={{
-                        width: size,
-                        height: size,
-                        background: "var(--midiseq-theme)",
-                        marginBottom: 8,
-                      }}
+                      className="ds-scale-item"
+                      style={
+                        {
+                          "--space": `var(--midiseq-space-${step})`,
+                        } as CSSProperties
+                      }
                     />
-                    <code>{size}</code>
+                    <code>{px}</code>
+                    <div className="ds-mini-label">{step}</div>
                   </div>
                 ))}
               </div>
+              <p className="ds-muted">
+                16 px, and each step φ apart. The deeper a thing sits, the step
+                below it it takes: the grid's breathing, a section's header, a
+                panel's insets, a strip's groups, a pair in a group, a name over
+                its control, a bar's buttons. As utilities: p-panel, gap-strip
+                and the rest.
+              </p>
             </div>
           </div>
         </section>

@@ -13,7 +13,8 @@ four voices at four paces and lengths and their dots carrying every option,
 drives the voice lanes, the open voice, the timeline and the phone; each
 story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
 `patch` reworks the story's patch), and selects its dot through
-`useSetSelectedDot()`, as a click or a right-click does.
+`useSetSelectedDot()`, as a click or a right-click does. Everything in it is
+spaced by the one scale under [Spacing](#spacing).
 
 - **Dots** (story *Dot language*): every option on its own channel. Fill for
   on, a radial pip for off, a conic wedge for probability, 1.15× / 0.8× for
@@ -137,6 +138,39 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   nothing; a note tapped in the roll flashes its dot. The
   top bar keeps the logo's fist, one menu and the transport. The stories
   frame the tab in a 390 × 780 screen that keeps the sheet inside it.
+
+## Spacing
+
+One scale across the pattern editor: 16 px, and each step φ apart. The
+deeper a thing sits, the step below it it takes. `styles.css` sets the steps
+once, as `--midiseq-space-*` in a `:root` block of their own (no part of the
+palette, the same in every theme), and Tailwind names them as spacing, so
+`p-panel`, `gap-strip`, `mt-label`, `-ml-label` and the rest are utilities;
+an arbitrary value or a stylesheet says `var(--midiseq-space-panel)`. The
+*Foundations / Design language* story draws them.
+
+| Step | px | Where |
+| --- | --- | --- |
+| `grid` | 42 | the grid's breathing, above and below its steps |
+| `section` | 26 | a section's header: the Patterns row's height; the top bar's gaps |
+| `panel` | 16 | every edge-to-content inset: the strips, the step editor, the lanes' names, the tools, a sheet |
+| `strip` | 10 | within a strip: between its groups and its rows; the card's inner padding; the close × in from the card's corner |
+| `group` | 6 | within a group: a pair (a stepper and its fit, the scale's selects and the wand); the card's ring in from the lane; the grid's steps apart; the edits' bars |
+| `label` | 4 | a name over its control (`STRIP_NAMED`); a lane's name to its buttons |
+| `bar` | 2 | inside a bar: between grouped buttons, as Instrument's two |
+
+The open voice's ring sits 6 in from its lane and what is in it a further
+10, so everything in it starts 16 in, level with the closed lanes' names
+(the name button's own 4 px inset reaches out past the lane's, `-ml-label`,
+so the number sits on it); its three rows keep the lanes' columns. A lane's
+name, the Patterns header, the step editor, the CC tools and the sequence
+row all start 16 in. Controls keep the app's own chrome: 27 px tall, 2 px
+corners, 4 px on a bar of buttons, a button's or a chip's own padding; close
+and remove buttons (the card's ×, a note's, the jump's, a CC's, an envelope
+point's) are bare glyphs, `IconButton bare`. A phone keeps its 44 px touch
+targets and takes the scale for its spacing where it has the room: the
+narrowest phones keep the open voice's card 4 px in, for eight dots in a
+row.
 
 ## Theme contract
 
@@ -297,6 +331,6 @@ Run `npm run typecheck --workspace app` and `npm test --workspace app` for the
 theme contract and application quick suite. Button, input and workstation
 stories include browser interaction checks in Storybook's Interactions panel.
 
-The app grid uses top and bottom padding equal to one step height divided by phi. Padding follows the step size continuously as the grid shrinks on scroll.
+The app grid breathes the spacing scale's grid step, 42 px, above and below its steps, and the steps are 6 px apart (see [Spacing](#spacing)); the steps stay golden rectangles as the grid shrinks on scroll.
 
 The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell is one column at every width from 768px, the sequencer's settings in a row over the grid and a voice's in its card among the lanes; a phone has tabs.

@@ -36,12 +36,14 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   const names = useMediaQuery(TRANSPORT_NAMES)
 
   const menus = (
-    <div className="flex items-center gap-2">
-      {/* inline rather than an <img>, so the logo's currentColor is ours.
-          The site's front page; leaving with unsaved work asks first. */}
+    <div className="flex items-center gap-label">
+      {/* inline rather than an <img>, so the logo's currentColor is ours;
+          a section step from the first menu's name, with the bar's gap and
+          the button's own inset. The site's front page; leaving with
+          unsaved work asks first. */}
       <a
         href="/"
-        className="flex h-7 flex-none pr-2 text-logo [&>svg]:h-full [&>svg]:w-auto"
+        className="flex h-7 flex-none pr-strip text-logo [&>svg]:h-full [&>svg]:w-auto"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
         dangerouslySetInnerHTML={{ __html: logo }}
       />
@@ -60,9 +62,10 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
     <header
       className={cn(
         // the transport ends at the right of the window, where the grid's
-        // content does, 1rem in from its edge
-        "box-border flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-divider bg-background-dark",
-        columns === "phone" ? "px-3" : "px-4",
+        // content does, a panel step in from its edge, and at least a
+        // section step clear of the menus; a phone's has less to spare
+        "box-border flex h-12 flex-shrink-0 items-center justify-between border-b border-divider bg-background-dark",
+        columns === "phone" ? "gap-group px-strip" : "gap-section px-panel",
       )}
     >
       {columns === "phone" ? (
@@ -96,7 +99,7 @@ const PhoneMenus: FC = () => {
   const { exportPatterns, importPatterns } = usePatternFileActions()
   const localized = useLocalization()
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className="flex min-w-0 items-center gap-label">
       {/* the fist alone: the lettering clipped off */}
       <a
         href="/"

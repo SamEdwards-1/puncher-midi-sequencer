@@ -22,8 +22,8 @@ import { cn } from "../ui/cn"
 // settings over the grid.
 
 // a control's name over it, small and set apart, as the step editor's are,
-// 0.75rem tall, which the open voice's name is set down by to sit level
-// with the controls
+// 0.75rem tall and the scale's label step over its control (STRIP_NAMED),
+// which the open voice's name is set down by to sit level with the controls
 export const STRIP_LABEL =
   "whitespace-nowrap text-micro leading-3 uppercase tracking-[0.08em] text-fg-tertiary"
 // a combobox as tall as the buttons beside it, border and all, at any
@@ -35,8 +35,11 @@ export const COMPACT =
 // control's name is beside it, at the size of the rest of the text.
 const ROW_LABEL = "min-w-0 text-body text-fg-secondary"
 export const STRIP_SHEET_ROW =
-  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
+  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-strip"
 export const STRIP_SHEET_LABEL = ROW_LABEL
+
+// a control under its name, the scale's label step apart
+export const STRIP_NAMED = "flex flex-col gap-label"
 
 // A strip laid out as a phone's sheet: a column of rows, every control 44 px
 // tall, a bar's buttons sharing its width, a stepper's buttons as wide as
@@ -44,7 +47,7 @@ export const STRIP_SHEET_LABEL = ROW_LABEL
 // scaled up to suit. A gear, drawn 20 px at its control's corner, takes a
 // press 32 px across.
 export const STRIP_SHEET =
-  "flex-col flex-nowrap items-stretch gap-1 p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
+  "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
 
 /** A control's name, then what it is set to, a shade brighter. */
 export const Named: FC<{ name: string; value: ReactNode }> = ({
@@ -68,12 +71,7 @@ export const StripRow: FC<{
   className?: string
   children: ReactNode
 }> = ({ label, sheet = false, className, children }) => (
-  <div
-    className={cn(
-      sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]",
-      className,
-    )}
-  >
+  <div className={cn(sheet ? STRIP_SHEET_ROW : STRIP_NAMED, className)}>
     <span aria-hidden className={sheet ? ROW_LABEL : STRIP_LABEL}>
       {label}
     </span>
@@ -252,7 +250,7 @@ export const StripPanel: FC<{
       role="dialog"
       aria-label={label}
       className={cn(
-        "ds-popover absolute top-full z-30 mt-1 box-border flex flex-col border px-3 py-1 [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
+        "ds-popover absolute top-full z-30 mt-label box-border flex flex-col border px-strip py-label [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
         className,
       )}
     >
@@ -309,6 +307,16 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
       const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
       const width = (each: Element) =>
         each.getBoundingClientRect().width / (scale || 1)
+      // and with its margins, as a hairline's stand it clear of its
+      // neighbours
+      const across = (each: Element) => {
+        const { marginLeft, marginRight } = getComputedStyle(each)
+        return (
+          width(each) +
+          (Number.parseFloat(marginLeft) || 0) +
+          (Number.parseFloat(marginRight) || 0)
+        )
+      }
       const shownInline = element.querySelector(`:scope > ${end} > ${inline}`)
       if (shownInline !== null) {
         inlineWidth.current = width(shownInline)
@@ -331,7 +339,7 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
         (Number.parseFloat(style.paddingLeft) || 0) -
         (Number.parseFloat(style.paddingRight) || 0)
       const controlsWidth = controls.reduce(
-        (sum, control) => sum + width(control) + gap,
+        (sum, control) => sum + across(control) + gap,
         0,
       )
       const fitsNow = controlsWidth + inlineWidth.current <= room
