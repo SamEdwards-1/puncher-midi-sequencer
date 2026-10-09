@@ -374,8 +374,8 @@ describe("modulation as the sequence plays", () => {
   })
 
   it("plays each dot's options as the step's envelopes have them", () => {
-    // step 1's envelopes give dot 2 a ratchet of 3 and dot 3 a velocity of
-    // 127; elsewhere the dots play as they are
+    // step 1's envelope gives dot 2 a ratchet of 3; elsewhere it plays as
+    // it is
     modulate(
       {
         target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
@@ -384,15 +384,6 @@ describe("modulation as the sequence plays", () => {
         to: 4,
       },
       [0, at(85)],
-    )
-    modulate(
-      {
-        target: { kind: "dot", voice: 0, dot: 2, setting: "velocity" },
-        cc: 4,
-        from: 1,
-        to: 127,
-      },
-      [0, at(127)],
     )
     const notes = noteOns(play(patch, 7.9))
     // four dots on step 1, the second hit three times
@@ -404,10 +395,8 @@ describe("modulation as the sequence plays", () => {
       2,
       3,
     ])
-    expect(notes[4].velocity).toBe(127)
-    // on step 2 the second dot hits once, and the third plays the voice's
+    // on step 2 the second dot hits once
     expect(notes.filter((note) => note.beat >= 4)).toHaveLength(4)
-    expect(notes[8].velocity).toBe(patch.voices[0].velocity)
   })
 
   it("holds a dot through the next where an envelope makes that a hold", () => {

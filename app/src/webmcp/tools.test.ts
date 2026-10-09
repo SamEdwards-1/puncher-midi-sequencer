@@ -1056,6 +1056,12 @@ describe("set_modulations", () => {
     expect(await refused({ setting: "tempo" })).toMatch(
       /^modulations\[0\]\.setting can't be "tempo"; it is one of enabled, pace, length/,
     )
+    // a dot's accent and velocity are set on the dot, not driven by a CC
+    for (const setting of ["accent", "velocity"]) {
+      expect(await refused({ setting, voice: 1, dot: 1 })).toMatch(
+        `modulations[0].setting can't be "${setting}"`,
+      )
+    }
     expect(await refused({ setting: "pace", voice: 1, from: "17th" })).toMatch(
       /^modulations\[0\]\.from can't be "17th"/,
     )

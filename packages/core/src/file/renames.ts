@@ -123,6 +123,29 @@ export const withScaleNames = (patch: unknown): unknown =>
       }
     : patch
 
+// Version 5 of a patch file stopped a CC driving a dot's accent or its
+// velocity, which are set on the dot alone. A modulation of either, from
+// before, goes; its CC's envelopes stay, sending the CC as any other does.
+const DROPPED_DOT_SETTINGS = new Set(["accent", "velocity"])
+
+const droppedDotModulation = (modulation: unknown): boolean =>
+  isObject(modulation) &&
+  isObject(modulation.target) &&
+  modulation.target.kind === "dot" &&
+  typeof modulation.target.setting === "string" &&
+  DROPPED_DOT_SETTINGS.has(modulation.target.setting)
+
+/** A patch from a file before version 5, without dot accent or velocity modulations. */
+export const withoutDotAccentOrVelocity = (patch: unknown): unknown =>
+  isObject(patch) && Array.isArray(patch.modulations)
+    ? {
+        ...patch,
+        modulations: patch.modulations.filter(
+          (modulation) => !droppedDotModulation(modulation),
+        ),
+      }
+    : patch
+
 /** Whether `json` is a file saved before `version`, as far as it says. */
 export const savedBefore = (
   json: unknown,

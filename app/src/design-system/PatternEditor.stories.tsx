@@ -313,7 +313,7 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card: 36 px numbered dots, the pace, length and rule under its name, and the selected dot's options in the DotOptions strip under the dots — the Toggle, ButtonGroups for articulation, accent and ratchet, the velocity Stepper, ComboBoxes for probability and condition, each with its gear, and the copy, paste, shift, swap, insert and reset edits behind ⋯. The other voices stay pip rows. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice. Nothing needs a right-click."
+      description="The voice grows into a bordered card: 36 px numbered dots, the pace, length and rule under its name, and the selected dot's options in the DotOptions strip under the dots — the Toggle, ButtonGroups for articulation, accent and ratchet, the velocity Stepper, ComboBoxes for probability and condition, each but the accent and velocity with its gear, and the copy, paste, shift, swap, insert and reset edits behind ⋯. The other voices stay pip rows. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice. Nothing needs a right-click."
     >
       <SequencerStoryScope patch={patterned}>
         <Column>

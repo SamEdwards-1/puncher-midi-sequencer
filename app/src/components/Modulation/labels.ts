@@ -1,5 +1,4 @@
 import {
-  Accent,
   Articulation,
   Direction,
   gmProgramName,
@@ -62,7 +61,6 @@ export const modulationValueLabel = (
     case "size":
     case "maxNotesPerStep":
     case "channel":
-    case "velocity":
       return String(value)
     case "tonic":
       return TONICS[value as number]
@@ -74,10 +72,6 @@ export const modulationValueLabel = (
       return gmProgramName(value as number)
     case "articulation":
       return localized[`sequencer-dot-articulation-${value as Articulation}`]
-    case "accent":
-      return (value as Accent) === "none"
-        ? localized["sequencer-dot-none"]
-        : String(value)
     case "ratchet":
       return value === 1 ? localized["sequencer-dot-none"] : `${value}x`
     case "probability":
@@ -121,8 +115,6 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   flip: "sequencer-action-flip",
   transpose: "sequencer-action-transpose",
   articulation: "sequencer-dot-articulation",
-  accent: "sequencer-dot-accent",
-  velocity: "sequencer-voice-velocity",
   ratchet: "sequencer-dot-ratchet",
   probability: "sequencer-dot-probability",
   condition: "sequencer-dot-condition",

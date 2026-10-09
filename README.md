@@ -333,13 +333,14 @@ condition — and its copy, paste, shift, swap, insert and reset behind the
 **⋯** button. Click or right-click another of its dots to edit that one
 instead, or use the arrow keys, Home and End to move along them; the close
 button at the card's corner, or Escape, puts the voice back in its row. The
-other voices shrink to rows of small dots that still show every edit. A velocity typed there is kept exactly — an accent only if it lands on
-one. Each option but on or off has a gear while you point at it, to drive it
-from a CC (see
-[Modulation](#modulation)). The dot then shows what it carries: a ratchet
-split into its hits, an accent larger or smaller, a probability under 100% a
-wedge of that share, a hold a bridge and a tie a slur from the dot before,
-and a condition a mark at its corner.
+other voices shrink to rows of small dots that still show every edit. A
+velocity typed there is kept exactly — an accent only if it lands on one.
+The articulation, ratchet, probability and condition each have a gear while
+you point at them, to drive them from a CC (see [Modulation](#modulation));
+the accent and velocity are set on the dot alone. The dot then shows what it
+carries: a ratchet split into its hits, an accent larger or smaller, a
+probability under 100% a wedge of that share, a hold a bridge and a tie a
+slur from the dot before, and a condition a mark at its corner.
 Clicking or right-clicking a dot also selects its voice; clicking a lane's
 number or instrument selects the voice and opens it on the dot it last had,
 or closes it again, without changing any dots, and its mute and solo buttons
