@@ -1,5 +1,6 @@
 import {
   GM_PROGRAMS,
+  MAX_PATTERN_LENGTH,
   VOICE_RULES,
   VoiceIndex,
   VoiceSetting,
@@ -20,6 +21,7 @@ import { FitSelect } from "../Scale/ScalePicker"
 import {
   COMPACT,
   Named,
+  STRIP_SHEET,
   StripControl,
   StripMore,
   StripPanel,
@@ -42,6 +44,9 @@ const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
 // a control as tall as the strip's others, what it holds in its middle
 const ROW_HEIGHT = "flex h-[var(--midiseq-control-height,1.7rem)] items-center"
 
+// a stepper in a sheet, wide enough for a finger on either button
+const SHEET_STEPPER = "w-44"
+
 /**
  * The voice's settings at its open card's top, in the dots' columns, built
  * as the strip of the selected dot's options under them is: each under its
@@ -50,9 +55,15 @@ const ROW_HEIGHT = "flex h-[var(--midiseq-control-height,1.7rem)] items-center"
  * length, transpose with its scale fit, velocity — and at the far end the
  * two set once, channel and instrument, which go behind ⋯ where the strip
  * hasn't the room. Narrower still, the strip wraps.
+ *
+ * In a phone's `sheet` they are a column of rows, each its name then its
+ * control, 44 px tall, gears and all: how many dots the pattern runs to
+ * after the pace, where a desktop card has it at the dots' head, and the
+ * length a slider across the row with its value beside it.
  */
-export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
+export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   voiceIndex,
+  sheet = false,
 }) => {
   const voice = usePatchSelector(
     (patch) => patch.voices[voiceIndex],
@@ -61,7 +72,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
   const { editVoice } = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
-  const { strip, inline } = useStripFold(false, undefined, {
+  const { strip, inline } = useStripFold(sheet, undefined, {
     end: "[data-voice-end]",
     inline: "[data-voice-set-once]",
   })
@@ -69,6 +80,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
   // a setting of the voice's that a CC can drive
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
+  const lengthOf = (length: number) => Math.round(length * 100)
 
   return (
     // In the voice's colour: what is lit, and a field showing a step's value
@@ -79,13 +91,17 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
         voice: voiceIndex + 1,
       })}
       data-voice-options
-      className="relative z-[6] m-0 flex min-w-0 flex-wrap items-end gap-x-2.5 gap-y-2 border-0 p-0 [--midiseq-toggle-active:var(--midiseq-voice)]"
+      className={cn(
+        "relative z-[6] m-0 flex min-w-0 border-0 [--midiseq-toggle-active:var(--midiseq-voice)]",
+        sheet ? STRIP_SHEET : "flex-wrap items-end gap-x-2.5 gap-y-2 p-0",
+      )}
       style={voiceStyle(voiceIndex)}
     >
       <StripControl
         label={localized["sequencer-pace"]}
         target={target("pace")}
-        className="w-[6.5rem]"
+        sheet={sheet}
+        className={sheet ? undefined : "w-[6.5rem]"}
       >
         {(shown) => (
           <ComboBox
@@ -93,7 +109,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
             className={cn(
               COMPACT,
               // the note a little smaller than the list's, to fit the field
-              "[&>[data-combobox-icon]]:scale-[0.85]",
+              !sheet && "[&>[data-combobox-icon]]:scale-[0.85]",
             )}
             withIcon
             value={shown(voice.pace)}
@@ -103,10 +119,13 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
         )}
       </StripControl>
 
+      {sheet && <PatternLength voiceIndex={voiceIndex} sheet />}
+
       <StripControl
         label={localized["sequencer-voice-rule"]}
         target={target("rule")}
-        className="w-[8rem]"
+        sheet={sheet}
+        className={sheet ? undefined : "w-[8rem]"}
       >
         {(shown) => (
           <ComboBox
@@ -122,24 +141,30 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
         )}
       </StripControl>
 
-      {/* a slider with its value in its name, as compact as a select */}
+      {/* a slider with its value in its name, as compact as a select; in a
+          sheet, across the row with its value after it */}
       <StripControl
-        label={(shown) => (
-          <Named
-            name={localized["sequencer-voice-length"]}
-            value={`${Math.round(shown(voice.length) * 100)}%`}
-          />
-        )}
+        label={(shown) =>
+          sheet ? (
+            localized["sequencer-voice-length"]
+          ) : (
+            <Named
+              name={localized["sequencer-voice-length"]}
+              value={`${lengthOf(shown(voice.length))}%`}
+            />
+          )
+        }
         target={target("length")}
-        className="w-24"
+        sheet={sheet}
+        className={sheet ? undefined : "w-24"}
       >
         {(shown) => (
-          <div className={ROW_HEIGHT}>
+          <div className={cn(ROW_HEIGHT, sheet && "gap-3")}>
             <Slider
               min={10}
               max={100}
               step={5}
-              value={Math.round(shown(voice.length) * 100)}
+              value={lengthOf(shown(voice.length))}
               aria-label={localized["sequencer-voice-length"]}
               onChange={(event) =>
                 editVoice(
@@ -149,14 +174,31 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
                 )
               }
             />
+            {sheet && (
+              <span
+                aria-hidden
+                className="w-12 flex-none text-right font-mono text-title text-fg"
+              >
+                {lengthOf(shown(voice.length))}%
+              </span>
+            )}
           </div>
         )}
       </StripControl>
 
-      {/* the transpose and the scale it fits to, a pair under one name */}
-      <StripRow label={localized["sequencer-transpose-amt"]}>
-        <div className="flex items-end gap-1.5">
-          <StripPart target={target("transposeAmt")} className="w-[6.5rem]">
+      {/* the transpose and the scale it fits to, a pair under one name; in
+          a sheet too narrow for them side by side, one over the other */}
+      <StripRow label={localized["sequencer-transpose-amt"]} sheet={sheet}>
+        <div
+          className={cn(
+            "flex min-w-0",
+            sheet ? "flex-wrap gap-2" : "items-end gap-1.5",
+          )}
+        >
+          <StripPart
+            target={target("transposeAmt")}
+            className={sheet ? "w-36 flex-none" : "w-[6.5rem]"}
+          >
             {(shown) => (
               <Stepper
                 label={localized["sequencer-transpose-amt"]}
@@ -173,7 +215,10 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
               />
             )}
           </StripPart>
-          <StripPart target={target("transposeFit")} className="w-[5.5rem]">
+          <StripPart
+            target={target("transposeFit")}
+            className={sheet ? "min-w-[5.5rem] flex-1" : "w-[5.5rem]"}
+          >
             {(shown) => (
               <FitSelect
                 aria-label={localized["sequencer-transpose-fit"]}
@@ -190,8 +235,10 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
 
       {/* The velocity is the voice's own: no CC drives it, so it has no
           gear. */}
-      <StripRow label={localized["sequencer-voice-velocity"]}>
-        <div className="grid w-[6.5rem] min-w-0">
+      <StripRow label={localized["sequencer-voice-velocity"]} sheet={sheet}>
+        <div
+          className={cn("grid min-w-0", sheet ? SHEET_STEPPER : "w-[6.5rem]")}
+        >
           <Stepper
             label={localized["sequencer-voice-velocity"]}
             value={voice.velocity}
@@ -204,27 +251,31 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
         </div>
       </StripRow>
 
-      {/* The strip's far end, one element whichever it holds, so the lanes'
-          motion drops it in with the rest: channel and instrument in a row
-          where they fit, otherwise the ⋯ button, at the end of the last
-          line. */}
-      <div
-        className={cn("flex flex-none items-end", !inline && "ml-auto")}
-        data-voice-end
-      >
-        {inline ? (
-          <div className="flex items-end gap-x-2.5" data-voice-set-once>
-            <ChannelInstrument voiceIndex={voiceIndex} sheet={false} />
-          </div>
-        ) : (
-          <StripMore
-            label={localized["sequencer-voice-more"]}
-            open={moreOpen}
-            onToggle={() => setMoreOpen(!moreOpen)}
-          />
-        )}
-      </div>
-      {!inline && moreOpen && (
+      {sheet ? (
+        <ChannelInstrument voiceIndex={voiceIndex} layout="sheet" />
+      ) : (
+        // The strip's far end, one element whichever it holds, so the
+        // lanes' motion drops it in with the rest: channel and instrument
+        // in a row where they fit, otherwise the ⋯ button, at the end of
+        // the last line.
+        <div
+          className={cn("flex flex-none items-end", !inline && "ml-auto")}
+          data-voice-end
+        >
+          {inline ? (
+            <div className="flex items-end gap-x-2.5" data-voice-set-once>
+              <ChannelInstrument voiceIndex={voiceIndex} layout="strip" />
+            </div>
+          ) : (
+            <StripMore
+              label={localized["sequencer-voice-more"]}
+              open={moreOpen}
+              onToggle={() => setMoreOpen(!moreOpen)}
+            />
+          )}
+        </div>
+      )}
+      {!sheet && !inline && moreOpen && (
         <StripPanel
           label={localized["sequencer-voice-more-panel"]}
           className="right-0"
@@ -237,7 +288,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
             }
           }}
         >
-          <ChannelInstrument voiceIndex={voiceIndex} sheet />
+          <ChannelInstrument voiceIndex={voiceIndex} layout="panel" />
         </StripPanel>
       )}
     </fieldset>
@@ -245,15 +296,57 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
 }
 
 /**
+ * How many of its sixteen dots a voice's pattern runs to, with the gear
+ * that lets a CC drive it: at their head in its open card, or a row of a
+ * phone's `sheet`.
+ */
+export const PatternLength: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
+  voiceIndex,
+  sheet = false,
+}) => {
+  const patternLength = usePatchSelector(
+    (patch) => patch.voices[voiceIndex].patternLength,
+    [voiceIndex],
+  )
+  const { editVoice } = usePatchEditor()
+  const localized = useLocalization()
+  return (
+    <StripControl
+      label={localized["sequencer-voice-pattern-length"]}
+      target={{ kind: "voice", voice: voiceIndex, setting: "patternLength" }}
+      sheet={sheet}
+      className={sheet ? SHEET_STEPPER : "w-[5.5rem]"}
+    >
+      {(shown) => (
+        <Stepper
+          label={localized["sequencer-voice-pattern-length"]}
+          value={shown(patternLength)}
+          min={1}
+          max={MAX_PATTERN_LENGTH}
+          onChange={(length) =>
+            editVoice(
+              voiceIndex,
+              { patternLength: length },
+              `pattern-${voiceIndex}`,
+            )
+          }
+        />
+      )}
+    </StripControl>
+  )
+}
+
+/**
  * The voice's channel, and its instrument with the buttons beside it: one
  * that gives every voice this one's instrument, and one that mutes the
- * built-in synth. In the strip each is under its name; in the ⋯ panel, a
- * `sheet`, each is a row, its name beside it.
+ * built-in synth. In the strip each is under its name; in the ⋯ panel and
+ * a phone's sheet, each is a row, its name beside it, the sheet's controls
+ * big enough for a finger.
  */
-const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; sheet: boolean }> = ({
-  voiceIndex,
-  sheet,
-}) => {
+const ChannelInstrument: FC<{
+  voiceIndex: VoiceIndex
+  layout: "strip" | "panel" | "sheet"
+}> = ({ voiceIndex, layout }) => {
   const voices = usePatchSelector((patch) => patch.voices)
   const voice = voices[voiceIndex]
   const { editVoice, editVoicesProgram } = usePatchEditor()
@@ -275,14 +368,22 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; sheet: boolean }> = ({
     builtInOn || outputNames.voices[voiceIndex] === BUILTIN_OUTPUT
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
+  const rows = layout !== "strip"
+  const sheet = layout === "sheet"
+  // in a sheet a button is as big as the controls, on a ground of its own
+  const button = (active: boolean) =>
+    sheet
+      ? cn("size-11 rounded-[10px]", !active && "bg-background-secondary")
+      : undefined
+  const icon = sheet ? 18 : 16
 
   return (
     <>
       <StripControl
         label={localized["sequencer-voice-channel"]}
         target={target("channel")}
-        sheet={sheet}
-        className="w-[6.5rem]"
+        sheet={rows}
+        className={sheet ? SHEET_STEPPER : "w-[6.5rem]"}
       >
         {(shown) => (
           <Stepper
@@ -297,9 +398,17 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; sheet: boolean }> = ({
         )}
       </StripControl>
 
-      <StripRow label={localized["sequencer-voice-instrument"]} sheet={sheet}>
-        <div className="flex min-w-0 items-center gap-0.5">
-          <StripPart target={target("program")} className="w-[9.5rem]">
+      <StripRow label={localized["sequencer-voice-instrument"]} sheet={rows}>
+        <div
+          className={cn(
+            "flex min-w-0 items-center",
+            sheet ? "gap-2" : "gap-0.5",
+          )}
+        >
+          <StripPart
+            target={target("program")}
+            className={sheet ? "min-w-0 flex-1" : "w-[9.5rem]"}
+          >
             {(shown) => (
               <ComboBox
                 aria-label={localized["sequencer-voice-instrument"]}
@@ -318,6 +427,7 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; sheet: boolean }> = ({
             title={localized["sequencer-voice-sync-instruments"]}
             active={syncInstruments}
             disabled={!playsBuiltIn}
+            className={button(syncInstruments)}
             onClick={() => {
               // turned on, the voices take this one's instrument
               if (
@@ -329,21 +439,22 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; sheet: boolean }> = ({
               setSyncInstruments(!syncInstruments)
             }}
           >
-            <LinkVariantIcon size={16} />
+            <LinkVariantIcon size={icon} />
           </IconButton>
           <IconButton
             aria-label={localized["sequencer-synth-mute"]}
             aria-pressed={!builtInOn}
             title={localized["sequencer-synth-mute-hint"]}
             active={!builtInOn}
+            className={button(!builtInOn)}
             onClick={() =>
               midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
             }
           >
             {builtInOn ? (
-              <VolumeHighIcon size={16} />
+              <VolumeHighIcon size={icon} />
             ) : (
-              <VolumeOffIcon size={16} />
+              <VolumeOffIcon size={icon} />
             )}
           </IconButton>
         </div>

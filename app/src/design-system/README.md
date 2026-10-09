@@ -89,7 +89,7 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   step sit on chips of the pane's ground in its top corners. With the
   sequencer's settings over the grid and a voice's in its card, the editor
   is the window's one column at every width (`SequencerEditor/layout.ts`);
-  a phone keeps its Setup and Voices tabs for now.
+  a phone keeps its Setup tab for now, and a voice's settings in a sheet.
 - **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
   not is remembered), the notes and the jump, then the lanes, the lane tabs,
   the CC tools and the ruler, and the roll, which takes all the remaining
@@ -110,14 +110,21 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   the column as it scrolls on, so they are never under it and the roll's
   bottom still reaches the window's. Keys that don't fit at 12 px a row
   scroll inside the roll while the values stay put.
-- **Phone** (*Phone / Step tab*, *Phone / Options sheet*): the one-column
-  layout below 768 px (`STEP_UNDER_GRID` in `SequencerEditor/layout.ts`) has
-  Grid · Step · Voices · Setup tabs. The Grid tab is the grid and its
+- **Phone** (*Phone / Step tab*, *Phone / Options sheet*, *Phone / Voice
+  sheet*): the one-column layout below 768 px (`STEP_UNDER_GRID` in
+  `SequencerEditor/layout.ts`) has Grid · Step · Setup tabs. The Grid tab is the grid and its
   actions; the Step tab is `StepEditor/PhoneStep`: the step editor folded,
   with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
   (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
   roll down to the window's bottom or, once a dot is selected, to the bar
-  naming it, and the sheet, `DotOptions` with `sheet`. A tap switches a dot
+  naming it, and the sheet, `DotOptions` with `sheet`. The open voice's
+  head has its summary at a glance, then its settings button (sliders),
+  mute with the Enable's gear, and solo; the button opens the Voice sheet,
+  `VoiceOptions` with `sheet`: Pace, Pattern, Rule, Length (a slider across
+  the row, its value beside it), Transpose with its scale fit, Velocity,
+  Channel and Instrument with the sync and built-in synth buttons, gears
+  and all. Both sheets are `Sheet/Sheet`, rows 44 px tall under their names
+  (`STRIP_SHEET` in `Strip/Strip`), a bare close × and Done. A tap switches a dot
   and opens its voice on it; a press held on one opens its voice without
   switching it; a finger drawn across a voice's dots paints them, opening
   nothing; a note tapped in the roll flashes its dot. The
@@ -224,8 +231,8 @@ component defaults. Default app colors and sizes are preserved.
   no MIDI access and no audio outputs.
 - **Pattern editor:** the production dot language, voice lanes, open voice
   with its options strip, the sequence row at three widths, timeline (step editor, lanes, roll) and phone Step
-  tab with its options sheet; see [Pattern editor](#pattern-editor). The open
-  voice and the options sheet check themselves in the Interactions panel.
+  tab with its options and voice sheets; see [Pattern editor](#pattern-editor). The open
+  voice and the sheets check themselves in the Interactions panel.
 - **Patterns:** the production dialog and accordion, context/menu-bar actions,
   the working modulation popover, and themed hover/focus tooltips. Menus and
   popovers inherit `background-secondary`, `popup-border`, `fg` and `shadow`.

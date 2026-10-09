@@ -362,6 +362,8 @@ const sk: Translation = {
   "sequencer-voice-settings-of": "Nastavenia hlasu {voice}",
   "sequencer-voice-more": "Kanál, nástroj",
   "sequencer-voice-more-panel": "Ďalšie nastavenia hlasu",
+  "sequencer-voice-name": "Hlas {voice} · {instrument}",
+  "sequencer-voice-settings-close": "Zavrieť nastavenia",
   "sequencer-dot-of-length": "Bodka {dot} · z {length}",
   "sequencer-dot-on": "Bodka {dot} zapnutá",
   "sequencer-dot-more":
@@ -407,7 +409,7 @@ const sk: Translation = {
   "sequencer-dot-options": "Možnosti",
   "sequencer-dot-options-of": "Možnosti hlasu {voice}, bodka {dot}",
   "sequencer-dot-options-close": "Zavrieť možnosti",
-  "sequencer-dot-done": "Hotovo",
+  "sequencer-sheet-done": "Hotovo",
   "sequencer-dot-off": "Vypnutá",
   "sequencer-step-copy": "Kopírovať",
   "sequencer-step-paste": "Prilepiť",

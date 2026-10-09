@@ -19,7 +19,7 @@ The step editor sits under the grid. Its header shows the selected step's number
 
 ## Voice settings {#voice-settings}
 
-Open a voice — click one of its dots, or its number and instrument at the start of its lane — and its card holds its settings: **Mute** and **Solo** beside its name, then a strip across the top with its pace, rule and note length, its transposition and scale fit, its velocity, its MIDI channel, and its instrument. How many dots its pattern has is beside its dots. Where the card is too narrow for them all, the channel and instrument are behind the **⋯** button at the strip's end. On a phone, the **Voices** tab has a tab for each voice. See [Voices & patterns](/docs/voices).
+Open a voice — click one of its dots, or its number and instrument at the start of its lane — and its card holds its settings: **Mute** and **Solo** beside its name, then a strip across the top with its pace, rule and note length, its transposition and scale fit, its velocity, its MIDI channel, and its instrument. How many dots its pattern has is beside its dots. Where the card is too narrow for them all, the channel and instrument are behind the **⋯** button at the strip's end. On a phone, the open voice's settings button opens them in a sheet. See [Voices & patterns](/docs/voices).
 
 ![Each voice has its own tab. The selected voice's settings fill the panel below the tabs.](/screenshots/voice-tabs.png)
 
@@ -45,13 +45,14 @@ In a narrower window the layout stays the same. Where the sequencer's row or an 
 
 ## On a phone {#phone}
 
-Below 768 px, the tabs are **Grid**, **Step**, **Voices**, and **Setup**, which holds the sequencer's settings. The top bar keeps one menu, with the File and Edit commands, pattern import and export, Settings, and Help, beside the transport.
+Below 768 px, the tabs are **Grid**, **Step**, and **Setup**, which holds the sequencer's settings. The top bar keeps one menu, with the File and Edit commands, pattern import and export, Settings, and Help, beside the transport.
 
 - **Grid** shows the grid and its action buttons. Long-press a step for its menu.
 - **Step** shows the step editor folded to its header, the open voice as two rows of eight dots, the other voices as small dots, and the piano roll.
 - Tap a dot to toggle it and open its voice on it. Long-press a dot to open its voice without toggling it. Draw a finger across a voice's dots to paint them all the way the first one went; that opens nothing.
 - Tap a note in the piano roll to flash the dot that plays it.
 - Once a dot is selected, the bar at the bottom names it. **Options** opens all of the dot's options in a sheet.
+- The open voice's card sums up its settings beside its name. The settings button beside **Mute** and **Solo** opens them all in a sheet: pace, pattern, rule, note length, transposition and scale fit, velocity, MIDI channel, and instrument.
 
 ![A phone: the Grid tab, the Step tab with Voice 1 open as two rows of eight dots, and the options sheet for its seventh dot.](/screenshots/phone.png)
 

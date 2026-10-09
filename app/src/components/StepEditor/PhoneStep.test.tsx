@@ -10,6 +10,7 @@ import {
   vi,
 } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { choose } from "../../test/combobox"
 import { dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
@@ -69,14 +70,14 @@ afterEach(() => {
 })
 
 describe("a phone", () => {
-  it("gives the step a tab of its own, between the grid and the voices", () => {
+  it("gives the step a tab of its own, after the grid's, and the voices none", () => {
     const panes = within(
       screen.getByRole("tablist", { name: "Settings panes" }),
     )
+    // a voice's settings are in a sheet from its card
     expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
       "Grid",
       "Step",
-      "Voices",
       "Setup",
     ])
     // the grid's tab is the grid and its actions
@@ -391,5 +392,175 @@ describe("a phone's Step tab", () => {
     fireEvent.keyDown(window, { key: "Escape" })
     expect(sheet()).toBeNull()
     expect(size(1)).toBe("big")
+  })
+})
+
+describe("a phone's voice sheet", () => {
+  beforeEach(() => {
+    fireEvent.click(tab("Step"))
+    openVoice(1)
+  })
+
+  const head = () =>
+    within(lane(1).querySelector("[data-lane-head]") as HTMLElement)
+  const settingsButton = () =>
+    head().getByRole("button", { name: "Voice 1 settings" })
+  const voiceSheet = () =>
+    screen.queryByRole("dialog", { name: "Voice 1 settings" })
+  const openSheet = () => {
+    fireEvent.click(settingsButton())
+    return within(voiceSheet() as HTMLElement)
+  }
+  const voiceInstrument = GM_PROGRAMS[createDefaultPatch().voices[0].program]
+
+  it("opens from a button in the card's head, before mute and solo", () => {
+    expect(
+      head()
+        .getAllByRole("button")
+        .map((each) => each.getAttribute("aria-label")),
+    ).toEqual([
+      "Select voice 1",
+      "Voice 1 settings",
+      "Mute Voice 1",
+      // Mute is the voice's Enable, which a CC can drive
+      "Modulation settings: Voice 1 · Enable",
+      "Solo Voice 1",
+      "Close voice 1",
+    ])
+    // the summary stays in the card, at a glance
+    const summary = lane(1).querySelector("[data-summary]")
+    expect(summary).toHaveTextContent("16 dots")
+    expect(settingsButton()).toHaveAttribute("aria-haspopup", "dialog")
+    expect(settingsButton()).toHaveAttribute("aria-expanded", "false")
+
+    const opened = openSheet()
+    expect(voiceSheet()).toHaveAttribute("aria-modal", "true")
+    expect(settingsButton()).toHaveAttribute("aria-expanded", "true")
+    expect(opened.getByText(`Voice 1 · ${voiceInstrument}`)).toBeVisible()
+    expect(
+      opened.getByText(summary?.textContent ?? "", { selector: "small" }),
+    ).toBeInTheDocument()
+  })
+
+  it("holds every one of the voice's settings, a CC's gear on each it can drive", () => {
+    const opened = openSheet()
+    for (const label of [
+      "Pace",
+      "Pattern",
+      "Rule",
+      "Length",
+      "Transpose",
+      "Scale fit",
+      "Velocity",
+      "Channel",
+      "Instrument",
+    ]) {
+      expect(opened.getByLabelText(label)).toBeInTheDocument()
+    }
+    for (const name of [
+      "Use this instrument on every voice",
+      "Mute the built-in synth",
+    ]) {
+      expect(opened.getByRole("button", { name })).toBeInTheDocument()
+    }
+    // the length's value beside its slider, not in its name
+    expect(opened.getByText("50%")).toBeInTheDocument()
+    expect(
+      opened
+        .getAllByRole("button", { name: /^Modulation settings: / })
+        .map((gear) => gear.getAttribute("aria-label")),
+    ).toEqual(
+      [
+        "Pace",
+        "Pattern",
+        "Rule",
+        "Length",
+        "Transpose",
+        "Transpose fit",
+        "Channel",
+        "Instrument",
+      ].map((setting) => `Modulation settings: Voice 1 · ${setting}`),
+    )
+    // the close button a bare glyph
+    expect(
+      opened.getByRole("button", { name: "Close the settings" }),
+    ).toHaveAttribute("data-bare", "true")
+  })
+
+  it("edits the voice, its head following", () => {
+    const opened = openSheet()
+    choose(opened.getByLabelText("Pace"), "16th")
+    fireEvent.click(opened.getByRole("button", { name: "Pattern down" }))
+    choose(opened.getByLabelText("Rule"), "Rise")
+    fireEvent.change(opened.getByLabelText("Length"), {
+      target: { value: "80" },
+    })
+    fireEvent.click(opened.getByRole("button", { name: "Transpose up" }))
+    choose(opened.getByLabelText("Scale fit"), "Down")
+    fireEvent.click(opened.getByRole("button", { name: "Velocity up" }))
+    // stepping up passes over the channels the other voices are on
+    fireEvent.click(opened.getByRole("button", { name: "Channel up" }))
+    expect(patch().voices[0]).toMatchObject({
+      pace: "16th",
+      patternLength: 15,
+      rule: "rise",
+      length: 0.8,
+      transposeAmt: 1,
+      transposeFit: "down",
+      channel: 5,
+    })
+    expect(patch().voices[0].velocity).toBe(
+      createDefaultPatch().voices[0].velocity + 1,
+    )
+    expect(opened.getByText("80%")).toBeInTheDocument()
+    // the summary, in the sheet and the card
+    expect(
+      (voiceSheet() as HTMLElement).querySelector("small"),
+    ).toHaveTextContent("15 dots")
+    expect(lane(1).querySelector("[data-summary]")).toHaveTextContent("15 dots")
+    // the dots past the pattern's new end fade, as edited anywhere
+    expect(dot(1, 16)).toHaveAttribute("data-beyond", "true")
+  })
+
+  it("closes on Done, giving its button the focus back", () => {
+    const opened = openSheet()
+    fireEvent.click(opened.getByRole("button", { name: "Done" }))
+    expect(voiceSheet()).toBeNull()
+    expect(settingsButton()).toHaveFocus()
+    expect(settingsButton()).toHaveAttribute("aria-expanded", "false")
+  })
+
+  it("closes on its close button, and on Escape, leaving the voice open", () => {
+    let opened = openSheet()
+    fireEvent.click(opened.getByRole("button", { name: "Close the settings" }))
+    expect(voiceSheet()).toBeNull()
+
+    opened = openSheet()
+    // a list open in it closes first
+    fireEvent.keyDown(opened.getByLabelText("Rule"), { key: "ArrowDown" })
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
+    fireEvent.keyDown(opened.getByLabelText("Rule"), { key: "Escape" })
+    expect(screen.queryByRole("listbox")).toBeNull()
+    expect(voiceSheet()).not.toBeNull()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(voiceSheet()).toBeNull()
+    expect(size(1)).toBe("big")
+  })
+
+  it("leaves the dot's options to the bar's sheet", () => {
+    fireEvent.click(dot(1, 2))
+    fireEvent.click(options(1, 2))
+    expect(sheet()).toHaveAttribute("data-dot-sheet")
+    expect(voiceSheet()).toBeNull()
+    fireEvent.click(
+      within(sheet() as HTMLElement).getByRole("button", { name: "Done" }),
+    )
+    openSheet()
+    expect(screen.getAllByRole("dialog")).toEqual([voiceSheet()])
+    expect(
+      within(voiceSheet() as HTMLElement).queryByRole("switch", {
+        name: "Dot 2 on",
+      }),
+    ).toBeNull()
   })
 })
