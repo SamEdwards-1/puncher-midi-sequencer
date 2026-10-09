@@ -59,6 +59,9 @@ export default defineConfig(async ({ command }) => {
       // first-download code, 224.5 kB gzipped
       bundleBudget({
         initial: { bytes: 745_000, gzip: 232_000 },
+        // a few percent over the page once booksss was inlined in its head
+        // (#200), nearly all of it the font: 291.2 kB, 219.3 kB gzipped
+        page: { bytes: 300_000, gzip: 226_000 },
         notInitial: [
           "@breezystack/lamejs",
           "wav-encoder",
