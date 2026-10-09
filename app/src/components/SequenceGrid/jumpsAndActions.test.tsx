@@ -432,10 +432,11 @@ describe("step options", () => {
     // each option shows on a mark of its own: the ratchet as its hits
     expect(dot()).toHaveAttribute("data-ratchet", "3")
     expect(dot()).toHaveAttribute("data-articulation", "hold")
-    // a hold bridges its dot to the next, behind them
-    expect(
-      dot().parentElement?.querySelectorAll("[data-join='hold']"),
-    ).toHaveLength(1)
+    // a hold bridges the dot before into it, behind them both
+    const joins =
+      dot().parentElement?.querySelectorAll<HTMLElement>("[data-join='hold']")
+    expect(joins).toHaveLength(1)
+    expect(joins?.[0].style.gridColumn).toBe("1 / span 2")
     expect(dot()).toHaveAttribute("data-accent", "+")
     expect(dot()).toHaveAttribute("data-chance", "true")
     expect(dot()).toHaveAttribute("data-condition", "true")

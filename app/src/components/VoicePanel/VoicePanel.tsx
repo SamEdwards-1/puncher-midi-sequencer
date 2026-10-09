@@ -71,6 +71,7 @@ import { conditionPasses, passesText } from "../ui/PassDots"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
+import { patternJoins } from "./joins"
 import { StepOptions } from "./StepOptions"
 
 const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
@@ -645,23 +646,24 @@ const Patterns: FC<{
                     }}
                   />
                 ))}
-                {/* a hold or a tie, drawn from its dot to the next, behind
-                    them both: a bridge for a hold, a slur for a tie */}
-                {voice.pattern.map((dot, dotIndex) =>
-                  dot.articulation === "none" ? null : (
+                {/* a hold or a tie, drawn into its dot from the one before,
+                    behind them both: a bridge for a hold, a slur for a tie */}
+                {patternJoins(voice.pattern, voice.patternLength).map(
+                  ({ dot, articulation, from, cut }) => (
                     <span
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position in the pattern
-                      key={`join-${dotIndex}`}
+                      key={`join-${dot}-${cut ?? "whole"}`}
                       aria-hidden
-                      data-join={dot.articulation}
+                      data-join={articulation}
+                      data-cut={cut}
                       className={cn(
-                        JOIN[dot.articulation],
+                        JOIN[articulation][cut ?? "whole"],
                         // dimmed with its dot
-                        dotIndex >= voice.patternLength &&
-                          !isPointed(voiceIndex, dotIndex) &&
-                          "opacity-25",
+                        dot >= voice.patternLength &&
+                          !isPointed(voiceIndex, dot)
+                          ? "opacity-25"
+                          : articulation === "hold" && "opacity-90",
                       )}
-                      style={joinPlace(dotIndex, voice.pattern.length)}
+                      style={joinPlace(from, cut)}
                     />
                   ),
                 )}
@@ -807,30 +809,43 @@ const DotPlayhead: FC<{ voice: VoiceIndex; dot: number }> = memo(
   },
 )
 
-// A hold's bridge, low and solid, and a tie's slur, an arch over the gap.
+// A hold's bridge, low and solid, and a tie's slur, an arch over the gap;
+// where the pattern's end cuts one in two, each half is square, or half the
+// arch, where it breaks off and where it carries on.
+const BRIDGE = "h-[0.3rem] self-center bg-voice"
+const SLUR = "-mt-[0.2rem] h-[45%] self-start border-2 border-b-0 border-voice"
 const JOIN = {
-  hold: "h-[0.3rem] self-center rounded-full bg-voice opacity-90",
-  tie: "-mt-[0.2rem] h-[45%] self-start rounded-[50%_50%_0_0/100%_100%_0_0] border-2 border-b-0 border-voice",
+  hold: {
+    whole: cn(BRIDGE, "rounded-full"),
+    end: cn(BRIDGE, "rounded-l-full"),
+    start: cn(BRIDGE, "rounded-r-full"),
+  },
+  tie: {
+    whole: cn(SLUR, "rounded-[50%_50%_0_0/100%_100%_0_0]"),
+    end: cn(SLUR, "rounded-tl-[100%] border-r-0"),
+    start: cn(SLUR, "rounded-tr-[100%] border-l-0"),
+  },
 } as const
 
 /**
  * Where a join sits in the row of dots: from the middle of its dot to the
- * middle of the next, or, from the last, out past its edge as far as the gap
- * between two dots. A grid item's margins are shares of the cells it spans,
- * so a quarter of the two cells less the gap is half a dot.
+ * middle of the next or, cut by the pattern's end, from the middle of the
+ * last out past its edge as far as the gap between two dots, and in from
+ * there to the middle of the first. A grid item's margins are shares of the
+ * cells it spans, so a quarter of the two cells less the gap is half a dot.
  */
-const joinPlace = (dotIndex: number, dots: number) =>
-  dotIndex < dots - 1
+const joinPlace = (from: number, cut?: "end" | "start") =>
+  cut === undefined
     ? {
         gridRow: 1,
-        gridColumn: `${dotIndex + 1} / span 2`,
+        gridColumn: `${from + 1} / span 2`,
         marginInline: "calc((100% - 0.3rem) / 4)",
       }
     : {
         gridRow: 1,
-        gridColumn: dotIndex + 1,
-        marginLeft: "50%",
-        marginRight: "-0.3rem",
+        gridColumn: from + 1,
+        marginLeft: cut === "end" ? "50%" : "-0.3rem",
+        marginRight: cut === "end" ? "-0.3rem" : "50%",
       }
 
 const VoiceButtons: FC<{
