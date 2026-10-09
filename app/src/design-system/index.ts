@@ -29,6 +29,15 @@ export { Stepper } from "../components/ui/Stepper"
 export { Toggle } from "../components/ui/Toggle"
 export { Tooltip } from "../components/ui/Tooltip"
 export {
+  type DotCollision,
+  type DotSize,
+  type DotState,
+  dotState,
+  PatternDot,
+  PatternDotPlayhead,
+  type PatternDotProps,
+} from "./PatternDot"
+export {
   StepPad,
   type StepPadProps,
   VoiceBadge,

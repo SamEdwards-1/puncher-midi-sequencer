@@ -20,7 +20,10 @@ editor replaces them piece by piece; their geometry and states are the contract.
   a ratchet, a bridge for hold and a slur for tie, a corner pip for a
   condition, a white underline plus glow while playing, a white ring 2 px off
   when selected, 25% opacity past the pattern's length. 36 px on the open
-  voice, 12 px pips elsewhere, keeping every state.
+  voice, 12 px pips elsewhere, keeping every state. The production dot is
+  `PatternDot` (`PatternDot.tsx`, styled in `components.css`): the Voices
+  panel uses it filling its column, and the specimens draw theirs with it.
+  A hold's bridge and a tie's slur are the lane's to draw, not the dot's.
 - **Lanes:** each voice's sixteen cyclic dots in sixteen shared columns, so
   the four patterns line up schematically. The reach band (the dots this step
   plays, from wherever the voice has got to) is the accent colour at 14% with

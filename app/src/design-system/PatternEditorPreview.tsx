@@ -10,12 +10,13 @@
  */
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import VolumeMuteIcon from "mdi-react/VolumeMuteIcon"
-import { type CSSProperties, type FC, type ReactNode, useState } from "react"
+import { type FC, type ReactNode, useState } from "react"
 import { Button, ButtonGroup, IconToggleButton } from "../components/ui/Button"
 import { cn } from "../components/ui/cn"
 import { Select } from "../components/ui/Select"
 import { Stepper } from "../components/ui/Stepper"
 import { Toggle } from "../components/ui/Toggle"
+import { type DotSize, dotState, PatternDot } from "./PatternDot"
 import { type VoiceIndex, VoiceNumber, voiceStyle } from "./SequencerPrimitives"
 
 export const COLUMNS = 16
@@ -291,22 +292,22 @@ const describe = (spec: DotSpec, index: number, length: number) => {
   return `Dot ${index + 1}${parts.length > 0 ? `, ${parts.join(", ")}` : ""}`
 }
 
-export interface PatternDotProps {
+export interface SpecimenDotProps {
   spec: DotSpec
   voice: VoiceIndex
   /** 0-based position in the pattern */
   index: number
   /** the pattern's length; dots past it dim */
   length?: number
-  size?: "big" | "pip"
+  size?: DotSize
   /** the index under the dot, on the open voice */
   numbered?: boolean
   collision?: boolean
   onClick?: () => void
 }
 
-/** One dot, every option on its own channel. */
-export const PatternDot: FC<PatternDotProps> = ({
+/** A specimen's dot, drawn by the production PatternDot. */
+export const SpecimenDot: FC<SpecimenDotProps> = ({
   spec,
   voice,
   index,
@@ -316,45 +317,25 @@ export const PatternDot: FC<PatternDotProps> = ({
   collision = false,
   onClick,
 }) => (
-  <button
-    type="button"
-    className="pe-dot"
+  <PatternDot
+    state={dotState({
+      on: spec.on,
+      probability: spec.probability,
+      accent: spec.accent,
+      ratchet: spec.ratchet,
+      condition: spec.condition !== null,
+      playing: spec.playing,
+      selected: spec.selected,
+      beyond: index >= length,
+    })}
+    voice={voice}
+    size={size}
+    index={numbered ? index : undefined}
+    collisions={collision ? [{ index: 0 }] : []}
     aria-label={`Voice ${voice + 1} ${describe(spec, index, length).toLowerCase()}`}
     aria-pressed={spec.selected}
-    data-size={size}
-    data-on={spec.on}
-    data-chance={spec.on && spec.probability < 100}
-    data-accent={spec.accent}
-    data-ratchet={spec.ratchet}
-    data-articulation={spec.articulation}
-    data-condition={spec.condition !== null}
-    data-playing={spec.playing}
-    data-selected={spec.selected}
-    data-beyond={index >= length}
-    style={
-      {
-        ...voiceStyle(voice),
-        "--pe-chance": `${spec.probability}%`,
-      } as CSSProperties
-    }
     onClick={onClick}
-  >
-    {spec.ratchet > 1 && (
-      <span className="pe-hits" aria-hidden="true">
-        {Array.from({ length: spec.ratchet }, (_, k) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a hit's place is its identity
-          <i key={k} />
-        ))}
-      </span>
-    )}
-    {spec.condition !== null && <i className="pe-cond" aria-hidden="true" />}
-    {collision && <i className="pe-collision" aria-hidden="true" />}
-    {numbered && (
-      <i className="pe-index" aria-hidden="true">
-        {index + 1}
-      </i>
-    )}
-  </button>
+  />
 )
 
 /** The reach band and the hold bridges and tie slurs, behind a row of dots. */
@@ -468,7 +449,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       <div className="pe-columns">
         <RowMarks voice={voice} />
         {voice.dots.map((spec, i) => (
-          <PatternDot
+          <SpecimenDot
             // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position
             key={i}
             spec={spec}
@@ -836,7 +817,7 @@ const PhoneOpenVoice: FC<{ voice: VoiceSpec }> = ({ voice }) => {
         <div key={from} className="pe-phone-row">
           <RowMarks voice={voice} from={from} columns={8} />
           {voice.dots.slice(from, from + 8).map((spec, k) => (
-            <PatternDot
+            <SpecimenDot
               // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position
               key={k}
               spec={spec}
@@ -895,7 +876,7 @@ export const PhonePreview: FC<{ voices?: VoiceSpec[]; sheet?: boolean }> = ({
           <div className="pe-columns">
             <RowMarks voice={voice} />
             {voice.dots.map((spec, i) => (
-              <PatternDot
+              <SpecimenDot
                 // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position
                 key={i}
                 spec={spec}
