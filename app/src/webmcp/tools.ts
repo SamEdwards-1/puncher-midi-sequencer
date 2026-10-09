@@ -37,7 +37,7 @@ const ACTIONS = object({
     "Transposes new notes by the sequencer's Transpose setting",
   ),
   sync_voice: integer(
-    "The voice Sync plays, which selects it in the Voices panel",
+    "The voice Sync plays, which selects it and opens its card in the lanes",
     1,
     4,
   ),
@@ -215,7 +215,8 @@ export const createTools = (
             "Give an action to turn on or off — hold, sync, flip or transpose — or the sync_voice",
           )
         }
-        // Sync plays the voice selected, as a click on its tab selects it
+        // Sync plays the voice selected, as a click on its lane's name
+        // selects it
         if (voice !== null) {
           view.selectVoice(voice)
           player.setSelectedVoice(voice)

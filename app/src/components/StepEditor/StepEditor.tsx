@@ -60,7 +60,7 @@ const BODY =
 const LABEL = "text-tiny uppercase tracking-[0.06em] text-fg-tertiary"
 const LABELLED = "m-0 text-small font-semibold text-fg"
 
-// a dot in each voice's colour, as the Voices panel's tabs have it, for the
+// a dot in each voice's colour, as its lane's number has it, for the
 // voices that can play a note
 const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
   const localized = useLocalization()

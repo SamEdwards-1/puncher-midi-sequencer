@@ -5,8 +5,7 @@ import {
   stepCount,
 } from "@midiseq/core"
 import AutoFixIcon from "mdi-react/AutoFixIcon"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import { FC, ReactNode, useEffect, useRef, useState } from "react"
+import { FC, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
@@ -15,7 +14,15 @@ import {
   useShownModulation,
 } from "../Modulation/ModulatedField"
 import { FitSelect, ScaleSelects } from "../Scale/ScalePicker"
-import { Choices, StripControl, StripRow, useStripFold } from "../Strip/Strip"
+import {
+  Choices,
+  Named,
+  StripControl,
+  StripMore,
+  StripPanel,
+  StripRow,
+  useStripFold,
+} from "../Strip/Strip"
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
@@ -35,14 +42,6 @@ import {
 // little narrower, for the row to fit a 1440 px window's grid column.
 const COMPACT_ALL =
   "[&_.ds-combobox>input]:h-[calc(var(--midiseq-control-height,1.7rem)-2px)] [&_.ds-combobox>input]:py-0 [&_fieldset>button[data-size=sm]]:px-2"
-
-/** A control's name, then what it is set to, a shade brighter. */
-const Named: FC<{ name: string; value: string }> = ({ name, value }) => (
-  <>
-    {name} ·{" "}
-    <b className="font-medium tracking-[0.04em] text-fg-secondary">{value}</b>
-  </>
-)
 
 /** A hairline between the row's groups; it goes where the row wraps. */
 const Rule: FC<{ hidden: boolean }> = ({ hidden }) => (
@@ -81,7 +80,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
   const { strip, inline, wraps } = useStripFold(false, undefined, {
     end: "[data-row-end]",
     inline: "[data-row-set-once]",
-    folded: "[data-row-more]",
+    folded: "[data-strip-more]",
   })
   const [moreOpen, setMoreOpen] = useState(false)
   const loop = useShownModulation(target("loop"))
@@ -352,93 +351,29 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
             {setOnce(false)}
           </div>
         ) : (
-          <IconButton
-            data-row-more
-            aria-label={localized["sequencer-row-more"]}
-            title={localized["sequencer-row-more"]}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            active={moreOpen}
-            className={cn(
-              "h-7 w-7",
-              moreOpen ? "bg-theme text-on-surface" : "bg-background-secondary",
-            )}
-            // a press on it while the panel is open is the panel's to
-            // close, not a press elsewhere that closes it only for the
-            // click to reopen it
-            onPointerDown={(event) => {
-              if (moreOpen) event.stopPropagation()
-            }}
-            onClick={() => setMoreOpen(!moreOpen)}
-          >
-            <DotsHorizontalIcon size={16} aria-hidden="true" />
-          </IconButton>
+          <StripMore
+            label={localized["sequencer-row-more"]}
+            open={moreOpen}
+            onToggle={() => setMoreOpen(!moreOpen)}
+          />
         )}
       </div>
       {!inline && moreOpen && (
-        <MorePanel
+        <StripPanel
           label={localized["sequencer-row-more-panel"]}
+          className="right-3.5 w-[16.5rem]"
           onClose={(refocus) => {
             setMoreOpen(false)
             if (refocus) {
               strip.current
-                ?.querySelector<HTMLElement>("[data-row-more]")
+                ?.querySelector<HTMLElement>("[data-strip-more]")
                 ?.focus()
             }
           }}
         >
           {setOnce(true)}
-        </MorePanel>
+        </StripPanel>
       )}
     </fieldset>
-  )
-}
-
-/**
- * The controls the row folded away, in a small panel under its ⋯ at the
- * row's right: a row each, its name then its control, as a sheet has them,
- * gears and all. A press outside it, or Escape, closes it; Escape gives the
- * focus back to ⋯.
- */
-const MorePanel: FC<{
-  label: string
-  onClose: (refocus: boolean) => void
-  children: ReactNode
-}> = ({ label, onClose, children }) => {
-  const panel = useRef<HTMLDivElement>(null)
-  const close = useRef(onClose)
-  close.current = onClose
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      if (!panel.current?.contains(event.target as Node)) {
-        close.current(false)
-      }
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      // a popover opened from the panel, a gear's, closes first
-      if (
-        event.key === "Escape" &&
-        !event.defaultPrevented &&
-        panel.current?.querySelector("[role='dialog']") === null
-      ) {
-        close.current(true)
-      }
-    }
-    window.addEventListener("pointerdown", onPointerDown)
-    window.addEventListener("keydown", onKeyDown)
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown)
-      window.removeEventListener("keydown", onKeyDown)
-    }
-  }, [])
-  return (
-    <div
-      ref={panel}
-      role="dialog"
-      aria-label={label}
-      className="ds-popover absolute top-full right-3.5 z-30 mt-1 box-border flex w-[16.5rem] flex-col border px-3 py-1 [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]"
-    >
-      {children}
-    </div>
   )
 }

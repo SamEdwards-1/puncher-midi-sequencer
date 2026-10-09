@@ -139,11 +139,11 @@ const SHEET =
   "flex-col flex-nowrap items-stretch gap-1 p-0 [--midiseq-control-height:2.75rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
 
 /**
- * The selected dot's options, in a strip under its open voice's dots: on or
- * off, then its options, each but its accent and velocity with the gear
- * that lets a CC drive it, and at the far end the edits that move dots
- * about: buttons in a row where the strip has the room, otherwise behind
- * the ⋯ button. Everything takes the voice's colour, and nothing needs a
+ * The selected dot's options, in a strip under its open voice's dots: the
+ * dot and whether it is on, leading the strip, then its options, each but
+ * its accent and velocity with the gear that lets a CC drive it, and at the
+ * far end the edits that move dots about: buttons in a row where the strip
+ * has the room, otherwise behind the ⋯ button. Everything takes the voice's colour, and nothing needs a
  * right-click. In a phone's `sheet` they are a column of rows, and the
  * edits a grid of buttons under them.
  */
@@ -255,7 +255,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
         "relative z-[5] m-0 flex min-w-0 border-0",
         sheet
           ? SHEET
-          : "flex-wrap items-end gap-x-2.5 gap-y-2 pt-0.5 pr-3.5 pb-2.5 pl-4",
+          : // placed, and padded, by the card it is in
+            "flex-wrap items-end gap-x-2.5 gap-y-2 p-0",
         "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-toggle-active:var(--midiseq-voice)]",
         // a control showing a step's value is in the envelopes' colour
         "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",

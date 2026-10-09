@@ -921,7 +921,7 @@ describe("set_modulations", () => {
     expect(values[0]).toEqual({ value: "16bar", cc: 0 })
     expect(values[19]).toEqual({ value: "32ndT", cc: 127 })
     expect(result.note).toMatch(/^No step has an envelope for Voice 2 · Pace/)
-    // shown in the Voices panel, where its gear is
+    // shown in its card, where its gear is
     expect(view.voice).toBe(1)
     expect(patch().modulations).toEqual([
       {

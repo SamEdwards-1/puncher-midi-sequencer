@@ -19,6 +19,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 const setup = (
@@ -43,7 +44,7 @@ describe("the envelope editor", () => {
 
     it("follows the voices as they change", () => {
       setup(ramp, (start) => setStepNotes(start, 0, [60, 64]))
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       choose(voices.getByLabelText("Pace"), "16th")
       expect(notes()).toHaveLength(4)
 
@@ -98,7 +99,7 @@ describe("the envelope editor", () => {
       }))
       const keys = () => svg().getAttribute("data-keys")
       const played = () => notes().map((note) => note.getAttribute("data-note"))
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       const fitTo = (label: string) =>
         choose(voices.getByLabelText("Scale fit"), label)
 
@@ -453,7 +454,7 @@ describe("the envelope editor", () => {
       act(() => rootStore.playbackSettings.setAccentAmount(30))
       expect(velocities()).toEqual([94, 64])
 
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       fireEvent.click(voices.getByRole("button", { name: "Velocity up" }))
       expect(velocities()).toEqual([95, 65])
     })

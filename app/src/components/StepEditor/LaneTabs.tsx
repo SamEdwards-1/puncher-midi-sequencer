@@ -29,7 +29,7 @@ const tabColor = (tab: LaneTab) => {
   return voice !== undefined ? voiceStyle(voice) : undefined
 }
 
-// the voice's colour, as the Voices panel's tab has it
+// the voice's colour, as its lane's number has it
 const Dot: FC = () => (
   <span aria-hidden className="h-2 w-2 flex-none rounded-full bg-voice" />
 )

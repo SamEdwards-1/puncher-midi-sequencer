@@ -50,6 +50,8 @@ const selected = (voice: number) =>
     )
 const strip = (voice: number, number: number) =>
   lanes().queryByRole("group", { name: `Voice ${voice} Dot ${number}` })
+const settings = (voice: number) =>
+  lanes().queryByRole("group", { name: `Voice ${voice} settings` })
 
 beforeEach(renderApp)
 
@@ -67,8 +69,8 @@ describe("opening a voice", () => {
     expect(dot(1, 3)).toHaveAttribute("data-size", "big")
     expect(dot(1, 3)).toHaveAttribute("data-selected", "true")
     expect(dot(1, 3).textContent).toBe("3")
-    // an 8th-note step plays one of an 8th-note voice's sixteen dots
-    expect(lane(1)).toHaveTextContent("8th · 16 dots · Nth · ¹⁄₁₆× a step")
+    // its settings over its dots, the dot's options under them
+    expect(settings(1)).toBeInTheDocument()
     expect(strip(1, 3)).toBeInTheDocument()
     for (const voice of [2, 3, 4]) {
       expect(isOpen(voice)).toBe("false")
@@ -202,6 +204,7 @@ describe("closing a voice", () => {
     fireEvent.click(lanes().getByRole("button", { name: "Close voice 2" }))
     expect(isOpen(2)).toBe("false")
     expect(strip(2, 3)).toBeNull()
+    expect(settings(2)).toBeNull()
     expect(document.activeElement).toBe(dot(2, 3))
   })
 
@@ -399,5 +402,132 @@ describe("the dot's options", () => {
     // and back again where it fits
     fireEvent.contextMenu(dot(1, 3))
     expect(shiftRight(3)).not.toBeNull()
+  })
+})
+
+describe("the voice's settings", () => {
+  const open = (voice: number) => {
+    fireEvent.contextMenu(dot(voice, 1))
+    return within(settings(voice) as HTMLElement)
+  }
+  const pattern = (voice: number) =>
+    within(lane(voice).querySelector("[data-lane-pattern]") as HTMLElement)
+
+  it("sit over the dots, the pattern's length at their head, the cycles in the margin", () => {
+    const voice = open(1)
+    for (const label of [
+      "Pace",
+      "Rule",
+      "Length",
+      "Transpose",
+      "Scale fit",
+      "Velocity",
+      "Channel",
+      "Instrument",
+    ]) {
+      expect(voice.getByLabelText(label)).toBeInTheDocument()
+    }
+    // the length's value in its name
+    expect(voice.getByText(/^Length/).textContent).toBe("Length · 50%")
+    expect(pattern(1).getByRole("textbox", { name: "Pattern" })).toHaveValue(
+      "16",
+    )
+    // the summary's values are controls now; the cycles stay
+    expect(lane(1).querySelector("[data-summary]")).toBeNull()
+    expect(lane(1).querySelector("[data-lane-cycles]")?.textContent).toBe(
+      "¹⁄₁₆×",
+    )
+    // the name, mute and solo at the card's head
+    expect(
+      within(lane(1)).getByRole("button", { name: "Mute Voice 1" }),
+    ).toBeInTheDocument()
+  })
+
+  it("edits the open voice, and only it", () => {
+    const voice = open(2)
+    choose(voice.getByLabelText("Pace"), "16th")
+    choose(voice.getByLabelText("Rule"), "Rise")
+    fireEvent.change(voice.getByLabelText("Length"), {
+      target: { value: "80" },
+    })
+    fireEvent.click(voice.getByRole("button", { name: "Transpose up" }))
+    choose(voice.getByLabelText("Scale fit"), "Down")
+    fireEvent.click(voice.getByRole("button", { name: "Velocity up" }))
+    // stepping up passes over the channels the other voices are on
+    fireEvent.click(voice.getByRole("button", { name: "Channel up" }))
+    fireEvent.click(pattern(2).getByRole("button", { name: "Pattern down" }))
+    expect(patch().voices[1]).toMatchObject({
+      pace: "16th",
+      rule: "rise",
+      length: 0.8,
+      transposeAmt: 1,
+      transposeFit: "down",
+      velocity: 65,
+      channel: 5,
+      patternLength: 15,
+    })
+    expect(voice.getByText(/^Length/).textContent).toBe("Length · 80%")
+    expect(patch().voices[0]).toMatchObject({ pace: "8th", rule: "nth" })
+  })
+
+  it("has a gear on each setting a CC can drive, and none on the velocity", () => {
+    const gears = open(1)
+      .getAllByRole("button", { name: /^Modulation settings: / })
+      .map((gear) => gear.getAttribute("aria-label"))
+    expect(gears).toEqual(
+      [
+        "Pace",
+        "Rule",
+        "Length",
+        "Transpose",
+        "Transpose fit",
+        "Channel",
+        "Instrument",
+      ].map((setting) => `Modulation settings: Voice 1 · ${setting}`),
+    )
+    expect(
+      pattern(1).getByRole("button", {
+        name: "Modulation settings: Voice 1 · Pattern",
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it("puts the channel and instrument behind ⋯ where the strip is too narrow", () => {
+    narrowStrips()
+    const voice = open(1)
+    expect(voice.queryByLabelText("Channel")).toBeNull()
+    const more = voice.getByRole("button", { name: "Channel, instrument" })
+    expect(more).toHaveAttribute("aria-expanded", "false")
+
+    fireEvent.click(more)
+    const panel = within(
+      screen.getByRole("dialog", { name: "More voice settings" }),
+    )
+    expect(panel.getByLabelText("Instrument")).toBeInTheDocument()
+    expect(
+      panel.getByRole("button", {
+        name: "Modulation settings: Voice 1 · Instrument",
+      }),
+    ).toBeInTheDocument()
+    fireEvent.click(panel.getByRole("button", { name: "Channel up" }))
+    expect(patch().voices[0].channel).toBe(5)
+
+    // a press on ⋯ while it is open closes it, and doesn't reopen it
+    fireEvent.pointerDown(more)
+    fireEvent.click(more)
+    expect(
+      screen.queryByRole("dialog", { name: "More voice settings" }),
+    ).toBeNull()
+    fireEvent.click(more)
+
+    // Escape closes the panel, giving ⋯ the focus back, and then the voice
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(
+      screen.queryByRole("dialog", { name: "More voice settings" }),
+    ).toBeNull()
+    expect(more).toHaveFocus()
+    expect(isOpen(1)).toBe("true")
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(isOpen(1)).toBe("false")
   })
 })

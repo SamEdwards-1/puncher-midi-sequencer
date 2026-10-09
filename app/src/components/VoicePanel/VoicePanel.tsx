@@ -45,7 +45,11 @@ const TAB =
 
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
 
-// `header` is left off when the panel sits under a tab that names it.
+/**
+ * A phone's Voices tab: a voice's settings, a tab for each voice. Elsewhere
+ * they are in the open voice's card among the lanes (`VoiceOptions`).
+ * `header` is left off when the panel sits under a tab that names it.
+ */
 export const VoicePanel: FC<{ header?: boolean; className?: string }> = ({
   header = true,
   className = "border-l border-divider",

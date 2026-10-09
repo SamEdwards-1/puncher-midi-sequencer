@@ -13,7 +13,7 @@ PUNCHER has two clocks to think about: the sequencer moves between **steps**, wh
 
 ## 1. Choose a sound {#choose-a-sound}
 
-Open **Settings → MIDI** and tick **Built-in synth** under Outputs. Wait for the SoundFont to finish loading. In the Voices panel, select **Voice 1** and choose an **Instrument**.
+Open **Settings → MIDI** and tick **Built-in synth** under Outputs. Wait for the SoundFont to finish loading. Click **1** at the start of Voice 1's lane to open its card, and choose an **Instrument** in the strip across its top.
 
 If you want to send MIDI to a DAW or hardware instead, follow [Connect MIDI](/docs/midi).
 

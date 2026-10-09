@@ -275,6 +275,7 @@ export const ComboBox = <T,>({
       {withIcon && options[selected]?.icon !== undefined && query === null && (
         <span
           aria-hidden="true"
+          data-combobox-icon
           className="pointer-events-none flex flex-none items-center pl-[0.4rem] text-fg-secondary"
         >
           {options[selected].icon}

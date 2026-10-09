@@ -9,6 +9,7 @@ import {
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { patternJoins } from "./joins"
@@ -164,8 +165,10 @@ export const RowMarks: FC<{
 
 /** What an open voice shows besides its big dots. */
 export interface OpenLane {
-  /** pace · length · rule · cycles, under the voice's name */
-  summary: string
+  /** the voice's settings, in a strip over the dots */
+  settings: ReactNode
+  /** how many dots its pattern runs to, at the head of the dots */
+  pattern: ReactNode
   /** the selected dot's options, in a strip under the dots */
   options: ReactNode
   onClose: () => void
@@ -174,7 +177,7 @@ export interface OpenLane {
 export interface VoiceLaneProps {
   voiceIndex: VoiceIndex
   voice: VoiceJSON
-  /** the voice whose settings the Voices panel shows */
+  /** the voice selected, whose velocity lane the envelope editor shows */
   selected: boolean
   /** how many dots the voice plays while the sequencer sits on the step */
   reach: number
@@ -186,9 +189,11 @@ export interface VoiceLaneProps {
   /** the dot whose note is pointed at in the roll, which its join follows */
   pointedDot: number | null
   /**
-   * Open, the voice is a card in its colour: 36 px numbered dots in a 70 px
-   * row, a summary under its name, a close button in the margin and the
-   * dot's options under it all. Otherwise 12 px pips in a 28 px row.
+   * Open, the voice is a card in its colour, three rows on the lanes' own
+   * columns: its settings, its name, mute and solo at their head; its 36 px
+   * numbered dots in a 70 px row, the pattern's length at their head and
+   * the cycles in the margin; and the dot's options. A close button sits at
+   * its corner. Otherwise 12 px pips in a 28 px row.
    */
   open?: OpenLane | null
   onSelect: (voice: VoiceIndex) => void
@@ -203,7 +208,7 @@ export interface VoiceLaneProps {
  * instrument, mute and solo; its sixteen dots in the columns every voice
  * shares, over the reach band and the holds and ties between them; and in
  * the margin, how many times its pattern comes round in a step. Open, it is
- * the card a selected dot's options sit in.
+ * the card the voice's settings and a selected dot's options sit in.
  */
 export const VoiceLane: FC<VoiceLaneProps> = ({
   voiceIndex,
@@ -226,6 +231,18 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   const marks = MARKS[size]
   const instrument = GM_PROGRAMS[voice.program]
   const close = format("sequencer-voice-close", { voice: voiceIndex + 1 })
+  const mute = (enabled: boolean) => (
+    <IconToggleButton
+      active={!enabled}
+      aria-label={format("sequencer-voice-mute-of", {
+        voice: voiceIndex + 1,
+      })}
+      title={localized["sequencer-voice-mute"]}
+      onClick={() => onMute(voiceIndex)}
+    >
+      <VolumeOffIcon size={14} aria-hidden="true" />
+    </IconToggleButton>
+  )
   return (
     // Open, a card: a darker ground, and a rounded border in the voice's
     // colour drawn just inside its edges, over everything and in the way of
@@ -247,20 +264,42 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       )}
       style={voiceStyle(voiceIndex)}
     >
-      <div className={cn("grid min-w-0", LANE_COLUMNS, marks.lane)}>
+      <div
+        className={cn(
+          "grid min-w-0",
+          LANE_COLUMNS,
+          open === null
+            ? marks.lane
+            : // the voice's settings, its dots, the dot's options
+              "grid-rows-[auto_70px_auto]",
+        )}
+      >
         <div
-          className={cn(
-            // As wide open as closed where the column fits its content, so
-            // the dots stay over the pip rows': the same padding and border,
-            // the border unseen in the card.
-            "flex min-w-0 flex-col border-r pr-1.5 pl-2",
+          className={
+            // The head stays the one element as the voice opens, so the
+            // lanes' motion moves it up into the card. Open, it and the
+            // pattern's length are placed in the card's rows themselves.
             open === null
-              ? "justify-center border-divider"
-              : "justify-start gap-0.5 border-transparent pt-3 @min-[36rem]:pl-3",
-          )}
+              ? "flex min-w-0 flex-col justify-center border-r border-divider pr-1.5 pl-2"
+              : "contents"
+          }
         >
-          <div data-lane-head className="flex min-w-0 items-center gap-1">
-            {/* selects the voice for the Voices panel, and opens it */}
+          <div
+            data-lane-head
+            className={cn(
+              "flex min-w-0 items-center gap-1",
+              open !== null &&
+                cn(
+                  // beside the settings' first row, level with their
+                  // controls under their names
+                  "col-start-1 row-start-1 mt-[calc(1rem+0.75rem+3px)] h-[var(--midiseq-control-height,1.7rem)] self-start pr-1.5 pl-2 @min-[36rem]:pl-3",
+                  // driven by a CC, the mute shows the step's value in the
+                  // envelopes' colour
+                  "[&_[data-live=true]]:[--midiseq-icon-toggle-active:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-icon-toggle-fg:var(--midiseq-envelope)]",
+                ),
+            )}
+          >
+            {/* selects the voice, and opens it, or closes it again */}
             <button
               type="button"
               aria-label={format("sequencer-voice-select", {
@@ -281,16 +320,22 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 {instrument}
               </span>
             </button>
-            <IconToggleButton
-              active={!voice.enabled}
-              aria-label={format("sequencer-voice-mute-of", {
-                voice: voiceIndex + 1,
-              })}
-              title={localized["sequencer-voice-mute"]}
-              onClick={() => onMute(voiceIndex)}
-            >
-              <VolumeOffIcon size={14} aria-hidden="true" />
-            </IconToggleButton>
+            {/* Mute is the voice's Enable, switched off: in the card, with
+                the gear that lets a CC drive it. */}
+            {open === null ? (
+              mute(voice.enabled)
+            ) : (
+              <StripPart
+                target={{
+                  kind: "voice",
+                  voice: voiceIndex,
+                  setting: "enabled",
+                }}
+                className="flex-none"
+              >
+                {(shown) => mute(shown(voice.enabled))}
+              </StripPart>
+            )}
             <IconToggleButton
               active={soloed}
               aria-label={format("sequencer-voice-solo-of", {
@@ -302,22 +347,30 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
               <HeadphonesIcon size={14} aria-hidden="true" />
             </IconToggleButton>
           </div>
-          {/* on two lines where one is too short for it */}
+          {/* how many dots the pattern runs to, at their head, where a
+              closed lane has its name */}
           {open !== null && (
-            <span
-              data-summary
-              title={open.summary}
-              className="hidden min-w-0 pl-1 font-mono text-micro leading-snug text-fg-tertiary @min-[36rem]:line-clamp-2"
+            <div
+              data-lane-pattern
+              className="relative z-[5] col-start-1 row-start-2 flex min-w-0 items-start pt-2 pr-1.5 pl-4"
             >
-              {open.summary}
-            </span>
+              {open.pattern}
+            </div>
           )}
         </div>
+
+        {/* the voice's settings, over its dots, from their first column */}
+        {open !== null && (
+          <div className="col-start-2 row-start-1 grid min-w-0 pt-4 pb-0.5">
+            {open.settings}
+          </div>
+        )}
 
         {/* a muted voice's dots, with their marks, dimmed as its name is */}
         <div
           className={cn(
             "relative grid min-w-0 grid-cols-[repeat(16,minmax(0,1fr))] items-center",
+            open !== null && "col-start-2 row-start-2",
             !voice.enabled && "opacity-55",
           )}
         >
@@ -331,36 +384,47 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           {children}
         </div>
 
-        {open === null ? (
-          <div
-            data-lane-cycles
-            className="flex items-center justify-center font-mono text-micro text-fg-tertiary"
-            title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
-          >
-            {cycles.shown}
-          </div>
-        ) : (
-          // at the card's corner, inside its border, on the card's ground
-          <div className="relative z-[7] flex items-start justify-center pt-2">
-            <IconButton
-              bare
-              aria-label={close}
-              title={close}
-              data-lane-close
-              onClick={open.onClose}
-            >
-              <CloseIcon size={16} aria-hidden="true" />
-            </IconButton>
+        <div
+          data-lane-cycles
+          className={cn(
+            "flex justify-center font-mono text-micro text-fg-tertiary",
+            open === null
+              ? "items-center"
+              : "col-start-3 row-start-2 items-start pt-2.5",
+          )}
+          title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
+        >
+          {cycles.shown}
+        </div>
+
+        {/* the dot's options, under its dots and from their first column;
+            where the name column is only as wide as its buttons, from the
+            card's edge */}
+        {open !== null && (
+          <div className="col-span-2 col-start-1 row-start-3 grid min-w-0 pt-0.5 pb-3 pl-4 @min-[36rem]:col-span-1 @min-[36rem]:col-start-2 @min-[36rem]:pl-0">
+            {open.options}
           </div>
         )}
       </div>
-      {open?.options}
       {open !== null && (
-        <span
-          aria-hidden
-          data-frame="ring"
-          className="pointer-events-none absolute inset-[3px_2px_4px_6px] z-[6] rounded-[12px] border border-voice"
-        />
+        <>
+          {/* at the card's corner, as a dialog's, just inside its ring */}
+          <IconButton
+            bare
+            aria-label={close}
+            title={close}
+            data-lane-close
+            className="absolute top-2.5 right-2.5 z-[7]"
+            onClick={open.onClose}
+          >
+            <CloseIcon size={16} aria-hidden="true" />
+          </IconButton>
+          <span
+            aria-hidden
+            data-frame="ring"
+            className="pointer-events-none absolute inset-[3px_2px_4px_6px] z-[6] rounded-[12px] border border-voice"
+          />
+        </>
       )}
     </fieldset>
   )

@@ -1,5 +1,5 @@
 import { addEnvelope, EnvelopePointJSON, PatchJSON } from "@midiseq/core"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import {
   click,
@@ -22,6 +22,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 const setup = (
@@ -157,9 +158,8 @@ describe("the envelope editor", () => {
       click("Voice 2 velocity down")
       expect(patch().voices[1].velocity).toBe(89)
 
-      fireEvent.click(screen.getByRole("button", { name: "Voice 2" }))
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
-      // the panel's Velocity shows the same number
+      const voices = voiceSettings(2)
+      // the voice's own Velocity shows the same number
       expect(voices.getByRole("textbox", { name: "Velocity" })).toHaveValue(
         "89",
       )
@@ -167,7 +167,7 @@ describe("the envelope editor", () => {
 
     it("never lets two voices share a channel", () => {
       setup(null)
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       // voices on 1 to 4: stepping voice 1 up passes over 2, 3 and 4
       fireEvent.click(voices.getByRole("button", { name: "Channel up" }))
       expect(patch().voices[0].channel).toBe(5)
@@ -210,7 +210,7 @@ describe("the envelope editor", () => {
 
     it("opens the working voice's velocity when a CC tab goes", () => {
       setup()
-      fireEvent.click(screen.getByRole("button", { name: "Voice 3" }))
+      selectVoice(3)
       click("Remove CC")
       expect(tab("Velocity 3")).toHaveAttribute("aria-selected", "true")
     })

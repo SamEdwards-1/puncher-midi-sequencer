@@ -1,19 +1,31 @@
 import { ModulationTarget } from "@midiseq/core"
-import { FC, ReactNode, useLayoutEffect, useRef, useState } from "react"
+import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
+import {
+  FC,
+  ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { useCurrentLanguage } from "../../localize/useLocalization"
 import {
   ModulatedControl,
   Shown,
   useShownModulation,
 } from "../Modulation/ModulatedField"
-import { Button, ButtonGroup } from "../ui/Button"
+import { Button, ButtonGroup, IconButton } from "../ui/Button"
+import { cn } from "../ui/cn"
 
-// The strips of controls under a name each: the selected dot's options under
-// its open voice's dots, and the sequencer's settings over the grid.
+// The strips of controls under a name each: the open voice's settings over
+// its dots and the selected dot's options under them, and the sequencer's
+// settings over the grid.
 
-// a control's name over it, small and set apart, as the step editor's are
+// a control's name over it, small and set apart, as the step editor's are,
+// 0.75rem tall, which the open voice's name is set down by to sit level
+// with the controls
 export const STRIP_LABEL =
-  "whitespace-nowrap text-micro uppercase tracking-[0.08em] text-fg-tertiary"
+  "whitespace-nowrap text-micro leading-3 uppercase tracking-[0.08em] text-fg-tertiary"
 // a combobox as tall as the buttons beside it, border and all, at any
 // density
 export const COMPACT =
@@ -26,6 +38,17 @@ export const STRIP_SHEET_ROW =
   "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
 export const STRIP_SHEET_LABEL = ROW_LABEL
 
+/** A control's name, then what it is set to, a shade brighter. */
+export const Named: FC<{ name: string; value: ReactNode }> = ({
+  name,
+  value,
+}) => (
+  <>
+    {name} ·{" "}
+    <b className="font-medium tracking-[0.04em] text-fg-secondary">{value}</b>
+  </>
+)
+
 /**
  * One of a strip's controls under its name; in a sheet, a row: the name,
  * then the control. `label` is what is drawn: a name the control has for
@@ -33,9 +56,9 @@ export const STRIP_SHEET_LABEL = ROW_LABEL
  */
 export const StripRow: FC<{
   label: ReactNode
-  sheet: boolean
+  sheet?: boolean
   children: ReactNode
-}> = ({ label, sheet, children }) => (
+}> = ({ label, sheet = false, children }) => (
   <div className={sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]"}>
     <span aria-hidden className={sheet ? ROW_LABEL : STRIP_LABEL}>
       {label}
@@ -45,18 +68,41 @@ export const StripRow: FC<{
 )
 
 /**
- * A control of a strip a CC can drive: with the gear for its setting at its
- * corner while it is hovered, showing the value a step's envelope has the
- * setting at as the Voices panel's fields do. A `label` that names the
- * value is given the value shown too.
+ * A control a CC can drive: with the gear for its setting at its corner
+ * while it is hovered, showing the value a step's envelope has the setting
+ * at, in the envelopes' colour. One of several under a name, or the one.
+ */
+export const StripPart: FC<{
+  target: ModulationTarget
+  className?: string
+  children: (shown: Shown) => ReactNode
+}> = ({ target, className, children }) => {
+  const { showing, control } = useShownModulation(target)
+  const shown: Shown = (own) =>
+    showing === undefined ? own : (showing.value as typeof own)
+  return (
+    <ModulatedControl
+      target={target}
+      live={showing !== undefined}
+      control={control}
+      className={className}
+    >
+      {children(shown)}
+    </ModulatedControl>
+  )
+}
+
+/**
+ * A control of a strip a CC can drive, under its name, as StripPart has
+ * it. A `label` that names the value is given the value shown too.
  */
 export const StripControl: FC<{
   label: ReactNode | ((shown: Shown) => ReactNode)
   target: ModulationTarget
-  sheet: boolean
+  sheet?: boolean
   className?: string
   children: (shown: Shown) => ReactNode
-}> = ({ label, target, sheet, className, children }) => {
+}> = ({ label, target, sheet = false, className, children }) => {
   const { showing, control } = useShownModulation(target)
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
@@ -113,6 +159,92 @@ export const Choices = <T extends string | number>({
 )
 
 /**
+ * The ⋯ a strip's far end is where it folded what is there away, lit while
+ * its panel is open. A press on it while the panel is open is the panel's
+ * to close, not a press elsewhere that closes it only for the click to
+ * reopen it.
+ */
+export const StripMore: FC<{
+  label: string
+  open: boolean
+  onToggle: () => void
+}> = ({ label, open, onToggle }) => (
+  <IconButton
+    data-strip-more
+    aria-label={label}
+    title={label}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    active={open}
+    className={cn(
+      "h-7 w-7",
+      open ? "bg-theme text-on-surface" : "bg-background-secondary",
+    )}
+    onPointerDown={(event) => {
+      if (open) event.stopPropagation()
+    }}
+    onClick={onToggle}
+  >
+    <DotsHorizontalIcon size={16} aria-hidden="true" />
+  </IconButton>
+)
+
+/**
+ * The controls a strip folded away, in a small panel hung under its ⋯ at
+ * the strip's right (`className` places it): a row each, its name then its
+ * control, as a sheet has them, gears and all. A press outside it, or
+ * Escape, closes it; Escape gives the focus back to ⋯.
+ */
+export const StripPanel: FC<{
+  label: string
+  onClose: (refocus: boolean) => void
+  className?: string
+  children: ReactNode
+}> = ({ label, onClose, className, children }) => {
+  const panel = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (!panel.current?.contains(event.target as Node)) {
+        close.current(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      // a list or a popover opened from the panel, a gear's, closes first
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        panel.current?.querySelector(
+          "[role='dialog'], [role='listbox'], [data-modulation-popover]",
+        ) === null
+      ) {
+        close.current(true)
+      }
+    }
+    window.addEventListener("pointerdown", onPointerDown)
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("keydown", onKeyDown)
+    }
+  }, [])
+  return (
+    <div
+      ref={panel}
+      role="dialog"
+      aria-label={label}
+      className={cn(
+        "ds-popover absolute top-full z-30 mt-1 box-border flex flex-col border px-3 py-1 [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
  * Whether what a strip keeps at its far end fits in a row beside its
  * controls, or goes behind ⋯: on the strip's own width, not the window's, so
  * a strip in a narrow column folds it. The far end is the strip's child
@@ -127,13 +259,13 @@ export const Choices = <T extends string | number>({
  * go unseen, keeping their room, so the strip measures the same either way.
  * Off (`off`, as in a phone's sheet), it is laid out as a sheet is: neither.
  */
-export const useStripFold = (
+export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
   off: boolean,
   remeasure: unknown,
   { end, inline, folded }: { end: string; inline: string; folded?: string },
 ) => {
   const language = useCurrentLanguage()
-  const strip = useRef<HTMLFieldSetElement>(null)
+  const strip = useRef<T>(null)
   const inlineWidth = useRef(0)
   const foldedWidth = useRef(0)
   const measuredIn = useRef(language)

@@ -7,9 +7,9 @@ order: 3
 
 ## The window {#the-window}
 
-The **Sequencer** panel is on the left and **Voices** is on the right. The middle column holds the **grid**, the **step editor**, the voices' **pattern lanes**, and the **piano roll**, one under the next. The top bar contains the file and edit menus, settings, transport, and tempo.
+The window is one column: the **sequencer**'s settings in a row across the top, then the **grid**, the **step editor**, the voices' **pattern lanes**, with the open voice's settings in its card, and the **piano roll**, one under the next. The top bar contains the file and edit menus, settings, transport, and tempo.
 
-The middle column scrolls as one. The grid stays at the top, shrinking as you scroll, and the piano roll grows to the bottom of the window.
+The column scrolls as one. The sequencer's row scrolls away first. The grid stays at the top, shrinking as you scroll, and the piano roll grows to the bottom of the window.
 
 ![PUNCHER's main areas: the sequencer, the grid with the step editor, pattern lanes and piano roll under it, and the voices. Open any screenshot for a closer look.](/screenshots/midiseq.png)
 
@@ -17,9 +17,9 @@ The middle column scrolls as one. The grid stays at the top, shrinking as you sc
 
 The step editor sits under the grid. Its header shows the selected step's number, scale, pace, and notes, with **Copy**, **Paste**, **Clear**, and the step's state. Use the chevron at its left to fold the editor down to that header and leave more room for the lanes and the roll. Unfolded, it lists the notes for editing, with the step's [jump](/docs/jumps). See [Steps & the grid](/docs/steps#notes).
 
-## Voice tabs {#voice-tabs}
+## Voice settings {#voice-settings}
 
-The **Voices** panel has a tab for each of the four voices, marked with the voice's color. Select a tab to edit that voice: whether it plays, its pace, note length and rule, its transposition and scale fit, its velocity and MIDI channel, its instrument, and how many dots its pattern has. See [Voices & patterns](/docs/voices).
+Open a voice — click one of its dots, or its number and instrument at the start of its lane — and its card holds its settings: **Mute** and **Solo** beside its name, then a strip across the top with its pace, rule and note length, its transposition and scale fit, its velocity, its MIDI channel, and its instrument. How many dots its pattern has is beside its dots. Where the card is too narrow for them all, the channel and instrument are behind the **⋯** button at the strip's end. On a phone, the **Voices** tab has a tab for each voice. See [Voices & patterns](/docs/voices).
 
 ![Each voice has its own tab. The selected voice's settings fill the panel below the tabs.](/screenshots/voice-tabs.png)
 
@@ -27,7 +27,7 @@ The **Voices** panel has a tab for each of the four voices, marked with the voic
 
 Under the step editor, each voice has a lane of **pattern dots**: its rhythm. The four lanes share sixteen columns, so their dots line up. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click a dot to toggle it and open its voice with the dot's options, such as ratchet, probability, and [condition](/docs/voices#dot-conditions), in a strip under its dots. Right-click it, or long-press it on a touch screen, to open its voice without toggling it. A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)). The figure at a lane's right end, such as **2×** or **¼×**, is how many times its pattern comes round in one step.
 
-Each lane starts with the voice's number and instrument; click them to select that voice in the Voices panel and open its lane, and again to close it. Beside them, **Mute** silences that voice and **Solo** plays it on its own. The arrows on the **Patterns** header above the lanes import and export all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
+Each lane starts with the voice's number and instrument; click them to select that voice and open its card, and again to close it. Beside them, **Mute** silences that voice and **Solo** plays it on its own. The arrows on the **Patterns** header above the lanes import and export all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
 
 ![Four pattern lanes, one for each voice, with its number, instrument, Mute, and Solo at the start.](/screenshots/pattern-dots.png)
 
@@ -41,7 +41,7 @@ Choose **Edit**, **Draw**, or **Erase** to work with points, and **Steps** or **
 
 ## Narrow windows {#narrow-windows}
 
-Below 1650 px wide, the Sequencer panel becomes a tab beside Voices on the left, with the grid's column on the right. Below 1320 px, everything shares one column, with tabs for the **Grid**, **Voices**, and **Sequencer**.
+In a narrower window the layout stays the same. Where the sequencer's row or an open voice's strip runs out of room, its last controls go behind the **⋯** button at its end, and narrower still it wraps onto more lines.
 
 ## On a phone {#phone}
 

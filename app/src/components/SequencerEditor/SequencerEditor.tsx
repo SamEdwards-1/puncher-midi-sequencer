@@ -15,41 +15,25 @@ import { PhoneStep } from "../StepEditor/PhoneStep"
 import { TopBar } from "../TopBar/TopBar"
 import { cn } from "../ui/cn"
 import { VoicePanel } from "../VoicePanel/VoicePanel"
-import {
-  Columns,
-  STEP_UNDER_GRID,
-  TWO_COLUMN_TRACKS,
-  TWO_COLUMNS,
-} from "./layout"
+import { Columns, STEP_UNDER_GRID } from "./layout"
 
 export const SequencerEditor: FC = () => {
-  const two = useMediaQuery(TWO_COLUMNS)
   const stepUnderGrid = useMediaQuery(STEP_UNDER_GRID)
-  const columns: Columns = two ? "two" : stepUnderGrid ? "one" : "phone"
+  const columns: Columns = stepUnderGrid ? "one" : "phone"
   useFollowPlayback()
 
   return (
     <div className="flex min-h-0 grow flex-col bg-background">
       <TopBar columns={columns} />
-      {columns === "two" ? (
-        // the grid, its sequence row over it, and the voices beside it
-        <div className={cn("grid min-h-0 grow", TWO_COLUMN_TRACKS)}>
-          <SequenceGrid />
-          <VoicePanel />
-        </div>
-      ) : (
-        <div className="flex min-h-0 grow flex-col">
-          <Panes
-            panes={
-              columns === "one"
-                ? ["grid", "voices"]
-                : ["grid", "step", "voices", "sequencer"]
-            }
-            phone={columns === "phone"}
-            className="min-h-0 flex-1"
-          />
-        </div>
-      )}
+      <div className="flex min-h-0 grow flex-col">
+        {columns === "one" ? (
+          // the grid, the sequencer's settings in a row over it and a
+          // voice's in its card among the lanes
+          <SequenceGrid className="min-h-0 flex-1" />
+        ) : (
+          <PhonePanes className="min-h-0 flex-1" />
+        )}
+      </div>
       {/* a phone's bottom edge is the selected dot's bar: the link is in
           the menu there instead */}
       {columns !== "phone" && <Footer />}
@@ -58,18 +42,17 @@ export const SequencerEditor: FC = () => {
   )
 }
 
+// a phone's tabs, the grid's first
+const PANES: SidePane[] = ["grid", "step", "voices", "sequencer"]
+
 /**
- * Panes that share one column, a tab each: the grid, its sequence row over
- * it, and the voices. On a phone the step, its lanes and its roll leave the
- * grid's tab for a Step tab, and the sequencer's settings, which have no
- * row over the grid there, are its Setup.
+ * A phone's column, its panes a tab each: the grid; the step, its lanes and
+ * its roll, which leave the grid's tab for a Step tab; the voices'
+ * settings; and the sequencer's, which have no row over the grid there, as
+ * its Setup.
  */
-const Panes: FC<{
-  panes: SidePane[]
-  phone?: boolean
-  className?: string
-}> = ({ panes, phone = false, className }) => {
-  const [chosen, setPane] = useSidePane()
+const PhonePanes: FC<{ className?: string }> = ({ className }) => {
+  const [pane, setPane] = useSidePane()
   const localized = useLocalization()
   const names: Record<SidePane, string> = {
     grid: localized["sequencer-grid"],
@@ -77,46 +60,36 @@ const Panes: FC<{
     sequencer: localized["sequencer-setup"],
     voices: localized["sequencer-voices"],
   }
-  // the step's tab, where the step is under the grid, is the grid's, and so
-  // is the sequencer's, where its settings are over the grid
-  const pane = panes.includes(chosen)
-    ? chosen
-    : (chosen === "step" || chosen === "sequencer") && panes.includes("grid")
-      ? "grid"
-      : "voices"
-  // the envelope editor, asked for from another tab, is under the grid's,
-  // or on a phone in the step's
+  // the envelope editor, asked for from another tab, is in the step's
   const [reveal] = useRevealEnvelope()
   useEffect(() => {
-    if (reveal && panes.includes("step")) {
+    if (reveal) {
       setPane("step")
-    } else if (reveal && panes.includes("grid")) {
-      setPane("grid")
     }
-  }, [reveal, panes, setPane])
+  }, [reveal, setPane])
   // the tabs' and their panel's names for each other
   const id = useId()
   const tabId = (name: SidePane) => `${id}-${name}`
   const panelId = `${id}-panel`
   // the arrow keys, Home and End go from tab to tab, choosing each
   const onTabKey = (event: KeyboardEvent<HTMLElement>, from: SidePane) => {
-    const at = panes.indexOf(from)
+    const at = PANES.indexOf(from)
     const next =
       event.key === "ArrowRight"
-        ? (at + 1) % panes.length
+        ? (at + 1) % PANES.length
         : event.key === "ArrowLeft"
-          ? (at - 1 + panes.length) % panes.length
+          ? (at - 1 + PANES.length) % PANES.length
           : event.key === "Home"
             ? 0
             : event.key === "End"
-              ? panes.length - 1
+              ? PANES.length - 1
               : null
     if (next === null) {
       return
     }
     event.preventDefault()
-    setPane(panes[next])
-    document.getElementById(tabId(panes[next]))?.focus()
+    setPane(PANES[next])
+    document.getElementById(tabId(PANES[next]))?.focus()
   }
 
   return (
@@ -126,7 +99,7 @@ const Panes: FC<{
         aria-label={localized["sequencer-settings-panes"]}
         className="flex flex-none border-b border-divider"
       >
-        {panes.map((name) => (
+        {PANES.map((name) => (
           <button
             key={name}
             type="button"
@@ -135,9 +108,8 @@ const Panes: FC<{
             aria-selected={pane === name}
             aria-controls={pane === name ? panelId : undefined}
             className={cn(
-              "min-w-0 flex-1 truncate border-b-[0.15rem] font-semibold hover:bg-highlight",
-              // on a phone, four to a 320 px window in every language
-              phone ? "h-11 px-1 text-body" : "h-12 text-title",
+              // four to a 320 px window in every language
+              "h-11 min-w-0 flex-1 truncate border-b-[0.15rem] px-1 font-semibold text-body hover:bg-highlight",
               pane === name
                 ? "border-theme text-fg"
                 : "border-transparent text-fg-secondary",
@@ -158,8 +130,8 @@ const Panes: FC<{
         {pane === "grid" ? (
           <SequenceGrid
             className="min-h-0 flex-1"
-            stepEditor={!phone}
-            sequenceRow={!phone}
+            stepEditor={false}
+            sequenceRow={false}
           />
         ) : pane === "step" ? (
           <PhoneStep className="min-h-0 flex-1" />

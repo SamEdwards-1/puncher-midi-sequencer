@@ -10,6 +10,7 @@ import RootStore from "../../stores/RootStore"
 import { choose as chooseIn, comboOptions } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { openVoice, selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -22,7 +23,8 @@ const patch = () => rootStore.sequencerStore.patch
 const X = (time: number) => 6 + time * 468
 const Y = (value: number) => 6 + (1 - value / 127) * 228
 
-const voices = () => within(screen.getByRole("region", { name: "Voices" }))
+// a voice's settings, in its open card
+const voices = (voice = 1) => voiceSettings(voice)
 // the sequencer's settings, in the row over the grid
 const sequencer = () => within(screen.getByRole("group", { name: "Sequencer" }))
 const gear = (name: string) =>
@@ -68,8 +70,9 @@ const setup = (change: (patch: PatchJSON) => PatchJSON = (each) => each) => {
     pace: "1bar",
   })
   render(<App rootStore={rootStore} />)
-  // the voice, step and lane are view state and live on past a render
-  fireEvent.click(screen.getByRole("button", { name: "Voice 1" }))
+  // the voice, step and lane are view state and live on past a render;
+  // voice 1 is open, its settings in its card
+  openVoice(1)
   fireEvent.click(screen.getByRole("button", { name: "Step 5" }))
   fireEvent.click(screen.getByRole("tab", { name: "Velocity 1" }))
 }
@@ -126,7 +129,8 @@ describe("modulating a setting", () => {
       "Rule",
       "Transpose",
       "Transpose fit",
-      "Pattern",
+      "Channel",
+      "Instrument",
     ]) {
       expect(
         voices().getByRole("button", {
@@ -134,6 +138,21 @@ describe("modulating a setting", () => {
         }),
       ).toBeInTheDocument()
     }
+    // the pattern's length at the head of the dots, and Enable on the mute
+    const card = within(screen.getByRole("group", { name: "Voice 1 pattern" }))
+    for (const setting of ["Pattern", "Enable"]) {
+      expect(
+        card.getByRole("button", {
+          name: `Modulation settings: Voice 1 · ${setting}`,
+        }),
+      ).toBeInTheDocument()
+    }
+    // the velocity is the voice's own
+    expect(
+      card.queryByRole("button", {
+        name: "Modulation settings: Voice 1 · Velocity",
+      }),
+    ).toBeNull()
     for (const setting of [
       "Pace",
       "Scale",
@@ -396,7 +415,7 @@ describe("a modulated setting while the sequence plays", () => {
     next.steps[1].notes = [64]
     return next
   }
-  const pace = () => voices().getByLabelText("Pace")
+  const pace = (voice = 1) => voices(voice).getByLabelText("Pace")
   const live = (control: HTMLElement) =>
     control.closest("[data-live]")?.getAttribute("data-live")
   const play = () => act(() => rootStore.player.play())
@@ -458,10 +477,10 @@ describe("a modulated setting while the sequence plays", () => {
     setup(modulated)
     play()
     playFor(100)
-    fireEvent.click(screen.getByRole("button", { name: "Voice 2" }))
-    expect(pace()).toHaveDisplayValue("8th")
-    expect(live(pace())).toBe("false")
-    fireEvent.click(screen.getByRole("button", { name: "Voice 1" }))
+    openVoice(2)
+    expect(pace(2)).toHaveDisplayValue("8th")
+    expect(live(pace(2))).toBe("false")
+    openVoice(1)
     expect(pace()).toHaveDisplayValue("4th")
   })
 })
@@ -535,7 +554,7 @@ describe("modulating an action", () => {
     expect(selectedTab()).toEqual(["Sync 1"])
 
     // Voice 2's is another, not yet modulated, on a CC of its own
-    fireEvent.click(screen.getByRole("button", { name: "Voice 2" }))
+    selectVoice(2)
     expect(gear("Voice 2 · Sync")).toHaveAttribute("data-modulated", "false")
     fireEvent.click(gear("Voice 2 · Sync"))
     expect(
@@ -569,6 +588,8 @@ describe("modulating an action", () => {
 
     it("shows the action as the sounding step has it, and the button's own while pointed at", () => {
       setup(hung)
+      // closed, so its dot's Hold isn't the action's
+      selectVoice(1)
       const hold = action("Hold")
       expect(live(hold)).toBe("false")
 
@@ -648,10 +669,10 @@ describe("the sequencer's scale", () => {
   })
 })
 
-describe("in one column", () => {
-  it("brings the envelope editor forward from the Voices tab", () => {
+describe("on a phone", () => {
+  it("brings the envelope editor forward from the Setup tab", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 875,
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 375,
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
@@ -663,17 +684,17 @@ describe("in one column", () => {
     })
     rootStore.sequencerStore.patch = createDefaultPatch()
     render(<App rootStore={rootStore} />)
-    fireEvent.click(screen.getByRole("tab", { name: "Voices" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Setup" }))
     expect(screen.queryByRole("application", { name: "Envelope" })).toBeNull()
 
-    fireEvent.click(gear("Voice 1 · Length"))
+    fireEvent.click(gear("Sequencer · Direction"))
     fireEvent.click(screen.getByRole("button", { name: "Modulate" }))
 
-    expect(screen.getByRole("tab", { name: "Grid" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Step" })).toHaveAttribute(
       "aria-selected",
       "true",
     )
-    expect(screen.getByRole("tab", { name: "Length 1" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Direction" })).toHaveAttribute(
       "aria-selected",
       "true",
     )

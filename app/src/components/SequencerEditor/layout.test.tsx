@@ -29,45 +29,26 @@ afterEach(() => {
 })
 
 const region = (name: string) => screen.queryByRole("region", { name })
-const tab = (name: string) => screen.getByRole("tab", { name })
 // the sequencer's settings, in a row over the grid
 const row = () => screen.queryByRole("group", { name: "Sequencer" })
 
 describe("the layout", () => {
-  it("gives the grid and the voices a column each from 1320px, the sequencer's settings over the grid", () => {
-    windowWidth(1320)
+  it.each([
+    768, 1319, 1320, 1920,
+  ])("is one column at %ipx: the grid, the sequencer's settings over it, and no tabs", (width) => {
+    windowWidth(width)
     setup()
     const grid = region("Grid") as HTMLElement
     expect(grid).toBeInTheDocument()
-    expect(region("Voices")).toBeInTheDocument()
-    expect(region("Sequencer")).toBeNull()
     expect(within(grid).getByRole("group", { name: "Sequencer" })).toBe(row())
-    expect(
-      grid.compareDocumentPosition(region("Voices") as HTMLElement) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    expect(screen.queryByRole("tablist", { name: "Settings panes" })).toBeNull()
-  })
-
-  // before any test here picks a tab, so the grid's is the one open
-  it("puts the grid and the voices in one column below 1320px, the grid's tab first", () => {
-    windowWidth(1319)
-    setup()
-    const panes = within(
-      screen.getByRole("tablist", { name: "Settings panes" }),
-    )
-    expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
-      "Grid",
-      "Voices",
-    ])
-    expect(region("Grid")).toBeInTheDocument()
-    expect(row()).toBeInTheDocument()
+    // a voice's settings are in its card among the lanes
     expect(region("Voices")).toBeNull()
-
-    fireEvent.click(tab("Voices"))
-    expect(region("Voices")).toBeInTheDocument()
-    expect(region("Grid")).toBeNull()
-    expect(row()).toBeNull()
+    expect(region("Sequencer")).toBeNull()
+    expect(screen.queryByRole("tablist", { name: "Settings panes" })).toBeNull()
+    // the transport's buttons are named where there's the room
+    expect(
+      screen.queryByRole("button", { name: "Play" })?.textContent ?? "",
+    ).toBe(width >= 1320 ? "Play" : "")
   })
 
   it("pins the patch's name and Audition step in the grid's pane, with no title bar", () => {

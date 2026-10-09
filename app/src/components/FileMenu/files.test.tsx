@@ -21,6 +21,7 @@ import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 const memoryStorage = (): Storage => {
@@ -256,12 +257,10 @@ const recordingPickers = (opened = "") => {
 }
 
 describe("saving everything", () => {
-  it("saves the voice settings and dots edited in the panels", async () => {
+  it("saves the voice settings and dots edited in the panel and the lanes", async () => {
     const files = recordingPickers()
     setup({ fileService: files.service })
-    const voices = screen.getByRole("region", { name: "Voices" })
-    fireEvent.click(screen.getByRole("button", { name: "Voice 3" }))
-    choose(within(voices).getByLabelText("Rule"), "Fall")
+    choose(voiceSettings(3).getByLabelText("Rule"), "Fall")
     fireEvent.click(screen.getByRole("button", { name: "Voice 2 Dot 6" }))
     fireEvent.click(
       within(
@@ -289,8 +288,7 @@ describe("pattern files", () => {
     const files = recordingPickers()
     setup({ fileService: files.service })
     fireEvent.click(screen.getByRole("button", { name: "Voice 4 Dot 2" }))
-    fireEvent.click(screen.getByRole("button", { name: "Voice 4" }))
-    const voices = within(screen.getByRole("region", { name: "Voices" }))
+    const voices = voiceSettings(4)
     choose(voices.getByLabelText("Pace"), "16th")
     choose(voices.getByLabelText("Rule"), "Rise")
 
