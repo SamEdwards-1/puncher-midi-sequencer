@@ -35,7 +35,6 @@ describe("the pattern dot", () => {
       beyond: true,
     })
     expect(dot).toHaveAttribute("data-size", "big")
-    expect(dot).toHaveAttribute("data-fluid", "false")
     expect(dot).toHaveAttribute("data-on", "true")
     expect(dot).toHaveAttribute("data-chance", "true")
     expect(dot).toHaveAttribute("data-accent", "+")
@@ -128,10 +127,8 @@ describe("the pattern dot", () => {
     ).toHaveTextContent("5")
   })
 
-  it("comes as a pip, or filling its cell, and in a voice's colour", () => {
+  it("comes as a pip, and in a voice's colour", () => {
     expect(draw({}, { size: "pip" })).toHaveAttribute("data-size", "pip")
-    cleanup()
-    expect(draw({}, { fluid: true })).toHaveAttribute("data-fluid", "true")
     cleanup()
     expect(
       draw({}, { voice: 2 }).style.getPropertyValue("--midiseq-voice"),

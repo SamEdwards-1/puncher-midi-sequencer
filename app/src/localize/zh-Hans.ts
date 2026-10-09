@@ -323,6 +323,7 @@ const zhHans: Translation = {
   "sequencer-voice-solo-of": "独奏声部 {voice}",
   "sequencer-patterns-export": "导出节奏型",
   "sequencer-patterns-import": "导入节奏型",
+  "sequencer-voice-cycles": "每步播放节奏型 {cycles}",
   "sequencer-dot-articulation": "奏法",
   "sequencer-dot-articulation-none": "无",
   "sequencer-dot-articulation-hold": "保持",

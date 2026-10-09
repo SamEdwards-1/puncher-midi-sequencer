@@ -342,6 +342,7 @@ const en = {
   "sequencer-voice-solo-of": "Solo Voice {voice}",
   "sequencer-patterns-export": "Export patterns",
   "sequencer-patterns-import": "Import patterns",
+  "sequencer-voice-cycles": "Its pattern plays {cycles} a step",
   "sequencer-dot-articulation": "Articulation",
   "sequencer-dot-articulation-none": "None",
   "sequencer-dot-articulation-hold": "Hold",

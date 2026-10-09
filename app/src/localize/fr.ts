@@ -347,6 +347,7 @@ const fr: Translation = {
   "sequencer-voice-solo-of": "Voix {voice} en solo",
   "sequencer-patterns-export": "Exporter les motifs",
   "sequencer-patterns-import": "Importer les motifs",
+  "sequencer-voice-cycles": "Son motif joue {cycles} par pas",
   "sequencer-dot-articulation": "Articulation",
   "sequencer-dot-articulation-none": "Aucune",
   "sequencer-dot-articulation-hold": "Tenue",

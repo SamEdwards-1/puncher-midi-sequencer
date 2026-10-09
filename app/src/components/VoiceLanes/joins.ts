@@ -25,7 +25,7 @@ export interface Join {
  * out of the one and into the other.
  */
 export const patternJoins = (
-  pattern: readonly PatternStepJSON[],
+  pattern: readonly Pick<PatternStepJSON, "articulation">[],
   patternLength: number,
 ): Join[] =>
   pattern.flatMap(({ articulation }, dot): Join[] => {

@@ -103,7 +103,13 @@ describe("editing the sequencer", () => {
   })
 
   it("toggles a pattern dot", () => {
-    const dot = voicePanel().getByRole("button", { name: "Voice 1 Dot 3" })
+    // in the lanes under the step editor, no longer in the Voices panel
+    expect(
+      voicePanel().queryByRole("button", { name: "Voice 1 Dot 3" }),
+    ).toBeNull()
+    const dot = within(
+      screen.getByRole("region", { name: "Patterns" }),
+    ).getByRole("button", { name: "Voice 1 Dot 3" })
 
     fireEvent.click(dot)
     expect(patch().voices[0].pattern[2].on).toBe(false)
@@ -325,14 +331,27 @@ describe("editing the sequencer", () => {
       expect(reached(1)).toEqual([1, 2])
     })
 
-    it("marks the selected voice's row with an arrow in place of its number", () => {
-      expect(row(1).querySelector("svg")).not.toBeNull()
-      expect(within(row(1)).queryByText("1")).toBeNull()
-      expect(within(row(2)).getByText("2")).toBeInTheDocument()
+    it("heads each lane with its voice's number and instrument, the selected one's pressed", () => {
+      const select = (voice: number) =>
+        within(row(voice)).getByRole("button", {
+          name: `Select voice ${voice}`,
+        })
+      expect(select(1)).toHaveTextContent("1Acoustic Grand Piano")
+      expect(select(1)).toHaveAttribute("aria-pressed", "true")
+      expect(select(2)).toHaveAttribute("aria-pressed", "false")
 
       selectVoice(2)
-      expect(row(2).querySelector("svg")).not.toBeNull()
-      expect(within(row(1)).getByText("1")).toBeInTheDocument()
+      expect(select(2)).toHaveAttribute("aria-pressed", "true")
+      expect(select(1)).toHaveAttribute("aria-pressed", "false")
+    })
+
+    it("shows how many times each voice's pattern comes round a step", () => {
+      const cycles = (voice: number) =>
+        row(voice).querySelector("[title^='Its pattern plays']")?.textContent
+      // the default patch: an 8th-note step, 8th-note voices, 16 dots
+      expect(cycles(1)).toBe("¹⁄₁₆×")
+      setPace("1 Bar")
+      expect(cycles(1)).toBe("½×")
     })
 
     it("keeps the highlight inside the pattern's length", () => {

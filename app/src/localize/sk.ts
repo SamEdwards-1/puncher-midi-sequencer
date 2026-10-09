@@ -346,6 +346,7 @@ const sk: Translation = {
   "sequencer-voice-solo-of": "Sólo hlasu {voice}",
   "sequencer-patterns-export": "Exportovať vzory",
   "sequencer-patterns-import": "Importovať vzory",
+  "sequencer-voice-cycles": "Jeho vzor zahrá {cycles} za krok",
   "sequencer-dot-articulation": "Artikulácia",
   "sequencer-dot-articulation-none": "Žiadna",
   "sequencer-dot-articulation-hold": "Výdrž",

@@ -436,7 +436,9 @@ describe("step options", () => {
     const joins =
       dot().parentElement?.querySelectorAll<HTMLElement>("[data-join='hold']")
     expect(joins).toHaveLength(1)
-    expect(joins?.[0].style.gridColumn).toBe("1 / span 2")
+    // from the middle of the first dot's column to the middle of the second's
+    expect(joins?.[0].style.left).toBe("3.125%")
+    expect(joins?.[0].style.width).toBe("6.25%")
     expect(dot()).toHaveAttribute("data-accent", "+")
     expect(dot()).toHaveAttribute("data-chance", "true")
     expect(dot()).toHaveAttribute("data-condition", "true")

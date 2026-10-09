@@ -29,6 +29,7 @@ import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
 import { GUTTER_RIGHT, PanelHeader } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { VoiceLanes } from "../VoiceLanes/VoiceLanes"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
@@ -157,7 +158,6 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
         </ButtonGroup>
       </PanelHeader>
 
-      {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
       <div
         className={cn(
           "flex flex-col gap-2 pl-4",
@@ -300,7 +300,22 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
         </Row>
 
         {jumpShown && <JumpPatcher onRemove={() => setOpenedJump(null)} />}
+      </div>
 
+      {/* every voice's pattern, across the column, between the step and
+          the roll */}
+      <div className="mt-3">
+        <VoiceLanes />
+      </div>
+
+      {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
+      <div
+        className={cn(
+          "flex flex-col pl-4",
+          GUTTER_RIGHT,
+          "text-body text-fg-secondary",
+        )}
+      >
         <EnvelopeEditor step={selected} column={column} />
       </div>
     </>

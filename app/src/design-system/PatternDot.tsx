@@ -55,13 +55,8 @@ export type DotSize = "big" | "pip"
  * The attributes the stylesheet draws a dot from, one per state, so every
  * option keeps a channel of its own and each can be read off the element.
  */
-export const dotAttributes = (
-  state: DotState,
-  size: DotSize = "big",
-  fluid = false,
-) => ({
+export const dotAttributes = (state: DotState, size: DotSize = "big") => ({
   "data-size": size,
-  "data-fluid": fluid,
   "data-on": state.on,
   "data-chance": state.probability < 100,
   "data-accent": state.accent,
@@ -93,8 +88,6 @@ export interface PatternDotProps
   voice?: VoiceIndex
   /** 36 px for the open voice, or a 12 px pip that keeps every state */
   size?: DotSize
-  /** fill the grid cell it sits in, up to the cell's width, at `big` */
-  fluid?: boolean
   /** 0-based position in the pattern, numbered under a big dot */
   index?: number
   /** the collisions it is in, one mark above it each */
@@ -115,7 +108,6 @@ export const PatternDot: FC<PatternDotProps> = ({
   state,
   voice,
   size = "big",
-  fluid = false,
   index,
   collisions = [],
   className,
@@ -126,7 +118,7 @@ export const PatternDot: FC<PatternDotProps> = ({
   <button
     type="button"
     {...props}
-    {...dotAttributes(state, size, fluid)}
+    {...dotAttributes(state, size)}
     // a quick bounce as its music note appears
     className={cn("ds-dot", state.pointed && "dot-pulse", className)}
     style={
