@@ -47,15 +47,18 @@
   .midiseq .ds-toolbar-button[data-active="true"] { color: var(--midiseq-button-active-fg, var(--midiseq-on-surface)); background: var(--midiseq-button-active-bg, var(--midiseq-theme)); }
   .midiseq .ds-toolbar-button[data-active="true"][data-accent="record"] { background: var(--midiseq-record); }
   .midiseq .ds-toolbar-button:disabled { color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-stepper { height: var(--midiseq-control-height, 1.6rem); }
-  .midiseq .ds-stepper-button { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
-  .midiseq .ds-stepper-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  /* One bordered field; the buttons are glyphs inside its ends, rounding its inner corners. */
+  .midiseq .ds-stepper { height: var(--midiseq-control-height, 1.6rem); border-radius: var(--midiseq-radius, 0.125rem); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-stepper:has(> .ds-stepper-value:focus) { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
+  .midiseq .ds-stepper-button { color: var(--midiseq-button-fg, var(--midiseq-fg-secondary)); background: transparent; }
+  .midiseq .ds-stepper-button:first-of-type { border-radius: max(0px, calc(var(--midiseq-radius, 0.125rem) - 1px)) 0 0 max(0px, calc(var(--midiseq-radius, 0.125rem) - 1px)); }
+  .midiseq .ds-stepper-button:last-of-type { border-radius: 0 max(0px, calc(var(--midiseq-radius, 0.125rem) - 1px)) max(0px, calc(var(--midiseq-radius, 0.125rem) - 1px)) 0; }
+  .midiseq .ds-stepper-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-stepper-button:disabled { color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-stepper-value { color: var(--midiseq-field-fg, var(--midiseq-fg)); background: transparent; }
-  .midiseq .ds-stepper-value:focus { border-color: var(--midiseq-field-border, var(--midiseq-background-secondary)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-stepper-value { color: var(--midiseq-field-fg, var(--midiseq-fg)); }
   .midiseq .ds-text-input { background: var(--midiseq-field-bg, var(--midiseq-background)); }
   .midiseq .ds-combobox:not([data-disabled="true"]):hover,
-  .midiseq .ds-stepper:not(:has(> button:hover)) .ds-stepper-value:not(:disabled):hover,
+  .midiseq .ds-stepper:not(:has(> button:hover)):has(> .ds-stepper-value:hover),
   .midiseq .ds-text-input:enabled:hover { background: var(--midiseq-field-hover, color-mix(in srgb, var(--midiseq-fg) 5%, var(--midiseq-field-bg, var(--midiseq-background)))); }
   .midiseq .ds-toggle-track { background: var(--midiseq-toggle-track, var(--midiseq-background-secondary)); outline-color: var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-toggle-track::after { background: var(--midiseq-toggle-thumb, var(--midiseq-fg-secondary)); }

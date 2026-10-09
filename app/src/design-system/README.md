@@ -87,10 +87,10 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 
 | Override family | Used by |
 | --- | --- |
-| `button-bg`, `button-fg`, `button-hover` | Neutral Button |
+| `button-bg`, `button-fg`, `button-hover` | Neutral Button. Stepper's − and + take `button-fg` for their glyph (default `fg-secondary`, `fg` while hovered) and `button-hover` for their hover fill; they have no fill of their own. |
 | `button-active-bg`, `button-active-fg`, `button-active-hover` | Primary / active Button |
 | `icon-toggle-fg`, `icon-toggle-hover`, `icon-toggle-active` | Standalone `IconToggleButton` for voice mute/solo: 24px glyphs in 32px targets, transparent in every state. Active state tints the glyph; `aria-pressed` exposes the state and keyboard focus keeps its outline. |
-| `field-bg`, `field-fg`, `field-border`, `field-hover` | Shared field styling; text inputs, Stepper values and split ComboBox controls use the same 5% foreground hover tint, including while focused. `field-hover` overrides that tint. |
+| `field-bg`, `field-fg`, `field-border`, `field-hover` | Shared field styling; text inputs, Stepper and split ComboBox controls use the same 5% foreground hover tint, including while focused. `field-hover` overrides that tint. Every numeric Stepper is one grouped field: a `field-border` frame on `field-bg`, − and + inside at its ends, the value centred in `mono-font` and `field-fg`. Hovering the value lights the whole field (a hovered button lights only itself); typing in it turns the frame `focus`. |
 | `tooltip-bg`, `tooltip-fg`, `tooltip-border` | Contextual Tooltip surface and text |
 | `popover-bg`, `popover-fg`, `popover-border`, `popover-hover` | Context menus, parameter dropdowns, and editor popovers |
 | `dialog-bg`, `dialog-backdrop` | Modal surface and scrim |
@@ -117,6 +117,8 @@ component defaults. Default app colors and sizes are preserved.
   with 12/16/20/24 px examples and labeled icon-button states.
 - **Controls:** production button variants, steppers, sliders, selects, searchable
   combos, switches and checkboxes, with disabled, selected and invalid examples.
+  **Controls / Inputs / Grouped steppers** shows the one stepper form in both
+  default themes: plain, formatted, signed, with a marker, invalid and at a limit.
   Parameter selects use the production ComboBox: drag the unfocused value up
   or down, click to type/filter, or open the separate arrow. Velocity and
   modulation use the same Slider geometry; active modulation retains the
