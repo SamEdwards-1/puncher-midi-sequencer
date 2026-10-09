@@ -66,7 +66,7 @@ Last and Not last respond to the probability of the dot before them, so pairing 
 
 By default, voice patterns continue across sequencer steps. With a bar-long step and an eighth-note voice, step 1 uses dots 1–8 and step 2 uses dots 9–16 of a sixteen-dot pattern. **Sync voices** resets the patterns at every step instead.
 
-The piano roll and velocity lanes show the same notes. While the sequence is stopped or paused, hover a note in the piano roll, or its lollipop in a velocity lane, to highlight it and bounce a music note onto the dot that played it. Hover a dot to bring its notes forward in a velocity lane, where the others stay dimmed.
+The piano roll and velocity lanes show the same notes. While the sequence is stopped or paused, hover a note in the piano roll, or its lollipop in a velocity lane, to highlight it and bounce a music note onto the dot that played it. Hover a dot to outline its notes in the piano roll.
 
 ## See the dots a step reaches {#pace-bands}
 
@@ -98,7 +98,7 @@ This example plays one chord, C4–E4–G4, in half-bar steps. Voice 1 uses **Up
 
 ## Collisions in the piano roll {#collisions-piano-roll}
 
-The piano roll under the step editor shows the same collisions: notes from different voices on the same key, overlapping in time. Each note is drawn in its voice's color. Collapse the keyboard to the keys the sequence plays to bring them closer together.
+The piano roll under the pattern lanes shows the same collisions: notes from different voices on the same key, overlapping in time. Each note is drawn in its voice's color. Collapse the keyboard to the keys the sequence plays to bring them closer together.
 
 Point at a dot to outline its notes in the roll. Here, Voice 2's **Velocity** tab is open and the mouse is on its first dot: its C4 at the start of the bar sounds with Voice 1's first. Halfway through the second beat, Voice 2's fourth C4 meets Voice 1's seventh.
 

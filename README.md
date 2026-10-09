@@ -334,7 +334,8 @@ to edit that one instead, or use the arrow keys, Home and End to move along
 them; the close button at the card's corner, or Escape, puts the voice back in
 its row. The other voices shrink to rows of small dots that still show every
 edit. A velocity typed there is kept exactly — an accent only if it lands on
-one. Each option has a gear while you point at it, to drive it from a CC (see
+one. Each option but on or off has a gear while you point at it, to drive it
+from a CC (see
 [Modulation](#modulation)). The dot then shows what it carries: a ratchet
 split into its hits, an accent larger or smaller, a probability under 100% a
 wedge of that share, a hold a bridge and a tie a slur from the dot before,
@@ -358,10 +359,9 @@ ones the step plays: while playing, the step sounding; while stopped, the step i
 editor, as the sequence would first reach it. The piano roll and its Velocity
 lanes show the same notes. Stopped or paused, point at one, or at its
 lollipop, and the note turns the colour of the text while the dot that played
-it bounces and shows a music note, which stands out on a hollow dot as on a
-filled one. Point at a dot instead and, on a Velocity tab, where the roll's
-notes are dimmed, its own come up at full strength. **Sync voices** starts
-every step from the first dots instead.
+it bounces and shows a music note, which stands out on an off dot as on an
+on one. Point at a dot instead and its notes are outlined in the roll.
+**Sync voices** starts every step from the first dots instead.
 
 **Collisions.** When two or more voices sound the same note at the same time
 on the step in the editor, the dots that played it get a small downward
