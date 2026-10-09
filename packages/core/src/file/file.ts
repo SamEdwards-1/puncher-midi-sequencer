@@ -15,11 +15,12 @@ import {
   renamedPatch,
   savedBefore,
   withJumpProbabilities,
+  withoutDotAccentOrVelocity,
   withScaleNames,
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 4
+export const FILE_VERSION = 5
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -89,6 +90,10 @@ export type ParseResult =
  * happens before the check, as the chance rule no longer exists. A scale's
  * modulation, which ran between scales at tonics, became two, the tonic's
  * and the scale's: one from before runs between the scales' names alone.
+ *
+ * 4 → 5: a dot's accent and velocity can no longer be modulated. Their
+ * modulations are dropped before the check, which no longer knows them; the
+ * envelopes on their CCs stay, as plain CC envelopes.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
@@ -122,6 +127,9 @@ const brought = (json: unknown): unknown => {
   let patch = savedBefore(json, 3) ? renamedPatch(json.patch) : undefined
   if (savedBefore(json, 4)) {
     patch = withScaleNames(withJumpProbabilities(patch ?? json.patch))
+  }
+  if (savedBefore(json, 5)) {
+    patch = withoutDotAccentOrVelocity(patch ?? json.patch)
   }
   return patch === undefined ? json : { ...(json as object), patch }
 }
