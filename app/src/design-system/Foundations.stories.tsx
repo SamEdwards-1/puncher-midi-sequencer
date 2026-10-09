@@ -83,15 +83,27 @@ export const Overview: Story = {
           <h2>Typography & rhythm</h2>
           <div className="ds-grid">
             <div className="ds-card">
-              <div style={{ fontSize: 24 }}>Inter · Interface</div>
-              <div
-                style={{ fontFamily: "var(--midiseq-mono-font)", fontSize: 24 }}
-              >
+              <div style={{ fontSize: 24 }}>booksss · Interface</div>
+              <div className="font-mono" style={{ fontSize: 24 }}>
                 120.00 / C♯4
               </div>
               <p className="ds-muted">
                 Proportional labels, monospaced musical values. Both font stacks
                 are themeable.
+              </p>
+            </div>
+            <div className="ds-card">
+              <h3>booksss weights</h3>
+              {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((weight) => (
+                <div key={weight} style={{ fontSize: 18, fontWeight: weight }}>
+                  {weight} · Voice 1 (C#4) 120.00 BPM
+                </div>
+              ))}
+              <p className="ds-muted">
+                One variable font across its wght axis, with kern, case, lnum,
+                tnum, zero and ss01 on. dnom and ordn are opt-in:{" "}
+                <span className="font-dnom">0123456789</span> · 1
+                <span className="font-ordn">st</span>.
               </p>
             </div>
             <div className="ds-card">

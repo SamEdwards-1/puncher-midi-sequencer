@@ -5,6 +5,7 @@ import { defineConfig } from "vite"
 import { bundleBudget } from "./scripts/bundleBudget.ts"
 import { tagManager } from "./scripts/tagManager.ts"
 import { themeEditor } from "./scripts/themeEditor.ts"
+import { uiFont } from "./scripts/uiFont.ts"
 
 // the app's own types are the browser's; the dev server needs PORT
 declare const process: { env: Record<string, string | undefined> }
@@ -51,6 +52,7 @@ export default defineConfig(async ({ command }) => {
       themeEditor(),
       react(),
       tailwindcss(),
+      uiFont(),
       tagManager("GTM-TGX7SPN4"),
       // a few percent over the build of 2026-10-01, once the WebMCP tools and
       // the menus' dialogs were left to load when used: 722.1 kB of

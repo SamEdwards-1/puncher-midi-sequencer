@@ -172,7 +172,7 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `roll-note-opacity` | The Piano roll specimen's background notes; defaults to 0.25. The app's roll draws every note in full colour |
 | `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
-| `font`, `mono-font` | Interface and musical-value typography |
+| `font`, `mono-font` | Interface and musical-value typography. `font` leads with booksss, the variable UI font inlined in the page's head (`assets/fonts/README.md`), with kern, case, lnum, tnum, zero and ss01 on wherever it is set; the `font-dnom` and `font-ordn` utilities add its denominators and ordinals to a run of text. `mono-font` keeps its own features |
 
 Button, ComboBox, Select and Stepper support comfortable density; other controls retain the
 sequencer's compact geometry. Existing className utilities still override
