@@ -165,25 +165,19 @@ export const ActionButtons: FC = memo(() => {
   }, [latch, setAction, toggleAction])
 
   return (
+    // on a phone, two rows rather than out of sight at both ends
     <div
       data-action-buttons
       className={cn(
-        "flex flex-col items-center gap-1 border-t border-divider pl-4",
+        "flex flex-wrap items-center justify-center gap-2 border-t border-divider pl-4",
         GUTTER_RIGHT,
         "pt-3 pb-2",
       )}
     >
-      {/* on a phone, two rows rather than out of sight at both ends */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {ACTIONS.map(({ action }) => (
-          <ActionButton key={action} action={action} />
-        ))}
-        <Latch />
-      </div>
-      {/* what a step's menu holds, as it is out of sight */}
-      <p className="m-0 text-center text-tiny text-fg-tertiary" data-step-hint>
-        <Localized name="sequencer-step-menu-hint" />
-      </p>
+      {ACTIONS.map(({ action }) => (
+        <ActionButton key={action} action={action} />
+      ))}
+      <Latch />
     </div>
   )
 })
