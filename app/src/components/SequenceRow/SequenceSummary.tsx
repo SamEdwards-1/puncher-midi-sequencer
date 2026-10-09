@@ -56,6 +56,12 @@ const Dot: FC = () => (
   </i>
 )
 
+// On the narrowest phones a row whose control wants the width — the scale's
+// selects, or a bar of named buttons, French's "Personnalisée" or "Ignorer"
+// among them — has its name over it, the control across the sheet.
+const STACKS =
+  "max-[24rem]:grid-cols-1 max-[24rem]:gap-1.5 max-[24rem]:pt-1 max-[24rem]:pb-1"
+
 /** A hairline between the sheet's groups, as the row has between its. */
 const Rule: FC = () => (
   <hr aria-hidden className="mx-0 my-1 h-px flex-none border-0 bg-divider" />
@@ -116,7 +122,8 @@ export const SequenceSummary: FC = () => {
           <small className={STRIP_LABEL}>
             {localized["sequencer-sequence"]}
           </small>
-          <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap font-mono text-small text-fg">
+          {/* closer set on the narrowest phones, for more of the scale */}
+          <span className="flex min-w-0 items-center gap-1.5 overflow-hidden max-[24rem]:gap-1 whitespace-nowrap font-mono text-small text-fg">
             <Part>{settings.size}</Part>
             <Dot />
             <Part>
@@ -136,7 +143,7 @@ export const SequenceSummary: FC = () => {
             <Part>{transpose}</Part>
           </span>
         </span>
-        <span className="flex size-11 flex-none items-center justify-center rounded-[10px] bg-background-secondary text-fg-secondary">
+        <span className="flex size-11 flex-none items-center max-[24rem]:w-9 justify-center rounded-[10px] bg-background-secondary text-fg-secondary">
           <ChevronUpIcon size={18} aria-hidden="true" />
         </span>
       </button>
@@ -197,7 +204,7 @@ const SequenceSheet: FC<{
           LIVE_IN_ENVELOPE,
           COMPACT_ALL,
           // on the narrowest phones a bar's named buttons each as wide as
-          // their names need, so Recording fit's four fit
+          // their names need, not shares of the width, so the longest fit
           "max-[24rem]:[&_fieldset>button[data-size=sm]]:flex-auto max-[24rem]:[&_fieldset>button[data-size=sm]]:px-1.5",
         )}
       >
@@ -267,6 +274,7 @@ const SequenceSheet: FC<{
           label={localized["sequencer-loop"]}
           target={target("loop")}
           sheet
+          rowClassName={STACKS}
         >
           {(shown) => (
             <Choices
@@ -311,7 +319,7 @@ const SequenceSheet: FC<{
         {/* its pitch: two selects, each with a gear of its own, offering the
             scales a modulation can reach, and the wand, which takes the best
             of those found in the notes; they are chips under them */}
-        <div className={STRIP_SHEET_ROW}>
+        <div className={cn(STRIP_SHEET_ROW, STACKS)}>
           <span aria-hidden className={STRIP_SHEET_LABEL}>
             {localized["sequencer-scale"]}
           </span>
@@ -356,7 +364,7 @@ const SequenceSheet: FC<{
           </div>
         </div>
         <ScaleGuesses
-          className="pb-1.5 pl-[7rem] [&>button]:h-8 [&>button]:rounded-full [&>button]:px-3"
+          className="pb-1.5 pl-[7rem] max-[24rem]:pl-0 [&>button]:h-8 [&>button]:rounded-full [&>button]:px-3"
           guesses={guesses}
           scale={settings.scale}
           onScale={editScale}
@@ -385,6 +393,7 @@ const SequenceSheet: FC<{
           label={localized["sequencer-record-fit"]}
           target={target("transposeFit")}
           sheet
+          rowClassName={STACKS}
         >
           {(shown) => (
             <Choices

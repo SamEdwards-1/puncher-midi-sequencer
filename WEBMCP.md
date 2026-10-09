@@ -100,7 +100,7 @@ await call("set_sequencer", { tempo: 96 })
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the scales the notes suggest, modulations, the transport, the selection, whether there's anything to undo | read-only |
 | `set_steps` | notes, transposing, rests and skips, jumps and CC envelopes, on any number of steps | one entry a call |
 | `set_voices` | voice settings, patterns and dot options, on any number of voices | one entry a call |
-| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the Sequencer panel | one entry a call |
+| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings | one entry a call |
 | `set_modulations` | binds settings to CCs, as a setting's gear does, so the steps' envelopes drive them | one entry a call |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete | one entry a change |
 | `play`, `pause`, `stop` | the transport | — |

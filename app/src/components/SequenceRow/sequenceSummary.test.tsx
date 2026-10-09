@@ -222,5 +222,13 @@ describe("a phone's Sequence sheet", () => {
     fireEvent.click(tab("Grid"))
     expect(patch().scale).toBeNull()
     expect(summary()).toHaveTextContent("Chromatic")
+
+    // nor is a file opened with no scale given one
+    fireEvent.click(tab("Step"))
+    act(() => {
+      rootStore.sequencerStore.patch = { ...patch(), name: "Opened" }
+    })
+    fireEvent.click(tab("Grid"))
+    expect(patch().scale).toBeNull()
   })
 })

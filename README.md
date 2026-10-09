@@ -635,7 +635,7 @@ browser has no WebMCP, nothing is offered.
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the transport, the selection |
 | `set_steps` | notes, rests and skips, jumps and CC envelopes, on any number of steps at once |
 | `set_voices` | a voice's settings, its pattern and its dots' options |
-| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the Sequencer panel |
+| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings |
 | `set_modulations` | binds a setting to a CC, as its gear does, so the steps' envelopes drive it |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete |
 | `play`, `pause`, `stop` | the transport |
