@@ -36,6 +36,9 @@
   .midiseq .ds-icon-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-icon-button[data-active="true"] { color: var(--midiseq-theme); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-icon-button:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
+  /* A bare one is a glyph in every state: hovering only brightens it, and its focus ring is a circle around it. */
+  .midiseq .ds-icon-button[data-bare="true"],
+  .midiseq .ds-icon-button[data-bare="true"]:is(:enabled:hover, [data-active="true"]) { border-radius: 999px; background: transparent; }
   .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, 0.125rem); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-toggle:enabled:hover { color: var(--midiseq-icon-toggle-hover, var(--midiseq-fg)); }
   .midiseq .ds-icon-toggle[data-active="true"],

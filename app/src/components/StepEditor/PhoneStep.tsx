@@ -323,10 +323,10 @@ const DotSheet: FC<{
             </small>
           </div>
           <IconButton
+            bare
             aria-label={localized["sequencer-dot-options-close"]}
             title={localized["sequencer-dot-options-close"]}
             data-sheet-close
-            className="rounded-full bg-background-secondary"
             onClick={onClose}
           >
             <CloseIcon size={18} aria-hidden="true" />

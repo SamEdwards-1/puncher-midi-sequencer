@@ -80,6 +80,8 @@ export const ButtonGroup: FC<ButtonGroupProps> = ({
 export interface IconButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean
+  // never a fill: hovering brightens the glyph, and its focus ring is round
+  bare?: boolean
 }
 
 /**
@@ -88,12 +90,14 @@ export interface IconButtonProps
  */
 export const IconButton: FC<IconButtonProps> = ({
   active = false,
+  bare = false,
   className,
   ...props
 }) => (
   <button
     type="button"
     data-active={active}
+    data-bare={bare}
     className={cn(
       "ds-icon-button flex h-[1.6rem] w-[1.6rem] flex-none items-center justify-center",
       className,
