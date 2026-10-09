@@ -192,13 +192,16 @@ export function useHoveredDot() {
   return useAtom(hoveredDotAtom)
 }
 
-// The pattern dot selected for editing: its voice opens in the lanes, with
-// the dot's options under its dots, and its notes are the roll's to ring.
-// Null while every voice is a pip row.
+// The pattern dot selected in the lanes, its options open: the piano roll
+// rings its notes and names it. Null while none is.
 const selectedDotAtom = atom<VoiceDot | null>(null)
 
 export function useSelectedDot() {
-  return useAtom(selectedDotAtom)
+  return useAtomValue(selectedDotAtom)
+}
+
+export function useSetSelectedDot() {
+  return useSetAtom(selectedDotAtom)
 }
 
 // Asks for the envelope editor to be brought into view: set when a lane is

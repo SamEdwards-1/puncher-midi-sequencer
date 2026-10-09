@@ -43,6 +43,7 @@ import {
   useSelectedLane,
   useSelectedStep,
   useSelectedVoice,
+  useSetSelectedDot,
   useSoloRestore,
 } from "../../hooks/useSequencerView"
 import { useStepPreview } from "../../hooks/useStepPreview"
@@ -214,7 +215,8 @@ export const VoiceLanes: FC = () => {
   // The dot selected for editing, whose voice is open: its dots big, its
   // options under them. Right-clicking or long-pressing a dot selects it, as
   // does its voice's header, which picks the dot that voice last had.
-  const [selectedDot, setSelectedDot] = useSelectedDot()
+  const selectedDot = useSelectedDot()
+  const setSelectedDot = useSetSelectedDot()
   const lastDots = useRef<Partial<Record<VoiceIndex, number>>>({})
   const lanes = useRef<HTMLElement>(null)
   const dotButton = (voice: VoiceIndex, dot: number) =>
