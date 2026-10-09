@@ -18,46 +18,31 @@ import { VoicePanel } from "../VoicePanel/VoicePanel"
 import {
   Columns,
   STEP_UNDER_GRID,
-  THREE_COLUMN_TRACKS,
-  THREE_COLUMNS,
   TWO_COLUMN_TRACKS,
   TWO_COLUMNS,
 } from "./layout"
 
 export const SequencerEditor: FC = () => {
-  const three = useMediaQuery(THREE_COLUMNS)
   const two = useMediaQuery(TWO_COLUMNS)
   const stepUnderGrid = useMediaQuery(STEP_UNDER_GRID)
-  const columns: Columns = three
-    ? "three"
-    : two
-      ? "two"
-      : stepUnderGrid
-        ? "one"
-        : "phone"
+  const columns: Columns = two ? "two" : stepUnderGrid ? "one" : "phone"
   useFollowPlayback()
 
   return (
     <div className="flex min-h-0 grow flex-col bg-background">
       <TopBar columns={columns} />
-      {columns === "three" ? (
-        <div className={cn("grid min-h-0 grow", THREE_COLUMN_TRACKS)}>
-          <SequencerPanel />
+      {columns === "two" ? (
+        // the grid, its sequence row over it, and the voices beside it
+        <div className={cn("grid min-h-0 grow", TWO_COLUMN_TRACKS)}>
           <SequenceGrid />
           <VoicePanel />
-        </div>
-      ) : columns === "two" ? (
-        // the settings on the left, the grid on the right
-        <div className={cn("grid min-h-0 grow", TWO_COLUMN_TRACKS)}>
-          <Panes panes={["sequencer", "voices"]} className="border-r" />
-          <SequenceGrid />
         </div>
       ) : (
         <div className="flex min-h-0 grow flex-col">
           <Panes
             panes={
               columns === "one"
-                ? ["grid", "voices", "sequencer"]
+                ? ["grid", "voices"]
                 : ["grid", "step", "voices", "sequencer"]
             }
             phone={columns === "phone"}
@@ -74,10 +59,10 @@ export const SequencerEditor: FC = () => {
 }
 
 /**
- * Panes that share a column, a tab each: the sequencer's settings and the
- * voices' beside the grid, or, in one column, the grid as well. On a phone
- * the step, its lanes and its roll leave the grid's tab for a Step tab, and
- * the sequencer's settings are its Setup.
+ * Panes that share one column, a tab each: the grid, its sequence row over
+ * it, and the voices. On a phone the step, its lanes and its roll leave the
+ * grid's tab for a Step tab, and the sequencer's settings, which have no
+ * row over the grid there, are its Setup.
  */
 const Panes: FC<{
   panes: SidePane[]
@@ -89,14 +74,14 @@ const Panes: FC<{
   const names: Record<SidePane, string> = {
     grid: localized["sequencer-grid"],
     step: localized["sequencer-step-tab"],
-    sequencer: localized[phone ? "sequencer-setup" : "sequencer-panel"],
+    sequencer: localized["sequencer-setup"],
     voices: localized["sequencer-voices"],
   }
-  // the grid's tab, where the grid has a column of its own, is its Voices;
-  // the step's, where the step is under the grid, is the grid's
+  // the step's tab, where the step is under the grid, is the grid's, and so
+  // is the sequencer's, where its settings are over the grid
   const pane = panes.includes(chosen)
     ? chosen
-    : chosen === "step" && panes.includes("grid")
+    : (chosen === "step" || chosen === "sequencer") && panes.includes("grid")
       ? "grid"
       : "voices"
   // the envelope editor, asked for from another tab, is under the grid's,
@@ -171,7 +156,11 @@ const Panes: FC<{
         className="flex min-h-0 flex-1 flex-col"
       >
         {pane === "grid" ? (
-          <SequenceGrid className="min-h-0 flex-1" stepEditor={!phone} />
+          <SequenceGrid
+            className="min-h-0 flex-1"
+            stepEditor={!phone}
+            sequenceRow={!phone}
+          />
         ) : pane === "step" ? (
           <PhoneStep className="min-h-0 flex-1" />
         ) : pane === "sequencer" ? (

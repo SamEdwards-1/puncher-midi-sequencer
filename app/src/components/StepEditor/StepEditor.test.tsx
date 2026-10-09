@@ -7,6 +7,7 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { makeScale } from "../../theory/scales"
@@ -179,7 +180,12 @@ describe("step editor", () => {
   it("shows no scale's keys without a scale", () => {
     setup([61])
     // a scale is found from the notes at first; chromatic takes it away
-    click("Chromatic")
+    choose(
+      within(screen.getByRole("group", { name: "Sequencer" })).getByLabelText(
+        "Scale",
+      ),
+      "Chromatic",
+    )
     expect(document.querySelector("[data-scale-keys]")).toBeNull()
     expect(screen.queryByRole("img", { name: "Not in the scale" })).toBeNull()
   })
