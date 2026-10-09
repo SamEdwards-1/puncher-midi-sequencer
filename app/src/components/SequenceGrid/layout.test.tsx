@@ -114,6 +114,52 @@ describe("the room round the grid", () => {
     )
   })
 
+  describe("left to the editors under it", () => {
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, height }) as DOMRect
+    // The editors start at 580 and run on to the roll's end, the roll at
+    // its own height, so they are `height` tall; told so as they draw.
+    const measure = (height: number) => {
+      const editors = document.querySelector(
+        "[data-column-editors]",
+      ) as HTMLElement
+      const timeline = document.querySelector("[data-timeline]") as HTMLElement
+      vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
+        rect(580, height),
+      )
+      vi.spyOn(timeline, "getBoundingClientRect").mockReturnValue(
+        rect(580 + height - 280, 280),
+      )
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }))
+    }
+
+    it("starts the grid no taller than leaves them all in view", () => {
+      // as wide as gives it 60% of the column, 480
+      show({ ...createDefaultPatch(), size: 4 }, 1000)
+      measure(400)
+      expect(frame().style.getPropertyValue("--grid-height")).toBe(
+        `max(${layerAtWidth(2 * 85 + 6.4, 2, 2)}px, 400px - var(--grid-scroll))`,
+      )
+    })
+
+    it("leaves the grid as tall as it would be where they fit", () => {
+      show({ ...createDefaultPatch(), size: 4 }, 1000)
+      measure(200)
+      expect(frame().style.getPropertyValue("--grid-height")).toContain(
+        "480px - var(--grid-scroll)",
+      )
+    })
+
+    it("never starts the grid under its smallest", () => {
+      show({ ...createDefaultPatch(), size: 4 }, 1000)
+      const smallest = layerAtWidth(2 * 85 + 6.4, 2, 2)
+      measure(780)
+      expect(frame().style.getPropertyValue("--grid-height")).toBe(
+        `max(${smallest}px, ${smallest}px - var(--grid-scroll))`,
+      )
+    })
+  })
+
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
     expect(frame().style.paddingBlock).toBe(
@@ -125,11 +171,11 @@ describe("the room round the grid", () => {
   })
 })
 
-describe("the envelope editor, at the column's end", () => {
+describe("the lanes and the roll, at the column's end", () => {
   beforeEach(() => show())
 
-  const editor = () =>
-    document.querySelector("[data-envelope-editor]") as HTMLElement
+  // the lanes, the lane tabs and tools, and the roll, measured as one
+  const editor = () => document.querySelector("[data-timeline]") as HTMLElement
   const graph = () =>
     Number(
       screen
@@ -138,9 +184,9 @@ describe("the envelope editor, at the column's end", () => {
         ?.getAttribute("height"),
     )
 
-  // The editor is 216 tall besides its graph, and its top is wherever the
-  // column has scrolled it to; its bottom is the window's once it is in
-  // view.
+  // The lanes and the editor are 216 tall besides the graph, and their top
+  // is wherever the column has scrolled it to; their bottom is the window's
+  // once it is in view.
   const REST = 216
   const BOTTOM = COLUMN.top + COLUMN.height
   let top = 0
@@ -162,6 +208,15 @@ describe("the envelope editor, at the column's end", () => {
 
   it("keeps room below it to grow into, the view under the smallest grid", () => {
     expect(editor().parentElement).toHaveStyle({ minHeight: `${VIEW}px` })
+  })
+
+  it("holds the lanes over the roll, so they are in view as it fills it", () => {
+    expect(editor().firstElementChild).toBe(
+      screen.getByRole("region", { name: "Patterns" }),
+    )
+    expect(editor()).toContainElement(
+      screen.getByRole("application", { name: "Envelope" }),
+    )
   })
 
   it("keeps its graph's own height until it is all in view", () => {

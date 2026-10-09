@@ -252,8 +252,8 @@ const useAuditioned = (): number | null => {
 const MIN_STEP_WIDTH = 85
 const PHI = 1.618034
 const GRID_GAP = 6.4
-// the share of the column's height the grid starts at, so the editors below
-// it are in view from the first
+// the most of the column's height the grid starts at; it starts shorter
+// still where the editors below it need the room to be in view
 const START_SHARE = 0.6
 
 const useSize = (ref: RefObject<HTMLElement | null>) => {
@@ -476,9 +476,12 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
    * so scrolling never re-renders the steps, and on the grid's frame rather
    * than the column, so it restyles the grid alone.
    *
-   * The envelope editor ends the column. Scrolled on once it is all in view,
-   * it grows rather than moving, its bottom staying at the window's, until
-   * the step editor is under the grid and it fills the view below.
+   * The voice lanes and the roll end the column, the roll taking the height
+   * that is left. The grid starts no taller than leaves the editors, the
+   * roll at its own height, in view; scrolled on once they are, the roll
+   * grows rather than moving, its bottom staying at the window's, until the
+   * step editor is under the grid and the lanes and the roll fill the view
+   * below.
    */
   // Each side's padding is stepHeight / phi. Include row gaps in the
   // total height so the same relationship holds for every grid shape.
@@ -488,6 +491,10 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
   }
   const minimumGridWidth = columns * MIN_STEP_WIDTH + (columns - 1) * GRID_GAP
   const smallestLayer = layerAtWidth(minimumGridWidth)
+  // the editors under the grid, and how tall they are with the roll at its
+  // own height: zero until they have been measured
+  const editors = useRef<HTMLDivElement>(null)
+  const [editorsHeight, setEditorsHeight] = useState(0)
   const fullLayer = Math.max(
     smallestLayer,
     Math.min(
@@ -496,12 +503,22 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
           (columns - 1) * GRID_GAP,
       ),
       height * START_SHARE,
+      editorsHeight > 0 ? height - editorsHeight : Number.POSITIVE_INFINITY,
     ),
   )
-  // the same while the view is, so the step editor below sits out the grid
-  // drawing again
+  // the same while the view and the grid's start are, so the step editor
+  // below sits out the grid drawing again
   const view = Math.max(0, height - smallestLayer)
-  const column = useMemo(() => ({ scroller, view }), [view])
+  const column = useMemo(
+    () => ({
+      scroller,
+      view,
+      editors,
+      onEditorsHeight: setEditorsHeight,
+      layer: fullLayer,
+    }),
+    [view, fullLayer],
+  )
   // Once the action buttons are mostly under the grid, their icons drop
   // into the title bar instead.
   const frame = useRef<HTMLDivElement>(null)
@@ -723,10 +740,10 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             )}
           </div>
         </div>
-        {/* no taller than it is, the envelope editor's room to grow at its
-            end included, so the scroll ends with the step editor under the
-            grid at its smallest and the envelope editor filling the view */}
-        <div>
+        {/* no taller than it is, the roll's room to grow at its end
+            included, so the scroll ends with the step editor under the grid
+            at its smallest and the lanes and the roll filling the view */}
+        <div ref={editors} data-column-editors>
           <div ref={actionRow}>
             <ActionButtons />
           </div>

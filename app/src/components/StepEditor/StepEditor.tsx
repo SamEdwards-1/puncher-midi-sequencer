@@ -13,7 +13,7 @@ import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import CloseIcon from "mdi-react/CloseIcon"
 import PlusIcon from "mdi-react/PlusIcon"
 import { comparer } from "mobx"
-import { FC, HTMLAttributes, memo, useId, useState } from "react"
+import { FC, HTMLAttributes, memo, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useSelectionActions } from "../../actions/selection"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
@@ -85,7 +85,7 @@ const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
  * scale's keys, transposing, and the step's jump. Folded or not is
  * remembered. The voice lanes and the envelope editor follow it.
  *
- * `column` is the one the editor scrolls in, for the envelope editor to
+ * `column` is the one the editor scrolls in, for the lanes and the roll to
  * fill. It sits under the grid, apart from it: the grid draws again each
  * time the sequence moves on.
  */
@@ -120,6 +120,9 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
   const localized = useLocalization()
   const format = useFormat()
   const body = useId()
+  // the lanes and the roll under them, whose bottom the roll keeps at the
+  // window's
+  const timeline = useRef<HTMLDivElement>(null)
   const {
     editStepState,
     addNote,
@@ -439,19 +442,19 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
         )}
       </section>
 
-      {/* every voice's pattern, across the column, between the step and
-          the roll, its headers in line with the step's gutter */}
-      <VoiceLanes />
+      {/* Room to grow into: as tall as the column's view, so the column
+          scrolls on until the lanes and the roll under them fill it, the
+          step editor under the grid. They are only as tall as the roll
+          makes them. */}
+      <div style={{ minHeight: column?.view }}>
+        <div ref={timeline} data-timeline>
+          {/* every voice's pattern, across the column, between the step
+              and the roll, its headers in line with the step's gutter */}
+          <VoiceLanes />
 
-      {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
-      <div
-        className={cn(
-          "flex flex-col pl-4",
-          GUTTER_RIGHT,
-          "text-body text-fg-secondary",
-        )}
-      >
-        <EnvelopeEditor step={selected} column={column} />
+          {/* the lane tabs, the tools, and the roll to the column's end */}
+          <EnvelopeEditor step={selected} column={column} grows={timeline} />
+        </div>
       </div>
     </>
   )
