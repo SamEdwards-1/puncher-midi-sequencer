@@ -128,7 +128,8 @@
   .ds-dot[data-on="true"]:not([data-ratchet="1"], [data-pointed="true"]) .ds-dot-fill { --ds-dot-hit: calc((100% - (var(--ds-dot-hits) - 1) * var(--ds-dot-gap)) / var(--ds-dot-hits)); mask-image: repeating-linear-gradient(90deg, #000 0 var(--ds-dot-hit), transparent 0 calc(var(--ds-dot-hit) + var(--ds-dot-gap))); }
   .ds-dot-condition { position: absolute; top: -2px; right: -2px; box-sizing: content-box; width: max(5px, 22%); aspect-ratio: 1; border: 2px solid var(--midiseq-background); border-radius: 50%; background: var(--midiseq-yellow); }
   .ds-dot[data-size="pip"] .ds-dot-condition { width: 5px; border-width: 1px; }
-  .ds-dot-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  /* The note over a pointed dot, a container its pace's glyph is sized against, at either dot size. */
+  .ds-dot-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
   /* Its options open: a white ring 2 px off, edged so it still reads on a light panel. White rather than on-surface, which is the text on a voice's fill and dark in many themes. */
   .ds-dot[data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 2px var(--midiseq-background), 0 0 0 4px #fff, 0 0 0 5px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
   .ds-dot[data-size="pip"][data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 1px var(--midiseq-background), 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }

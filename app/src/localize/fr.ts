@@ -343,8 +343,6 @@ const fr: Translation = {
   "sequencer-jump-hint": "Cliquez sur un pas de la grille pour le définir.",
   "sequencer-dot-collision":
     "{count, plural, one {Même note qu’une autre voix : {note} · Voix {voices}} other {Même note que d’autres voix : {note} · Voix {voices}}}",
-  "sequencer-dot-hint":
-    "Un clic active ou coupe une pastille ; un clic droit ou un appui long ouvre ses options.",
   "sequencer-voice-patterns": "Motifs",
   "sequencer-voice-pattern": "Motif de la voix {voice}",
   "sequencer-voice-select": "Sélectionner la voix {voice}",
@@ -405,8 +403,6 @@ const fr: Translation = {
   "sequencer-dot-options-close": "Fermer les options",
   "sequencer-dot-done": "Terminé",
   "sequencer-dot-off": "Inactive",
-  "sequencer-dot-hint-touch":
-    "Touchez une pastille pour l’activer ou la couper ; maintenez-la pour ouvrir sa voix.",
   "sequencer-step-copy": "Copier",
   "sequencer-step-paste": "Coller",
   "sequencer-step-clear": "Effacer",
@@ -416,8 +412,6 @@ const fr: Translation = {
   "sequencer-step-insert-after": "Insérer après",
   "sequencer-step-delete": "Supprimer",
   "sequencer-step-export-midi": "Exporter le pas en MIDI",
-  "sequencer-step-menu-hint":
-    "Appui long ou clic droit sur un pas pour copier, coller, exporter, mettre en silence, ignorer, insérer, effacer et supprimer",
   "sequencer-scale": "Gamme",
   "sequencer-scale-tonic": "Tonique de la gamme",
   "sequencer-scale-none": "Chromatique",

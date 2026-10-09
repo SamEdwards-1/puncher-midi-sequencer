@@ -339,8 +339,6 @@ const en = {
   "sequencer-jump-hint": "Click a step in the grid to set it.",
   "sequencer-dot-collision":
     "Same note as another voice: {note} · {count, plural, one {Voice {voices}} other {Voices {voices}}}",
-  "sequencer-dot-hint":
-    "Click a dot to switch it on or off; right-click or long-press it for its options.",
   "sequencer-voice-patterns": "Patterns",
   "sequencer-voice-pattern": "Voice {voice} pattern",
   "sequencer-voice-select": "Select voice {voice}",
@@ -400,8 +398,6 @@ const en = {
   "sequencer-dot-options-close": "Close the options",
   "sequencer-dot-done": "Done",
   "sequencer-dot-off": "Off",
-  "sequencer-dot-hint-touch":
-    "Tap a dot to switch it on or off; hold it to open its voice.",
   "sequencer-step-copy": "Copy",
   "sequencer-step-paste": "Paste",
   "sequencer-step-clear": "Clear",
@@ -411,8 +407,6 @@ const en = {
   "sequencer-step-insert-after": "Insert after",
   "sequencer-step-delete": "Delete",
   "sequencer-step-export-midi": "Export step as MIDI",
-  "sequencer-step-menu-hint":
-    "Long-press or right-click a step for copy, paste, export, rest, skip, insert, clear and delete",
   "sequencer-scale": "Scale",
   "sequencer-scale-tonic": "Scale tonic",
   "sequencer-scale-none": "Chromatic",

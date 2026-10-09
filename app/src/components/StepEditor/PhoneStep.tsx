@@ -60,8 +60,9 @@ const useHeight = (ref: RefObject<HTMLElement | null>) => {
 /**
  * The Step tab on a phone: the step editor's header, folded to start with,
  * the open voice two rows of eight over the others' pip rows, and the roll
- * taking the height that is left; under them all, a bar naming the dot
- * selected, its Options opening a sheet with all of the dot's options.
+ * taking the height that is left; under them all, once a dot is selected,
+ * a bar naming it, its Options opening a sheet with all of the dot's
+ * options.
  */
 export const PhoneStep: FC<{ className?: string }> = ({ className }) => {
   const scroller = useRef<HTMLDivElement>(null)
@@ -135,8 +136,8 @@ const useDotSummary = (at: VoiceDot | null) => {
 
 /**
  * The bar under the roll: the dot selected, its voice and its options, and
- * the button that opens them all in a sheet; with none selected, what a tap
- * and a press held on a dot do.
+ * the button that opens them all in a sheet. With none selected there is no
+ * bar, and the roll has its height.
  */
 const DotBar: FC = () => {
   const selectedDot = useSelectedDot()
@@ -151,66 +152,61 @@ const DotBar: FC = () => {
       ?.querySelector<HTMLElement>("[data-dot-options-button]")
       ?.focus({ preventScroll: true })
   }
+  if (selectedDot === null || shown === null) {
+    return null
+  }
   return (
     <div
       ref={bar}
       data-dot-bar
       className="flex h-16 flex-none items-center gap-2.5 border-t border-divider px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0"
-      style={selectedDot === null ? undefined : voiceStyle(selectedDot.voice)}
+      style={voiceStyle(selectedDot.voice)}
     >
-      {selectedDot === null || shown === null ? (
-        <p className="m-0 min-w-0 text-small text-fg-tertiary">
-          {localized["sequencer-dot-hint-touch"]}
-        </p>
-      ) : (
-        <>
-          <VoiceNumber
-            voice={selectedDot.voice}
-            aria-hidden="true"
-            className="h-7 w-7 basis-7 text-[0.75rem]"
-          />
-          <div className="flex min-w-0 flex-1 flex-col" aria-live="polite">
-            <b className="truncate text-body font-semibold text-fg">
-              {format("sequencer-dot-name", {
-                dot: selectedDot.dot + 1,
-                instrument: shown.instrument,
-              })}
-            </b>
-            <small
-              className="truncate font-mono text-tiny text-fg-tertiary"
-              data-dot-summary
-            >
-              {shown.summary}
-            </small>
-          </div>
-          <Button
-            primary
-            data-dot-options-button
-            aria-haspopup="dialog"
-            aria-expanded={sheet}
-            aria-label={format("sequencer-dot-options-of", {
-              voice: selectedDot.voice + 1,
-              dot: selectedDot.dot + 1,
-            })}
-            className="h-11 flex-none rounded-[10px] font-semibold"
-            onClick={() => setSheet(true)}
-          >
-            {localized["sequencer-dot-options"]}
-            <ChevronUpIcon size={16} aria-hidden="true" />
-          </Button>
-          {sheet && (
-            <DotSheet
-              at={selectedDot}
-              dot={shown.dot}
-              title={format("sequencer-dot-name", {
-                dot: selectedDot.dot + 1,
-                instrument: shown.instrument,
-              })}
-              summary={shown.summary}
-              onClose={closeSheet}
-            />
-          )}
-        </>
+      <VoiceNumber
+        voice={selectedDot.voice}
+        aria-hidden="true"
+        className="h-7 w-7 basis-7 text-[0.75rem]"
+      />
+      <div className="flex min-w-0 flex-1 flex-col" aria-live="polite">
+        <b className="truncate text-body font-semibold text-fg">
+          {format("sequencer-dot-name", {
+            dot: selectedDot.dot + 1,
+            instrument: shown.instrument,
+          })}
+        </b>
+        <small
+          className="truncate font-mono text-tiny text-fg-tertiary"
+          data-dot-summary
+        >
+          {shown.summary}
+        </small>
+      </div>
+      <Button
+        primary
+        data-dot-options-button
+        aria-haspopup="dialog"
+        aria-expanded={sheet}
+        aria-label={format("sequencer-dot-options-of", {
+          voice: selectedDot.voice + 1,
+          dot: selectedDot.dot + 1,
+        })}
+        className="h-11 flex-none rounded-[10px] font-semibold"
+        onClick={() => setSheet(true)}
+      >
+        {localized["sequencer-dot-options"]}
+        <ChevronUpIcon size={16} aria-hidden="true" />
+      </Button>
+      {sheet && (
+        <DotSheet
+          at={selectedDot}
+          dot={shown.dot}
+          title={format("sequencer-dot-name", {
+            dot: selectedDot.dot + 1,
+            instrument: shown.instrument,
+          })}
+          summary={shown.summary}
+          onClose={closeSheet}
+        />
       )}
     </div>
   )

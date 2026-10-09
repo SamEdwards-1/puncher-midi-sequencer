@@ -1,8 +1,9 @@
-import type { Accent } from "@midiseq/core"
+import type { Accent, PaceId } from "@midiseq/core"
 import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import type { ButtonHTMLAttributes, CSSProperties, FC, ReactNode } from "react"
 import { cn } from "../components/ui/cn"
+import { PaceIcon } from "../components/ui/PaceIcon"
 import { type VoiceIndex, voiceStyle } from "./SequencerPrimitives"
 
 /** What a pattern dot shows: its options, and what is happening to it. */
@@ -92,17 +93,27 @@ export interface PatternDotProps
   index?: number
   /** the collisions it is in, one mark above it each */
   collisions?: readonly DotCollision[]
+  /**
+   * the pace its voice plays it at, the note it shows while pointed: a
+   * sixteenth for a sixteenth voice, a dotted eighth for a dotted eighth;
+   * without one, a plain music note
+   */
+  pace?: PaceId
   children?: ReactNode
 }
+
+// the pace's note, in the PUNCHER Notes font, filling the dot as the plain
+// note does, its ink in the middle
+const NOTE_SIZE = { fontSize: "85cqmin" }
 
 /**
  * One dot of a voice's pattern, every option on its own channel: fill for
  * on and a small grey pip for off, a wedge of the chance below 100%, size
  * for an accent, that many hits for a ratchet, a corner pip for a condition,
  * an underline and a glow while playing, a ring when its options are open,
- * a quarter of its opacity past the pattern's length, and a music note with
- * a pulse while a note it played is pointed at in the roll. A hold or a tie
- * is the lane's to draw, between the dots.
+ * a quarter of its opacity past the pattern's length, and its voice's pace
+ * as a note, with a pulse, while a note it played is pointed at in the roll.
+ * A hold or a tie is the lane's to draw, between the dots.
  */
 export const PatternDot: FC<PatternDotProps> = ({
   state,
@@ -110,6 +121,7 @@ export const PatternDot: FC<PatternDotProps> = ({
   size = "big",
   index,
   collisions = [],
+  pace,
   className,
   style,
   children,
@@ -148,7 +160,11 @@ export const PatternDot: FC<PatternDotProps> = ({
               : "text-fg",
           )}
         >
-          <MusicNoteIcon size="85%" />
+          {pace === undefined ? (
+            <MusicNoteIcon size="85%" />
+          ) : (
+            <PaceIcon pace={pace} style={NOTE_SIZE} centred />
+          )}
         </span>
       )}
     </span>

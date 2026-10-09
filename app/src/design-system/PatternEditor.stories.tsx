@@ -1,5 +1,6 @@
 import {
   createDefaultPatternStep,
+  type PaceId,
   type PatchJSON,
   type PatternStepJSON,
   setVoice,
@@ -149,6 +150,7 @@ const states: {
   note: string
   state: DotState
   collisions?: DotCollision[]
+  pace?: PaceId
 }[] = [
   {
     title: "Off",
@@ -200,8 +202,15 @@ const states: {
   },
   {
     title: "Pointed from the roll",
-    note: "the note and a pulse",
+    note: "its voice's pace and a pulse",
     state: dotState({ pointed: true }),
+    pace: "16th",
+  },
+  {
+    title: "Pointed, dotted 8th",
+    note: "whatever pace played it",
+    state: dotState({ pointed: true, probability: 50 }),
+    pace: "8thD",
   },
   {
     title: "Collisions",
@@ -232,18 +241,19 @@ export const DotLanguage: Story = {
   render: () => (
     <StoryLayout
       title="One vocabulary at two sizes."
-      description="PatternDot, which the lanes draw every dot with. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one, its collisions as small marks inside its 28 px lane. A hold's bridge and a tie's slur are the lane's to draw, not the dot's."
+      description="PatternDot, which the lanes draw every dot with. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection, and its voice's pace as a note (in the PUNCHER Notes font) while a note it played is pointed at in the roll. The same dot at 12 px keeps every state while its voice is not the open one, its collisions as small marks inside its 28 px lane. A hold's bridge and a tie's slur are the lane's to draw, not the dot's."
     >
       <div className="ds-section">
         <h2>36 px, the open voice</h2>
         <div className="ds-row" style={{ gap: 28, padding: "28px 8px 32px" }}>
-          {states.map(({ title, note, state, collisions }) => (
+          {states.map(({ title, note, state, collisions, pace }) => (
             <div key={title} style={{ width: 96, textAlign: "center" }}>
               <Specimen height={64}>
                 <PatternDot
                   state={state}
                   voice={0}
                   collisions={collisions}
+                  pace={pace}
                   aria-label={title}
                 />
               </Specimen>
@@ -268,7 +278,7 @@ export const DotLanguage: Story = {
       <div className="ds-section">
         <h2>12 px, the other voices</h2>
         <div className="ds-row" style={{ gap: 28, padding: "8px" }}>
-          {states.map(({ title, state, collisions }) => (
+          {states.map(({ title, state, collisions, pace }) => (
             <div key={title} style={{ width: 96, textAlign: "center" }}>
               <Specimen height={28}>
                 <PatternDot
@@ -276,6 +286,7 @@ export const DotLanguage: Story = {
                   voice={1}
                   size="pip"
                   collisions={collisions}
+                  pace={pace}
                   aria-label={title}
                 />
               </Specimen>
@@ -293,7 +304,7 @@ export const Lanes: Story = {
   render: () => (
     <StoryLayout
       title="Four voices in the same sixteen columns."
-      description="VoiceLanes: every voice keeps its sixteen cyclic dots in columns the voices share, so the patterns line up whatever their pace. The reach band, the dots step 1 plays from wherever the voice has got to, is the accent at 14%, cut square where the pattern's end breaks it. A header per voice carries its number, instrument, mute and solo; the margin shows how many times its cycle plays in a step. Click a dot to switch it; right-click it, or click a voice's header, to open the voice."
+      description="VoiceLanes: every voice keeps its sixteen cyclic dots in columns the voices share, so the patterns line up whatever their pace. The reach band, the dots step 1 plays from wherever the voice has got to, is the accent at 14%, cut square where the pattern's end breaks it. A header per voice carries its number, instrument, mute and solo; the margin shows how many times its cycle plays in a step. Click a dot to switch it and open its voice on it; right-click it to open the voice without switching it, or click a voice's header."
     >
       <SequencerStoryScope patch={patterned}>
         <Column>
@@ -352,7 +363,7 @@ export const Timeline: Story = {
   render: () => (
     <StoryLayout
       title="The step editor, the lanes and the roll."
-      description="StepEditor as the desktop centre column has it under the grid: the step's header (fold it with the chevron), its notes against the scale and its jump, then the lanes, the lane tabs, the CC tools and the ruler, and the roll in the lanes' 184 px / 1fr / 36 px columns, so a dot's notes sit straight under it. Voice 1 is open on its seventh dot, whose notes the roll rings and names. In the app the roll grows to the window's bottom as the column scrolls."
+      description="StepEditor as the desktop centre column has it under the grid: the step's header (fold it with the chevron), its notes against the scale and its jump, then the lanes, the lane tabs, the CC tools and the ruler, and the roll across the column's full width, the keys and the value axis at their own widths. Voice 1 is open on its seventh dot, whose notes the roll rings and names. In the app the roll grows to the window's bottom as the column scrolls."
     >
       <SequencerStoryScope patch={patterned}>
         <Column>
@@ -385,7 +396,7 @@ const Phone: FC<{ children: ReactNode }> = ({ children }) => (
 )
 
 const phoneDescription =
-  "Below 768 px the window is one column with Grid · Step · Voices · Setup tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, the other voices as pip rows in sixteen columns, the roll taking the height left, and a bar naming the selected dot. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows. A tap switches a dot and selects it; a second tap on the dot selected, or a press held on any, opens its voice; a finger drawn across a voice's dots paints them."
+  "Below 768 px the window is one column with Grid · Step · Voices · Setup tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, the other voices as pip rows in sixteen columns, the roll taking the height left, and once a dot is selected, a bar naming it. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows. A tap switches a dot and opens its voice on it; a press held on one opens its voice without switching it; a finger drawn across a voice's dots paints them, opening nothing."
 
 export const PhoneStepTab: Story = {
   name: "Phone / Step tab",

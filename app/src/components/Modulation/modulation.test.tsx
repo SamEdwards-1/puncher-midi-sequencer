@@ -228,12 +228,12 @@ describe("modulating a setting", () => {
     )
   })
 
-  it("keeps the axis as wide as the lanes' margin, its names reaching over the roll", () => {
+  it("keeps the axis at its width, its names reaching over the roll", () => {
     setup()
     modulatePace()
-    // so the roll stays under the lanes' dots, however long the names
+    // so the roll keeps its width, however long the names
     const roll = document.querySelector("[data-roll] > div") as HTMLElement
-    expect(roll.style.getPropertyValue("--roll-axis")).toBe("36px")
+    expect(roll.style.gridTemplateColumns).toBe("auto minmax(0, 1fr) 36px")
     for (const name of document.querySelectorAll("[data-axis-value]")) {
       expect(name).toHaveClass("pointer-events-none", "right-0")
     }
