@@ -210,7 +210,7 @@ describe("pointing at a note in the piano roll", () => {
 
   it("draws the note in a colour that stands out on the dot", () => {
     setup((patch) => {
-      // played only sometimes, so hollow, though it plays here
+      // played only sometimes, so a wedge, though it plays here
       patch.voices[0].pattern[1] = {
         ...patch.voices[0].pattern[1],
         probability: 90,
@@ -227,23 +227,25 @@ describe("pointing at a note in the piano roll", () => {
 
     pointAt(middle(second))
     expect(dot(1, 2)).toHaveAttribute("data-chance", "true")
-    // only an outline, with the panel showing through: the text's colour
+    // only partly filled, with the panel showing through: the text's colour
     expect(dot(1, 2).querySelector("[data-note-mark]")).toHaveClass("text-fg")
   })
 
-  it("stands in for a ratchet count while it shows", () => {
+  it("stands over a ratchet's hits while it shows", () => {
     setup((patch) => {
       patch.voices[0].pattern[0] = { ...patch.voices[0].pattern[0], ratchet: 2 }
       return patch
     })
-    expect(dot(1, 1)).toHaveTextContent("2")
+    // the hits are drawn whole again under the note
+    expect(dot(1, 1)).toHaveAttribute("data-ratchet", "2")
+    expect(dot(1, 1)).toHaveAttribute("data-pointed", "false")
 
     pointAt(middle(bars(1)[0]))
     expect(marked()).toEqual(["Voice 1 Dot 1"])
-    expect(dot(1, 1)).not.toHaveTextContent("2")
+    expect(dot(1, 1)).toHaveAttribute("data-pointed", "true")
 
     fireEvent.mouseLeave(svg())
-    expect(dot(1, 1)).toHaveTextContent("2")
+    expect(dot(1, 1)).toHaveAttribute("data-pointed", "false")
   })
 
   it("shows a dot past the pattern's end whole while marked", () => {
@@ -263,11 +265,11 @@ describe("pointing at a note in the piano roll", () => {
       })
     })
     expect(dot(1, 2)).toHaveAttribute("data-beyond", "true")
-    expect(dot(1, 2)).toHaveClass("opacity-25")
+    expect(dot(1, 2)).toHaveAttribute("data-dimmed", "true")
 
     pointAt(middle(bars(1)[1]))
     expect(marked()).toEqual(["Voice 1 Dot 2"])
-    expect(dot(1, 2)).not.toHaveClass("opacity-25")
+    expect(dot(1, 2)).toHaveAttribute("data-dimmed", "false")
   })
 })
 

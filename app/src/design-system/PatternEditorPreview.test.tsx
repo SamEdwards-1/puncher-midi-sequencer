@@ -100,9 +100,9 @@ describe("the pattern editor specimens", () => {
         name: /dot 4, accent, condition 3:3, selected/,
       }),
     ).toHaveAttribute("aria-pressed", "true")
-    expect(document.querySelector(".pe-index")).toBeNull()
+    expect(document.querySelector(".ds-dot-index")).toBeNull()
     rerender(<VoiceLane voice={violin} open />)
-    expect(document.querySelectorAll(".pe-index")).toHaveLength(16)
+    expect(document.querySelectorAll(".ds-dot-index")).toHaveLength(16)
     expect(
       screen.getByRole("button", { name: "Close the voice editor" }),
     ).toBeInTheDocument()

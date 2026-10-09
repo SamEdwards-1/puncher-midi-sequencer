@@ -429,9 +429,14 @@ describe("step options", () => {
     })
     choose(options().getByLabelText("Condition"), "2:2")
 
-    // the ratchet count sits inside the dot, the rest show as marks
-    expect(dot().textContent).toBe("3")
+    // each option shows on a mark of its own: the ratchet as its hits
+    expect(dot()).toHaveAttribute("data-ratchet", "3")
     expect(dot()).toHaveAttribute("data-articulation", "hold")
+    // a hold bridges the dot before into it, behind them both
+    const joins =
+      dot().parentElement?.querySelectorAll<HTMLElement>("[data-join='hold']")
+    expect(joins).toHaveLength(1)
+    expect(joins?.[0].style.gridColumn).toBe("1 / span 2")
     expect(dot()).toHaveAttribute("data-accent", "+")
     expect(dot()).toHaveAttribute("data-chance", "true")
     expect(dot()).toHaveAttribute("data-condition", "true")
@@ -443,14 +448,14 @@ describe("step options", () => {
   it("marks the dot being edited", () => {
     setup()
     const dot = patternDot(5)
-    expect(dot).toHaveAttribute("data-editing", "false")
+    expect(dot).toHaveAttribute("data-selected", "false")
 
     fireEvent.contextMenu(dot)
-    expect(dot).toHaveAttribute("data-editing", "true")
-    expect(patternDot(6)).toHaveAttribute("data-editing", "false")
+    expect(dot).toHaveAttribute("data-selected", "true")
+    expect(patternDot(6)).toHaveAttribute("data-selected", "false")
 
     fireEvent.keyDown(window, { key: "Escape" })
-    expect(dot).toHaveAttribute("data-editing", "false")
+    expect(dot).toHaveAttribute("data-selected", "false")
   })
 
   it("closes on Escape", () => {

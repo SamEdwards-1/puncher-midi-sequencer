@@ -1,31 +1,8 @@
 /* Pattern editor redesign specimens (catalog only, see PatternEditorPreview). */
 
-/* ---- one dot, every option on its own channel ------------------------- */
-.midiseq .pe-dot { position: relative; width: 36px; height: 36px; border: 0; padding: 0; border-radius: 50%; background: var(--midiseq-voice); box-sizing: border-box; cursor: pointer; justify-self: center; align-self: center; color: var(--midiseq-on-surface); z-index: 2; }
-.midiseq .pe-dot[data-on="false"] { background: radial-gradient(circle, var(--midiseq-step) 0 6px, transparent 6.5px); }
-.midiseq .pe-dot[data-chance="true"] { background: conic-gradient(var(--midiseq-voice) 0 var(--pe-chance), color-mix(in srgb, var(--midiseq-voice) 28%, var(--midiseq-background)) var(--pe-chance) 100%); }
-.midiseq .pe-dot[data-accent="+"] { transform: scale(1.15); }
-.midiseq .pe-dot[data-accent="-"] { transform: scale(0.8); }
-.midiseq .pe-dot:not([data-ratchet="1"]) { background: transparent; }
-.pe-hits { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: flex; gap: 2px; }
-.pe-hits i { flex: 1; background: var(--midiseq-voice); }
-.pe-cond { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--midiseq-yellow); border: 2px solid var(--midiseq-background); box-sizing: content-box; }
-.pe-collision { position: absolute; left: 50%; top: -12px; width: 0; height: 0; border: 4px solid transparent; border-top: 7px solid var(--midiseq-collision-0); transform: translateX(-50%); }
-.midiseq .pe-dot[data-selected="true"] { box-shadow: 0 0 0 2px var(--midiseq-background), 0 0 0 4px var(--midiseq-on-surface); }
-.midiseq .pe-dot[data-playing="true"] { box-shadow: 0 0 0 2px var(--midiseq-background), 0 0 0 3px var(--midiseq-voice), 0 0 16px 2px var(--midiseq-voice); }
-.midiseq .pe-dot[data-playing="true"]::after { content: ""; position: absolute; left: 12.5%; right: 12.5%; bottom: -17px; height: 2px; border-radius: 1px; background: var(--midiseq-on-surface); }
-.midiseq .pe-dot[data-beyond="true"] { opacity: 0.25; }
-.pe-index { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; font: 9px var(--midiseq-mono-font); color: var(--midiseq-fg-tertiary); font-style: normal; }
-
-/* the same dot as a 12 px pip: states kept, nothing drawn outside the row */
-.midiseq .pe-dot[data-size="pip"] { width: 12px; height: 12px; transform: none; box-shadow: none; }
-.midiseq .pe-dot[data-size="pip"][data-accent="+"] { width: 14px; height: 14px; }
-.midiseq .pe-dot[data-size="pip"][data-accent="-"] { width: 9px; height: 9px; }
-.midiseq .pe-dot[data-size="pip"][data-on="false"] { background: var(--midiseq-step); }
-.midiseq .pe-dot[data-size="pip"] .pe-hits { gap: 1px; }
-.midiseq .pe-dot[data-size="pip"] .pe-cond { width: 5px; height: 5px; border-width: 1px; }
-.midiseq .pe-dot[data-size="pip"][data-playing="true"]::after { left: 1px; right: 1px; bottom: -4px; }
-.midiseq .pe-dot[data-size="pip"] .pe-index, .midiseq .pe-dot[data-size="pip"] .pe-collision { display: none; }
+/* ---- the dots are the production PatternDot (components.css) ----------- */
+/* over the reach band, and the hold bridges and tie slurs behind them */
+.pe-columns .ds-dot, .pe-phone-row .ds-dot { z-index: 2; }
 
 /* ---- a lane: header, sixteen shared columns, the reach band ------------ */
 .pe-lane { display: grid; grid-template-columns: 184px minmax(0, 1fr) 36px; height: 28px; border-bottom: 1px solid var(--midiseq-divider); align-items: stretch; }
@@ -105,7 +82,6 @@
 .midiseq .pe-phone-open .pe-ms button { width: 28px; height: 28px; }
 .pe-phone-row { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); height: 60px; align-items: center; }
 .pe-phone-row + .pe-phone-row { margin-top: 4px; }
-.pe-phone-row .pe-dot[data-playing="true"]::after { bottom: -15px; }
 .pe-phone-voice { display: grid; grid-template-columns: 96px minmax(0, 1fr); height: 30px; align-items: center; padding: 0 8px 0 12px; border-bottom: 1px solid var(--midiseq-divider); flex: none; }
 .pe-phone-voice .pe-columns { height: 30px; }
 .pe-phone-voice-head { display: flex; align-items: center; gap: 6px; min-width: 0; }

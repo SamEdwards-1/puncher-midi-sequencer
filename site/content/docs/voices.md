@@ -34,7 +34,7 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click for articulation, accent, velocity, ratchet, probability, and condition. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
-Dots show their settings: ratchets carry a number, low-probability dots are hollow, and holds or ties have a tail. Click a row's number to select that voice without changing its rhythm.
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a row's number to select that voice without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 

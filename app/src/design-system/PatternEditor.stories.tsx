@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { FC, ReactNode } from "react"
+import {
+  type DotCollision,
+  type DotState,
+  dotState,
+  PatternDot,
+} from "./PatternDot"
 import {
   DotOptionsStrip,
-  type DotSpec,
-  dot,
-  PatternDot,
   PhonePreview,
   specimenVoices,
   TimelinePreview,
@@ -26,103 +30,174 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const states: { title: string; note: string; spec: DotSpec }[] = [
+const states: {
+  title: string
+  note: string
+  state: DotState
+  collisions?: DotCollision[]
+}[] = [
   {
     title: "Off",
     note: "a pip; the slot stays a target",
-    spec: dot({ on: false }),
+    state: dotState({ on: false }),
   },
-  { title: "On", note: "the voice's colour", spec: dot() },
+  { title: "On", note: "the voice's colour", state: dotState() },
   {
     title: "Probability 50%",
     note: "a wedge of the chance",
-    spec: dot({ probability: 50 }),
+    state: dotState({ probability: 50 }),
   },
   {
     title: "Probability 25%",
     note: "never a hollow ring",
-    spec: dot({ probability: 25 }),
+    state: dotState({ probability: 25 }),
   },
-  { title: "Accent +", note: "1.15×, as today", spec: dot({ accent: "+" }) },
-  { title: "Accent −", note: "0.8×, as today", spec: dot({ accent: "-" }) },
+  {
+    title: "Accent +",
+    note: "1.15×, as today",
+    state: dotState({ accent: "+" }),
+  },
+  {
+    title: "Accent −",
+    note: "0.8×, as today",
+    state: dotState({ accent: "-" }),
+  },
   {
     title: "Ratchet 2",
     note: "hits drawn, not counted",
-    spec: dot({ ratchet: 2 }),
+    state: dotState({ ratchet: 2 }),
   },
-  { title: "Ratchet 4", note: "", spec: dot({ ratchet: 4 }) },
-  { title: "Condition", note: "a corner pip", spec: dot({ condition: "3:3" }) },
+  {
+    title: "Ratchet 4 at 50%",
+    note: "the hits keep the wedge",
+    state: dotState({ ratchet: 4, probability: 50 }),
+  },
+  {
+    title: "Condition",
+    note: "a corner pip",
+    state: dotState({ condition: true }),
+  },
   {
     title: "Playing",
     note: "white underline, as today, and a glow",
-    spec: dot({ playing: true }),
+    state: dotState({ playing: true }),
   },
   {
     title: "Selected",
     note: "white ring, 2 px off",
-    spec: dot({ selected: true }),
+    state: dotState({ selected: true }),
+  },
+  {
+    title: "Past the length",
+    note: "25%, still toggles",
+    state: dotState({ beyond: true }),
+  },
+  {
+    title: "Pointed from the roll",
+    note: "the note and a pulse, as today",
+    state: dotState({ pointed: true }),
+  },
+  {
+    title: "Collisions",
+    note: "a mark per collision, in its colour",
+    state: dotState(),
+    collisions: [{ index: 0 }, { index: 1 }],
   },
 ]
+
+const Specimen: FC<{ height: number; children: ReactNode }> = ({
+  height,
+  children,
+}) => (
+  <div
+    style={{
+      height,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+    }}
+  >
+    {children}
+  </div>
+)
 
 export const DotLanguage: Story = {
   name: "Dot language",
   render: () => (
     <StoryLayout
       title="One vocabulary at two sizes."
-      description="Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one."
+      description="The production PatternDot. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one; in the Voices panel it fills its column."
     >
       <div className="ds-section">
         <h2>36 px, the open voice</h2>
-        <div className="ds-row" style={{ gap: 28, padding: "20px 8px 32px" }}>
-          {states.map(({ title, note, spec }) => (
+        <div className="ds-row" style={{ gap: 28, padding: "28px 8px 32px" }}>
+          {states.map(({ title, note, state, collisions }) => (
             <div key={title} style={{ width: 96, textAlign: "center" }}>
-              <div
-                style={{
-                  height: 56,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <PatternDot spec={spec} voice={0} index={0} />
-              </div>
+              <Specimen height={64}>
+                <PatternDot
+                  state={state}
+                  voice={0}
+                  collisions={collisions}
+                  aria-label={title}
+                />
+              </Specimen>
               <div style={{ fontSize: 11 }}>{title}</div>
               <div className="ds-mini-label">{note}</div>
             </div>
           ))}
           <div style={{ width: 96, textAlign: "center" }}>
-            <div
-              style={{
-                height: 56,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <PatternDot spec={dot()} voice={0} index={7} length={6} />
-            </div>
-            <div style={{ fontSize: 11 }}>Past the length</div>
-            <div className="ds-mini-label">25%, still toggles</div>
+            <Specimen height={64}>
+              <PatternDot
+                state={dotState({ selected: true })}
+                voice={0}
+                index={3}
+                aria-label="Numbered"
+              />
+            </Specimen>
+            <div style={{ fontSize: 11 }}>Numbered</div>
+            <div className="ds-mini-label">the index under it</div>
           </div>
         </div>
       </div>
       <div className="ds-section">
         <h2>12 px, the other voices</h2>
         <div className="ds-row" style={{ gap: 28, padding: "8px" }}>
-          {states.map(({ title, spec }) => (
+          {states.map(({ title, state, collisions }) => (
             <div key={title} style={{ width: 96, textAlign: "center" }}>
-              <div
-                style={{
-                  height: 28,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <PatternDot spec={spec} voice={1} index={0} size="pip" />
-              </div>
+              <Specimen height={28}>
+                <PatternDot
+                  state={state}
+                  voice={1}
+                  size="pip"
+                  collisions={collisions}
+                  aria-label={title}
+                />
+              </Specimen>
               <div className="ds-mini-label">{title}</div>
             </div>
+          ))}
+        </div>
+      </div>
+      <div className="ds-section">
+        <h2>Fluid, a pattern row in the Voices panel</h2>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${states.length}, minmax(0, 1.75rem))`,
+            gap: "0.3rem",
+            padding: "28px 8px 16px",
+          }}
+        >
+          {states.map(({ title, state, collisions }) => (
+            <PatternDot
+              key={title}
+              state={state}
+              voice={2}
+              fluid
+              collisions={collisions}
+              aria-label={title}
+              title={title}
+            />
           ))}
         </div>
       </div>
