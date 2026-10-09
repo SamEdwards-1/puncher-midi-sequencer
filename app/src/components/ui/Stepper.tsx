@@ -12,18 +12,17 @@ import { observeDrag } from "../StepEditor/observeDrag"
 import { cn } from "./cn"
 import { dragTravel } from "./dragSpeed"
 
-// The buttons and the value are one control: the buttons round only their
-// outer corners, and meet the value square-on.
+// The buttons and the value are one bordered field, the buttons inside it at
+// either end: bare glyphs, lit only while hovered.
 const STEP =
   "ds-stepper-button flex w-[1.6rem] flex-none items-center justify-center"
 
-// Framed top and bottom in the buttons' fill, the value closes the gap
-// between them; the frame shows only while it is being typed in. Hovered,
-// it is faintly lit, as something that can be pressed. A label
-// around the stepper passes its hover on to the value, so a hovered button
-// doesn't light the value too.
+// The value fills the field between the buttons, centred. Hovered, the whole
+// field is faintly lit, as something that can be pressed; typed in, its
+// border takes the focus colour. A label around the stepper passes its hover
+// on to the value, so a hovered button doesn't light the field too.
 const VALUE =
-  "ds-stepper-value order-2 box-border flex min-w-0 grow items-center justify-center border-y border-transparent text-center font-mono text-body"
+  "ds-stepper-value order-2 box-border flex min-w-0 grow items-center justify-center bg-transparent text-center font-mono text-body outline-none"
 
 // A marker drawn over the value's left end, just past the down button. It
 // lets the mouse through to the value.
@@ -169,7 +168,7 @@ export const Stepper: FC<StepperProps> = ({
     // The value comes first, the buttons placed either side of it: a label
     // around the stepper names its first control, which would otherwise be
     // the down button, pressed by a click on the label.
-    <div className="ds-stepper relative flex items-stretch">
+    <div className="ds-stepper relative box-border flex items-stretch border">
       {parse === undefined ? (
         <span
           className={cn(VALUE, tone, "cursor-ns-resize select-none")}
@@ -221,7 +220,7 @@ export const Stepper: FC<StepperProps> = ({
       )}
       <button
         type="button"
-        className={cn(STEP, "order-1 rounded-l-sm")}
+        className={cn(STEP, "order-1")}
         aria-label={`${label} down`}
         disabled={value <= min}
         onClick={() => onChange(clamp(value - step))}
@@ -230,7 +229,7 @@ export const Stepper: FC<StepperProps> = ({
       </button>
       <button
         type="button"
-        className={cn(STEP, "order-3 rounded-r-sm")}
+        className={cn(STEP, "order-3")}
         aria-label={`${label} up`}
         disabled={value >= max}
         onClick={() => onChange(clamp(value + step))}
