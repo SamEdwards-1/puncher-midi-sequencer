@@ -14,7 +14,7 @@ import PencilIcon from "mdi-react/PencilIcon"
 import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
 import SquareWaveIcon from "mdi-react/SquareWaveIcon"
 import { comparer } from "mobx"
-import { FC, ReactNode, useEffect, useRef, useState } from "react"
+import { FC, ReactNode, RefObject, useEffect, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
@@ -76,20 +76,22 @@ const sameLane = (a: EnvelopeLane, b: EnvelopeLane) =>
 /**
  * The step's velocities and CCs, under the voice lanes: the lane tabs, the
  * lane's settings and tools, then the ruler and the roll. Every voice has a
- * Velocity tab — a lollipop for each note it plays, over the other voices'
- * dimmed — and every CC on the step has a tab holding its envelope. The row
+ * Velocity tab — a lollipop for each note it plays, over every voice's
+ * notes — and every CC on the step has a tab holding its envelope. The row
  * above the tools sets the lane's channel: the voice's own, shared with the
  * Voices panel, or the CC's.
  *
- * Last in the `column`, the roll takes whatever height is left in it: it
- * keeps room below it to grow into, and scrolled on once it is all in view,
- * the roll grows, keeping its bottom at the window's, until the step editor
- * above it is under the grid.
+ * Last in the `column`, the roll takes whatever height is left in it: `grows`
+ * holds the lanes and the editor, with room below them to grow into, and
+ * scrolled on once they are all in view, the roll grows, keeping their
+ * bottom at the window's, until the step editor above them is under the
+ * grid. Without it, the editor alone is measured.
  */
-export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
-  step: stepIndex,
-  column,
-}) => {
+export const EnvelopeEditor: FC<{
+  step: number
+  column?: Column
+  grows?: RefObject<HTMLElement | null>
+}> = ({ step: stepIndex, column, grows }) => {
   // the step, and of the rest only what its tabs and fields name: the
   // voices, and the modulations a CC may drive
   const { step, voices, modulations } = usePatchSelector(
@@ -147,7 +149,7 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
       editor.current?.scrollIntoView?.({ block: "nearest" })
     }
   }, [reveal, setReveal])
-  const graphHeight = useGraphHeight(editor, column)
+  const graphHeight = useGraphHeight(grows ?? editor, column)
 
   // The lane left open stays open from step to step. A CC the step has no
   // envelope for is shown empty, ready to be drawn into, rather than
@@ -260,13 +262,8 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
   ]
 
   return (
-    // Room to grow into: as tall as the column's view, so the column scrolls
-    // on until the editor fills it. The editor itself is only as tall as its
-    // roll makes it.
-    <div
-      style={{ minHeight: column?.view }}
-      className="@container text-body text-fg-secondary"
-    >
+    // the room to grow into is the step editor's, below the lanes as well
+    <div className="@container text-body text-fg-secondary">
       <section
         ref={editor}
         aria-label={localized["sequencer-step-ccs"]}

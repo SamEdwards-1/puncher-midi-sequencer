@@ -154,11 +154,10 @@ const HANDLE = 6
 // graph is ruled at each where they are no closer than the second.
 const MIN_LABEL_GAP = 13
 const MIN_GUIDE_GAP = 5
-// the axis's width, as the voice lanes' margin above it, and roughly a
-// character's of its small mono font, to make room for a setting's names; a
-// long one is cut short
+// The axis's width, as the voice lanes' margin above it, so the roll stays
+// under their dots. A setting's names wider than it reach left over the
+// roll, as far as the second; a longer one is cut short.
 const AXIS_WIDTH = 36
-const AXIS_CHARACTER = 5.4
 const MAX_AXIS_WIDTH = 116
 
 // The Erase tool's mouse pointer: the eraser icon, 24 pixels square, drawn
@@ -200,6 +199,14 @@ const HEAD = 7
 // the selected dot's tag, and roughly a character's width of its font
 const TAG_HEIGHT = 16
 const TAG_CHARACTER = 6.1
+// Roughly how wide the tag's text is: a full-width character, as Japanese
+// and Chinese are written in, about twice a Latin one.
+const tagTextWidth = (text: string) =>
+  [...text].reduce(
+    (width, character) =>
+      width + ((character.codePointAt(0) ?? 0) >= 0x2e80 ? 2 : 1),
+    0,
+  ) * TAG_CHARACTER
 
 /**
  * One note's velocity: a round head where it starts, at the height it plays,
@@ -1137,7 +1144,7 @@ export const EnvelopeGraph: FC<{
       note: noteNumberToName(tagged.note.note),
       velocity: tagged.note.velocity,
     })
-    const tagWidth = 10 + TAG_CHARACTER * text.length
+    const tagWidth = 10 + tagTextWidth(text)
     const above = tagged.y - TAG_HEIGHT - 3
     return {
       text,
@@ -1152,18 +1159,6 @@ export const EnvelopeGraph: FC<{
     stops.length > 1 ? span.y / (stops.length - 1) : Number.POSITIVE_INFINITY
   const guides = stopSpacing >= MIN_GUIDE_GAP ? stops : []
   const named = axisStops(stops, stopSpacing, MIN_LABEL_GAP)
-  const axisWidth =
-    modulation === undefined
-      ? AXIS_WIDTH
-      : Math.min(
-          MAX_AXIS_WIDTH,
-          Math.max(
-            AXIS_WIDTH,
-            8 +
-              AXIS_CHARACTER *
-                Math.max(...named.map(({ label }) => label.length)),
-          ),
-        )
 
   // The ruler and the roll, which scroll the keys that don't fit: both stick
   // to the top of what scrolls, drawing the rows where it has scrolled them
@@ -1184,7 +1179,7 @@ export const EnvelopeGraph: FC<{
             gridTemplateRows: `${ROLL_RULER}px ${height}px`,
             // less the width the roll's scrollbar takes, so the roll stays
             // under the lanes
-            "--roll-axis": `${Math.max(0, axisWidth - gutter)}px`,
+            "--roll-axis": `${Math.max(0, AXIS_WIDTH - gutter)}px`,
           } as CSSProperties
         }
       >
@@ -1620,13 +1615,20 @@ export const EnvelopeGraph: FC<{
                   {value}
                 </span>
               ))
-            : named.map(({ cc, label }) => (
+            : // a name wider than the axis reaches left over the roll, on
+              // the roll's ground so it reads over the notes, and lets the
+              // mouse through to them
+              named.map(({ cc, label }) => (
                 <span
                   key={cc}
                   data-axis-value={cc}
-                  className="absolute right-0 left-1 -translate-y-1/2 truncate whitespace-nowrap"
-                  style={{ top: toY(plot, cc) }}
-                  title={label}
+                  className="pointer-events-none absolute right-0 -translate-y-1/2 truncate whitespace-nowrap rounded-sm pr-0.5 pl-1"
+                  style={{
+                    top: toY(plot, cc),
+                    maxWidth: MAX_AXIS_WIDTH,
+                    background:
+                      "color-mix(in srgb, var(--midiseq-editor-background) 85%, transparent)",
+                  }}
                 >
                   {label}
                 </span>

@@ -48,9 +48,13 @@ editor replaces them piece by piece; their geometry and states are the contract.
   envelope editor (`StepEditor/EnvelopeEditor`, `EnvelopeGraph`): the lane
   tabs and the CC tools over the ruler, the collapse-scale toggle in the
   ruler's corner over the keys, and the keys, roll and axis in the lanes'
-  184 px / 1fr / 36 px columns. The roll grows to the column's end as it
-  scrolls; keys that don't fit at 12 px a row scroll inside the roll while
-  the values stay put. A selected dot rings the notes of the dots its holds
+  184 px / 1fr / 36 px columns, a modulated setting's longer value names
+  reaching left over the roll. The grid starts no taller than leaves
+  everything down to the roll, at its 240 px, in view, and no shorter than
+  its smallest; the roll then grows to the window's bottom as the column
+  scrolls, until the lanes and the roll fill the view under the grid. Keys
+  that don't fit at 12 px a row scroll inside the roll while the values
+  stay put. A selected dot rings the notes of the dots its holds
   and ties join it to, and names the first ("Dot 4 · E4 · 109").
 - **Phone:** Grid · Step · Voices · Setup tabs; the open voice as 2 × 8 with
   44 px targets; pip rows for the others; the options as a bottom sheet.
