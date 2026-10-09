@@ -11,6 +11,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { patternJoins } from "./joins"
+import { Cycles } from "./reach"
 
 export const COLUMNS = 16
 
@@ -78,7 +79,7 @@ export interface VoiceLaneProps {
   /** the dots it plays then, as [first, count] runs */
   runs: [number, number][]
   /** how many times its pattern comes round a step, as `2⅔×` */
-  cycles: string
+  cycles: Cycles
   soloed: boolean
   /** the dot whose note is pointed at in the roll, which its join follows */
   pointedDot: number | null
@@ -172,7 +173,13 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
         </IconToggleButton>
       </div>
 
-      <div className="relative grid min-w-0 grid-cols-[repeat(16,minmax(0,1fr))] items-center">
+      {/* a muted voice's dots, with their marks, dimmed as its name is */}
+      <div
+        className={cn(
+          "relative grid min-w-0 grid-cols-[repeat(16,minmax(0,1fr))] items-center",
+          !voice.enabled && "opacity-55",
+        )}
+      >
         {/* a band the pattern's end cuts in two is square where it breaks
             off and where it carries on, round at its ends */}
         {runs.map(([first, count], run) => {
@@ -230,9 +237,9 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
 
       <div
         className="flex items-center justify-center font-mono text-micro text-fg-tertiary"
-        title={format("sequencer-voice-cycles", { cycles })}
+        title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
       >
-        {cycles}
+        {cycles.shown}
       </div>
     </fieldset>
   )

@@ -48,16 +48,27 @@ const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉"
 const digits = (value: number, set: string) =>
   [...String(value)].map((digit) => set[Number(digit)]).join("")
 
+// the most characters the lane's 36 px margin holds at its size
+const MARGIN_CHARACTERS = 6
+
+export interface Cycles {
+  /** exactly, as `2⅔×` or `1²⁵⁄₃₉×` */
+  exact: string
+  /** as the margin has room for it: exact, or else to a decimal, `1.64×` */
+  shown: string
+}
+
 /**
  * How many times a voice's pattern comes round while the sequencer sits on
  * one step, as the lane's margin shows it: `1×`, `¼×`, `2⅔×`. Every pace is
- * a whole number of 48ths of a beat, so it comes out exact.
+ * a whole number of 48ths of a beat, so it comes out exact; a fraction too
+ * long for the margin, such as a 16-bar step's 26¹⁰⁄₃₉, is shown rounded.
  */
 export const cyclesPerStep = (
   sequencerPace: PaceId,
   voicePace: PaceId,
   patternLength: number,
-): string => {
+): Cycles => {
   const step = Math.round(PACE_BEATS[sequencerPace] * PACE_GRID)
   const dot = Math.round(PACE_BEATS[voicePace] * PACE_GRID) * patternLength
   const divisor = gcd(step, dot)
@@ -66,10 +77,17 @@ export const cyclesPerStep = (
   const whole = Math.floor(numerator / denominator)
   const part = numerator % denominator
   if (part === 0) {
-    return `${whole}×`
+    return { exact: `${whole}×`, shown: `${whole}×` }
   }
   const fraction =
     VULGAR[`${part}/${denominator}`] ??
     `${digits(part, SUPERSCRIPT)}⁄${digits(denominator, SUBSCRIPT)}`
-  return `${whole === 0 ? "" : whole}${fraction}×`
+  const exact = `${whole === 0 ? "" : whole}${fraction}×`
+  return {
+    exact,
+    shown:
+      [...exact].length <= MARGIN_CHARACTERS
+        ? exact
+        : `${(numerator / denominator).toFixed(whole < 10 ? 2 : 1)}×`,
+  }
 }

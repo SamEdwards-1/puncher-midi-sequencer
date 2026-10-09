@@ -297,26 +297,29 @@ silent; with one note, every rule plays that note.
 | **Walk** | Start on a random note, then move one note position up or down at random; at an end, move inward. |
 | **No Repeat** | Pick randomly from notes with a different pitch from the last one played; if none is available, repeat it. |
 
-Every voice's pattern shows at once, a row each, 1 to 16 dots long. Click a
-dot to turn it on or off, or right-click it for its step options:
+Every voice's pattern shows at once, a lane each under the step editor, 1 to
+16 dots long in sixteen columns the voices share, so the patterns line up.
+Click a dot to turn it on or off, or right-click it for its step options:
 articulation, accent, velocity, ratchet, probability and condition. A
 velocity typed there is kept exactly — an accent only if it lands on one. The
 dot then shows what it carries: a ratchet's count inside it, an accent larger
-or smaller, a probability under 100% hollow, a hold or tie a tail to the next
-dot, solid or hollow, and a condition a mark at its corner. Clicking or
-right-clicking a dot also selects its voice; clicking a row's number selects
-the voice without changing any dots. The arrows under the rows export the
-four voices — their patterns and settings — to a `.midiseqpat.json` file, to
-try against another sequence, or import them in one undo, leaving the
-sequencer and its steps as they are.
+or smaller, a probability under 100% hollow, a hold a bridge and a tie a slur
+from the dot before, and a condition a mark at its corner. Clicking or
+right-clicking a dot also selects its voice; clicking a lane's number or
+instrument selects the voice without changing any dots, and its mute and solo
+buttons sit beside them. The figure at a lane's end is how many times its
+pattern comes round in a step. The arrows on the lanes' **Patterns** header
+export the four voices — their patterns and settings — to a
+`.midiseqpat.json` file, to try against another sequence, or import them in
+one undo, leaving the sequencer and its steps as they are.
 
 <img src="screenshots/voices.png" width="451" alt="The Voices panel for voice 4, its four pattern rows below, and the step options of voice 4's fourth dot: a tie with the condition 3:3">
 
 **Where a step comes in.** Voices run on through their patterns at their own
 paces from step to step, so a step usually comes in partway through them —
 with a bar-long step and 8th-note voices, step 1 plays dots 1–8 and step 2
-dots 9–16. The outline around the dots in each pattern row marks the ones the
-step plays: while playing, the step sounding; while stopped, the step in the
+dots 9–16. The shaded band behind the dots in each pattern lane marks the
+ones the step plays: while playing, the step sounding; while stopped, the step in the
 editor, as the sequence would first reach it. The piano roll and its Velocity
 lanes show the same notes. Stopped or paused, point at one, or at its
 lollipop, and the note turns the colour of the text while the dot that played

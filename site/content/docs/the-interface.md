@@ -19,9 +19,9 @@ The **Voices** panel has a tab for each of the four voices, marked with the voic
 
 ## Pattern dots {#pattern-dots}
 
-Below the voice settings, each voice has a row of **pattern dots**: its rhythm. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click a dot to toggle it, and right-click it for options such as ratchet, probability, and [condition](/docs/voices#dot-conditions). A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)).
+Under the step editor, each voice has a lane of **pattern dots**: its rhythm. The four lanes share sixteen columns, so their dots line up. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click a dot to toggle it, and right-click it for options such as ratchet, probability, and [condition](/docs/voices#dot-conditions). A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)). The figure at a lane's right end, such as **2×** or **¼×**, is how many times its pattern comes round in one step.
 
-Under each row, **Mute** silences that voice and **Solo** plays it on its own. Click a row's number to select that voice. The arrows at the bottom export and import all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
+Each lane starts with the voice's number and instrument; click them to select that voice in the Voices panel. Beside them, **Mute** silences that voice and **Solo** plays it on its own. The arrows on the **Patterns** header above the lanes import and export all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
 
 ![Four pattern rows, one for each voice, with Mute and Solo under each.](/screenshots/pattern-dots.png)
 
