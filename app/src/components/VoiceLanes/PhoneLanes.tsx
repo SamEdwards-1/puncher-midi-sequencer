@@ -169,6 +169,7 @@ export const PhoneOpenVoice: FC<
           <HeadphonesIcon size={16} aria-hidden="true" />
         </IconToggleButton>
         <IconButton
+          bare
           aria-label={close}
           title={close}
           data-head-button

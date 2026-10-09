@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import CloseIcon from "mdi-react/CloseIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import PlayIcon from "mdi-react/PlayIcon"
 import PlusIcon from "mdi-react/PlusIcon"
@@ -160,6 +161,9 @@ export const StateMatrix: Story = {
           <ToolbarButton disabled>Undo</ToolbarButton>
           <IconButton aria-label="Add voice">
             <PlusIcon size={16} aria-hidden="true" />
+          </IconButton>
+          <IconButton bare aria-label="Close voice">
+            <CloseIcon size={16} aria-hidden="true" />
           </IconButton>
           <ButtonGroup aria-label="Playback mode">
             <Button size="sm" active aria-pressed>

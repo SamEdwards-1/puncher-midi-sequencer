@@ -343,6 +343,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           // at the card's corner, inside its border, on the card's ground
           <div className="relative z-[7] flex items-start justify-center pt-2">
             <IconButton
+              bare
               aria-label={close}
               title={close}
               data-lane-close
