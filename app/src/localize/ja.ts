@@ -334,7 +334,8 @@ const ja: Translation = {
   "sequencer-jump-always": "常に",
   "sequencer-jump-hint": "グリッドのステップをクリックして設定します。",
   "sequencer-dot-collision": "他のボイスと同じノート: {note} · ボイス {voices}",
-  "sequencer-dot-hint": "ドットを右クリックすると、オプションが開きます。",
+  "sequencer-dot-hint":
+    "クリックでドットをオン/オフ、右クリックか長押しでオプションを開きます。",
   "sequencer-voice-patterns": "パターン",
   "sequencer-voice-pattern": "ボイス {voice} のパターン",
   "sequencer-voice-select": "ボイス {voice} を選択",
@@ -345,6 +346,12 @@ const ja: Translation = {
   "sequencer-patterns-export": "パターンを書き出す",
   "sequencer-patterns-import": "パターンを読み込む",
   "sequencer-voice-cycles": "1ステップでパターンを{cycles}再生",
+  "sequencer-voice-summary":
+    "{pace} · {length} ドット · {rule} · 1ステップで{cycles}",
+  "sequencer-voice-close": "ボイス {voice} を閉じる",
+  "sequencer-dot-of-length": "ドット {dot} · 全 {length}",
+  "sequencer-dot-on": "ドット {dot} をオン",
+  "sequencer-dot-more": "コピー、貼り付け、ずらす、入れ替え、挿入、リセット",
   "sequencer-dot-articulation": "奏法",
   "sequencer-dot-articulation-none": "なし",
   "sequencer-dot-articulation-hold": "ホールド",

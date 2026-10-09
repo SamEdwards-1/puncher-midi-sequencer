@@ -337,7 +337,8 @@ const en = {
   "sequencer-jump-hint": "Click a step in the grid to set it.",
   "sequencer-dot-collision":
     "Same note as another voice: {note} · {count, plural, one {Voice {voices}} other {Voices {voices}}}",
-  "sequencer-dot-hint": "Right-click a dot for its step options.",
+  "sequencer-dot-hint":
+    "Click a dot to switch it on or off; right-click or long-press it for its options.",
   "sequencer-voice-patterns": "Patterns",
   "sequencer-voice-pattern": "Voice {voice} pattern",
   "sequencer-voice-select": "Select voice {voice}",
@@ -348,6 +349,12 @@ const en = {
   "sequencer-patterns-export": "Export patterns",
   "sequencer-patterns-import": "Import patterns",
   "sequencer-voice-cycles": "Its pattern plays {cycles} a step",
+  "sequencer-voice-summary":
+    "{pace} · {length, plural, one {# dot} other {# dots}} · {rule} · {cycles} a step",
+  "sequencer-voice-close": "Close voice {voice}",
+  "sequencer-dot-of-length": "Dot {dot} · of {length}",
+  "sequencer-dot-on": "Dot {dot} on",
+  "sequencer-dot-more": "Copy, paste, shift, swap, insert, reset",
   "sequencer-dot-articulation": "Articulation",
   "sequencer-dot-articulation-none": "None",
   "sequencer-dot-articulation-hold": "Hold",

@@ -40,7 +40,11 @@ editor replaces them piece by piece; their geometry and states are the contract.
 - **Open voice:** selecting a dot opens its voice into a bordered card with
   numbered 36 px dots and the dot's options under them, using the production
   Toggle, ButtonGroup, Stepper and Select; the other voices shrink to pip
-  rows. A close button at the corner. No option needs a right-click.
+  rows. A close button at the corner. No option needs a right-click. In the
+  app, `VoiceLane` opens with an `open` lane and `DotOptions`
+  (`components/VoiceLanes`) is the strip; Probability and Condition use the
+  app's `ComboBox`, so no option needs a native select either. The selected
+  dot is view state, `useSelectedDot()`.
 - **Timeline:** the lanes sit under the step editor and over the lane tabs,
   the ruler and the roll, which takes all the remaining height. The roll shows
   every voice's notes in full colour; the selected dot's notes are ringed, the

@@ -342,7 +342,7 @@ const fr: Translation = {
   "sequencer-dot-collision":
     "{count, plural, one {Même note qu’une autre voix : {note} · Voix {voices}} other {Même note que d’autres voix : {note} · Voix {voices}}}",
   "sequencer-dot-hint":
-    "Faites un clic droit sur une pastille pour ouvrir ses options.",
+    "Un clic active ou coupe une pastille ; un clic droit ou un appui long ouvre ses options.",
   "sequencer-voice-patterns": "Motifs",
   "sequencer-voice-pattern": "Motif de la voix {voice}",
   "sequencer-voice-select": "Sélectionner la voix {voice}",
@@ -353,6 +353,13 @@ const fr: Translation = {
   "sequencer-patterns-export": "Exporter les motifs",
   "sequencer-patterns-import": "Importer les motifs",
   "sequencer-voice-cycles": "Son motif joue {cycles} par pas",
+  "sequencer-voice-summary":
+    "{pace} · {length, plural, one {# pastille} other {# pastilles}} · {rule} · {cycles} par pas",
+  "sequencer-voice-close": "Fermer la voix {voice}",
+  "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
+  "sequencer-dot-on": "Pastille {dot} active",
+  "sequencer-dot-more":
+    "Copier, coller, décaler, permuter, insérer, réinitialiser",
   "sequencer-dot-articulation": "Articulation",
   "sequencer-dot-articulation-none": "Aucune",
   "sequencer-dot-articulation-hold": "Tenue",

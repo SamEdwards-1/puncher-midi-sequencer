@@ -35,7 +35,7 @@ The small **Hold**, **Sync**, **Flip**, and **Transpose** icons in the grid's ti
 
 ## Modulate one dot {#dot-options}
 
-Right-click a dot to open its options. **Articulation**, **Accent**, **Velocity**, **Ratchet**, **Probability**, and **Condition** each have a gear, which binds that option of that dot, in that voice, to a CC of its own. A dot's options are read each time the voice reaches it.
+Right-click a dot to open its options under its voice's dots. **Articulation**, **Accent**, **Velocity**, **Ratchet**, **Probability**, and **Condition** each have a gear, shown while you point at the control, which binds that option of that dot, in that voice, to a CC of its own. A dot's options are read each time the voice reaches it.
 
 **Velocity** is a special case. It covers the velocity the dot plays at, 1 to 127, and replaces the voice's velocity, the accent, and the dot's own offset for as long as the envelope sets it.
 

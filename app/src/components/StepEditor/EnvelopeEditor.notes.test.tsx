@@ -355,6 +355,18 @@ describe("a dot selected in the lanes", () => {
     expect(tag()).toBeNull()
   })
 
+  it("follows the open voice from dot to dot, and its close button", () => {
+    setup()
+    select(1, 2)
+    fireEvent.keyDown(dot(1, 2), { key: "ArrowLeft" })
+    expect(ringed()).toEqual([0])
+    expect(tag()).toBe("Dot 1 · C4 · 64")
+
+    fireEvent.click(screen.getByRole("button", { name: "Close voice 1" }))
+    expect(ringed()).toEqual([])
+    expect(tag()).toBeNull()
+  })
+
   it("rings another voice's notes, by its own dots", () => {
     setup((patch) => {
       patch.voices[1] = { ...patch.voices[1], enabled: true, pace: "4th" }

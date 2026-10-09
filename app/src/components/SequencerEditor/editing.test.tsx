@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
+import { dotOptions, moreItem, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { App } from "../App/App"
@@ -195,12 +196,7 @@ describe("editing the sequencer", () => {
 
     it("opens a dot's options for its own voice", () => {
       fireEvent.contextMenu(dot(2, 5))
-      const options = within(
-        screen.getByRole("dialog", { name: "Voice 2 Dot 5" }),
-      )
-      fireEvent.change(options.getByLabelText("Ratchet"), {
-        target: { value: "2" },
-      })
+      pick(dotOptions(2, 5), "Ratchet", "2")
       expect(patch().voices[1].pattern[4].ratchet).toBe(2)
       expect(patch().voices[0].pattern[4].ratchet).toBe(1)
       expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
@@ -213,40 +209,16 @@ describe("editing the sequencer", () => {
     })
 
     it("copies complete dot settings between voices and inserts a silent dot", () => {
-      const source = dot(1, 2)
-      fireEvent.contextMenu(source)
-      fireEvent.change(
-        within(
-          screen.getByRole("dialog", { name: "Voice 1 Dot 2" }),
-        ).getByLabelText("Ratchet"),
-        {
-          target: { value: "3" },
-        },
-      )
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Voice 1 Dot 2" })).getByRole(
-          "button",
-          { name: "Copy" },
-        ),
-      )
+      fireEvent.contextMenu(dot(1, 2))
+      pick(dotOptions(1, 2), "Ratchet", "3")
+      moreItem(dotOptions(1, 2), "Copy")
 
       fireEvent.contextMenu(dot(2, 4))
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Voice 2 Dot 4" })).getByRole(
-          "button",
-          { name: "Paste" },
-        ),
-      )
+      moreItem(dotOptions(2, 4), "Paste")
       expect(patch().voices[1].pattern[3].ratchet).toBe(3)
       expect(patch().voices[0].pattern[3].ratchet).toBe(1)
 
-      fireEvent.contextMenu(dot(2, 4))
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Voice 2 Dot 4" })).getByRole(
-          "button",
-          { name: "Insert before" },
-        ),
-      )
+      moreItem(dotOptions(2, 4), "Insert before")
       expect(patch().voices[1].patternLength).toBe(16)
       expect(patch().voices[1].pattern[3].on).toBe(false)
       expect(patch().voices[1].pattern[4].ratchet).toBe(3)
