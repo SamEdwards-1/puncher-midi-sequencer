@@ -372,10 +372,28 @@ describe("the file format", () => {
     }
   })
 
+  it.each([
+    1, 3,
+  ])("drops them too in a version %i file, through every step since", (version) => {
+    const file = beforeDotLevelsFixed()
+    file.version = version
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && result.file.version).toBe(FILE_VERSION)
+    expect(
+      result.ok && result.patch.modulations.map(({ target }) => target),
+    ).toEqual([{ kind: "dot", voice: 0, dot: 1, setting: "ratchet" }])
+  })
+
   it("refuses a dot's accent or velocity modulation in a file saved since they were dropped", () => {
     const file = beforeDotLevelsFixed()
     file.version = FILE_VERSION
-    expect(parseFile(JSON.stringify(file)).ok).toBe(false)
+    // named where it is, as any setting a modulation can't drive is
+    expect(parseFile(JSON.stringify(file))).toEqual({
+      ok: false,
+      error: expect.stringMatching(
+        /^patch\.modulations\.0\.target\.setting: Expected one of "articulation", "ratchet"/,
+      ),
+    })
   })
 
   // A file as version 2 saved it, when Transpose was Shift and a voice's
