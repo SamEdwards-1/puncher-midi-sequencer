@@ -32,11 +32,11 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ## Edit the pattern {#pattern-dots}
 
-Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click it, or long-press it on a touch screen, to open its voice: the lane grows into a card with numbered dots and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are behind the **⋯** button. Point at an option other than accent or velocity to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options). A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
+Patterns contain **1–16 dots**. Click a dot to toggle it and open its voice on it. Right-click it, or long-press it on a touch screen, to open its voice without toggling it. Either way the lane grows into a card with numbered dots and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are behind the **⋯** button. Point at an option other than accent or velocity to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options). A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
-While a voice is open, right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made. In the piano roll, the selected dot's notes are ringed, and the first is labelled with the dot, its note, and its velocity.
+While a voice is open, click or right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made. In the piano roll, the selected dot's notes are ringed, and the first is labelled with the dot, its note, and its velocity.
 
-On a phone, tap a dot to toggle and select it, and tap it again or long-press it to open its voice. **Options** in the bar at the bottom opens the dot's options in a sheet. See [On a phone](/docs/the-interface#phone).
+On a phone, tap a dot to toggle it and open its voice on it, or long-press it to open its voice without toggling it. **Options** in the bar at the bottom opens the dot's options in a sheet. See [On a phone](/docs/the-interface#phone).
 
 Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
@@ -66,7 +66,7 @@ Last and Not last respond to the probability of the dot before them, so pairing 
 
 By default, voice patterns continue across sequencer steps. With a bar-long step and an eighth-note voice, step 1 uses dots 1–8 and step 2 uses dots 9–16 of a sixteen-dot pattern. **Sync voices** resets the patterns at every step instead.
 
-The piano roll and velocity lanes show the same notes. While the sequence is stopped or paused, hover a note in the piano roll, or its lollipop in a velocity lane, to highlight it and bounce a music note onto the dot that played it. Hover a dot to outline its notes in the piano roll.
+The piano roll and velocity lanes show the same notes. While the sequence is stopped or paused, hover a note in the piano roll, or its lollipop in a velocity lane, to highlight it and bounce a note onto the dot that played it, drawn as the voice's pace: a sixteenth for a sixteenth voice, a dotted eighth for a dotted eighth, and the modulated pace where the step modulates it. Hover a dot to outline its notes in the piano roll.
 
 ## See the dots a step reaches {#pace-bands}
 

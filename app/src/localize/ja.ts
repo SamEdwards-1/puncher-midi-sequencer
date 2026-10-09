@@ -336,8 +336,6 @@ const ja: Translation = {
   "sequencer-jump-always": "常に",
   "sequencer-jump-hint": "グリッドのステップをクリックして設定します。",
   "sequencer-dot-collision": "他のボイスと同じノート: {note} · ボイス {voices}",
-  "sequencer-dot-hint":
-    "クリックでドットをオン/オフ、右クリックか長押しでオプションを開きます。",
   "sequencer-voice-patterns": "パターン",
   "sequencer-voice-pattern": "ボイス {voice} のパターン",
   "sequencer-voice-select": "ボイス {voice} を選択",
@@ -394,8 +392,6 @@ const ja: Translation = {
   "sequencer-dot-options-close": "オプションを閉じる",
   "sequencer-dot-done": "完了",
   "sequencer-dot-off": "オフ",
-  "sequencer-dot-hint-touch":
-    "タップでドットをオン/オフ、長押しでそのボイスを開きます。",
   "sequencer-step-copy": "コピー",
   "sequencer-step-paste": "貼り付け",
   "sequencer-step-clear": "クリア",
@@ -405,8 +401,6 @@ const ja: Translation = {
   "sequencer-step-insert-after": "後に挿入",
   "sequencer-step-delete": "削除",
   "sequencer-step-export-midi": "ステップを MIDI で書き出す",
-  "sequencer-step-menu-hint":
-    "ステップを長押しまたは右クリックすると、コピー・貼り付け・書き出し・休符・スキップ・挿入・クリア・削除のメニューが開きます",
   "sequencer-scale": "スケール",
   "sequencer-scale-tonic": "スケールの主音",
   "sequencer-scale-none": "クロマチック",

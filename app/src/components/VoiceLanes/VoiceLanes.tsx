@@ -7,6 +7,7 @@ import {
   noteNumberToName,
   PACE_LABELS,
   PatternStepJSON,
+  paceBeats,
   playedVelocity,
   shownAccent,
   stepPace,
@@ -21,6 +22,7 @@ import {
   FC,
   memo,
   KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
   ReactNode,
   PointerEvent as ReactPointerEvent,
   useEffect,
@@ -148,14 +150,15 @@ const describe = (
  * the roll, every dot editable, in sixteen columns the voices share so their
  * patterns line up. A lane's header selects its voice for the Voices panel
  * without touching the pattern; editing one of its dots selects the voice as
- * well.
+ * well. A click on a dot switches it and opens its voice on it, the dot's
+ * options under it; a right-click or a press held on it opens the voice
+ * without switching it.
  *
  * On a `phone` the open voice is two rows of eight big dots and the others
- * pip rows, and a tap on a dot selects it as well as switching it, for the
- * bar under the roll to name and its options sheet to edit; a second tap on
- * the dot selected, or a press held on any, opens its voice. A finger drawn
- * across a voice's dots paints them all as the first was switched to, and
- * each switch ticks where the device can.
+ * pip rows, and a tap on a dot switches it and opens its voice on it, for
+ * the bar under the roll to name and its options sheet to edit. A finger
+ * drawn across a voice's dots paints them all as the first was switched
+ * to, opening nothing, and each switch ticks where the device can.
  */
 export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const voices = usePatchSelector((patch) => patch.voices)
@@ -221,8 +224,22 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ? []
       : (collisionsAt.get(`${hoveredDot.voice}:${hoveredDot.dot}`) ?? []),
   )
-  // the dot that played the note pointed at in the piano roll
+  // the dot that played the note pointed at in the piano roll, which shows
+  // the pace its voice played it at: as the step in the editor has it where
+  // the note starts, which may modulate it
   const pointedNoteDot = usePointedNoteDot()
+  const pointedPace = usePatchSelector(
+    (patch) =>
+      pointedNoteDot === null
+        ? undefined
+        : modulatedVoice(
+            patch,
+            pointedNoteDot.voice,
+            step,
+            pointedNoteDot.start * paceBeats(stepPace(patch, step)),
+          ).pace,
+    [step, pointedNoteDot],
+  )
   const pointedIn = (voice: VoiceIndex) =>
     pointedNoteDot?.voice === voice ? pointedNoteDot.dot : null
 
@@ -240,18 +257,23 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const format = useFormat()
 
   // The dot selected for editing, whose voice is open: its dots big, its
-  // options under them. Right-clicking or long-pressing a dot selects it, as
-  // does its voice's header, which picks the dot that voice last had.
+  // options under them. Clicking, right-clicking or long-pressing a dot
+  // selects it, as does its voice's header, which picks the dot that voice
+  // last had.
   const selectedDot = useSelectedDot()
   const setSelectedDot = useSetSelectedDot()
-  // A phone's open voice is its own: a tap selects a dot there without
-  // opening its voice. Elsewhere the voice open is the selected dot's.
+  // A phone's open voice is its own: a dot selected in another voice stays
+  // selected as the open one closes, and a stroke painted across a voice's
+  // dots selects the first without opening it. Elsewhere the voice open is
+  // the selected dot's.
   const [phoneOpen, setPhoneOpen] = usePhoneOpenVoice()
   const openVoice = phone ? phoneOpen : (selectedDot?.voice ?? null)
   const lastDots = useRef<Partial<Record<VoiceIndex, number>>>({})
   const lanes = useRef<HTMLElement>(null)
   const dotButton = (voice: VoiceIndex, dot: number) =>
     lanes.current?.querySelector<HTMLElement>(`[data-dot-of="${voice}:${dot}"]`)
+  // the dot to give the keyboard back to once the lanes are drawn again
+  const refocus = useRef<VoiceDot | null>(null)
   const selectDot = (voice: VoiceIndex, dot: number) => {
     lastDots.current[voice] = dot
     setSelectedDot({ voice, dot })
@@ -285,6 +307,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       dotButton(selectedDot.voice, selectedDot.dot)?.focus({
         preventScroll: true,
       })
+      refocus.current = selectedDot
     }
     if (selectedDot?.voice === openVoice) {
       setSelectedDot(null)
@@ -338,31 +361,59 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     dotButton(voice, next)?.focus()
   }
 
-  // A tap on a dot switches it. On a phone it selects it too — unless it
-  // is the dot already selected, in a voice that isn't open: that tap opens
-  // the voice instead.
+  // A click or a tap on a dot switches it, and opens its voice on it, its
+  // options there to hand; in the voice already open it selects the dot.
+  // Pressed from the keyboard, the dot keeps it, though on a phone the
+  // voice it opens draws it again, in the card.
   const pointer = useRef<string | null>(null)
-  const onDotClick = (voice: VoiceIndex, dot: number) => {
+  useEffect(() => {
+    const dot = refocus.current
+    refocus.current = null
+    if (
+      dot !== null &&
+      document.activeElement !== dotButton(dot.voice, dot.dot)
+    ) {
+      dotButton(dot.voice, dot.dot)?.focus({ preventScroll: true })
+    }
+  })
+  const onDotClick = (
+    event: ReactMouseEvent<HTMLElement>,
+    voice: VoiceIndex,
+    dot: number,
+  ) => {
     const touched = pointer.current !== null && pointer.current !== "mouse"
     pointer.current = null
-    if (!phone) {
-      togglePatternDot(voice, dot)
-      focusVoice(voice)
-      return
-    }
-    if (
-      selectedDot?.voice === voice &&
-      selectedDot.dot === dot &&
-      phoneOpen !== voice
-    ) {
-      openDot(voice, dot)
-      return
-    }
     togglePatternDot(voice, dot)
-    if (touched) {
+    if (phone && touched) {
       tick()
     }
-    selectDot(voice, dot)
+    if (document.activeElement === event.currentTarget) {
+      refocus.current = { voice, dot }
+    }
+    openDot(voice, dot)
+  }
+  // Opening a voice moves the lanes under the mouse, its card growing where
+  // its pips were and another's shrinking, so the second click of a
+  // double-click lands on whatever is there now: one of the dot's options,
+  // or another dot. The clicks that follow at once go to the dot the first
+  // one switched, or nowhere.
+  const firstClick = useRef<string | null>(null)
+  const guardDoubleClick = (event: ReactMouseEvent<HTMLElement>) => {
+    const dot =
+      event.target instanceof Element
+        ? (event.target.closest<HTMLElement>("[data-dot-of]")?.dataset.dotOf ??
+          null)
+        : null
+    if (event.detail <= 1) {
+      if (event.type === "click") {
+        firstClick.current = dot
+      }
+      return
+    }
+    if (firstClick.current !== null && dot !== firstClick.current) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
   }
 
   // A finger, or the mouse, drawn from one dot across a voice's others
@@ -558,10 +609,13 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           index,
           bouncing: bouncing.has(index),
         }))}
+        pace={pointedDot === dotIndex ? pointedPace : undefined}
         aria-label={format("sequencer-voice-dot-of", {
           voice: voiceIndex + 1,
           dot: dotIndex + 1,
         })}
+        // on or off, which a click switches as it opens the voice
+        aria-pressed={dot.on}
         data-dot-of={`${voiceIndex}:${dotIndex}`}
         data-reached={runs.some(
           ([first, count]) => dotIndex >= first && dotIndex < first + count,
@@ -589,7 +643,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           onDotPointerDown(event, voiceIndex, dotIndex)
           press.onPointerDown(event)
         }}
-        onClick={() => onDotClick(voiceIndex, dotIndex)}
+        onClick={(event) => onDotClick(event, voiceIndex, dotIndex)}
         onKeyDown={(event) => onDotKey(event, voiceIndex, dotIndex)}
         onMouseEnter={() => setHoveredDot({ voice: voiceIndex, dot: dotIndex })}
         onMouseLeave={() => setHoveredDot(null)}
@@ -635,12 +689,15 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         onPointerMove={onPaintMove}
         onPointerUp={endPaint}
         onPointerCancel={endPaint}
+        onMouseDownCapture={guardDoubleClick}
         onClickCapture={(event) => {
           if (painted.current) {
             painted.current = false
             event.preventDefault()
             event.stopPropagation()
+            return
           }
+          guardDoubleClick(event)
         }}
       >
         {VOICES.map((voiceIndex) => {
@@ -698,6 +755,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       aria-busy={preview.status === "pending"}
       // under the step editor, whose bottom edge is the lanes' top
       className="@container"
+      onMouseDownCapture={guardDoubleClick}
+      onClickCapture={guardDoubleClick}
     >
       {/* the lanes' own header, in the same columns as the lanes */}
       <div
@@ -710,16 +769,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           <Localized name="sequencer-voice-patterns" />
         </span>
         <div className="col-span-2 flex min-w-0 items-center gap-1 pr-1 pl-2">
+          {/* the step's preview, while it is worked out or can't be */}
           <span className="min-w-0 flex-1 truncate text-tiny text-fg-tertiary">
-            {preview.status === undefined ? (
-              <Localized name="sequencer-dot-hint" />
-            ) : (
+            {preview.status !== undefined &&
               localized[
                 preview.status === "pending"
                   ? "sequencer-preview-pending"
                   : "sequencer-preview-unavailable"
-              ]
-            )}
+              ]}
           </span>
           <IconButton
             aria-label={localized["sequencer-patterns-import"]}

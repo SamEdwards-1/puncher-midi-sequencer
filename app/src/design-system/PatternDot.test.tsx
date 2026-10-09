@@ -91,6 +91,24 @@ describe("the pattern dot", () => {
     expect(dot.querySelector("[data-note-mark]")).toHaveClass("text-on-surface")
   })
 
+  it("draws the note as its voice's pace, in the PUNCHER Notes font, at either size", () => {
+    for (const size of ["big", "pip"] as const) {
+      const mark = draw(
+        { pointed: true },
+        { pace: "8thD", size },
+      ).querySelector("[data-note-mark]")
+      const glyph = mark?.querySelector(".puncher-note")
+      expect(glyph).toHaveAttribute("data-pace", "8thD")
+      expect(glyph).toHaveAttribute("data-glyph", "\u{E00A}")
+      expect(mark?.querySelector("svg")).toBeNull()
+      cleanup()
+    }
+    // with no pace given, a plain music note
+    expect(
+      draw({ pointed: true }).querySelector("[data-note-mark] svg"),
+    ).not.toBeNull()
+  })
+
   it("draws the music note in the text's colour where the panel shows through", () => {
     expect(
       draw({ pointed: true, probability: 50 }).querySelector(
