@@ -237,7 +237,7 @@ describe("preview on click", () => {
 
     click("Step 4")
     expect(preview).not.toHaveBeenCalled()
-    expect(screen.getByText(/Step Editor 4/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 04" })).toBeInTheDocument()
   })
 
   it("is off while the sequence plays, a click queueing the step instead", () => {

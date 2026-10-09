@@ -1,4 +1,5 @@
 import { FC } from "react"
+import { useMidiExport } from "../../actions/file"
 import { useSelectionActions } from "../../actions/selection"
 import { usePatch } from "../../hooks/usePatch"
 import { useCopiedSteps, useStepSelection } from "../../hooks/useSequencerView"
@@ -20,6 +21,10 @@ const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
  * steps from there on along. The selection goes to the steps inserted, so
  * the editor shows the room made. There is no inserting after the grid's
  * last step: the room would be past its end, out of sight.
+ *
+ * A single step also exports as a MIDI file: the step as the voices play
+ * it, a track each, as the sequence's export has them, with the export
+ * settings.
  */
 export const StepMenu: FC<{
   at: Point
@@ -39,6 +44,7 @@ export const StepMenu: FC<{
       isEmpty(patch.steps[step]) && !showsAsRest(patch.steps, step, patch.size),
   )
   const actions = useSelectionActions()
+  const { exportStep } = useMidiExport()
   const format = useFormat()
   const last = selected[selected.length - 1]
 
@@ -69,6 +75,13 @@ export const StepMenu: FC<{
             onSelect={actions.paste}
           >
             <Localized name="sequencer-step-paste" />
+          </MenuItem>
+          <MenuItem
+            close={close}
+            disabled={selected.length !== 1}
+            onSelect={() => void exportStep(selected[0])}
+          >
+            <Localized name="sequencer-step-export-midi" />
           </MenuItem>
           <MenuDivider />
           <MenuItem

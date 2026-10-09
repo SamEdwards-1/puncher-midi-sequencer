@@ -138,6 +138,14 @@ export function usePreviewOnClick() {
   return useAtom(previewOnClickAtom)
 }
 
+// Whether the step editor's notes and jump show under its header, or the
+// header alone. Remembered between visits.
+const stepEditorOpenAtom = atomWithStorage("midiseq.stepEditorOpen", true)
+
+export function useStepEditorOpen() {
+  return useAtom(stepEditorOpenAtom)
+}
+
 // The envelope editor's tool, grid and open lane. The grid is a note value
 // in beats; the lane is a voice's velocity or a CC envelope, by its id.
 export type EnvelopeTool = "edit" | "draw" | "erase"
