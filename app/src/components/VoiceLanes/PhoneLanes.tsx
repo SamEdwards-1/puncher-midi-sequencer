@@ -177,10 +177,12 @@ export const PhoneOpenVoice: FC<
           <TuneVariantIcon size={16} aria-hidden="true" />
         </IconButton>
         {/* Mute is the voice's Enable, switched off, with the gear that
-            lets a CC drive it. */}
+            lets a CC drive it at its corner, always there on a touch
+            screen: solo is as far off as the gear reaches past mute, so
+            the gear takes none of solo's presses. */}
         <StripPart
           target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
-          className="flex-none"
+          className="mr-1 flex-none"
         >
           {(shown) => (
             <IconToggleButton

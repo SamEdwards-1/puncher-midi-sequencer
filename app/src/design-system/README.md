@@ -112,8 +112,8 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   scroll inside the roll while the values stay put.
 - **Phone** (*Phone / Step tab*, *Phone / Options sheet*, *Phone / Voice
   sheet*): the one-column layout below 768 px (`STEP_UNDER_GRID` in
-  `SequencerEditor/layout.ts`) has Grid · Step · Setup tabs. The Grid tab is the grid and its
-  actions; the Step tab is `StepEditor/PhoneStep`: the step editor folded,
+  `SequencerEditor/layout.ts`) has Grid · Step · Setup tabs. The Grid tab
+  is the grid and its actions; the Step tab is `StepEditor/PhoneStep`: the step editor folded,
   with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
   (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
   roll down to the window's bottom or, once a dot is selected, to the bar
@@ -123,9 +123,9 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   `VoiceOptions` with `sheet`: Pace, Pattern, Rule, Length (a slider across
   the row, its value beside it), Transpose with its scale fit, Velocity,
   Channel and Instrument with the sync and built-in synth buttons, gears
-  and all. Both sheets are `Sheet/Sheet`, rows 44 px tall under their names
-  (`STRIP_SHEET` in `Strip/Strip`), a bare close × and Done. A tap switches a dot
-  and opens its voice on it; a press held on one opens its voice without
+  and all. Both sheets are `Sheet/Sheet`: rows 44 px tall, each its name
+  beside its control (`STRIP_SHEET` in `Strip/Strip`), a bare close × and
+  Done. A tap switches a dot and opens its voice on it; a press held on one opens its voice without
   switching it; a finger drawn across a voice's dots paints them, opening
   nothing; a note tapped in the roll flashes its dot. The
   top bar keeps the logo's fist, one menu and the transport. The stories
