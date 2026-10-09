@@ -54,6 +54,8 @@ const VoiceButton: FC<{
       aria-label={format("sequencer-voice-select", { voice: voiceIndex + 1 })}
       aria-pressed={selected}
       aria-expanded={open}
+      // closed, the voice's head is this alone; open, its whole top row
+      data-lane-head={open ? undefined : ""}
       title={instrument}
       className={cn(
         "flex h-full min-w-0 items-center gap-1.5 rounded px-1 text-left hover:bg-highlight",
@@ -121,15 +123,21 @@ export const PhoneOpenVoice: FC<
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
       aria-current={selected}
+      data-lane={voiceIndex}
       data-enabled={voice.enabled}
       data-size="big"
       data-open
       data-phone-open-voice
+      // the card, which a stand-in draws while it moves
+      data-frame="card"
       // the narrowest phones need every pixel for eight dots in a row
       className="relative mx-1 my-1 min-w-0 rounded-[12px] border border-voice bg-background-dark px-1 pt-1.5 pb-2 min-[400px]:mx-2 min-[400px]:px-2.5"
       style={voiceStyle(voiceIndex)}
     >
-      <div className="flex h-8 min-w-0 items-center gap-1 [&>[data-head-button]]:size-7">
+      <div
+        data-lane-head
+        className="flex h-8 min-w-0 items-center gap-1 [&>[data-head-button]]:size-7"
+      >
         <VoiceButton
           voiceIndex={voiceIndex}
           voice={voice}
@@ -164,6 +172,7 @@ export const PhoneOpenVoice: FC<
           aria-label={close}
           title={close}
           data-head-button
+          data-lane-close
           onClick={onClose}
         >
           <CloseIcon size={16} aria-hidden="true" />
@@ -213,6 +222,7 @@ export const PhonePipRow: FC<PhoneVoiceProps> = ({
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
       aria-current={selected}
+      data-lane={voiceIndex}
       data-enabled={voice.enabled}
       data-size="pip"
       data-open={false}

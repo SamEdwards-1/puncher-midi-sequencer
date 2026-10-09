@@ -234,14 +234,16 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
       aria-current={selected}
+      data-lane={voiceIndex}
       data-enabled={voice.enabled}
       data-reach={reach}
       data-size={size}
       data-open={open !== null}
+      // the card's pieces, which stand-ins draw while it moves
+      data-frame={open === null ? undefined : "ground"}
       className={cn(
         "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
-        open !== null &&
-          "bg-background-dark before:pointer-events-none before:absolute before:inset-[3px_2px_4px_6px] before:z-[6] before:rounded-[12px] before:border before:border-voice before:content-['']",
+        open !== null && "bg-background-dark",
       )}
       style={voiceStyle(voiceIndex)}
     >
@@ -257,7 +259,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
               : "justify-start gap-0.5 border-transparent pt-3 @min-[36rem]:pl-3",
           )}
         >
-          <div className="flex min-w-0 items-center gap-1">
+          <div data-lane-head className="flex min-w-0 items-center gap-1">
             {/* selects the voice for the Voices panel, and opens it */}
             <button
               type="button"
@@ -331,6 +333,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
 
         {open === null ? (
           <div
+            data-lane-cycles
             className="flex items-center justify-center font-mono text-micro text-fg-tertiary"
             title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
           >
@@ -339,13 +342,25 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
         ) : (
           // at the card's corner, inside its border, on the card's ground
           <div className="relative z-[7] flex items-start justify-center pt-2">
-            <IconButton aria-label={close} title={close} onClick={open.onClose}>
+            <IconButton
+              aria-label={close}
+              title={close}
+              data-lane-close
+              onClick={open.onClose}
+            >
               <CloseIcon size={16} aria-hidden="true" />
             </IconButton>
           </div>
         )}
       </div>
       {open?.options}
+      {open !== null && (
+        <span
+          aria-hidden
+          data-frame="ring"
+          className="pointer-events-none absolute inset-[3px_2px_4px_6px] z-[6] rounded-[12px] border border-voice"
+        />
+      )}
     </fieldset>
   )
 }
