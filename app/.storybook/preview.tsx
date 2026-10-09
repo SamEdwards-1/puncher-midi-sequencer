@@ -47,7 +47,7 @@ const preview: Preview = {
     controls: { matchers: { color: /(color|background)$/i } },
     options: {
       storySort: {
-        order: ["Foundations", "Controls", "Sequencer", "Patterns", "Redesign"],
+        order: ["Foundations", "Controls", "Sequencer", "Patterns"],
       },
     },
     docs: { toc: true },

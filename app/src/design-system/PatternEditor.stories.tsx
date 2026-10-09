@@ -1,34 +1,141 @@
+import {
+  createDefaultPatternStep,
+  type PatchJSON,
+  type PatternStepJSON,
+  setVoice,
+  type VoiceIndex,
+} from "@midiseq/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { FC, ReactNode } from "react"
+import { type FC, type ReactNode, useEffect } from "react"
+import { expect, userEvent, within } from "storybook/test"
+import { PhoneStep } from "../components/StepEditor/PhoneStep"
+import { StepEditor } from "../components/StepEditor/StepEditor"
+import { VoiceLanes } from "../components/VoiceLanes/VoiceLanes"
+import { usePhoneOpenVoice, useSetSelectedDot } from "../hooks/useSequencerView"
 import {
   type DotCollision,
   type DotState,
   dotState,
   PatternDot,
 } from "./PatternDot"
-import {
-  DotOptionsStrip,
-  PhonePreview,
-  specimenVoices,
-  TimelinePreview,
-  VoiceLane,
-} from "./PatternEditorPreview"
+import { SequencerStoryScope } from "./SequencerStoryScope"
 import { StoryLayout } from "./StoryLayout"
-import "./pattern-editor.css"
 
 const meta = {
-  title: "Redesign/Pattern editor",
+  title: "Sequencer/Pattern editor",
   parameters: {
     docs: {
       description: {
         component:
-          "The pattern editor overhaul (direction A, Timeline) as specimens: the dot vocabulary, a voice lane with its reach band, the open voice with its options under the dots, the lanes over the roll, and the phone. One set of pattern data drives every specimen, so the lanes and the roll agree. The canvas with the full rationale is linked from the design-system README.",
+          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with the dot's options in a strip under its dots, the step editor over the lanes and the roll, and the phone's Step tab and options sheet. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
       },
     },
   },
 } satisfies Meta
 export default meta
 type Story = StoryObj<typeof meta>
+
+/**
+ * The stories' voices: all four on, at four paces and lengths, their dots
+ * carrying every option the lanes draw, so a step plays through a band, a
+ * wrap, holds and ties, chances, ratchets, accents and conditions.
+ */
+const patterned = (patch: PatchJSON): PatchJSON => {
+  const pattern = (
+    length: number,
+    changes: Record<number, Partial<PatternStepJSON>>,
+  ) => ({
+    patternLength: length,
+    pattern: Array.from({ length: 16 }, (_, index) => ({
+      ...createDefaultPatternStep(),
+      ...(index < length ? changes[index] : undefined),
+    })),
+  })
+  let next = setVoice(patch, 0, {
+    enabled: true,
+    pace: "16th",
+    rule: "updown",
+    velocity: 80,
+    program: 4,
+    ...pattern(16, {
+      0: { accent: "+" },
+      3: { accent: "-" },
+      5: { on: false },
+      6: { ratchet: 2 },
+      8: { accent: "+" },
+      10: { probability: 50 },
+      12: { condition: "2:2" },
+      14: { ratchet: 3 },
+    }),
+  })
+  next = setVoice(next, 1, {
+    enabled: true,
+    pace: "8th",
+    rule: "lowest",
+    velocity: 100,
+    transposeAmt: -12,
+    program: 38,
+    ...pattern(8, {
+      0: { accent: "+" },
+      1: { articulation: "hold" },
+      2: { on: false },
+      3: { articulation: "tie" },
+      5: { on: false },
+      6: { ratchet: 2 },
+    }),
+  })
+  next = setVoice(next, 2, {
+    enabled: true,
+    pace: "8thD",
+    rule: "random",
+    velocity: 70,
+    transposeAmt: 12,
+    program: 81,
+    ...pattern(5, {
+      2: { probability: 50 },
+      3: { condition: "notLast" },
+      4: { on: false },
+    }),
+  })
+  return setVoice(next, 3, {
+    enabled: true,
+    pace: "2nd",
+    rule: "highest",
+    velocity: 56,
+    program: 89,
+    ...pattern(4, {
+      1: { probability: 75 },
+      2: { accent: "-" },
+      3: { articulation: "tie", condition: "3:3" },
+    }),
+  })
+}
+
+/** Selects a dot, as a right-click on it does, opening its voice. */
+const SelectDot: FC<{ voice: VoiceIndex; dot: number }> = ({ voice, dot }) => {
+  const select = useSetSelectedDot()
+  const [, setPhoneOpen] = usePhoneOpenVoice()
+  useEffect(() => {
+    select({ voice, dot })
+    setPhoneOpen(voice)
+  }, [voice, dot, select, setPhoneOpen])
+  return null
+}
+
+/** The centre column's width, at a three-column window's. */
+const Column: FC<{ children: ReactNode }> = ({ children }) => (
+  <div
+    style={{
+      maxWidth: 1100,
+      border: "1px solid var(--midiseq-divider)",
+      borderRadius: 8,
+      overflow: "hidden",
+      background: "var(--midiseq-background)",
+    }}
+  >
+    {children}
+  </div>
+)
 
 const states: {
   title: string
@@ -52,16 +159,8 @@ const states: {
     note: "never a hollow ring",
     state: dotState({ probability: 25 }),
   },
-  {
-    title: "Accent +",
-    note: "1.15×, as today",
-    state: dotState({ accent: "+" }),
-  },
-  {
-    title: "Accent −",
-    note: "0.8×, as today",
-    state: dotState({ accent: "-" }),
-  },
+  { title: "Accent +", note: "1.15×", state: dotState({ accent: "+" }) },
+  { title: "Accent −", note: "0.8×", state: dotState({ accent: "-" }) },
   {
     title: "Ratchet 2",
     note: "hits drawn, not counted",
@@ -79,7 +178,7 @@ const states: {
   },
   {
     title: "Playing",
-    note: "white underline, as today, and a glow",
+    note: "white underline and a glow",
     state: dotState({ playing: true }),
   },
   {
@@ -94,7 +193,7 @@ const states: {
   },
   {
     title: "Pointed from the roll",
-    note: "the note and a pulse, as today",
+    note: "the note and a pulse",
     state: dotState({ pointed: true }),
   },
   {
@@ -126,7 +225,7 @@ export const DotLanguage: Story = {
   render: () => (
     <StoryLayout
       title="One vocabulary at two sizes."
-      description="The production PatternDot. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one, its collisions as small marks inside its 28 px lane."
+      description="PatternDot, which the lanes draw every dot with. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one, its collisions as small marks inside its 28 px lane. A hold's bridge and a tie's slur are the lane's to draw, not the dot's."
     >
       <div className="ds-section">
         <h2>36 px, the open voice</h2>
@@ -187,49 +286,40 @@ export const Lanes: Story = {
   render: () => (
     <StoryLayout
       title="Four voices in the same sixteen columns."
-      description="Every voice keeps its sixteen cyclic dots. The columns are shared, so the patterns line up schematically whatever their pace, and the reach band, the dots this step plays from wherever the voice has got to, is a soft fill in the accent colour rather than a hairline. A header per voice carries its number, name, mute and solo; the margin shows how many times its cycle plays in a step."
+      description="VoiceLanes: every voice keeps its sixteen cyclic dots in columns the voices share, so the patterns line up whatever their pace. The reach band, the dots step 1 plays from wherever the voice has got to, is the accent at 14%, cut square where the pattern's end breaks it. A header per voice carries its number, instrument, mute and solo; the margin shows how many times its cycle plays in a step. Click a dot to switch it; right-click it, or click a voice's header, to open the voice."
     >
-      <div
-        style={{
-          border: "1px solid var(--midiseq-divider)",
-          borderRadius: 8,
-          overflow: "hidden",
-        }}
-      >
-        {specimenVoices.map((voice) => (
-          <VoiceLane key={voice.voice} voice={voice} />
-        ))}
-      </div>
+      <SequencerStoryScope patch={patterned}>
+        <Column>
+          <VoiceLanes />
+        </Column>
+      </SequencerStoryScope>
     </StoryLayout>
   ),
 }
 
 export const OpenVoice: Story = {
   name: "Open voice",
-  render: () => {
-    const voice = specimenVoices[0]
-    const index = voice?.dots.findIndex((spec) => spec.selected) ?? -1
-    const selected = voice?.dots[index]
-    if (voice === undefined || selected === undefined)
-      throw new Error("the specimen has no selected dot")
-    return (
-      <StoryLayout
-        title="Select a dot, and its voice opens."
-        description="The voice grows into a bordered card: 36 px dots with their indices, the pace, length and rule under the name, and the selected dot's options in a strip under the dots, using the app's toggle, button groups, grouped stepper and selects. Copy, shift, swap, insert and reset sit behind the ⋯ button. The close button at the corner returns the voice to a pip row. Nothing here needs a right-click."
-      >
-        <div
-          style={{
-            border: "1px solid var(--midiseq-divider)",
-            borderRadius: 8,
-            overflow: "hidden",
-          }}
-        >
-          <VoiceLane voice={voice} open>
-            <DotOptionsStrip voice={voice} index={index} spec={selected} />
-          </VoiceLane>
-        </div>
-      </StoryLayout>
-    )
+  render: () => (
+    <StoryLayout
+      title="Select a dot, and its voice opens."
+      description="The voice grows into a bordered card: 36 px numbered dots, the pace, length and rule under its name, and the selected dot's options in the DotOptions strip under the dots — the Toggle, ButtonGroups for articulation, accent and ratchet, the velocity Stepper, ComboBoxes for probability and condition, each with its gear, and the copy, paste, shift, swap, insert and reset edits behind ⋯. The other voices stay pip rows. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice. Nothing needs a right-click."
+    >
+      <SequencerStoryScope patch={patterned}>
+        <Column>
+          <VoiceLanes />
+        </Column>
+        <SelectDot voice={3} dot={3} />
+      </SequencerStoryScope>
+    </StoryLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole("group", { name: "Voice 4 Dot 4" }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("group", { name: "Voice 4 pattern" }),
+    ).toHaveAttribute("data-open", "true")
   },
 }
 
@@ -237,25 +327,71 @@ export const Timeline: Story = {
   name: "Timeline",
   render: () => (
     <StoryLayout
-      title="The lanes sit over the roll."
-      description="The desktop centre column, below the grid and the step editor: the open voice with its options, the other voices as pip rows, then the lane tabs, the ruler and the roll, which takes all the height that is left. The roll's notes are derived from the same dots, so a dot's notes can be found straight under it: the selected dot's notes are ringed, the playing dot's note glows under the playhead. Close the open voice to see every voice as a pip row."
+      title="The step editor, the lanes and the roll."
+      description="StepEditor as the desktop centre column has it under the grid: the step's header (fold it with the chevron), its notes against the scale and its jump, then the lanes, the lane tabs, the CC tools and the ruler, and the roll in the lanes' 184 px / 1fr / 36 px columns, so a dot's notes sit straight under it. Voice 1 is open on its seventh dot, whose notes the roll rings and names. In the app the roll grows to the window's bottom as the column scrolls."
     >
-      <TimelinePreview />
+      <SequencerStoryScope patch={patterned}>
+        <Column>
+          <StepEditor />
+        </Column>
+        <SelectDot voice={0} dot={6} />
+      </SequencerStoryScope>
     </StoryLayout>
   ),
 }
 
-export const Phone: Story = {
-  name: "Phone",
+/** A 390 × 780 phone screen, its sheet kept inside it. */
+const Phone: FC<{ children: ReactNode }> = ({ children }) => (
+  <div
+    style={{
+      width: 390,
+      height: 780,
+      display: "flex",
+      flexDirection: "column",
+      border: "1px solid var(--midiseq-divider)",
+      borderRadius: 18,
+      overflow: "hidden",
+      background: "var(--midiseq-background)",
+      // fixed popups, as the sheet is, stay inside the screen
+      transform: "translateZ(0)",
+    }}
+  >
+    {children}
+  </div>
+)
+
+const phoneDescription =
+  "Below 768 px the window is one column with Grid · Step · Voices · Setup tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, the other voices as pip rows in sixteen columns, the roll taking the height left, and a bar naming the selected dot. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows. A tap switches a dot and selects it; a second tap on the dot selected, or a press held on any, opens its voice; a finger drawn across a voice's dots paints them."
+
+export const PhoneStepTab: Story = {
+  name: "Phone / Step tab",
   render: () => (
     <StoryLayout
       title="On a phone, the open voice is two rows of eight."
-      description="Grid, Step, Voices and Setup tabs replace the columns. The open voice shows its sixteen dots as 2 × 8 with 44 px targets around 36 px dots; the other voices stay as pip rows in sixteen columns; the roll takes the remaining height; the selected dot's options are one tap away in the bottom bar, as a sheet. Tap a dot to toggle it, tap it again or long-press to open its voice, drag across dots to paint them."
+      description={phoneDescription}
     >
-      <div className="ds-row" style={{ gap: 32, alignItems: "flex-start" }}>
-        <PhonePreview />
-        <PhonePreview sheet />
-      </div>
+      <SequencerStoryScope patch={patterned}>
+        <Phone>
+          <PhoneStep className="min-h-0 flex-1" />
+        </Phone>
+        <SelectDot voice={0} dot={6} />
+      </SequencerStoryScope>
     </StoryLayout>
   ),
+}
+
+export const PhoneSheet: Story = {
+  name: "Phone / Options sheet",
+  render: PhoneStepTab.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Options for voice 1 dot 7",
+      }),
+    )
+    await expect(
+      canvas.getByRole("dialog", { name: "Options for voice 1 dot 7" }),
+    ).toBeVisible()
+  },
 }

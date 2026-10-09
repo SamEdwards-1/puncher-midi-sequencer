@@ -7,9 +7,15 @@ order: 3
 
 ## The window {#the-window}
 
-The **Sequencer** panel is on the left, the **grid and step editor** are in the middle, and **Voices** are on the right. The top bar contains the file and edit menus, settings, transport, and tempo.
+The **Sequencer** panel is on the left and **Voices** is on the right. The middle column holds the **grid**, the **step editor**, the voices' **pattern lanes**, and the **piano roll**, one under the next. The top bar contains the file and edit menus, settings, transport, and tempo.
 
-![PUNCHER's three main areas: sequencer, steps, and voices. Open any screenshot for a closer look.](/screenshots/midiseq.png)
+The middle column scrolls as one. The grid stays at the top, shrinking as you scroll, and the piano roll grows to the bottom of the window.
+
+![PUNCHER's main areas: the sequencer, the grid with the step editor, pattern lanes and piano roll under it, and the voices. Open any screenshot for a closer look.](/screenshots/midiseq.png)
+
+## Step editor {#step-editor}
+
+The step editor sits under the grid. Its header shows the selected step's number, scale, pace, and notes, with **Copy**, **Paste**, **Clear**, and the step's state. Use the chevron at its left to fold the editor down to that header and leave more room for the lanes and the roll. Unfolded, it lists the notes for editing, with the step's [jump](/docs/jumps). See [Steps & the grid](/docs/steps#notes).
 
 ## Voice tabs {#voice-tabs}
 
@@ -19,19 +25,35 @@ The **Voices** panel has a tab for each of the four voices, marked with the voic
 
 ## Pattern dots {#pattern-dots}
 
-Under the step editor, each voice has a lane of **pattern dots**: its rhythm. The four lanes share sixteen columns, so their dots line up. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click a dot to toggle it, and right-click it for options such as ratchet, probability, and [condition](/docs/voices#dot-conditions). A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)). The figure at a lane's right end, such as **2×** or **¼×**, is how many times its pattern comes round in one step.
+Under the step editor, each voice has a lane of **pattern dots**: its rhythm. The four lanes share sixteen columns, so their dots line up. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click a dot to toggle it. Right-click it, or long-press it on a touch screen, to open its voice with the dot's options, such as ratchet, probability, and [condition](/docs/voices#dot-conditions), in a strip under its dots. A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)). The figure at a lane's right end, such as **2×** or **¼×**, is how many times its pattern comes round in one step.
 
-Each lane starts with the voice's number and instrument; click them to select that voice in the Voices panel. Beside them, **Mute** silences that voice and **Solo** plays it on its own. The arrows on the **Patterns** header above the lanes import and export all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
+Each lane starts with the voice's number and instrument; click them to select that voice in the Voices panel and open its lane, and again to close it. Beside them, **Mute** silences that voice and **Solo** plays it on its own. The arrows on the **Patterns** header above the lanes import and export all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
 
-![Four pattern rows, one for each voice, with Mute and Solo under each.](/screenshots/pattern-dots.png)
+![Four pattern lanes, one for each voice, with its number, instrument, Mute, and Solo at the start.](/screenshots/pattern-dots.png)
 
 ## Envelope editor {#envelope-editor}
 
-Under the step editor, **Velocity & CCs** shows the selected step as a piano roll of the notes the voices play. Its tabs hold a velocity lane for each voice, then the step's CC envelopes and modulated settings. Press **+** to add a CC.
+Under the lanes, the envelope editor shows the selected step as a piano roll of the notes the voices play, lined up under the dots that play them. It takes the rest of the column's height. Its tabs hold a velocity lane for each voice, then the step's CC envelopes and modulated settings. Press **+** to add a CC.
 
 Choose **Edit**, **Draw**, or **Erase** to work with points, and **Steps** or **Ramps** for how the value moves between them. **Grid** sets where new points snap. See [Velocity & CC envelopes](/docs/envelopes).
 
 ![The envelope editor with a CC 74 envelope ramping over the step's notes.](/screenshots/envelope-editor.png)
+
+## Narrow windows {#narrow-windows}
+
+Below 1650 px wide, the Sequencer panel becomes a tab beside Voices on the left, with the grid's column on the right. Below 1320 px, everything shares one column, with tabs for the **Grid**, **Voices**, and **Sequencer**.
+
+## On a phone {#phone}
+
+Below 768 px, the tabs are **Grid**, **Step**, **Voices**, and **Setup**, which holds the sequencer's settings. The top bar keeps one menu, with the File and Edit commands, pattern import and export, Settings, and Help, beside the transport.
+
+- **Grid** shows the grid and its action buttons. Long-press a step for its menu.
+- **Step** shows the step editor folded to its header, the open voice as two rows of eight dots, the other voices as small dots, and the piano roll.
+- Tap a dot to toggle it and select it. Tap the selected dot again, or long-press any dot, to open its voice. Draw a finger across a voice's dots to paint them all the way the first one went.
+- Tap a note in the piano roll to flash the dot that plays it.
+- The bar at the bottom names the selected dot. **Options** opens all of the dot's options in a sheet.
+
+![A phone: the Grid tab, the Step tab with Voice 1 open as two rows of eight dots, and the options sheet for its seventh dot.](/screenshots/phone.png)
 
 ## Transport and tempo {#transport}
 

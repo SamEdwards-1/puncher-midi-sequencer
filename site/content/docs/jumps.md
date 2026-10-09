@@ -33,7 +33,7 @@ Files saved before jumps had a probability open with each percentage rule as an 
 
 ## Read jumps in the grid {#read-the-grid}
 
-A jump has two dots in the same color: one at the source's top right and one at the destination's bottom left. Follow the pair to see its route. Several pairs can coexist across the grid.
+A jump has two dots in the same color: one at the source's top right and one at the destination's bottom right. Follow the pair to see its route. Several pairs can coexist across the grid.
 
 ![The matching colored dots connect a jump's source and destination.](/screenshots/grid.png)
 
