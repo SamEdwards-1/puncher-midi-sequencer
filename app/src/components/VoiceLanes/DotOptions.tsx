@@ -217,6 +217,7 @@ const useEditsInline = (sheet: boolean, label: string) => {
   const editsWidth = useRef(0)
   const measuredIn = useRef(language)
   const [inline, setInline] = useState(true)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the label isn't read, but a new one is a new width to measure
   useLayoutEffect(() => {
     const element = strip.current
     if (sheet || element === null) {
@@ -231,15 +232,21 @@ const useEditsInline = (sheet: boolean, label: string) => {
       }
     }
     const measure = () => {
-      const width = (each: Element) => each.getBoundingClientRect().width
-      const edits = element.querySelector(":scope > [data-dot-edits]")
+      // as laid out, not as drawn: the lanes' motion may have the card
+      // scaled while it unfolds or folds away
+      const drawn = element.getBoundingClientRect().width
+      const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
+      const width = (each: Element) =>
+        each.getBoundingClientRect().width / (scale || 1)
+      const edits = element.querySelector(
+        ":scope > [data-dot-end] > [data-dot-edits]",
+      )
       if (edits !== null) {
         editsWidth.current = width(edits)
       }
-      // everything else in the strip but the ⋯ button and its menu
+      // everything else in the strip but its far end and the ⋯ menu
       const controls = [...element.children].filter(
-        (child) =>
-          !child.matches("[data-dot-edits], [data-dot-more], [role='menu']"),
+        (child) => !child.matches("[data-dot-end], [role='menu']"),
       )
       const style = getComputedStyle(element)
       const gap = Number.parseFloat(style.columnGap) || 0
@@ -583,64 +590,73 @@ export const DotOptions: FC<DotOptionsProps> = ({
             )
           })}
         </div>
-      ) : inline ? (
-        // at the strip's far end, a bar for each group, a move's under its
-        // name
-        <div
-          className="ml-auto flex flex-none items-end gap-1.5"
-          data-dot-edits
-        >
-          {EDIT_GROUPS.map(({ name, keys }) => (
-            <div key={keys[0]} className="flex flex-col gap-[3px]">
-              {name !== undefined && (
-                <span aria-hidden className={LABEL}>
-                  {localized[name]}
-                </span>
-              )}
-              <ButtonGroup
-                aria-label={name === undefined ? undefined : localized[name]}
-              >
-                {keys.map((key) => {
-                  const edit = editOf(key)
-                  const Icon = EDIT_ICONS[key]
-                  return edit === undefined ? null : (
-                    <Button
-                      key={edit.key}
-                      size="icon"
-                      aria-label={edit.label}
-                      title={edit.label}
-                      disabled={edit.disabled}
-                      onClick={edit.run}
-                    >
-                      <Icon size={name === undefined ? 15 : 20} aria-hidden />
-                    </Button>
-                  )
-                })}
-              </ButtonGroup>
-            </div>
-          ))}
-        </div>
       ) : (
-        // the rest, at the strip's far end
-        <IconButton
-          aria-label={more}
-          title={more}
-          aria-haspopup="menu"
-          aria-expanded={menuAt !== null}
-          data-dot-more
-          className="ml-auto h-7 w-7 bg-background-secondary"
-          // a press on it while the menu is open is the menu's to close, not
-          // a press elsewhere that closes it only for the click to reopen it
-          onPointerDown={(event) => {
-            if (menuAt !== null) event.stopPropagation()
-          }}
-          onClick={(event) => {
-            const { left, bottom } = event.currentTarget.getBoundingClientRect()
-            setMenuAt(menuAt === null ? { x: left, y: bottom + 4 } : null)
-          }}
-        >
-          <DotsHorizontalIcon size={16} aria-hidden="true" />
-        </IconButton>
+        // The strip's far end, one element whichever it holds, so the
+        // lanes' motion drops it in with the rest even when it changes
+        // from one to the other as the strip is first measured.
+        <div className="ml-auto flex flex-none items-end" data-dot-end>
+          {inline ? (
+            // a bar for each group, a move's under its name
+            <div className="flex items-end gap-1.5" data-dot-edits>
+              {EDIT_GROUPS.map(({ name, keys }) => (
+                <div key={keys[0]} className="flex flex-col gap-[3px]">
+                  {name !== undefined && (
+                    <span aria-hidden className={LABEL}>
+                      {localized[name]}
+                    </span>
+                  )}
+                  <ButtonGroup
+                    aria-label={
+                      name === undefined ? undefined : localized[name]
+                    }
+                  >
+                    {keys.map((key) => {
+                      const edit = editOf(key)
+                      const Icon = EDIT_ICONS[key]
+                      return edit === undefined ? null : (
+                        <Button
+                          key={edit.key}
+                          size="icon"
+                          aria-label={edit.label}
+                          title={edit.label}
+                          disabled={edit.disabled}
+                          onClick={edit.run}
+                        >
+                          <Icon
+                            size={name === undefined ? 15 : 20}
+                            aria-hidden
+                          />
+                        </Button>
+                      )
+                    })}
+                  </ButtonGroup>
+                </div>
+              ))}
+            </div>
+          ) : (
+            // the rest, behind the one button
+            <IconButton
+              aria-label={more}
+              title={more}
+              aria-haspopup="menu"
+              aria-expanded={menuAt !== null}
+              className="h-7 w-7 bg-background-secondary"
+              // a press on it while the menu is open is the menu's to close,
+              // not a press elsewhere that closes it only for the click to
+              // reopen it
+              onPointerDown={(event) => {
+                if (menuAt !== null) event.stopPropagation()
+              }}
+              onClick={(event) => {
+                const { left, bottom } =
+                  event.currentTarget.getBoundingClientRect()
+                setMenuAt(menuAt === null ? { x: left, y: bottom + 4 } : null)
+              }}
+            >
+              <DotsHorizontalIcon size={16} aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
       )}
       {menuAt !== null && (
         <ContextMenu label={more} at={menuAt} onClose={() => setMenuAt(null)}>
