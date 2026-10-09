@@ -307,6 +307,16 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
       const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
       const width = (each: Element) =>
         each.getBoundingClientRect().width / (scale || 1)
+      // and with its margins, as a hairline's stand it clear of its
+      // neighbours
+      const across = (each: Element) => {
+        const { marginLeft, marginRight } = getComputedStyle(each)
+        return (
+          width(each) +
+          (Number.parseFloat(marginLeft) || 0) +
+          (Number.parseFloat(marginRight) || 0)
+        )
+      }
       const shownInline = element.querySelector(`:scope > ${end} > ${inline}`)
       if (shownInline !== null) {
         inlineWidth.current = width(shownInline)
@@ -329,7 +339,7 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
         (Number.parseFloat(style.paddingLeft) || 0) -
         (Number.parseFloat(style.paddingRight) || 0)
       const controlsWidth = controls.reduce(
-        (sum, control) => sum + width(control) + gap,
+        (sum, control) => sum + across(control) + gap,
         0,
       )
       const fitsNow = controlsWidth + inlineWidth.current <= room

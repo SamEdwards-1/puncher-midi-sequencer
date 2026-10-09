@@ -78,6 +78,10 @@ describe("jumps", () => {
     click("Step 1")
     expect(stepEditor().getByLabelText("Rule")).toBeInTheDocument()
 
+    // a bare glyph, as every remove is
+    expect(
+      stepEditor().getByRole("button", { name: "Remove jump" }),
+    ).toHaveAttribute("data-bare", "true")
     click("Remove jump")
     expect(patch().steps[0].jump).toEqual({
       rule: { kind: "always" },

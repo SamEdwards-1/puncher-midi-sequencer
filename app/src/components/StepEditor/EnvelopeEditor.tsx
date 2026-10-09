@@ -346,7 +346,7 @@ export const EnvelopeEditor: FC<{
                 />
               </Labelled>
               <div
-                className="min-w-0 flex-1 truncate pb-[0.35rem] text-small text-fg-secondary"
+                className="min-w-0 flex-1 truncate pb-group text-small text-fg-secondary"
                 title={CC_NAMES[lane.cc]}
                 data-lane-name
               >

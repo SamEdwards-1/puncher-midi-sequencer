@@ -1,5 +1,11 @@
 import { createDefaultPatch, PatchJSON } from "@midiseq/core"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
@@ -202,6 +208,39 @@ describe("the sequence row's width", () => {
     expect(
       screen.queryByRole("dialog", { name: "More sequencer settings" }),
     ).toBeNull()
+  })
+
+  // A hairline stands a group step clear of its neighbours, room the row
+  // must count, or it would wrap the two set once rather than fold them.
+  it("counts its hairlines' margins in the room its controls take", () => {
+    rowWidth(1100)
+    setup()
+    const controls = [
+      ...(document.querySelector("[data-sequence-row]") as HTMLElement)
+        .children,
+    ].filter((child) => !child.matches("[data-row-end]"))
+    // all of them and the two set once, just: no room for the margins
+    const width = controls.length * 100 + 200
+    cleanup()
+    vi.restoreAllMocks()
+
+    // without them, they fit
+    rowWidth(width)
+    setup()
+    expect(more()).toBeNull()
+    cleanup()
+    vi.restoreAllMocks()
+
+    const margins = document.createElement("style")
+    margins.textContent = "[data-strip-rule] { margin: 0 6px; }"
+    document.head.append(margins)
+    try {
+      rowWidth(width)
+      setup()
+      expect(more()).toBeInTheDocument()
+    } finally {
+      margins.remove()
+    }
   })
 
   it("wraps where even folded it doesn't fit, and its hairlines go", () => {
