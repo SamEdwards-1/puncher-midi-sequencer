@@ -160,6 +160,65 @@ describe("the room round the grid", () => {
     })
   })
 
+  describe("where the lanes and the roll don't fit under it", () => {
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, height }) as DOMRect
+    // The editors start at 580 and the lanes `lanes` further down them.
+    const measure = (lanes: number) => {
+      const editors = document.querySelector(
+        "[data-column-editors]",
+      ) as HTMLElement
+      const timeline = document.querySelector("[data-timeline]") as HTMLElement
+      vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
+        rect(580, lanes + 600),
+      )
+      vi.spyOn(timeline, "getBoundingClientRect").mockReturnValue(
+        rect(580 + lanes, 600),
+      )
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }))
+    }
+    const scrollTo = (top: number) => {
+      Object.defineProperty(scroller(), "scrollTop", {
+        value: top,
+        configurable: true,
+      })
+      fireEvent.scroll(scroller())
+    }
+    const lift = () => frame().style.getPropertyValue("--grid-lift")
+
+    beforeEach(() => show())
+
+    it("stays put until the lanes reach it at its smallest", () => {
+      measure(300)
+      expect(frame().style.top).toBe("calc(-1 * var(--grid-lift))")
+      // the grid starts at its smallest, so the lanes reach it once the
+      // column has scrolled as far as they are down the editors
+      scrollTo(300)
+      expect(lift()).toBe("0px")
+      expect(scroller().style.scrollPaddingTop).toBe(`${SMALLEST}px`)
+    })
+
+    // A dot under the grid can't be clicked, and a browser bringing it into
+    // view for the keyboard scrolled the column back up by most of the grid.
+    it("gives way to them, going up as they push it, so they are never under it", () => {
+      measure(300)
+      scrollTo(420)
+      expect(lift()).toBe("120px")
+      // what focus scrolls to only has to clear what shows of the grid
+      expect(scroller().style.scrollPaddingTop).toBe(`${SMALLEST - 120}px`)
+      scrollTo(350)
+      expect(lift()).toBe("50px")
+    })
+
+    it("follows them as they move with no scroll", () => {
+      measure(300)
+      scrollTo(420)
+      // a note added to the step editor above moves them down a row
+      measure(340)
+      expect(lift()).toBe("80px")
+    })
+  })
+
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
     expect(frame().style.paddingBlock).toBe(

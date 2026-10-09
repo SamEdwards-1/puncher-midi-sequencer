@@ -56,7 +56,10 @@ editor replaces them piece by piece; their geometry and states are the contract.
   reaching left over the roll. The grid starts no taller than leaves
   everything down to the roll, at its 240 px, in view, and no shorter than
   its smallest; the roll then grows to the window's bottom as the column
-  scrolls, until the lanes and the roll fill the view under the grid. Keys
+  scrolls, until the lanes and the roll fill the view under the grid. Where
+  they don't fit there at the roll's 240 px — a short window, a voice open —
+  the lanes push the grid up out of the column as it scrolls on, so they are
+  never under it and the roll's bottom still reaches the window's. Keys
   that don't fit at 12 px a row scroll inside the roll while the values
   stay put. A selected dot rings the notes of the dots its holds
   and ties join it to, and names the first ("Dot 4 · E4 · 109").
