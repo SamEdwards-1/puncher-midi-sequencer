@@ -596,9 +596,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         // over the band and the joins, and held without the page's own
         // long-press menu or selecting text; a big dot shrinks to keep
         // clear of its neighbours where the columns are narrow. On a phone
-        // a target reaches round each, as far as its column goes.
+        // a target reaches round each, as far as its column goes. Focused,
+        // it sits over its neighbours, so its ring isn't under them.
         className={cn(
-          "z-[2] select-none [-webkit-touch-callout:none]",
+          "z-[2] select-none [-webkit-touch-callout:none] focus-visible:z-[3]",
           big &&
             cn(
               "aspect-square h-auto",

@@ -139,6 +139,12 @@
   /* Playing: a glow in the voice's colour over the white line under the dot, edged like the ring. The line may come from the caller, so the glow follows it. */
   .ds-dot:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 0 2px var(--midiseq-background), 0 0 0 3px var(--midiseq-voice), 0 0 16px 2px var(--midiseq-voice); }
   .ds-dot[data-size="pip"]:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 6px 1px var(--midiseq-voice); }
+  /* Keyboard focus: a ring in the focus colour round the dot itself rather than the square slot, scaled with an accent as the dot is, and just outside a selected dot's ring. */
+  .midiseq .ds-dot:focus-visible { outline: none; }
+  .midiseq .ds-dot:focus-visible .ds-dot-body { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-dot[data-selected="true"]:focus-visible .ds-dot-body { outline-offset: 5px; }
+  .midiseq .ds-dot[data-size="pip"]:focus-visible .ds-dot-body { outline-offset: 2px; }
+  .midiseq .ds-dot[data-size="pip"][data-selected="true"]:focus-visible .ds-dot-body { outline-offset: 3px; }
   .ds-dot-playhead { position: absolute; left: 12.5%; right: 12.5%; bottom: -6px; height: 2px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); pointer-events: none; }
   .ds-dot:has(> .ds-dot-index) .ds-dot-playhead { bottom: -20px; }
   .ds-dot[data-size="pip"] .ds-dot-playhead { left: 1px; right: 1px; bottom: -4px; }
@@ -152,6 +158,9 @@
   .ds-dot[data-size="pip"] .ds-dot-collisions svg { width: 12px; height: 12px; }
   .ds-dot[data-size="pip"] .ds-dot-collisions > * + * { margin-left: -6px; }
   .ds-dot[data-dimmed="true"] { opacity: 0.25; }
+  /* With keyboard focus its parts are dimmed instead, so the ring round it is whole. */
+  .midiseq .ds-dot[data-dimmed="true"]:focus-visible { opacity: 1; }
+  .midiseq .ds-dot[data-dimmed="true"]:focus-visible :is(.ds-dot-body > *, .ds-dot-collisions, .ds-dot-index, .ds-dot-playhead) { opacity: 0.25; }
   @media (prefers-reduced-motion: reduce) { .ds-toggle-track, .ds-toggle-track::after, .ds-step-surface, .ds-dot-body { transition: none; } .ds-step-progress[data-animated="true"] { animation: none; } }
 }
 
