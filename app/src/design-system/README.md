@@ -65,6 +65,15 @@ editor replaces them piece by piece; their geometry and states are the contract.
   and ties join it to, and names the first ("Dot 4 · E4 · 109").
 - **Phone:** Grid · Step · Voices · Setup tabs; the open voice as 2 × 8 with
   44 px targets; pip rows for the others; the options as a bottom sheet.
+  In the app this is the one-column layout below 768 px (`STEP_UNDER_GRID`
+  in `SequencerEditor/layout.ts`): the Grid tab is the grid and its actions,
+  the Step tab is `StepEditor/PhoneStep` (the step editor folded, with its
+  menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`, the roll
+  down to the bar naming the selected dot), and the sheet is `DotOptions`
+  with `sheet`. A tap switches a dot and selects it; a second tap on the dot
+  selected, or a press held on any, opens its voice; a finger drawn across a
+  voice's dots paints them; a note tapped in the roll flashes its dot. The
+  top bar keeps the logo's fist, one menu and the transport.
 
 The work is tracked by the "UI Refactor" issue and its child issues; each
 child branches off `ui-refactor` and merges back into it, and `ui-refactor`

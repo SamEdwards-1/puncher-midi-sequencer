@@ -8,14 +8,13 @@ import {
   themeChoiceFrom,
 } from "../theme/Theme"
 
+// Both read every time, not in getters: the dev server's Fast Refresh
+// rewrites a getter that calls a hook into a plain property holding the
+// function, so there the settings came out as functions and were ignored.
 export function useSettings() {
   return {
-    get language() {
-      return useAtomValue(languageAtom)
-    },
-    get themeChoice() {
-      return useAtomValue(themeChoiceAtom)
-    },
+    language: useAtomValue(languageAtom),
+    themeChoice: useAtomValue(themeChoiceAtom),
     setLanguage: useSetAtom(languageAtom),
     setThemeChoice: useSetAtom(themeChoiceAtom),
   }

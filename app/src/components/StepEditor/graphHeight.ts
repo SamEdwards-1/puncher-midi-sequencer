@@ -29,6 +29,8 @@ export interface Column {
   onEditorsHeight?: (height: number) => void
   onTimelineTop?: (top: number) => void
   layer?: number
+  /** the roll's smallest, where it is not its own height: a phone's */
+  minGraph?: number
 }
 
 /**
@@ -37,18 +39,21 @@ export interface Column {
  * window's, until the editor fills the view.
  *
  * `room` is how far below the editor's top the window's bottom is, `rest`
- * how tall the editor is less its graph, and `view` the column's. It comes
- * to whole pixels, so a scroll of less than one leaves the graph as it is.
+ * how tall the editor is less its graph, `view` the column's, and `min`
+ * the graph's smallest. It comes to whole pixels, so a scroll of less than
+ * one leaves the graph as it is.
  */
 export const graphHeightFor = ({
   room,
   rest,
   view,
+  min = GRAPH_HEIGHT,
 }: {
   room: number
   rest: number
   view: number
-}) => Math.max(GRAPH_HEIGHT, Math.round(Math.min(room, view) - rest))
+  min?: number
+}) => Math.max(min, Math.round(Math.min(room, view) - rest))
 
 /**
  * The graph's height for the editor in `editor` — the lanes over the roll,
@@ -67,6 +72,7 @@ export const useGraphHeight = (
   const onEditorsHeight = column?.onEditorsHeight
   const onTimelineTop = column?.onTimelineTop
   const view = column?.view ?? 0
+  const min = column?.minGraph
 
   const measure = useCallback(() => {
     const box = editor.current?.getBoundingClientRect()
@@ -78,8 +84,9 @@ export const useGraphHeight = (
       room: bottom - box.top,
       rest: box.height - drawn.current,
       view,
+      min,
     })
-  }, [editor, scroller, view])
+  }, [editor, scroller, view, min])
 
   // How tall the editors under the grid are with the graph at its own
   // height: from their top to the editor's bottom, less the graph's growth;

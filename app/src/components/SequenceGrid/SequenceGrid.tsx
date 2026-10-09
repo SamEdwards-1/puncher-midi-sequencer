@@ -15,6 +15,7 @@ import {
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { StepPad } from "../../design-system/SequencerPrimitives"
+import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import {
   GridEdit,
@@ -39,6 +40,7 @@ import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
+import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import { PatchName } from "./PatchName"
 import { isAutoRest } from "./restSteps"
@@ -252,6 +254,9 @@ const useAuditioned = (): number | null => {
 
 // Keep every step readable at the smallest scroll size, including 64-step grids.
 const MIN_STEP_WIDTH = 85
+// On a phone, where nothing is under the grid to scroll it smaller, a step
+// only needs to be a finger wide, so a four-column grid fits a 320 px window.
+const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
 const GRID_GAP = 6.4
 // the most of the column's height the grid starts at; it starts shorter
@@ -279,7 +284,12 @@ const useSize = (ref: RefObject<HTMLElement | null>) => {
 }
 
 // `className` sizes the panel where it sits in a tab rather than a column.
-export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
+// Without `stepEditor`, as on a phone, where the step has a tab of its own,
+// the grid's actions are all there is under it.
+export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
+  className,
+  stepEditor = true,
+}) => {
   const { sequencerStore, player, recorder } = useStores()
   const localized = useLocalization()
   const format = useFormat()
@@ -392,6 +402,19 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
 
   // where a right-click opened the menu of the steps selected
   const [menu, setMenu] = useState<Point | null>(null)
+  // A step held on a touch screen opens it there, as a right-click does;
+  // iOS has no context menu for it. A finger can't drag a step out of the
+  // browser as MIDI, so where the pointer is one the steps aren't
+  // draggable, and a press held on one is never taken for a drag.
+  const openMenu = (index: number, at: Point) => {
+    // a step in the group has the menu act on all of it
+    if (!grouped.has(index)) {
+      setSelected(index)
+    }
+    setMenu(at)
+  }
+  const longPress = useLongPress(openMenu)
+  const coarse = useMediaQuery("(pointer: coarse)", false)
 
   /**
    * A block dragged around steps, from the space between and around them.
@@ -497,7 +520,8 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
     const stepHeight = (gridWidth - (columns - 1) * GRID_GAP) / columns / PHI
     return stepHeight * (rows + 2 / PHI) + (rows - 1) * GRID_GAP
   }
-  const minimumGridWidth = columns * MIN_STEP_WIDTH + (columns - 1) * GRID_GAP
+  const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
+  const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
   const smallestLayer = layerAtWidth(minimumGridWidth)
   // the editors under the grid, and how tall they are with the roll at its
   // own height: zero until they have been measured
@@ -618,7 +642,9 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
         <span className="min-w-0">
           <PatchName />
         </span>
-        <ActionIcons shown={actionsAway} />
+        {/* on a phone the buttons are never far, nothing under them to
+            scroll the grid over them, and the bar has no room to spare */}
+        {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
         <span className="flex items-center justify-end gap-[0.4rem] text-small font-normal text-fg-secondary">
           <Localized name="sequencer-preview" />
           <Toggle
@@ -660,7 +686,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
             style={
               {
-                minWidth: minimumGridWidth + (2 * MIN_STEP_WIDTH) / PHI,
+                minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
                 "--grid-scroll": "0px",
                 "--grid-lift": "0px",
                 // pushed up by the lanes, out of their way
@@ -749,7 +775,11 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     jumpSource={source}
                     jumpDestination={dests.length > 0 ? dests : undefined}
                     autoRest={autoRest}
-                    className={bounce?.className}
+                    // held without the page's own long-press menu
+                    className={cn(
+                      "[-webkit-touch-callout:none]",
+                      bounce?.className,
+                    )}
                     style={
                       {
                         animationDelay:
@@ -765,15 +795,15 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     }}
                     onContextMenu={(event) => {
                       event.preventDefault()
-                      // a step in the group has the menu act on all of it
-                      if (!grouped.has(index)) {
-                        setSelected(index)
-                      }
-                      setMenu(menuPoint(event))
+                      openMenu(index, menuPoint(event))
                     }}
-                    draggable
+                    {...longPress(index)}
+                    draggable={!coarse}
                     onPointerEnter={() => stepMidi.prepare(index)}
-                    onPointerDown={() => stepMidi.prepare(index)}
+                    onPointerDown={(event) => {
+                      stepMidi.prepare(index)
+                      longPress(index).onPointerDown(event)
+                    }}
                     onFocus={() => stepMidi.prepare(index)}
                     onDragStart={(event) => stepMidi.drag(index, event)}
                   />
@@ -822,7 +852,7 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
           <div ref={actionRow}>
             <ActionButtons />
           </div>
-          <StepEditor column={column} />
+          {stepEditor && <StepEditor column={column} />}
         </div>
       </div>
       {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}

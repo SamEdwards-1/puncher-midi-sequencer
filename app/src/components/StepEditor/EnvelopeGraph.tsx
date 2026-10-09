@@ -58,6 +58,7 @@ import { usePatchSelector } from "../../hooks/usePatch"
 import {
   useEnvelopeGrid,
   useEnvelopeTool,
+  useFlashDot,
   useHoveredDot,
   useSelectedDot,
   useSetPointedNoteDot,
@@ -401,6 +402,7 @@ export const EnvelopeGraph: FC<{
     [player],
   )
   const setPointedNoteDot = useSetPointedNoteDot()
+  const flashDot = useFlashDot()
   // the pattern dot under the mouse in the Voices panel
   const [hoveredDot] = useHoveredDot()
   // the dot selected in the lanes, whose notes are ringed
@@ -1250,6 +1252,21 @@ export const EnvelopeGraph: FC<{
             style={{ cursor }}
             onMouseDown={onMouseDown}
             onMouseMove={onMouseMove}
+            // a note tapped flashes the dot that plays it, in the lanes
+            // above, as pointing at it marks it with the mouse
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse") {
+                return
+              }
+              const { x, y } = local(event.nativeEvent)
+              const bar = hitBar(bars, x, y)
+              if (bar !== null) {
+                flashDot({
+                  voice: bars[bar].note.voice,
+                  dot: bars[bar].note.dot,
+                })
+              }
+            }}
             onContextMenu={onContextMenu}
             onMouseLeave={() => {
               setHover({ point: null, segment: null })

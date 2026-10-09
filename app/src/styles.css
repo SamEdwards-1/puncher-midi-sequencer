@@ -411,9 +411,33 @@
     animation: midiseq-dot-pulse 720ms ease-out;
   }
 
+  /* The dot whose note was tapped in the roll: the same swell, lit, under
+     another name for the next tap, so tapping the note again flashes it
+     again (see VoiceLanes). */
+  .ds-dot[data-flash="a"] {
+    animation: midiseq-dot-flash 720ms ease-out;
+  }
+
+  .ds-dot[data-flash="b"] {
+    animation: midiseq-dot-flash-again 720ms ease-out;
+  }
+
+  /* A phone's sheet of dot options, rising from the bottom edge. Only while
+     it rises is it moved, so the lists it opens place themselves on the
+     window rather than on it. */
+  .sheet-rise {
+    animation: midiseq-sheet-rise 220ms ease-out;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .dot-pulse {
+    .dot-pulse,
+    .sheet-rise {
       animation: none;
+    }
+
+    .ds-dot[data-flash="a"],
+    .ds-dot[data-flash="b"] {
+      animation-name: midiseq-dot-light;
     }
   }
 
@@ -497,6 +521,57 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+@keyframes midiseq-dot-flash {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+    filter: brightness(1.6);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+  85% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes midiseq-dot-flash-again {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+    filter: brightness(1.6);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+  85% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* still, only lit */
+@keyframes midiseq-dot-light {
+  35% {
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes midiseq-sheet-rise {
+  0% {
+    transform: translateY(100%);
   }
 }
 

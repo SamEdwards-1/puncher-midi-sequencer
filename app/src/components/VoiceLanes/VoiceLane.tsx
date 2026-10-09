@@ -2,7 +2,7 @@ import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
 import CloseIcon from "mdi-react/CloseIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
-import { CSSProperties, FC, ReactNode } from "react"
+import { FC, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
   VoiceNumber,
@@ -57,18 +57,110 @@ const SLUR = {
   start: "rounded-tr-[100%] border-l-0",
 } as const
 
-// a share of the columns, as a length across them
-const share = (columns: number) => `${(columns / COLUMNS) * 100}%`
-
 /**
- * Where a join sits: from the middle of the dot before to the middle of its
- * own or, cut by the pattern's end, from the middle of the last dot to the
- * edge of its column, and in from the row's start to the middle of the first.
+ * The reach band, and the holds' bridges and the ties' slurs, behind a row
+ * of a voice's dots: all sixteen, or on a phone, the `columns` from `from`.
+ * A band or a join the row's edge breaks is square there, or half the
+ * arch, as where the pattern's end breaks one. A join sits from the middle
+ * of the dot before to the middle of its own.
  */
-const joinPlace = (from: number, cut?: "end" | "start"): CSSProperties =>
-  cut === "start"
-    ? { left: 0, width: share(0.5) }
-    : { left: share(from + 0.5), width: share(cut === "end" ? 0.5 : 1) }
+export const RowMarks: FC<{
+  voice: VoiceJSON
+  runs: [number, number][]
+  size: DotSize
+  pointedDot: number | null
+  from?: number
+  columns?: number
+}> = ({ voice, runs, size, pointedDot, from = 0, columns = COLUMNS }) => {
+  const marks = MARKS[size]
+  const to = from + columns
+  const share = (count: number) => `${(count / columns) * 100}%`
+  const inRow = (column: number) => column >= from && column < to
+  return (
+    <>
+      {runs.map(([first, count], run) => {
+        const a = Math.max(first, from)
+        const b = Math.min(first + count, to)
+        if (b <= a) {
+          return null
+        }
+        const cut = runs.length === 1 ? undefined : run === 0 ? "end" : "start"
+        const squareLeft = cut === "start" || first < from
+        const squareRight = cut === "end" || first + count > to
+        return (
+          <span
+            key={first}
+            aria-hidden
+            data-band
+            data-cut={cut}
+            className={cn(
+              "pointer-events-none absolute top-1/2 box-border border border-theme/50 bg-theme/14",
+              marks.band,
+              squareLeft && squareRight
+                ? "border-x-0"
+                : squareLeft
+                  ? "rounded-r-full border-l-0"
+                  : squareRight
+                    ? "rounded-l-full border-r-0"
+                    : "rounded-full",
+            )}
+            style={{ left: share(a - from), width: share(b - a) }}
+          />
+        )
+      })}
+      {patternJoins(voice.pattern, voice.patternLength).flatMap(
+        ({ dot, articulation, from: out, cut }) => {
+          // the dot it comes into: the first, where the pattern's end cuts it
+          const target = cut === "start" ? 0 : out + 1
+          const half =
+            cut === "end"
+              ? inRow(out)
+                ? "end"
+                : null
+              : cut === "start"
+                ? inRow(0)
+                  ? "start"
+                  : null
+                : inRow(out) && inRow(target)
+                  ? "whole"
+                  : inRow(out)
+                    ? "end"
+                    : inRow(target)
+                      ? "start"
+                      : null
+          if (half === null) {
+            return []
+          }
+          return [
+            <span
+              key={`join-${dot}-${cut ?? "whole"}`}
+              aria-hidden
+              data-join={articulation}
+              data-cut={half === "whole" ? undefined : half}
+              className={cn(
+                "pointer-events-none absolute top-1/2 z-[1] box-border",
+                articulation === "hold"
+                  ? cn("bg-voice", marks.bridge, BRIDGE[half])
+                  : cn("border-voice border-b-0", marks.slur, SLUR[half]),
+                dot >= voice.patternLength && pointedDot !== dot
+                  ? "opacity-25"
+                  : articulation === "hold" && "opacity-90",
+              )}
+              style={
+                half === "start"
+                  ? { left: share(target - from), width: share(0.5) }
+                  : {
+                      left: share(out - from + 0.5),
+                      width: share(half === "end" ? 0.5 : 1),
+                    }
+              }
+            />,
+          ]
+        },
+      )}
+    </>
+  )
+}
 
 /** What an open voice shows besides its big dots. */
 export interface OpenLane {
@@ -227,58 +319,13 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             !voice.enabled && "opacity-55",
           )}
         >
-          {/* a band the pattern's end cuts in two is square where it breaks
-              off and where it carries on, round at its ends */}
-          {runs.map(([first, count], run) => {
-            const cut =
-              runs.length === 1 ? undefined : run === 0 ? "end" : "start"
-            return (
-              <span
-                key={first}
-                aria-hidden
-                data-band
-                data-cut={cut}
-                className={cn(
-                  "pointer-events-none absolute top-1/2 box-border border border-theme/50 bg-theme/14",
-                  marks.band,
-                  cut === undefined
-                    ? "rounded-full"
-                    : cut === "end"
-                      ? "rounded-l-full border-r-0"
-                      : "rounded-r-full border-l-0",
-                )}
-                style={{ left: share(first), width: share(count) }}
-              />
-            )
-          })}
-          {/* a hold or a tie, drawn into its dot from the one before, over
-              the band and behind the dots: a bridge for a hold, a slur for
-              a tie */}
-          {patternJoins(voice.pattern, voice.patternLength).map(
-            ({ dot, articulation, from, cut }) => (
-              <span
-                key={`join-${dot}-${cut ?? "whole"}`}
-                aria-hidden
-                data-join={articulation}
-                data-cut={cut}
-                className={cn(
-                  "pointer-events-none absolute top-1/2 z-[1] box-border",
-                  articulation === "hold"
-                    ? cn("bg-voice", marks.bridge, BRIDGE[cut ?? "whole"])
-                    : cn(
-                        "border-voice border-b-0",
-                        marks.slur,
-                        SLUR[cut ?? "whole"],
-                      ),
-                  // dimmed with its dot
-                  dot >= voice.patternLength && pointedDot !== dot
-                    ? "opacity-25"
-                    : articulation === "hold" && "opacity-90",
-                )}
-                style={joinPlace(from, cut)}
-              />
-            ),
-          )}
+          {/* the reach band, and the holds and ties between the dots */}
+          <RowMarks
+            voice={voice}
+            runs={runs}
+            size={size}
+            pointedDot={pointedDot}
+          />
           {children}
         </div>
 

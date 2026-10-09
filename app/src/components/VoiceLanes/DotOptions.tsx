@@ -16,7 +16,7 @@ import {
   VoiceIndex,
 } from "@midiseq/core"
 import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import { FC, ReactNode, useState } from "react"
+import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
@@ -73,23 +73,31 @@ const LABEL =
 const COMPACT =
   "[&>input]:h-[calc(var(--midiseq-control-height,1.7rem)-2px)] [&>input]:py-0"
 
+// In a phone's sheet, a control's name is beside it, at the size of the
+// rest of the sheet's text.
+const SHEET_LABEL = "min-w-0 text-body text-fg-secondary"
+const SHEET_ROW =
+  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
+
 /**
  * One of the strip's controls under its name, with the gear for the dot's
  * setting at its corner while it is hovered, showing the value a step's
- * envelope has the setting at as the Voices panel's fields do.
+ * envelope has the setting at as the Voices panel's fields do. In a sheet,
+ * a row: the name, then the control.
  */
 const StripControl: FC<{
   label: string
   target: DotTarget
+  sheet: boolean
   className?: string
   children: (shown: Shown) => ReactNode
-}> = ({ label, target, className, children }) => {
+}> = ({ label, target, sheet, className, children }) => {
   const { showing, control } = useShownModulation(target)
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
   return (
-    <div className="flex flex-col gap-[3px]">
-      <span aria-hidden className={LABEL}>
+    <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
+      <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
         {label}
       </span>
       <ModulatedControl
@@ -134,22 +142,53 @@ const Choices = <T extends string | number>({
   </ButtonGroup>
 )
 
+interface DotEdit {
+  key: PatternEdit | "copy" | "paste" | "reset"
+  label: string
+  disabled: boolean
+  run: () => void
+}
+
+// A sheet's edits, row by row in three columns.
+const SHEET_EDITS: DotEdit["key"][] = [
+  "shift-left",
+  "shift-right",
+  "copy",
+  "swap-left",
+  "swap-right",
+  "paste",
+  "insert-before",
+  "insert-after",
+  "reset",
+]
+
 export interface DotOptionsProps {
   voiceIndex: VoiceIndex
   dotIndex: number
   dot: PatternStepJSON
+  /** in a phone's bottom sheet: a row each, 44 px tall, the edits a grid */
+  sheet?: boolean
 }
+
+// In a sheet, every control is 44 px tall, a bar's buttons share its width,
+// a stepper's buttons are as wide as they are tall, and the switch is
+// scaled up to suit. A gear, drawn 20 px at its control's corner, takes a
+// press 32 px across.
+const SHEET =
+  "flex-col flex-nowrap items-stretch gap-1 p-0 [--midiseq-control-height:2.75rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
 
 /**
  * The selected dot's options, in a strip under its open voice's dots: on or
  * off, then each option a CC can drive, each with its gear, and behind the
  * ⋯ button the edits that move dots about. Everything takes the voice's
- * colour, and nothing needs a right-click.
+ * colour, and nothing needs a right-click. In a phone's `sheet` they are a
+ * column of rows, and the edits a grid of buttons under them.
  */
 export const DotOptions: FC<DotOptionsProps> = ({
   voiceIndex,
   dotIndex,
   dot,
+  sheet = false,
 }) => {
   const { editPatternStep, rearrangePattern } = usePatchEditor()
   const [copiedDot, setCopiedDot] = useCopiedDot()
@@ -198,6 +237,37 @@ export const DotOptions: FC<DotOptionsProps> = ({
       dotIndex >= patternLength || dotIndex === 15,
     ],
   ]
+  // every edit behind the ⋯ button, or in a sheet's grid: the clipboard,
+  // the moves, and the reset
+  const edits: DotEdit[] = [
+    {
+      key: "copy",
+      label: localized["sequencer-dot-copy"],
+      disabled: false,
+      run: () => setCopiedDot({ ...dot }),
+    },
+    {
+      key: "paste",
+      label: localized["sequencer-dot-paste"],
+      disabled: copiedDot === null,
+      run: () => {
+        if (copiedDot !== null) change(copiedDot)
+      },
+    },
+    ...moves.map(([action, name, disabled]) => ({
+      key: action,
+      label: localized[name],
+      disabled,
+      run: () => rearrange(action),
+    })),
+    {
+      key: "reset",
+      label: localized["sequencer-dot-reset"],
+      disabled: false,
+      // everything but whether it is on
+      run: () => change({ ...createDefaultPatternStep(), on: dot.on }),
+    },
+  ]
   const more = localized["sequencer-dot-more"]
 
   return (
@@ -209,15 +279,18 @@ export const DotOptions: FC<DotOptionsProps> = ({
       })}
       data-dot-options
       className={cn(
-        "relative z-[5] m-0 flex min-w-0 flex-wrap items-end gap-x-2.5 gap-y-2 border-0 pt-0.5 pr-3.5 pb-2.5 pl-4",
+        "relative z-[5] m-0 flex min-w-0 border-0",
+        sheet
+          ? SHEET
+          : "flex-wrap items-end gap-x-2.5 gap-y-2 pt-0.5 pr-3.5 pb-2.5 pl-4",
         "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-toggle-active:var(--midiseq-voice)]",
         // a control showing a step's value is in the envelopes' colour
         "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",
       )}
       style={voiceStyle(voiceIndex)}
     >
-      <div className="flex flex-col gap-[3px]">
-        <span aria-hidden className={LABEL}>
+      <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
+        <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
           {format("sequencer-dot-of-length", {
             dot: dotIndex + 1,
             length: patternLength,
@@ -236,6 +309,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
       <StripControl
         label={localized["sequencer-dot-articulation"]}
         target={target("articulation")}
+        sheet={sheet}
       >
         {(shown) => (
           <Choices
@@ -253,6 +327,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
       <StripControl
         label={localized["sequencer-dot-accent"]}
         target={target("accent")}
+        sheet={sheet}
       >
         {(shown) => (
           <Choices
@@ -279,7 +354,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       <StripControl
         label={localized["sequencer-voice-velocity"]}
         target={target("velocity")}
-        className="w-[6.5rem]"
+        sheet={sheet}
+        className={sheet ? "w-44" : "w-[6.5rem]"}
       >
         {(shown) => (
           <Stepper
@@ -305,6 +381,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
       <StripControl
         label={localized["sequencer-dot-ratchet"]}
         target={target("ratchet")}
+        sheet={sheet}
       >
         {(shown) => (
           <Choices
@@ -319,7 +396,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       <StripControl
         label={localized["sequencer-dot-probability"]}
         target={target("probability")}
-        className="w-[5.5rem]"
+        sheet={sheet}
+        className={sheet ? undefined : "w-[5.5rem]"}
       >
         {(shown) => (
           <ComboBox
@@ -338,7 +416,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       <StripControl
         label={localized["sequencer-dot-condition"]}
         target={target("condition")}
-        className="w-[7.5rem]"
+        sheet={sheet}
+        className={sheet ? undefined : "w-[7.5rem]"}
       >
         {(shown) => {
           const condition = shown(dot.condition)
@@ -369,64 +448,64 @@ export const DotOptions: FC<DotOptionsProps> = ({
         }}
       </StripControl>
 
-      {/* the rest, at the strip's far end */}
-      <IconButton
-        aria-label={more}
-        title={more}
-        aria-haspopup="menu"
-        aria-expanded={menuAt !== null}
-        className="ml-auto h-7 w-7 bg-background-secondary"
-        // a press on it while the menu is open is the menu's to close, not
-        // a press elsewhere that closes it only for the click to reopen it
-        onPointerDown={(event) => {
-          if (menuAt !== null) event.stopPropagation()
-        }}
-        onClick={(event) => {
-          const { left, bottom } = event.currentTarget.getBoundingClientRect()
-          setMenuAt(menuAt === null ? { x: left, y: bottom + 4 } : null)
-        }}
-      >
-        <DotsHorizontalIcon size={16} aria-hidden="true" />
-      </IconButton>
+      {sheet ? (
+        // in a sheet, in three columns: the moves in pairs, left and
+        // right, then the clipboard and the reset
+        <div
+          className="mt-2 grid grid-cols-3 gap-2 [&>button]:justify-center [&>button]:text-center [&>button]:leading-tight"
+          data-dot-edits
+        >
+          {SHEET_EDITS.map((key) => {
+            const edit = edits.find((each) => each.key === key)
+            return edit === undefined ? null : (
+              <Button
+                key={edit.key}
+                disabled={edit.disabled}
+                onClick={edit.run}
+              >
+                {edit.label}
+              </Button>
+            )
+          })}
+        </div>
+      ) : (
+        // the rest, at the strip's far end
+        <IconButton
+          aria-label={more}
+          title={more}
+          aria-haspopup="menu"
+          aria-expanded={menuAt !== null}
+          className="ml-auto h-7 w-7 bg-background-secondary"
+          // a press on it while the menu is open is the menu's to close, not
+          // a press elsewhere that closes it only for the click to reopen it
+          onPointerDown={(event) => {
+            if (menuAt !== null) event.stopPropagation()
+          }}
+          onClick={(event) => {
+            const { left, bottom } = event.currentTarget.getBoundingClientRect()
+            setMenuAt(menuAt === null ? { x: left, y: bottom + 4 } : null)
+          }}
+        >
+          <DotsHorizontalIcon size={16} aria-hidden="true" />
+        </IconButton>
+      )}
       {menuAt !== null && (
         <ContextMenu label={more} at={menuAt} onClose={() => setMenuAt(null)}>
-          {(close) => (
-            <>
-              <MenuItem close={close} onSelect={() => setCopiedDot({ ...dot })}>
-                {localized["sequencer-dot-copy"]}
-              </MenuItem>
-              <MenuItem
-                close={close}
-                disabled={copiedDot === null}
-                onSelect={() => {
-                  if (copiedDot !== null) change(copiedDot)
-                }}
-              >
-                {localized["sequencer-dot-paste"]}
-              </MenuItem>
-              <MenuDivider />
-              {moves.map(([action, name, disabled]) => (
+          {(close) =>
+            // the clipboard, the moves, then the reset, set apart
+            edits.map((edit, index) => (
+              <Fragment key={edit.key}>
+                {(index === 2 || index === edits.length - 1) && <MenuDivider />}
                 <MenuItem
-                  key={action}
                   close={close}
-                  disabled={disabled}
-                  onSelect={() => rearrange(action)}
+                  disabled={edit.disabled}
+                  onSelect={edit.run}
                 >
-                  {localized[name]}
+                  {edit.label}
                 </MenuItem>
-              ))}
-              <MenuDivider />
-              <MenuItem
-                close={close}
-                // everything but whether it is on
-                onSelect={() =>
-                  change({ ...createDefaultPatternStep(), on: dot.on })
-                }
-              >
-                {localized["sequencer-dot-reset"]}
-              </MenuItem>
-            </>
-          )}
+              </Fragment>
+            ))
+          }
         </ContextMenu>
       )}
     </fieldset>

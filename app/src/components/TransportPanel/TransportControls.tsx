@@ -9,6 +9,7 @@ import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
+import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
 
@@ -32,8 +33,11 @@ const TransportButton: FC<
     </ToolbarButton>
   )
 
-export const TransportControls: FC<{ compact?: boolean }> = ({
+// On a `phone`, closer together, the tempo a bare number, its field the
+// narrower for it, so the bar fits a 320 px window while playing.
+export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   compact = false,
+  phone = false,
 }) => {
   const { isPlaying, isPaused, play, pause, stop } = usePlayer()
   const { isRecording, toggleRecording } = useRecorder()
@@ -45,7 +49,7 @@ export const TransportControls: FC<{ compact?: boolean }> = ({
   const running = isPlaying && !isPaused
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("flex items-center", phone ? "gap-1" : "gap-2")}>
       {/* to Play's left, so Play stays where it was */}
       {isPlaying && (
         <TransportButton
@@ -70,13 +74,17 @@ export const TransportControls: FC<{ compact?: boolean }> = ({
         active={isRecording}
         onClick={toggleRecording}
       />
-      <div className="w-32">
+      <div className={phone ? "w-[5.5rem]" : "w-32"}>
         <Stepper
           label={localized["sequencer-tempo"]}
           value={tempo}
           min={20}
           max={400}
-          format={(value) => format("sequencer-bpm-value", { bpm: value })}
+          format={(value) =>
+            phone
+              ? String(value)
+              : format("sequencer-bpm-value", { bpm: value })
+          }
           // typing "96", "96 BPM" or "96.4" all mean the same thing
           parse={(text) => {
             const number = Number.parseFloat(text.replace(/[^0-9.]/g, ""))

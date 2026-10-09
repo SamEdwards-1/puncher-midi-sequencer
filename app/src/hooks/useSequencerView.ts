@@ -142,8 +142,14 @@ export function usePreviewOnClick() {
 // header alone. Remembered between visits.
 const stepEditorOpenAtom = atomWithStorage("midiseq.stepEditorOpen", true)
 
-export function useStepEditorOpen() {
-  return useAtom(stepEditorOpenAtom)
+// On a phone, where the step has a tab of its own over the lanes and the
+// roll, it starts folded to its header, whatever it is elsewhere.
+const phoneStepEditorOpenAtom = atom(false)
+
+export function useStepEditorOpen(phone = false) {
+  const desktop = useAtom(stepEditorOpenAtom)
+  const onPhone = useAtom(phoneStepEditorOpenAtom)
+  return phone ? onPhone : desktop
 }
 
 // The envelope editor's tool, grid and open lane. The grid is a note value
@@ -204,6 +210,35 @@ export function useSetSelectedDot() {
   return useSetAtom(selectedDotAtom)
 }
 
+// The voice open on a phone, its dots two rows of eight. A tap there
+// selects a dot without opening its voice, so the two are kept apart: a
+// long-press, or a second tap on the dot selected, opens it. Null while
+// every voice is a pip row.
+const phoneOpenVoiceAtom = atom<VoiceIndex | null>(0)
+
+export function usePhoneOpenVoice() {
+  return useAtom(phoneOpenVoiceAtom)
+}
+
+// A note tapped in the piano roll, whose dot flashes in the lanes; `id`
+// counts the taps, so the same note twice flashes twice.
+export interface FlashedDot extends VoiceDot {
+  id: number
+}
+const flashedDotAtom = atom<FlashedDot | null>(null)
+
+export function useFlashedDot() {
+  return useAtomValue(flashedDotAtom)
+}
+
+export function useFlashDot() {
+  const set = useSetAtom(flashedDotAtom)
+  return useCallback(
+    (dot: VoiceDot) => set((last) => ({ ...dot, id: (last?.id ?? 0) + 1 })),
+    [set],
+  )
+}
+
 // Asks for the envelope editor to be brought into view: set when a lane is
 // opened from elsewhere — a setting's modulation — and cleared once the
 // editor has been shown, which may wait for its pane to be chosen.
@@ -217,7 +252,8 @@ export function useRevealEnvelope() {
 // narrow for the sequencer's own column.
 // The tab open where panes share a column: in one column the grid is a
 // tab as well, and the one shown first; beside the grid, its Voices tab.
-export type SidePane = "grid" | "voices" | "sequencer"
+// On a phone the step, its lanes and its roll are a tab of their own.
+export type SidePane = "grid" | "step" | "voices" | "sequencer"
 const sidePaneAtom = atom<SidePane>("grid")
 
 export function useSidePane() {

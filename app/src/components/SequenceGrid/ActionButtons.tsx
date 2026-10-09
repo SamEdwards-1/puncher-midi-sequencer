@@ -173,7 +173,8 @@ export const ActionButtons: FC = memo(() => {
         "pt-3 pb-2",
       )}
     >
-      <div className="flex items-center justify-center gap-2">
+      {/* on a phone, two rows rather than out of sight at both ends */}
+      <div className="flex flex-wrap items-center justify-center gap-2">
         {ACTIONS.map(({ action }) => (
           <ActionButton key={action} action={action} />
         ))}
