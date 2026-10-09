@@ -51,6 +51,14 @@ const options = (voice: number, number: number) =>
     name: `Options for voice ${voice} dot ${number}`,
   })
 const sheet = () => screen.queryByRole("dialog")
+// the voice open, whichever an earlier test left open
+const openVoice = (voice: number) => {
+  if (size(voice) !== "big") {
+    fireEvent.click(
+      lanes().getByRole("button", { name: `Select voice ${voice}` }),
+    )
+  }
+}
 const instrument = GM_PROGRAMS[createDefaultPatch().voices[1].program]
 
 beforeEach(renderApp)
@@ -88,6 +96,17 @@ describe("a phone", () => {
       }),
     )
     expect(screen.getByRole("menu", { name: "Step 1" })).toBeInTheDocument()
+  })
+
+  it("goes from tab to tab with the arrow keys, each naming its panel", () => {
+    fireEvent.keyDown(tab("Grid"), { key: "ArrowRight" })
+    expect(tab("Step")).toHaveAttribute("aria-selected", "true")
+    expect(tab("Step")).toHaveFocus()
+    expect(screen.getByRole("tabpanel", { name: "Step" })).toBeInTheDocument()
+    fireEvent.keyDown(tab("Step"), { key: "End" })
+    expect(tab("Setup")).toHaveAttribute("aria-selected", "true")
+    fireEvent.keyDown(tab("Setup"), { key: "ArrowRight" })
+    expect(tab("Grid")).toHaveAttribute("aria-selected", "true")
   })
 
   it("folds the top bar's menus into one", () => {
@@ -210,6 +229,45 @@ describe("a phone's Step tab", () => {
     ).toEqual(on)
   })
 
+  it("leaves the voice's buttons to their clicks once a finger has painted", () => {
+    openVoice(1)
+    const dots = [1, 2].map((number) => dot(1, number))
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: (x: number) => dots[x] ?? null,
+    })
+    onTestFinished(() => {
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    })
+    const touch = { pointerType: "touch", pointerId: 1 }
+    fireEvent.pointerDown(dots[0], { ...touch, button: 0 })
+    fireEvent.pointerMove(dots[0], { ...touch, clientX: 1 })
+    // a stroke ends with no click at all
+    fireEvent.pointerUp(dots[0], touch)
+    const close = lanes().getByRole("button", { name: "Close voice 1" })
+    fireEvent.pointerDown(close, { ...touch, pointerId: 2, button: 0 })
+    fireEvent.click(close)
+    expect(size(1)).toBe("pip")
+  })
+
+  it("stops painting once the mouse is let go, wherever it is", () => {
+    const dots = [1, 2, 3].map((number) => dot(1, number))
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: (x: number) => dots[x] ?? null,
+    })
+    onTestFinished(() => {
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    })
+    const on = patch().voices[0].pattern[2].on
+    const mouse = { pointerType: "mouse", pointerId: 1 }
+    fireEvent.pointerDown(dots[0], { ...mouse, button: 0, buttons: 1 })
+    fireEvent.pointerMove(dots[0], { ...mouse, buttons: 1, clientX: 1 })
+    // let go outside the lanes, then moved back over them
+    fireEvent.pointerMove(dots[0], { ...mouse, buttons: 0, clientX: 2 })
+    expect(patch().voices[0].pattern[2].on).toBe(on)
+  })
+
   it("opens all of a dot's options in a sheet from the bar", () => {
     fireEvent.click(dot(1, 2))
     fireEvent.click(options(1, 2))
@@ -245,6 +303,44 @@ describe("a phone's Step tab", () => {
     fireEvent.click(opened.getByRole("button", { name: "Done" }))
     expect(sheet()).toBeNull()
     expect(options(1, 2)).toHaveFocus()
+  })
+
+  it("closes the sheet on the click a press on its backdrop ends with", () => {
+    fireEvent.click(dot(1, 2))
+    fireEvent.click(options(1, 2))
+    const backdrop = (sheet() as HTMLElement).parentElement as HTMLElement
+    // still there at the press, so its click isn't left to what is under it
+    fireEvent.pointerDown(backdrop)
+    expect(sheet()).not.toBeNull()
+    fireEvent.click(backdrop)
+    expect(sheet()).toBeNull()
+  })
+
+  it("keeps the focus in the sheet as Tab goes round", () => {
+    fireEvent.click(dot(1, 2))
+    fireEvent.click(options(1, 2))
+    const opened = within(sheet() as HTMLElement)
+    const done = opened.getByRole("button", { name: "Done" })
+    const close = opened.getByRole("button", { name: "Close the options" })
+    done.focus()
+    fireEvent.keyDown(window, { key: "Tab" })
+    expect(close).toHaveFocus()
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true })
+    expect(done).toHaveFocus()
+  })
+
+  it("closes a gear's popover in the sheet on Escape, and not the sheet", () => {
+    fireEvent.click(dot(1, 2))
+    fireEvent.click(options(1, 2))
+    fireEvent.click(
+      within(sheet() as HTMLElement).getByRole("button", {
+        name: /Modulation settings: .*Ratchet/,
+      }),
+    )
+    expect(screen.getAllByRole("dialog")).toHaveLength(2)
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(screen.getAllByRole("dialog")).toHaveLength(1)
+    expect(sheet()).toHaveAttribute("data-dot-sheet")
   })
 
   it("closes the sheet on Escape, leaving the voice open", () => {

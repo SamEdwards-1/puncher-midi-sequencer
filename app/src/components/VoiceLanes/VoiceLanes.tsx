@@ -261,9 +261,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     selectDot(voice, dot)
     setPhoneOpen(voice)
   }
-  const longPress = useLongPress(({ voice, dot }: VoiceDot) =>
-    openDot(voice, dot),
-  )
+  // a press held still opens the voice, and is no stroke to paint with
+  // if the finger then moves on
+  const longPress = useLongPress(({ voice, dot }: VoiceDot) => {
+    paint.current = null
+    openDot(voice, dot)
+  })
   // The open voice goes with the lanes it is open in, so nothing goes on
   // ringing its dot's notes in the roll. A phone's stay open from tab to
   // tab, its roll going with them.
@@ -411,6 +414,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const onPaintMove = (event: ReactPointerEvent<HTMLElement>) => {
     const stroke = paint.current
     if (stroke === null || event.pointerId !== stroke.pointer) {
+      return
+    }
+    // a mouse let go of outside the lanes, whose release they never saw
+    if (event.pointerType === "mouse" && event.buttons === 0) {
+      paint.current = null
       return
     }
     const under = document
@@ -619,6 +627,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         aria-busy={preview.status === "pending"}
         data-phone-lanes
         className="border-b border-divider"
+        // a stroke a finger drew ends with no click to swallow, so the
+        // next press anywhere here starts afresh
+        onPointerDownCapture={() => {
+          painted.current = false
+        }}
         onPointerMove={onPaintMove}
         onPointerUp={endPaint}
         onPointerCancel={endPaint}

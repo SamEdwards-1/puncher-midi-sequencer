@@ -3,7 +3,6 @@ import CloseIcon from "mdi-react/CloseIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, ReactNode } from "react"
-import { DotSize } from "../../design-system/PatternDot"
 import {
   VoiceNumber,
   voiceStyle,
@@ -11,8 +10,7 @@ import {
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
-import { patternJoins } from "./joins"
-import { BRIDGE, COLUMNS, MARKS, SLUR } from "./VoiceLane"
+import { RowMarks } from "./VoiceLane"
 
 // The open voice's dots on a phone: two rows of eight.
 export const PHONE_ROW = 8
@@ -24,110 +22,6 @@ export const BIG_TARGET =
 // A pip's: the height of its row, and the width of its column.
 export const PIP_TARGET =
   "before:absolute before:-inset-y-[9px] before:left-[calc(-1*clamp(0px,3.125cqw-6px,8px))] before:right-[calc(-1*clamp(0px,3.125cqw-6px,8px))] before:content-['']"
-
-/**
- * The reach band, and the holds' bridges and the ties' slurs, behind one
- * row of a voice's dots: the `columns` from `from`. A band or a join the
- * row's edge breaks is square there, or half the arch, as where the
- * pattern's end breaks one.
- */
-const RowMarks: FC<{
-  voice: VoiceJSON
-  runs: [number, number][]
-  size: DotSize
-  pointedDot: number | null
-  from?: number
-  columns?: number
-}> = ({ voice, runs, size, pointedDot, from = 0, columns = COLUMNS }) => {
-  const marks = MARKS[size]
-  const to = from + columns
-  const share = (count: number) => `${(count / columns) * 100}%`
-  const inRow = (column: number) => column >= from && column < to
-  return (
-    <>
-      {runs.map(([first, count], run) => {
-        const a = Math.max(first, from)
-        const b = Math.min(first + count, to)
-        if (b <= a) {
-          return null
-        }
-        const cut = runs.length === 1 ? undefined : run === 0 ? "end" : "start"
-        const squareLeft = cut === "start" || first < from
-        const squareRight = cut === "end" || first + count > to
-        return (
-          <span
-            key={first}
-            aria-hidden
-            data-band
-            data-cut={cut}
-            className={cn(
-              "pointer-events-none absolute top-1/2 box-border border border-theme/50 bg-theme/14",
-              marks.band,
-              squareLeft && squareRight
-                ? "border-x-0"
-                : squareLeft
-                  ? "rounded-r-full border-l-0"
-                  : squareRight
-                    ? "rounded-l-full border-r-0"
-                    : "rounded-full",
-            )}
-            style={{ left: share(a - from), width: share(b - a) }}
-          />
-        )
-      })}
-      {patternJoins(voice.pattern, voice.patternLength).flatMap(
-        ({ dot, articulation, from: out, cut }) => {
-          // the dot it comes into: the first, where the pattern's end cuts it
-          const target = cut === "start" ? 0 : out + 1
-          const half =
-            cut === "end"
-              ? inRow(out)
-                ? "end"
-                : null
-              : cut === "start"
-                ? inRow(0)
-                  ? "start"
-                  : null
-                : inRow(out) && inRow(target)
-                  ? "whole"
-                  : inRow(out)
-                    ? "end"
-                    : inRow(target)
-                      ? "start"
-                      : null
-          if (half === null) {
-            return []
-          }
-          return [
-            <span
-              key={`join-${dot}-${cut ?? "whole"}`}
-              aria-hidden
-              data-join={articulation}
-              data-cut={half === "whole" ? undefined : half}
-              className={cn(
-                "pointer-events-none absolute top-1/2 z-[1] box-border",
-                articulation === "hold"
-                  ? cn("bg-voice", marks.bridge, BRIDGE[half])
-                  : cn("border-voice border-b-0", marks.slur, SLUR[half]),
-                dot >= voice.patternLength && pointedDot !== dot
-                  ? "opacity-25"
-                  : articulation === "hold" && "opacity-90",
-              )}
-              style={
-                half === "start"
-                  ? { left: share(target - from), width: share(0.5) }
-                  : {
-                      left: share(out - from + 0.5),
-                      width: share(half === "end" ? 0.5 : 1),
-                    }
-              }
-            />,
-          ]
-        },
-      )}
-    </>
-  )
-}
 
 interface PhoneVoiceProps {
   voiceIndex: VoiceIndex
@@ -277,11 +171,12 @@ export const PhoneOpenVoice: FC<
         </IconButton>
       </div>
       {[0, PHONE_ROW].map((from) => (
-        // a finger dragged across them paints, so it never scrolls
+        // a finger dragged across them paints; up or down, it scrolls, as
+        // on a pip row, so scrolling past the voice never paints it
         <div
           key={from}
           className={cn(
-            "@container relative grid h-16 min-w-0 touch-none grid-cols-[repeat(8,minmax(0,1fr))] items-center",
+            "@container relative grid h-16 min-w-0 touch-pan-y grid-cols-[repeat(8,minmax(0,1fr))] items-center",
             !voice.enabled && "opacity-55",
           )}
           data-phone-row={from / PHONE_ROW}

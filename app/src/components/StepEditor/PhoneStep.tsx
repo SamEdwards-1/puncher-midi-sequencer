@@ -235,15 +235,48 @@ const DotSheet: FC<{
   const panel = useRef<HTMLElement>(null)
   const close = useRef(onClose)
   close.current = onClose
+  // whether the press now ending began on the backdrop
+  const pressed = useRef(false)
   useEffect(() => {
     panel.current?.focus({ preventScroll: true })
     const onKeyDown = (event: KeyboardEvent) => {
-      // a list or a menu open in it closes first
+      // a list, a menu or a gear's popover open in it closes first
       if (
         event.key === "Escape" &&
-        document.querySelector("[role='listbox'], [role='menu']") === null
+        document.querySelector(
+          "[role='listbox'], [role='menu'], [role='dialog']:not([data-dot-sheet])",
+        ) === null
       ) {
         close.current()
+      }
+      // modal: Tab goes round the sheet rather than out to what it covers
+      const sheet = panel.current
+      if (event.key === "Tab" && sheet !== null) {
+        const stops = [
+          ...sheet.querySelectorAll<HTMLElement>(
+            "button, input:not([type='hidden']), select, textarea, a[href], [tabindex]:not([tabindex='-1'])",
+          ),
+        ].filter((each) => !each.matches(":disabled") && each.tabIndex >= 0)
+        const first = stops[0]
+        const last = stops[stops.length - 1]
+        const inside = sheet.contains(document.activeElement)
+        if (first === undefined) {
+          event.preventDefault()
+        } else if (
+          event.shiftKey &&
+          (!inside ||
+            document.activeElement === first ||
+            document.activeElement === sheet)
+        ) {
+          event.preventDefault()
+          last.focus()
+        } else if (
+          !event.shiftKey &&
+          (!inside || document.activeElement === last)
+        ) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
     window.addEventListener("keydown", onKeyDown)
@@ -252,10 +285,16 @@ const DotSheet: FC<{
   return (
     <div
       className="ds-dialog-backdrop fixed inset-0 z-50 flex flex-col justify-end"
+      // closed by the click a press on it ends with, not the press: gone at
+      // the press, it would leave that click to whatever is under it
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget) {
+        pressed.current = event.target === event.currentTarget
+      }}
+      onClick={(event) => {
+        if (pressed.current && event.target === event.currentTarget) {
           onClose()
         }
+        pressed.current = false
       }}
     >
       <section

@@ -1,4 +1,4 @@
-import { FC, useEffect } from "react"
+import { FC, KeyboardEvent, useEffect, useId } from "react"
 import { useFollowPlayback } from "../../hooks/useFollowPlayback"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import {
@@ -109,6 +109,30 @@ const Panes: FC<{
       setPane("grid")
     }
   }, [reveal, panes, setPane])
+  // the tabs' and their panel's names for each other
+  const id = useId()
+  const tabId = (name: SidePane) => `${id}-${name}`
+  const panelId = `${id}-panel`
+  // the arrow keys, Home and End go from tab to tab, choosing each
+  const onTabKey = (event: KeyboardEvent<HTMLElement>, from: SidePane) => {
+    const at = panes.indexOf(from)
+    const next =
+      event.key === "ArrowRight"
+        ? (at + 1) % panes.length
+        : event.key === "ArrowLeft"
+          ? (at - 1 + panes.length) % panes.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? panes.length - 1
+              : null
+    if (next === null) {
+      return
+    }
+    event.preventDefault()
+    setPane(panes[next])
+    document.getElementById(tabId(panes[next]))?.focus()
+  }
 
   return (
     <div className={cn("flex min-h-0 flex-col border-divider", className)}>
@@ -122,7 +146,9 @@ const Panes: FC<{
             key={name}
             type="button"
             role="tab"
+            id={tabId(name)}
             aria-selected={pane === name}
+            aria-controls={pane === name ? panelId : undefined}
             className={cn(
               "min-w-0 flex-1 truncate border-b-[0.15rem] font-semibold hover:bg-highlight",
               // on a phone, four to a 320 px window in every language
@@ -132,20 +158,28 @@ const Panes: FC<{
                 : "border-transparent text-fg-secondary",
             )}
             onClick={() => setPane(name)}
+            onKeyDown={(event) => onTabKey(event, name)}
           >
             {names[name]}
           </button>
         ))}
       </div>
-      {pane === "grid" ? (
-        <SequenceGrid className="min-h-0 flex-1" stepEditor={!phone} />
-      ) : pane === "step" ? (
-        <PhoneStep className="min-h-0 flex-1" />
-      ) : pane === "sequencer" ? (
-        <SequencerPanel header={false} className="min-h-0 flex-1" />
-      ) : (
-        <VoicePanel header={false} className="min-h-0 flex-1" />
-      )}
+      <div
+        role="tabpanel"
+        id={panelId}
+        aria-labelledby={tabId(pane)}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {pane === "grid" ? (
+          <SequenceGrid className="min-h-0 flex-1" stepEditor={!phone} />
+        ) : pane === "step" ? (
+          <PhoneStep className="min-h-0 flex-1" />
+        ) : pane === "sequencer" ? (
+          <SequencerPanel header={false} className="min-h-0 flex-1" />
+        ) : (
+          <VoicePanel header={false} className="min-h-0 flex-1" />
+        )}
+      </div>
     </div>
   )
 }
