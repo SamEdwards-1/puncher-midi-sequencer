@@ -126,7 +126,7 @@ export const DotLanguage: Story = {
   render: () => (
     <StoryLayout
       title="One vocabulary at two sizes."
-      description="The production PatternDot. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one; in the Voices panel it fills its column."
+      description="The production PatternDot. Each option gets its own channel and nothing sits on top of anything else: fill for on, a wedge for chance, size for accent, split hits for ratchet, a corner pip for a condition, an underline and glow for playing, a ring for selection. The same dot at 12 px keeps every state while its voice is not the open one, its collisions as small marks inside its 28 px lane."
     >
       <div className="ds-section">
         <h2>36 px, the open voice</h2>
@@ -175,29 +175,6 @@ export const DotLanguage: Story = {
               </Specimen>
               <div className="ds-mini-label">{title}</div>
             </div>
-          ))}
-        </div>
-      </div>
-      <div className="ds-section">
-        <h2>Fluid, a pattern row in the Voices panel</h2>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: `repeat(${states.length}, minmax(0, 1.75rem))`,
-            gap: "0.3rem",
-            padding: "28px 8px 16px",
-          }}
-        >
-          {states.map(({ title, state, collisions }) => (
-            <PatternDot
-              key={title}
-              state={state}
-              voice={2}
-              fluid
-              collisions={collisions}
-              aria-label={title}
-              title={title}
-            />
           ))}
         </div>
       </div>

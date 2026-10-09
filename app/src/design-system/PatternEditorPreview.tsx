@@ -16,6 +16,7 @@ import { cn } from "../components/ui/cn"
 import { Select } from "../components/ui/Select"
 import { Stepper } from "../components/ui/Stepper"
 import { Toggle } from "../components/ui/Toggle"
+import { patternJoins } from "../components/VoiceLanes/joins"
 import { type DotSize, dotState, PatternDot } from "./PatternDot"
 import { type VoiceIndex, VoiceNumber, voiceStyle } from "./SequencerPrimitives"
 
@@ -103,8 +104,8 @@ export const specimenVoices: VoiceSpec[] = [
       dot(),
       dot({ on: false }),
       dot(),
-      dot({ articulation: "tie", playing: true }),
-      dot(),
+      dot({ playing: true }),
+      dot({ articulation: "tie" }),
       dot({ on: false }),
       dot({ ratchet: 3 }),
       dot({ on: false }),
@@ -221,22 +222,23 @@ export interface Hit {
 
 /**
  * The notes a voice plays through one step: its dots in turn from `start`,
- * cycling at the pattern's length, each picking a pitch by the rule. A hold
- * sustains into the next dot, a tie joins the next dot's note to this one,
- * a ratchet splits the dot into equal hits.
+ * cycling at the pattern's length, each picking a pitch by the rule. As the
+ * engine plays them, a hold joins its dot to the one before: it plays
+ * nothing, and the note before sounds on through it. A tie carries the note
+ * before into its own: that note sounds until this one starts, or on the
+ * same key, on through it. A ratchet splits the dot into equal hits.
  */
 export function rollHits(voice: VoiceSpec, playhead = PLAYHEAD): Hit[] {
   const cell = 1 / voice.perStep
   const hits: Hit[] = []
   const random = [2, 0, 3, 1, 2, 1, 0, 3, 2, 3, 0, 1]
   const walk = [0, 1, 2, 3, 2, 1]
+  const at = (t: number) => voice.dots[(voice.start + t) % voice.length]
   let step = 0
-  let consumed = -1
   for (let t = 0; t < voice.perStep; t++) {
-    if (t === consumed) continue
     const index = (voice.start + t) % voice.length
     const spec = voice.dots[index]
-    if (spec === undefined || !spec.on) continue
+    if (spec === undefined || !spec.on || spec.articulation === "hold") continue
     const row =
       voice.rule === "Up/Down"
         ? STEP_NOTE_ROWS[walk[step++ % walk.length] ?? 0]
@@ -246,31 +248,40 @@ export function rollHits(voice: VoiceSpec, playhead = PLAYHEAD): Hit[] {
             ? STEP_NOTE_ROWS[3]
             : STEP_NOTE_ROWS[random[t % random.length] ?? 0]
     const left = t * cell
-    const joined = spec.articulation !== "none"
-    const width = joined ? cell + cell * voice.gate : cell * voice.gate
-    if (spec.articulation === "tie") consumed = t + 1
-    const playing = spec.playing && playhead >= left && playhead < left + cell
-    const hit: Hit = {
-      voice: voice.voice,
-      dot: index + 1,
-      row: row ?? 0,
-      left,
-      width,
-      chance: spec.probability < 100,
-      selected: spec.selected,
-      playing,
-      soft: spec.accent === "-",
+    // the holds after it, each a dot more of its last hit's note
+    let held = 0
+    while (
+      held < voice.length - 1 &&
+      at(t + held + 1)?.articulation === "hold"
+    ) {
+      held++
     }
-    if (spec.ratchet > 1) {
-      for (let k = 0; k < spec.ratchet; k++) {
-        hits.push({
-          ...hit,
-          left: left + (k * cell) / spec.ratchet,
-          width: (cell / spec.ratchet) * 0.6,
-          playing: playing && k === 0,
-        })
+    const playing = spec.playing && playhead >= left && playhead < left + cell
+    const hitCell = cell / spec.ratchet
+    for (let k = 0; k < spec.ratchet; k++) {
+      const hit: Hit = {
+        voice: voice.voice,
+        dot: index + 1,
+        row: row ?? 0,
+        left: left + k * hitCell,
+        width:
+          hitCell * voice.gate + (k === spec.ratchet - 1 ? held * cell : 0),
+        chance: spec.probability < 100,
+        selected: spec.selected,
+        playing: playing && k === 0,
+        soft: spec.accent === "-",
       }
-    } else hits.push(hit)
+      const previous = hits[hits.length - 1]
+      if (k === 0 && spec.articulation === "tie" && previous !== undefined) {
+        if (previous.row === hit.row) {
+          // on the same key, the note before simply carries on
+          previous.width = hit.left + hit.width - previous.left
+          continue
+        }
+        previous.width = Math.max(previous.width, hit.left - previous.left)
+      }
+      hits.push(hit)
+    }
   }
   return hits
 }
@@ -346,6 +357,7 @@ const RowMarks: FC<{
 }> = ({ voice, from = 0, columns = COLUMNS }) => {
   const to = from + columns
   const centre = (column: number) => (column - from + 0.5) / columns
+  const inRow = (column: number) => column >= from && column < to
   return (
     <>
       {reachRuns(voice).map(([first, count], run, runs) => {
@@ -366,15 +378,48 @@ const RowMarks: FC<{
           />
         )
       })}
-      {voice.dots.map((spec, i) =>
-        spec.articulation !== "none" && i >= from && i < to - 1 ? (
-          <i
-            // biome-ignore lint/suspicious/noArrayIndexKey: a dot's index is its position
-            key={i}
-            className={spec.articulation === "hold" ? "pe-bridge" : "pe-slur"}
-            style={{ left: pct(centre(i)), width: pct(1 / columns) }}
-          />
-        ) : null,
+      {patternJoins(voice.dots, voice.length).flatMap(
+        ({ dot: into, articulation, from: out, cut }) => {
+          // the dot it comes into: the first, where the pattern's end cuts it
+          const target = cut === "start" ? 0 : out + 1
+          // A join this row breaks, out of its last dot or into its first,
+          // is drawn in halves, as the pattern's end breaks one.
+          const half =
+            cut === "end"
+              ? inRow(out)
+                ? "end"
+                : null
+              : cut === "start"
+                ? inRow(0)
+                  ? "start"
+                  : null
+                : inRow(out) && inRow(target)
+                  ? "whole"
+                  : inRow(out)
+                    ? "end"
+                    : inRow(target)
+                      ? "start"
+                      : null
+          if (half === null) return []
+          return [
+            <i
+              key={`${into}-${cut ?? "whole"}`}
+              className={articulation === "hold" ? "pe-bridge" : "pe-slur"}
+              data-cut={half === "whole" ? undefined : half}
+              style={
+                half === "start"
+                  ? {
+                      left: pct(centre(target) - 0.5 / columns),
+                      width: pct(0.5 / columns),
+                    }
+                  : {
+                      left: pct(centre(out)),
+                      width: pct((half === "end" ? 0.5 : 1) / columns),
+                    }
+              }
+            />,
+          ]
+        },
       )}
     </>
   )

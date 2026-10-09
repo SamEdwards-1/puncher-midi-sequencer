@@ -55,7 +55,7 @@ describe("the pattern editor specimens", () => {
     ])
   })
 
-  it("splits a ratchet into hits, sustains a hold and joins a tie", () => {
+  it("splits a ratchet into hits, and joins holds and ties to the dot before, as the engine does", () => {
     const dots = [
       dot({ ratchet: 3 }),
       dot({ articulation: "hold" }),
@@ -67,10 +67,66 @@ describe("the pattern editor specimens", () => {
       dot(),
     ]
     const hits = rollHits(voice({ perStep: 8, length: 8, dots }))
-    expect(hits.filter((hit) => hit.dot === 1)).toHaveLength(3)
-    expect(hits.find((hit) => hit.dot === 2)?.width).toBeCloseTo(0.125 + 0.0625)
-    expect(hits.find((hit) => hit.dot === 4)?.width).toBeCloseTo(0.125 + 0.0625)
-    expect(hits.some((hit) => hit.dot === 5)).toBe(false)
+    const ratchet = hits.filter((hit) => hit.dot === 1)
+    expect(ratchet).toHaveLength(3)
+    // the hold plays nothing: the ratchet's last hit sounds on through it
+    expect(hits.some((hit) => hit.dot === 2)).toBe(false)
+    expect(ratchet[2]?.width).toBeCloseTo(0.125 / 3 / 2 + 0.125)
+    // the tie, on the same key, carries dot 3's note on through its own
+    expect(hits.some((hit) => hit.dot === 4)).toBe(false)
+    expect(hits.find((hit) => hit.dot === 3)?.width).toBeCloseTo(0.125 + 0.0625)
+    expect(hits.find((hit) => hit.dot === 5)?.left).toBeCloseTo(0.5)
+  })
+
+  it("carries the note before a tie on a different key up to the tie's own", () => {
+    const hits = rollHits(
+      voice({
+        rule: "Up/Down",
+        perStep: 4,
+        length: 4,
+        dots: [dot(), dot({ articulation: "tie" }), dot(), dot()],
+      }),
+    )
+    expect(hits.map((hit) => hit.dot)).toEqual([1, 2, 3, 4])
+    expect(hits[0]?.width).toBeCloseTo(0.25)
+    expect(hits[1]?.width).toBeCloseTo(0.125)
+  })
+
+  it("comes round to a hold on the first dot from the pattern's last", () => {
+    const hits = rollHits(
+      voice({
+        perStep: 8,
+        length: 4,
+        dots: [dot({ articulation: "hold" }), dot(), dot(), dot()],
+      }),
+    )
+    // dot 4 sounds on through dot 1 the second time round; the first time,
+    // the note before is in the step before
+    expect(hits.map((hit) => hit.dot)).toEqual([2, 3, 4, 2, 3, 4])
+    expect(hits[2]?.width).toBeCloseTo(0.125 / 2 + 0.125)
+  })
+
+  it("draws a lane's holds and ties from the dot before, in halves round the pattern's end", () => {
+    render(
+      <VoiceLane
+        voice={voice({
+          length: 6,
+          dots: Array.from({ length: COLUMNS }, (_, i) =>
+            dot({
+              articulation: i === 0 ? "tie" : i === 3 ? "hold" : "none",
+            }),
+          ),
+        })}
+      />,
+    )
+    const joins = [
+      ...document.querySelectorAll<HTMLElement>(".pe-bridge, .pe-slur"),
+    ].map((join) => [join.className, join.dataset.cut, join.style.left])
+    expect(joins).toEqual([
+      ["pe-slur", "end", "34.375%"],
+      ["pe-slur", "start", "0%"],
+      ["pe-bridge", undefined, "15.625%"],
+    ])
   })
 
   it("marks the playing dot's note under the playhead and the selected dot's every note", () => {

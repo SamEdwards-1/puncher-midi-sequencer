@@ -36,6 +36,7 @@ import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { VoiceLanes } from "../VoiceLanes/VoiceLanes"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
@@ -437,6 +438,10 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
           </div>
         )}
       </section>
+
+      {/* every voice's pattern, across the column, between the step and
+          the roll, its headers in line with the step's gutter */}
+      <VoiceLanes />
 
       {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
       <div

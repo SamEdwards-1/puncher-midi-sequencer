@@ -343,6 +343,7 @@ const ja: Translation = {
   "sequencer-voice-solo-of": "ボイス {voice} をソロ",
   "sequencer-patterns-export": "パターンを書き出す",
   "sequencer-patterns-import": "パターンを読み込む",
+  "sequencer-voice-cycles": "1ステップでパターンを{cycles}再生",
   "sequencer-dot-articulation": "奏法",
   "sequencer-dot-articulation-none": "なし",
   "sequencer-dot-articulation-hold": "ホールド",

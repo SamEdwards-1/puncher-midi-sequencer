@@ -34,7 +34,7 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click for articulation, accent, velocity, ratchet, probability, and condition. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
-Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a row's number to select that voice without changing its rhythm.
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 
@@ -66,7 +66,9 @@ The piano roll and velocity lanes show the same notes. While the sequence is sto
 
 ## See the dots a step reaches {#pace-bands}
 
-Behind each pattern row, an outlined **band** marks the dots that voice plays while the sequencer sits on one step. Its length comes from the two paces: the sequencer's **Pace** divided by the voice's. Against a 1 Bar step, a 16th voice reaches 16 dots, an 8th voice 8, a 4th voice 4, and a Half voice 2. A band never covers more dots than the pattern has.
+Behind each pattern lane, a shaded **band** marks the dots that voice plays while the sequencer sits on one step. Its length comes from the two paces: the sequencer's **Pace** divided by the voice's. Against a 1 Bar step, a 16th voice reaches 16 dots, an 8th voice 8, a 4th voice 4, and a Half voice 2. A band never covers more dots than the pattern has.
+
+The figure at the lane's right end says how many times the whole pattern comes round in that step: **1×** once, **½×** half of it, **2⅔×** twice and two thirds more. A fraction too long for the space is rounded, and its tooltip gives it exactly.
 
 While the sequence is stopped, the bands show the step in the editor. During playback they follow the step that is sounding. Change either pace and the bands resize at once. If the step modulates a voice's pace or pattern length, the band shows the modulated value.
 
@@ -100,5 +102,5 @@ In a velocity lane, hover a dot to bring its notes forward. Here, hovering Voice
 
 ## Reuse a set of voices {#reuse-patterns}
 
-Use the arrows below the pattern rows to export or import a `.midiseqpat.json` file. It contains all four voices' settings and patterns. Importing replaces the voices in one undo operation and leaves the sequencer and its steps intact.
+Use the arrows on the **Patterns** header above the lanes to import or export a `.midiseqpat.json` file. It contains all four voices' settings and patterns. Importing replaces the voices in one undo operation and leaves the sequencer and its steps intact.
 

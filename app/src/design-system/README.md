@@ -21,15 +21,22 @@ editor replaces them piece by piece; their geometry and states are the contract.
   condition, a white underline plus glow while playing, a white ring 2 px off
   when selected, 25% opacity past the pattern's length. 36 px on the open
   voice, 12 px pips elsewhere, keeping every state. The production dot is
-  `PatternDot` (`PatternDot.tsx`, styled in `components.css`): the Voices
-  panel uses it filling its column, and the specimens draw theirs with it.
+  `PatternDot` (`PatternDot.tsx`, styled in `components.css`): the voice
+  lanes draw pips with it, and the specimens draw theirs with it. A pip keeps
+  its collisions as small marks inside its 28 px row.
   A hold's bridge and a tie's slur are the lane's to draw, not the dot's.
+  Both join a dot to the one before, as the engine plays them: a hold plays
+  nothing and the note before sounds on through it; a tie carries the note
+  before into its own. On the first dot they come round from the pattern's
+  last, drawn in two halves at the row's ends.
 - **Lanes:** each voice's sixteen cyclic dots in sixteen shared columns, so
   the four patterns line up schematically. The reach band (the dots this step
   plays, from wherever the voice has got to) is the accent colour at 14% with
   a 1 px edge, cut square where the pattern's end breaks it. A header per
   voice: number, name, mute, solo; the margin shows how many times the cycle
-  plays in a step.
+  plays in a step. In the app these are `VoiceLanes` / `VoiceLane`
+  (`components/VoiceLanes`), under the step editor and over the roll, with
+  the patterns' import and export on the lanes' own header.
 - **Open voice:** selecting a dot opens its voice into a bordered card with
   numbered 36 px dots and the dot's options under them, using the production
   Toggle, ButtonGroup, Stepper and Select; the other voices shrink to pip
