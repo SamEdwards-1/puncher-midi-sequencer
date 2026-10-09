@@ -320,8 +320,6 @@ const zhHans: Translation = {
   "sequencer-jump-always": "始终",
   "sequencer-jump-hint": "在网格中单击一个步来设置。",
   "sequencer-dot-collision": "与其他声部音符相同：{note} · 声部 {voices}",
-  "sequencer-dot-hint":
-    "单击点可开关并打开其选项；右键单击或长按只打开其选项。",
   "sequencer-voice-patterns": "节奏型",
   "sequencer-voice-pattern": "声部 {voice} 节奏型",
   "sequencer-voice-select": "选择声部 {voice}",
@@ -384,8 +382,6 @@ const zhHans: Translation = {
   "sequencer-step-insert-after": "在后插入",
   "sequencer-step-delete": "删除",
   "sequencer-step-export-midi": "将此步导出为 MIDI",
-  "sequencer-step-menu-hint":
-    "长按或右键单击某一步，可复制、粘贴、导出、设为休止、跳过、插入、清除和删除",
   "sequencer-scale": "音阶",
   "sequencer-scale-tonic": "音阶主音",
   "sequencer-scale-none": "半音阶",

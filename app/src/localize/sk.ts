@@ -343,8 +343,6 @@ const sk: Translation = {
   "sequencer-jump-hint": "Kliknutím na krok v mriežke ho nastavíte.",
   "sequencer-dot-collision":
     "Rovnaká nota ako iný hlas: {note} · {count, plural, one {Hlas {voices}} few {Hlasy {voices}} other {Hlasy {voices}}}",
-  "sequencer-dot-hint":
-    "Kliknutím bodku zapnete alebo vypnete a otvoríte jej možnosti; pravým kliknutím alebo podržaním ich len otvoríte.",
   "sequencer-voice-patterns": "Vzory",
   "sequencer-voice-pattern": "Vzor hlasu {voice}",
   "sequencer-voice-select": "Vybrať hlas {voice}",
@@ -411,8 +409,6 @@ const sk: Translation = {
   "sequencer-step-insert-after": "Vložiť za",
   "sequencer-step-delete": "Odstrániť",
   "sequencer-step-export-midi": "Exportovať krok ako MIDI",
-  "sequencer-step-menu-hint":
-    "Ponuka kroku (podržanie alebo pravé kliknutie): kopírovať, prilepiť, exportovať, zmeniť na pomlčku, preskočiť, vložiť, vyprázdniť a odstrániť",
   "sequencer-scale": "Stupnica",
   "sequencer-scale-tonic": "Tónika stupnice",
   "sequencer-scale-none": "Chromatická",

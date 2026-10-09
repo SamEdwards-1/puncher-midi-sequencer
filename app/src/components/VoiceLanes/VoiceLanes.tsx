@@ -709,16 +709,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           <Localized name="sequencer-voice-patterns" />
         </span>
         <div className="col-span-2 flex min-w-0 items-center gap-1 pr-1 pl-2">
+          {/* the step's preview, while it is worked out or can't be */}
           <span className="min-w-0 flex-1 truncate text-tiny text-fg-tertiary">
-            {preview.status === undefined ? (
-              <Localized name="sequencer-dot-hint" />
-            ) : (
+            {preview.status !== undefined &&
               localized[
                 preview.status === "pending"
                   ? "sequencer-preview-pending"
                   : "sequencer-preview-unavailable"
-              ]
-            )}
+              ]}
           </span>
           <IconButton
             aria-label={localized["sequencer-patterns-import"]}
