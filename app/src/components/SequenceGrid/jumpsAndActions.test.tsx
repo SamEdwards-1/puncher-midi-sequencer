@@ -1,6 +1,6 @@
 import { createDefaultPatch } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
 import { dotOptions, moreItem, pick } from "../../test/dotOptions"
@@ -374,11 +374,6 @@ describe("action buttons", () => {
 })
 
 describe("step options", () => {
-  // the open voice is view state, which outlives a render
-  afterEach(() => {
-    fireEvent.keyDown(window, { key: "Escape" })
-  })
-
   // a voice's dots sit in the patterns' panel
   const patternDot = (n: number) =>
     within(screen.getByRole("region", { name: "Patterns" })).getByRole(

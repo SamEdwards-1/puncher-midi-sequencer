@@ -65,14 +65,15 @@ import { COLUMNS, LANE_COLUMNS, VoiceLane } from "./VoiceLane"
 
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
 
-// Escape there is the control's own: a menu, a dialog or a list closing, or
-// a field being typed in giving up what was typed.
+// Escape there is something else's: a menu, a dialog or a list open
+// anywhere, which it closes first, wherever the focus is — a gear's or a
+// lane tab's leaves it on the button that opened it — or a field being typed
+// in giving up what was typed.
 const busy = (target: EventTarget | null) =>
-  target instanceof Element &&
-  (target.closest("[role='menu'], [role='dialog'], [role='listbox']") !==
+  document.querySelector("[role='menu'], [role='dialog'], [role='listbox']") !==
     null ||
-    (target instanceof HTMLInputElement && target.type !== "checkbox") ||
-    target instanceof HTMLTextAreaElement)
+  (target instanceof HTMLInputElement && target.type !== "checkbox") ||
+  target instanceof HTMLTextAreaElement
 
 // Names what a dot collides with, for its tooltip: the key, and the other
 // voices sounding it.
@@ -229,6 +230,9 @@ export const VoiceLanes: FC = () => {
   const longPress = useLongPress(({ voice, dot }: VoiceDot) =>
     openDot(voice, dot),
   )
+  // The open voice goes with the lanes it is open in, so nothing goes on
+  // ringing its dot's notes in the roll.
+  useEffect(() => () => setSelectedDot(null), [setSelectedDot])
   // Closing hands the keyboard back to the dot that was selected, in its
   // pip row, rather than to nothing as the strip it may be in goes.
   const close = () => {
@@ -253,10 +257,7 @@ export const VoiceLanes: FC = () => {
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
-        busy(event.target) ||
-        lanes.current?.querySelector(
-          "[data-dot-options] [aria-expanded='true']",
-        )
+        busy(event.target)
       ) {
         return
       }
@@ -418,10 +419,13 @@ export const VoiceLanes: FC = () => {
                     onClose: close,
                   }
             }
-            // selects the voice, and opens it on the dot it last had
+            // selects the voice, and opens it on the dot it last had, or
+            // closes it again, as its expanded state says
             onSelect={(index) => {
-              setSelected(index)
-              if (selectedDot?.voice !== index) {
+              if (selectedDot?.voice === index) {
+                setSelected(index)
+                setSelectedDot(null)
+              } else {
                 openDot(index, lastDots.current[index] ?? 0)
               }
             }}

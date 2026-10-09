@@ -1,5 +1,12 @@
 import { createDefaultPatch } from "@midiseq/core"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
@@ -9,6 +16,16 @@ import { App } from "../App/App"
 import { LONG_PRESS_MS } from "./longPress"
 
 let rootStore: RootStore
+
+const renderApp = () => {
+  rootStore = new RootStore({
+    requestMIDIAccess: null,
+    ticker: new ManualTicker(),
+    storage: null,
+  })
+  rootStore.sequencerStore.patch = createDefaultPatch()
+  render(<App rootStore={rootStore} />)
+}
 
 const patch = () => rootStore.sequencerStore.patch
 // Queries look in the lanes rather than the whole app: a role query names
@@ -28,19 +45,9 @@ const selected = (voice: number) =>
 const strip = (voice: number, number: number) =>
   lanes().queryByRole("group", { name: `Voice ${voice} Dot ${number}` })
 
-beforeEach(() => {
-  rootStore = new RootStore({
-    requestMIDIAccess: null,
-    ticker: new ManualTicker(),
-    storage: null,
-  })
-  rootStore.sequencerStore.patch = createDefaultPatch()
-  render(<App rootStore={rootStore} />)
-})
+beforeEach(renderApp)
 
-// the open voice is view state, which outlives a render
 afterEach(() => {
-  fireEvent.keyDown(window, { key: "Escape" })
   vi.useRealTimers()
 })
 
@@ -96,6 +103,16 @@ describe("opening a voice", () => {
     expect(isOpen(2)).toBe("false")
     fireEvent.click(lanes().getByRole("button", { name: "Select voice 2" }))
     expect(selected(2)).toEqual([6])
+  })
+
+  it("closes again from its header, as its expanded state says", () => {
+    const header = lanes().getByRole("button", { name: "Select voice 3" })
+    fireEvent.click(header)
+    expect(header).toHaveAttribute("aria-expanded", "true")
+    fireEvent.click(header)
+    expect(isOpen(3)).toBe("false")
+    expect(header).toHaveAttribute("aria-expanded", "false")
+    expect(header).toHaveAttribute("aria-pressed", "true")
   })
 
   it("opens on a long touch, which doesn't switch the dot too", () => {
@@ -158,6 +175,30 @@ describe("closing a voice", () => {
     })
     expect(screen.queryByRole("menu")).toBeNull()
     expect(isOpen(1)).toBe("true")
+  })
+
+  it("leaves Escape to a popover open elsewhere, focused or not", () => {
+    fireEvent.contextMenu(dot(1, 1))
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Modulation settings: Voice 1 · Pace",
+      }),
+    )
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(
+      screen.queryByRole("dialog", { name: "Modulation: Voice 1 · Pace" }),
+    ).toBeNull()
+    expect(isOpen(1)).toBe("true")
+
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(isOpen(1)).toBe("false")
+  })
+
+  it("closes with the lanes, so a render after starts closed", () => {
+    fireEvent.contextMenu(dot(2, 4))
+    cleanup()
+    renderApp()
+    expect(isOpen(2)).toBe("false")
   })
 })
 

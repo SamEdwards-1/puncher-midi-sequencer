@@ -313,8 +313,9 @@ accent larger or smaller, a probability under 100% hollow, a hold a bridge and
 a tie a slur from the dot before, and a condition a mark at its corner.
 Clicking or right-clicking a dot also selects its voice; clicking a lane's
 number or instrument selects the voice and opens it on the dot it last had,
-without changing any dots, and its mute and solo buttons sit beside them. The figure at a lane's end is how many times its
-pattern comes round in a step. The arrows on the lanes' **Patterns** header
+or closes it again, without changing any dots, and its mute and solo buttons
+sit beside them. The figure at a lane's end is how many times its pattern
+comes round in a step. The arrows on the lanes' **Patterns** header
 export the four voices — their patterns and settings — to a
 `.midiseqpat.json` file, to try against another sequence, or import them in
 one undo, leaving the sequencer and its steps as they are.

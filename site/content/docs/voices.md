@@ -36,7 +36,7 @@ Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click it, or l
 
 While a voice is open, right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made.
 
-Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice and open it, without changing its rhythm.
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 

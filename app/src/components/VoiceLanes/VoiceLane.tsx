@@ -156,10 +156,13 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       <div className={cn("grid min-w-0", LANE_COLUMNS, marks.lane)}>
         <div
           className={cn(
-            "flex min-w-0 flex-col pr-1.5",
+            // As wide open as closed where the column fits its content, so
+            // the dots stay over the pip rows': the same padding and border,
+            // the border unseen in the card.
+            "flex min-w-0 flex-col border-r pr-1.5 pl-2",
             open === null
-              ? "justify-center border-r border-divider pl-2"
-              : "justify-start gap-0.5 pt-3 pl-3",
+              ? "justify-center border-divider"
+              : "justify-start gap-0.5 border-transparent pt-3 @min-[36rem]:pl-3",
           )}
         >
           <div className="flex min-w-0 items-center gap-1">
