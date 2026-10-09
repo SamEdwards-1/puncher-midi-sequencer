@@ -366,4 +366,38 @@ describe("the dot's options", () => {
     expect(patch().voices[0].pattern[2].ratchet).toBe(2)
     expect(patch().voices[0].pattern[1].ratchet).toBe(1)
   })
+
+  it("measures the strip again for a dot whose label is wider", () => {
+    // the dot's label over the switch is 20 px a character, every other
+    // control 100 px and the edits 260 px, in a strip with room for the
+    // edits beside "Dot 3 · of 16" but not "Dot 13 · of 16"
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const width = this.matches("[data-dot-options]")
+          ? 1130
+          : this.matches("[data-dot-edits]")
+            ? 260
+            : this.matches("[data-dot-options] > :first-child")
+              ? 20 * (this.querySelector("span")?.textContent?.length ?? 0)
+              : 100
+        return {
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: 40,
+          width,
+          height: 40,
+        } as DOMRect
+      },
+    )
+    const shiftRight = (number: number) =>
+      dotOptions(1, number).queryByRole("button", { name: "Shift right" })
+    fireEvent.contextMenu(dot(1, 3))
+    expect(shiftRight(3)).not.toBeNull()
+    fireEvent.contextMenu(dot(1, 13))
+    expect(shiftRight(13)).toBeNull()
+    // and back again where it fits
+    fireEvent.contextMenu(dot(1, 3))
+    expect(shiftRight(3)).not.toBeNull()
+  })
 })

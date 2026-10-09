@@ -208,9 +208,10 @@ const EDIT_ICONS: Record<DotEdit["key"], MdiReactIconComponentType> = {
  * controls: the strip's own width, not the window's, so a voice in a narrow
  * column keeps them behind ⋯. The row's width is taken while it shows, as
  * it is first drawn and again in another language, and the strip is
- * measured again whenever it resizes.
+ * measured again whenever it or one of its controls resizes, or the dot's
+ * `label` over the switch changes (dot 13 of 16 is wider than dot 3 of 8).
  */
-const useEditsInline = (sheet: boolean) => {
+const useEditsInline = (sheet: boolean, label: string) => {
   const language = useCurrentLanguage()
   const strip = useRef<HTMLFieldSetElement>(null)
   const editsWidth = useRef(0)
@@ -258,8 +259,11 @@ const useEditsInline = (sheet: boolean) => {
     }
     const observer = new ResizeObserver(measure)
     observer.observe(element)
+    for (const child of element.children) {
+      observer.observe(child)
+    }
     return () => observer.disconnect()
-  }, [sheet, language, inline])
+  }, [sheet, language, inline, label])
   return { strip, inline: !sheet && inline }
 }
 
@@ -319,8 +323,12 @@ export const DotOptions: FC<DotOptionsProps> = ({
   )
   const localized = useLocalization()
   const format = useFormat()
+  const dotOfLength = format("sequencer-dot-of-length", {
+    dot: dotIndex + 1,
+    length: patternLength,
+  })
   // the edits in a row, or the ⋯ menu, opened under its button
-  const { strip, inline } = useEditsInline(sheet)
+  const { strip, inline } = useEditsInline(sheet, dotOfLength)
   const [menuAt, setMenuAt] = useState<Point | null>(null)
 
   // one of this dot's options, as a CC can drive it
@@ -410,10 +418,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
     >
       <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
         <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
-          {format("sequencer-dot-of-length", {
-            dot: dotIndex + 1,
-            length: patternLength,
-          })}
+          {dotOfLength}
         </span>
         {/* as tall as the controls beside it, the switch in its middle */}
         <span className="flex h-[1.7rem] items-center">
