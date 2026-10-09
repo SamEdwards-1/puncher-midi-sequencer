@@ -4,6 +4,44 @@ Run `npm run storybook` from the repository root (port 6006). Run
 `npm run build:storybook` to produce `app/storybook-static`. The app preview
 uses `npm run dev --workspace app` or the `midiseq-app` launch configuration.
 
+## Pattern editor redesign (branch `ui-refactor`)
+
+The **Redesign / Pattern editor** stories are the specification for the
+pattern editor overhaul, direction A ("Timeline") from the design canvas at
+<https://claude.ai/artifact/58AhBVY2qgieTgbJ4hXDLw>. `PatternEditorPreview.tsx`
+and `pattern-editor.css` are catalog-only specimens: one set of pattern data
+drives the dot vocabulary, the voice lanes, the open voice with its options
+strip, the lanes over the roll, and the phone, and `rollHits` plays each
+voice's dots through the step so the lanes and the roll agree. The production
+editor replaces them piece by piece; their geometry and states are the contract.
+
+- **Dots:** every option on its own channel. Fill for on, a radial pip for
+  off, a conic wedge for probability, 1.15× / 0.8× for accent, split hits for
+  a ratchet, a bridge for hold and a slur for tie, a corner pip for a
+  condition, a white underline plus glow while playing, a white ring 2 px off
+  when selected, 25% opacity past the pattern's length. 36 px on the open
+  voice, 12 px pips elsewhere, keeping every state.
+- **Lanes:** each voice's sixteen cyclic dots in sixteen shared columns, so
+  the four patterns line up schematically. The reach band (the dots this step
+  plays, from wherever the voice has got to) is the accent colour at 14% with
+  a 1 px edge, cut square where the pattern's end breaks it. A header per
+  voice: number, name, mute, solo; the margin shows how many times the cycle
+  plays in a step.
+- **Open voice:** selecting a dot opens its voice into a bordered card with
+  numbered 36 px dots and the dot's options under them, using the production
+  Toggle, ButtonGroup, Stepper and Select; the other voices shrink to pip
+  rows. A close button at the corner. No option needs a right-click.
+- **Timeline:** the lanes sit under the step editor and over the lane tabs,
+  the ruler and the roll, which takes all the remaining height. The roll shows
+  every voice's notes in full colour; the selected dot's notes are ringed, the
+  playing dot's note glows under the playhead.
+- **Phone:** Grid · Step · Voices · Setup tabs; the open voice as 2 × 8 with
+  44 px targets; pip rows for the others; the options as a bottom sheet.
+
+The work is tracked by the "UI Refactor" issue and its child issues; each
+child branches off `ui-refactor` and merges back into it, and `ui-refactor`
+merges into `main` when the whole editor is done.
+
 ## Theme contract
 
 Storybook currently registers **Default Dark** and **Default Light** only.
