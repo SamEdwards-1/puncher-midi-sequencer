@@ -64,7 +64,7 @@ describe("a phone's sequence summary", () => {
       within(screen.getByRole("tablist", { name: "Settings panes" }))
         .getAllByRole("tab")
         .map((each) => each.textContent),
-    ).toEqual(["Grid", "Step", "Voices"])
+    ).toEqual(["Grid", "Step"])
     expect(
       within(screen.getByRole("region", { name: "Grid" })).getByRole("button", {
         name: /^Sequencer settings:/,

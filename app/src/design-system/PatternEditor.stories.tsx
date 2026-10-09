@@ -31,7 +31,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings in a strip over its dots and the dot's options in one under them, the sequencer's settings in a strip over the grid, the step editor over the lanes and the roll, and the phone's Step tab, options sheet and Sequence sheet. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
+          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings in a strip over its dots and the dot's options in one under them, the sequencer's settings in a strip over the grid, the step editor over the lanes and the roll, and the phone's Step tab and its options, voice and Sequence sheets. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
       },
     },
   },
@@ -491,7 +491,7 @@ const Phone: FC<{ children: ReactNode }> = ({ children }) => (
 )
 
 const phoneDescription =
-  "Below 768 px the window is one column with Grid · Step · Voices tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, the other voices as pip rows in sixteen columns, the roll taking the height left, and once a dot is selected, a bar naming it. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows. A tap switches a dot and opens its voice on it; a press held on one opens its voice without switching it; a finger drawn across a voice's dots paints them, opening nothing."
+  "Below 768 px the window is one column with Grid · Step tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, its summary and its settings button beside its name, the other voices as pip rows in sixteen columns, the roll taking the height left, and once a dot is selected, a bar naming it. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows; the settings button opens the voice's, VoiceOptions laid out as rows. A tap switches a dot and opens its voice on it; a press held on one opens its voice without switching it; a finger drawn across a voice's dots paints them, opening nothing."
 
 export const PhoneStepTab: Story = {
   name: "Phone / Step tab",
@@ -522,6 +522,20 @@ export const PhoneSheet: Story = {
     )
     await expect(
       canvas.getByRole("dialog", { name: "Options for voice 1 dot 7" }),
+    ).toBeVisible()
+  },
+}
+
+export const PhoneVoiceSheet: Story = {
+  name: "Phone / Voice sheet",
+  render: PhoneStepTab.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Voice 1 settings" }),
+    )
+    await expect(
+      canvas.getByRole("dialog", { name: "Voice 1 settings" }),
     ).toBeVisible()
   },
 }

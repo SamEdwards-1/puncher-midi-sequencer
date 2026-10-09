@@ -369,6 +369,8 @@ const fr: Translation = {
   "sequencer-voice-settings-of": "Réglages de la voix {voice}",
   "sequencer-voice-more": "Canal, instrument",
   "sequencer-voice-more-panel": "Autres réglages de la voix",
+  "sequencer-voice-name": "Voix {voice} · {instrument}",
+  "sequencer-voice-settings-close": "Fermer les réglages",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
   "sequencer-dot-on": "Pastille {dot} active",
   "sequencer-dot-more":
@@ -414,7 +416,7 @@ const fr: Translation = {
   "sequencer-dot-options": "Options",
   "sequencer-dot-options-of": "Options de la voix {voice}, pastille {dot}",
   "sequencer-dot-options-close": "Fermer les options",
-  "sequencer-dot-done": "Terminé",
+  "sequencer-sheet-done": "Terminé",
   "sequencer-dot-off": "Inactive",
   "sequencer-step-copy": "Copier",
   "sequencer-step-paste": "Coller",

@@ -25,10 +25,10 @@ import { usePatchSelector } from "../../hooks/usePatch"
 import { useSelectedDot } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
+import { Sheet } from "../Sheet/Sheet"
 import { Button } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { useScrollbarGutter } from "../ui/Panel"
-import { Sheet } from "../ui/Sheet"
 import { DotOptions } from "../VoiceLanes/DotOptions"
 import { Column } from "./graphHeight"
 import { StepEditor } from "./StepEditor"
@@ -213,7 +213,8 @@ const DotBar: FC = () => {
 
 /**
  * The dot's options in a sheet: the switch, the choices, the velocity and
- * the menus as rows 44 px tall, and the edits as a grid of buttons.
+ * the menus as rows 44 px tall, the edits as a grid of buttons, and Done.
+ * Closing it gives the focus back to Options.
  */
 const DotSheet: FC<{
   at: VoiceDot
@@ -226,24 +227,16 @@ const DotSheet: FC<{
   const format = useFormat()
   return (
     <Sheet
-      kind="dot"
       label={format("sequencer-dot-options-of", {
         voice: at.voice + 1,
         dot: at.dot + 1,
       })}
-      lead={
-        <VoiceNumber
-          voice={at.voice}
-          aria-hidden="true"
-          className="h-[1.9rem] w-[1.9rem] basis-[1.9rem] text-[0.8rem]"
-        />
-      }
+      voice={at.voice}
       title={title}
       summary={summary}
       closeLabel={localized["sequencer-dot-options-close"]}
-      doneLabel={localized["sequencer-dot-done"]}
       onClose={onClose}
-      style={voiceStyle(at.voice)}
+      data-sheet="dot"
     >
       <DotOptions voiceIndex={at.voice} dotIndex={at.dot} dot={dot} sheet />
     </Sheet>

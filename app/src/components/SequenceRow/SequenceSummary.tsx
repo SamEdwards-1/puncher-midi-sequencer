@@ -14,6 +14,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES, scaleLabel } from "../../theory/scales"
 import { ModulatedControl } from "../Modulation/ModulatedField"
 import { ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
+import { Sheet } from "../Sheet/Sheet"
 import {
   Choices,
   STRIP_LABEL,
@@ -28,7 +29,6 @@ import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { DirectionIcon } from "../ui/icons"
 import { PACE_OPTIONS, PaceIcon } from "../ui/PaceIcon"
-import { Sheet } from "../ui/Sheet"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import { COMPACT_ALL, LIVE_IN_ENVELOPE } from "./SequenceRow"
@@ -187,13 +187,12 @@ const SequenceSheet: FC<{
   const localized = useLocalization()
   return (
     <Sheet
-      kind="sequence"
       label={localized["sequencer-sequence-sheet"]}
       title={localized["sequencer-sequence"]}
       summary={summary}
       closeLabel={localized["sequencer-sequence-close"]}
-      doneLabel={localized["sequencer-dot-done"]}
       onClose={onClose}
+      data-sheet="sequence"
     >
       <fieldset
         aria-label={localized["sequencer-panel"]}

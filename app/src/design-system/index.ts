@@ -12,7 +12,7 @@ export {
 export { Checkbox } from "../components/ui/Checkbox"
 export { ComboBox } from "../components/ui/ComboBox"
 export { Dialog } from "../components/ui/Dialog"
-export { ButtonField, Field, FieldGroup, Fields } from "../components/ui/Field"
+export { ButtonField, Field, Fields } from "../components/ui/Field"
 export {
   ContextMenu,
   MenuBarMenu,
