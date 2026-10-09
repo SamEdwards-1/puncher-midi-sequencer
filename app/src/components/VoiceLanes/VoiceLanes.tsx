@@ -63,6 +63,7 @@ import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { conditionPasses, passesText } from "../ui/PassDots"
 import { DotOptions } from "./DotOptions"
+import { LaneMotion } from "./laneMotion"
 import { useLongPress } from "./longPress"
 import {
   BIG_TARGET,
@@ -619,6 +620,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     }
   }
 
+  // the lanes moving as a voice opens or closes, or one gives way to another
+  const motion = (
+    <LaneMotion target={lanes} open={openVoice} layout={phone ? "phone" : ""} />
+  )
+
   if (phone) {
     return (
       <section
@@ -626,7 +632,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         aria-label={localized["sequencer-voice-patterns"]}
         aria-busy={preview.status === "pending"}
         data-phone-lanes
-        className="border-b border-divider"
+        // the stand-ins for the open voice's card are placed in it, the
+        // ground under the lanes and the frame over them
+        className="relative isolate border-b border-divider"
         // a stroke a finger drew ends with no click to swallow, so the
         // next press anywhere here starts afresh
         onPointerDownCapture={() => {
@@ -643,6 +651,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           }
         }}
       >
+        {motion}
         {VOICES.map((voiceIndex) => {
           const voice = voices[voiceIndex]
           const { runs } = placeOf(voiceIndex)
@@ -696,9 +705,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ref={lanes}
       aria-label={localized["sequencer-voice-patterns"]}
       aria-busy={preview.status === "pending"}
-      // under the step editor, whose bottom edge is the lanes' top
-      className="@container"
+      // under the step editor, whose bottom edge is the lanes' top; the
+      // stand-ins for the open voice's card are placed in it, the ground
+      // under the lanes and the frame over them
+      className="@container relative isolate"
     >
+      {motion}
       {/* the lanes' own header, in the same columns as the lanes */}
       <div
         className={cn(
