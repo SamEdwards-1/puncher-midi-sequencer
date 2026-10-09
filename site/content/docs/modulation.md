@@ -29,7 +29,7 @@ A voice's **Enable** switch has a gear too, with Off and On, so an envelope can 
 
 A voice's **Channel** and **Instrument** have gears as well. A modulated channel moves the voice's notes to another MIDI channel as they start. A modulated instrument sends the built-in synth a program change before the voice's next note whenever the instrument changes, and switches back on steps without an envelope. MIDI exports include those program changes.
 
-The Sequencer panel's **Scale** row has two gears, one on the tonic and one on the scale, so an envelope can move the key, the scale, or both. The tonic alone keeps whichever scale the patch has. Patches saved before this split keep their scale modulation's range of scale names.
+The sequencer's **Scale** has two gears, one on the tonic and one on the scale, so an envelope can move the key, the scale, or both. The tonic alone keeps whichever scale the patch has. Patches saved before this split keep their scale modulation's range of scale names.
 
 The small **Hold**, **Sync**, **Flip**, and **Transpose** icons in the grid's title bar show the same gears on hover as the buttons under the grid.
 

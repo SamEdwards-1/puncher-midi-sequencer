@@ -22,7 +22,7 @@ PUNCHER offers fifteen tools. With them an agent can read the whole sequence and
 | `get_sequence` | Reads everything: settings, voices and patterns, every step that holds anything, modulations, the transport, and the selection |
 | `set_steps` | Notes, transposition, rests and skips, [jumps](/docs/jumps), and [CC envelopes](/docs/envelopes), on any number of steps |
 | `set_voices` | A voice's settings, its pattern, and its dots' options |
-| `set_sequencer` | Tempo, size, pace, direction, loop, scale, and the rest of the Sequencer panel |
+| `set_sequencer` | Tempo, size, pace, direction, loop, scale, and the rest of the sequencer's settings |
 | `set_modulations` | Binds a setting to a CC, as its gear does, so step envelopes [modulate](/docs/modulation) it |
 | `step_menu` | What right-clicking a step offers: copy, paste, insert before or after, clear, delete |
 | `play`, `pause`, `stop` | The transport |
@@ -65,7 +65,7 @@ The quickest way to see the tools is Chrome's **Model Context Tool Inspector** e
 1. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/gbpdfapgefenggkahomfgkhfehlcenpd).
 2. Open the [editor](https://www.punchermidi.app/edit/), then click the extension's icon to open its side panel. It lists PUNCHER's tools with the input each takes.
 3. Choose `get_sequence`, enter `{}`, and run it. The current patch comes back.
-4. Choose `set_sequencer` and run `{ "tempo": 96, "scale": "A minor" }`. The Sequencer panel follows at once, and **Edit → Undo** puts it back.
+4. Choose `set_sequencer` and run `{ "tempo": 96, "scale": "A minor" }`. The sequencer's settings over the grid follow at once, and **Edit → Undo** puts it back.
 
 Then ask an agent for something musical, such as *"Make a four-chord loop in A minor with a bass on voice 1 and an arpeggio on voice 2, then play it."* A good agent reads the sequence first, then makes a few calls and plays the result.
 

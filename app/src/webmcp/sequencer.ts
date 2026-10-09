@@ -78,7 +78,7 @@ const SEQUENCER = object({
   name: text("The patch's name"),
 })
 
-// What the settings given change, read as the Sequencer panel's fields.
+// What the settings given change, read as the sequence row's fields.
 const readChanges = (
   input: Record<string, unknown>,
   before: PatchJSON,
@@ -143,13 +143,13 @@ const readChanges = (
   return changes
 }
 
-/** The Sequencer panel's settings, and the tempo, as one undo. */
+/** The sequencer's settings, and the tempo, as one undo. */
 export const sequencerTool = ({ stores, edit }: ToolContext) =>
   tool({
     name: "set_sequencer",
     title: "Change the sequencer's settings",
     description:
-      "Changes the sequencer's settings: the tempo, how many steps the grid has, how long each step lasts, which way the sequencer moves, which steps it loops over, the scale, and the rest of the Sequencer panel. Give only what should change; the whole call is one entry in the app's undo history. Returns the settings as they now are.",
+      "Changes the sequencer's settings: the tempo, how many steps the grid has, how long each step lasts, which way the sequencer moves, which steps it loops over, the scale, and the rest of the sequencer's settings over the grid. Give only what should change; the whole call is one entry in the app's undo history. Returns the settings as they now are.",
     input: SEQUENCER,
     run: (input) => {
       if (!fieldsOf(SEQUENCER).some((field) => present(input[field]))) {

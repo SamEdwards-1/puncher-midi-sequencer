@@ -251,8 +251,8 @@ export function useRevealEnvelope() {
 }
 
 // A phone's tab open: the grid's, the one shown first, the step's (its
-// lanes and its roll) or the sequencer's.
-export type SidePane = "grid" | "step" | "sequencer"
+// lanes and its roll).
+export type SidePane = "grid" | "step"
 const sidePaneAtom = atom<SidePane>("grid")
 
 export function useSidePane() {

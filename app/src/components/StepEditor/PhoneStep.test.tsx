@@ -78,7 +78,6 @@ describe("a phone", () => {
     expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
       "Grid",
       "Step",
-      "Setup",
     ])
     // the grid's tab is the grid and its actions
     expect(screen.getByRole("region", { name: "Grid" })).toBeInTheDocument()
@@ -104,9 +103,11 @@ describe("a phone", () => {
     expect(tab("Step")).toHaveAttribute("aria-selected", "true")
     expect(tab("Step")).toHaveFocus()
     expect(screen.getByRole("tabpanel", { name: "Step" })).toBeInTheDocument()
-    fireEvent.keyDown(tab("Step"), { key: "End" })
-    expect(tab("Setup")).toHaveAttribute("aria-selected", "true")
-    fireEvent.keyDown(tab("Setup"), { key: "ArrowRight" })
+    fireEvent.keyDown(tab("Step"), { key: "ArrowRight" })
+    expect(tab("Grid")).toHaveAttribute("aria-selected", "true")
+    fireEvent.keyDown(tab("Grid"), { key: "End" })
+    expect(tab("Step")).toHaveAttribute("aria-selected", "true")
+    fireEvent.keyDown(tab("Step"), { key: "Home" })
     expect(tab("Grid")).toHaveAttribute("aria-selected", "true")
   })
 
@@ -383,7 +384,7 @@ describe("a phone's Step tab", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(2)
     fireEvent.keyDown(window, { key: "Escape" })
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
-    expect(sheet()).toHaveAttribute("data-dot-sheet")
+    expect(sheet()).toHaveAttribute("data-sheet", "dot")
   })
 
   it("closes the sheet on Escape, leaving the voice open", () => {
@@ -550,7 +551,7 @@ describe("a phone's voice sheet", () => {
   it("leaves the dot's options to the bar's sheet", () => {
     fireEvent.click(dot(1, 2))
     fireEvent.click(options(1, 2))
-    expect(sheet()).toHaveAttribute("data-dot-sheet")
+    expect(sheet()).toHaveAttribute("data-sheet", "dot")
     expect(voiceSheet()).toBeNull()
     fireEvent.click(
       within(sheet() as HTMLElement).getByRole("button", { name: "Done" }),

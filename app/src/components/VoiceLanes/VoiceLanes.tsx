@@ -785,7 +785,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             summary={summaryOf(settingsOf)}
             closeLabel={localized["sequencer-voice-settings-close"]}
             onClose={closeSettings}
-            data-voice-sheet
+            data-sheet="voice"
           >
             <VoiceOptions voiceIndex={settingsOf} sheet />
           </Sheet>

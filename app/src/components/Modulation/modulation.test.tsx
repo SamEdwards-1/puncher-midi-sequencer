@@ -670,7 +670,7 @@ describe("the sequencer's scale", () => {
 })
 
 describe("on a phone", () => {
-  it("brings the envelope editor forward from the Setup tab", () => {
+  it("brings the envelope editor forward from the Sequence sheet", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 375,
       media: query,
@@ -684,12 +684,18 @@ describe("on a phone", () => {
     })
     rootStore.sequencerStore.patch = createDefaultPatch()
     render(<App rootStore={rootStore} />)
-    fireEvent.click(screen.getByRole("tab", { name: "Setup" }))
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Sequencer settings:/ }),
+    )
     expect(screen.queryByRole("application", { name: "Envelope" })).toBeNull()
 
     fireEvent.click(gear("Sequencer · Direction"))
     fireEvent.click(screen.getByRole("button", { name: "Modulate" }))
 
+    // the sheet goes with the grid's tab
+    expect(
+      screen.queryByRole("dialog", { name: "Sequencer settings" }),
+    ).toBeNull()
     expect(screen.getByRole("tab", { name: "Step" })).toHaveAttribute(
       "aria-selected",
       "true",

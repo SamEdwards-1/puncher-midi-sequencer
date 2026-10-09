@@ -60,14 +60,20 @@ export const Named: FC<{ name: string; value: ReactNode }> = ({
 /**
  * One of a strip's controls under its name; in a sheet, a row: the name,
  * then the control. `label` is what is drawn: a name the control has for
- * itself, as its aria-label, is what is read out.
+ * itself, as its aria-label, is what is read out. `className` is the row's.
  */
 export const StripRow: FC<{
   label: ReactNode
   sheet?: boolean
+  className?: string
   children: ReactNode
-}> = ({ label, sheet = false, children }) => (
-  <div className={sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]"}>
+}> = ({ label, sheet = false, className, children }) => (
+  <div
+    className={cn(
+      sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]",
+      className,
+    )}
+  >
     <span aria-hidden className={sheet ? ROW_LABEL : STRIP_LABEL}>
       {label}
     </span>
@@ -103,14 +109,16 @@ export const StripPart: FC<{
 /**
  * A control of a strip a CC can drive, under its name, as StripPart has
  * it. A `label` that names the value is given the value shown too.
+ * `className` is the control's, `rowClassName` its row's.
  */
 export const StripControl: FC<{
   label: ReactNode | ((shown: Shown) => ReactNode)
   target: ModulationTarget
   sheet?: boolean
   className?: string
+  rowClassName?: string
   children: (shown: Shown) => ReactNode
-}> = ({ label, target, sheet = false, className, children }) => {
+}> = ({ label, target, sheet = false, className, rowClassName, children }) => {
   const { showing, control } = useShownModulation(target)
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
@@ -118,6 +126,7 @@ export const StripControl: FC<{
     <StripRow
       label={typeof label === "function" ? label(shown) : label}
       sheet={sheet}
+      className={rowClassName}
     >
       <ModulatedControl
         target={target}

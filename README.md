@@ -594,11 +594,13 @@ wraps.
 
 ![The window at 1440px, the sequencer's settings and the voices tabbed on the left, and at 1000px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
 
-**On a phone,** below 768px, the tabs are **Grid**, **Step** and **Setup**
-(the sequencer's settings). The top bar keeps the logo, one menu —
-the File and Edit menus' items, the patterns' import and export, Settings,
-Help — and the transport. **Grid** is the grid and its action buttons; a
-press held on a step opens its menu. **Step** has the step editor folded to
+**On a phone,** below 768px, the tabs are **Grid** and **Step**. The top
+bar keeps the logo, one menu — the File and Edit menus' items, the
+patterns' import and export, Settings, Help — and the transport. **Grid** is
+the grid and its action buttons; a press held on a step opens its menu. Over
+the grid one line says what the sequencer's settings are (size, pace,
+direction, loop, scale, transpose), and a tap on it opens them all in the
+**Sequence** sheet. **Step** has the step editor folded to
 its header, with the step's menu in place of Copy, Paste and Clear, then the
 open voice as two rows of eight big dots, the other voices as rows of small
 dots, and the roll in the height left. A tap switches a dot and opens its
@@ -635,7 +637,7 @@ browser has no WebMCP, nothing is offered.
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the transport, the selection |
 | `set_steps` | notes, rests and skips, jumps and CC envelopes, on any number of steps at once |
 | `set_voices` | a voice's settings, its pattern and its dots' options |
-| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the Sequencer panel |
+| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings |
 | `set_modulations` | binds a setting to a CC, as its gear does, so the steps' envelopes drive it |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete |
 | `play`, `pause`, `stop` | the transport |

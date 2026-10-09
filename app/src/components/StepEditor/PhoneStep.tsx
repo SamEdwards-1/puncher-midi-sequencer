@@ -236,7 +236,7 @@ const DotSheet: FC<{
       summary={summary}
       closeLabel={localized["sequencer-dot-options-close"]}
       onClose={onClose}
-      data-dot-sheet
+      data-sheet="dot"
     >
       <DotOptions voiceIndex={at.voice} dotIndex={at.dot} dot={dot} sheet />
     </Sheet>

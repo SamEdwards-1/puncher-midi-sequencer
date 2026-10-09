@@ -104,13 +104,14 @@ export const Sheet: FC<
       }}
     >
       <section
+        // what the sheet is of, given as data-sheet="dot", say, or not
+        data-sheet
         {...props}
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        data-sheet
         className="sheet-rise flex max-h-[calc(100%-2rem)] flex-col rounded-t-[18px] bg-background-dark px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_var(--midiseq-shadow)] outline-none"
         style={voice === undefined ? undefined : voiceStyle(voice)}
       >

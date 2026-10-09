@@ -10,7 +10,6 @@ import { useLocalization } from "../../localize/useLocalization"
 import { Footer } from "../Footer/Footer"
 import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
-import { SequencerPanel } from "../SequencerPanel/SequencerPanel"
 import { PhoneStep } from "../StepEditor/PhoneStep"
 import { TopBar } from "../TopBar/TopBar"
 import { cn } from "../ui/cn"
@@ -42,13 +41,13 @@ export const SequencerEditor: FC = () => {
 }
 
 // a phone's tabs, the grid's first
-const PANES: SidePane[] = ["grid", "step", "sequencer"]
+const PANES: SidePane[] = ["grid", "step"]
 
 /**
- * A phone's column, its panes a tab each: the grid; the step, its lanes and
- * its roll, which leave the grid's tab for a Step tab, the open voice's
- * settings in a sheet from its card; and the sequencer's, which have no row
- * over the grid there, as its Setup.
+ * A phone's column, its panes a tab each: the grid, the sequencer's
+ * settings a line over it that opens them in a sheet; and the step, its
+ * lanes and its roll, which leave the grid's tab for a Step tab, the open
+ * voice's settings in a sheet from its card.
  */
 const PhonePanes: FC<{ className?: string }> = ({ className }) => {
   const [pane, setPane] = useSidePane()
@@ -56,7 +55,6 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
   const names: Record<SidePane, string> = {
     grid: localized["sequencer-grid"],
     step: localized["sequencer-step-tab"],
-    sequencer: localized["sequencer-setup"],
   }
   // the envelope editor, asked for from another tab, is in the step's
   const [reveal] = useRevealEnvelope()
@@ -131,10 +129,8 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
             stepEditor={false}
             sequenceRow={false}
           />
-        ) : pane === "step" ? (
-          <PhoneStep className="min-h-0 flex-1" />
         ) : (
-          <SequencerPanel header={false} className="min-h-0 flex-1" />
+          <PhoneStep className="min-h-0 flex-1" />
         )}
       </div>
     </div>

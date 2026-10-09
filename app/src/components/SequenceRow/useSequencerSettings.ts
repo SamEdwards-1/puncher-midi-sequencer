@@ -5,9 +5,10 @@ import {
   SequencerSetting,
 } from "@midiseq/core"
 import { comparer } from "mobx"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
+import { useStores } from "../../hooks/useStores"
 import {
   guessScales,
   makeScale,
@@ -33,10 +34,15 @@ export const LOOP_MODES: LoopMode[] = ["recorded", "all", "custom"]
 export const sequencerTarget = (setting: SequencerSetting) =>
   ({ kind: "sequencer", setting }) as const
 
+// The apps whose patch, had it no scale, has been given the best found: once
+// an app, however often what shows the settings comes and goes, as a
+// phone's summary does with the Grid tab, so a scale taken away stays away.
+const scaleDefaulted = new WeakSet<object>()
+
 /**
- * The sequencer's settings, as the sequence row and a phone's Setup tab show
- * them: the settings themselves, which edits to the steps and voices leave
- * be; the scale as a step moves it, for its selects; and the scales found
+ * The sequencer's settings, as the sequence row and a phone's summary and
+ * sheet show them: the settings themselves, which edits to the steps and
+ * voices leave be; the scale as a step moves it, for its selects; and the scales found
  * in every note the steps hold, among those the sequencer offers, best
  * first, with how well each fits them. `detect` takes the best in one
  * click. On first load, a patch with no scale takes the best of those
@@ -101,13 +107,13 @@ export const useSequencerSettings = () => {
     }
   }
   // on first load, a patch with no scale takes the best of those found
-  const defaulted = useRef(false)
+  const app = useStores()
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
   useEffect(() => {
-    if (defaulted.current) {
+    if (scaleDefaulted.has(app)) {
       return
     }
-    defaulted.current = true
+    scaleDefaulted.add(app)
     if (settings.scale === null && best) {
       detect()
     }
@@ -123,3 +129,6 @@ export const useSequencerSettings = () => {
     detect,
   }
 }
+
+/** What useSequencerSettings gives, for a part that shows what its owner reads. */
+export type SequencerSettings = ReturnType<typeof useSequencerSettings>
