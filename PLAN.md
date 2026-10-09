@@ -214,7 +214,7 @@ ports, so Windows needs loopMIDI to reach Signal or a DAW.
 
 ```
 app/
-  components/  SequencerEditor, TopBar, SequencerPanel, SequenceGrid, VoicePanel, ...
+  components/  SequencerEditor, TopBar, SequenceRow, SequenceGrid, VoicePanel, ...
   hooks/ actions/ stores/ (RootStore, SequencerStore, MIDIDeviceStore)
   services/    SequencerPlayer, OutputRouter + AllOutDedupe, MIDIOutput/Input,
                MIDIRecorder, ClockIn/Out, AutoSave, IndexedDB, FileService

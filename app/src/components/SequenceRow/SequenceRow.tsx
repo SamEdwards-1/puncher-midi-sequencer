@@ -40,8 +40,12 @@ import {
 // Every combobox in the row as tall as the buttons beside it, border and
 // all, at any density, as the dot strip's are; and a bar's named buttons a
 // little narrower, for the row to fit a 1440 px window's grid column.
-const COMPACT_ALL =
+export const COMPACT_ALL =
   "[&_.ds-combobox>input]:h-[calc(var(--midiseq-control-height,1.7rem)-2px)] [&_.ds-combobox>input]:py-0 [&_fieldset>button[data-size=sm]]:px-2"
+
+// a control showing a step's value in the envelopes' colour, lit or on
+export const LIVE_IN_ENVELOPE =
+  "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-toggle-active:var(--midiseq-envelope)]"
 
 /** A hairline between the row's groups; it goes where the row wraps. */
 const Rule: FC<{ hidden: boolean }> = ({ hidden }) => (
@@ -140,7 +144,7 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
       data-sequence-row
       className={cn(
         "relative z-20 m-0 flex min-w-0 flex-wrap items-end gap-x-2.5 gap-y-2 border-0 border-b border-divider border-solid bg-background-dark pt-1.5 pr-3.5 pb-2.5 pl-4",
-        "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-toggle-active:var(--midiseq-envelope)]",
+        LIVE_IN_ENVELOPE,
         COMPACT_ALL,
         className,
       )}

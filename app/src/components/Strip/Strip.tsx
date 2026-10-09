@@ -38,6 +38,13 @@ export const STRIP_SHEET_ROW =
   "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
 export const STRIP_SHEET_LABEL = ROW_LABEL
 
+// In a sheet, every control is 44 px tall, a bar's buttons share its width,
+// a stepper's buttons are as wide as they are tall, and the switch is
+// scaled up to suit. A gear, drawn 20 px at its control's corner, takes a
+// press 32 px across.
+export const STRIP_SHEET =
+  "flex-col flex-nowrap items-stretch gap-1 p-0 [--midiseq-control-height:2.75rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
+
 /** A control's name, then what it is set to, a shade brighter. */
 export const Named: FC<{ name: string; value: ReactNode }> = ({
   name,

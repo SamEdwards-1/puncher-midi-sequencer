@@ -36,6 +36,7 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
+import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
@@ -284,16 +285,12 @@ const useSize = (ref: RefObject<HTMLElement | null>) => {
   return size
 }
 
-/**
- * How tall `ref` is, border and all, kept up as it resizes: zero while it
- * isn't there.
- */
-const useOuterHeight = (ref: RefObject<HTMLElement | null>, shown: boolean) => {
+/** How tall `ref` is, border and all, kept up as it resizes. */
+const useOuterHeight = (ref: RefObject<HTMLElement | null>) => {
   const [height, setHeight] = useState(0)
   useLayoutEffect(() => {
     const element = ref.current
-    if (!shown || element === null) {
-      setHeight(0)
+    if (element === null) {
       return
     }
     const measure = () => setHeight(element.offsetHeight)
@@ -304,7 +301,7 @@ const useOuterHeight = (ref: RefObject<HTMLElement | null>, shown: boolean) => {
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [ref, shown])
+  }, [ref])
   return height
 }
 
@@ -317,7 +314,8 @@ const CHIP =
 // the grid's actions are all there is under it. With `sequenceRow` the
 // sequencer's settings are a strip over the grid, and the patch's name and
 // Audition step are pinned in the grid's pane; without it, as on a phone,
-// they are in a title bar over the column.
+// they are in a title bar over the column, and the settings a line over the
+// grid saying what they are, which opens them in a sheet.
 export const SequenceGrid: FC<{
   className?: string
   stepEditor?: boolean
@@ -547,11 +545,11 @@ export const SequenceGrid: FC<{
    * of the column as it scrolls on, so they are never under it and the
    * roll's bottom still comes up to the window's.
    */
-  // The sequence row, over the grid in the column, scrolls away first: the
-  // grid shrinks only once it has gone. The grid starts sized for the view
-  // under it.
+  // The sequence row, or a phone's summary, over the grid in the column,
+  // scrolls away first: the grid shrinks only once it has gone. The grid
+  // starts sized for the view under it.
   const row = useRef<HTMLDivElement>(null)
-  const rowHeight = useOuterHeight(row, sequenceRow)
+  const rowHeight = useOuterHeight(row)
   const below = height - rowHeight
   // Each side's padding is stepHeight / phi. Include row gaps in the
   // total height so the same relationship holds for every grid shape.
@@ -721,11 +719,9 @@ export const SequenceGrid: FC<{
         onFocus={onFocus}
         onPointerDownCapture={onPress}
       >
-        {sequenceRow && (
-          <div ref={row}>
-            <SequenceRow />
-          </div>
-        )}
+        <div ref={row}>
+          {sequenceRow ? <SequenceRow /> : <SequenceSummary />}
+        </div>
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div

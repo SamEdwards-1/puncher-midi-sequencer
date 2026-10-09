@@ -89,7 +89,8 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   step sit on chips of the pane's ground in its top corners. With the
   sequencer's settings over the grid and a voice's in its card, the editor
   is the window's one column at every width (`SequencerEditor/layout.ts`);
-  a phone keeps its Setup and Voices tabs for now.
+  a phone keeps its Voices tab for now, and has the sequencer's settings in
+  a sheet (see Phone).
 - **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
   not is remembered), the notes and the jump, then the lanes, the lane tabs,
   the CC tools and the ruler, and the roll, which takes all the remaining
@@ -110,10 +111,18 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   the column as it scrolls on, so they are never under it and the roll's
   bottom still reaches the window's. Keys that don't fit at 12 px a row
   scroll inside the roll while the values stay put.
-- **Phone** (*Phone / Step tab*, *Phone / Options sheet*): the one-column
-  layout below 768 px (`STEP_UNDER_GRID` in `SequencerEditor/layout.ts`) has
-  Grid · Step · Voices · Setup tabs. The Grid tab is the grid and its
-  actions; the Step tab is `StepEditor/PhoneStep`: the step editor folded,
+- **Phone** (*Phone / Step tab*, *Phone / Options sheet*, *Phone / Sequence
+  sheet*): the one-column layout below 768 px (`STEP_UNDER_GRID` in
+  `SequencerEditor/layout.ts`) has Grid · Step · Voices tabs. The Grid tab is
+  the grid and its actions, under `SequenceRow/SequenceSummary`: one 56 px
+  line, all of it one target, saying what the sequencer's settings are —
+  size, the pace with its note, the direction's glyph, the loop, the scale,
+  the transpose — that opens the Sequence sheet, the sequence row's controls
+  as rows in its order and groups (a custom loop's end in a row under it,
+  the scales found in the notes as chips under the scale, recording fit and
+  step notes as segmented bars), gears and all. Both sheets are
+  `ui/Sheet`: a handle, a header with the bare close button, the rows, and
+  Done. The Step tab is `StepEditor/PhoneStep`: the step editor folded,
   with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
   (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
   roll down to the window's bottom or, once a dot is selected, to the bar
