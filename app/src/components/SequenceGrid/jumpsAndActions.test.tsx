@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
-import { dotOptions, moreItem, pick } from "../../test/dotOptions"
+import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 
@@ -393,7 +393,7 @@ describe("step options", () => {
     choose(options.getByLabelText("Condition"), "7:7")
     expect(patch().voices[0].pattern[1].condition).toBe("7:7")
 
-    moreItem(options, "Reset dot")
+    dotEdit(options, "Reset dot")
     expect(patch().voices[0].pattern[1]).toMatchObject({
       ratchet: 1,
       condition: "always",

@@ -15,8 +15,21 @@ import {
   typedVelocityToDot,
   VoiceIndex,
 } from "@midiseq/core"
+import type { MdiReactIconComponentType } from "mdi-react"
+import ContentCopyIcon from "mdi-react/ContentCopyIcon"
+import ContentPasteIcon from "mdi-react/ContentPasteIcon"
 import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import { FC, Fragment, ReactNode, useState } from "react"
+import MenuLeftIcon from "mdi-react/MenuLeftIcon"
+import MenuRightIcon from "mdi-react/MenuRightIcon"
+import RestoreIcon from "mdi-react/RestoreIcon"
+import {
+  FC,
+  Fragment,
+  ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
@@ -25,6 +38,7 @@ import { useCopiedDot } from "../../hooks/useSequencerView"
 import { Format } from "../../localize/messages"
 import {
   LocalizationKey,
+  useCurrentLanguage,
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
@@ -162,6 +176,104 @@ interface DotEdit {
   run: () => void
 }
 
+// The edits in their groups, as the strip shows them in a row: the
+// clipboard, each move to the left and to the right under its name, and the
+// reset. The menu sets the clipboard and the reset apart from the moves.
+const EDIT_GROUPS: {
+  name?: LocalizationKey
+  keys: DotEdit["key"][]
+}[] = [
+  { keys: ["copy", "paste"] },
+  { name: "sequencer-dot-shift", keys: ["shift-left", "shift-right"] },
+  { name: "sequencer-dot-swap", keys: ["swap-left", "swap-right"] },
+  { name: "sequencer-dot-insert", keys: ["insert-before", "insert-after"] },
+  { keys: ["reset"] },
+]
+
+// each edit's glyph in the strip, a move's the way it goes
+const EDIT_ICONS: Record<DotEdit["key"], MdiReactIconComponentType> = {
+  copy: ContentCopyIcon,
+  paste: ContentPasteIcon,
+  "shift-left": MenuLeftIcon,
+  "shift-right": MenuRightIcon,
+  "swap-left": MenuLeftIcon,
+  "swap-right": MenuRightIcon,
+  "insert-before": MenuLeftIcon,
+  "insert-after": MenuRightIcon,
+  reset: RestoreIcon,
+}
+
+/**
+ * Whether the edits fit in a row at the strip's far end, beside its
+ * controls: the strip's own width, not the window's, so a voice in a narrow
+ * column keeps them behind ⋯. The row's width is taken while it shows, as
+ * it is first drawn and again in another language, and the strip is
+ * measured again whenever it or one of its controls resizes, or the dot's
+ * `label` over the switch changes (dot 13 of 16 is wider than dot 3 of 8).
+ */
+const useEditsInline = (sheet: boolean, label: string) => {
+  const language = useCurrentLanguage()
+  const strip = useRef<HTMLFieldSetElement>(null)
+  const editsWidth = useRef(0)
+  const measuredIn = useRef(language)
+  const [inline, setInline] = useState(true)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the label isn't read, but a new one is a new width to measure
+  useLayoutEffect(() => {
+    const element = strip.current
+    if (sheet || element === null) {
+      return
+    }
+    // in another language the row is another width: show it to take it
+    if (measuredIn.current !== language) {
+      measuredIn.current = language
+      if (!inline) {
+        setInline(true)
+        return
+      }
+    }
+    const measure = () => {
+      // as laid out, not as drawn: the lanes' motion may have the card
+      // scaled while it unfolds or folds away
+      const drawn = element.getBoundingClientRect().width
+      const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
+      const width = (each: Element) =>
+        each.getBoundingClientRect().width / (scale || 1)
+      const edits = element.querySelector(
+        ":scope > [data-dot-end] > [data-dot-edits]",
+      )
+      if (edits !== null) {
+        editsWidth.current = width(edits)
+      }
+      // everything else in the strip but its far end and the ⋯ menu
+      const controls = [...element.children].filter(
+        (child) => !child.matches("[data-dot-end], [role='menu']"),
+      )
+      const style = getComputedStyle(element)
+      const gap = Number.parseFloat(style.columnGap) || 0
+      const room =
+        width(element) -
+        (Number.parseFloat(style.paddingLeft) || 0) -
+        (Number.parseFloat(style.paddingRight) || 0)
+      const needed = controls.reduce(
+        (sum, control) => sum + width(control) + gap,
+        editsWidth.current,
+      )
+      setInline(needed <= room)
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") {
+      return
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    for (const child of element.children) {
+      observer.observe(child)
+    }
+    return () => observer.disconnect()
+  }, [sheet, language, inline, label])
+  return { strip, inline: !sheet && inline }
+}
+
 // A sheet's edits, row by row in three columns.
 const SHEET_EDITS: DotEdit["key"][] = [
   "shift-left",
@@ -193,8 +305,9 @@ const SHEET =
 /**
  * The selected dot's options, in a strip under its open voice's dots: on or
  * off, then its options, each but its accent and velocity with the gear
- * that lets a CC drive it, and behind the ⋯ button the edits that move dots
- * about. Everything takes the voice's colour, and nothing needs a
+ * that lets a CC drive it, and at the far end the edits that move dots
+ * about: buttons in a row where the strip has the room, otherwise behind
+ * the ⋯ button. Everything takes the voice's colour, and nothing needs a
  * right-click. In a phone's `sheet` they are a column of rows, and the
  * edits a grid of buttons under them.
  */
@@ -217,7 +330,12 @@ export const DotOptions: FC<DotOptionsProps> = ({
   )
   const localized = useLocalization()
   const format = useFormat()
-  // the ⋯ menu, opened under its button
+  const dotOfLength = format("sequencer-dot-of-length", {
+    dot: dotIndex + 1,
+    length: patternLength,
+  })
+  // the edits in a row, or the ⋯ menu, opened under its button
+  const { strip, inline } = useEditsInline(sheet, dotOfLength)
   const [menuAt, setMenuAt] = useState<Point | null>(null)
 
   // one of this dot's options, as a CC can drive it
@@ -234,7 +352,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
   const rearrange = (action: PatternEdit) =>
     rearrangePattern(voiceIndex, dotIndex, action)
 
-  // the ⋯ menu's edits that move dots about, and when each can't
+  // the edits that move dots about, and when each can't
   const moves: [PatternEdit, LocalizationKey, boolean][] = [
     ["shift-left", "sequencer-dot-shift-left", dotIndex >= patternLength],
     ["shift-right", "sequencer-dot-shift-right", dotIndex >= patternLength],
@@ -251,8 +369,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       dotIndex >= patternLength || dotIndex === 15,
     ],
   ]
-  // every edit behind the ⋯ button, or in a sheet's grid: the clipboard,
-  // the moves, and the reset
+  // every edit, in a row, behind the ⋯ button or in a sheet's grid: the
+  // clipboard, the moves, and the reset
   const edits: DotEdit[] = [
     {
       key: "copy",
@@ -283,10 +401,12 @@ export const DotOptions: FC<DotOptionsProps> = ({
     },
   ]
   const more = localized["sequencer-dot-more"]
+  const editOf = (key: DotEdit["key"]) => edits.find((each) => each.key === key)
 
   return (
     // In the voice's colour: what is lit, and the switch when it is on.
     <fieldset
+      ref={strip}
       aria-label={format("sequencer-voice-dot-of", {
         voice: voiceIndex + 1,
         dot: dotIndex + 1,
@@ -305,10 +425,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
     >
       <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
         <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
-          {format("sequencer-dot-of-length", {
-            dot: dotIndex + 1,
-            length: patternLength,
-          })}
+          {dotOfLength}
         </span>
         {/* as tall as the controls beside it, the switch in its middle */}
         <span className="flex h-[1.7rem] items-center">
@@ -461,7 +578,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
           data-dot-edits
         >
           {SHEET_EDITS.map((key) => {
-            const edit = edits.find((each) => each.key === key)
+            const edit = editOf(key)
             return edit === undefined ? null : (
               <Button
                 key={edit.key}
@@ -474,25 +591,72 @@ export const DotOptions: FC<DotOptionsProps> = ({
           })}
         </div>
       ) : (
-        // the rest, at the strip's far end
-        <IconButton
-          aria-label={more}
-          title={more}
-          aria-haspopup="menu"
-          aria-expanded={menuAt !== null}
-          className="ml-auto h-7 w-7 bg-background-secondary"
-          // a press on it while the menu is open is the menu's to close, not
-          // a press elsewhere that closes it only for the click to reopen it
-          onPointerDown={(event) => {
-            if (menuAt !== null) event.stopPropagation()
-          }}
-          onClick={(event) => {
-            const { left, bottom } = event.currentTarget.getBoundingClientRect()
-            setMenuAt(menuAt === null ? { x: left, y: bottom + 4 } : null)
-          }}
-        >
-          <DotsHorizontalIcon size={16} aria-hidden="true" />
-        </IconButton>
+        // The strip's far end, one element whichever it holds, so the
+        // lanes' motion drops it in with the rest even when it changes
+        // from one to the other as the strip is first measured.
+        <div className="ml-auto flex flex-none items-end" data-dot-end>
+          {inline ? (
+            // a bar for each group, a move's under its name
+            <div className="flex items-end gap-1.5" data-dot-edits>
+              {EDIT_GROUPS.map(({ name, keys }) => (
+                <div key={keys[0]} className="flex flex-col gap-[3px]">
+                  {name !== undefined && (
+                    <span aria-hidden className={LABEL}>
+                      {localized[name]}
+                    </span>
+                  )}
+                  <ButtonGroup
+                    aria-label={
+                      name === undefined ? undefined : localized[name]
+                    }
+                  >
+                    {keys.map((key) => {
+                      const edit = editOf(key)
+                      const Icon = EDIT_ICONS[key]
+                      return edit === undefined ? null : (
+                        <Button
+                          key={edit.key}
+                          size="icon"
+                          aria-label={edit.label}
+                          title={edit.label}
+                          disabled={edit.disabled}
+                          onClick={edit.run}
+                        >
+                          <Icon
+                            size={name === undefined ? 15 : 20}
+                            aria-hidden
+                          />
+                        </Button>
+                      )
+                    })}
+                  </ButtonGroup>
+                </div>
+              ))}
+            </div>
+          ) : (
+            // the rest, behind the one button
+            <IconButton
+              aria-label={more}
+              title={more}
+              aria-haspopup="menu"
+              aria-expanded={menuAt !== null}
+              className="h-7 w-7 bg-background-secondary"
+              // a press on it while the menu is open is the menu's to close,
+              // not a press elsewhere that closes it only for the click to
+              // reopen it
+              onPointerDown={(event) => {
+                if (menuAt !== null) event.stopPropagation()
+              }}
+              onClick={(event) => {
+                const { left, bottom } =
+                  event.currentTarget.getBoundingClientRect()
+                setMenuAt(menuAt === null ? { x: left, y: bottom + 4 } : null)
+              }}
+            >
+              <DotsHorizontalIcon size={16} aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
       )}
       {menuAt !== null && (
         <ContextMenu label={more} at={menuAt} onClose={() => setMenuAt(null)}>

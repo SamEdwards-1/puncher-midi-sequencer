@@ -391,6 +391,9 @@ const fr: Translation = {
   "sequencer-dot-swap-right": "Permuter →",
   "sequencer-dot-insert-before": "Insérer avant",
   "sequencer-dot-insert-after": "Insérer après",
+  "sequencer-dot-shift": "Décaler",
+  "sequencer-dot-swap": "Permuter",
+  "sequencer-dot-insert": "Insérer",
   "sequencer-step-more":
     "Copier, coller, exporter, mettre en silence, ignorer, insérer, effacer, supprimer",
   "sequencer-menu": "Menu",

@@ -386,6 +386,9 @@ const en = {
   "sequencer-dot-swap-right": "Swap right",
   "sequencer-dot-insert-before": "Insert before",
   "sequencer-dot-insert-after": "Insert after",
+  "sequencer-dot-shift": "Shift",
+  "sequencer-dot-swap": "Swap",
+  "sequencer-dot-insert": "Insert",
   "sequencer-step-more":
     "Copy, paste, export, rest, skip, insert, clear, delete",
   "sequencer-menu": "Menu",

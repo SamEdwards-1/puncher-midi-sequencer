@@ -123,11 +123,18 @@ const SelectDot: FC<{ voice: VoiceIndex; dot: number }> = ({ voice, dot }) => {
   return null
 }
 
-/** The centre column's width, at a three-column window's. */
-const Column: FC<{ children: ReactNode }> = ({ children }) => (
+/**
+ * The centre column's width, at a three-column window's, or exactly
+ * `width`, scrolling sideways in a narrower canvas.
+ */
+const Column: FC<{ width?: number; children: ReactNode }> = ({
+  width,
+  children,
+}) => (
   <div
     style={{
-      maxWidth: 1100,
+      maxWidth: width ?? 1100,
+      minWidth: width,
       border: "1px solid var(--midiseq-divider)",
       borderRadius: 8,
       overflow: "hidden",
@@ -313,24 +320,41 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card: 36 px numbered dots, the pace, length and rule under its name, and the selected dot's options in the DotOptions strip under the dots — the Toggle, ButtonGroups for articulation, accent and ratchet, the velocity Stepper, ComboBoxes for probability and condition, each but the accent and velocity with its gear, and the copy, paste, shift, swap, insert and reset edits behind ⋯. The other voices stay pip rows. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice. Nothing needs a right-click."
+      description="The voice grows into a bordered card: 36 px numbered dots, the pace, length and rule under its name, and the selected dot's options in the DotOptions strip under the dots — the Toggle, ButtonGroups for articulation, accent and ratchet, the velocity Stepper, ComboBoxes for probability and condition, each but the accent and velocity with its gear. At the strip's far end are the copy, paste, shift, swap, insert and reset edits: icon buttons in bars, a move's ◂ ▸ under its name, where the strip itself has the room (the first card, about a 1920 px window's centre column), otherwise behind ⋯ (the second, a two-column window's). The other voices stay pip rows. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice. Nothing needs a right-click."
     >
       <SequencerStoryScope patch={patterned}>
-        <Column>
-          <VoiceLanes />
-        </Column>
+        <div style={{ display: "grid", gap: 16, overflowX: "auto" }}>
+          <Column width={1130}>
+            <VoiceLanes />
+          </Column>
+          <Column width={870}>
+            <VoiceLanes />
+          </Column>
+        </div>
         <SelectDot voice={3} dot={3} />
       </SequencerStoryScope>
     </StoryLayout>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const [wide, narrow] = await canvas.findAllByRole("group", {
+      name: "Voice 4 Dot 4",
+    })
+    await expect(wide).toBeVisible()
+    for (const lane of canvas.getAllByRole("group", {
+      name: "Voice 4 pattern",
+    })) {
+      await expect(lane).toHaveAttribute("data-open", "true")
+    }
+    const more = { name: "Copy, paste, shift, swap, insert, reset" }
     await expect(
-      await canvas.findByRole("group", { name: "Voice 4 Dot 4" }),
+      within(wide).getByRole("button", { name: "Shift right" }),
     ).toBeVisible()
+    await expect(within(wide).queryByRole("button", more)).toBeNull()
+    await expect(within(narrow).getByRole("button", more)).toBeVisible()
     await expect(
-      canvas.getByRole("group", { name: "Voice 4 pattern" }),
-    ).toHaveAttribute("data-open", "true")
+      within(narrow).queryByRole("button", { name: "Shift right" }),
+    ).toBeNull()
   },
 }
 

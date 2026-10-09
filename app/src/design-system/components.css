@@ -9,7 +9,7 @@
   .midiseq-theme[data-density="compact"] { --midiseq-control-height: initial; }
   .midiseq :where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
   .midiseq .ds-button { height: var(--midiseq-control-height, 2rem); border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
-  .midiseq .ds-button[data-size="sm"] { height: var(--midiseq-control-height, 1.7rem); }
+  .midiseq .ds-button:is([data-size="sm"], [data-size="icon"]) { height: var(--midiseq-control-height, 1.7rem); }
   .midiseq .ds-button[data-size="field"] { height: var(--midiseq-control-height, 1.9rem); }
   .midiseq .ds-button[data-size="pill"] { height: var(--midiseq-control-height, 1.4rem); border-radius: 999px; }
   .midiseq .ds-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }

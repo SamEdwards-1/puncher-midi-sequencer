@@ -173,7 +173,6 @@ export const PhoneOpenVoice: FC<
           title={close}
           data-head-button
           data-lane-close
-          className="bg-background-secondary"
           onClick={onClose}
         >
           <CloseIcon size={16} aria-hidden="true" />

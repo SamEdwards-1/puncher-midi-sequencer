@@ -329,8 +329,9 @@ long-press it on a touch screen) to open its voice without switching it. The
 lane grows into a card in the voice's colour, with numbered dots, its pace,
 length and rule under its name, and the dot's options in a strip under the
 dots — on or off, articulation, accent, velocity, ratchet, probability and
-condition — and its copy, paste, shift, swap, insert and reset behind the
-**⋯** button. Click or right-click another of its dots to edit that one
+condition — and its copy, paste, shift, swap, insert and reset as buttons at
+the strip's right end, or behind the **⋯** button where the strip is too
+narrow for them. Click or right-click another of its dots to edit that one
 instead, or use the arrow keys, Home and End to move along them; the close
 button at the card's corner, or Escape, puts the voice back in its row. The
 other voices shrink to rows of small dots that still show every edit. A

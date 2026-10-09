@@ -10,7 +10,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
-import { dotOptions, moreItem, pick } from "../../test/dotOptions"
+import {
+  dotEdit,
+  dotOptions,
+  moreItem,
+  narrowStrips,
+  pick,
+} from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 import { LONG_PRESS_MS } from "./longPress"
@@ -49,6 +55,7 @@ beforeEach(renderApp)
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe("opening a voice", () => {
@@ -210,6 +217,7 @@ describe("closing a voice", () => {
   })
 
   it("closes its menu on Escape before the voice", () => {
+    narrowStrips()
     fireEvent.contextMenu(dot(1, 1))
     fireEvent.click(
       dotOptions(1, 1).getByRole("button", {
@@ -321,14 +329,75 @@ describe("the dot's options", () => {
     ).toHaveTextContent("Dot 2 · of 16")
   })
 
-  it("moves dots about from its ⋯ menu", () => {
+  it("moves dots about from the buttons at its far end", () => {
     fireEvent.contextMenu(dot(1, 2))
-    pick(dotOptions(1, 2), "Ratchet", "2")
-    moreItem(dotOptions(1, 2), "Shift right")
+    const options = dotOptions(1, 2)
+    expect(
+      options.queryByRole("button", {
+        name: "Copy, paste, shift, swap, insert, reset",
+      }),
+    ).toBeNull()
+    pick(options, "Ratchet", "2")
+    dotEdit(options, "Shift right")
     expect(patch().voices[0].pattern[2].ratchet).toBe(2)
     expect(patch().voices[0].pattern[1].ratchet).toBe(1)
 
-    moreItem(dotOptions(1, 2), "Swap right")
+    // each move a pair of buttons under its name
+    pick(options, "Swap", "Swap right")
     expect(patch().voices[0].pattern[1].ratchet).toBe(2)
+  })
+
+  it("keeps the menu's rules: paste once a dot is copied", () => {
+    fireEvent.contextMenu(dot(1, 1))
+    const options = dotOptions(1, 1)
+    expect(options.getByRole("button", { name: "Paste" })).toBeDisabled()
+    expect(options.getByRole("button", { name: "Swap left" })).toBeDisabled()
+    dotEdit(options, "Copy")
+    expect(options.getByRole("button", { name: "Paste" })).toBeEnabled()
+  })
+
+  it("puts them behind ⋯ where the strip is too narrow", () => {
+    narrowStrips()
+    fireEvent.contextMenu(dot(1, 2))
+    const options = dotOptions(1, 2)
+    expect(options.queryByRole("button", { name: "Shift right" })).toBeNull()
+    pick(options, "Ratchet", "2")
+    moreItem(options, "Shift right")
+    expect(patch().voices[0].pattern[2].ratchet).toBe(2)
+    expect(patch().voices[0].pattern[1].ratchet).toBe(1)
+  })
+
+  it("measures the strip again for a dot whose label is wider", () => {
+    // the dot's label over the switch is 20 px a character, every other
+    // control 100 px and the edits 260 px, in a strip with room for the
+    // edits beside "Dot 3 · of 16" but not "Dot 13 · of 16"
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const width = this.matches("[data-dot-options]")
+          ? 1130
+          : this.matches("[data-dot-edits]")
+            ? 260
+            : this.matches("[data-dot-options] > :first-child")
+              ? 20 * (this.querySelector("span")?.textContent?.length ?? 0)
+              : 100
+        return {
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: 40,
+          width,
+          height: 40,
+        } as DOMRect
+      },
+    )
+    const shiftRight = (number: number) =>
+      dotOptions(1, number).queryByRole("button", { name: "Shift right" })
+    fireEvent.contextMenu(dot(1, 3))
+    expect(shiftRight(3)).not.toBeNull()
+    fireEvent.contextMenu(dot(1, 13))
+    expect(shiftRight(13)).toBeNull()
+    // and back again where it fits
+    fireEvent.contextMenu(dot(1, 3))
+    expect(shiftRight(3)).not.toBeNull()
   })
 })

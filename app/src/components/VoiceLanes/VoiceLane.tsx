@@ -340,13 +340,12 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             {cycles.shown}
           </div>
         ) : (
-          // at the card's corner, over its border
+          // at the card's corner, inside its border, on the card's ground
           <div className="relative z-[7] flex items-start justify-center pt-2">
             <IconButton
               aria-label={close}
               title={close}
               data-lane-close
-              className="bg-background-secondary"
               onClick={open.onClose}
             >
               <CloseIcon size={16} aria-hidden="true" />

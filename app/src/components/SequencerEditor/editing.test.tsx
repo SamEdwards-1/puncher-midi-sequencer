@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
-import { dotOptions, moreItem, pick } from "../../test/dotOptions"
+import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { App } from "../App/App"
@@ -211,14 +211,14 @@ describe("editing the sequencer", () => {
     it("copies complete dot settings between voices and inserts a silent dot", () => {
       fireEvent.contextMenu(dot(1, 2))
       pick(dotOptions(1, 2), "Ratchet", "3")
-      moreItem(dotOptions(1, 2), "Copy")
+      dotEdit(dotOptions(1, 2), "Copy")
 
       fireEvent.contextMenu(dot(2, 4))
-      moreItem(dotOptions(2, 4), "Paste")
+      dotEdit(dotOptions(2, 4), "Paste")
       expect(patch().voices[1].pattern[3].ratchet).toBe(3)
       expect(patch().voices[0].pattern[3].ratchet).toBe(1)
 
-      moreItem(dotOptions(2, 4), "Insert before")
+      dotEdit(dotOptions(2, 4), "Insert before")
       expect(patch().voices[1].patternLength).toBe(16)
       expect(patch().voices[1].pattern[3].on).toBe(false)
       expect(patch().voices[1].pattern[4].ratchet).toBe(3)
