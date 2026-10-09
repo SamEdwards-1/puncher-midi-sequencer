@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { setStepNotes } from "../commands/patchCommands"
+import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
 import { PatchJSON, StepJSON, VoiceJSON } from "../entities/types"
@@ -287,6 +288,92 @@ describe("the file format", () => {
 
   it("refuses a chance rule in a file saved since jumps had probabilities", () => {
     const file = beforeJumpProbability()
+    file.version = FILE_VERSION
+    expect(parseFile(JSON.stringify(file)).ok).toBe(false)
+  })
+
+  // A file as version 4 saved it, when a CC could drive a dot's accent and
+  // its velocity: voice 1's second dot has both, beside its ratchet, and
+  // step 1 has envelopes for all three CCs.
+  const beforeDotLevelsFixed = () => {
+    const file = JSON.parse(serializeFile(createFile(createDemoPatch())))
+    file.version = 4
+    file.patch.modulations = [
+      {
+        target: { kind: "dot", voice: 0, dot: 1, setting: "accent" },
+        cc: 20,
+        from: "none",
+        to: "-",
+      },
+      {
+        target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
+        cc: 21,
+        from: 1,
+        to: 4,
+      },
+      {
+        target: { kind: "dot", voice: 2, dot: 3, setting: "velocity" },
+        cc: 22,
+        from: 1,
+        to: 127,
+      },
+    ]
+    file.patch.steps[0].envelopes = [20, 21, 22].map((cc, id) => ({
+      id,
+      cc,
+      channel: 1,
+      points: [{ time: 0, value: 127 }],
+    }))
+    return file
+  }
+
+  it("drops a dot's accent and velocity modulations, in a file from when they had them", () => {
+    const result = parseFile(JSON.stringify(beforeDotLevelsFixed()))
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.file.version).toBe(FILE_VERSION)
+      expect(result.patch.modulations).toEqual([
+        {
+          target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
+          cc: 21,
+          from: 1,
+          to: 4,
+        },
+      ])
+      // their envelopes stay, as plain CCs
+      expect(result.patch.steps[0].envelopes.map(({ cc }) => cc)).toEqual([
+        20, 21, 22,
+      ])
+      // it plays: voice 1's second dot ratchets four times at the voice's
+      // velocity, unaccented, and voice 3's fourth dot at the voice's too
+      const engine = new Engine(result.patch)
+      engine.start(0)
+      const notes = engine
+        .render(2.5)
+        .events.filter((event) => event.type === "noteOn")
+      expect(
+        notes
+          .filter((note) => note.voice === 0 && note.beat < 0.5)
+          .map(({ beat, velocity }) => [beat, velocity]),
+      ).toEqual([
+        [0, 80],
+        [0.25, 80],
+        [0.3125, 80],
+        [0.375, 80],
+        [0.4375, 80],
+      ])
+      expect(
+        notes.find((note) => note.voice === 2 && note.beat === 2.25)?.velocity,
+      ).toBe(70)
+      // and saves without them
+      const saved = parseFile(serializeFile(createFile(result.patch)))
+      expect(saved.ok && saved.patch).toEqual(result.patch)
+    }
+  })
+
+  it("refuses a dot's accent or velocity modulation in a file saved since they were dropped", () => {
+    const file = beforeDotLevelsFixed()
     file.version = FILE_VERSION
     expect(parseFile(JSON.stringify(file)).ok).toBe(false)
   })

@@ -202,15 +202,9 @@ export type VoiceSetting =
   | "channel"
   | "program"
 
-/**
- * A dot's options that a CC can drive, each dot of each voice on its own.
- * Velocity is the velocity the dot plays at, from 1 to 127, in place of its
- * voice's moved by its accent and its own offset.
- */
+/** A dot's options that a CC can drive, each dot of each voice on its own. */
 export type DotSetting =
   | "articulation"
-  | "accent"
-  | "velocity"
   | "ratchet"
   | "probability"
   | "condition"

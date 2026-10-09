@@ -334,8 +334,8 @@ to edit that one instead, or use the arrow keys, Home and End to move along
 them; the close button at the card's corner, or Escape, puts the voice back in
 its row. The other voices shrink to rows of small dots that still show every
 edit. A velocity typed there is kept exactly — an accent only if it lands on
-one. Each option but on or off has a gear while you point at it, to drive it
-from a CC (see
+one. Each option but on or off, accent and velocity has a gear while you
+point at it, to drive it from a CC (see
 [Modulation](#modulation)). The dot then shows what it carries: a ratchet
 split into its hits, an accent larger or smaller, a probability under 100% a
 wedge of that share, a hold a bridge and a tie a slur from the dot before,

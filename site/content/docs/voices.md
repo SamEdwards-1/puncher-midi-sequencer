@@ -32,7 +32,7 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ## Edit the pattern {#pattern-dots}
 
-Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click it, or long-press it on a touch screen, to open its voice: the lane grows into a card with numbered dots and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are behind the **⋯** button. Point at an option to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options). A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
+Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click it, or long-press it on a touch screen, to open its voice: the lane grows into a card with numbered dots and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are behind the **⋯** button. Point at an option other than accent or velocity to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options). A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
 While a voice is open, right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made. In the piano roll, the selected dot's notes are ringed, and the first is labelled with the dot, its note, and its velocity.
 

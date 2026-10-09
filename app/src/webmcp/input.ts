@@ -458,8 +458,6 @@ const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "maxNotesPerStep", names: ["max_notes_per_step", "step_notes"] },
   { value: "syncVoices", names: ["sync_voices"] },
   { value: "articulation", names: ["articulation"] },
-  { value: "accent", names: ["accent"] },
-  { value: "velocity", names: ["velocity"] },
   { value: "ratchet", names: ["ratchet"] },
   { value: "probability", names: ["probability"] },
   { value: "condition", names: ["condition"] },
@@ -532,10 +530,6 @@ export const readModulationValue = (
       return readInstrument(value, what)
     case "articulation":
       return readArticulation(value, what)
-    case "accent":
-      return readAccent(value, what)
-    case "velocity":
-      return readNumber(value, what, 1, 127)
     case "ratchet":
       return readRatchet(value, what)
     case "probability":

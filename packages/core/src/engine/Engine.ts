@@ -1,7 +1,6 @@
 import { envelopeShape, valueAt } from "../entities/envelope"
 import { envelopeLookup } from "../entities/lookup"
 import {
-  ModulatedDot,
   modulatedAction,
   modulatedDot,
   modulatedSequencer,
@@ -18,6 +17,7 @@ import {
   Direction,
   ModSource,
   PatchJSON,
+  PatternStepJSON,
   StepIndex,
   StepJSON,
   VoiceIndex,
@@ -715,8 +715,7 @@ export class Engine {
     }
     events.push({ type: "dot", beat, voice: index, dot: patternIndex })
 
-    const played = this.dotAt(index, patternIndex, beat)
-    const patternStep = played.dot
+    const patternStep = this.dotAt(index, patternIndex, beat)
     const step = this.currentStep()
     // a step keeps its notes in the order they were entered; the rules read
     // them lowest first
@@ -768,9 +767,11 @@ export class Engine {
       return
     }
     runtime.lastPlayed = true
-    const velocity =
-      played.velocity ??
-      playedVelocity(voice.velocity, this.accentAmount, patternStep)
+    const velocity = playedVelocity(
+      voice.velocity,
+      this.accentAmount,
+      patternStep,
+    )
     const hits = patternStep.ratchet
     const hitPace = pace / hits
     const holdBeats = this.holdBeatsAfter(
@@ -848,7 +849,7 @@ export class Engine {
    * A voice's dot as it plays at `beat`: as the pattern has it, but for any
    * of its options the step the sequencer landed on modulates.
    */
-  private dotAt(index: VoiceIndex, dot: number, beat: number): ModulatedDot {
+  private dotAt(index: VoiceIndex, dot: number, beat: number): PatternStepJSON {
     const envelope = this.runtime.envelope
     return (
       (envelope !== null &&
@@ -858,7 +859,8 @@ export class Engine {
           dot,
           envelope.step,
           beat - envelope.startBeat,
-        )) || { dot: this.patch.voices[index].pattern[dot], velocity: null }
+        )) ||
+      this.patch.voices[index].pattern[dot]
     )
   }
 
@@ -907,7 +909,7 @@ export class Engine {
         index,
         (patternIndex + offset) % voice.patternLength,
         beat,
-      ).dot
+      )
       if (dot.articulation !== "hold") {
         break
       }
