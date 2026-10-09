@@ -319,6 +319,7 @@ const sk: Translation = {
     "Rampy: priame čiary z každého bodu k ďalšiemu",
   "sequencer-collapse-scale":
     "Zbaliť stupnicu — zobraziť iba klávesy, ktoré sekvencia hrá",
+  "sequencer-roll-dot-tag": "Bodka {dot} · {note} · {velocity}",
   "sequencer-envelope-ruler":
     "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate",
   "sequencer-action-latch": "Aretácia",

@@ -45,7 +45,9 @@ export const LaneTabs: FC<{
   onSelect: (index: number) => void
   onAdd: () => void
   addLabel: string
-}> = ({ label, tabs, open, onSelect, onAdd, addLabel }) => {
+  // for the row itself: its padding, say
+  className?: string
+}> = ({ label, tabs, open, onSelect, onAdd, addLabel, className }) => {
   const localized = useLocalization()
   const row = useRef<HTMLDivElement>(null)
   const measurer = useRef<HTMLDivElement>(null)
@@ -60,7 +62,13 @@ export const LaneTabs: FC<{
       const widths = [...(measurer.current?.children ?? [])].map(
         (child) => (child as HTMLElement).offsetWidth,
       )
-      const available = (row.current?.clientWidth ?? 0) - ADD - GAP
+      // inside the row's padding, if it has any
+      const element = row.current
+      const style = element === null ? null : getComputedStyle(element)
+      const padding =
+        (Number.parseFloat(style?.paddingLeft ?? "") || 0) +
+        (Number.parseFloat(style?.paddingRight ?? "") || 0)
+      const available = (element?.clientWidth ?? 0) - padding - ADD - GAP
       setFit((last) =>
         last.available === available && last.widths.join() === widths.join()
           ? last
@@ -122,7 +130,10 @@ export const LaneTabs: FC<{
   return (
     <div
       ref={row}
-      className="relative flex items-end gap-1 border-b border-divider"
+      className={cn(
+        "relative flex items-end gap-1 border-b border-divider",
+        className,
+      )}
     >
       <div
         role="tablist"

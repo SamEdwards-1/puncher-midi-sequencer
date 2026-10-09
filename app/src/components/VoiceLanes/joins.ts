@@ -40,3 +40,37 @@ export const patternJoins = (
       { dot, articulation, from: 0, cut: "start" },
     ]
   })
+
+/**
+ * The dots joined up with `dot` by holds and ties, itself among them: the
+ * run of dots the voice sounds as one, each held or tied to the one before.
+ * A hold dot plays nothing of its own, the note before it sounding on, so
+ * its notes are the run's. Past the first dot the run comes round from the
+ * pattern's last, as its joins do.
+ */
+export const joinedDots = (
+  pattern: readonly Pick<PatternStepJSON, "articulation">[],
+  patternLength: number,
+  dot: number,
+): number[] => {
+  // a dot past the length plays where a step lengthens the pattern to it
+  const length = Math.max(patternLength, dot + 1)
+  const joinsBefore = (at: number) =>
+    (pattern[at]?.articulation ?? "none") !== "none"
+  const joined = [dot]
+  for (let at = dot; joinsBefore(at); ) {
+    at = at > 0 ? at - 1 : length - 1
+    if (joined.includes(at)) {
+      break
+    }
+    joined.push(at)
+  }
+  for (let at = dot; ; ) {
+    at = at + 1 < length ? at + 1 : 0
+    if (!joinsBefore(at) || joined.includes(at)) {
+      break
+    }
+    joined.push(at)
+  }
+  return joined.sort((a, b) => a - b)
+}

@@ -192,6 +192,18 @@ export function useHoveredDot() {
   return useAtom(hoveredDotAtom)
 }
 
+// The pattern dot selected in the lanes, its options open: the piano roll
+// rings its notes and names it. Null while none is.
+const selectedDotAtom = atom<VoiceDot | null>(null)
+
+export function useSelectedDot() {
+  return useAtomValue(selectedDotAtom)
+}
+
+export function useSetSelectedDot() {
+  return useSetAtom(selectedDotAtom)
+}
+
 // Asks for the envelope editor to be brought into view: set when a lane is
 // opened from elsewhere — a setting's modulation — and cleared once the
 // editor has been shown, which may wait for its pane to be chosen.

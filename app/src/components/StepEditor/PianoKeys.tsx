@@ -24,6 +24,10 @@ const keyFill = (note: number, lit: boolean) => {
  * column marks each octave, ruled off under its C and named just above;
  * collapsed, it names every key if there is room. The keys in the scale
  * are tinted; the key under the mouse is lit and names itself there.
+ *
+ * The keys share `height` less `pad` at either end, unless `keyHeight` says
+ * how tall each is; where they run past it, `offset` is how far the roll has
+ * scrolled them up.
  */
 export const PianoKeys: FC<{
   // top to bottom
@@ -33,14 +37,23 @@ export const PianoKeys: FC<{
   scale?: ScaleJSON | null
   height: number
   pad: number
-}> = ({ rows, collapsed, scale = null, height, pad }) => {
+  keyHeight?: number
+  offset?: number
+}> = ({
+  rows,
+  collapsed,
+  scale = null,
+  height,
+  pad,
+  keyHeight = (height - 2 * pad) / rows.length,
+  offset = 0,
+}) => {
   const [hover, setHover] = useState<number | null>(null)
-  const keyHeight = (height - 2 * pad) / rows.length
-  const keyY = (index: number) => pad + index * keyHeight
+  const keyY = (index: number) => pad + index * keyHeight - offset
 
   const onMouseMove = (event: ReactMouseEvent<SVGSVGElement>) => {
     const top = event.currentTarget.getBoundingClientRect().top
-    const index = Math.floor((event.clientY - top - pad) / keyHeight)
+    const index = Math.floor((event.clientY - top - pad + offset) / keyHeight)
     setHover(index >= 0 && index < rows.length ? index : null)
   }
 

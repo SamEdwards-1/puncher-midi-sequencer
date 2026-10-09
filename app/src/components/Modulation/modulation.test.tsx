@@ -228,6 +228,17 @@ describe("modulating a setting", () => {
     )
   })
 
+  it("keeps the axis as wide as the lanes' margin, its names reaching over the roll", () => {
+    setup()
+    modulatePace()
+    // so the roll stays under the lanes' dots, however long the names
+    const roll = document.querySelector("[data-roll] > div") as HTMLElement
+    expect(roll.style.getPropertyValue("--roll-axis")).toBe("36px")
+    for (const name of document.querySelectorAll("[data-axis-value]")) {
+      expect(name).toHaveClass("pointer-events-none", "right-0")
+    }
+  })
+
   it("snaps the envelope's points to the setting's values", () => {
     setup()
     modulatePace()
