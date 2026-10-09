@@ -6,7 +6,8 @@
    A colour added to styles.css needs adding here too, and then
    npm run theme -- --all makes every theme again. */
 :root {
-  --midiseq-font: Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
+  --midiseq-font:
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
   --midiseq-mono-font: "Roboto Mono", monospace;
 
   --midiseq-theme: hsl(230, 70%, 55%);
