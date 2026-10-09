@@ -63,7 +63,7 @@ export default function Home() {
               <Screenshot
                 src="homepage.png"
                 hero
-                caption="PUNCHER with a 64-step grid, sequencer settings, the step editor, and four voice patterns."
+                caption="PUNCHER with a 16-step grid, sequencer settings, the step editor, and four voice lanes over the piano roll, Voice 1 open on a dot."
               />
             </div>
             <div className="visual-bottom">
@@ -154,10 +154,10 @@ export default function Home() {
               <div className="feature-image pattern-crop">
                 <div className="pattern-window">
                   <Image
-                    src={screenshots["midiseq.png"]}
-                    alt="Four colored voice pattern rows with independent rhythms"
+                    src={screenshots["pattern-lanes.png"]}
+                    alt="Voice 1 open as two rows of numbered dots over the other three voices' pattern lanes, each with its own rhythm"
                     loading="lazy"
-                    sizes="1088px"
+                    sizes="340px"
                   />
                 </div>
               </div>

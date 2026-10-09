@@ -1,18 +1,30 @@
 import {
   addEnvelope,
   createDefaultPatch,
+  type PatchJSON,
   setStepNotes,
   setVoice,
 } from "@midiseq/core"
 import { Provider } from "jotai"
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { StoreContext } from "../hooks/useStores"
 import { LocalizationContext } from "../localize/useLocalization"
 import RootStore from "../stores/RootStore"
 
-/** Real editor state, scoped to one story, with no MIDI, sound or persisted patch. */
-export function SequencerStoryScope({ children }: { children: ReactNode }) {
+/**
+ * Real editor state, scoped to one story, with no MIDI, sound or persisted
+ * patch. `patch` reworks the story's patch before the editor gets it.
+ */
+export function SequencerStoryScope({
+  patch: rework,
+  children,
+}: {
+  patch?: (patch: PatchJSON) => PatchJSON
+  children: ReactNode
+}) {
   const [root, setRoot] = useState<RootStore | null>(null)
+  // the patch is built once, as the store is
+  const reworked = useRef(rework)
   useEffect(() => {
     const values = new Map<string, string>([
       [
@@ -62,7 +74,7 @@ export function SequencerStoryScope({ children }: { children: ReactNode }) {
       velocity: 96,
       pace: "16th",
     })
-    store.sequencerStore.patch = addEnvelope(
+    patch = addEnvelope(
       addEnvelope(patch, 0, {
         cc: 74,
         channel: 1,
@@ -88,6 +100,7 @@ export function SequencerStoryScope({ children }: { children: ReactNode }) {
         ],
       },
     )
+    store.sequencerStore.patch = reworked.current?.(patch) ?? patch
     setRoot(store)
     return () => store.dispose()
   }, [])

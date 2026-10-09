@@ -4,80 +4,77 @@ Run `npm run storybook` from the repository root (port 6006). Run
 `npm run build:storybook` to produce `app/storybook-static`. The app preview
 uses `npm run dev --workspace app` or the `midiseq-app` launch configuration.
 
-## Pattern editor redesign (branch `ui-refactor`)
+## Pattern editor
 
-The **Redesign / Pattern editor** stories are the specification for the
-pattern editor overhaul, direction A ("Timeline") from the design canvas at
-<https://claude.ai/artifact/58AhBVY2qgieTgbJ4hXDLw>. `PatternEditorPreview.tsx`
-and `pattern-editor.css` are catalog-only specimens: one set of pattern data
-drives the dot vocabulary, the voice lanes, the open voice with its options
-strip, the lanes over the roll, and the phone, and `rollHits` plays each
-voice's dots through the step so the lanes and the roll agree. The production
-editor replaces them piece by piece; their geometry and states are the contract.
+The **Sequencer / Pattern editor** stories draw the production pattern
+editor, direction A ("Timeline") from the design canvas at
+<https://claude.ai/artifact/58AhBVY2qgieTgbJ4hXDLw>. One patch, with all
+four voices at four paces and lengths and their dots carrying every option,
+drives the voice lanes, the open voice, the timeline and the phone; each
+story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
+`patch` reworks the story's patch), and selects its dot through
+`useSetSelectedDot()`, as a right-click does.
 
-- **Dots:** every option on its own channel. Fill for on, a radial pip for
-  off, a conic wedge for probability, 1.15× / 0.8× for accent, split hits for
-  a ratchet, a bridge for hold and a slur for tie, a corner pip for a
-  condition, a white underline plus glow while playing, a white ring 2 px off
-  when selected, 25% opacity past the pattern's length. 36 px on the open
-  voice, 12 px pips elsewhere, keeping every state. The production dot is
-  `PatternDot` (`PatternDot.tsx`, styled in `components.css`): the voice
-  lanes draw pips with it, and the specimens draw theirs with it. A pip keeps
-  its collisions as small marks inside its 28 px row.
-  A hold's bridge and a tie's slur are the lane's to draw, not the dot's.
-  Both join a dot to the one before, as the engine plays them: a hold plays
-  nothing and the note before sounds on through it; a tie carries the note
-  before into its own. On the first dot they come round from the pattern's
-  last, drawn in two halves at the row's ends.
-- **Lanes:** each voice's sixteen cyclic dots in sixteen shared columns, so
-  the four patterns line up schematically. The reach band (the dots this step
-  plays, from wherever the voice has got to) is the accent colour at 14% with
-  a 1 px edge, cut square where the pattern's end breaks it. A header per
-  voice: number, name, mute, solo; the margin shows how many times the cycle
-  plays in a step. In the app these are `VoiceLanes` / `VoiceLane`
-  (`components/VoiceLanes`), under the step editor and over the roll, with
-  the patterns' import and export on the lanes' own header.
-- **Open voice:** selecting a dot opens its voice into a bordered card with
-  numbered 36 px dots and the dot's options under them, using the production
-  Toggle, ButtonGroup, Stepper and Select; the other voices shrink to pip
-  rows. A close button at the corner. No option needs a right-click. In the
-  app, `VoiceLane` opens with an `open` lane and `DotOptions`
-  (`components/VoiceLanes`) is the strip; Probability and Condition use the
-  app's `ComboBox`, so no option needs a native select either. The selected
-  dot is view state, `useSelectedDot()`.
-- **Timeline:** the lanes sit under the step editor and over the lane tabs,
-  the ruler and the roll, which takes all the remaining height. The roll shows
-  every voice's notes in full colour; the selected dot's notes are ringed, the
-  playing dot's note glows under the playhead. In the app this is the
-  envelope editor (`StepEditor/EnvelopeEditor`, `EnvelopeGraph`): the lane
-  tabs and the CC tools over the ruler, the collapse-scale toggle in the
-  ruler's corner over the keys, and the keys, roll and axis in the lanes'
-  184 px / 1fr / 36 px columns, a modulated setting's longer value names
-  reaching left over the roll. The grid starts no taller than leaves
-  everything down to the roll, at its 240 px, in view, and no shorter than
-  its smallest; the roll then grows to the window's bottom as the column
-  scrolls, until the lanes and the roll fill the view under the grid. Where
-  they don't fit there at the roll's 240 px — a short window, a voice open —
-  the lanes push the grid up out of the column as it scrolls on, so they are
-  never under it and the roll's bottom still reaches the window's. Keys
-  that don't fit at 12 px a row scroll inside the roll while the values
-  stay put. A selected dot rings the notes of the dots its holds
-  and ties join it to, and names the first ("Dot 4 · E4 · 109").
-- **Phone:** Grid · Step · Voices · Setup tabs; the open voice as 2 × 8 with
-  44 px targets; pip rows for the others; the options as a bottom sheet.
-  In the app this is the one-column layout below 768 px (`STEP_UNDER_GRID`
-  in `SequencerEditor/layout.ts`): the Grid tab is the grid and its actions,
-  the Step tab is `StepEditor/PhoneStep` (the step editor folded, with its
-  menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`, the roll
-  down to the bar naming the selected dot), and the sheet is `DotOptions`
+- **Dots** (story *Dot language*): every option on its own channel. Fill for
+  on, a radial pip for off, a conic wedge for probability, 1.15× / 0.8× for
+  accent, split hits for a ratchet, a corner pip for a condition, a white
+  underline plus glow while playing, a white ring 2 px off when selected,
+  25% opacity past the pattern's length. 36 px on the open voice, 12 px pips
+  elsewhere, keeping every state. The dot is `PatternDot` (`PatternDot.tsx`,
+  styled in `components.css`). A pip keeps its collisions as small marks
+  inside its 28 px row.
+  A hold's bridge and a tie's slur are the lane's to draw (`RowMarks` in
+  `VoiceLanes/VoiceLane.tsx`), not the dot's. Both join a dot to the one
+  before, as the engine plays them: a hold plays nothing and the note before
+  sounds on through it; a tie carries the note before into its own. On the
+  first dot they come round from the pattern's last, drawn in two halves at
+  the row's ends.
+- **Lanes** (*Voice lanes*): each voice's sixteen cyclic dots in sixteen
+  shared columns, so the four patterns line up schematically. The reach band
+  (the dots this step plays, from wherever the voice has got to) is the
+  accent colour at 14% with a 1 px edge, cut square where the pattern's end
+  breaks it. A header per voice: number, instrument, mute, solo; the margin
+  shows how many times the cycle plays in a step. These are `VoiceLanes` /
+  `VoiceLane` (`components/VoiceLanes`), under the step editor and over the
+  roll, with the patterns' import and export on the lanes' own header.
+- **Open voice** (*Open voice*): selecting a dot opens its voice into a
+  bordered card with numbered 36 px dots and the dot's options in the
+  `DotOptions` strip under them, using the production Toggle, ButtonGroup,
+  Stepper and `ComboBox` (so no option needs a native select), each with its
+  gear; the other voices shrink to pip rows. A close button at the corner;
+  Escape closes it, and the arrow keys, Home and End move along its dots. No
+  option needs a right-click. The selected dot is view state,
+  `useSelectedDot()`.
+- **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
+  not is remembered), the notes and the jump, then the lanes, the lane tabs,
+  the CC tools and the ruler, and the roll, which takes all the remaining
+  height. The roll is the envelope editor (`StepEditor/EnvelopeEditor`,
+  `EnvelopeGraph`): the collapse-scale toggle in the ruler's corner over the
+  keys, and the keys, roll and axis in the lanes' 184 px / 1fr / 36 px
+  columns, a modulated setting's longer value names reaching left over the
+  roll. Every voice's notes are in full colour; a selected dot rings the
+  notes of the dots its holds and ties join it to, and names the first
+  ("Dot 4 · E4 · 109"); the playing dot's note glows under the playhead. In
+  the app the grid starts no taller than leaves everything down to the roll,
+  at its 240 px, in view, and no shorter than its smallest; the roll then
+  grows to the window's bottom as the column scrolls, until the lanes and the
+  roll fill the view under the grid. Where they don't fit there at the roll's
+  240 px — a short window, a voice open — the lanes push the grid up out of
+  the column as it scrolls on, so they are never under it and the roll's
+  bottom still reaches the window's. Keys that don't fit at 12 px a row
+  scroll inside the roll while the values stay put.
+- **Phone** (*Phone / Step tab*, *Phone / Options sheet*): the one-column
+  layout below 768 px (`STEP_UNDER_GRID` in `SequencerEditor/layout.ts`) has
+  Grid · Step · Voices · Setup tabs. The Grid tab is the grid and its
+  actions; the Step tab is `StepEditor/PhoneStep`: the step editor folded,
+  with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
+  (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
+  roll down to the bar naming the selected dot, and the sheet, `DotOptions`
   with `sheet`. A tap switches a dot and selects it; a second tap on the dot
   selected, or a press held on any, opens its voice; a finger drawn across a
   voice's dots paints them; a note tapped in the roll flashes its dot. The
-  top bar keeps the logo's fist, one menu and the transport.
-
-The work is tracked by the "UI Refactor" issue and its child issues; each
-child branches off `ui-refactor` and merges back into it, and `ui-refactor`
-merges into `main` when the whole editor is done.
+  top bar keeps the logo's fist, one menu and the transport. The stories
+  frame the tab in a 390 × 780 screen that keeps the sheet inside it.
 
 ## Theme contract
 
@@ -177,6 +174,10 @@ component defaults. Default app colors and sizes are preserved.
   drawing, erasing, snapping, ruler zoom, note/value labels and CC context menus.
   Each story has a disposable RootStore and Jotai scope, in-memory settings,
   no MIDI access and no audio outputs.
+- **Pattern editor:** the production dot language, voice lanes, open voice
+  with its options strip, timeline (step editor, lanes, roll) and phone Step
+  tab with its options sheet; see [Pattern editor](#pattern-editor). The open
+  voice and the options sheet check themselves in the Interactions panel.
 - **Patterns:** the production dialog and accordion, context/menu-bar actions,
   the working modulation popover, and themed hover/focus tooltips. Menus and
   popovers inherit `background-secondary`, `popup-border`, `fg` and `shadow`.

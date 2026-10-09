@@ -50,7 +50,9 @@ const show = async () => {
   })
   rootStore.sequencerStore.patch = createDefaultPatch()
   const shown = render(<App rootStore={rootStore} />)
-  await waitFor(() => expect(registered.size).toBe(TOOLS))
+  // useWebMCP loads the tools the first time, which under a whole-suite run
+  // can take longer than a waitFor's default second
+  await waitFor(() => expect(registered.size).toBe(TOOLS), { timeout: 10_000 })
   return { rootStore, shown }
 }
 
