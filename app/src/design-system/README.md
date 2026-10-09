@@ -22,8 +22,9 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   25% opacity past the pattern's length, and while a note it played is
   pointed at in the roll, a pulse and its voice's pace as a note: the `pace`
   prop, drawn with `PaceIcon` in the PUNCHER Notes font
-  (`assets/fonts`), sized to the dot, the pace the step in the editor lands
-  on where it modulates it (a plain music note without one). 36 px on the
+  (`assets/fonts`), sized to the dot and its ink centred in it, the pace the
+  step in the editor has where the note starts, if it modulates it (a plain
+  music note without one). 36 px on the
   open voice, 12 px pips elsewhere, keeping every state. The dot is
   `PatternDot` (`PatternDot.tsx`, styled in `components.css`). A pip keeps
   its collisions as small marks inside its 28 px row.
@@ -42,13 +43,14 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   `VoiceLane` (`components/VoiceLanes`), under the step editor and over the
   roll, with the patterns' import and export on the lanes' own header.
 - **Open voice** (*Open voice*): selecting a dot — a click, which switches
-  it too, or a right-click or a long-press, which don't — opens its voice into a
-  bordered card with numbered 36 px dots and the dot's options in the
+  it too, or a right-click or a long-press, which don't — opens its voice
+  into a bordered card with numbered 36 px dots and the dot's options in the
   `DotOptions` strip under them, using the production Toggle, ButtonGroup,
   Stepper and `ComboBox` (so no option needs a native select), each with its
-  gear; the other voices shrink to pip rows. A close button at the corner;
-  Escape closes it, and the arrow keys, Home and End move along its dots. No
-  option needs a right-click. The selected dot is view state,
+  gear; the other voices shrink to pip rows. The second click of a
+  double-click, which opening moved the card under, goes to the dot or to
+  nothing. A close button at the corner; Escape closes it, and the arrow
+  keys, Home and End move along its dots. No option needs a right-click. The selected dot is view state,
   `useSelectedDot()`.
 - **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
   not is remembered), the notes and the jump, then the lanes, the lane tabs,
@@ -58,8 +60,9 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   keys, and across the column's full width the keys at their own width, the
   roll, and the 36 px axis, a modulated setting's longer value names reaching
   left over the roll. It doesn't line up with the lanes' columns: the roll
-  has the width their header and margin would take. Every voice's notes are in full colour; a selected dot rings the
-  notes of the dots its holds and ties join it to, and names the first
+  has the width their header and margin would take. Every voice's notes are
+  in full colour; a selected dot rings the notes of the dots its holds and
+  ties join it to, and names the first
   ("Dot 4 · E4 · 109"); the playing dot's note glows under the playhead. In
   the app the grid starts no taller than leaves everything down to the roll,
   at its 240 px, in view, and no shorter than its smallest; the roll then

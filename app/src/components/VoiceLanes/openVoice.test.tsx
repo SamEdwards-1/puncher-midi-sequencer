@@ -90,6 +90,33 @@ describe("opening a voice", () => {
     expect(selected(3)).toEqual([2])
   })
 
+  it("says whether a dot is on, as a click switches it", () => {
+    expect(dot(1, 2)).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(dot(1, 2))
+    expect(dot(1, 2)).toHaveAttribute("aria-pressed", "false")
+  })
+
+  it("keeps a double-click's second click off what opening moved under it", () => {
+    const on = patch().voices[2].pattern[1].on
+    fireEvent.click(dot(3, 2), { detail: 1 })
+    expect(isOpen(3)).toBe("true")
+    expect(patch().voices[2].pattern[1].on).toBe(!on)
+    // the card now under the mouse: its switch for the dot
+    const strip3 = within(strip(3, 2) as HTMLElement)
+    const toggle = strip3.getByRole("switch")
+    fireEvent.mouseDown(toggle, { detail: 2 })
+    fireEvent.click(toggle, { detail: 2 })
+    expect(patch().voices[2].pattern[1].on).toBe(!on)
+
+    // the dot itself takes it, as a click in the open voice
+    fireEvent.click(dot(3, 2), { detail: 1 })
+    fireEvent.click(dot(3, 2), { detail: 2 })
+    expect(patch().voices[2].pattern[1].on).toBe(!on)
+    // and a click of its own on the switch is the switch's
+    fireEvent.click(toggle, { detail: 1 })
+    expect(patch().voices[2].pattern[1].on).toBe(on)
+  })
+
   it("keeps the focus on a dot whose click opens its voice", () => {
     const pressed = dot(2, 4)
     pressed.focus()

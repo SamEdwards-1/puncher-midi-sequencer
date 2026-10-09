@@ -33,7 +33,6 @@ import {
   toBeatTimes,
   toStepTimes,
   updateEnvelope,
-  VoiceDot,
   VoiceIndex,
   valueAt,
 } from "@midiseq/core"
@@ -55,6 +54,7 @@ import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
+  type PointedNote,
   useEnvelopeGrid,
   useEnvelopeTool,
   useFlashDot,
@@ -1039,7 +1039,7 @@ export const EnvelopeGraph: FC<{
   // else a note in the roll — though none under the envelope's point or
   // line, which have the mouse, none while a stroke is drawn or erased, and
   // none while the sequence runs, its notes coming and going under the mouse.
-  const pointedNote = ((): (VoiceDot & { bar: number | null }) | null => {
+  const pointedNote = ((): (PointedNote & { bar: number | null }) | null => {
     if (running || pointer === null || (dragging && tool !== "edit")) {
       return null
     }
@@ -1058,6 +1058,7 @@ export const EnvelopeGraph: FC<{
       return {
         voice: point.voice,
         dot: point.dot,
+        start: point.time,
         bar: bar === -1 ? null : bar,
       }
     }
@@ -1068,8 +1069,8 @@ export const EnvelopeGraph: FC<{
     if (bar === null) {
       return null
     }
-    const { voice, dot } = bars[bar].note
-    return { voice, dot, bar }
+    const { voice, dot, start } = bars[bar].note
+    return { voice, dot, start, bar }
   })()
 
   // The bars as drawn, any that stand out over the rest: the one pointed at,
@@ -1087,13 +1088,22 @@ export const EnvelopeGraph: FC<{
     .sort((a, b) => Number(a.pointedAt || a.lit) - Number(b.pointedAt || b.lit))
   const pointedVoice = pointedNote?.voice
   const pointedDot = pointedNote?.dot
+  const pointedStart = pointedNote?.start
   useEffect(() => {
-    if (pointedVoice === undefined || pointedDot === undefined) {
+    if (
+      pointedVoice === undefined ||
+      pointedDot === undefined ||
+      pointedStart === undefined
+    ) {
       return
     }
-    setPointedNoteDot({ voice: pointedVoice, dot: pointedDot })
+    setPointedNoteDot({
+      voice: pointedVoice,
+      dot: pointedDot,
+      start: pointedStart,
+    })
     return () => setPointedNoteDot(null)
-  }, [pointedVoice, pointedDot, setPointedNoteDot])
+  }, [pointedVoice, pointedDot, pointedStart, setPointedNoteDot])
 
   // The selected dot's notes, ringed: those of the dots its holds and ties
   // join it up with, as the voice sounds them together, so a hold, which

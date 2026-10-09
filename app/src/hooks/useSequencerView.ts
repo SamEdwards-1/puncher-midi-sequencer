@@ -177,9 +177,11 @@ export function useSelectedLane() {
 }
 
 // The pattern dot that played the note pointed at in the envelope editor's
-// piano roll, for the Voices panel to mark; null while none is pointed at,
-// and while the sequence runs.
-const pointedNoteDotAtom = atom<VoiceDot | null>(null)
+// piano roll, for the Voices panel to mark, and where in the step the note
+// starts, from 0 to 1, for the pace the dot then played at; null while none
+// is pointed at, and while the sequence runs.
+export type PointedNote = VoiceDot & { start: number }
+const pointedNoteDotAtom = atom<PointedNote | null>(null)
 
 export function usePointedNoteDot() {
   return useAtomValue(pointedNoteDotAtom)

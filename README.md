@@ -326,15 +326,14 @@ Every voice's pattern shows at once, a lane each under the step editor, 1 to
 16 dots long in sixteen columns the voices share, so the patterns line up.
 Click a dot to turn it on or off and open its voice on it; right-click it (or
 long-press it on a touch screen) to open its voice without switching it. The
-lane grows into a card in the voice's colour,
-with numbered dots, its pace, length and rule under its name, and the dot's
-options in a strip under the dots — on or off, articulation, accent,
-velocity, ratchet, probability and condition — and its copy, paste, shift,
-swap, insert and reset behind the **⋯** button. Click or right-click another of
-its dots to edit that one instead, or use the arrow keys, Home and End to move along
-them; the close button at the card's corner, or Escape, puts the voice back in
-its row. The other voices shrink to rows of small dots that still show every
-edit. A velocity typed there is kept exactly — an accent only if it lands on
+lane grows into a card in the voice's colour, with numbered dots, its pace,
+length and rule under its name, and the dot's options in a strip under the
+dots — on or off, articulation, accent, velocity, ratchet, probability and
+condition — and its copy, paste, shift, swap, insert and reset behind the
+**⋯** button. Click or right-click another of its dots to edit that one
+instead, or use the arrow keys, Home and End to move along them; the close
+button at the card's corner, or Escape, puts the voice back in its row. The
+other voices shrink to rows of small dots that still show every edit. A velocity typed there is kept exactly — an accent only if it lands on
 one. Each option but on or off has a gear while you point at it, to drive it
 from a CC (see
 [Modulation](#modulation)). The dot then shows what it carries: a ratchet
@@ -362,7 +361,8 @@ lanes show the same notes. Stopped or paused, point at one, or at its
 lollipop, and the note turns the colour of the text while the dot that played
 it bounces and shows its voice's pace as a note — a sixteenth for a sixteenth
 voice, a dotted eighth for a dotted eighth, as the step may modulate it —
-which stands out on an off dot as on an on one. Point at a dot instead and its notes are outlined in the roll.
+which stands out on an off dot as on an on one. Point at a dot instead and
+its notes are outlined in the roll.
 **Sync voices** starts every step from the first dots instead.
 
 **Collisions.** When two or more voices sound the same note at the same time
@@ -604,8 +604,8 @@ voice on it; a press held on one opens its voice without switching it; a
 finger drawn across a voice's dots paints them all as the first went, in one
 undo, opening nothing. Tap a note in the roll and its dot flashes. Once a dot
 is selected, a bar at the bottom names it and sums up its options;
-**Options** opens them all in a
-sheet, as rows big enough for a finger, with the dot's edits under them.
+**Options** opens them all in a sheet, as rows big enough for a finger, with
+the dot's edits under them.
 
 ![A phone, 390px wide: the Grid tab; the Step tab with voice 1 open as two rows of eight dots over the other voices and the roll, the bar naming its seventh dot; and that dot's options in a sheet](screenshots/phone.png)
 

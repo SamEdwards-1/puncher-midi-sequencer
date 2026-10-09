@@ -103,7 +103,7 @@ export interface PatternDotProps
 }
 
 // the pace's note, in the PUNCHER Notes font, filling the dot as the plain
-// note does
+// note does, its ink in the middle
 const NOTE_SIZE = { fontSize: "85cqmin" }
 
 /**
@@ -163,7 +163,7 @@ export const PatternDot: FC<PatternDotProps> = ({
           {pace === undefined ? (
             <MusicNoteIcon size="85%" />
           ) : (
-            <PaceIcon pace={pace} style={NOTE_SIZE} />
+            <PaceIcon pace={pace} style={NOTE_SIZE} centred />
           )}
         </span>
       )}

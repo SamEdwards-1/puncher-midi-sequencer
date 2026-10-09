@@ -158,6 +158,23 @@ describe("a phone's Step tab", () => {
     expect(size(2)).toBe("big")
   })
 
+  it("keeps the keyboard on a pip whose press opens its voice", () => {
+    openVoice(1)
+    const pip = dot(4, 6)
+    pip.focus()
+    // Enter and Space press a button, as a click does; the voice drawn
+    // open draws the dot again, in its card
+    fireEvent.click(pip)
+    expect(size(4)).toBe("big")
+    expect(dot(4, 6)).not.toBe(pip)
+    expect(document.activeElement).toBe(dot(4, 6))
+
+    // and closing it hands the keyboard back to the pip
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(size(4)).toBe("pip")
+    expect(document.activeElement).toBe(dot(4, 6))
+  })
+
   it("opens a voice on a press held on one of its dots", () => {
     vi.useFakeTimers()
     fireEvent.pointerDown(dot(3, 5), { pointerType: "touch", button: 0 })

@@ -135,6 +135,29 @@ describe("pointing at a note in the piano roll", () => {
     )
     pointAt(middle(bars(1)[0]))
     expect(glyph()).toBe("16th")
+
+    // and changing it halfway through: each note the pace it started at
+    cleanup()
+    setup((patch) =>
+      addEnvelope(setModulation(patch, pace), 0, {
+        cc: 3,
+        channel: 1,
+        shape: "steps",
+        points: [
+          { time: 0, value: modulationCC(pace, "8th") },
+          { time: 0.5, value: modulationCC(pace, "16th") },
+        ],
+      }),
+    )
+    const pointedGlyph = () =>
+      document
+        .querySelector("[data-note-mark] [data-pace]")
+        ?.getAttribute("data-pace")
+    const notes = bars(1)
+    pointAt(middle(notes[0]))
+    expect(pointedGlyph()).toBe("8th")
+    pointAt(middle(notes[notes.length - 1]))
+    expect(pointedGlyph()).toBe("16th")
   })
 
   it("bounces the marked dot as its music note appears", () => {

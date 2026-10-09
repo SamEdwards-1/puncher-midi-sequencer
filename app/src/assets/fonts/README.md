@@ -11,8 +11,11 @@ private-use range U+E000–U+E013 in `pace-glyphs.json`.
 The **smooth edition is used in both the sequencer and voice pace inputs**,
 including their option menus, and for the note a pattern dot shows while a
 note it played is pointed at in the piano roll, sized to the dot through
-`PaceIcon`'s `style`. The pixel edition is retained as a separate
-font with its own family name, editable source and specimen.
+`PaceIcon`'s `style` and centred in it with `centred`. Every glyph is 1 em
+wide, its note set to the left; `centred` moves its ink to the middle by the
+offsets `PaceIcon.tsx` keeps for each, which need measuring again if the
+glyphs change. The pixel edition is retained as a separate font with its own
+family name, editable source and specimen.
 
 ## Notation
 
