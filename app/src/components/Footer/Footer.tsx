@@ -3,7 +3,7 @@ import { Localized } from "../../localize/useLocalization"
 
 // The licences of what the editor is built from, put together when it is
 // built (scripts/generate-notices.mjs) and served beside it.
-const NOTICES_URL = `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
+export const NOTICES_URL = `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
 
 /**
  * A link in the window's bottom-left corner, over the app, for what isn't the

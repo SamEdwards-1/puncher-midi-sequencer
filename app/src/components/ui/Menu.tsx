@@ -19,11 +19,14 @@ const TITLE_SHUT = "text-fg-secondary hover:bg-highlight hover:text-fg"
 /**
  * A menu-bar title and the list it opens. A click anywhere else, or Escape,
  * closes it. `children` gets a way to close the list, for items that act.
+ * With an `icon`, as on a phone, the title is the icon alone, named for
+ * screen readers, and a list taller than the window scrolls.
  */
 export const MenuBarMenu: FC<{
   label: string
+  icon?: ReactNode
   children: (close: () => void) => ReactNode
-}> = ({ label, children }) => {
+}> = ({ label, icon, children }) => {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const menu = useRef<HTMLDivElement>(null)
@@ -56,11 +59,22 @@ export const MenuBarMenu: FC<{
       <button
         type="button"
         aria-expanded={open}
-        className={cn(TITLE, "pr-2 pl-3", open ? TITLE_OPEN : TITLE_SHUT)}
+        aria-haspopup="menu"
+        aria-label={icon === undefined ? undefined : label}
+        title={icon === undefined ? undefined : label}
+        className={cn(
+          TITLE,
+          icon === undefined ? "pr-2 pl-3" : "w-8 justify-center",
+          open ? TITLE_OPEN : TITLE_SHUT,
+        )}
         onClick={() => setOpen(!open)}
       >
-        {label}
-        <ChevronDownIcon size={16} />
+        {icon ?? (
+          <>
+            {label}
+            <ChevronDownIcon size={16} />
+          </>
+        )}
       </button>
       {open && (
         // as wide as its longest item, not the title it hangs from, so a
@@ -70,6 +84,8 @@ export const MenuBarMenu: FC<{
           aria-label={label}
           className={cn(
             "absolute top-[calc(100%+0.25rem)] left-0 z-20 w-max",
+            icon !== undefined &&
+              "max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-y-auto",
             LIST,
           )}
         >
@@ -136,6 +152,23 @@ export const MenuItem: FC<{
       </span>
     )}
   </button>
+)
+
+/** An item that goes to another page, in a tab of its own. */
+export const MenuLinkItem: FC<{
+  href: string
+  close: () => void
+  children: ReactNode
+}> = ({ href, close, children }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener"
+    className="ds-menu-item flex items-center px-4 py-2 text-body no-underline hover:bg-highlight"
+    onClick={close}
+  >
+    {children}
+  </a>
 )
 
 export interface Point {

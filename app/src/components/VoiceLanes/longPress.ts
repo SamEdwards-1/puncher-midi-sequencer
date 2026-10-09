@@ -11,11 +11,14 @@ const SLOP = 8
 
 /**
  * A touch held still for half a second, the touch screen's right-click:
- * `onLongPress` is given whatever the handlers were made for. The click a
- * long-press can end with is swallowed, so a dot isn't toggled by it too. A
- * mouse has its right button, so only a finger or a pen long-presses.
+ * `onLongPress` is given whatever the handlers were made for, and where the
+ * press is, for a menu to open there. The click a long-press can end with is
+ * swallowed, so a dot isn't toggled by it too. A mouse has its right button,
+ * so only a finger or a pen long-presses.
  */
-export const useLongPress = <T>(onLongPress: (target: T) => void) => {
+export const useLongPress = <T>(
+  onLongPress: (target: T, at: { x: number; y: number }) => void,
+) => {
   const press = useRef<{ timer: number; x: number; y: number } | null>(null)
   // whether the press now ending was a long one, whose click is not a click
   const fired = useRef(false)
@@ -44,13 +47,13 @@ export const useLongPress = <T>(onLongPress: (target: T) => void) => {
       if (event.pointerType === "mouse" || event.button !== 0) {
         return
       }
+      const at = { x: event.clientX, y: event.clientY }
       press.current = {
-        x: event.clientX,
-        y: event.clientY,
+        ...at,
         timer: window.setTimeout(() => {
           press.current = null
           fired.current = true
-          latest.current(target)
+          latest.current(target, at)
         }, LONG_PRESS_MS),
       }
     },

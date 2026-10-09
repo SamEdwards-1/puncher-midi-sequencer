@@ -1,15 +1,17 @@
 import { createDefaultPatch, setStepNotes } from "@midiseq/core"
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
+import { LONG_PRESS_MS } from "../VoiceLanes/longPress"
 
 let rootStore: RootStore
 
@@ -57,6 +59,41 @@ describe("a step's menu", () => {
 
     fireEvent.keyDown(window, { key: "Escape" })
     expect(screen.queryByRole("menu")).toBeNull()
+  })
+
+  it("opens on a press held on a touch screen, which is no click on the step", () => {
+    vi.useFakeTimers()
+    try {
+      setup()
+      fireEvent.pointerDown(step(3), { pointerType: "touch", button: 0 })
+      act(() => vi.advanceTimersByTime(LONG_PRESS_MS))
+      expect(screen.getByRole("menu", { name: "Step 3" })).toBeInTheDocument()
+      expect(step(3)).toHaveAttribute("data-selected", "true")
+
+      // the click the press ends with is the menu's, not a click on the
+      // step, which would take the record target there
+      fireEvent.pointerUp(step(3), { pointerType: "touch" })
+      fireEvent.click(step(3))
+      expect(rootStore.recorder.target).toBe(0)
+      // as a tap would have
+      fireEvent.keyDown(window, { key: "Escape" })
+      fireEvent.click(step(2))
+      expect(rootStore.recorder.target).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("leaves a mouse held down to its click", () => {
+    vi.useFakeTimers()
+    try {
+      setup()
+      fireEvent.pointerDown(step(3), { pointerType: "mouse", button: 0 })
+      act(() => vi.advanceTimersByTime(LONG_PRESS_MS * 2))
+      expect(screen.queryByRole("menu")).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("copies one step onto another", () => {

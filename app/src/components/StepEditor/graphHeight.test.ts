@@ -35,4 +35,9 @@ describe("the envelope graph's height in the column", () => {
     expect(graphHeightFor({ room: 900, rest, view: 400 })).toBe(GRAPH_HEIGHT)
     expect(graphHeightFor({ room: 900, rest, view: 0 })).toBe(GRAPH_HEIGHT)
   })
+
+  it("takes the height left on a phone, down to the smallest it is given", () => {
+    expect(graphHeightFor({ room: 380, rest, view, min: 160 })).toBe(180)
+    expect(graphHeightFor({ room: 300, rest, view, min: 160 })).toBe(160)
+  })
 })
