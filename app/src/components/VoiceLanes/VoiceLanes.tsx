@@ -1,7 +1,7 @@
 import {
   Accent,
   dotsPerStep,
-  MAX_PATTERN_LENGTH,
+  GM_PROGRAMS,
   modulatedVoice,
   NoteCollision,
   noteCollisions,
@@ -29,6 +29,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import { usePatchEditor } from "../../actions/patch"
@@ -62,11 +63,10 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
-import { StripControl } from "../Strip/Strip"
+import { Sheet } from "../Sheet/Sheet"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { conditionPasses, passesText } from "../ui/PassDots"
-import { Stepper } from "../ui/Stepper"
 import { DotOptions } from "./DotOptions"
 import { LaneMotion } from "./laneMotion"
 import { useLongPress } from "./longPress"
@@ -79,7 +79,7 @@ import {
 } from "./PhoneLanes"
 import { bands, cyclesPerStep } from "./reach"
 import { COLUMNS, LANE_COLUMNS, VoiceLane } from "./VoiceLane"
-import { VoiceOptions } from "./VoiceOptions"
+import { PatternLength, VoiceOptions } from "./VoiceOptions"
 
 // A tick under the finger, where the device has one, as a dot is switched.
 const tick = () => {
@@ -249,9 +249,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const pointedIn = (voice: VoiceIndex) =>
     pointedNoteDot?.voice === voice ? pointedNoteDot.dot : null
 
-  // Editing a dot brings its voice up: selected, as a phone's Voices tab
-  // shows it, and its Velocity tab in the envelope editor if a Velocity tab
-  // is what is open there.
+  // Editing a dot brings its voice up: selected, and its Velocity tab in
+  // the envelope editor if a Velocity tab is what is open there.
   const focusVoice = (voice: VoiceIndex) => {
     setSelected(voice)
     setLane((lane) =>
@@ -342,6 +341,15 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [open])
+  // A phone's open voice has its settings in a sheet, opened from the
+  // button in its card, which has the focus back as the sheet closes.
+  const [settingsOf, setSettingsOf] = useState<VoiceIndex | null>(null)
+  const closeSettings = () => {
+    setSettingsOf(null)
+    lanes.current
+      ?.querySelector<HTMLElement>(`[data-voice-settings="${settingsOf}"]`)
+      ?.focus({ preventScroll: true })
+  }
   // In the open voice the arrows move the selection from dot to dot, round
   // the pattern's sixteen, and Home and End to its first and last.
   const onDotKey = (
@@ -687,79 +695,102 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
 
   if (phone) {
     return (
-      <section
-        ref={lanes}
-        aria-label={localized["sequencer-voice-patterns"]}
-        aria-busy={preview.status === "pending"}
-        data-phone-lanes
-        // the stand-ins for the open voice's card are placed in it, the
-        // ground under the lanes and the frame over them
-        className="relative isolate border-b border-divider"
-        // a stroke a finger drew ends with no click to swallow, so the
-        // next press anywhere here starts afresh
-        onPointerDownCapture={() => {
-          painted.current = false
-        }}
-        onPointerMove={onPaintMove}
-        onPointerUp={endPaint}
-        onPointerCancel={endPaint}
-        onMouseDownCapture={guardDoubleClick}
-        onClickCapture={(event) => {
-          if (painted.current) {
+      <>
+        <section
+          ref={lanes}
+          aria-label={localized["sequencer-voice-patterns"]}
+          aria-busy={preview.status === "pending"}
+          data-phone-lanes
+          // the stand-ins for the open voice's card are placed in it, the
+          // ground under the lanes and the frame over them
+          className="relative isolate border-b border-divider"
+          // a stroke a finger drew ends with no click to swallow, so the
+          // next press anywhere here starts afresh
+          onPointerDownCapture={() => {
             painted.current = false
-            event.preventDefault()
-            event.stopPropagation()
-            return
-          }
-          guardDoubleClick(event)
-        }}
-      >
-        {motion}
-        {VOICES.map((voiceIndex) => {
-          const voice = voices[voiceIndex]
-          const { runs } = placeOf(voiceIndex)
-          const big = openVoice === voiceIndex
-          const dots = voice.pattern.map((_, dotIndex) =>
-            dotFor(
-              voiceIndex,
-              dotIndex,
-              runs,
-              big,
-              big ? dotIndex % PHONE_ROW : dotIndex,
-            ),
-          )
-          return big ? (
-            <PhoneOpenVoice
-              key={voiceIndex}
-              voiceIndex={voiceIndex}
-              voice={voice}
-              selected={voiceIndex === selected}
-              runs={runs}
-              pointedDot={pointedIn(voiceIndex)}
-              summary={summaryOf(voiceIndex)}
-              soloed={soloed(voiceIndex)}
-              onSelect={onSelect}
-              onMute={mute}
-              onSolo={solo}
-              onClose={close}
-            >
-              {dots}
-            </PhoneOpenVoice>
-          ) : (
-            <PhonePipRow
-              key={voiceIndex}
-              voiceIndex={voiceIndex}
-              voice={voice}
-              selected={voiceIndex === selected}
-              runs={runs}
-              pointedDot={pointedIn(voiceIndex)}
-              onSelect={onSelect}
-            >
-              {dots}
-            </PhonePipRow>
-          )
-        })}
-      </section>
+          }}
+          onPointerMove={onPaintMove}
+          onPointerUp={endPaint}
+          onPointerCancel={endPaint}
+          onMouseDownCapture={guardDoubleClick}
+          onClickCapture={(event) => {
+            if (painted.current) {
+              painted.current = false
+              event.preventDefault()
+              event.stopPropagation()
+              return
+            }
+            guardDoubleClick(event)
+          }}
+        >
+          {motion}
+          {VOICES.map((voiceIndex) => {
+            const voice = voices[voiceIndex]
+            const { runs } = placeOf(voiceIndex)
+            const big = openVoice === voiceIndex
+            const dots = voice.pattern.map((_, dotIndex) =>
+              dotFor(
+                voiceIndex,
+                dotIndex,
+                runs,
+                big,
+                big ? dotIndex % PHONE_ROW : dotIndex,
+              ),
+            )
+            return big ? (
+              <PhoneOpenVoice
+                key={voiceIndex}
+                voiceIndex={voiceIndex}
+                voice={voice}
+                selected={voiceIndex === selected}
+                runs={runs}
+                pointedDot={pointedIn(voiceIndex)}
+                summary={summaryOf(voiceIndex)}
+                soloed={soloed(voiceIndex)}
+                settingsOpen={settingsOf === voiceIndex}
+                onSelect={onSelect}
+                onSettings={setSettingsOf}
+                onMute={mute}
+                onSolo={solo}
+                onClose={close}
+              >
+                {dots}
+              </PhoneOpenVoice>
+            ) : (
+              <PhonePipRow
+                key={voiceIndex}
+                voiceIndex={voiceIndex}
+                voice={voice}
+                selected={voiceIndex === selected}
+                runs={runs}
+                pointedDot={pointedIn(voiceIndex)}
+                onSelect={onSelect}
+              >
+                {dots}
+              </PhonePipRow>
+            )
+          })}
+        </section>
+        {/* out of the lanes, so their motion takes no account of it */}
+        {settingsOf !== null && (
+          <Sheet
+            label={format("sequencer-voice-settings-of", {
+              voice: settingsOf + 1,
+            })}
+            voice={settingsOf}
+            title={format("sequencer-voice-name", {
+              voice: settingsOf + 1,
+              instrument: GM_PROGRAMS[voices[settingsOf].program],
+            })}
+            summary={summaryOf(settingsOf)}
+            closeLabel={localized["sequencer-voice-settings-close"]}
+            onClose={closeSettings}
+            data-voice-sheet
+          >
+            <VoiceOptions voiceIndex={settingsOf} sheet />
+          </Sheet>
+        )}
+      </>
     )
   }
 
@@ -855,42 +886,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         )
       })}
     </section>
-  )
-}
-
-/**
- * How many of its sixteen dots a voice's pattern runs to, at their head in
- * its open card, with the gear that lets a CC drive it.
- */
-const PatternLength: FC<{ voiceIndex: VoiceIndex }> = ({ voiceIndex }) => {
-  const patternLength = usePatchSelector(
-    (patch) => patch.voices[voiceIndex].patternLength,
-    [voiceIndex],
-  )
-  const { editVoice } = usePatchEditor()
-  const localized = useLocalization()
-  return (
-    <StripControl
-      label={localized["sequencer-voice-pattern-length"]}
-      target={{ kind: "voice", voice: voiceIndex, setting: "patternLength" }}
-      className="w-[5.5rem]"
-    >
-      {(shown) => (
-        <Stepper
-          label={localized["sequencer-voice-pattern-length"]}
-          value={shown(patternLength)}
-          min={1}
-          max={MAX_PATTERN_LENGTH}
-          onChange={(length) =>
-            editVoice(
-              voiceIndex,
-              { patternLength: length },
-              `pattern-${voiceIndex}`,
-            )
-          }
-        />
-      )}
-    </StripControl>
   )
 }
 

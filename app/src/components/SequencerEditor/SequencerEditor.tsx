@@ -14,7 +14,6 @@ import { SequencerPanel } from "../SequencerPanel/SequencerPanel"
 import { PhoneStep } from "../StepEditor/PhoneStep"
 import { TopBar } from "../TopBar/TopBar"
 import { cn } from "../ui/cn"
-import { VoicePanel } from "../VoicePanel/VoicePanel"
 import { Columns, STEP_UNDER_GRID } from "./layout"
 
 export const SequencerEditor: FC = () => {
@@ -43,13 +42,13 @@ export const SequencerEditor: FC = () => {
 }
 
 // a phone's tabs, the grid's first
-const PANES: SidePane[] = ["grid", "step", "voices", "sequencer"]
+const PANES: SidePane[] = ["grid", "step", "sequencer"]
 
 /**
  * A phone's column, its panes a tab each: the grid; the step, its lanes and
- * its roll, which leave the grid's tab for a Step tab; the voices'
- * settings; and the sequencer's, which have no row over the grid there, as
- * its Setup.
+ * its roll, which leave the grid's tab for a Step tab, the open voice's
+ * settings in a sheet from its card; and the sequencer's, which have no row
+ * over the grid there, as its Setup.
  */
 const PhonePanes: FC<{ className?: string }> = ({ className }) => {
   const [pane, setPane] = useSidePane()
@@ -58,7 +57,6 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
     grid: localized["sequencer-grid"],
     step: localized["sequencer-step-tab"],
     sequencer: localized["sequencer-setup"],
-    voices: localized["sequencer-voices"],
   }
   // the envelope editor, asked for from another tab, is in the step's
   const [reveal] = useRevealEnvelope()
@@ -108,7 +106,7 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
             aria-selected={pane === name}
             aria-controls={pane === name ? panelId : undefined}
             className={cn(
-              // four to a 320 px window in every language
+              // all of them in a 320 px window, in every language
               "h-11 min-w-0 flex-1 truncate border-b-[0.15rem] px-1 font-semibold text-body hover:bg-highlight",
               pane === name
                 ? "border-theme text-fg"
@@ -135,10 +133,8 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
           />
         ) : pane === "step" ? (
           <PhoneStep className="min-h-0 flex-1" />
-        ) : pane === "sequencer" ? (
-          <SequencerPanel header={false} className="min-h-0 flex-1" />
         ) : (
-          <VoicePanel header={false} className="min-h-0 flex-1" />
+          <SequencerPanel header={false} className="min-h-0 flex-1" />
         )}
       </div>
     </div>

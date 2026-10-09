@@ -594,8 +594,8 @@ wraps.
 
 ![The window at 1440px, the sequencer's settings and the voices tabbed on the left, and at 1000px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
 
-**On a phone,** below 768px, the tabs are **Grid**, **Step**, **Voices** and
-**Setup** (the sequencer's settings). The top bar keeps the logo, one menu —
+**On a phone,** below 768px, the tabs are **Grid**, **Step** and **Setup**
+(the sequencer's settings). The top bar keeps the logo, one menu —
 the File and Edit menus' items, the patterns' import and export, Settings,
 Help — and the transport. **Grid** is the grid and its action buttons; a
 press held on a step opens its menu. **Step** has the step editor folded to
@@ -607,7 +607,9 @@ finger drawn across a voice's dots paints them all as the first went, in one
 undo, opening nothing. Tap a note in the roll and its dot flashes. Once a dot
 is selected, a bar at the bottom names it and sums up its options;
 **Options** opens them all in a sheet, as rows big enough for a finger, with
-the dot's edits under them.
+the dot's edits under them. The open voice's card sums up its settings beside
+its name; the settings button before mute and solo opens them all in a sheet
+of the same rows.
 
 ![A phone, 390px wide: the Grid tab; the Step tab with voice 1 open as two rows of eight dots over the other voices and the roll, the bar naming its seventh dot; and that dot's options in a sheet](screenshots/phone.png)
 

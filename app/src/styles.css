@@ -483,12 +483,14 @@
   }
 
   /* the thumb takes another colour where a field says, as a modulated one
-     does while it shows a step's value */
+     does while it shows a step's value, and another size where a sheet
+     wants it big enough for a finger */
   .slider::-webkit-slider-thumb {
     appearance: none;
-    margin-top: -0.35rem;
-    width: 0.9rem;
-    height: 0.9rem;
+    /* centred on the track */
+    margin-top: calc((0.2rem - var(--midiseq-slider-thumb-size, 0.9rem)) / 2);
+    width: var(--midiseq-slider-thumb-size, 0.9rem);
+    height: var(--midiseq-slider-thumb-size, 0.9rem);
     border-radius: 50%;
     background: var(--midiseq-slider-thumb, var(--midiseq-fg));
   }
@@ -500,8 +502,8 @@
   }
 
   .slider::-moz-range-thumb {
-    width: 0.9rem;
-    height: 0.9rem;
+    width: var(--midiseq-slider-thumb-size, 0.9rem);
+    height: var(--midiseq-slider-thumb-size, 0.9rem);
     border: none;
     border-radius: 50%;
     background: var(--midiseq-slider-thumb, var(--midiseq-fg));

@@ -1,6 +1,7 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
 import CloseIcon from "mdi-react/CloseIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
+import TuneVariantIcon from "mdi-react/TuneVariantIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, ReactNode } from "react"
 import {
@@ -8,6 +9,7 @@ import {
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { RowMarks } from "./VoiceLane"
@@ -26,7 +28,7 @@ export const PIP_TARGET =
 interface PhoneVoiceProps {
   voiceIndex: VoiceIndex
   voice: VoiceJSON
-  /** the voice whose settings the Voices tab shows */
+  /** the voice selected, whose velocity lane the envelope editor shows */
   selected: boolean
   /** the dots it plays while the sequencer sits on the step */
   runs: [number, number][]
@@ -90,7 +92,8 @@ const VoiceButton: FC<{
 
 /**
  * The open voice on a phone: a card in its colour, its number, name and
- * summary over its sixteen 36 px dots in two rows of eight, each row with
+ * summary, then the button that opens its settings in a sheet, mute and
+ * solo, over its sixteen 36 px dots in two rows of eight, each row with
  * its own reach band, an index under every dot, and a target of 44 px
  * wherever the window has the room.
  */
@@ -98,6 +101,9 @@ export const PhoneOpenVoice: FC<
   PhoneVoiceProps & {
     summary: string
     soloed: boolean
+    /** whether its settings' sheet is open */
+    settingsOpen: boolean
+    onSettings: (voice: VoiceIndex) => void
     onMute: (voice: VoiceIndex) => void
     onSolo: (voice: VoiceIndex) => void
     onClose: () => void
@@ -110,7 +116,9 @@ export const PhoneOpenVoice: FC<
   pointedDot,
   summary,
   soloed,
+  settingsOpen,
   onSelect,
+  onSettings,
   onMute,
   onSolo,
   onClose,
@@ -119,6 +127,9 @@ export const PhoneOpenVoice: FC<
   const localized = useLocalization()
   const format = useFormat()
   const close = format("sequencer-voice-close", { voice: voiceIndex + 1 })
+  const settings = format("sequencer-voice-settings-of", {
+    voice: voiceIndex + 1,
+  })
   return (
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
@@ -136,7 +147,12 @@ export const PhoneOpenVoice: FC<
     >
       <div
         data-lane-head
-        className="flex h-8 min-w-0 items-center gap-1 [&>[data-head-button]]:size-7"
+        className={cn(
+          "flex h-8 min-w-0 items-center gap-1 [&_[data-head-button]]:size-7",
+          // driven by a CC, the mute shows the step's value in the
+          // envelopes' colour
+          "[&_[data-live=true]]:[--midiseq-icon-toggle-active:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-icon-toggle-fg:var(--midiseq-envelope)]",
+        )}
       >
         <VoiceButton
           voiceIndex={voiceIndex}
@@ -146,17 +162,42 @@ export const PhoneOpenVoice: FC<
           summary={summary}
           onSelect={onSelect}
         />
-        <IconToggleButton
-          active={!voice.enabled}
-          aria-label={format("sequencer-voice-mute-of", {
-            voice: voiceIndex + 1,
-          })}
-          title={localized["sequencer-voice-mute"]}
+        {/* its settings, in a sheet; the summary beside it, at a glance */}
+        <IconButton
+          active={settingsOpen}
+          aria-label={settings}
+          title={settings}
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
           data-head-button
-          onClick={() => onMute(voiceIndex)}
+          data-voice-settings={voiceIndex}
+          className={cn("mr-1", !settingsOpen && "bg-background")}
+          onClick={() => onSettings(voiceIndex)}
         >
-          <VolumeOffIcon size={16} aria-hidden="true" />
-        </IconToggleButton>
+          <TuneVariantIcon size={16} aria-hidden="true" />
+        </IconButton>
+        {/* Mute is the voice's Enable, switched off, with the gear that
+            lets a CC drive it at its corner, always there on a touch
+            screen: solo is as far off as the gear reaches past mute, so
+            the gear takes none of solo's presses. */}
+        <StripPart
+          target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
+          className="mr-1 flex-none"
+        >
+          {(shown) => (
+            <IconToggleButton
+              active={!shown(voice.enabled)}
+              aria-label={format("sequencer-voice-mute-of", {
+                voice: voiceIndex + 1,
+              })}
+              title={localized["sequencer-voice-mute"]}
+              data-head-button
+              onClick={() => onMute(voiceIndex)}
+            >
+              <VolumeOffIcon size={16} aria-hidden="true" />
+            </IconToggleButton>
+          )}
+        </StripPart>
         <IconToggleButton
           active={soloed}
           aria-label={format("sequencer-voice-solo-of", {
