@@ -13,7 +13,7 @@ describe("App", () => {
     render(<App rootStore={createStore()} />)
 
     expect(screen.getByRole("banner")).toBeInTheDocument()
-    expect(screen.getByText("Sequencer")).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "Sequencer" })).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: "Jump rule" }),
     ).toBeInTheDocument()
@@ -218,7 +218,7 @@ describe("App", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
     const transpose = within(
-      screen.getByRole("region", { name: "Sequencer" }),
+      screen.getByRole("group", { name: "Sequencer" }),
     ).getByRole("textbox", { name: "Transpose" })
 
     const type = (text: string) => {

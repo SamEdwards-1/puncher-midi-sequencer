@@ -1,31 +1,22 @@
 import {
-  Direction,
-  LoopMode,
   MAX_STEPS,
   maxStepIndex,
-  movedScale,
   NOTES_PER_STEP,
-  SequencerSetting,
   stepCount,
 } from "@midiseq/core"
 import AutoFixIcon from "mdi-react/AutoFixIcon"
-import { comparer } from "mobx"
-import { FC, useEffect, useMemo, useRef } from "react"
+import { FC } from "react"
 import { usePatchEditor } from "../../actions/patch"
-import { usePatchSelector } from "../../hooks/usePatch"
 import { Localized, useLocalization } from "../../localize/useLocalization"
-import {
-  guessScales,
-  makeScale,
-  SEQUENCER_SCALE_CHOICES,
-  weightsOfNotes,
-} from "../../theory/scales"
-import {
-  ModulatedControl,
-  ModulatedField,
-  useShownModulation,
-} from "../Modulation/ModulatedField"
+import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
+import { ModulatedControl, ModulatedField } from "../Modulation/ModulatedField"
 import { FitSelect, ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
+import {
+  DIRECTIONS,
+  LOOP_MODES,
+  sequencerTarget,
+  useSequencerSettings,
+} from "../SequenceRow/useSequencerSettings"
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { ButtonField, Field, Fields } from "../ui/Field"
@@ -34,91 +25,21 @@ import { Panel, PanelHeader } from "../ui/Panel"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 
-const DIRECTIONS: Direction[] = [
-  "fwd",
-  "bwd",
-  "fwdbwd",
-  "bwdfwd",
-  "random",
-  "random+",
-]
+const target = sequencerTarget
 
-const LOOP_MODES: LoopMode[] = ["recorded", "all", "custom"]
-
-// a setting of the sequencer's that a CC can drive
-const target = (setting: SequencerSetting) =>
-  ({ kind: "sequencer", setting }) as const
-
-// `header` is left off when the panel sits under a tab that names it.
+/**
+ * The sequencer's settings in a column of fields, as a phone's Setup tab
+ * has them; everywhere else they are the sequence row over the grid.
+ * `header` is left off when the panel sits under a tab that names it.
+ */
 export const SequencerPanel: FC<{ header?: boolean; className?: string }> = ({
   header = true,
   className = "border-r border-divider",
 }) => {
-  // the settings shown here, which edits to the steps and voices leave be
-  const settings = usePatchSelector(
-    (patch) => ({
-      size: patch.size,
-      pace: patch.pace,
-      direction: patch.direction,
-      loop: patch.loop,
-      syncVoices: patch.syncVoices,
-      maxNotesPerStep: patch.maxNotesPerStep,
-      scale: patch.scale,
-      transposeAmt: patch.transposeAmt,
-      transposeFit: patch.transposeFit,
-    }),
-    [],
-    comparer.shallow,
-  )
-  // The scale's tonic and its name are each a setting of their own, with a
-  // gear on its select; the selects show the scale a step moves them to.
-  const tonicShown = useShownModulation(target("tonic"))
-  const nameShown = useShownModulation(target("scale"))
-  const shownScale =
-    tonicShown.showing === undefined && nameShown.showing === undefined
-      ? settings.scale
-      : movedScale(
-          settings.scale,
-          (tonicShown.showing?.value as number | undefined) ??
-            settings.scale?.tonic,
-          nameShown.showing === undefined
-            ? settings.scale?.name
-            : (nameShown.showing.value as string | null),
-        )
-  // every step's notes, which an edit to anything else on a step keeps
-  const notes = usePatchSelector(
-    (patch) => patch.steps.map((step) => step.notes),
-    [],
-    comparer.shallow,
-  )
+  const { settings, shownScale, tonicShown, nameShown, guesses, best, detect } =
+    useSequencerSettings()
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
-  // found from every note the steps hold, among the scales offered here
-  const guesses = useMemo(
-    () => guessScales(weightsOfNotes(notes.flat()), SEQUENCER_SCALE_CHOICES),
-    [notes],
-  )
-  // the scale that best fits the notes, taken in one click
-  const best = guesses[0]
-  const detect = () => {
-    const next =
-      best && makeScale(best.tonic, best.name, settings.scale?.fit ?? "up")
-    if (next) {
-      editScale(next)
-    }
-  }
-  // on first load, a patch with no scale takes the best of those found
-  const defaulted = useRef(false)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on mount
-  useEffect(() => {
-    if (defaulted.current) {
-      return
-    }
-    defaulted.current = true
-    if (settings.scale === null && best) {
-      detect()
-    }
-  }, [])
   return (
     <Panel
       aria-label={localized["sequencer-panel"]}

@@ -57,6 +57,26 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   it, and the arrow keys, Home and End move along its dots. No option needs
   a right-click. The selected dot is view state,
   `useSelectedDot()`.
+- **Sequence row** (*Sequence row*): the sequencer's settings, as a strip
+  between the top bar and the grid in the grid's column
+  (`SequenceRow/SequenceRow`), built from the dot strip's pieces
+  (`Strip/Strip`): a small name over each control, what is lit in the theme
+  colour. Its steps (Size, Pace with its note, Direction as six glyphs with
+  the chosen one named over them, Loop with a custom loop's end beside it),
+  a hairline, its pitch (the scale's tonic and name with the detect wand,
+  Transpose, Recording fit), a hairline, then Step notes and Sync voices,
+  which fold behind ⋯ where the strip itself has no room (`useStripFold`,
+  as the dot strip's edits do); ⋯ opens a small panel of the same controls,
+  gears and all. Narrower still the strip wraps and its hairlines go. The
+  scales found in the notes head the scale menu, each with a bar for how
+  well it fits. The story draws it at a wide grid column (1344 px), a 1440
+  px window's (1100 px, its ⋯ panel open) and a narrow one (520 px). In the
+  app it scrolls away first as the column scrolls, before the grid shrinks;
+  there is no title bar over the grid, and the patch's name and Audition
+  step sit on chips of the pane's ground in its top corners. With the
+  settings over the grid, the editor is two columns from 1320 px, grid and
+  voices (`SequencerEditor/layout.ts`), and one below that, a tab each;
+  a phone keeps its Setup tab.
 - **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
   not is remembered), the notes and the jump, then the lanes, the lane tabs,
   the CC tools and the ruler, and the roll, which takes all the remaining
@@ -190,7 +210,7 @@ component defaults. Default app colors and sizes are preserved.
   Each story has a disposable RootStore and Jotai scope, in-memory settings,
   no MIDI access and no audio outputs.
 - **Pattern editor:** the production dot language, voice lanes, open voice
-  with its options strip, timeline (step editor, lanes, roll) and phone Step
+  with its options strip, the sequence row at three widths, timeline (step editor, lanes, roll) and phone Step
   tab with its options sheet; see [Pattern editor](#pattern-editor). The open
   voice and the options sheet check themselves in the Interactions panel.
 - **Patterns:** the production dialog and accordion, context/menu-bar actions,

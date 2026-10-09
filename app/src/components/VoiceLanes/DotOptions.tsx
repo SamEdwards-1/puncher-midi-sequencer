@@ -22,14 +22,7 @@ import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
 import MenuLeftIcon from "mdi-react/MenuLeftIcon"
 import MenuRightIcon from "mdi-react/MenuRightIcon"
 import RestoreIcon from "mdi-react/RestoreIcon"
-import {
-  FC,
-  Fragment,
-  ReactNode,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
+import { FC, Fragment, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
@@ -38,16 +31,20 @@ import { useCopiedDot } from "../../hooks/useSequencerView"
 import { Format } from "../../localize/messages"
 import {
   LocalizationKey,
-  useCurrentLanguage,
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
 import {
-  ModulatedControl,
-  Shown,
-  useShownModulation,
-} from "../Modulation/ModulatedField"
+  Choices,
+  COMPACT,
+  STRIP_LABEL,
+  STRIP_SHEET_LABEL,
+  STRIP_SHEET_ROW,
+  StripControl,
+  StripRow,
+  useStripFold,
+} from "../Strip/Strip"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
@@ -78,96 +75,6 @@ export const conditionHint = (condition: PatternCondition, format: Format) =>
           : "sequencer-dot-condition-every-hint",
         { n: Number.parseInt(condition, 10) },
       )
-
-// a control's name over it, small and set apart, as the step editor's are
-const LABEL =
-  "whitespace-nowrap text-micro uppercase tracking-[0.08em] text-fg-tertiary"
-// a combobox as tall as the buttons beside it, border and all, at any
-// density
-const COMPACT =
-  "[&>input]:h-[calc(var(--midiseq-control-height,1.7rem)-2px)] [&>input]:py-0"
-
-// In a phone's sheet, a control's name is beside it, at the size of the
-// rest of the sheet's text.
-const SHEET_LABEL = "min-w-0 text-body text-fg-secondary"
-const SHEET_ROW =
-  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
-
-/**
- * One of the strip's controls under its name; in a sheet, a row: the name,
- * then the control.
- */
-const StripRow: FC<{
-  label: string
-  sheet: boolean
-  children: ReactNode
-}> = ({ label, sheet, children }) => (
-  <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
-    <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
-      {label}
-    </span>
-    {children}
-  </div>
-)
-
-/**
- * A control of the strip a CC can drive: with the gear for the dot's
- * setting at its corner while it is hovered, showing the value a step's
- * envelope has the setting at as the Voices panel's fields do.
- */
-const StripControl: FC<{
-  label: string
-  target: DotTarget
-  sheet: boolean
-  className?: string
-  children: (shown: Shown) => ReactNode
-}> = ({ label, target, sheet, className, children }) => {
-  const { showing, control } = useShownModulation(target)
-  const shown: Shown = (own) =>
-    showing === undefined ? own : (showing.value as typeof own)
-  return (
-    <StripRow label={label} sheet={sheet}>
-      <ModulatedControl
-        target={target}
-        live={showing !== undefined}
-        control={control}
-        className={className}
-      >
-        {children(shown)}
-      </ModulatedControl>
-    </StripRow>
-  )
-}
-
-/** Buttons in a bar, one of them lit: the value shown. */
-const Choices = <T extends string | number>({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string
-  value: T
-  options: readonly { value: T; text: string }[]
-  onPick: (value: T) => void
-}) => (
-  <ButtonGroup aria-label={label}>
-    {options.map((option) => (
-      <Button
-        key={option.value}
-        size="sm"
-        active={option.value === value}
-        aria-pressed={option.value === value}
-        className="justify-center"
-        onClick={() => {
-          if (option.value !== value) onPick(option.value)
-        }}
-      >
-        {option.text}
-      </Button>
-    ))}
-  </ButtonGroup>
-)
 
 interface DotEdit {
   key: PatternEdit | "copy" | "paste" | "reset"
@@ -201,77 +108,6 @@ const EDIT_ICONS: Record<DotEdit["key"], MdiReactIconComponentType> = {
   "insert-before": MenuLeftIcon,
   "insert-after": MenuRightIcon,
   reset: RestoreIcon,
-}
-
-/**
- * Whether the edits fit in a row at the strip's far end, beside its
- * controls: the strip's own width, not the window's, so a voice in a narrow
- * column keeps them behind ⋯. The row's width is taken while it shows, as
- * it is first drawn and again in another language, and the strip is
- * measured again whenever it or one of its controls resizes, or the dot's
- * `label` over the switch changes (dot 13 of 16 is wider than dot 3 of 8).
- */
-const useEditsInline = (sheet: boolean, label: string) => {
-  const language = useCurrentLanguage()
-  const strip = useRef<HTMLFieldSetElement>(null)
-  const editsWidth = useRef(0)
-  const measuredIn = useRef(language)
-  const [inline, setInline] = useState(true)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the label isn't read, but a new one is a new width to measure
-  useLayoutEffect(() => {
-    const element = strip.current
-    if (sheet || element === null) {
-      return
-    }
-    // in another language the row is another width: show it to take it
-    if (measuredIn.current !== language) {
-      measuredIn.current = language
-      if (!inline) {
-        setInline(true)
-        return
-      }
-    }
-    const measure = () => {
-      // as laid out, not as drawn: the lanes' motion may have the card
-      // scaled while it unfolds or folds away
-      const drawn = element.getBoundingClientRect().width
-      const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
-      const width = (each: Element) =>
-        each.getBoundingClientRect().width / (scale || 1)
-      const edits = element.querySelector(
-        ":scope > [data-dot-end] > [data-dot-edits]",
-      )
-      if (edits !== null) {
-        editsWidth.current = width(edits)
-      }
-      // everything else in the strip but its far end and the ⋯ menu
-      const controls = [...element.children].filter(
-        (child) => !child.matches("[data-dot-end], [role='menu']"),
-      )
-      const style = getComputedStyle(element)
-      const gap = Number.parseFloat(style.columnGap) || 0
-      const room =
-        width(element) -
-        (Number.parseFloat(style.paddingLeft) || 0) -
-        (Number.parseFloat(style.paddingRight) || 0)
-      const needed = controls.reduce(
-        (sum, control) => sum + width(control) + gap,
-        editsWidth.current,
-      )
-      setInline(needed <= room)
-    }
-    measure()
-    if (typeof ResizeObserver === "undefined") {
-      return
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    for (const child of element.children) {
-      observer.observe(child)
-    }
-    return () => observer.disconnect()
-  }, [sheet, language, inline, label])
-  return { strip, inline: !sheet && inline }
 }
 
 // A sheet's edits, row by row in three columns.
@@ -335,7 +171,10 @@ export const DotOptions: FC<DotOptionsProps> = ({
     length: patternLength,
   })
   // the edits in a row, or the ⋯ menu, opened under its button
-  const { strip, inline } = useEditsInline(sheet, dotOfLength)
+  const { strip, inline } = useStripFold(sheet, dotOfLength, {
+    end: "[data-dot-end]",
+    inline: "[data-dot-edits]",
+  })
   const [menuAt, setMenuAt] = useState<Point | null>(null)
 
   // one of this dot's options, as a CC can drive it
@@ -423,8 +262,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       )}
       style={voiceStyle(voiceIndex)}
     >
-      <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
-        <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
+      <div className={sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]"}>
+        <span aria-hidden className={sheet ? STRIP_SHEET_LABEL : STRIP_LABEL}>
           {dotOfLength}
         </span>
         {/* as tall as the controls beside it, the switch in its middle */}
@@ -601,7 +440,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
               {EDIT_GROUPS.map(({ name, keys }) => (
                 <div key={keys[0]} className="flex flex-col gap-[3px]">
                   {name !== undefined && (
-                    <span aria-hidden className={LABEL}>
+                    <span aria-hidden className={STRIP_LABEL}>
                       {localized[name]}
                     </span>
                   )}

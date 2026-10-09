@@ -11,8 +11,9 @@ import { App } from "../App/App"
 let rootStore: RootStore
 
 const patch = () => rootStore.sequencerStore.patch
+// the sequencer's settings, in the row over the grid
 const sequencerPanel = () =>
-  within(screen.getByRole("region", { name: "Sequencer" }))
+  within(screen.getByRole("group", { name: "Sequencer" }))
 const voicePanel = () => within(screen.getByRole("region", { name: "Voices" }))
 const selectVoice = (number: number) =>
   fireEvent.click(screen.getByRole("button", { name: `Voice ${number}` }))
@@ -31,19 +32,32 @@ beforeEach(() => {
 
 describe("editing the sequencer", () => {
   it("changes a sequencer setting", () => {
-    choose(sequencerPanel().getByLabelText("Direction"), "Random+")
+    pick(sequencerPanel(), "Direction", "Random+")
     expect(patch().direction).toBe("random+")
+    // the way chosen is named over the glyphs
+    expect(sequencerPanel().getByText("Random+")).toBeInTheDocument()
 
     choose(sequencerPanel().getByLabelText("Pace"), "16th")
     expect(patch().pace).toBe("16th")
+
+    pick(sequencerPanel(), "Step notes", "2")
+    expect(patch().maxNotesPerStep).toBe(2)
+
+    fireEvent.click(
+      sequencerPanel().getByRole("switch", { name: "Sync voices" }),
+    )
+    expect(patch().syncVoices).toBe(true)
   })
 
   it("shows the loop end only for a custom loop", () => {
-    expect(sequencerPanel().queryByText("Loop end")).toBeNull()
+    expect(
+      sequencerPanel().queryByRole("textbox", { name: "Loop end" }),
+    ).toBeNull()
 
-    choose(sequencerPanel().getByLabelText("Loop"), "Custom")
+    pick(sequencerPanel(), "Loop", "Custom")
     fireEvent.click(screen.getByRole("button", { name: "Loop end up" }))
     expect(patch().loop).toEqual({ mode: "custom", end: 16 })
+    expect(sequencerPanel().getByText("ends at step")).toBeInTheDocument()
   })
 
   describe("the grid's size", () => {
@@ -402,7 +416,7 @@ describe("undo and redo", () => {
   it("walks an edit back and forward again", () => {
     expect(undoButton()).toBeDisabled()
 
-    choose(sequencerPanel().getByLabelText("Direction"), "Backwards")
+    pick(sequencerPanel(), "Direction", "Backwards")
     expect(undoButton()).toBeEnabled()
 
     fireEvent.click(undoButton())
@@ -413,7 +427,7 @@ describe("undo and redo", () => {
   })
 
   it("answers the keyboard", () => {
-    choose(sequencerPanel().getByLabelText("Direction"), "Backwards")
+    pick(sequencerPanel(), "Direction", "Backwards")
     fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true })
     expect(patch().direction).toBe("fwd")
 

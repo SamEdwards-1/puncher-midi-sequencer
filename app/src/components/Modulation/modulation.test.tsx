@@ -23,8 +23,8 @@ const X = (time: number) => 6 + time * 468
 const Y = (value: number) => 6 + (1 - value / 127) * 228
 
 const voices = () => within(screen.getByRole("region", { name: "Voices" }))
-const sequencer = () =>
-  within(screen.getByRole("region", { name: "Sequencer" }))
+// the sequencer's settings, in the row over the grid
+const sequencer = () => within(screen.getByRole("group", { name: "Sequencer" }))
 const gear = (name: string) =>
   screen.getByRole("button", { name: `Modulation settings: ${name}` })
 const popover = (name: string) =>
@@ -601,9 +601,10 @@ describe("modulating an action", () => {
 describe("the sequencer's scale", () => {
   it("offers the ten scales its modulation reaches, and the tonics apart", () => {
     setup()
+    // with no notes, nothing found in them heads the list; chromatic, no
+    // scale at all, ends it
     const names = comboOptions(sequencer().getByLabelText("Scale"))
     expect(names.map((option) => option.textContent)).toEqual([
-      "Chromatic",
       "major",
       "minor",
       "dorian",
@@ -614,6 +615,7 @@ describe("the sequencer's scale", () => {
       "major pentatonic",
       "minor pentatonic",
       "minor blues",
+      "Chromatic",
     ])
 
     fireEvent.click(gear("Sequencer · Scale"))
