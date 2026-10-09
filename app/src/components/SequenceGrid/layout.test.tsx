@@ -58,7 +58,9 @@ describe("the centre column", () => {
     const column = within(scroller())
     expect(column.getByRole("button", { name: "Step 1" })).toBeInTheDocument()
     expect(column.getByRole("button", { name: "Hold" })).toBeInTheDocument()
-    expect(column.getByText(/Step Editor/)).toBeInTheDocument()
+    expect(
+      column.getByRole("region", { name: "Step Editor" }),
+    ).toBeInTheDocument()
   })
 
   it("keeps the grid in a layer stuck to the top, over the editors", () => {

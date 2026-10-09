@@ -305,6 +305,56 @@ describe("exporting a step", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("exports a step from its menu, a track for each voice", async () => {
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    const menu = within(screen.getByRole("menu", { name: "Step 2" }))
+    fireEvent.click(menu.getByRole("button", { name: "Export step as MIDI" }))
+
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await waitFor(() => expect(saving.written).toHaveLength(1))
+    expect(saving.asked[0].suggestedName).toBe("Bassline step 2.mid")
+    const bytes = saving.written[0] as Uint8Array
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd")
+    // the tempo track, voices 1 and 3, and the step's CCs
+    expect(bytes[11]).toBe(4)
+  })
+
+  it("exports only one step from the menu", () => {
+    step(1)
+    fireEvent.click(screen.getByRole("button", { name: "Step 3" }), {
+      shiftKey: true,
+    })
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    const menu = within(screen.getByRole("menu", { name: "3 steps" }))
+    expect(
+      menu.getByRole("button", { name: "Export step as MIDI" }),
+    ).toBeDisabled()
+  })
+
+  it("has nothing to export from the menu with every voice left out", () => {
+    for (const voice of [0, 1, 2, 3]) {
+      act(() => rootStore.exportSettings.setVoice(voice, false))
+    }
+    // step 3 sends no CCs, so its file would be empty
+    step(3)
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 3" }))
+    const step3 = within(screen.getByRole("menu", { name: "Step 3" }))
+    expect(
+      step3.getByRole("button", { name: "Export step as MIDI" }),
+    ).toBeDisabled()
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    })
+
+    // step 2's CCs are still something to write
+    step(2)
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    const step2 = within(screen.getByRole("menu", { name: "Step 2" }))
+    expect(
+      step2.getByRole("button", { name: "Export step as MIDI" }),
+    ).toBeEnabled()
+  })
+
   it("waits for current step bytes instead of dragging an older patch", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test/current")
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})

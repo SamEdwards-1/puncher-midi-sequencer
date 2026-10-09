@@ -2,20 +2,27 @@ import {
   inScale,
   modulatedVoice,
   noteNumberToName,
+  PACE_LABELS,
   rulePositions,
   StepState,
+  stepPace,
   VoiceIndex,
 } from "@midiseq/core"
 import AlertIcon from "mdi-react/AlertIcon"
+import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import CloseIcon from "mdi-react/CloseIcon"
 import PlusIcon from "mdi-react/PlusIcon"
 import { comparer } from "mobx"
-import { FC, HTMLAttributes, memo, useState } from "react"
+import { FC, HTMLAttributes, memo, useId, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useSelectionActions } from "../../actions/selection"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { usePatchSelector } from "../../hooks/usePatch"
-import { useCopiedSteps, useSelectedStep } from "../../hooks/useSequencerView"
+import {
+  useCopiedSteps,
+  useSelectedStep,
+  useStepEditorOpen,
+} from "../../hooks/useSequencerView"
 import {
   Localized,
   useFormat,
@@ -26,21 +33,28 @@ import { ScaleKeys } from "../Scale/ScaleKeys"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
-import { GUTTER_RIGHT, PanelHeader } from "../ui/Panel"
+import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
 
-const HEADER = "flex items-center gap-2"
-const TITLE = "grow"
-
 const Row: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
   <div className={cn("flex items-center gap-2", className)} {...props} />
 )
 
 const STATES: StepState[] = ["normal", "rest", "skip"]
+
+// The gutter beside the notes is as wide as the voice lanes' headers, so the
+// notes line up with the lanes' dots below; in a narrow column it is only as
+// wide as it needs to be, its keys over its labels.
+const BODY =
+  "grid grid-cols-[auto_minmax(0,1fr)] @min-[36rem]:grid-cols-[184px_minmax(0,1fr)]"
+
+// a gutter's label, over its value
+const LABEL = "text-tiny uppercase tracking-[0.06em] text-fg-tertiary"
+const LABELLED = "m-0 text-small font-semibold text-fg"
 
 // a dot in each voice's colour, as the Voices panel's tabs have it, for the
 // voices that can play a note
@@ -63,17 +77,27 @@ const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
   )
 }
 
-// `column` is the one the editor scrolls in, for the envelope editor to fill.
-// It sits under the grid, apart from it: the grid draws again each time the
-// sequence moves on.
+/**
+ * The step in the editor, under the grid's actions: a header that is always
+ * there — the step, its scale and pace, its notes as chips, and its state —
+ * and under it, unless it is folded away, the notes to edit beside the
+ * scale's keys, transposing, and the step's jump. Folded or not is
+ * remembered. The voice lanes and the envelope editor follow it.
+ *
+ * `column` is the one the editor scrolls in, for the envelope editor to
+ * fill. It sits under the grid, apart from it: the grid draws again each
+ * time the sequence moves on.
+ */
 export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
   const [selected] = useSelectedStep()
   // the step and what it is held to, so edits elsewhere pass it by
-  const { step, scale, maxNotesPerStep } = usePatchSelector(
+  const { step, scale, maxNotesPerStep, pace } = usePatchSelector(
     (patch) => ({
       step: patch.steps[selected],
       scale: patch.scale,
       maxNotesPerStep: patch.maxNotesPerStep,
+      // as the step lands, where its envelopes may set it
+      pace: stepPace(patch, selected),
     }),
     [selected],
     comparer.shallow,
@@ -90,9 +114,11 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
     comparer.structural,
   )
   const [copiedSteps] = useCopiedSteps()
+  const [open, setOpen] = useStepEditorOpen()
   const selection = useSelectionActions()
   const localized = useLocalization()
   const format = useFormat()
+  const body = useId()
   const {
     editStepState,
     addNote,
@@ -118,93 +144,186 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
         ? [voice as VoiceIndex]
         : [],
     )
+  // each note as the editor shows it, in the step's own order
+  const notes = step.notes.map((note) => {
+    // past the limit, a note is among those too high to be played
+    const rank = played.indexOf(note)
+    return {
+      note,
+      beyond: rank === -1,
+      voices: rank === -1 ? [] : voicesAt(rank),
+      outside: scale !== null && !inScale(scale, note),
+    }
+  })
 
   return (
     <>
-      <PanelHeader className={HEADER}>
-        <span className={TITLE}>
-          <Localized name="sequencer-step-editor" /> {selected + 1}
-        </span>
-        <Select
-          compact
-          aria-label={localized["sequencer-step-state"]}
-          value={step.state}
-          onChange={(event) =>
-            editStepState(selected, event.target.value as StepState)
-          }
-        >
-          {STATES.map((state) => (
-            <option key={state} value={state}>
-              {localized[`sequencer-step-state-${state}`]}
-            </option>
-          ))}
-        </Select>
-        <ButtonGroup>
-          <Button type="button" size="sm" onClick={selection.copy}>
-            <Localized name="sequencer-step-copy" />
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={copiedSteps === null}
-            onClick={selection.paste}
-          >
-            <Localized name="sequencer-step-paste" />
-          </Button>
-          <Button type="button" size="sm" onClick={selection.clear}>
-            <Localized name="sequencer-step-clear" />
-          </Button>
-        </ButtonGroup>
-      </PanelHeader>
-
-      {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
-      <div
-        className={cn(
-          "flex flex-col gap-2 pl-4",
-          GUTTER_RIGHT,
-          "pt-2 text-body text-fg-secondary",
-        )}
+      <section
+        aria-label={localized["sequencer-step-editor"]}
+        className="@container"
+        data-step-editor
       >
-        <Row>
-          {/* the scale the patch is in */}
-          {scale !== null && (
-            <span className="text-small text-fg-tertiary" data-step-scale>
-              {scaleLabel(scale)}
-            </span>
+        {/* one 40 px row; in a phone's narrow column, where the step's
+            actions and state don't fit beside its number, they wrap under
+            it rather than run out of sight */}
+        <div
+          className={cn(
+            "box-border flex min-h-10 items-center gap-x-3 gap-y-1 border-b border-divider py-[0.3rem] pl-4 @max-[30rem]:flex-wrap",
+            GUTTER_RIGHT,
           )}
-          <div className="grow" />
-          <ButtonGroup>
-            {[-12, -1, 1, 12].map((semitones) => (
+          data-step-editor-header
+        >
+          <button
+            type="button"
+            aria-label={
+              localized[
+                open
+                  ? "sequencer-step-editor-collapse"
+                  : "sequencer-step-editor-expand"
+              ]
+            }
+            title={
+              localized[
+                open
+                  ? "sequencer-step-editor-collapse"
+                  : "sequencer-step-editor-expand"
+              ]
+            }
+            aria-expanded={open}
+            // the body is only there to point to while it is open
+            aria-controls={open ? body : undefined}
+            className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center rounded-[0.3rem] bg-background-secondary text-fg-secondary hover:bg-highlight"
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronDownIcon
+              size={16}
+              className={cn(
+                "transition-transform duration-150 motion-reduce:transition-none",
+                !open && "-rotate-90",
+              )}
+            />
+          </button>
+          <h2 className="m-0 flex-none text-[1rem] font-bold text-fg">
+            {/* two digits, as the pads number the steps */}
+            {format("sequencer-step-number", {
+              step: String(selected + 1).padStart(2, "0"),
+            })}
+          </h2>
+          {/* the scale the patch is in, and how long the step lasts; in a
+              narrow column the gutter below has the scale */}
+          <span
+            className="hidden min-w-0 truncate text-small text-fg-tertiary @min-[30rem]:block"
+            data-step-scale
+          >
+            {[scale === null ? null : scaleLabel(scale), PACE_LABELS[pace]]
+              .filter((part) => part !== null)
+              .join(" · ")}
+          </span>
+          {/* the notes, at a glance, folded or not; in a narrow column the
+              rows below have them */}
+          {notes.length > 0 && (
+            <ul
+              aria-label={localized["sequencer-step-notes"]}
+              className="m-0 hidden min-w-0 list-none gap-2 overflow-hidden p-0 @min-[44rem]:flex"
+              data-note-chips
+            >
+              {notes.map(({ note, beyond, voices, outside }) => (
+                <li
+                  key={note}
+                  className={cn(
+                    "flex h-[1.4rem] flex-none items-center gap-[0.3rem] rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
+                    outside ? "text-error" : "text-fg-secondary",
+                    beyond && "opacity-45",
+                  )}
+                >
+                  {voices.map((voice) => (
+                    <span
+                      key={voice}
+                      aria-hidden
+                      className="h-[0.4rem] w-[0.4rem] rounded-full bg-voice"
+                      style={voiceStyle(voice)}
+                    />
+                  ))}
+                  {noteNumberToName(note)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="ml-auto flex flex-none items-center justify-end gap-2 @max-[30rem]:shrink @max-[30rem]:flex-wrap">
+            <ButtonGroup>
+              <Button type="button" size="sm" onClick={selection.copy}>
+                <Localized name="sequencer-step-copy" />
+              </Button>
               <Button
-                key={semitones}
                 type="button"
                 size="sm"
-                disabled={step.notes.length === 0}
-                onClick={() => transpose(selected, semitones)}
+                disabled={copiedSteps === null}
+                onClick={selection.paste}
               >
-                {semitones > 0 ? `+${semitones}` : semitones}
+                <Localized name="sequencer-step-paste" />
               </Button>
-            ))}
-          </ButtonGroup>
-        </Row>
+              <Button type="button" size="sm" onClick={selection.clear}>
+                <Localized name="sequencer-step-clear" />
+              </Button>
+            </ButtonGroup>
+            <Select
+              compact
+              aria-label={localized["sequencer-step-state"]}
+              value={step.state}
+              onChange={(event) =>
+                editStepState(selected, event.target.value as StepState)
+              }
+            >
+              {STATES.map((state) => (
+                <option key={state} value={state}>
+                  {localized[`sequencer-step-state-${state}`]}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
 
-        {/* the scale's keys beside the notes, those out of it marked */}
-        <div className="flex items-start gap-3">
-          {scale !== null && <ScaleKeys scale={scale} />}
-          <div className="flex min-w-0 grow flex-col gap-2">
-            {step.notes.length === 0 && (
-              <div className="text-fg-tertiary">
-                <Localized name="sequencer-step-no-notes" />
-              </div>
-            )}
+        {open && (
+          <div
+            id={body}
+            className={cn(BODY, "border-b border-divider text-body")}
+            data-step-editor-body
+          >
+            {/* the scale's keys, and how many notes the step has of those
+                the voices can play */}
+            <div className="flex flex-col items-start gap-2 border-r border-divider px-3 py-[0.6rem] @min-[36rem]:flex-row @min-[36rem]:gap-3">
+              {scale !== null && <ScaleKeys scale={scale} />}
+              <dl className="m-0 flex flex-col gap-[0.2rem]">
+                <dt className={LABEL}>{localized["sequencer-step-notes"]}</dt>
+                <dd className={LABELLED} data-note-count>
+                  {format("sequencer-step-notes-of", {
+                    count: step.notes.length,
+                    limit: maxNotesPerStep,
+                  })}
+                </dd>
+                <dt className={LABEL}>{localized["sequencer-scale"]}</dt>
+                <dd className={LABELLED}>
+                  {scale === null
+                    ? localized["sequencer-scale-none"]
+                    : scaleLabel(scale)}
+                </dd>
+              </dl>
+            </div>
 
-            {step.notes.map((note, position) => {
-              // past the limit, a note is among those too high to be played
-              const rank = played.indexOf(note)
-              const beyond = rank === -1
-              const voices = beyond ? [] : voicesAt(rank)
-              const outside = scale !== null && !inScale(scale, note)
-              return (
+            <div
+              className={cn(
+                "flex min-w-0 flex-col gap-2 pl-4",
+                GUTTER_RIGHT,
+                "py-2 text-fg-secondary",
+              )}
+            >
+              {notes.length === 0 && (
+                <div className="text-fg-tertiary">
+                  <Localized name="sequencer-step-no-notes" />
+                </div>
+              )}
+
+              {notes.map(({ note, beyond, voices, outside }, position) => (
                 <Row
                   key={note}
                   className={cn(beyond && "opacity-45")}
@@ -259,48 +378,74 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
                     <CloseIcon size={16} />
                   </IconButton>
                 </Row>
-              )
-            })}
-          </div>
-        </div>
+              ))}
 
-        {beyondLimit && (
-          <Row>
-            <div className="text-yellow">
-              <Localized name="sequencer-step-over-limit" />
+              {beyondLimit && (
+                <Row>
+                  <div className="text-yellow">
+                    <Localized name="sequencer-step-over-limit" />
+                  </div>
+                  <div className="grow" />
+                  <Button type="button" size="sm" onClick={trimToLimit}>
+                    <Localized name="sequencer-step-trim" />
+                  </Button>
+                </Row>
+              )}
+
+              <Row className="flex-wrap">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    addNote(selected, step.notes[step.notes.length - 1] ?? 60)
+                  }
+                >
+                  <PlusIcon size={14} />
+                  <Localized name="sequencer-step-add-note" />
+                </Button>
+                {!jumpShown && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setOpenedJump(selected)}
+                  >
+                    <PlusIcon size={14} />
+                    <Localized name="sequencer-jump-add" />
+                  </Button>
+                )}
+                {/* the whole step up or down, at the far end */}
+                <ButtonGroup className="ml-auto">
+                  {[-12, -1, 1, 12].map((semitones) => (
+                    <Button
+                      key={semitones}
+                      type="button"
+                      size="sm"
+                      className="font-mono"
+                      disabled={step.notes.length === 0}
+                      onClick={() => transpose(selected, semitones)}
+                    >
+                      {semitones > 0 ? `+${semitones}` : semitones}
+                    </Button>
+                  ))}
+                </ButtonGroup>
+              </Row>
+
+              {jumpShown && (
+                <JumpPatcher onRemove={() => setOpenedJump(null)} />
+              )}
             </div>
-            <div className="grow" />
-            <Button type="button" size="sm" onClick={trimToLimit}>
-              <Localized name="sequencer-step-trim" />
-            </Button>
-          </Row>
+          </div>
         )}
+      </section>
 
-        <Row>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() =>
-              addNote(selected, step.notes[step.notes.length - 1] ?? 60)
-            }
-          >
-            <PlusIcon size={14} />
-            <Localized name="sequencer-step-add-note" />
-          </Button>
-          {!jumpShown && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setOpenedJump(selected)}
-            >
-              <PlusIcon size={14} />
-              <Localized name="sequencer-jump-add" />
-            </Button>
-          )}
-        </Row>
-
-        {jumpShown && <JumpPatcher onRemove={() => setOpenedJump(null)} />}
-
+      {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
+      <div
+        className={cn(
+          "flex flex-col pl-4",
+          GUTTER_RIGHT,
+          "text-body text-fg-secondary",
+        )}
+      >
         <EnvelopeEditor step={selected} column={column} />
       </div>
     </>

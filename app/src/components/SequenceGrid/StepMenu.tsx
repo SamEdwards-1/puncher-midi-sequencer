@@ -1,5 +1,8 @@
+import { sequenceCCs } from "@midiseq/core"
 import { FC } from "react"
+import { exportOptionsFor, useMidiExport } from "../../actions/file"
 import { useSelectionActions } from "../../actions/selection"
+import { useExportSettings } from "../../hooks/useExportSettings"
 import { usePatch } from "../../hooks/usePatch"
 import { useCopiedSteps, useStepSelection } from "../../hooks/useSequencerView"
 import { Localized, useFormat } from "../../localize/useLocalization"
@@ -20,6 +23,11 @@ const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
  * steps from there on along. The selection goes to the steps inserted, so
  * the editor shows the room made. There is no inserting after the grid's
  * last step: the room would be past its end, out of sight.
+ *
+ * A single step also exports as a MIDI file: the step as the voices play
+ * it, a track each, as the sequence's export has them, with the export
+ * settings — unless, as the export dialog would say, those leave it no
+ * voice and no CC to write.
  */
 export const StepMenu: FC<{
   at: Point
@@ -39,8 +47,16 @@ export const StepMenu: FC<{
       isEmpty(patch.steps[step]) && !showsAsRest(patch.steps, step, patch.size),
   )
   const actions = useSelectionActions()
+  const { exportStep } = useMidiExport()
+  const exportSettings = useExportSettings()
   const format = useFormat()
   const last = selected[selected.length - 1]
+  const exported =
+    selected.length === 1
+      ? exportOptionsFor(exportSettings, patch, sequenceCCs(patch, selected))
+      : null
+  const exportable =
+    exported !== null && (exported.voices.length > 0 || exported.ccs.length > 0)
 
   return (
     <ContextMenu
@@ -69,6 +85,13 @@ export const StepMenu: FC<{
             onSelect={actions.paste}
           >
             <Localized name="sequencer-step-paste" />
+          </MenuItem>
+          <MenuItem
+            close={close}
+            disabled={!exportable}
+            onSelect={() => void exportStep(selected[0])}
+          >
+            <Localized name="sequencer-step-export-midi" />
           </MenuItem>
           <MenuDivider />
           <MenuItem

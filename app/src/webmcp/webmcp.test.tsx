@@ -95,7 +95,7 @@ describe("WebMCP", () => {
 
     await run("set_steps", { steps: [{ step: 7, notes: ["E4", "G4", "C4"] }] })
     // the step editor goes to the step, which lists its notes as played
-    expect(screen.getByText(/Step Editor 7/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 07" })).toBeInTheDocument()
     expect(screen.getByLabelText("Note 1")).toHaveValue("E4")
     expect(
       within(screen.getByRole("region", { name: "Grid" })).getByRole("button", {
