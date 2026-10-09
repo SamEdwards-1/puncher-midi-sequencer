@@ -1,20 +1,177 @@
+import { noteNumberToName, VoiceIndex } from "@midiseq/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, userEvent, within } from "storybook/test"
 import { Checkbox } from "../components/ui/Checkbox"
 import { ComboBox } from "../components/ui/ComboBox"
 import { Field, Fields } from "../components/ui/Field"
+import { parseNoteText, sanitizeNoteText } from "../components/ui/noteInput"
 import { Panel, PanelHeader } from "../components/ui/Panel"
 import { Slider } from "../components/ui/Slider"
 import { Stepper } from "../components/ui/Stepper"
 import { Toggle } from "../components/ui/Toggle"
+import { themePresets } from "./presets"
+import { voiceStyle } from "./SequencerPrimitives"
 import { StoryLayout } from "./StoryLayout"
+import { ThemeScope } from "./ThemeScope"
 
 const meta = { title: "Controls/Inputs" } satisfies Meta
 export default meta
 type Story = StoryObj<typeof meta>
 
 const midiChannels = Array.from({ length: 16 }, (_, index) => index + 1)
+
+// The voices that play a note, as the step editor marks them over its value.
+const VoiceDots = ({ voices }: { voices: VoiceIndex[] }) => (
+  <span
+    role="img"
+    aria-label={`Voices ${voices.map((voice) => voice + 1).join(", ")}`}
+    className="flex gap-[0.2rem]"
+  >
+    {voices.map((voice) => (
+      <span
+        key={voice}
+        className="h-2 w-2 rounded-full bg-voice"
+        style={voiceStyle(voice)}
+      />
+    ))}
+  </span>
+)
+
+// One panel of every kind of stepper the app has, in whichever theme
+// surrounds it.
+function StepperFields({ theme }: { theme: string }) {
+  const [size, setSize] = useState(16)
+  const [transpose, setTranspose] = useState(-7)
+  const [tempo, setTempo] = useState(112)
+  const [note, setNote] = useState(57)
+  const [channel, setChannel] = useState(1)
+  const [offset, setOffset] = useState(12)
+  const signed = (value: number) => `${value > 0 ? "+" : ""}${value}`
+  return (
+    <Panel>
+      <PanelHeader>Steppers</PanelHeader>
+      <Fields>
+        <Field label="Size">
+          <Stepper
+            label={`Size, ${theme}`}
+            value={size}
+            min={1}
+            max={64}
+            onChange={setSize}
+          />
+        </Field>
+        <Field label="Transpose">
+          <Stepper
+            label={`Transpose, ${theme}`}
+            value={transpose}
+            min={-48}
+            max={48}
+            format={signed}
+            parse={(text) => Number.parseInt(text, 10) || 0}
+            onChange={setTranspose}
+          />
+        </Field>
+        <Field label="Tempo">
+          <Stepper
+            label={`Tempo, ${theme}`}
+            value={tempo}
+            min={20}
+            max={400}
+            format={(value) => `${value} BPM`}
+            parse={(text) => {
+              const number = Number.parseFloat(text.replace(/[^0-9.]/g, ""))
+              return Number.isFinite(number) ? Math.round(number) : null
+            }}
+            onChange={setTempo}
+          />
+        </Field>
+        <Field label="Note">
+          <Stepper
+            label={`Note, ${theme}`}
+            value={note}
+            min={0}
+            max={127}
+            format={noteNumberToName}
+            parse={(text) => parseNoteText(text, note)}
+            sanitize={sanitizeNoteText}
+            marker={<VoiceDots voices={[0, 1]} />}
+            onChange={setNote}
+          />
+        </Field>
+        <Field label="Out of scale">
+          <Stepper
+            label={`Out of scale, ${theme}`}
+            value={61}
+            min={0}
+            max={127}
+            format={noteNumberToName}
+            invalid
+            onChange={() => {}}
+          />
+        </Field>
+        <Field label="Channel">
+          <Stepper
+            label={`Channel, ${theme}`}
+            value={channel}
+            min={1}
+            max={16}
+            onChange={setChannel}
+          />
+        </Field>
+        <Field label="Velocity offset" live>
+          <Stepper
+            label={`Velocity offset, ${theme}`}
+            value={offset}
+            min={-127}
+            max={127}
+            format={signed}
+            parse={(text) => Number.parseInt(text, 10) || 0}
+            onChange={setOffset}
+          />
+        </Field>
+      </Fields>
+    </Panel>
+  )
+}
+
+export const GroupedSteppers: Story = {
+  render: () => (
+    <StoryLayout
+      title="One stepper, grouped."
+      description="Every numeric value in the app is the same grouped field: one border, − and + inside at its ends, the value centred in the mono font. Drag the value up or down, click to type, or press the buttons; a button at its limit dims. Hovering the value lights the field; typing turns its border the focus colour. A marker (here a note's voices) sits over the value's left end; an invalid value takes the error colour; a live value takes the envelope accent, frame included."
+    >
+      <div className="ds-grid">
+        {themePresets.map((preset) => (
+          <ThemeScope
+            key={preset.id}
+            tokens={preset.tokens}
+            colorScheme={preset.type}
+            className="ds-theme-tile"
+          >
+            <h3>{preset.name}</h3>
+            <StepperFields theme={preset.type} />
+          </ThemeScope>
+        ))}
+      </div>
+    </StoryLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole("button", { name: "Size, dark up" }))
+    await expect(
+      canvas.getByRole("textbox", { name: "Size, dark" }),
+    ).toHaveValue("17")
+    await expect(
+      canvas.getByRole("button", { name: "Channel, light down" }),
+    ).toBeDisabled()
+    const tempo = canvas.getByRole("textbox", { name: "Tempo, light" })
+    // pressed, the value would drag; focused, it takes typing
+    tempo.focus()
+    await userEvent.keyboard("{Control>}a{/Control}96{Enter}")
+    await expect(tempo).toHaveValue("96 BPM")
+  },
+}
 
 export const SharedHover: Story = {
   render: function SharedHoverInputs() {
@@ -23,7 +180,7 @@ export const SharedHover: Story = {
     return (
       <StoryLayout
         title="One hover treatment."
-        description="Text, numeric values and split dropdowns share the field-hover background token. Hover the value to see the same subtle tint, including while typing. Stepper buttons keep their own hover; disabled fields stay unchanged."
+        description="Text, numeric values and split dropdowns share the field-hover background token. Hover the value to see the same subtle tint across the whole field, including while typing. Stepper buttons keep their own hover; disabled fields stay unchanged."
       >
         <Panel style={{ maxWidth: 440 }}>
           <PanelHeader>Shared field hover</PanelHeader>
