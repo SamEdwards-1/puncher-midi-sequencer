@@ -36,9 +36,12 @@
   .midiseq .ds-icon-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-icon-button[data-active="true"] { color: var(--midiseq-theme); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-icon-button:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
-  /* A bare one is a glyph in every state: hovering only brightens it, and its focus ring is a circle around it. */
+  /* A bare one is a glyph in every state, a tap's highlight too: hovering only brightens it, and its focus ring is a circle around it.
+     Hovered, it goes as far again past fg as fg is from 60% lightness: lighter on a dark theme, darker on a light one, as fg-secondary to fg alone is too faint a step on several (1.4:1 on Default Dark). */
   .midiseq .ds-icon-button[data-bare="true"],
-  .midiseq .ds-icon-button[data-bare="true"]:is(:enabled:hover, [data-active="true"]) { border-radius: 999px; background: transparent; }
+  .midiseq .ds-icon-button[data-bare="true"]:is(:enabled:hover, [data-active="true"]) { border-radius: 999px; background: transparent; -webkit-tap-highlight-color: transparent; }
+  .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]) { color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
+  .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]):enabled:hover { color: var(--midiseq-icon-toggle-hover, oklch(from var(--midiseq-fg) calc(2 * l - 0.6) c h)); }
   .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, 0.125rem); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-toggle:enabled:hover { color: var(--midiseq-icon-toggle-hover, var(--midiseq-fg)); }
   .midiseq .ds-icon-toggle[data-active="true"],
