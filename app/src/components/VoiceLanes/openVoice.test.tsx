@@ -310,6 +310,18 @@ describe("the dot's options", () => {
     expect(dot(1, 2)).toHaveAttribute("data-ratchet", "4")
   })
 
+  it("has a gear on each option a CC can drive, and none on the accent or velocity", () => {
+    fireEvent.contextMenu(dot(1, 2))
+    const gears = dotOptions(1, 2)
+      .getAllByRole("button", { name: /^Modulation settings: / })
+      .map((gear) => gear.getAttribute("aria-label"))
+    expect(gears).toEqual(
+      ["Articulation", "Ratchet", "Probability", "Condition"].map(
+        (option) => `Modulation settings: Voice 1 · Dot 2 · ${option}`,
+      ),
+    )
+  })
+
   it("names the dot and the pattern's length", () => {
     fireEvent.contextMenu(dot(1, 2))
     expect(

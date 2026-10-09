@@ -94,10 +94,26 @@ const SHEET_ROW =
   "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
 
 /**
- * One of the strip's controls under its name, with the gear for the dot's
+ * One of the strip's controls under its name; in a sheet, a row: the name,
+ * then the control.
+ */
+const StripRow: FC<{
+  label: string
+  sheet: boolean
+  children: ReactNode
+}> = ({ label, sheet, children }) => (
+  <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
+    <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
+      {label}
+    </span>
+    {children}
+  </div>
+)
+
+/**
+ * A control of the strip a CC can drive: with the gear for the dot's
  * setting at its corner while it is hovered, showing the value a step's
- * envelope has the setting at as the Voices panel's fields do. In a sheet,
- * a row: the name, then the control.
+ * envelope has the setting at as the Voices panel's fields do.
  */
 const StripControl: FC<{
   label: string
@@ -110,10 +126,7 @@ const StripControl: FC<{
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
   return (
-    <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
-      <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
-        {label}
-      </span>
+    <StripRow label={label} sheet={sheet}>
       <ModulatedControl
         target={target}
         live={showing !== undefined}
@@ -122,7 +135,7 @@ const StripControl: FC<{
       >
         {children(shown)}
       </ModulatedControl>
-    </div>
+    </StripRow>
   )
 }
 
@@ -280,11 +293,12 @@ const SHEET =
 
 /**
  * The selected dot's options, in a strip under its open voice's dots: on or
- * off, then each option a CC can drive, each with its gear, and at the far
- * end the edits that move dots about: buttons in a row where the strip has
- * the room, otherwise behind the ⋯ button. Everything takes the voice's
- * colour, and nothing needs a right-click. In a phone's `sheet` they are a
- * column of rows, and the edits a grid of buttons under them.
+ * off, then its options, each but its accent and velocity with the gear
+ * that lets a CC drive it, and at the far end the edits that move dots
+ * about: buttons in a row where the strip has the room, otherwise behind
+ * the ⋯ button. Everything takes the voice's colour, and nothing needs a
+ * right-click. In a phone's `sheet` they are a column of rows, and the
+ * edits a grid of buttons under them.
  */
 export const DotOptions: FC<DotOptionsProps> = ({
   voiceIndex,
@@ -429,15 +443,13 @@ export const DotOptions: FC<DotOptionsProps> = ({
         )}
       </StripControl>
 
-      <StripControl
-        label={localized["sequencer-dot-accent"]}
-        target={target("accent")}
-        sheet={sheet}
-      >
-        {(shown) => (
+      {/* The accent and velocity are the dot's alone: no CC drives them,
+          so they have no gear. */}
+      <StripRow label={localized["sequencer-dot-accent"]} sheet={sheet}>
+        <div className="grid min-w-0">
           <Choices
             label={localized["sequencer-dot-accent"]}
-            value={shown(shownAccent(voiceVelocity, accentAmount, dot))}
+            value={shownAccent(voiceVelocity, accentAmount, dot)}
             options={ACCENTS.map((value) => ({
               value,
               text:
@@ -447,25 +459,18 @@ export const DotOptions: FC<DotOptionsProps> = ({
                     ? "−"
                     : value,
             }))}
-            // an accent picked here is exactly that accent, so it clears any
-            // velocity of the dot's own
+            // an accent picked here is exactly that accent, so it clears
+            // any velocity of the dot's own
             onPick={(accent) => change({ accent, velocityOffset: 0 })}
           />
-        )}
-      </StripControl>
+        </div>
+      </StripRow>
 
-      {/* A step drives the velocity the dot plays at, not its accent and
-          offset, so its gear is the played velocity's. */}
-      <StripControl
-        label={localized["sequencer-voice-velocity"]}
-        target={target("velocity")}
-        sheet={sheet}
-        className={sheet ? "w-44" : "w-[6.5rem]"}
-      >
-        {(shown) => (
+      <StripRow label={localized["sequencer-voice-velocity"]} sheet={sheet}>
+        <div className={cn("grid min-w-0", sheet ? "w-44" : "w-[6.5rem]")}>
           <Stepper
             label={localized["sequencer-voice-velocity"]}
-            value={shown(playedVelocity(voiceVelocity, accentAmount, dot))}
+            value={playedVelocity(voiceVelocity, accentAmount, dot)}
             min={1}
             max={127}
             parse={parseNumber}
@@ -480,8 +485,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
               )
             }
           />
-        )}
-      </StripControl>
+        </div>
+      </StripRow>
 
       <StripControl
         label={localized["sequencer-dot-ratchet"]}
