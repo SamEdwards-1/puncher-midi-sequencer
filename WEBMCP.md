@@ -72,7 +72,7 @@ offers nothing and nothing changes.
    says it can also hand them to Gemini to call.
 3. Run `get_sequence` with `{}`. Then try the edits under
    [A worked example](#a-worked-example) and watch the grid, the step editor
-   and the Voices panel follow.
+   and the open voice's card follow.
 
 To hear anything, tick an output in **Settings → MIDI**. If it's the built-in
 synth, click anywhere on the page once. Browsers only start audio after a
@@ -297,8 +297,8 @@ the setting keeps its own value.
   stands for it: what an envelope point sends to set the setting there.
   Draw the envelopes with `set_steps`.
 - A setting has at most one modulation, and a CC drives one setting.
-- The first voice whose setting is modulated is shown in the Voices panel,
-  where its gear is, as `set_voices` shows the voice it changes.
+- The first voice whose setting is modulated is shown, its card opened in
+  the lanes where its gear is, as `set_voices` shows the voice it changes.
 - Changing a modulation's CC or range takes its envelopes along, so each
   step plays as it did wherever it can.
 - A CC that steps already have envelopes for starts driving the setting on

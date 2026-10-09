@@ -78,8 +78,8 @@ const sameLane = (a: EnvelopeLane, b: EnvelopeLane) =>
  * lane's settings and tools, then the ruler and the roll. Every voice has a
  * Velocity tab — a lollipop for each note it plays, over every voice's
  * notes — and every CC on the step has a tab holding its envelope. The row
- * above the tools sets the lane's channel: the voice's own, shared with the
- * Voices panel, or the CC's.
+ * above the tools sets the lane's channel: the voice's own, shared with its
+ * settings in its card, or the CC's.
  *
  * Last in the `column`, the roll takes whatever height is left in it: `grows`
  * holds the lanes and the editor, with room below them to grow into, and
@@ -293,7 +293,7 @@ export const EnvelopeEditor: FC<{
             <div className="flex items-end gap-2">
               {/* a note's velocity goes out with the note, on its voice's
               channel, so the lane has no channel of its own: just the
-              voice's velocity, shared with the Voices panel */}
+              voice's velocity, shared with its settings */}
               <div className="w-40 flex-none">
                 <Labelled label={localized["sequencer-voice-velocity"]}>
                   <Stepper

@@ -32,13 +32,19 @@ const region = (name: string) => screen.queryByRole("region", { name })
 const tab = (name: string) => screen.getByRole("tab", { name })
 
 describe("the layout", () => {
-  it("gives the sequencer, the grid and the voices a column each from 1650px", () => {
-    windowWidth(1650)
+  it("gives the sequencer and the grid a column each from 1320px, and the voices none", () => {
+    windowWidth(1320)
     setup()
     expect(region("Sequencer")).toBeInTheDocument()
     expect(region("Grid")).toBeInTheDocument()
-    expect(region("Voices")).toBeInTheDocument()
+    // a voice's settings are in its card among the lanes
+    expect(region("Voices")).toBeNull()
     expect(screen.queryByRole("tablist", { name: "Settings panes" })).toBeNull()
+    const sequencer = region("Sequencer") as HTMLElement
+    expect(
+      sequencer.compareDocumentPosition(region("Grid") as HTMLElement) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   // before any test here picks a tab, so the grid's is the one open
@@ -50,58 +56,22 @@ describe("the layout", () => {
     )
     expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
       "Grid",
-      "Voices",
       "Sequencer",
     ])
     expect(region("Grid")).toBeInTheDocument()
-    expect(region("Voices")).toBeNull()
     expect(region("Sequencer")).toBeNull()
 
     fireEvent.click(tab("Sequencer"))
     expect(region("Sequencer")).toBeInTheDocument()
     expect(region("Grid")).toBeNull()
-
-    fireEvent.click(tab("Voices"))
-    expect(region("Voices")).toBeInTheDocument()
-    expect(region("Grid")).toBeNull()
-  })
-
-  it("puts the settings on the left and the grid on the right below 1650px", () => {
-    windowWidth(1320)
-    setup()
-    const panes = screen.getByRole("tablist", { name: "Settings panes" })
-    const grid = region("Grid") as HTMLElement
-    expect(grid).toBeInTheDocument()
-    expect(
-      panes.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // the grid has its own column, so it has no tab
-    expect(within(panes).queryByRole("tab", { name: "Grid" })).toBeNull()
-  })
-
-  it("folds the sequencer into a tab before Voices below 1650px", () => {
-    windowWidth(1649)
-    setup()
-    const panes = within(
-      screen.getByRole("tablist", { name: "Settings panes" }),
-    )
-    expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
-      "Sequencer",
-      "Voices",
-    ])
-
-    fireEvent.click(tab("Sequencer"))
-    expect(region("Sequencer")).toBeInTheDocument()
-    expect(region("Voices")).toBeNull()
     // the tab names the pane, so it has no heading of its own
     expect(
       within(region("Sequencer") as HTMLElement).queryByRole("heading"),
     ).toBeNull()
 
-    fireEvent.click(tab("Voices"))
-    expect(region("Voices")).toBeInTheDocument()
-    expect(region("Sequencer")).toBeNull()
-    expect(tab("Voices")).toHaveAttribute("aria-selected", "true")
+    fireEvent.click(tab("Grid"))
+    expect(region("Grid")).toBeInTheDocument()
+    expect(tab("Grid")).toHaveAttribute("aria-selected", "true")
   })
 
   it("keeps a step's jump in the step editor", () => {

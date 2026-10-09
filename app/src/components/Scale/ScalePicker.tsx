@@ -138,10 +138,15 @@ export const FitButtons: FC<{
 export const FitSelect: FC<{
   value: ScaleFit
   onChange: (fit: ScaleFit) => void
-}> = ({ value, onChange }) => {
+  // its name, where no label around it gives it one
+  "aria-label"?: string
+  className?: string
+}> = ({ value, onChange, "aria-label": label, className }) => {
   const localized = useLocalization()
   return (
     <ComboBox
+      aria-label={label}
+      className={className}
       value={value}
       options={SCALE_FITS.map((fit) => ({
         value: fit,

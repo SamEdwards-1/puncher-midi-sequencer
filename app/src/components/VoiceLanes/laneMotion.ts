@@ -138,10 +138,21 @@ const partOf = (
 const seenSize = ({ box, on, big, selected }: DotShot) =>
   on || selected || !big ? box.w : box.w / 3
 
-// What only an open voice has, and goes with it: its options, its summary
-// and its close button, and on a phone its whole top row.
+// What only an open voice has, and goes with it: its settings and the dot's
+// options, its pattern's length and its close button, and on a phone its
+// summary and its whole top row.
 const LEAVING =
-  "[data-dot-options], [data-summary], [data-lane-close], [data-lane-head]"
+  "[data-voice-options], [data-dot-options], [data-lane-pattern], [data-summary], [data-lane-close], [data-lane-head]"
+// What only an open voice has, which comes into it after its dots: a phone's
+// summary, and the voice's settings and the dot's options, which drop in a
+// control at a time, and the pattern's length.
+const ARRIVING =
+  "[data-voice-options], [data-dot-options], [data-lane-pattern], [data-summary]"
+// What a voice keeps, open or not, which moves with it: its name and
+// buttons, and the cycles in its margin.
+const MOVING = "[data-lane-head], [data-lane-cycles]"
+const moverKey = (element: Element) =>
+  `${laneOf(element)}:${element.matches("[data-lane-head]") ? "head" : "cycles"}`
 
 const dotIndex = (key: string) => Number(key.split(":")[1])
 
@@ -221,8 +232,8 @@ const capture = (
     }
   }
   const heads = new Map<string, { element: Element; box: Box }>()
-  for (const head of section.querySelectorAll("[data-lane-head]")) {
-    heads.set(laneOf(head), { element: head, box: boxOf(head, origin) })
+  for (const mover of section.querySelectorAll(MOVING)) {
+    heads.set(moverKey(mover), { element: mover, box: boxOf(mover, origin) })
   }
   const marks = new Map<Element, Box>()
   for (const mark of section.querySelectorAll("[data-band], [data-join]")) {
@@ -439,9 +450,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     if (reducedMotion()) {
       // what is new in the voice opened fades in, and nothing moves
       const lane = laneOfKey(opening)
-      for (const element of lane?.querySelectorAll(
-        "[data-dot-options], [data-summary]",
-      ) ?? []) {
+      for (const element of lane?.querySelectorAll(ARRIVING) ?? []) {
         this.fade(element, 0, 1, 150, ENTER)
       }
       section.removeAttribute("data-lanes-moving")
@@ -629,12 +638,13 @@ export class LaneMotion extends Component<LaneMotionProps> {
     }
 
     // A voice's name and buttons move up to the card's top as it opens, and
-    // back to the middle of the row as it closes. Where the head is drawn
-    // afresh, as a phone's is, the new one fades in as the old one goes.
-    for (const head of section.querySelectorAll("[data-lane-head]")) {
+    // back to the middle of the row as it closes, and the cycles in its
+    // margin to its dots' row. Where the head is drawn afresh, as a phone's
+    // is, the new one fades in as the old one goes.
+    for (const head of section.querySelectorAll(MOVING)) {
       const lane = laneOf(head)
-      const was = snapshot.heads.get(lane)
-      const is = now.heads.get(lane)
+      const was = snapshot.heads.get(moverKey(head))
+      const is = now.heads.get(moverKey(head))
       if (was === undefined || is === undefined) {
         continue
       }
@@ -656,12 +666,14 @@ export class LaneMotion extends Component<LaneMotionProps> {
     }
 
     // What only an open voice has arrives once its dots are on their way:
-    // the summary rises into place, the close button spins in, and the
-    // options drop in under the dots one control after another. Closed,
-    // the cycles come back in the margin.
+    // the summary and the pattern's length rise into place, the close
+    // button spins in, and the voice's settings over the dots and the dot's
+    // options under them drop in one control after another.
     const opened = laneOfKey(opening)
     if (opened !== null) {
-      for (const summary of opened.querySelectorAll("[data-summary]")) {
+      for (const summary of opened.querySelectorAll(
+        "[data-summary], [data-lane-pattern]",
+      )) {
         this.fade(summary, 0, 1, 240, ENTER, 90)
         this.spring(
           summary,
@@ -682,23 +694,21 @@ export class LaneMotion extends Component<LaneMotionProps> {
           70,
         )
       }
-      for (const strip of opened.querySelectorAll("[data-dot-options]")) {
-        ;[...strip.children].forEach((control, index) => {
-          const wait = 100 + index * CASCADE
-          this.fade(control, 0, 1, 200, ENTER, wait)
-          this.spring(
-            control,
-            [{ translate: "0px -8px" }, { translate: "0px 0px" }],
-            POP,
-            wait,
-          )
-        })
-      }
-    }
-    for (const cycles of laneOfKey(closing)?.querySelectorAll(
-      "[data-lane-cycles]",
-    ) ?? []) {
-      this.fade(cycles, 0, 1, 200, ENTER, 120)
+      // the settings first, top to bottom, then the dot's options
+      const controls = [
+        ...opened.querySelectorAll("[data-voice-options]"),
+        ...opened.querySelectorAll("[data-dot-options]"),
+      ].flatMap((strip) => [...strip.children])
+      controls.forEach((control, index) => {
+        const wait = 100 + index * CASCADE
+        this.fade(control, 0, 1, 200, ENTER, wait)
+        this.spring(
+          control,
+          [{ translate: "0px -8px" }, { translate: "0px 0px" }],
+          POP,
+          wait,
+        )
+      })
     }
 
     // What went with the voice closed, copies of it going where it was:

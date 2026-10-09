@@ -393,7 +393,7 @@ export const EnvelopeGraph: FC<{
   )
   const setPointedNoteDot = useSetPointedNoteDot()
   const flashDot = useFlashDot()
-  // the pattern dot under the mouse in the Voices panel
+  // the pattern dot under the mouse in the lanes
   const [hoveredDot] = useHoveredDot()
   // the dot selected in the lanes, whose notes are ringed
   const selectedDot = useSelectedDot()
@@ -1034,7 +1034,7 @@ export const EnvelopeGraph: FC<{
     }
   })()
 
-  // The note pointed at, whose dot the Voices panel marks, and its bar in
+  // The note pointed at, whose dot the lanes mark, and its bar in
   // the roll, if it has one: the lollipop hovered on a velocity lane, or
   // else a note in the roll — though none under the envelope's point or
   // line, which have the mouse, none while a stroke is drawn or erased, and

@@ -177,7 +177,7 @@ export function useSelectedLane() {
 }
 
 // The pattern dot that played the note pointed at in the envelope editor's
-// piano roll, for the Voices panel to mark, and where in the step the note
+// piano roll, for the lanes to mark, and where in the step the note
 // starts, from 0 to 1, for the pace the dot then played at; null while none
 // is pointed at, and while the sequence runs.
 export type PointedNote = VoiceDot & { start: number }
@@ -191,7 +191,7 @@ export function useSetPointedNoteDot() {
   return useSetAtom(pointedNoteDotAtom)
 }
 
-// The pattern dot under the mouse in the Voices panel: its collisions bob
+// The pattern dot under the mouse in the lanes: its collisions bob
 // wherever they are marked, and its notes come up out of the piano roll's
 // dimmed ones.
 const hoveredDotAtom = atom<VoiceDot | null>(null)
@@ -250,11 +250,9 @@ export function useRevealEnvelope() {
   return useAtom(revealEnvelopeAtom)
 }
 
-// Which settings pane the right-hand column shows when the window is too
-// narrow for the sequencer's own column.
-// The tab open where panes share a column: in one column the grid is a
-// tab as well, and the one shown first; beside the grid, its Voices tab.
-// On a phone the step, its lanes and its roll are a tab of their own.
+// The tab open where panes share a column: in one column the grid's, the
+// one shown first, or the sequencer's. On a phone the step, its lanes and
+// its roll are a tab of their own, and the voices' settings too.
 export type SidePane = "grid" | "step" | "voices" | "sequencer"
 const sidePaneAtom = atom<SidePane>("grid")
 
@@ -338,7 +336,14 @@ export function useSelectionAccess() {
       selectedStep: () => store.get(selectedStepAtom),
       selectStep: (step: number) => store.set(selectedStepAtom, step),
       selectedVoice: () => store.get(selectedVoiceAtom),
-      selectVoice: (voice: VoiceIndex) => store.set(selectedVoiceAtom, voice),
+      // as a click on its lane's name does: its card opens, its settings
+      // in it, on its first dot unless it is open already
+      selectVoice: (voice: VoiceIndex) => {
+        store.set(selectedVoiceAtom, voice)
+        if (store.get(selectedDotAtom)?.voice !== voice) {
+          store.set(selectedDotAtom, { voice, dot: 0 })
+        }
+      },
       // whether a click on a step sounds it
       auditions: () => store.get(previewOnClickAtom),
       // the steps selected, within the grid's size

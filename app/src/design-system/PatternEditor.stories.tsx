@@ -1,5 +1,6 @@
 import {
   createDefaultPatternStep,
+  defaultModulation,
   type PaceId,
   type PatchJSON,
   type PatternStepJSON,
@@ -8,7 +9,7 @@ import {
 } from "@midiseq/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type FC, type ReactNode, useEffect } from "react"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, userEvent, waitFor, within } from "storybook/test"
 import { PhoneStep } from "../components/StepEditor/PhoneStep"
 import { StepEditor } from "../components/StepEditor/StepEditor"
 import { VoiceLanes } from "../components/VoiceLanes/VoiceLanes"
@@ -28,7 +29,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with the dot's options in a strip under its dots, the step editor over the lanes and the roll, and the phone's Step tab and options sheet. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
+          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings over its dots and the dot's options under them, the step editor over the lanes and the roll, and the phone's Step tab and options sheet. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
       },
     },
   },
@@ -98,7 +99,7 @@ const patterned = (patch: PatchJSON): PatchJSON => {
       4: { on: false },
     }),
   })
-  return setVoice(next, 3, {
+  next = setVoice(next, 3, {
     enabled: true,
     pace: "2nd",
     rule: "highest",
@@ -110,6 +111,13 @@ const patterned = (patch: PatchJSON): PatchJSON => {
       3: { articulation: "tie", condition: "3:3" },
     }),
   })
+  // voice 4's rule driven by a CC, its gear lit in the envelopes' colour
+  return {
+    ...next,
+    modulations: [
+      defaultModulation(next, { kind: "voice", voice: 3, setting: "rule" }, 21),
+    ],
+  }
 }
 
 /** Selects a dot, as a right-click on it does, opening its voice. */
@@ -124,8 +132,8 @@ const SelectDot: FC<{ voice: VoiceIndex; dot: number }> = ({ voice, dot }) => {
 }
 
 /**
- * The centre column's width, at a three-column window's, or exactly
- * `width`, scrolling sideways in a narrower canvas.
+ * The editor's column, at a 1100 px window's, or exactly `width`,
+ * scrolling sideways in a narrower canvas.
  */
 const Column: FC<{ width?: number; children: ReactNode }> = ({
   width,
@@ -320,14 +328,17 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card: 36 px numbered dots, the pace, length and rule under its name, and the selected dot's options in the DotOptions strip under the dots — the Toggle, ButtonGroups for articulation, accent and ratchet, the velocity Stepper, ComboBoxes for probability and condition, each but the accent and velocity with its gear. At the strip's far end are the copy, paste, shift, swap, insert and reset edits: icon buttons in bars, a move's ◂ ▸ under its name, where the strip itself has the room (the first card, about a 1920 px window's centre column), otherwise behind ⋯ (the second, a two-column window's). The other voices stay pip rows. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice. Nothing needs a right-click."
+      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — Pace with its note, Rule, Length as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Channel and Instrument with the sync-instruments and built-in-synth buttons. Then the 36 px numbered dots, the Pattern stepper at their head where a closed lane has its name, the cycles in the margin. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) everything is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the strips wrap, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: 16, overflowX: "auto" }}>
-          <Column width={1130}>
+          <Column width={1416}>
             <VoiceLanes />
           </Column>
-          <Column width={870}>
+          <Column width={1100}>
+            <VoiceLanes />
+          </Column>
+          <Column width={560}>
             <VoiceLanes />
           </Column>
         </div>
@@ -337,24 +348,41 @@ export const OpenVoice: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const [wide, narrow] = await canvas.findAllByRole("group", {
-      name: "Voice 4 Dot 4",
+    const [full, narrower, narrow] = await canvas.findAllByRole("group", {
+      name: "Voice 4 settings",
     })
-    await expect(wide).toBeVisible()
     for (const lane of canvas.getAllByRole("group", {
       name: "Voice 4 pattern",
     })) {
       await expect(lane).toHaveAttribute("data-open", "true")
     }
-    const more = { name: "Copy, paste, shift, swap, insert, reset" }
-    await expect(
-      within(wide).getByRole("button", { name: "Shift right" }),
-    ).toBeVisible()
-    await expect(within(wide).queryByRole("button", more)).toBeNull()
+    const more = { name: "Channel, instrument" }
+    // all of it inline at full width, the dot's edits too, once the card
+    // has unfolded and its controls dropped in
+    await waitFor(() =>
+      expect(within(full).getByLabelText("Instrument")).toBeVisible(),
+    )
+    await expect(within(full).queryByRole("button", more)).toBeNull()
+    const [fullDot] = canvas.getAllByRole("group", { name: "Voice 4 Dot 4" })
+    await waitFor(() =>
+      expect(
+        within(fullDot).getByRole("button", { name: "Shift right" }),
+      ).toBeVisible(),
+    )
+    // narrower, channel and instrument behind ⋯, a panel of the same
+    await expect(within(narrower).queryByLabelText("Instrument")).toBeNull()
+    await userEvent.click(within(narrower).getByRole("button", more))
+    await waitFor(() =>
+      expect(
+        within(canvas.getByRole("dialog", more)).getByLabelText("Instrument"),
+      ).toBeVisible(),
+    )
+    await userEvent.click(within(narrower).getByRole("button", more))
+    // narrow, the strip wraps onto more than one row
     await expect(within(narrow).getByRole("button", more)).toBeVisible()
-    await expect(
-      within(narrow).queryByRole("button", { name: "Shift right" }),
-    ).toBeNull()
+    await expect(narrow.getBoundingClientRect().height).toBeGreaterThan(
+      full.getBoundingClientRect().height,
+    )
   },
 }
 

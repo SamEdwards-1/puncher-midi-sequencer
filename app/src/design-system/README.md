@@ -44,19 +44,31 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   `VoiceLane` (`components/VoiceLanes`), under the step editor and over the
   roll, with the patterns' import and export on the lanes' own header.
 - **Open voice** (*Open voice*): selecting a dot — a click, which switches
-  it too, or a right-click or a long-press, which don't — opens its voice
-  into a bordered card with numbered 36 px dots and the dot's options in the
-  `DotOptions` strip under them, using the production Toggle, ButtonGroup,
-  Stepper and `ComboBox` (so no option needs a native select), each but the
-  accent and velocity with its gear. The copy, paste, shift, swap, insert and
-  reset edits sit at the strip's far end as icon buttons in bars where the
-  strip itself has the room (measured, not the window), otherwise behind ⋯;
-  a phone's sheet has them as a grid. The other voices shrink to pip rows.
-  The second click of a double-click, which opening moved the card under,
-  goes to the dot or to nothing. A close button at the corner; Escape closes
-  it, and the arrow keys, Home and End move along its dots. No option needs
-  a right-click. The selected dot is view state,
-  `useSelectedDot()`.
+  it too, or a right-click or a long-press, which don't — or a click on a
+  lane's name opens its voice into a bordered card, three rows on the lanes'
+  own columns (184 px name column · dots · 36 px margin). At the top the
+  voice: its name, mute and solo in the name column (mute is its Enable,
+  with Enable's gear), and from the dots' first column the `VoiceOptions`
+  strip: Pace (with its note), Rule, Length (a slider, its value in its
+  name), Transpose with its Scale fit, Velocity, and at the far end Channel
+  and Instrument with the sync-instruments and built-in-synth buttons. Then
+  numbered 36 px dots, the Pattern stepper at their head and the cycles in
+  the margin. Then the dot's options in the `DotOptions` strip, Dot n · of m
+  and its switch leading. Both strips use the production Toggle, ButtonGroup,
+  Stepper, Slider and `ComboBox` (so nothing needs a native select), every
+  setting a CC can drive with its gear (`strip.tsx`); a voice's velocity and
+  a dot's accent and velocity have none. Each strip's far end goes behind ⋯
+  where the strip itself hasn't the room (measured, not the window): the
+  voice's Channel and Instrument into a panel of the same controls, the
+  dot's copy, paste, shift, swap, insert and reset edits into a menu;
+  narrower still the strips wrap, the name first. A phone's sheet has the
+  edits as a grid. The other voices shrink to pip rows. The second click of
+  a double-click, which opening moved the card under, goes to the dot or to
+  nothing. A bare close × at the card's top-right corner, just inside its
+  ring; Escape closes it, and the arrow keys, Home and End move along its
+  dots. No option needs a right-click. The selected dot is view state,
+  `useSelectedDot()`. With the voices' settings in their cards there is no
+  Voices column; a phone keeps its Voices tab for now.
 - **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
   not is remembered), the notes and the jump, then the lanes, the lane tabs,
   the CC tools and the ruler, and the roll, which takes all the remaining
@@ -252,4 +264,4 @@ stories include browser interaction checks in Storybook's Interactions panel.
 
 The app grid uses top and bottom padding equal to one step height divided by phi. Padding follows the step size continuously as the grid shrinks on scroll.
 
-The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell uses three columns from 1650px, two from 1320px, and tabs below that.
+The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell uses two columns from 1320px, the sequencer's settings and the grid's, and tabs below that; a voice's settings are in its card among the lanes.

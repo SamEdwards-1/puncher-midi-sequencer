@@ -156,7 +156,7 @@ export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
     name: "set_modulations",
     title: "Bind settings to CCs",
     description:
-      "Makes, changes or removes modulations, as a setting's gear does. A modulation lets a CC drive a setting — a voice's pace, rule or transpose, the scale, an action — so a step with an envelope for that CC sets the setting as the envelope goes, across that step, and a step without one leaves the setting as it is. The CC's values 0 to 127 spread evenly over the setting's values from `from` to `to`. A setting has at most one modulation, and a CC drives one setting. Changing a modulation takes the envelopes on its CC along, so each step plays as it did wherever it can. List each by its setting, and a voice's by its voice, with only what should change; the whole call is one entry in the app's undo history. The first voice whose setting is modulated is shown in the Voices panel, which also makes it the voice Sync plays. Then draw envelopes for the CC with set_steps: each modulation returned lists the CC value that stands for each of its setting's values.",
+      "Makes, changes or removes modulations, as a setting's gear does. A modulation lets a CC drive a setting — a voice's pace, rule or transpose, the scale, an action — so a step with an envelope for that CC sets the setting as the envelope goes, across that step, and a step without one leaves the setting as it is. The CC's values 0 to 127 spread evenly over the setting's values from `from` to `to`. A setting has at most one modulation, and a CC drives one setting. Changing a modulation takes the envelopes on its CC along, so each step plays as it did wherever it can. List each by its setting, and a voice's by its voice, with only what should change; the whole call is one entry in the app's undo history. The first voice whose setting is modulated is shown, its card opened in the lanes with the setting's gear in it, which also makes it the voice Sync plays. Then draw envelopes for the CC with set_steps: each modulation returned lists the CC value that stands for each of its setting's values.",
     input: object(
       {
         modulations: list(
@@ -253,8 +253,8 @@ export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
 
       edit(patch)
       trackModulations(before, patch, "agent")
-      // a voice's gear is in the Voices panel, shown as a click on the
-      // voice's tab shows it, which Sync follows
+      // a voice's gear is in its card in the lanes, shown as a click on
+      // its lane's name shows it, which Sync follows
       const voice = edited.flatMap((target) =>
         "voice" in target ? [target.voice] : [],
       )[0]

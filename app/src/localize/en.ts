@@ -352,6 +352,8 @@ const en = {
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# dot} other {# dots}} · {rule} · {cycles} a step",
   "sequencer-voice-close": "Close voice {voice}",
+  "sequencer-voice-settings-of": "Voice {voice} settings",
+  "sequencer-voice-more": "Channel, instrument",
   "sequencer-dot-of-length": "Dot {dot} · of {length}",
   "sequencer-dot-on": "Dot {dot} on",
   "sequencer-dot-more": "Copy, paste, shift, swap, insert, reset",

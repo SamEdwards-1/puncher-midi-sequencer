@@ -106,10 +106,9 @@ describe("WebMCP", () => {
     ).toHaveAttribute("data-has-notes", "true")
 
     await run("set_voices", { voices: [{ voice: 3, enabled: true }] })
-    expect(screen.getByRole("button", { name: "Voice 3" })).toHaveAttribute(
-      "data-active",
-      "true",
-    )
+    expect(
+      screen.getByRole("button", { name: "Select voice 3" }),
+    ).toHaveAttribute("aria-pressed", "true")
 
     // and Edit → Undo takes it back, one call at a time
     await act(async () => rootStore.history.undo())

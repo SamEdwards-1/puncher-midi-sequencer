@@ -8,7 +8,7 @@ import { Localized, useLocalization } from "../../localize/useLocalization"
 import { EditItems, EditMenu } from "../EditMenu/EditMenu"
 import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
 import { NOTICES_URL } from "../Footer/Footer"
-import { Columns, THREE_COLUMN_TRACKS } from "../SequencerEditor/layout"
+import { Columns } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
 import {
@@ -57,25 +57,13 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   return (
     <header
       className={cn(
-        "box-border h-12 flex-shrink-0 items-center border-b border-divider bg-background-dark",
-        columns === "three"
-          ? // the editor's own columns, so the transport ends where the
-            // grid's content does, 1rem in from its column's edge. No gap or
-            // padding, which would move the columns off the editor's.
-            cn("grid", THREE_COLUMN_TRACKS)
-          : // the transport ends at the right of the window
-            cn(
-              "flex justify-between gap-2",
-              columns === "phone" ? "px-3" : "px-4",
-            ),
+        // the transport ends at the right of the window, where the grid's
+        // content does, 1rem in from its edge
+        "box-border flex h-12 flex-shrink-0 items-center justify-between gap-2 border-b border-divider bg-background-dark",
+        columns === "phone" ? "px-3" : "px-4",
       )}
     >
-      {columns === "three" ? (
-        <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 px-4">
-          {menus}
-          <TransportControls />
-        </div>
-      ) : columns === "phone" ? (
+      {columns === "phone" ? (
         <>
           <PhoneMenus />
           <TransportControls compact phone />

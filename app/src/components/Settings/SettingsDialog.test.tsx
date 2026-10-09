@@ -12,6 +12,7 @@ import ja from "../../localize/ja"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
+import { voiceSettings } from "../../test/voices"
 import { generatedThemes } from "../../theme/Theme"
 import { App } from "../App/App"
 
@@ -146,10 +147,7 @@ describe("the settings dialog", () => {
 
   it("lets a voice's instrument be changed only while the built-in synth plays it", async () => {
     const dialog = await openMIDI()
-    const instrument = () =>
-      within(screen.getByRole("region", { name: "Voices" })).getByLabelText(
-        "Instrument",
-      )
+    const instrument = () => voiceSettings(1).getByLabelText("Instrument")
     expect(instrument()).toBeDisabled()
 
     fireEvent.click(dialog.getByRole("checkbox", { name: "Built-in synth" }))
@@ -157,7 +155,7 @@ describe("the settings dialog", () => {
     fireEvent.click(dialog.getByRole("checkbox", { name: "Built-in synth" }))
     expect(instrument()).toBeDisabled()
 
-    // the selected voice, the first, given the synth for its own
+    // the open voice, the first, given the synth for its own
     fireEvent.change(dialog.getByLabelText(/Voice 1/), {
       target: { value: "Built-in synth" },
     })
@@ -169,10 +167,9 @@ describe("the settings dialog", () => {
     const synth = dialog.getByRole("checkbox", { name: "Built-in synth" })
     fireEvent.click(synth)
     const mute = () =>
-      within(screen.getByRole("region", { name: "Voices" })).getByRole(
-        "button",
-        { name: "Mute the built-in synth" },
-      )
+      voiceSettings(1).getByRole("button", {
+        name: "Mute the built-in synth",
+      })
     expect(mute()).toHaveAttribute("aria-pressed", "false")
 
     // unticked as the dialog would, and still there to unmute it
@@ -185,10 +182,7 @@ describe("the settings dialog", () => {
       "Toggle built-in synth MIDI output setting",
     )
     // with nothing to play it, the instrument can't be changed
-    const instrument = () =>
-      within(screen.getByRole("region", { name: "Voices" })).getByLabelText(
-        "Instrument",
-      )
+    const instrument = () => voiceSettings(1).getByLabelText("Instrument")
     expect(instrument()).toBeDisabled()
 
     fireEvent.click(mute())

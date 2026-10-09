@@ -356,6 +356,8 @@ const fr: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# pastille} other {# pastilles}} · {rule} · {cycles} par pas",
   "sequencer-voice-close": "Fermer la voix {voice}",
+  "sequencer-voice-settings-of": "Réglages de la voix {voice}",
+  "sequencer-voice-more": "Canal, instrument",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
   "sequencer-dot-on": "Pastille {dot} active",
   "sequencer-dot-more":

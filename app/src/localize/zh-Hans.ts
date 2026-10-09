@@ -332,6 +332,8 @@ const zhHans: Translation = {
   "sequencer-voice-cycles": "每步播放节奏型 {cycles}",
   "sequencer-voice-summary": "{pace} · {length} 个点 · {rule} · 每步 {cycles}",
   "sequencer-voice-close": "关闭声部 {voice}",
+  "sequencer-voice-settings-of": "声部 {voice} 设置",
+  "sequencer-voice-more": "通道、乐器",
   "sequencer-dot-of-length": "第 {dot} 点 · 共 {length}",
   "sequencer-dot-on": "第 {dot} 点开启",
   "sequencer-dot-more": "复制、粘贴、移动、交换、插入、重置",

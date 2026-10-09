@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
+import { openVoice } from "../../test/voices"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -17,8 +18,11 @@ const pressed = (name: "Mute" | "Solo") =>
   )
 const click = (name: "Mute" | "Solo", voice: number) =>
   fireEvent.click(button(name, voice))
-// the Enable switch above, for the voice whose tab is open
-const enableSwitch = () => screen.getByRole("switch", { name: "Enable" })
+// the gear on a voice's mute, which lets a CC drive its Enable
+const enableGear = (voice: number) =>
+  screen.queryByRole("button", {
+    name: `Modulation settings: Voice ${voice} · Enable`,
+  })
 
 // voices 1 to 3 on, 4 off
 beforeEach(() => {
@@ -44,11 +48,15 @@ describe("mute", () => {
     expect(pressed("Mute")).toEqual([false, true, false, false])
   })
 
-  it("shows on the Enable switch, and follows it", () => {
+  it("has Enable's gear, in the open voice's card", () => {
+    expect(enableGear(1)).toBeNull()
+    openVoice(1)
+    expect(enableGear(1)).toBeInTheDocument()
+    expect(enableGear(2)).toBeNull()
+    // and is the same button there
     click("Mute", 1)
-    expect(enableSwitch()).not.toBeChecked()
-    fireEvent.click(enableSwitch())
-    expect(pressed("Mute")[0]).toBe(false)
+    expect(enabled()).toEqual([false, true, true, false])
+    expect(pressed("Mute")[0]).toBe(true)
   })
 })
 

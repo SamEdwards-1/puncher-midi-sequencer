@@ -1,6 +1,7 @@
 import {
   Accent,
   dotsPerStep,
+  MAX_PATTERN_LENGTH,
   modulatedVoice,
   NoteCollision,
   noteCollisions,
@@ -64,6 +65,7 @@ import { conditionLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { conditionPasses, passesText } from "../ui/PassDots"
+import { Stepper } from "../ui/Stepper"
 import { DotOptions } from "./DotOptions"
 import { LaneMotion } from "./laneMotion"
 import { useLongPress } from "./longPress"
@@ -75,7 +77,9 @@ import {
   PIP_TARGET,
 } from "./PhoneLanes"
 import { bands, cyclesPerStep } from "./reach"
+import { StripControl } from "./strip"
 import { COLUMNS, LANE_COLUMNS, VoiceLane } from "./VoiceLane"
+import { VoiceOptions } from "./VoiceOptions"
 
 // A tick under the finger, where the device has one, as a dot is switched.
 const tick = () => {
@@ -149,11 +153,12 @@ const describe = (
 /**
  * Every voice's pattern at once, a lane each under the step editor and over
  * the roll, every dot editable, in sixteen columns the voices share so their
- * patterns line up. A lane's header selects its voice for the Voices panel
- * without touching the pattern; editing one of its dots selects the voice as
- * well. A click on a dot switches it and opens its voice on it, the dot's
- * options under it; a right-click or a press held on it opens the voice
- * without switching it.
+ * patterns line up. A lane's header selects its voice and opens it, without
+ * touching the pattern; editing one of its dots selects the voice as well.
+ * The open voice is a card with its settings over its dots and the selected
+ * dot's options under them. A click on a dot switches it and opens its
+ * voice on it; a right-click or a press held on it opens the voice without
+ * switching it.
  *
  * On a `phone` the open voice is two rows of eight big dots and the others
  * pip rows, and a tap on a dot switches it and opens its voice on it, for
@@ -244,8 +249,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const pointedIn = (voice: VoiceIndex) =>
     pointedNoteDot?.voice === voice ? pointedNoteDot.dot : null
 
-  // Editing a dot brings its voice up: its tab in the Voices panel, and its
-  // Velocity tab in the envelope editor if a Velocity tab is what is open
+  // Editing a dot brings its voice up: selected, as a phone's Voices tab
+  // shows it, and its Velocity tab in the envelope editor if a Velocity tab is what is open
   // there.
   const focusVoice = (voice: VoiceIndex) => {
     setSelected(voice)
@@ -827,7 +832,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
               opened === null
                 ? null
                 : {
-                    summary: summaryOf(voiceIndex),
+                    settings: <VoiceOptions voiceIndex={voiceIndex} />,
+                    pattern: <PatternLength voiceIndex={voiceIndex} />,
                     options: (
                       <DotOptions
                         voiceIndex={voiceIndex}
@@ -849,6 +855,42 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         )
       })}
     </section>
+  )
+}
+
+/**
+ * How many of its sixteen dots a voice's pattern runs to, at their head in
+ * its open card, with the gear that lets a CC drive it.
+ */
+const PatternLength: FC<{ voiceIndex: VoiceIndex }> = ({ voiceIndex }) => {
+  const patternLength = usePatchSelector(
+    (patch) => patch.voices[voiceIndex].patternLength,
+    [voiceIndex],
+  )
+  const { editVoice } = usePatchEditor()
+  const localized = useLocalization()
+  return (
+    <StripControl
+      label={localized["sequencer-voice-pattern-length"]}
+      target={{ kind: "voice", voice: voiceIndex, setting: "patternLength" }}
+      className="w-[5.5rem]"
+    >
+      {(shown) => (
+        <Stepper
+          label={localized["sequencer-voice-pattern-length"]}
+          value={shown(patternLength)}
+          min={1}
+          max={MAX_PATTERN_LENGTH}
+          onChange={(length) =>
+            editVoice(
+              voiceIndex,
+              { patternLength: length },
+              `pattern-${voiceIndex}`,
+            )
+          }
+        />
+      )}
+    </StripControl>
   )
 }
 

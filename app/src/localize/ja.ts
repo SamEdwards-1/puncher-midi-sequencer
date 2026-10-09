@@ -349,6 +349,8 @@ const ja: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length} ドット · {rule} · 1ステップで{cycles}",
   "sequencer-voice-close": "ボイス {voice} を閉じる",
+  "sequencer-voice-settings-of": "ボイス {voice} の設定",
+  "sequencer-voice-more": "チャンネル、音色",
   "sequencer-dot-of-length": "ドット {dot} · 全 {length}",
   "sequencer-dot-on": "ドット {dot} をオン",
   "sequencer-dot-more": "コピー、貼り付け、ずらす、入れ替え、挿入、リセット",

@@ -546,7 +546,7 @@ choices are kept for next time.
 
 Tick **Built-in synth** among the outputs in **Settings → MIDI** and midiseq
 plays on its own, each voice with a General MIDI instrument of its own, chosen
-under **Instrument** in the Voices panel. It plays MuseScore General, by
+under **Instrument** in the voice's card among the lanes. It plays MuseScore General, by
 S. Christian Collins and Frank Wen (MIT), served with the app, fetched the
 first time it's wanted and kept in the browser; `npm run dev` and the build
 download it for you (see `scripts/fetch-soundfont.mjs`). Its sound starts with
@@ -587,10 +587,9 @@ nine light, the two defaults and twenty made from VS Code themes (see
 
 ### Narrow windows
 
-Below 1650px wide, the Sequencer settings leave their own column and become a
-tab beside Voices, on the left, with the grid on the right. Below 1320px
-everything shares one column, with a tab each for the Grid, Voices and
-Sequencer.
+A voice's settings are in its card among the lanes at every width. Below
+1320px the Sequencer settings leave their own column, and everything shares
+one column, with a tab each for the Grid and the Sequencer.
 
 ![The window at 1440px, the sequencer's settings and the voices tabbed on the left, and at 1000px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
 

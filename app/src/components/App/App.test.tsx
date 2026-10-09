@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
+import { openVoice } from "../../test/voices"
 import { App } from "./App"
 
 const createStore = () =>
@@ -18,7 +19,7 @@ describe("App", () => {
       screen.getByRole("button", { name: "Jump rule" }),
     ).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Grid" })).toBeInTheDocument()
-    expect(screen.getByText("Voices")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Patterns" })).toBeInTheDocument()
     for (const action of ["Hold", "Sync", "Flip", "Transpose"]) {
       expect(screen.getByRole("button", { name: action })).toBeInTheDocument()
     }
@@ -192,6 +193,8 @@ describe("App", () => {
       ),
     }
     render(<App rootStore={rootStore} />)
+    // at the head of the open voice's dots
+    openVoice(1)
     const pattern = screen.getByRole("textbox", { name: "Pattern" })
     const dragging = () => "midiseqDragging" in document.documentElement.dataset
     expect(rootStore.sequencerStore.patch.voices[0].patternLength).toBe(16)

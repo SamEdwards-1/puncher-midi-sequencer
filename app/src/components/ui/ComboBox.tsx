@@ -65,6 +65,8 @@ export interface ComboBoxProps<T> {
   // its name, where no label around it gives it one
   "aria-label"?: string
   disabled?: boolean
+  // the value's icon drawn before it in the field too, as a pace's note
+  showIcon?: boolean
   className?: string
 }
 
@@ -81,6 +83,7 @@ export const ComboBox = <T,>({
   onChange,
   "aria-label": label,
   disabled = false,
+  showIcon = false,
   className,
 }: ComboBoxProps<T>): ReactNode => {
   const [open, setOpen] = useState(false)
@@ -268,6 +271,16 @@ export const ComboBox = <T,>({
       data-disabled={disabled}
       className={cn("ds-combobox flex min-w-0 border text-body", className)}
     >
+      {/* the value's own, not the typed text's */}
+      {showIcon && query === null && options[selected]?.icon !== undefined && (
+        <span
+          aria-hidden="true"
+          data-combobox-icon
+          className="pointer-events-none flex flex-none items-center pl-[0.4rem] text-fg-secondary"
+        >
+          {options[selected]?.icon}
+        </span>
+      )}
       <input
         ref={input}
         role="combobox"

@@ -356,6 +356,8 @@ const sk: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# bodka} few {# bodky} other {# bodiek}} · {rule} · {cycles} za krok",
   "sequencer-voice-close": "Zavrieť hlas {voice}",
+  "sequencer-voice-settings-of": "Nastavenia hlasu {voice}",
+  "sequencer-voice-more": "Kanál, nástroj",
   "sequencer-dot-of-length": "Bodka {dot} · z {length}",
   "sequencer-dot-on": "Bodka {dot} zapnutá",
   "sequencer-dot-more":
