@@ -12,6 +12,9 @@ export interface BundleBudget {
   // parsed and run before a thing is drawn. Bytes are as minified; gzip is
   // what crosses the wire.
   initial: { bytes: number; gzip: number }
+  // The page itself, index.html, which comes before any of that code and
+  // carries the UI font inlined in its head (scripts/uiFont.ts).
+  page: { bytes: number; gzip: number }
   // Packages no initial chunk may hold. Each is loaded by something the user
   // has to ask for, and is large enough that one static import would pull it
   // back into every visit.
@@ -69,6 +72,26 @@ export const overBudget = (
     )
   }
 
+  const html = Object.values(bundle).find(
+    (item): item is Rollup.OutputAsset =>
+      item.type === "asset" && item.fileName === "index.html",
+  )
+  if (html === undefined) {
+    problems.push("No index.html was built to measure.")
+  }
+  const pageBytes = html === undefined ? 0 : sizeOf(html.source)
+  const pageGzip = html === undefined ? 0 : gzipSync(html.source).length
+  if (pageBytes > budget.page.bytes) {
+    problems.push(
+      `The page is ${kB(pageBytes)}, over its ${kB(budget.page.bytes)}.`,
+    )
+  }
+  if (pageGzip > budget.page.gzip) {
+    problems.push(
+      `The page is ${kB(pageGzip)} gzipped, over its ${kB(budget.page.gzip)}.`,
+    )
+  }
+
   for (const name of budget.notInitial) {
     const holder = loaded.find((chunk) =>
       chunk.moduleIds.some((id) =>
@@ -102,7 +125,9 @@ export const overBudget = (
   if (problems.length === 0) {
     console.info(
       `bundle budget: first download ${kB(bytes)} of ${kB(budget.initial.bytes)}, ` +
-        `${kB(gzip)} of ${kB(budget.initial.gzip)} gzipped`,
+        `${kB(gzip)} of ${kB(budget.initial.gzip)} gzipped; ` +
+        `page ${kB(pageBytes)} of ${kB(budget.page.bytes)}, ` +
+        `${kB(pageGzip)} of ${kB(budget.page.gzip)} gzipped`,
     )
   }
   return problems
