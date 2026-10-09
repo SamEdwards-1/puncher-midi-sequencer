@@ -16,15 +16,18 @@ import { GRAPH_HEIGHT } from "./EnvelopeGraph"
  *
  * `editors` is the block under the grid, from its actions down, and
  * `onEditorsHeight` is told how tall it is with the roll at its own height,
- * for the grid to start no taller than leaves it all in view. `layer` is the
- * grid's height at the column's top: the editors are measured again when it
- * moves them.
+ * for the grid to start no taller than leaves it all in view.
+ * `onTimelineTop` is told how far below their top the lanes start, for the
+ * grid to give way to them where they and the roll don't fit under it.
+ * `layer` is the grid's height at the column's top: the editors are measured
+ * again when it moves them.
  */
 export interface Column {
   scroller: RefObject<HTMLElement | null>
   view: number
   editors?: RefObject<HTMLElement | null>
   onEditorsHeight?: (height: number) => void
+  onTimelineTop?: (top: number) => void
   layer?: number
 }
 
@@ -62,6 +65,7 @@ export const useGraphHeight = (
   const scroller = column?.scroller
   const editors = column?.editors
   const onEditorsHeight = column?.onEditorsHeight
+  const onTimelineTop = column?.onTimelineTop
   const view = column?.view ?? 0
 
   const measure = useCallback(() => {
@@ -78,21 +82,19 @@ export const useGraphHeight = (
   }, [editor, scroller, view])
 
   // How tall the editors under the grid are with the graph at its own
-  // height: from their top to the editor's bottom, less the graph's growth.
+  // height: from their top to the editor's bottom, less the graph's growth;
+  // and how far down them the editor starts.
   const report = useCallback(() => {
     const box = editor.current?.getBoundingClientRect()
     const top = editors?.current?.getBoundingClientRect().top
-    if (
-      box === undefined ||
-      top === undefined ||
-      onEditorsHeight === undefined
-    ) {
+    if (box === undefined || top === undefined) {
       return
     }
-    onEditorsHeight(
+    onEditorsHeight?.(
       Math.ceil(box.bottom - top - (drawn.current - GRAPH_HEIGHT)),
     )
-  }, [editor, editors, onEditorsHeight])
+    onTimelineTop?.(Math.round(box.top - top))
+  }, [editor, editors, onEditorsHeight, onTimelineTop])
 
   // after every render, for whatever it has moved or resized
   useLayoutEffect(() => {

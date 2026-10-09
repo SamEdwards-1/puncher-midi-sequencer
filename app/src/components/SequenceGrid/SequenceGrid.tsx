@@ -2,9 +2,11 @@ import { gridWidth, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
+  FocusEvent,
   MouseEvent,
   PointerEvent,
   RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -482,6 +484,12 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
    * grows rather than moving, its bottom staying at the window's, until the
    * step editor is under the grid and the lanes and the roll fill the view
    * below.
+   *
+   * Where the lanes and the roll at its own height are taller than that
+   * view — a short window, a voice open — the grid gives way to them
+   * instead: once the lanes reach it, at its smallest, they push it up out
+   * of the column as it scrolls on, so they are never under it and the
+   * roll's bottom still comes up to the window's.
    */
   // Each side's padding is stepHeight / phi. Include row gaps in the
   // total height so the same relationship holds for every grid shape.
@@ -506,6 +514,8 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
       editorsHeight > 0 ? height - editorsHeight : Number.POSITIVE_INFINITY,
     ),
   )
+  // how far down the editors the lanes start: unknown until measured
+  const [timelineTop, setTimelineTop] = useState<number | null>(null)
   // the same while the view and the grid's start are, so the step editor
   // below sits out the grid drawing again
   const view = Math.max(0, height - smallestLayer)
@@ -515,20 +525,81 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
       view,
       editors,
       onEditorsHeight: setEditorsHeight,
+      onTimelineTop: setTimelineTop,
       layer: fullLayer,
     }),
     [view, fullLayer],
   )
+  // the grid stays put rather than stuck where it is taller than the column
+  const stuck = !(height > 0 && smallestLayer > height)
+  // How far the column scrolls before the lanes reach the grid at its
+  // smallest; scrolled further, the grid goes up with them.
+  const givesWayAt =
+    stuck && timelineTop !== null
+      ? fullLayer + timelineTop - smallestLayer
+      : Number.POSITIVE_INFINITY
   // Once the action buttons are mostly under the grid, their icons drop
   // into the title bar instead.
   const frame = useRef<HTMLDivElement>(null)
   const actionRow = useRef<HTMLDivElement>(null)
   const [actionsAway, setActionsAway] = useState(false)
-  const onScroll = () => {
-    frame.current?.style.setProperty(
-      "--grid-scroll",
-      `${scroller.current?.scrollTop ?? 0}px`,
+  // Where the grid is for the scroll: how much it has shrunk, and how far
+  // the lanes have pushed it up. What focus scrolls to lands below what
+  // shows of it, not under it.
+  const place = useCallback(() => {
+    const scrolled = scroller.current?.scrollTop ?? 0
+    // in whole pixels, so a fraction left over where it all fits doesn't
+    // move the grid, and the steps aren't drawn between pixels
+    const lift = Math.max(0, Math.round(scrolled - givesWayAt))
+    frame.current?.style.setProperty("--grid-scroll", `${scrolled}px`)
+    frame.current?.style.setProperty("--grid-lift", `${lift}px`)
+    scroller.current?.style.setProperty(
+      "scroll-padding-top",
+      `${Math.max(0, smallestLayer - lift)}px`,
     )
+    return lift
+  }, [givesWayAt, smallestLayer])
+  // and again when the lanes move with no scroll
+  useLayoutEffect(() => {
+    place()
+  }, [place])
+  // Focus moving up out of the lanes, Shift+Tab into the step editor,
+  // scrolls the column up, and the lanes take the grid back down as it
+  // goes: a browser that brings what has focus to the nearest edge, as
+  // Firefox does, leaves it under the grid. It is taken on up to below the
+  // grid at its smallest, where it stays. A press focuses what is under
+  // the pointer, which is in view already.
+  const pressed = useRef(false)
+  const onFocus = (event: FocusEvent) => {
+    const column = scroller.current
+    if (
+      column === null ||
+      !stuck ||
+      pressed.current ||
+      frame.current?.contains(event.target)
+    ) {
+      return
+    }
+    // the browser has scrolled for it, but the grid isn't placed for that
+    const lift = place()
+    const top =
+      event.target.getBoundingClientRect().top -
+      column.getBoundingClientRect().top
+    if (top < smallestLayer - lift) {
+      column.scrollTop -= smallestLayer - top
+    }
+  }
+  const onPress = () => {
+    pressed.current = true
+    const release = () => {
+      pressed.current = false
+    }
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(type, release, { once: true, capture: true })
+    }
+  }
+  const onScroll = () => {
+    place()
     const row = actionRow.current?.getBoundingClientRect()
     const grid = frame.current?.getBoundingClientRect()
     if (row !== undefined && grid !== undefined) {
@@ -562,22 +633,23 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
         ref={scroller}
         data-grid-scroller
         className="min-h-0 min-w-0 flex-1 overflow-y-auto"
+        // its scroll-padding-top goes with the grid, set as it is placed
         style={
           {
-            // what focus scrolls to lands below the grid, not under it
-            scrollPaddingTop: smallestLayer,
             // for the gutters inside to give up the scrollbar's width
             "--scrollbar-gutter": `${gutter}px`,
           } as CSSProperties
         }
         onScroll={onScroll}
+        onFocus={onFocus}
+        onPointerDownCapture={onPress}
       >
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div
           className={cn(
             "pointer-events-none top-0 z-10",
-            height > 0 && smallestLayer > height ? "relative" : "sticky",
+            stuck ? "sticky" : "relative",
           )}
           style={{ height: fullLayer }}
         >
@@ -590,6 +662,9 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
               {
                 minWidth: minimumGridWidth + (2 * MIN_STEP_WIDTH) / PHI,
                 "--grid-scroll": "0px",
+                "--grid-lift": "0px",
+                // pushed up by the lanes, out of their way
+                top: "calc(-1 * var(--grid-lift))",
                 "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
                 "--grid-step-height": `calc((var(--grid-height) - ${(rows - 1) * GRID_GAP}px) / ${rows + 2 / PHI})`,
                 height: "var(--grid-height)",

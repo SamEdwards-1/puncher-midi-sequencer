@@ -1,5 +1,5 @@
 import { createDefaultPatch, PatchJSON } from "@midiseq/core"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
@@ -157,6 +157,107 @@ describe("the room round the grid", () => {
       expect(frame().style.getPropertyValue("--grid-height")).toBe(
         `max(${smallest}px, ${smallest}px - var(--grid-scroll))`,
       )
+    })
+  })
+
+  describe("where the lanes and the roll don't fit under it", () => {
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, height }) as DOMRect
+    // The editors start at 580 and the lanes `lanes` further down them.
+    const measure = (lanes: number) => {
+      const editors = document.querySelector(
+        "[data-column-editors]",
+      ) as HTMLElement
+      const timeline = document.querySelector("[data-timeline]") as HTMLElement
+      vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
+        rect(580, lanes + 600),
+      )
+      vi.spyOn(timeline, "getBoundingClientRect").mockReturnValue(
+        rect(580 + lanes, 600),
+      )
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }))
+    }
+    const scrollTo = (top: number) => {
+      Object.defineProperty(scroller(), "scrollTop", {
+        value: top,
+        configurable: true,
+        writable: true,
+      })
+      fireEvent.scroll(scroller())
+    }
+    const lift = () => frame().style.getPropertyValue("--grid-lift")
+
+    beforeEach(() => show())
+
+    it("stays put until the lanes reach it at its smallest", () => {
+      measure(300)
+      expect(frame().style.top).toBe("calc(-1 * var(--grid-lift))")
+      // the grid starts at its smallest, so the lanes reach it once the
+      // column has scrolled as far as they are down the editors
+      scrollTo(300)
+      expect(lift()).toBe("0px")
+      expect(scroller().style.scrollPaddingTop).toBe(`${SMALLEST}px`)
+    })
+
+    // A dot under the grid can't be clicked, and a browser bringing it into
+    // view for the keyboard scrolled the column back up by most of the grid.
+    it("gives way to them, going up as they push it, so they are never under it", () => {
+      measure(300)
+      scrollTo(420)
+      expect(lift()).toBe("120px")
+      // what focus scrolls to only has to clear what shows of the grid
+      expect(scroller().style.scrollPaddingTop).toBe(`${SMALLEST - 120}px`)
+      scrollTo(350)
+      expect(lift()).toBe("50px")
+    })
+
+    it("follows them as they move with no scroll", () => {
+      measure(300)
+      scrollTo(420)
+      // a note added to the step editor above moves them down a row
+      measure(340)
+      expect(lift()).toBe("80px")
+    })
+
+    // Shift+Tab from the lanes into the step editor scrolls the column up,
+    // and the lanes take the grid back down as it goes: a browser bringing
+    // the button to the nearest edge, below what showed of the grid, left
+    // it under the grid.
+    describe("focus brought up from above the lanes", () => {
+      const button = () => screen.getByRole("button", { name: "Add note" })
+      // the button `top` down the column, from 100 down the window
+      const focusAt = (top: number) => {
+        vi.spyOn(scroller(), "getBoundingClientRect").mockReturnValue(
+          rect(COLUMN.top, COLUMN.height),
+        )
+        vi.spyOn(button(), "getBoundingClientRect").mockReturnValue(
+          rect(COLUMN.top + top, 27),
+        )
+        act(() => button().focus())
+      }
+
+      beforeEach(() => {
+        measure(300)
+        scrollTo(420)
+        button().blur()
+      })
+
+      it("goes on up to below the grid at its smallest, where it stays", () => {
+        // under the 120 px lifted grid's bottom
+        focusAt(SMALLEST - 150)
+        expect(scroller().scrollTop).toBeCloseTo(420 - 150)
+      })
+
+      it("is left where it shows below the lifted grid", () => {
+        focusAt(SMALLEST - 100)
+        expect(scroller().scrollTop).toBe(420)
+      })
+
+      it("is left where a press focuses it", () => {
+        fireEvent.pointerDown(button())
+        focusAt(SMALLEST - 150)
+        expect(scroller().scrollTop).toBe(420)
+      })
     })
   })
 
