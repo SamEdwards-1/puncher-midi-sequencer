@@ -25,8 +25,8 @@ const Y = (value: number) => 6 + (1 - value / 127) * 228
 
 // a voice's settings, in its open card
 const voices = (voice = 1) => voiceSettings(voice)
-const sequencer = () =>
-  within(screen.getByRole("region", { name: "Sequencer" }))
+// the sequencer's settings, in the row over the grid
+const sequencer = () => within(screen.getByRole("group", { name: "Sequencer" }))
 const gear = (name: string) =>
   screen.getByRole("button", { name: `Modulation settings: ${name}` })
 const popover = (name: string) =>
@@ -622,9 +622,10 @@ describe("modulating an action", () => {
 describe("the sequencer's scale", () => {
   it("offers the ten scales its modulation reaches, and the tonics apart", () => {
     setup()
+    // with no notes, nothing found in them heads the list; chromatic, no
+    // scale at all, ends it
     const names = comboOptions(sequencer().getByLabelText("Scale"))
     expect(names.map((option) => option.textContent)).toEqual([
-      "Chromatic",
       "major",
       "minor",
       "dorian",
@@ -635,6 +636,7 @@ describe("the sequencer's scale", () => {
       "major pentatonic",
       "minor pentatonic",
       "minor blues",
+      "Chromatic",
     ])
 
     fireEvent.click(gear("Sequencer · Scale"))
@@ -667,10 +669,10 @@ describe("the sequencer's scale", () => {
   })
 })
 
-describe("in one column", () => {
-  it("brings the envelope editor forward from the Sequencer tab", () => {
+describe("on a phone", () => {
+  it("brings the envelope editor forward from the Setup tab", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 875,
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 375,
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
@@ -682,19 +684,13 @@ describe("in one column", () => {
     })
     rootStore.sequencerStore.patch = createDefaultPatch()
     render(<App rootStore={rootStore} />)
-    // the voices' settings are in the grid's tab, in their cards
-    expect(
-      within(screen.getByRole("tablist", { name: "Settings panes" }))
-        .getAllByRole("tab")
-        .map((tab) => tab.textContent),
-    ).toEqual(["Grid", "Sequencer"])
-    fireEvent.click(screen.getByRole("tab", { name: "Sequencer" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Setup" }))
     expect(screen.queryByRole("application", { name: "Envelope" })).toBeNull()
 
     fireEvent.click(gear("Sequencer · Direction"))
     fireEvent.click(screen.getByRole("button", { name: "Modulate" }))
 
-    expect(screen.getByRole("tab", { name: "Grid" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Step" })).toHaveAttribute(
       "aria-selected",
       "true",
     )

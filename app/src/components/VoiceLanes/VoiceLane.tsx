@@ -9,11 +9,11 @@ import {
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { patternJoins } from "./joins"
 import { Cycles } from "./reach"
-import { StripPart } from "./strip"
 
 export const COLUMNS = 16
 

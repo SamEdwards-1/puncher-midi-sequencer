@@ -62,6 +62,7 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
+import { StripControl } from "../Strip/Strip"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { conditionPasses, passesText } from "../ui/PassDots"
@@ -77,7 +78,6 @@ import {
   PIP_TARGET,
 } from "./PhoneLanes"
 import { bands, cyclesPerStep } from "./reach"
-import { StripControl } from "./strip"
 import { COLUMNS, LANE_COLUMNS, VoiceLane } from "./VoiceLane"
 import { VoiceOptions } from "./VoiceOptions"
 

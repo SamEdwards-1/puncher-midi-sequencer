@@ -21,16 +21,42 @@ const TONIC_OPTIONS = TONICS.map((name, pitch) => ({
   label: name,
 }))
 
+// a scale found in the notes, as the name select offers it: tonic and all
+const DETECTED = "detected:"
+const detectedValue = (guess: ScaleGuess) =>
+  `${DETECTED}${guess.tonic}:${guess.name}`
+
+/** A scale found in the notes, and how well it fits them, from 0 to 1. */
+export interface DetectedScale extends ScaleGuess {
+  fit: number
+}
+
+/** How well a scale fits the notes, as a bar filled as far. */
+const FitBar: FC<{ fit: number }> = ({ fit }) => (
+  <span
+    data-scale-fit={Math.round(fit * 100)}
+    className="block h-1 w-9 overflow-hidden rounded-full bg-current/25"
+  >
+    <span
+      className="block h-full bg-current"
+      style={{ width: `${Math.round(fit * 100)}%` }}
+    />
+  </span>
+)
+
 /**
  * A scale's tonic and name, or none. The tonic can be picked before a name,
  * and is kept while there is none, so picking one after starts from it.
  * `choices` narrows the names offered; common ones come first, under a
- * heading of their own where there are others.
+ * heading of their own where there are others. Given `detected`, the
+ * scales found in the notes head the names' list, each with its tonic and a
+ * bar for how well it fits, and none comes last, set apart.
  */
 export const ScaleSelects: FC<{
   scale: ScaleJSON | null
   onScale: (scale: ScaleJSON | null) => void
   choices?: readonly ScaleChoice[]
+  detected?: readonly DetectedScale[]
   className?: string
   // each select as it is to be shown, such as with a gear of its own
   wrap?: (part: "tonic" | "scale", select: ReactNode) => ReactNode
@@ -38,6 +64,7 @@ export const ScaleSelects: FC<{
   scale,
   onScale,
   choices = SCALE_CHOICES,
+  detected,
   className,
   wrap = (_, select) => select,
 }) => {
@@ -49,12 +76,21 @@ export const ScaleSelects: FC<{
   // itself
   const known = choices.some((choice) => choice.name === scale?.name)
   // common names come first, under a heading of their own where there are
-  // others
+  // others, or the scales found in the notes over them
   const common = choices.filter((choice) => choice.common)
   const more = choices.filter((choice) => !choice.common)
-  const grouped = common.length > 0 && more.length > 0
+  const grouped =
+    (common.length > 0 && more.length > 0) || detected !== undefined
+  const none = { value: NONE, label: localized["sequencer-scale-none"] }
   const names: ComboOption<string>[] = [
-    { value: NONE, label: localized["sequencer-scale-none"] },
+    ...(detected === undefined
+      ? [none]
+      : detected.map((guess) => ({
+          value: detectedValue(guess),
+          label: scaleLabel(guess),
+          hint: <FitBar fit={guess.fit} />,
+          group: localized["sequencer-scale-detected-notes"],
+        }))),
     ...(scale !== null && !known
       ? [
           {
@@ -74,6 +110,7 @@ export const ScaleSelects: FC<{
           ? localized["sequencer-scale-common"]
           : localized["sequencer-scale-more"],
     })),
+    ...(detected === undefined ? [] : [none]),
   ]
 
   return (
@@ -100,9 +137,17 @@ export const ScaleSelects: FC<{
           className="min-w-0 flex-1"
           value={scale?.name ?? NONE}
           options={names}
-          onChange={(name) =>
-            onScale(name === NONE ? null : makeScale(shownTonic, name, fit))
-          }
+          onChange={(name) => {
+            // one found in the notes brings its tonic with it
+            const guess = detected?.find((each) => detectedValue(each) === name)
+            onScale(
+              guess !== undefined
+                ? makeScale(guess.tonic, guess.name, fit)
+                : name === NONE
+                  ? null
+                  : makeScale(shownTonic, name, fit),
+            )
+          }}
         />,
       )}
     </div>

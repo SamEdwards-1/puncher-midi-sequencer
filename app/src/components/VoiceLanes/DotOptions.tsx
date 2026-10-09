@@ -35,6 +35,16 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
+import {
+  Choices,
+  COMPACT,
+  STRIP_LABEL,
+  STRIP_SHEET_LABEL,
+  STRIP_SHEET_ROW,
+  StripControl,
+  StripRow,
+  useStripFold,
+} from "../Strip/Strip"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
@@ -42,15 +52,6 @@ import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
 import { conditionPasses, PassDots } from "../ui/PassDots"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
-import {
-  COMPACT,
-  LABEL,
-  SHEET_LABEL,
-  SHEET_ROW,
-  StripControl,
-  StripRow,
-  useFitsInline,
-} from "./strip"
 
 // digits are all a typed velocity means; the stepper clamps it to 1-127
 const parseNumber = (text: string) => {
@@ -74,36 +75,6 @@ export const conditionHint = (condition: PatternCondition, format: Format) =>
           : "sequencer-dot-condition-every-hint",
         { n: Number.parseInt(condition, 10) },
       )
-
-/** Buttons in a bar, one of them lit: the value shown. */
-const Choices = <T extends string | number>({
-  label,
-  value,
-  options,
-  onPick,
-}: {
-  label: string
-  value: T
-  options: readonly { value: T; text: string }[]
-  onPick: (value: T) => void
-}) => (
-  <ButtonGroup aria-label={label}>
-    {options.map((option) => (
-      <Button
-        key={option.value}
-        size="sm"
-        active={option.value === value}
-        aria-pressed={option.value === value}
-        className="justify-center"
-        onClick={() => {
-          if (option.value !== value) onPick(option.value)
-        }}
-      >
-        {option.text}
-      </Button>
-    ))}
-  </ButtonGroup>
-)
 
 interface DotEdit {
   key: PatternEdit | "copy" | "paste" | "reset"
@@ -169,10 +140,10 @@ const SHEET =
 
 /**
  * The selected dot's options, in a strip under its open voice's dots: the
- * dot and whether it is on, leading the strip, then its options, each but its accent and velocity with the gear
- * that lets a CC drive it, and at the far end the edits that move dots
- * about: buttons in a row where the strip has the room, otherwise behind
- * the ⋯ button. Everything takes the voice's colour, and nothing needs a
+ * dot and whether it is on, leading the strip, then its options, each but
+ * its accent and velocity with the gear that lets a CC drive it, and at the
+ * far end the edits that move dots about: buttons in a row where the strip
+ * has the room, otherwise behind the ⋯ button. Everything takes the voice's colour, and nothing needs a
  * right-click. In a phone's `sheet` they are a column of rows, and the
  * edits a grid of buttons under them.
  */
@@ -200,10 +171,10 @@ export const DotOptions: FC<DotOptionsProps> = ({
     length: patternLength,
   })
   // the edits in a row, or the ⋯ menu, opened under its button
-  const { strip, inline } = useFitsInline<HTMLFieldSetElement>(
-    sheet,
-    dotOfLength,
-  )
+  const { strip, inline } = useStripFold(sheet, dotOfLength, {
+    end: "[data-dot-end]",
+    inline: "[data-dot-edits]",
+  })
   const [menuAt, setMenuAt] = useState<Point | null>(null)
 
   // one of this dot's options, as a CC can drive it
@@ -292,8 +263,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       )}
       style={voiceStyle(voiceIndex)}
     >
-      <div className={sheet ? SHEET_ROW : "flex flex-col gap-[3px]"}>
-        <span aria-hidden className={sheet ? SHEET_LABEL : LABEL}>
+      <div className={sheet ? STRIP_SHEET_ROW : "flex flex-col gap-[3px]"}>
+        <span aria-hidden className={sheet ? STRIP_SHEET_LABEL : STRIP_LABEL}>
           {dotOfLength}
         </span>
         {/* as tall as the controls beside it, the switch in its middle */}
@@ -463,22 +434,14 @@ export const DotOptions: FC<DotOptionsProps> = ({
         // The strip's far end, one element whichever it holds, so the
         // lanes' motion drops it in with the rest even when it changes
         // from one to the other as the strip is first measured.
-        <div
-          className="ml-auto flex flex-none items-end"
-          data-strip-end
-          data-dot-end
-        >
+        <div className="ml-auto flex flex-none items-end" data-dot-end>
           {inline ? (
             // a bar for each group, a move's under its name
-            <div
-              className="flex items-end gap-1.5"
-              data-strip-full
-              data-dot-edits
-            >
+            <div className="flex items-end gap-1.5" data-dot-edits>
               {EDIT_GROUPS.map(({ name, keys }) => (
                 <div key={keys[0]} className="flex flex-col gap-[3px]">
                   {name !== undefined && (
-                    <span aria-hidden className={LABEL}>
+                    <span aria-hidden className={STRIP_LABEL}>
                       {localized[name]}
                     </span>
                   )}

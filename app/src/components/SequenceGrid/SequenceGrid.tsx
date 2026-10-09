@@ -35,6 +35,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
@@ -283,13 +284,45 @@ const useSize = (ref: RefObject<HTMLElement | null>) => {
   return size
 }
 
+/**
+ * How tall `ref` is, border and all, kept up as it resizes: zero while it
+ * isn't there.
+ */
+const useOuterHeight = (ref: RefObject<HTMLElement | null>, shown: boolean) => {
+  const [height, setHeight] = useState(0)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!shown || element === null) {
+      setHeight(0)
+      return
+    }
+    const measure = () => setHeight(element.offsetHeight)
+    measure()
+    if (typeof ResizeObserver === "undefined") {
+      return
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref, shown])
+  return height
+}
+
+/** Something pinned in the grid's pane, on the pane's ground, so the dots stop behind it. */
+const CHIP =
+  "pointer-events-auto box-border flex max-w-full items-center rounded-md bg-background px-2 py-0.5"
+
 // `className` sizes the panel where it sits in a tab rather than a column.
 // Without `stepEditor`, as on a phone, where the step has a tab of its own,
-// the grid's actions are all there is under it.
-export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
-  className,
-  stepEditor = true,
-}) => {
+// the grid's actions are all there is under it. With `sequenceRow` the
+// sequencer's settings are a strip over the grid, and the patch's name and
+// Audition step are pinned in the grid's pane; without it, as on a phone,
+// they are in a title bar over the column.
+export const SequenceGrid: FC<{
+  className?: string
+  stepEditor?: boolean
+  sequenceRow?: boolean
+}> = ({ className, stepEditor = true, sequenceRow = true }) => {
   const { sequencerStore, player, recorder } = useStores()
   const localized = useLocalization()
   const format = useFormat()
@@ -514,6 +547,12 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
    * of the column as it scrolls on, so they are never under it and the
    * roll's bottom still comes up to the window's.
    */
+  // The sequence row, over the grid in the column, scrolls away first: the
+  // grid shrinks only once it has gone. The grid starts sized for the view
+  // under it.
+  const row = useRef<HTMLDivElement>(null)
+  const rowHeight = useOuterHeight(row, sequenceRow)
+  const below = height - rowHeight
   // Each side's padding is stepHeight / phi. Include row gaps in the
   // total height so the same relationship holds for every grid shape.
   const layerAtWidth = (gridWidth: number) => {
@@ -534,8 +573,8 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
         ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
           (columns - 1) * GRID_GAP,
       ),
-      height * START_SHARE,
-      editorsHeight > 0 ? height - editorsHeight : Number.POSITIVE_INFINITY,
+      below * START_SHARE,
+      editorsHeight > 0 ? below - editorsHeight : Number.POSITIVE_INFINITY,
     ),
   )
   // how far down the editors the lanes start: unknown until measured
@@ -556,8 +595,9 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
   )
   // the grid stays put rather than stuck where it is taller than the column
   const stuck = !(height > 0 && smallestLayer > height)
-  // How far the column scrolls before the lanes reach the grid at its
-  // smallest; scrolled further, the grid goes up with them.
+  // How far the column scrolls, once the row has gone, before the lanes
+  // reach the grid at its smallest; scrolled further, the grid goes up with
+  // them.
   const givesWayAt =
     stuck && timelineTop !== null
       ? fullLayer + timelineTop - smallestLayer
@@ -571,7 +611,8 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
   // the lanes have pushed it up. What focus scrolls to lands below what
   // shows of it, not under it.
   const place = useCallback(() => {
-    const scrolled = scroller.current?.scrollTop ?? 0
+    // how far past the row the column has scrolled
+    const scrolled = Math.max(0, (scroller.current?.scrollTop ?? 0) - rowHeight)
     // in whole pixels, so a fraction left over where it all fits doesn't
     // move the grid, and the steps aren't drawn between pixels
     const lift = Math.max(0, Math.round(scrolled - givesWayAt))
@@ -582,7 +623,7 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
       `${Math.max(0, smallestLayer - lift)}px`,
     )
     return lift
-  }, [givesWayAt, smallestLayer])
+  }, [givesWayAt, smallestLayer, rowHeight])
   // and again when the lanes move with no scroll
   useLayoutEffect(() => {
     place()
@@ -600,7 +641,8 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
       column === null ||
       !stuck ||
       pressed.current ||
-      frame.current?.contains(event.target)
+      frame.current?.contains(event.target) ||
+      row.current?.contains(event.target)
     ) {
       return
     }
@@ -631,6 +673,19 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
     }
   }
 
+  // whether a click on a step sounds it
+  const audition = (
+    <>
+      <Localized name="sequencer-preview" />
+      <Toggle
+        label={localized["sequencer-preview"]}
+        checked={preview}
+        onChange={setPreview}
+        disabled={isPlaying}
+      />
+    </>
+  )
+
   return (
     <Panel
       aria-label={localized["sequencer-grid"]}
@@ -638,23 +693,19 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
     >
       {/* three columns, the outer two equal, so the action icons sit in the
           middle of the bar */}
-      <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 overflow-hidden">
-        <span className="min-w-0">
-          <PatchName />
-        </span>
-        {/* on a phone the buttons are never far, nothing under them to
-            scroll the grid over them, and the bar has no room to spare */}
-        {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
-        <span className="flex items-center justify-end gap-[0.4rem] text-small font-normal text-fg-secondary">
-          <Localized name="sequencer-preview" />
-          <Toggle
-            label={localized["sequencer-preview"]}
-            checked={preview}
-            onChange={setPreview}
-            disabled={isPlaying}
-          />
-        </span>
-      </PanelHeader>
+      {!sequenceRow && (
+        <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 overflow-hidden">
+          <span className="min-w-0">
+            <PatchName />
+          </span>
+          {/* on a phone the buttons are never far, nothing under them to
+              scroll the grid over them, and the bar has no room to spare */}
+          {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
+          <span className="flex items-center justify-end gap-[0.4rem] text-small font-normal text-fg-secondary">
+            {audition}
+          </span>
+        </PanelHeader>
+      )}
       <div
         ref={scroller}
         data-grid-scroller
@@ -670,6 +721,11 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
         onFocus={onFocus}
         onPointerDownCapture={onPress}
       >
+        {sequenceRow && (
+          <div ref={row}>
+            <SequenceRow />
+          </div>
+        )}
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div
@@ -835,6 +891,50 @@ export const SequenceGrid: FC<{ className?: string; stepEditor?: boolean }> = ({
                 />
               )}
             </div>
+            {/* With no title bar over the column, the patch's name at the
+                pane's top left and Audition step at its right, in the band
+                its padding leaves over the steps; the action icons, once
+                the buttons are under the grid, in the middle. */}
+            {sequenceRow && (
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 box-border grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3"
+                style={{ height: `calc(var(--grid-step-height) / ${PHI})` }}
+              >
+                <span className="flex min-w-0">
+                  {/* the name's own inset is the chip's, and while it is
+                      edited the chip takes all the room there is */}
+                  <span
+                    className={cn(
+                      CHIP,
+                      "min-w-0 px-1 has-[input]:w-full [&>button]:mx-0",
+                    )}
+                    data-grid-chip
+                  >
+                    <PatchName />
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    CHIP,
+                    "transition-opacity duration-200",
+                    !actionsAway && "pointer-events-none opacity-0",
+                  )}
+                >
+                  <ActionIcons shown={actionsAway} />
+                </span>
+                <span className="flex min-w-0 justify-end">
+                  <span
+                    className={cn(
+                      CHIP,
+                      "gap-[0.4rem] text-small text-fg-secondary",
+                    )}
+                    data-grid-chip
+                  >
+                    {audition}
+                  </span>
+                </span>
+              </div>
+            )}
             {block !== null && (
               <div
                 aria-hidden

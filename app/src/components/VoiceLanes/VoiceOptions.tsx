@@ -25,20 +25,22 @@ import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
 import { FitSelect } from "../Scale/ScalePicker"
+import {
+  COMPACT,
+  Named,
+  STRIP_LABEL,
+  STRIP_SHEET_LABEL,
+  StripControl,
+  StripPart,
+  StripRow,
+  useStripFold,
+} from "../Strip/Strip"
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { PACE_OPTIONS } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
-import {
-  COMPACT,
-  LABEL,
-  StripControl,
-  StripPart,
-  StripRow,
-  useFitsInline,
-} from "./strip"
 
 const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
   value,
@@ -67,7 +69,10 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
   const { editVoice } = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
-  const { strip, inline } = useFitsInline<HTMLFieldSetElement>(false)
+  const { strip, inline } = useStripFold(false, undefined, {
+    end: "[data-voice-end]",
+    inline: "[data-voice-set-once]",
+  })
   // the far end, which holds ⋯ alone where the panel hangs from it
   const end = useRef<HTMLDivElement>(null)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -101,7 +106,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
               // the note a little smaller than the list's, to fit the field
               "[&>[data-combobox-icon]]:scale-[0.85]",
             )}
-            showIcon
+            withIcon
             value={shown(voice.pace)}
             options={PACE_OPTIONS}
             onChange={(pace) => editVoice(voiceIndex, { pace })}
@@ -130,10 +135,14 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
 
       {/* a slider with its value in its name, as compact as a select */}
       <StripControl
-        label={localized["sequencer-voice-length"]}
+        label={(shown) => (
+          <Named
+            name={localized["sequencer-voice-length"]}
+            value={`${Math.round(shown(voice.length) * 100)}%`}
+          />
+        )}
         target={target("length")}
         className="w-24"
-        value={(shown) => `${Math.round(shown(voice.length) * 100)}%`}
       >
         {(shown) => (
           <div className={ROW_HEIGHT}>
@@ -215,10 +224,10 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex }> = ({
           // ⋯ at the strip's end; the two themselves follow on
           !inline && "ml-auto",
         )}
-        data-strip-end
+        data-voice-end
       >
         {inline ? (
-          <div className="flex items-end gap-x-2.5" data-strip-full>
+          <div className="flex items-end gap-x-2.5" data-voice-set-once>
             <ChannelInstrument voiceIndex={voiceIndex} />
           </div>
         ) : (
@@ -281,7 +290,7 @@ const ChannelInstrument: FC<{ voiceIndex: VoiceIndex; rows?: boolean }> = ({
   const row = rows
     ? "grid min-h-10 grid-cols-[5.5rem_auto] items-center gap-2.5"
     : undefined
-  const rowLabel = rows ? "min-w-0 text-body text-fg-secondary" : LABEL
+  const rowLabel = rows ? STRIP_SHEET_LABEL : STRIP_LABEL
 
   return (
     <>

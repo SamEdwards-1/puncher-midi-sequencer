@@ -250,9 +250,8 @@ export function useRevealEnvelope() {
   return useAtom(revealEnvelopeAtom)
 }
 
-// The tab open where panes share a column: in one column the grid's, the
-// one shown first, or the sequencer's. On a phone the step, its lanes and
-// its roll are a tab of their own, and the voices' settings too.
+// A phone's tab open: the grid's, the one shown first, the step's (its
+// lanes and its roll), the voices' settings' or the sequencer's.
 export type SidePane = "grid" | "step" | "voices" | "sequencer"
 const sidePaneAtom = atom<SidePane>("grid")
 

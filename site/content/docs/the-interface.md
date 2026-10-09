@@ -7,9 +7,9 @@ order: 3
 
 ## The window {#the-window}
 
-The **Sequencer** panel is on the left. The other column holds the **grid**, the **step editor**, the voices' **pattern lanes**, with the open voice's settings in its card, and the **piano roll**, one under the next. The top bar contains the file and edit menus, settings, transport, and tempo.
+The window is one column: the **sequencer**'s settings in a row across the top, then the **grid**, the **step editor**, the voices' **pattern lanes**, with the open voice's settings in its card, and the **piano roll**, one under the next. The top bar contains the file and edit menus, settings, transport, and tempo.
 
-That column scrolls as one. The grid stays at the top, shrinking as you scroll, and the piano roll grows to the bottom of the window.
+The column scrolls as one. The sequencer's row scrolls away first. The grid stays at the top, shrinking as you scroll, and the piano roll grows to the bottom of the window.
 
 ![PUNCHER's main areas: the sequencer, the grid with the step editor, pattern lanes and piano roll under it, and the voices. Open any screenshot for a closer look.](/screenshots/midiseq.png)
 
@@ -41,7 +41,7 @@ Choose **Edit**, **Draw**, or **Erase** to work with points, and **Steps** or **
 
 ## Narrow windows {#narrow-windows}
 
-Below 1320 px wide, everything shares one column, with tabs for the **Grid** and the **Sequencer**. A voice's settings stay in its card among the lanes.
+In a narrower window the layout stays the same. Where the sequencer's row or an open voice's strip runs out of room, its last controls go behind the **⋯** button at its end, and narrower still it wraps onto more lines.
 
 ## On a phone {#phone}
 

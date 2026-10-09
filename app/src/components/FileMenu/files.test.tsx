@@ -262,11 +262,13 @@ describe("saving everything", () => {
     setup({ fileService: files.service })
     choose(voiceSettings(3).getByLabelText("Rule"), "Fall")
     fireEvent.click(screen.getByRole("button", { name: "Voice 2 Dot 6" }))
-    choose(
-      within(screen.getByRole("region", { name: "Sequencer" })).getByLabelText(
-        "Direction",
-      ),
-      "Backwards",
+    fireEvent.click(
+      within(
+        within(screen.getByRole("group", { name: "Sequencer" })).getByRole(
+          "group",
+          { name: "Direction" },
+        ),
+      ).getByRole("button", { name: "Backwards" }),
     )
 
     click("File")

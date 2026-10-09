@@ -4,7 +4,7 @@
 @property --step-number-size { syntax: "<length>"; inherits: true; initial-value: 0.9rem; }
 
 @layer components {
-  .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); }
+  .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); }
   .midiseq-theme[data-density="comfortable"] { --midiseq-control-height: 2.4rem; }
   .midiseq-theme[data-density="compact"] { --midiseq-control-height: initial; }
   .midiseq :where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
@@ -117,7 +117,7 @@
   /* Center the digit's cap height, excluding the font's ascender/descender space. */
   .ds-voice-number > span { display: block; text-box: trim-both cap alphabetic; }
   .ds-tooltip-anchor { display: inline-flex; }
-  .ds-tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--midiseq-tooltip-border, var(--midiseq-popup-border)); border-radius: var(--midiseq-radius, 4px); background: var(--midiseq-tooltip-bg, var(--midiseq-background-secondary)); color: var(--midiseq-tooltip-fg, var(--midiseq-fg)); box-shadow: 0 4px 16px var(--midiseq-shadow); font: 12px/1.5 var(--midiseq-font); }
+  .ds-tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--midiseq-tooltip-border, var(--midiseq-popup-border)); border-radius: var(--midiseq-radius, 4px); background: var(--midiseq-tooltip-bg, var(--midiseq-background-secondary)); color: var(--midiseq-tooltip-fg, var(--midiseq-fg)); box-shadow: 0 4px 16px var(--midiseq-shadow); font: 12px/1.5 var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); }
   /* A pattern dot (PatternDot). The button is the slot, a target whatever the dot shows; the body is the dot, which an accent scales, leaving the marks around it in place. */
   .midiseq .ds-dot { --ds-dot-gap: 2px; position: relative; flex: none; box-sizing: border-box; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; justify-self: center; align-self: center; }
   .midiseq .ds-dot[data-size="pip"] { --ds-dot-gap: 1px; width: 12px; height: 12px; }

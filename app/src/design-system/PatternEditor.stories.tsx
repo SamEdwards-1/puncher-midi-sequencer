@@ -10,6 +10,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type FC, type ReactNode, useEffect } from "react"
 import { expect, userEvent, waitFor, within } from "storybook/test"
+import { SequenceRow } from "../components/SequenceRow/SequenceRow"
 import { PhoneStep } from "../components/StepEditor/PhoneStep"
 import { StepEditor } from "../components/StepEditor/StepEditor"
 import { VoiceLanes } from "../components/VoiceLanes/VoiceLanes"
@@ -29,7 +30,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings over its dots and the dot's options under them, the step editor over the lanes and the roll, and the phone's Step tab and options sheet. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
+          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings in a strip over its dots and the dot's options in one under them, the sequencer's settings in a strip over the grid, the step editor over the lanes and the roll, and the phone's Step tab and options sheet. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
       },
     },
   },
@@ -383,6 +384,69 @@ export const OpenVoice: Story = {
     await expect(narrow.getBoundingClientRect().height).toBeGreaterThan(
       full.getBoundingClientRect().height,
     )
+  },
+}
+
+/**
+ * The grid's pane under the row: just its dotted ground, the steps left
+ * out, as tall as what opens over it needs.
+ */
+const Ground: FC<{ height: number }> = ({ height }) => (
+  <div
+    style={{
+      height,
+      backgroundImage:
+        "radial-gradient(var(--midiseq-grid-dot) 1px, transparent 1px)",
+      backgroundSize: "12px 12px",
+    }}
+  />
+)
+
+/** A custom loop, so its end stepper comes in beside it, and a transpose. */
+const rowPatch = (patch: PatchJSON): PatchJSON => ({
+  ...patterned(patch),
+  loop: { mode: "custom", end: 11 },
+  transposeAmt: 7,
+})
+
+export const SequenceRowWidths: Story = {
+  name: "Sequence row",
+  render: () => (
+    <StoryLayout
+      title="The sequencer's settings, as a strip over the grid."
+      description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Step notes, Sync voices). Those two fold behind ⋯ where the strip itself has no room for them — measured on its own width, as the dot strip's edits are — and ⋯ opens a small panel of the same controls, gears and all (the second strip, a 1440 px window's grid column, has it open). Narrower still, the strip wraps, a control never apart from its name, and the hairlines go (the third, 520 px, a narrow one-column window). The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row scrolls away first as the column scrolls, before the grid shrinks; the patch's name and Audition step sit on chips in the grid pane's top corners."
+    >
+      <SequencerStoryScope patch={rowPatch}>
+        <div style={{ display: "grid", gap: 24, overflowX: "auto" }}>
+          {[1344, 1100, 520].map((width) => (
+            <div key={width} style={{ display: "grid", gap: 6 }}>
+              <div className="ds-mini-label">{width} px</div>
+              <Column width={width}>
+                <SequenceRow />
+                {/* room under the middle one for its ⋯ panel */}
+                <Ground height={width === 1100 ? 140 : 44} />
+              </Column>
+            </div>
+          ))}
+        </div>
+      </SequencerStoryScope>
+    </StoryLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const [wide, middle, narrow] = await canvas.findAllByRole("group", {
+      name: "Sequencer",
+    })
+    const more = { name: "Step notes, sync voices" }
+    await expect(
+      within(wide).getByRole("group", { name: "Step notes" }),
+    ).toBeVisible()
+    await expect(within(wide).queryByRole("button", more)).toBeNull()
+    await expect(within(narrow).getByRole("button", more)).toBeVisible()
+    await userEvent.click(within(middle).getByRole("button", more))
+    await expect(
+      within(middle).getByRole("dialog", { name: "More sequencer settings" }),
+    ).toBeVisible()
   },
 }
 

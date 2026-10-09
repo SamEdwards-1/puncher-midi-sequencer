@@ -56,7 +56,7 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   the margin. Then the dot's options in the `DotOptions` strip, Dot n · of m
   and its switch leading. Both strips use the production Toggle, ButtonGroup,
   Stepper, Slider and `ComboBox` (so nothing needs a native select), every
-  setting a CC can drive with its gear (`strip.tsx`); a voice's velocity and
+  setting a CC can drive with its gear (`Strip/Strip`); a voice's velocity and
   a dot's accent and velocity have none. Each strip's far end goes behind ⋯
   where the strip itself hasn't the room (measured, not the window): the
   voice's Channel and Instrument into a panel of the same controls, the
@@ -67,8 +67,29 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   nothing. A bare close × at the card's top-right corner, just inside its
   ring; Escape closes it, and the arrow keys, Home and End move along its
   dots. No option needs a right-click. The selected dot is view state,
-  `useSelectedDot()`. With the voices' settings in their cards there is no
-  Voices column; a phone keeps its Voices tab for now.
+  `useSelectedDot()`. The story draws the card at the states board's three
+  widths: 1416 px with everything inline, 1100 px with Channel and
+  Instrument behind ⋯, and 560 px wrapped.
+- **Sequence row** (*Sequence row*): the sequencer's settings, as a strip
+  between the top bar and the grid in the grid's column
+  (`SequenceRow/SequenceRow`), built from the dot strip's pieces
+  (`Strip/Strip`): a small name over each control, what is lit in the theme
+  colour. Its steps (Size, Pace with its note, Direction as six glyphs with
+  the chosen one named over them, Loop with a custom loop's end beside it),
+  a hairline, its pitch (the scale's tonic and name with the detect wand,
+  Transpose, Recording fit), a hairline, then Step notes and Sync voices,
+  which fold behind ⋯ where the strip itself has no room (`useStripFold`,
+  as the dot strip's edits do); ⋯ opens a small panel of the same controls,
+  gears and all. Narrower still the strip wraps and its hairlines go. The
+  scales found in the notes head the scale menu, each with a bar for how
+  well it fits. The story draws it at a wide grid column (1344 px), a 1440
+  px window's (1100 px, its ⋯ panel open) and a narrow one (520 px). In the
+  app it scrolls away first as the column scrolls, before the grid shrinks;
+  there is no title bar over the grid, and the patch's name and Audition
+  step sit on chips of the pane's ground in its top corners. With the
+  sequencer's settings over the grid and a voice's in its card, the editor
+  is the window's one column at every width (`SequencerEditor/layout.ts`);
+  a phone keeps its Setup and Voices tabs for now.
 - **Timeline** (*Timeline*): `StepEditor` with its 40 px header (folded or
   not is remembered), the notes and the jump, then the lanes, the lane tabs,
   the CC tools and the ruler, and the roll, which takes all the remaining
@@ -164,7 +185,7 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `roll-note-opacity` | The Piano roll specimen's background notes; defaults to 0.25. The app's roll draws every note in full colour |
 | `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
-| `font`, `mono-font` | Interface and musical-value typography |
+| `font`, `mono-font` | Interface and musical-value typography. `font` leads with booksss, the variable UI font inlined in the page's head (`assets/fonts/README.md`), with kern, case, lnum, tnum, zero and ss01 on wherever it is set; the `font-dnom` and `font-ordn` utilities add its denominators and ordinals to a run of text. `mono-font` keeps its own features |
 
 Button, ComboBox, Select and Stepper support comfortable density; other controls retain the
 sequencer's compact geometry. Existing className utilities still override
@@ -202,7 +223,7 @@ component defaults. Default app colors and sizes are preserved.
   Each story has a disposable RootStore and Jotai scope, in-memory settings,
   no MIDI access and no audio outputs.
 - **Pattern editor:** the production dot language, voice lanes, open voice
-  with its options strip, timeline (step editor, lanes, roll) and phone Step
+  with its options strip, the sequence row at three widths, timeline (step editor, lanes, roll) and phone Step
   tab with its options sheet; see [Pattern editor](#pattern-editor). The open
   voice and the options sheet check themselves in the Interactions panel.
 - **Patterns:** the production dialog and accordion, context/menu-bar actions,
@@ -264,4 +285,4 @@ stories include browser interaction checks in Storybook's Interactions panel.
 
 The app grid uses top and bottom padding equal to one step height divided by phi. Padding follows the step size continuously as the grid shrinks on scroll.
 
-The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell uses two columns from 1320px, the sequencer's settings and the grid's, and tabs below that; a voice's settings are in its card among the lanes.
+The scrollable app grid stops at 85px-wide steps (about 53px tall). The grid keeps its original rows and columns at every viewport width. Side padding is at least step width divided by phi. The shell is one column at every width from 768px, the sequencer's settings in a row over the grid and a voice's in its card among the lanes; a phone has tabs.

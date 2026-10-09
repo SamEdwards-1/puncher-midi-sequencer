@@ -2,13 +2,14 @@ import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import { FC, lazy, Suspense } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import logo from "../../assets/puncher-logo.svg?raw"
+import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
 import { Localized, useLocalization } from "../../localize/useLocalization"
 import { EditItems, EditMenu } from "../EditMenu/EditMenu"
 import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
 import { NOTICES_URL } from "../Footer/Footer"
-import { Columns } from "../SequencerEditor/layout"
+import { Columns, TRANSPORT_NAMES } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
 import {
@@ -32,6 +33,7 @@ const HELP_URL = "/docs/introduction"
 export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   const { settingsTab } = useStores()
   const settingsOpen = useMobxGetter(settingsTab, "open")
+  const names = useMediaQuery(TRANSPORT_NAMES)
 
   const menus = (
     <div className="flex items-center gap-2">
@@ -71,8 +73,8 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       ) : (
         <>
           {menus}
-          {/* in one column there's no room for the buttons' names */}
-          <TransportControls compact={columns === "one"} />
+          {/* in a narrower window there's no room for the buttons' names */}
+          <TransportControls compact={!names} />
         </>
       )}
       <Suspense fallback={null}>

@@ -25,7 +25,8 @@ export interface ComboOption<T> {
   // drawn in a column of its own at the list's right, such as a rule's
   // cycle; the label still says it
   hint?: ReactNode
-  // options under the same heading sit together, one after another
+  // options under the same heading sit together, one after another; one
+  // with none after them is set apart by a line
   group?: string
 }
 
@@ -66,7 +67,7 @@ export interface ComboBoxProps<T> {
   "aria-label"?: string
   disabled?: boolean
   // the value's icon drawn before it in the field too, as a pace's note
-  showIcon?: boolean
+  withIcon?: boolean
   className?: string
 }
 
@@ -83,7 +84,7 @@ export const ComboBox = <T,>({
   onChange,
   "aria-label": label,
   disabled = false,
-  showIcon = false,
+  withIcon = false,
   className,
 }: ComboBoxProps<T>): ReactNode => {
   const [open, setOpen] = useState(false)
@@ -271,14 +272,13 @@ export const ComboBox = <T,>({
       data-disabled={disabled}
       className={cn("ds-combobox flex min-w-0 border text-body", className)}
     >
-      {/* the value's own, not the typed text's */}
-      {showIcon && query === null && options[selected]?.icon !== undefined && (
+      {withIcon && options[selected]?.icon !== undefined && query === null && (
         <span
           aria-hidden="true"
           data-combobox-icon
           className="pointer-events-none flex flex-none items-center pl-[0.4rem] text-fg-secondary"
         >
-          {options[selected]?.icon}
+          {options[selected].icon}
         </span>
       )}
       <input
@@ -365,10 +365,14 @@ export const ComboBox = <T,>({
           )}
           {shown.map((option, index) => {
             const heading = option.group !== group ? option.group : undefined
+            const apart = option.group === undefined && group !== undefined
             group = option.group
             const current = Object.is(option.value, value)
             return (
               <div key={optionId(index)} className="contents">
+                {apart && (
+                  <hr className="mx-0 my-1 h-0 border-0 border-t border-solid border-divider" />
+                )}
                 {heading !== undefined && (
                   <span className="px-3 pt-[0.4rem] pb-[0.2rem] text-small text-fg-tertiary">
                     {heading}

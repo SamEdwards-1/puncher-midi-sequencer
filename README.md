@@ -587,9 +587,10 @@ nine light, the two defaults and twenty made from VS Code themes (see
 
 ### Narrow windows
 
-A voice's settings are in its card among the lanes at every width. Below
-1320px the Sequencer settings leave their own column, and everything shares
-one column, with a tab each for the Grid and the Sequencer.
+The window is one column at every width: the Sequencer settings are a row
+over the grid, and a voice's settings are in its card among the lanes. Where
+a row is too narrow, its last controls go behind ⋯, and narrower still it
+wraps.
 
 ![The window at 1440px, the sequencer's settings and the voices tabbed on the left, and at 1000px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
 

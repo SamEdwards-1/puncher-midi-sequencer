@@ -180,6 +180,22 @@ export const guessScales = (
   return guesses.slice(0, GUESSES)
 }
 
+/**
+ * How well a scale fits a histogram of how much each pitch class sounds:
+ * the share of it the scale holds, from 0 to 1. A scale holding every note
+ * heard fits wholly; one the key-finding offers may leave some out.
+ */
+export const scaleFit = (scale: ScaleGuess, weights: readonly number[]) => {
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  const steps = choiceOf(scale.name)?.steps
+  return steps === undefined || total <= 0
+    ? 0
+    : steps.reduce(
+        (sum, step) => sum + (weights[(scale.tonic + step) % 12] ?? 0),
+        0,
+      ) / total
+}
+
 /** How much each pitch class sounds in a set of notes, one each. */
 export const weightsOfNotes = (notes: Iterable<number>): number[] => {
   const weights = new Array<number>(12).fill(0)

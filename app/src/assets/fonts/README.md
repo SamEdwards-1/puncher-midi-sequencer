@@ -1,4 +1,78 @@
-# PUNCHER Notes
+# App fonts
+
+The app's own fonts: booksss, the UI's text face, and the PUNCHER Notes
+icon fonts for the pace glyphs. The mono font (`--midiseq-mono-font`) is a
+system stack, and the docs site (`site/`) sets its own.
+
+| Font family | Asset | Use |
+| --- | --- | --- |
+| booksss | `booksss-VF.woff2` | All UI text, through `--midiseq-font` |
+| PUNCHER Notes | `puncher-notes.woff2` | Pace glyphs |
+| PUNCHER Notes Pixel | `puncher-notes-pixel.woff2` | Optional pixel pace glyphs |
+
+## booksss
+
+A variable font from the font-generator project: one CFF2 outline set
+with a `wght` axis from 100 to 900 (400 by default) and nine named
+instances, Thin, ExtraLight, Light, Regular, Medium, SemiBold, Bold,
+ExtraBold and Black. Every weight the UI asks for is drawn from the axis,
+never synthesized. It covers Latin text, digits, punctuation, arrows and
+the symbols the UI shows; Japanese and Chinese fall through
+`--midiseq-font` to the system fonts listed for them in `styles.css`.
+
+### Embedding
+
+The font is not a request of its own. `scripts/uiFont.ts` reads
+`booksss-VF.woff2`, encodes it as a base64 `data:` URI and puts this rule
+in a `<style data-ui-font>` at the end of the page's head, so the face is
+there for the first paint, with no flash of the fallback:
+
+```css
+@font-face {
+  font-family: "booksss";
+  src: url(data:font/woff2;base64,…) format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+```
+
+The Vite plugin does it for `index.html` in development and in the build
+(and for the theme studio's page), and `.storybook/main.ts` puts the same
+`<style>` in Storybook's preview head. The `.woff2` is the only copy: the
+base64 is made from it each time and never committed. Replace the file to
+update the font. The tests run in jsdom, which draws no text, so they
+check the rule rather than the face (`uiFont.test.ts`).
+
+The head comes to some 290 kB more than before. The charset is declared
+first, ahead of it, as the browser looks for it in the first 1024 bytes.
+
+### Features
+
+The font has `kern` in GPOS, and `case`, `lnum`, `tnum`, `zero`, `ss01`,
+`dnom` and `ordn` in GSUB, all single substitutions.
+
+`--midiseq-font-features` turns on `kern`, `case`, `lnum`, `tnum`, `zero`
+and `ss01`, and the UI font's roots (`body`, `.midiseq-theme`) set
+`font-feature-settings` from it, so every element inherits them. A rule
+that sets its font with the `font` shorthand resets the features to
+`normal`, and has to set them again; the tooltip does.
+
+`dnom` turns every digit into a denominator, and `ordn` every lowercase
+letter into a superscript ordinal, so neither can be on everywhere. The
+`font-dnom` and `font-ordn` utilities add one to a run of text, keeping the
+rest:
+
+```html
+1<span class="font-ordn">st</span>
+```
+
+Features inherit into monospaced text too, and the system mono fonts have
+some under the same tags (Consolas has its own `case` and `ss01`). The
+`font-mono` utility, and the mono font as an SVG `font-family` attribute,
+set `font-feature-settings: normal`, so the mono font looks as it did.
+
+## PUNCHER Notes
 
 Two original WOFF2 fonts cover the same 20 pace options. Both use the
 private-use range U+E000–U+E013 in `pace-glyphs.json`.
@@ -17,7 +91,7 @@ offsets `PaceIcon.tsx` keeps for each, which need measuring again if the
 glyphs change. The pixel edition is retained as a separate font with its own
 family name, editable source and specimen.
 
-## Notation
+### Notation
 
 - 1 Bar: whole note (four quarter-note beats, matching the engine).
 - 2, 4, 8 and 16 Bars: whole note × the bar count, not multi-measure rests.
@@ -28,7 +102,7 @@ family name, editable source and specimen.
 These are app icon fonts, not general text or SMuFL engraving fonts. No
 third-party font outlines are included.
 
-## Use
+### Use
 
 `PaceIcon` imports `notes.css` and selects the character from the shared
 mapping. `PACE_OPTIONS` pairs each glyph with its text label. The default
@@ -53,7 +127,7 @@ production `/edit/` base. No CDN or operating-system music font is needed.
 Each specimen embeds its font so it also works directly from disk, and
 links to the other edition.
 
-## Rebuild
+### Rebuild
 
 From the repository root, using Python 3:
 
