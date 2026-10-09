@@ -11,7 +11,7 @@ Each voice has its own pace, gate length, note rule, transposition, [scale fit](
 
 The sequencer chooses the current chord. At each active pattern dot, a voice chooses one note from that chord using its **Rule**. With no notes, it is silent. With one note, every rule chooses that note.
 
-![All four pattern rows stay visible while you edit one voice. Right-click a dot for its options.](/screenshots/voices.png)
+![All four pattern rows stay visible while you edit one voice. Right-click a dot to open its voice and its options.](/screenshots/voices.png)
 
 ## Choose a note rule {#note-rules}
 
@@ -32,9 +32,11 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ## Edit the pattern {#pattern-dots}
 
-Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click for articulation, accent, velocity, ratchet, probability, and condition. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
+Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click it, or long-press it on a touch screen, to open its voice: the lane grows into a card with numbered dots and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are behind the **⋯** button. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
-Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice without changing its rhythm.
+While a voice is open, right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made.
+
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice and open it, without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 

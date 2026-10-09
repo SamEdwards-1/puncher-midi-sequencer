@@ -1,0 +1,234 @@
+import { createDefaultPatch } from "@midiseq/core"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import RootStore from "../../stores/RootStore"
+import { choose } from "../../test/combobox"
+import { dotOptions, moreItem, pick } from "../../test/dotOptions"
+import { ManualTicker } from "../../test/fakes"
+import { App } from "../App/App"
+import { LONG_PRESS_MS } from "./longPress"
+
+let rootStore: RootStore
+
+const patch = () => rootStore.sequencerStore.patch
+// Queries look in the lanes rather than the whole app: a role query names
+// every element it passes, and in jsdom that takes a computed style each.
+const lanes = () => within(screen.getByRole("region", { name: "Patterns" }))
+const lane = (voice: number) =>
+  lanes().getByRole("group", { name: `Voice ${voice} pattern` })
+const dot = (voice: number, number: number) =>
+  lanes().getByRole("button", { name: `Voice ${voice} Dot ${number}` })
+const isOpen = (voice: number) => lane(voice).getAttribute("data-open")
+const selected = (voice: number) =>
+  within(lane(voice))
+    .getAllByRole("button", { name: /Dot/ })
+    .flatMap((button, index) =>
+      button.getAttribute("data-selected") === "true" ? [index + 1] : [],
+    )
+const strip = (voice: number, number: number) =>
+  lanes().queryByRole("group", { name: `Voice ${voice} Dot ${number}` })
+
+beforeEach(() => {
+  rootStore = new RootStore({
+    requestMIDIAccess: null,
+    ticker: new ManualTicker(),
+    storage: null,
+  })
+  rootStore.sequencerStore.patch = createDefaultPatch()
+  render(<App rootStore={rootStore} />)
+})
+
+// the open voice is view state, which outlives a render
+afterEach(() => {
+  fireEvent.keyDown(window, { key: "Escape" })
+  vi.useRealTimers()
+})
+
+describe("opening a voice", () => {
+  it("opens on a right-click, its dots big and numbered, the others pips", () => {
+    expect(isOpen(1)).toBe("false")
+    fireEvent.contextMenu(dot(1, 3))
+
+    expect(isOpen(1)).toBe("true")
+    expect(dot(1, 3)).toHaveAttribute("data-size", "big")
+    expect(dot(1, 3)).toHaveAttribute("data-selected", "true")
+    expect(dot(1, 3).textContent).toBe("3")
+    // an 8th-note step plays one of an 8th-note voice's sixteen dots
+    expect(lane(1)).toHaveTextContent("8th · 16 dots · Nth · ¹⁄₁₆× a step")
+    expect(strip(1, 3)).toBeInTheDocument()
+    for (const voice of [2, 3, 4]) {
+      expect(isOpen(voice)).toBe("false")
+      expect(dot(voice, 3)).toHaveAttribute("data-size", "pip")
+    }
+  })
+
+  it("keeps a click for switching a dot", () => {
+    fireEvent.click(dot(1, 2))
+    expect(patch().voices[0].pattern[1].on).toBe(false)
+    expect(isOpen(1)).toBe("false")
+
+    fireEvent.contextMenu(dot(1, 5))
+    fireEvent.click(dot(1, 2))
+    expect(patch().voices[0].pattern[1].on).toBe(true)
+    expect(selected(1)).toEqual([5])
+  })
+
+  it("moves to another dot, or another voice, on a right-click", () => {
+    fireEvent.contextMenu(dot(1, 5))
+    fireEvent.contextMenu(dot(1, 7))
+    expect(selected(1)).toEqual([7])
+    expect(strip(1, 7)).toBeInTheDocument()
+
+    fireEvent.contextMenu(dot(3, 2))
+    expect(isOpen(1)).toBe("false")
+    expect(isOpen(3)).toBe("true")
+    expect(selected(1)).toEqual([])
+    expect(selected(3)).toEqual([2])
+  })
+
+  it("opens from the voice's header, on the dot it last had", () => {
+    fireEvent.click(lanes().getByRole("button", { name: "Select voice 2" }))
+    expect(isOpen(2)).toBe("true")
+    expect(selected(2)).toEqual([1])
+
+    fireEvent.contextMenu(dot(2, 6))
+    fireEvent.click(lanes().getByRole("button", { name: "Select voice 1" }))
+    expect(isOpen(2)).toBe("false")
+    fireEvent.click(lanes().getByRole("button", { name: "Select voice 2" }))
+    expect(selected(2)).toEqual([6])
+  })
+
+  it("opens on a long touch, which doesn't switch the dot too", () => {
+    vi.useFakeTimers()
+    const target = dot(1, 4)
+    fireEvent.pointerDown(target, { pointerType: "touch", button: 0 })
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS))
+    fireEvent.pointerUp(target, { pointerType: "touch" })
+    fireEvent.click(target)
+
+    expect(isOpen(1)).toBe("true")
+    expect(selected(1)).toEqual([4])
+    expect(patch().voices[0].pattern[3].on).toBe(true)
+
+    // a short touch is a click
+    fireEvent.pointerDown(target, { pointerType: "touch", button: 0 })
+    fireEvent.pointerUp(target, { pointerType: "touch" })
+    fireEvent.click(target)
+    expect(patch().voices[0].pattern[3].on).toBe(false)
+  })
+
+  it("leaves a mouse held down to its click", () => {
+    vi.useFakeTimers()
+    fireEvent.pointerDown(dot(1, 4), { pointerType: "mouse", button: 0 })
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS * 2))
+    expect(isOpen(1)).toBe("false")
+  })
+})
+
+describe("closing a voice", () => {
+  it("closes from its corner, handing the focus to the dot", () => {
+    fireEvent.contextMenu(dot(2, 3))
+    fireEvent.click(lanes().getByRole("button", { name: "Close voice 2" }))
+    expect(isOpen(2)).toBe("false")
+    expect(strip(2, 3)).toBeNull()
+    expect(document.activeElement).toBe(dot(2, 3))
+  })
+
+  it("closes on Escape, but not while a field is typed in", () => {
+    fireEvent.contextMenu(dot(1, 1))
+    const field = dotOptions(1, 1).getByRole("textbox", { name: "Velocity" })
+    field.focus()
+    fireEvent.keyDown(field, { key: "Escape" })
+    expect(isOpen(1)).toBe("true")
+
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(isOpen(1)).toBe("false")
+  })
+
+  it("closes its menu on Escape before the voice", () => {
+    fireEvent.contextMenu(dot(1, 1))
+    fireEvent.click(
+      dotOptions(1, 1).getByRole("button", {
+        name: "Copy, paste, shift, swap, insert, reset",
+      }),
+    )
+    const menu = screen.getByRole("menu")
+    fireEvent.keyDown(within(menu).getAllByRole("button")[0], {
+      key: "Escape",
+    })
+    expect(screen.queryByRole("menu")).toBeNull()
+    expect(isOpen(1)).toBe("true")
+  })
+})
+
+describe("the keyboard", () => {
+  it("moves the selection along the open voice's dots, round its sixteen", () => {
+    fireEvent.contextMenu(dot(1, 2))
+    fireEvent.keyDown(dot(1, 2), { key: "ArrowRight" })
+    expect(selected(1)).toEqual([3])
+    expect(document.activeElement).toBe(dot(1, 3))
+
+    fireEvent.keyDown(dot(1, 3), { key: "Home" })
+    fireEvent.keyDown(dot(1, 1), { key: "ArrowLeft" })
+    expect(selected(1)).toEqual([16])
+    fireEvent.keyDown(dot(1, 16), { key: "ArrowRight" })
+    expect(selected(1)).toEqual([1])
+    fireEvent.keyDown(dot(1, 1), { key: "End" })
+    expect(selected(1)).toEqual([16])
+  })
+
+  it("leaves the arrows alone in a pip row", () => {
+    fireEvent.contextMenu(dot(1, 2))
+    fireEvent.keyDown(dot(2, 2), { key: "ArrowRight" })
+    expect(isOpen(2)).toBe("false")
+    expect(selected(1)).toEqual([2])
+  })
+})
+
+describe("the dot's options", () => {
+  it("sets every option with buttons and lists, no native select", () => {
+    fireEvent.contextMenu(dot(1, 2))
+    const options = dotOptions(1, 2)
+    expect(
+      screen
+        .getByRole("group", { name: "Voice 1 Dot 2" })
+        .querySelector("select"),
+    ).toBeNull()
+
+    fireEvent.click(options.getByRole("switch", { name: "Dot 2 on" }))
+    pick(options, "Articulation", "Tie")
+    pick(options, "Accent", "+")
+    pick(options, "Ratchet", "4")
+    choose(options.getByLabelText("Probability"), "25%")
+    choose(options.getByLabelText("Condition"), "1x")
+    expect(patch().voices[0].pattern[1]).toMatchObject({
+      on: false,
+      articulation: "tie",
+      accent: "+",
+      ratchet: 4,
+      probability: 25,
+      condition: "1x",
+    })
+    // the dot shows it at once
+    expect(dot(1, 2)).toHaveAttribute("data-on", "false")
+    expect(dot(1, 2)).toHaveAttribute("data-ratchet", "4")
+  })
+
+  it("names the dot and the pattern's length", () => {
+    fireEvent.contextMenu(dot(1, 2))
+    expect(
+      screen.getByRole("group", { name: "Voice 1 Dot 2" }),
+    ).toHaveTextContent("Dot 2 · of 16")
+  })
+
+  it("moves dots about from its ⋯ menu", () => {
+    fireEvent.contextMenu(dot(1, 2))
+    pick(dotOptions(1, 2), "Ratchet", "2")
+    moreItem(dotOptions(1, 2), "Shift right")
+    expect(patch().voices[0].pattern[2].ratchet).toBe(2)
+    expect(patch().voices[0].pattern[1].ratchet).toBe(1)
+
+    moreItem(dotOptions(1, 2), "Swap right")
+    expect(patch().voices[0].pattern[1].ratchet).toBe(2)
+  })
+})

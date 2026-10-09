@@ -1,8 +1,9 @@
 import { createDefaultPatch } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
+import { dotOptions, moreItem, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 
@@ -373,6 +374,11 @@ describe("action buttons", () => {
 })
 
 describe("step options", () => {
+  // the open voice is view state, which outlives a render
+  afterEach(() => {
+    fireEvent.keyDown(window, { key: "Escape" })
+  })
+
   // a voice's dots sit in the patterns' panel
   const patternDot = (n: number) =>
     within(screen.getByRole("region", { name: "Patterns" })).getByRole(
@@ -385,24 +391,22 @@ describe("step options", () => {
     const dot = patternDot(2)
     fireEvent.contextMenu(dot)
 
-    const options = within(
-      screen.getByRole("dialog", { name: "Voice 1 Dot 2" }),
-    )
-    fireEvent.change(options.getByLabelText("Ratchet"), {
-      target: { value: "3" },
-    })
+    const options = dotOptions(1, 2)
+    pick(options, "Ratchet", "3")
     expect(patch().voices[0].pattern[1].ratchet).toBe(3)
 
     choose(options.getByLabelText("Condition"), "7:7")
     expect(patch().voices[0].pattern[1].condition).toBe("7:7")
 
-    fireEvent.click(options.getByRole("button", { name: "Reset dot" }))
+    moreItem(options, "Reset dot")
     expect(patch().voices[0].pattern[1]).toMatchObject({
       ratchet: 1,
       condition: "always",
       on: true,
     })
-    expect(screen.queryByRole("dialog", { name: "Voice 1 Dot 2" })).toBeNull()
+    // the voice stays open on the dot, for more
+    expect(screen.queryByRole("menu")).toBeNull()
+    expect(dot).toHaveAttribute("data-selected", "true")
   })
 
   it("shows a dot's options on the dot itself", () => {
@@ -413,20 +417,11 @@ describe("step options", () => {
     expect(dot().textContent).toBe("")
 
     fireEvent.contextMenu(dot())
-    const options = () =>
-      within(screen.getByRole("dialog", { name: "Voice 1 Dot 2" }))
-    fireEvent.change(options().getByLabelText("Ratchet"), {
-      target: { value: "3" },
-    })
-    fireEvent.change(options().getByLabelText("Articulation"), {
-      target: { value: "hold" },
-    })
-    fireEvent.change(options().getByLabelText("Accent"), {
-      target: { value: "+" },
-    })
-    fireEvent.change(options().getByLabelText("Probability"), {
-      target: { value: "50" },
-    })
+    const options = () => dotOptions(1, 2)
+    pick(options(), "Ratchet", "3")
+    pick(options(), "Articulation", "Hold")
+    pick(options(), "Accent", "+")
+    choose(options().getByLabelText("Probability"), "50%")
     choose(options().getByLabelText("Condition"), "2:2")
 
     // each option shows on a mark of its own: the ratchet as its hits
@@ -463,11 +458,11 @@ describe("step options", () => {
   it("closes on Escape", () => {
     setup()
     fireEvent.contextMenu(patternDot(1))
-    expect(
-      screen.getByRole("dialog", { name: "Voice 1 Dot 1" }),
-    ).toBeInTheDocument()
+    expect(dotOptions(1, 1).getByLabelText("Velocity")).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: "Escape" })
-    expect(screen.queryByRole("dialog", { name: "Voice 1 Dot 1" })).toBeNull()
+    expect(
+      screen.queryByRole("group", { name: "Voice 1 Dot 1" }),
+    ).not.toBeInTheDocument()
   })
 })

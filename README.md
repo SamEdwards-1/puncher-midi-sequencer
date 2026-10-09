@@ -299,15 +299,21 @@ silent; with one note, every rule plays that note.
 
 Every voice's pattern shows at once, a lane each under the step editor, 1 to
 16 dots long in sixteen columns the voices share, so the patterns line up.
-Click a dot to turn it on or off, or right-click it for its step options:
-articulation, accent, velocity, ratchet, probability and condition. A
-velocity typed there is kept exactly — an accent only if it lands on one. The
-dot then shows what it carries: a ratchet's count inside it, an accent larger
-or smaller, a probability under 100% hollow, a hold a bridge and a tie a slur
-from the dot before, and a condition a mark at its corner. Clicking or
-right-clicking a dot also selects its voice; clicking a lane's number or
-instrument selects the voice without changing any dots, and its mute and solo
-buttons sit beside them. The figure at a lane's end is how many times its
+Click a dot to turn it on or off. Right-click it (or long-press it on a touch
+screen) to open its voice: the lane grows into a card in the voice's colour,
+with numbered dots, its pace, length and rule under its name, and the dot's
+options in a strip under the dots — on or off, articulation, accent,
+velocity, ratchet, probability and condition — and its copy, paste, shift,
+swap, insert and reset behind the **⋯** button. Right-click another of its dots
+to edit that one instead, or use the arrow keys, Home and End to move along
+them; the close button at the card's corner, or Escape, puts the voice back in
+its row. A velocity typed there is kept exactly — an accent only if it lands
+on one. The dot then shows what it carries: a ratchet's count inside it, an
+accent larger or smaller, a probability under 100% hollow, a hold a bridge and
+a tie a slur from the dot before, and a condition a mark at its corner.
+Clicking or right-clicking a dot also selects its voice; clicking a lane's
+number or instrument selects the voice and opens it on the dot it last had,
+without changing any dots, and its mute and solo buttons sit beside them. The figure at a lane's end is how many times its
 pattern comes round in a step. The arrows on the lanes' **Patterns** header
 export the four voices — their patterns and settings — to a
 `.midiseqpat.json` file, to try against another sequence, or import them in

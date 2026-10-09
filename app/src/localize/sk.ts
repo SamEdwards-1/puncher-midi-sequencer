@@ -340,7 +340,8 @@ const sk: Translation = {
   "sequencer-jump-hint": "Kliknutím na krok v mriežke ho nastavíte.",
   "sequencer-dot-collision":
     "Rovnaká nota ako iný hlas: {note} · {count, plural, one {Hlas {voices}} few {Hlasy {voices}} other {Hlasy {voices}}}",
-  "sequencer-dot-hint": "Pravým kliknutím na bodku otvoríte jej možnosti.",
+  "sequencer-dot-hint":
+    "Kliknutím bodku zapnete alebo vypnete; pravým kliknutím alebo podržaním otvoríte jej možnosti.",
   "sequencer-voice-patterns": "Vzory",
   "sequencer-voice-pattern": "Vzor hlasu {voice}",
   "sequencer-voice-select": "Vybrať hlas {voice}",
@@ -351,6 +352,13 @@ const sk: Translation = {
   "sequencer-patterns-export": "Exportovať vzory",
   "sequencer-patterns-import": "Importovať vzory",
   "sequencer-voice-cycles": "Jeho vzor zahrá {cycles} za krok",
+  "sequencer-voice-summary":
+    "{pace} · {length, plural, one {# bodka} few {# bodky} other {# bodiek}} · {rule} · {cycles} za krok",
+  "sequencer-voice-close": "Zavrieť hlas {voice}",
+  "sequencer-dot-of-length": "Bodka {dot} · z {length}",
+  "sequencer-dot-on": "Bodka {dot} zapnutá",
+  "sequencer-dot-more":
+    "Kopírovať, prilepiť, posunúť, vymeniť, vložiť, obnoviť",
   "sequencer-dot-articulation": "Artikulácia",
   "sequencer-dot-articulation-none": "Žiadna",
   "sequencer-dot-articulation-hold": "Výdrž",
