@@ -18,7 +18,8 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
 - **Dots** (story *Dot language*): every option on its own channel. Fill for
   on, a radial pip for off, a conic wedge for probability, 1.15× / 0.8× for
   accent, split hits for a ratchet, a corner pip for a condition, a white
-  underline plus glow while playing, a white ring 2 px off when selected,
+  underline plus glow while playing, a white ring 2 px off when selected
+  (and with keyboard focus, a round `focus` ring just outside it or the dot),
   25% opacity past the pattern's length, and while a note it played is
   pointed at in the roll, a pulse and its voice's pace as a note: the `pace`
   prop, drawn with `PaceIcon` in the PUNCHER Notes font
