@@ -2,6 +2,7 @@ import { gridWidth, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
+  FocusEvent,
   MouseEvent,
   PointerEvent,
   RefObject,
@@ -547,16 +548,56 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
   // shows of it, not under it.
   const place = useCallback(() => {
     const scrolled = scroller.current?.scrollTop ?? 0
-    const lift = Math.max(0, scrolled - givesWayAt)
+    // in whole pixels, so a fraction left over where it all fits doesn't
+    // move the grid, and the steps aren't drawn between pixels
+    const lift = Math.max(0, Math.round(scrolled - givesWayAt))
     frame.current?.style.setProperty("--grid-scroll", `${scrolled}px`)
     frame.current?.style.setProperty("--grid-lift", `${lift}px`)
     scroller.current?.style.setProperty(
       "scroll-padding-top",
       `${Math.max(0, smallestLayer - lift)}px`,
     )
+    return lift
   }, [givesWayAt, smallestLayer])
   // and again when the lanes move with no scroll
-  useLayoutEffect(place, [place])
+  useLayoutEffect(() => {
+    place()
+  }, [place])
+  // Focus moving up out of the lanes, Shift+Tab into the step editor,
+  // scrolls the column up, and the lanes take the grid back down as it
+  // goes: a browser that brings what has focus to the nearest edge, as
+  // Firefox does, leaves it under the grid. It is taken on up to below the
+  // grid at its smallest, where it stays. A press focuses what is under
+  // the pointer, which is in view already.
+  const pressed = useRef(false)
+  const onFocus = (event: FocusEvent) => {
+    const column = scroller.current
+    if (
+      column === null ||
+      !stuck ||
+      pressed.current ||
+      frame.current?.contains(event.target)
+    ) {
+      return
+    }
+    // the browser has scrolled for it, but the grid isn't placed for that
+    const lift = place()
+    const top =
+      event.target.getBoundingClientRect().top -
+      column.getBoundingClientRect().top
+    if (top < smallestLayer - lift) {
+      column.scrollTop -= smallestLayer - top
+    }
+  }
+  const onPress = () => {
+    pressed.current = true
+    const release = () => {
+      pressed.current = false
+    }
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(type, release, { once: true, capture: true })
+    }
+  }
   const onScroll = () => {
     place()
     const row = actionRow.current?.getBoundingClientRect()
@@ -600,6 +641,8 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
           } as CSSProperties
         }
         onScroll={onScroll}
+        onFocus={onFocus}
+        onPointerDownCapture={onPress}
       >
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
