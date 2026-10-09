@@ -119,23 +119,25 @@ describe("pointing at a note in the piano roll", () => {
     pointAt(middle(first))
     expect(first).toHaveAttribute("data-pointed", "true")
     expect(first).toHaveAttribute("fill", "var(--midiseq-fg)")
-    // out of the velocity lane's dimming, unlike the note beside it
-    expect(first).not.toHaveAttribute("fill-opacity")
+    // the note beside it in its voice's colour, as every note is
     expect(second).toHaveAttribute("fill", "var(--midiseq-voice-0)")
-    expect(second).toHaveAttribute(
-      "fill-opacity",
-      "var(--midiseq-roll-note-opacity, 0.25)",
-    )
     // drawn last, so nothing lies over it
     const drawn = svg().querySelectorAll("[data-note]")
     expect(drawn[drawn.length - 1]).toBe(first)
 
     fireEvent.mouseLeave(svg())
     expect(first).toHaveAttribute("fill", "var(--midiseq-voice-0)")
-    expect(first).toHaveAttribute(
-      "fill-opacity",
-      "var(--midiseq-roll-note-opacity, 0.25)",
-    )
+  })
+
+  it("draws every voice's notes in full colour, under a velocity lane too", () => {
+    setup((patch) => {
+      patch.voices[1] = { ...patch.voices[1], enabled: true, pace: "4th" }
+      return patch
+    })
+    for (const bar of [...bars(1), ...bars(2)]) {
+      expect(bar).not.toHaveAttribute("fill-opacity")
+    }
+    expect(bars(2)[0]).toHaveAttribute("fill", "var(--midiseq-voice-1)")
   })
 
   it("marks another voice's dot", () => {
@@ -274,56 +276,114 @@ describe("pointing at a note in the piano roll", () => {
 })
 
 describe("pointing at a pattern dot", () => {
-  it("brings its notes up out of a velocity lane's dimmed ones", () => {
+  it("outlines its notes, in their voice's colour", () => {
     setup()
     const [first, second] = bars(1)
-    expect(second).toHaveAttribute(
-      "fill-opacity",
-      "var(--midiseq-roll-note-opacity, 0.25)",
-    )
+    expect(second).not.toHaveAttribute("stroke")
 
     fireEvent.mouseEnter(dot(1, 2))
     expect(second).toHaveAttribute("data-lit", "true")
-    expect(second).not.toHaveAttribute("fill-opacity")
-    // in its voice's own colour, and the rest left dimmed
+    expect(second).toHaveAttribute("stroke", "var(--midiseq-fg)")
     expect(second).toHaveAttribute("fill", "var(--midiseq-voice-0)")
-    expect(first).toHaveAttribute(
-      "fill-opacity",
-      "var(--midiseq-roll-note-opacity, 0.25)",
-    )
+    // and the rest left as they are
+    expect(first).not.toHaveAttribute("data-lit")
+    expect(first).not.toHaveAttribute("stroke")
 
     fireEvent.mouseLeave(dot(1, 2))
-    expect(second).toHaveAttribute(
-      "fill-opacity",
-      "var(--midiseq-roll-note-opacity, 0.25)",
-    )
+    expect(second).not.toHaveAttribute("data-lit")
+    expect(second).not.toHaveAttribute("stroke")
   })
 
-  it("brings up another voice's notes too", () => {
+  it("outlines another voice's notes too", () => {
     setup((patch) => {
       patch.voices[1] = { ...patch.voices[1], enabled: true, pace: "4th" }
       return patch
     })
     fireEvent.mouseEnter(dot(2, 1))
-    expect(bars(2)[0]).not.toHaveAttribute("fill-opacity")
-    expect(bars(1)[0]).toHaveAttribute(
-      "fill-opacity",
-      "var(--midiseq-roll-note-opacity, 0.25)",
-    )
+    expect(bars(2)[0]).toHaveAttribute("data-lit", "true")
+    expect(bars(1)[0]).not.toHaveAttribute("data-lit")
   })
 
-  it("brings up nothing for a dot that plays nothing on the step", () => {
+  it("outlines nothing for a dot that plays nothing on the step", () => {
     setup()
     fireEvent.mouseEnter(dot(1, 5))
     expect(svg().querySelectorAll("[data-lit]")).toHaveLength(0)
   })
 
-  it("leaves a CC lane's notes, never dimmed, as they are", () => {
+  it("outlines a CC lane's notes as well", () => {
     setup(lineThroughC4, "CC 74")
     fireEvent.mouseEnter(dot(1, 2))
+    expect(bars(1)[1]).toHaveAttribute("data-lit", "true")
     for (const bar of bars(1)) {
-      expect(bar).not.toHaveAttribute("fill-opacity")
       expect(bar).toHaveAttribute("fill", "var(--midiseq-voice-0)")
     }
+  })
+})
+
+describe("a dot selected in the lanes", () => {
+  // the notes ringed, by the dot that played each, and the tag's text
+  const ringed = () =>
+    [...svg().querySelectorAll("[data-selected-note]")].map((ring) =>
+      Number(ring.getAttribute("data-selected-note")),
+    )
+  const tag = () =>
+    svg().querySelector("[data-dot-tag]")?.getAttribute("data-dot-tag") ?? null
+  const select = (voice: number, number: number) =>
+    fireEvent.contextMenu(dot(voice, number))
+
+  it("has its notes ringed, the first named with its pitch and velocity", () => {
+    setup()
+    expect(ringed()).toEqual([])
+    expect(tag()).toBeNull()
+
+    select(1, 2)
+    expect(ringed()).toEqual([1])
+    expect(tag()).toBe("Dot 2 · C4 · 64")
+    expect(svg().querySelector("[data-dot-tag] text")).toHaveTextContent(
+      "Dot 2 · C4 · 64",
+    )
+  })
+
+  it("lets go of them once its options close", () => {
+    setup()
+    select(1, 2)
+    expect(ringed()).toEqual([1])
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    })
+    expect(ringed()).toEqual([])
+    expect(tag()).toBeNull()
+  })
+
+  it("rings another voice's notes, by its own dots", () => {
+    setup((patch) => {
+      patch.voices[1] = { ...patch.voices[1], enabled: true, pace: "4th" }
+      return patch
+    })
+    select(2, 1)
+    expect(ringed()).toEqual([0])
+    expect(tag()).toBe("Dot 1 · E4 · 64")
+  })
+
+  it("rings the note a hold sounds through, the dot before's", () => {
+    setup((patch) => {
+      // a hold on the second dot: the first's note sounds on through it
+      patch.voices[0].pattern[1] = {
+        ...patch.voices[0].pattern[1],
+        articulation: "hold",
+      }
+      return patch
+    })
+    select(1, 2)
+    expect(ringed()).toEqual([0])
+    // named for the dot selected, with the note it sounds
+    expect(tag()).toBe("Dot 2 · C4 · 64")
+  })
+
+  it("names nothing for a dot that plays nothing on the step", () => {
+    setup()
+    select(1, 5)
+    expect(ringed()).toEqual([])
+    expect(tag()).toBeNull()
   })
 })

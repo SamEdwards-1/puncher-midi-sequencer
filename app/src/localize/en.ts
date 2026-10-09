@@ -315,6 +315,7 @@ const en = {
     "Ramps: straight lines from each point to the next",
   "sequencer-collapse-scale":
     "Collapse scale — show only the keys the sequence plays",
+  "sequencer-roll-dot-tag": "Dot {dot} · {note} · {velocity}",
   "sequencer-envelope-ruler":
     "Ruler — drag up to zoom in, down to zoom out, sideways to scroll",
   "sequencer-action-latch": "Latch",

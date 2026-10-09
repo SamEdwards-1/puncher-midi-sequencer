@@ -44,7 +44,14 @@ editor replaces them piece by piece; their geometry and states are the contract.
 - **Timeline:** the lanes sit under the step editor and over the lane tabs,
   the ruler and the roll, which takes all the remaining height. The roll shows
   every voice's notes in full colour; the selected dot's notes are ringed, the
-  playing dot's note glows under the playhead.
+  playing dot's note glows under the playhead. In the app this is the
+  envelope editor (`StepEditor/EnvelopeEditor`, `EnvelopeGraph`): the lane
+  tabs and the CC tools over the ruler, the collapse-scale toggle in the
+  ruler's corner over the keys, and the keys, roll and axis in the lanes'
+  184 px / 1fr / 36 px columns. The roll grows to the column's end as it
+  scrolls; keys that don't fit at 12 px a row scroll inside the roll while
+  the values stay put. A selected dot rings the notes of the dots its holds
+  and ties join it to, and names the first ("Dot 4 · E4 · 109").
 - **Phone:** Grid · Step · Voices · Setup tabs; the open voice as 2 × 8 with
   44 px targets; pip rows for the others; the options as a bottom sheet.
 
@@ -110,7 +117,7 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`, number to `fg` |
 | `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (the theme's darkest color, darkened to 3:1 against the accent where needed), and default number |
 | `grid-dot` | The dot pattern behind the sequence grid |
-| `roll-note-opacity` | Piano-roll background notes; defaults to 0.25, matching the velocity editor |
+| `roll-note-opacity` | The Piano roll specimen's background notes; defaults to 0.25. The app's roll draws every note in full colour |
 | `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
 | `font`, `mono-font` | Interface and musical-value typography |

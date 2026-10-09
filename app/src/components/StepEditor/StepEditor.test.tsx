@@ -54,7 +54,9 @@ describe("step editor", () => {
     // the header stays, with the step's state, and the envelope editor
     expect(screen.getByRole("heading", { name: "Step 01" })).toBeInTheDocument()
     expect(screen.getByLabelText("State")).toBeInTheDocument()
-    expect(screen.getByText("Velocity & CCs")).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Velocity & CCs" }),
+    ).toBeInTheDocument()
     expect(localStorage.getItem("midiseq.stepEditorOpen")).toBe("false")
 
     click("Expand the step editor")

@@ -39,7 +39,7 @@ import { modulationTabLabel, modulationTargetLabel } from "../Modulation/labels"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
-import { BLEED_RIGHT, PanelHeader } from "../ui/Panel"
+import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { EnvelopeGraph, GRIDS } from "./EnvelopeGraph"
@@ -74,14 +74,17 @@ const sameLane = (a: EnvelopeLane, b: EnvelopeLane) =>
     : b.kind === "cc" && a.cc === b.cc && a.channel === b.channel
 
 /**
- * The step's velocities and CCs. Every voice has a Velocity tab — a lollipop
- * for each note it plays, over the other voices' dimmed —
- * and every CC on the step has a tab holding its envelope. The row above the graph sets the lane's
- * channel: the voice's own, shared with the Voices panel, or the CC's.
+ * The step's velocities and CCs, under the voice lanes: the lane tabs, the
+ * lane's settings and tools, then the ruler and the roll. Every voice has a
+ * Velocity tab — a lollipop for each note it plays, over the other voices'
+ * dimmed — and every CC on the step has a tab holding its envelope. The row
+ * above the tools sets the lane's channel: the voice's own, shared with the
+ * Voices panel, or the CC's.
  *
- * Last in the `column`, it keeps room below it to grow into: scrolled on
- * once it is all in view, its graph grows, keeping the editor's bottom at
- * the window's, until the step editor above it is under the grid.
+ * Last in the `column`, the roll takes whatever height is left in it: it
+ * keeps room below it to grow into, and scrolled on once it is all in view,
+ * the roll grows, keeping its bottom at the window's, until the step editor
+ * above it is under the grid.
  */
 export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
   step: stepIndex,
@@ -258,25 +261,19 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
 
   return (
     // Room to grow into: as tall as the column's view, so the column scrolls
-    // on until the editor fills it. The editor itself, with the gutter below
-    // it, is only as tall as its graph makes it.
-    <div style={{ minHeight: column?.view }}>
-      <div
+    // on until the editor fills it. The editor itself is only as tall as its
+    // roll makes it.
+    <div
+      style={{ minHeight: column?.view }}
+      className="@container text-body text-fg-secondary"
+    >
+      <section
         ref={editor}
-        className="flex flex-col gap-2 pb-4"
+        aria-label={localized["sequencer-step-ccs"]}
+        className="flex flex-col"
         data-envelope-editor
       >
-        {/* the page's gutter is the header's own, so its title lines up
-            with the step editor's */}
-        <PanelHeader
-          as="div"
-          className={cn("-ml-4", BLEED_RIGHT, "flex items-center gap-2")}
-        >
-          <span className="grow">
-            <Localized name="sequencer-step-ccs" />
-          </span>
-        </PanelHeader>
-
+        {/* straight under the voice lanes, across the column as they are */}
         <LaneTabs
           label={localized["sequencer-step-ccs"]}
           tabs={tabs.map(({ lane: _, ...tab }) => tab)}
@@ -284,281 +281,295 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}
           addLabel={localized["sequencer-step-add-cc"]}
+          className={cn("pl-3", GUTTER_RIGHT)}
         />
 
-        {lane.kind === "velocity" && (
-          <div className="flex items-end gap-2">
-            {/* a note's velocity goes out with the note, on its voice's
+        {/* the lane's own settings and the tools, over the roll's ruler */}
+        <div
+          className={cn(
+            "flex flex-col gap-2 border-b border-divider py-2 pl-4",
+            GUTTER_RIGHT,
+          )}
+          data-lane-tools
+        >
+          {lane.kind === "velocity" && (
+            <div className="flex items-end gap-2">
+              {/* a note's velocity goes out with the note, on its voice's
               channel, so the lane has no channel of its own: just the
               voice's velocity, shared with the Voices panel */}
-            <div className="w-40 flex-none">
-              <Labelled label={localized["sequencer-voice-velocity"]}>
+              <div className="w-40 flex-none">
+                <Labelled label={localized["sequencer-voice-velocity"]}>
+                  <Stepper
+                    label={format("sequencer-voice-velocity-of", {
+                      voice: lane.voice + 1,
+                    })}
+                    value={voices[lane.voice].velocity}
+                    min={1}
+                    max={127}
+                    parse={parseNumber}
+                    onChange={(velocity) =>
+                      editVoice(
+                        lane.voice,
+                        { velocity },
+                        `velocity-${lane.voice}`,
+                      )
+                    }
+                  />
+                </Labelled>
+              </div>
+              <div
+                className="flex min-w-0 flex-1 items-center gap-[0.35rem] truncate pb-[0.35rem] text-small text-fg-secondary"
+                style={voiceStyle(lane.voice)}
+              >
+                <span
+                  aria-hidden
+                  className="h-2 w-2 flex-none rounded-full bg-voice"
+                />
+                {localized["sequencer-voice"]} {lane.voice + 1} ·{" "}
+                {localized["sequencer-dot-accent"]} ±{accentAmount}
+                {!voices[lane.voice].enabled && (
+                  <span className="text-fg-tertiary">
+                    (<Localized name="sequencer-velocity-voice-off" />)
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {lane.kind === "cc" && (
+            <div className="flex items-end gap-2">
+              <Labelled label={localized["sequencer-step-cc"]}>
                 <Stepper
-                  label={format("sequencer-voice-velocity-of", {
-                    voice: lane.voice + 1,
-                  })}
-                  value={voices[lane.voice].velocity}
-                  min={1}
+                  label={localized["sequencer-envelope-cc-number"]}
+                  value={lane.cc}
+                  min={0}
                   max={127}
                   parse={parseNumber}
-                  onChange={(velocity) =>
-                    editVoice(
-                      lane.voice,
-                      { velocity },
-                      `velocity-${lane.voice}`,
-                    )
-                  }
+                  onChange={(cc) => setLane(cc, lane.channel)}
                 />
               </Labelled>
-            </div>
-            <div
-              className="flex min-w-0 flex-1 items-center gap-[0.35rem] truncate pb-[0.35rem] text-small text-fg-secondary"
-              style={voiceStyle(lane.voice)}
-            >
-              <span
-                aria-hidden
-                className="h-2 w-2 flex-none rounded-full bg-voice"
-              />
-              {localized["sequencer-voice"]} {lane.voice + 1} ·{" "}
-              {localized["sequencer-dot-accent"]} ±{accentAmount}
-              {!voices[lane.voice].enabled && (
-                <span className="text-fg-tertiary">
-                  (<Localized name="sequencer-velocity-voice-off" />)
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {lane.kind === "cc" && (
-          <div className="flex items-end gap-2">
-            <Labelled label={localized["sequencer-step-cc"]}>
-              <Stepper
-                label={localized["sequencer-envelope-cc-number"]}
-                value={lane.cc}
-                min={0}
-                max={127}
-                parse={parseNumber}
-                onChange={(cc) => setLane(cc, lane.channel)}
-              />
-            </Labelled>
-            <div
-              className="min-w-0 flex-1 truncate pb-[0.35rem] text-small text-fg-secondary"
-              title={CC_NAMES[lane.cc]}
-              data-lane-name
-            >
-              {modulation === undefined ? (
-                CC_NAMES[lane.cc]
-              ) : (
-                <span className="text-envelope">
-                  {format("sequencer-modulation-modulates", {
-                    target: modulationTargetLabel(modulation.target, localized),
-                  })}
-                </span>
-              )}
-              {envelope === null && (
-                <span className="text-fg-tertiary">
-                  {" "}
-                  (<Localized name="sequencer-envelope-not-on-step" />)
-                </span>
-              )}
-            </div>
-            <Labelled label={channelLabel}>
-              <Stepper
-                label={localized["sequencer-envelope-cc-channel"]}
-                value={lane.channel}
-                min={1}
-                max={16}
-                parse={parseNumber}
-                onChange={(channel) => setLane(lane.cc, channel)}
-              />
-            </Labelled>
-            {/* the CC's values copied, pasted from any CC on any step, or
-                cleared from this one, leaving the CC to draw into */}
-            <IconButton
-              aria-label={localized["sequencer-step-cc-values"]}
-              title={localized["sequencer-step-cc-values"]}
-              aria-haspopup="menu"
-              aria-expanded={valuesMenu !== null}
-              active={valuesMenu !== null}
-              // the open menu would close on this press, and the click
-              // open it again
-              onPointerDown={(event) => {
-                if (valuesMenu !== null) {
-                  event.stopPropagation()
-                }
-              }}
-              onClick={(event) => {
-                if (valuesMenu !== null) {
-                  setValuesMenu(null)
-                  return
-                }
-                const { left, bottom } =
-                  event.currentTarget.getBoundingClientRect()
-                setValuesMenu({ x: left, y: bottom + 4 })
-              }}
-            >
-              <DotsVerticalIcon size={16} />
-            </IconButton>
-            {valuesMenu !== null && (
-              <ContextMenu
-                label={localized["sequencer-step-cc-values"]}
-                at={valuesMenu}
-                onClose={() => setValuesMenu(null)}
+              <div
+                className="min-w-0 flex-1 truncate pb-[0.35rem] text-small text-fg-secondary"
+                title={CC_NAMES[lane.cc]}
+                data-lane-name
               >
-                {(close) => (
-                  <>
-                    <MenuItem
-                      close={close}
-                      disabled={envelope === null}
-                      onSelect={() => {
-                        if (envelope !== null) {
-                          setCopiedEnvelope(envelopeValues(envelope))
-                        }
-                      }}
-                    >
-                      <Localized name="sequencer-step-cc-copy" />
-                    </MenuItem>
-                    <MenuItem
-                      close={close}
-                      disabled={copiedEnvelope === null}
-                      onSelect={() => {
-                        if (copiedEnvelope !== null) {
-                          pasteEnvelope(
-                            stepIndex,
-                            lane.cc,
-                            lane.channel,
-                            copiedEnvelope,
-                          )
-                        }
-                      }}
-                    >
-                      <Localized name="sequencer-step-cc-paste" />
-                    </MenuItem>
-                    <MenuDivider />
-                    <MenuItem
-                      close={close}
-                      disabled={
-                        envelope === null || envelope.points.length === 0
-                      }
-                      onSelect={() => {
-                        if (envelope !== null) {
-                          clearEnvelope(stepIndex, envelope.id)
-                        }
-                      }}
-                    >
-                      <Localized name="sequencer-step-cc-clear" />
-                    </MenuItem>
-                  </>
+                {modulation === undefined ? (
+                  CC_NAMES[lane.cc]
+                ) : (
+                  <span className="text-envelope">
+                    {format("sequencer-modulation-modulates", {
+                      target: modulationTargetLabel(
+                        modulation.target,
+                        localized,
+                      ),
+                    })}
+                  </span>
                 )}
-              </ContextMenu>
-            )}
-            {envelope !== null && (
+                {envelope === null && (
+                  <span className="text-fg-tertiary">
+                    {" "}
+                    (<Localized name="sequencer-envelope-not-on-step" />)
+                  </span>
+                )}
+              </div>
+              <Labelled label={channelLabel}>
+                <Stepper
+                  label={localized["sequencer-envelope-cc-channel"]}
+                  value={lane.channel}
+                  min={1}
+                  max={16}
+                  parse={parseNumber}
+                  onChange={(channel) => setLane(lane.cc, channel)}
+                />
+              </Labelled>
+              {/* the CC's values copied, pasted from any CC on any step, or
+                cleared from this one, leaving the CC to draw into */}
               <IconButton
-                aria-label={localized["sequencer-step-remove-cc"]}
-                title={removes}
-                onClick={() => {
-                  removeEnvelope(stepIndex, envelope.id)
-                  setSelected({ kind: "velocity", voice: selectedVoice })
+                aria-label={localized["sequencer-step-cc-values"]}
+                title={localized["sequencer-step-cc-values"]}
+                aria-haspopup="menu"
+                aria-expanded={valuesMenu !== null}
+                active={valuesMenu !== null}
+                // the open menu would close on this press, and the click
+                // open it again
+                onPointerDown={(event) => {
+                  if (valuesMenu !== null) {
+                    event.stopPropagation()
+                  }
+                }}
+                onClick={(event) => {
+                  if (valuesMenu !== null) {
+                    setValuesMenu(null)
+                    return
+                  }
+                  const { left, bottom } =
+                    event.currentTarget.getBoundingClientRect()
+                  setValuesMenu({ x: left, y: bottom + 4 })
                 }}
               >
-                <CloseIcon size={16} />
+                <DotsVerticalIcon size={16} />
               </IconButton>
-            )}
-          </div>
-        )}
-
-        {(lane.kind === "velocity" || lane.kind === "cc") && (
-          <div className="flex items-center gap-2">
-            <ButtonGroup>
-              <Button
-                type="button"
-                size="sm"
-                active={activeTool === "edit"}
-                aria-pressed={activeTool === "edit"}
-                // "Edit" alone is the menu in the bar
-                aria-label={localized["sequencer-envelope-edit-tool"]}
-                title={localized["sequencer-envelope-edit"]}
-                onClick={() => setTool("edit")}
-              >
-                <CursorDefaultOutlineIcon size={14} />
-                <Localized name="sequencer-envelope-edit" />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                active={activeTool === "draw"}
-                aria-pressed={activeTool === "draw"}
-                title={`${localized["sequencer-envelope-draw"]} (B)`}
-                onClick={() => setTool("draw")}
-              >
-                <PencilIcon size={14} />
-                <Localized name="sequencer-envelope-draw" />
-              </Button>
-              {/* velocities are notes', not points, so there is nothing to
-                  erase on that lane */}
-              {lane.kind === "cc" && (
-                <Button
-                  type="button"
-                  size="sm"
-                  active={activeTool === "erase"}
-                  aria-pressed={activeTool === "erase"}
-                  title={localized["sequencer-envelope-erase-hint"]}
-                  onClick={() => setTool("erase")}
+              {valuesMenu !== null && (
+                <ContextMenu
+                  label={localized["sequencer-step-cc-values"]}
+                  at={valuesMenu}
+                  onClose={() => setValuesMenu(null)}
                 >
-                  <EraserIcon size={14} />
-                  <Localized name="sequencer-envelope-erase" />
-                </Button>
+                  {(close) => (
+                    <>
+                      <MenuItem
+                        close={close}
+                        disabled={envelope === null}
+                        onSelect={() => {
+                          if (envelope !== null) {
+                            setCopiedEnvelope(envelopeValues(envelope))
+                          }
+                        }}
+                      >
+                        <Localized name="sequencer-step-cc-copy" />
+                      </MenuItem>
+                      <MenuItem
+                        close={close}
+                        disabled={copiedEnvelope === null}
+                        onSelect={() => {
+                          if (copiedEnvelope !== null) {
+                            pasteEnvelope(
+                              stepIndex,
+                              lane.cc,
+                              lane.channel,
+                              copiedEnvelope,
+                            )
+                          }
+                        }}
+                      >
+                        <Localized name="sequencer-step-cc-paste" />
+                      </MenuItem>
+                      <MenuDivider />
+                      <MenuItem
+                        close={close}
+                        disabled={
+                          envelope === null || envelope.points.length === 0
+                        }
+                        onSelect={() => {
+                          if (envelope !== null) {
+                            clearEnvelope(stepIndex, envelope.id)
+                          }
+                        }}
+                      >
+                        <Localized name="sequencer-step-cc-clear" />
+                      </MenuItem>
+                    </>
+                  )}
+                </ContextMenu>
               )}
-            </ButtonGroup>
-            {lane.kind === "cc" && envelope !== null && (
+              {envelope !== null && (
+                <IconButton
+                  aria-label={localized["sequencer-step-remove-cc"]}
+                  title={removes}
+                  onClick={() => {
+                    removeEnvelope(stepIndex, envelope.id)
+                    setSelected({ kind: "velocity", voice: selectedVoice })
+                  }}
+                >
+                  <CloseIcon size={16} />
+                </IconButton>
+              )}
+            </div>
+          )}
+
+          {(lane.kind === "velocity" || lane.kind === "cc") && (
+            <div className="flex items-center gap-2">
               <ButtonGroup>
                 <Button
                   type="button"
                   size="sm"
-                  active={envelopeShape(envelope) === "steps"}
-                  aria-pressed={envelopeShape(envelope) === "steps"}
-                  title={localized["sequencer-envelope-steps-hint"]}
-                  onClick={() =>
-                    editEnvelope(stepIndex, envelope.id, { shape: "steps" })
-                  }
+                  active={activeTool === "edit"}
+                  aria-pressed={activeTool === "edit"}
+                  // "Edit" alone is the menu in the bar
+                  aria-label={localized["sequencer-envelope-edit-tool"]}
+                  title={localized["sequencer-envelope-edit"]}
+                  onClick={() => setTool("edit")}
                 >
-                  <SquareWaveIcon size={14} />
-                  <Localized name="sequencer-envelope-steps" />
+                  <CursorDefaultOutlineIcon size={14} />
+                  <Localized name="sequencer-envelope-edit" />
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  active={envelopeShape(envelope) === "ramps"}
-                  aria-pressed={envelopeShape(envelope) === "ramps"}
-                  title={localized["sequencer-envelope-ramps-hint"]}
-                  onClick={() =>
-                    editEnvelope(stepIndex, envelope.id, { shape: "ramps" })
-                  }
+                  active={activeTool === "draw"}
+                  aria-pressed={activeTool === "draw"}
+                  title={`${localized["sequencer-envelope-draw"]} (B)`}
+                  onClick={() => setTool("draw")}
                 >
-                  <SlopeUphillIcon size={14} />
-                  <Localized name="sequencer-envelope-ramps" />
+                  <PencilIcon size={14} />
+                  <Localized name="sequencer-envelope-draw" />
                 </Button>
+                {/* velocities are notes', not points, so there is nothing to
+                  erase on that lane */}
+                {lane.kind === "cc" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    active={activeTool === "erase"}
+                    aria-pressed={activeTool === "erase"}
+                    title={localized["sequencer-envelope-erase-hint"]}
+                    onClick={() => setTool("erase")}
+                  >
+                    <EraserIcon size={14} />
+                    <Localized name="sequencer-envelope-erase" />
+                  </Button>
+                )}
               </ButtonGroup>
-            )}
-            <div className="grow" />
-            <label className="text-small" htmlFor="envelope-grid">
-              <Localized name="sequencer-envelope-grid" />
-            </label>
-            <Select
-              id="envelope-grid"
-              value={String(grid)}
-              onChange={(event) => setGrid(Number(event.target.value))}
-            >
-              {GRIDS.map(({ beats, label }) => (
-                <option key={label} value={String(beats)}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
+              {lane.kind === "cc" && envelope !== null && (
+                <ButtonGroup>
+                  <Button
+                    type="button"
+                    size="sm"
+                    active={envelopeShape(envelope) === "steps"}
+                    aria-pressed={envelopeShape(envelope) === "steps"}
+                    title={localized["sequencer-envelope-steps-hint"]}
+                    onClick={() =>
+                      editEnvelope(stepIndex, envelope.id, { shape: "steps" })
+                    }
+                  >
+                    <SquareWaveIcon size={14} />
+                    <Localized name="sequencer-envelope-steps" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    active={envelopeShape(envelope) === "ramps"}
+                    aria-pressed={envelopeShape(envelope) === "ramps"}
+                    title={localized["sequencer-envelope-ramps-hint"]}
+                    onClick={() =>
+                      editEnvelope(stepIndex, envelope.id, { shape: "ramps" })
+                    }
+                  >
+                    <SlopeUphillIcon size={14} />
+                    <Localized name="sequencer-envelope-ramps" />
+                  </Button>
+                </ButtonGroup>
+              )}
+              <div className="grow" />
+              <label className="text-small" htmlFor="envelope-grid">
+                <Localized name="sequencer-envelope-grid" />
+              </label>
+              <Select
+                id="envelope-grid"
+                value={String(grid)}
+                onChange={(event) => setGrid(Number(event.target.value))}
+              >
+                {GRIDS.map(({ beats, label }) => (
+                  <option key={label} value={String(beats)}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+        </div>
 
+        {/* the ruler and the roll, to the column's end */}
         <EnvelopeGraph
           step={stepIndex}
           lane={
@@ -568,7 +579,7 @@ export const EnvelopeEditor: FC<{ step: number; column?: Column }> = ({
           }
           height={graphHeight}
         />
-      </div>
+      </section>
     </div>
   )
 }

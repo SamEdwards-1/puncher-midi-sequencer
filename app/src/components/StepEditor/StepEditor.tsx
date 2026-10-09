@@ -443,16 +443,8 @@ export const StepEditor: FC<{ column?: Column }> = memo(({ column }) => {
           the roll, its headers in line with the step's gutter */}
       <VoiceLanes />
 
-      {/* no gutter at the bottom: the envelope editor, last, keeps its own */}
-      <div
-        className={cn(
-          "flex flex-col pl-4",
-          GUTTER_RIGHT,
-          "text-body text-fg-secondary",
-        )}
-      >
-        <EnvelopeEditor step={selected} column={column} />
-      </div>
+      {/* the lane tabs, the tools, and the roll to the column's end */}
+      <EnvelopeEditor step={selected} column={column} />
     </>
   )
 })

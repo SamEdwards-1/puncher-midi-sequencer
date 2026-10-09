@@ -298,6 +298,7 @@ const zhHans: Translation = {
   "sequencer-envelope-ramps": "斜坡",
   "sequencer-envelope-ramps-hint": "斜坡：从每个节点以直线连到下一个节点",
   "sequencer-collapse-scale": "折叠音阶——仅显示音序用到的琴键",
+  "sequencer-roll-dot-tag": "第 {dot} 点 · {note} · {velocity}",
   "sequencer-envelope-ruler": "标尺——向上拖动放大，向下拖动缩小，左右拖动滚动",
   "sequencer-action-latch": "锁定",
   "sequencer-preview": "试听步",

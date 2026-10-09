@@ -4,7 +4,7 @@ import {
   type PatternStepJSON,
 } from "@midiseq/core"
 import { describe, expect, it } from "vitest"
-import { patternJoins } from "./joins"
+import { joinedDots, patternJoins } from "./joins"
 
 // sixteen dots, with these articulations at these places
 const pattern = (marks: Record<number, Articulation>): PatternStepJSON[] =>
@@ -40,5 +40,35 @@ describe("the holds and ties a row draws", () => {
     expect(patternJoins(pattern({ 6: "hold" }), 6)).toEqual([
       { dot: 6, articulation: "hold", from: 5 },
     ])
+  })
+})
+
+describe("the dots a hold or a tie joins up", () => {
+  it("is the dot alone where nothing joins it", () => {
+    expect(joinedDots(pattern({ 5: "hold" }), 16, 2)).toEqual([2])
+  })
+
+  it("reaches back from a hold to the dot whose note sounds through it", () => {
+    expect(joinedDots(pattern({ 3: "hold", 4: "hold" }), 16, 4)).toEqual([
+      2, 3, 4,
+    ])
+  })
+
+  it("reaches on from a dot to the holds and ties after it", () => {
+    expect(joinedDots(pattern({ 3: "hold", 4: "tie" }), 16, 2)).toEqual([
+      2, 3, 4,
+    ])
+    expect(joinedDots(pattern({ 3: "tie" }), 16, 3)).toEqual([2, 3])
+  })
+
+  it("comes round the pattern's end, as its joins do", () => {
+    expect(joinedDots(pattern({ 0: "hold" }), 6, 0)).toEqual([0, 5])
+    expect(joinedDots(pattern({ 0: "tie" }), 6, 5)).toEqual([0, 5])
+  })
+
+  it("stops when every dot is joined", () => {
+    expect(
+      joinedDots(pattern({ 0: "hold", 1: "hold", 2: "hold", 3: "hold" }), 4, 1),
+    ).toEqual([0, 1, 2, 3])
   })
 })

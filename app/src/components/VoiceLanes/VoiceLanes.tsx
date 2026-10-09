@@ -15,7 +15,7 @@ import {
 import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
 import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
 import { comparer } from "mobx"
-import { FC, memo, useMemo, useState } from "react"
+import { FC, memo, useEffect, useMemo, useState } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import { usePatchEditor } from "../../actions/patch"
 import {
@@ -33,6 +33,7 @@ import {
   useSelectedLane,
   useSelectedStep,
   useSelectedVoice,
+  useSetSelectedDot,
   useSoloRestore,
 } from "../../hooks/useSequencerView"
 import { useStepPreview } from "../../hooks/useStepPreview"
@@ -195,6 +196,17 @@ export const VoiceLanes: FC = () => {
     dotIndex: number
     at: { x: number; y: number }
   } | null>(null)
+  // the dot selected, for the piano roll to ring its notes
+  const setSelectedDot = useSetSelectedDot()
+  const selectedVoice = options?.voiceIndex
+  const selectedDot = options?.dotIndex
+  useEffect(() => {
+    if (selectedVoice === undefined || selectedDot === undefined) {
+      return
+    }
+    setSelectedDot({ voice: selectedVoice, dot: selectedDot })
+    return () => setSelectedDot(null)
+  }, [selectedVoice, selectedDot, setSelectedDot])
   // Mute and solo are the voices' own Enable settings: a muted voice is one
   // switched off, and a soloed voice the only one on.
   const enabled = voices.map((voice) => voice.enabled)

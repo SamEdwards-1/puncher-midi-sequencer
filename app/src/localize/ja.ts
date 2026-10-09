@@ -313,6 +313,7 @@ const ja: Translation = {
     "直線: 各ポイントから次のポイントまでを直線でつなぎます",
   "sequencer-collapse-scale":
     "スケールを折りたたむ — シーケンスで使う音だけを表示",
+  "sequencer-roll-dot-tag": "ドット {dot} · {note} · {velocity}",
   "sequencer-envelope-ruler":
     "ルーラー — 上にドラッグで拡大、下で縮小、横でスクロール",
   "sequencer-action-latch": "ラッチ",

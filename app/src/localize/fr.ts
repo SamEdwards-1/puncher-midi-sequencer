@@ -319,6 +319,7 @@ const fr: Translation = {
     "Rampes : des lignes droites d’un point au suivant",
   "sequencer-collapse-scale":
     "Replier la gamme — n’afficher que les touches jouées par la séquence",
+  "sequencer-roll-dot-tag": "Pastille {dot} · {note} · {velocity}",
   "sequencer-envelope-ruler":
     "Règle — glissez vers le haut pour zoomer, vers le bas pour dézoomer, sur le côté pour faire défiler",
   "sequencer-action-latch": "Verrou",
