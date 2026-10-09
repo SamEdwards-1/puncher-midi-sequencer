@@ -56,7 +56,7 @@ describe("selecting several steps", () => {
     shiftClick(5)
     expect(selected()).toEqual([2, 3, 4, 5])
     // the editor still shows the step clicked first
-    expect(screen.getByText(/Step Editor 2/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 02" })).toBeInTheDocument()
 
     // a second extends from the same step, backwards or forwards
     shiftClick(1)
@@ -385,7 +385,7 @@ describe("dragging a block around steps", () => {
     pointer("pointermove", 260, 150)
     // steps 2 to 4 span x = 150 to 290
     expect(selected()).toEqual([2, 3, 4])
-    expect(screen.getByText(/Step Editor 2/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 02" })).toBeInTheDocument()
     expect(document.querySelector("[data-step-block]")).not.toBeNull()
 
     // growing it reaches more, and shrinking it lets go of some

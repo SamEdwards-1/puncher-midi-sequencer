@@ -168,15 +168,21 @@ export const ActionButtons: FC = memo(() => {
     <div
       data-action-buttons
       className={cn(
-        "flex items-center justify-center gap-2 border-t border-divider pl-4",
+        "flex flex-col items-center gap-1 border-t border-divider pl-4",
         GUTTER_RIGHT,
-        "py-3",
+        "pt-3 pb-2",
       )}
     >
-      {ACTIONS.map(({ action }) => (
-        <ActionButton key={action} action={action} />
-      ))}
-      <Latch />
+      <div className="flex items-center justify-center gap-2">
+        {ACTIONS.map(({ action }) => (
+          <ActionButton key={action} action={action} />
+        ))}
+        <Latch />
+      </div>
+      {/* what a step's menu holds, as it is out of sight */}
+      <p className="m-0 text-center text-tiny text-fg-tertiary" data-step-hint>
+        <Localized name="sequencer-step-menu-hint" />
+      </p>
     </div>
   )
 })

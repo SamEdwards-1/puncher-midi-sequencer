@@ -37,7 +37,46 @@ describe("step editor", () => {
   it("follows the step picked in the grid", () => {
     setup()
     selectStep(5)
-    expect(screen.getByText(/Step Editor 5/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 05" })).toBeInTheDocument()
+  })
+
+  it("folds away to its header, and remembers it", () => {
+    setup([60, 64], makeScale(9, "minor", "ignore"))
+    const fold = () =>
+      screen.getByRole("button", { name: /(Collapse|Expand) the step editor/ })
+    expect(fold()).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByLabelText("Note 1")).toBeInTheDocument()
+
+    click("Collapse the step editor")
+    expect(fold()).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByLabelText("Note 1")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Add note" })).toBeNull()
+    // the header stays, with the step's state, and the envelope editor
+    expect(screen.getByRole("heading", { name: "Step 01" })).toBeInTheDocument()
+    expect(screen.getByLabelText("State")).toBeInTheDocument()
+    expect(screen.getByText("Velocity & CCs")).toBeInTheDocument()
+    expect(localStorage.getItem("midiseq.stepEditorOpen")).toBe("false")
+
+    click("Expand the step editor")
+    expect(fold()).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByLabelText("Note 1")).toHaveValue("C4")
+    expect(localStorage.getItem("midiseq.stepEditorOpen")).toBe("true")
+  })
+
+  it("heads the step with its scale, pace and notes", () => {
+    setup([57, 60, 64], makeScale(9, "minor", "ignore"))
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    expect(document.querySelector("[data-step-scale]")?.textContent).toMatch(
+      /^A .* · /,
+    )
+    expect(
+      within(editor.getByRole("list", { name: "Notes" }))
+        .getAllByRole("listitem")
+        .map((chip) => chip.textContent),
+    ).toEqual(["A3", "C4", "E4"])
+    expect(document.querySelector("[data-note-count]")).toHaveTextContent(
+      "3 of 4",
+    )
   })
 
   it("adds, edits and removes notes", () => {

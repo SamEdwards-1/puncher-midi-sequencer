@@ -232,7 +232,8 @@ export const VoiceLanes: FC = () => {
     <section
       aria-label={localized["sequencer-voice-patterns"]}
       aria-busy={preview.status === "pending"}
-      className="@container border-t border-divider"
+      // under the step editor, whose bottom edge is the lanes' top
+      className="@container"
     >
       {/* the lanes' own header, in the same columns as the lanes */}
       <div
