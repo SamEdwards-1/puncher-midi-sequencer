@@ -114,7 +114,7 @@ export const ScaleSelects: FC<{
   ]
 
   return (
-    <div className={cn("flex min-w-0 gap-1", className)}>
+    <div className={cn("flex min-w-0 gap-group", className)}>
       {wrap(
         "tonic",
         <ComboBox

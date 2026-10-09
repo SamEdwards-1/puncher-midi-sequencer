@@ -260,7 +260,13 @@ const MIN_STEP_WIDTH = 85
 // only needs to be a finger wide, so a four-column grid fits a 320 px window.
 const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
-const GRID_GAP = 6.4
+// The spacing scale's steps (styles.css) the grid is laid out with, in px for
+// the sums here: the steps a group step apart, and the grid's breathing above
+// and below them. The styles take them from the stylesheet.
+export const GRID_GAP = 6
+export const GRID_BREATHING = 42
+const GAP = "var(--midiseq-space-group)"
+const BREATHING = "var(--midiseq-space-grid)"
 // the most of the column's height the grid starts at; it starts shorter
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
@@ -305,9 +311,12 @@ const useOuterHeight = (ref: RefObject<HTMLElement | null>) => {
   return height
 }
 
-/** Something pinned in the grid's pane, on the pane's ground, so the dots stop behind it. */
+/**
+ * Something pinned in the grid's pane, on the pane's ground, so the dots stop
+ * behind it; each says how far in its content sits.
+ */
 const CHIP =
-  "pointer-events-auto box-border flex max-w-full items-center rounded-md bg-background px-2 py-0.5"
+  "pointer-events-auto box-border flex max-w-full items-center rounded-md bg-background py-bar"
 
 // `className` sizes the panel where it sits in a tab rather than a column.
 // Without `stepEditor`, as on a phone, where the step has a tab of its own,
@@ -551,11 +560,11 @@ export const SequenceGrid: FC<{
   const row = useRef<HTMLDivElement>(null)
   const rowHeight = useOuterHeight(row)
   const below = height - rowHeight
-  // Each side's padding is stepHeight / phi. Include row gaps in the
-  // total height so the same relationship holds for every grid shape.
+  // The grid breathes the same above and below its steps at every size; its
+  // row gaps are in the total height too.
   const layerAtWidth = (gridWidth: number) => {
     const stepHeight = (gridWidth - (columns - 1) * GRID_GAP) / columns / PHI
-    return stepHeight * (rows + 2 / PHI) + (rows - 1) * GRID_GAP
+    return stepHeight * rows + (rows - 1) * GRID_GAP + 2 * GRID_BREATHING
   }
   const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
   const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
@@ -692,14 +701,14 @@ export const SequenceGrid: FC<{
       {/* three columns, the outer two equal, so the action icons sit in the
           middle of the bar */}
       {!sequenceRow && (
-        <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 overflow-hidden">
+        <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-strip overflow-hidden">
           <span className="min-w-0">
             <PatchName />
           </span>
           {/* on a phone the buttons are never far, nothing under them to
               scroll the grid over them, and the bar has no room to spare */}
           {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
-          <span className="flex items-center justify-end gap-[0.4rem] text-small font-normal text-fg-secondary">
+          <span className="flex items-center justify-end gap-group text-small font-normal text-fg-secondary">
             {audition}
           </span>
         </PanelHeader>
@@ -744,9 +753,9 @@ export const SequenceGrid: FC<{
                 // pushed up by the lanes, out of their way
                 top: "calc(-1 * var(--grid-lift))",
                 "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                "--grid-step-height": `calc((var(--grid-height) - ${(rows - 1) * GRID_GAP}px) / ${rows + 2 / PHI})`,
+                "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - 2 * ${BREATHING}) / ${rows})`,
                 height: "var(--grid-height)",
-                paddingBlock: `calc(var(--grid-step-height) / ${PHI})`,
+                paddingBlock: BREATHING,
                 paddingInline: "var(--grid-step-height)",
                 backgroundImage:
                   "radial-gradient(var(--midiseq-grid-dot) 1px, transparent 1px)",
@@ -764,9 +773,9 @@ export const SequenceGrid: FC<{
               ref={grid}
               className="relative grid content-center"
               style={{
-                width: `calc(var(--grid-step-height) * ${PHI * columns} + ${(columns - 1) * GRID_GAP}px)`,
-                height: `calc(var(--grid-step-height) * ${rows} + ${(rows - 1) * GRID_GAP}px)`,
-                gap: GRID_GAP,
+                width: `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`,
+                height: `calc(var(--grid-step-height) * ${rows} + ${rows - 1} * ${GAP})`,
+                gap: GAP,
                 gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 gridTemplateRows: `repeat(${rows}, auto)`,
               }}
@@ -880,7 +889,7 @@ export const SequenceGrid: FC<{
                     {
                       gridRow: Math.floor(last / columns) + 1,
                       gridColumn: (last % columns) + 1,
-                      "--fall-slide": `calc(${columns - (last % columns)} * (100% + 0.4rem))`,
+                      "--fall-slide": `calc(${columns - (last % columns)} * (100% + ${GAP}))`,
                       animationDelay: `${waveDelay(edit, last, last + 1)}ms`,
                     } as CSSProperties
                   }
@@ -888,13 +897,14 @@ export const SequenceGrid: FC<{
               )}
             </div>
             {/* With no title bar over the column, the patch's name at the
-                pane's top left and Audition step at its right, in the band
-                its padding leaves over the steps; the action icons, once
+                pane's top left and Audition step at its right, a panel step
+                in from its sides, in its breathing over the steps; the
+                action icons, once
                 the buttons are under the grid, in the middle. */}
             {sequenceRow && (
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 box-border grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3"
-                style={{ height: `calc(var(--grid-step-height) / ${PHI})` }}
+                className="pointer-events-none absolute inset-x-0 top-0 box-border grid grid-cols-[1fr_auto_1fr] items-center gap-strip px-panel"
+                style={{ height: BREATHING }}
               >
                 <span className="flex min-w-0">
                   {/* the name's own inset is the chip's, and while it is
@@ -902,7 +912,7 @@ export const SequenceGrid: FC<{
                   <span
                     className={cn(
                       CHIP,
-                      "min-w-0 px-1 has-[input]:w-full [&>button]:mx-0",
+                      "min-w-0 px-label has-[input]:w-full [&>button]:mx-0",
                     )}
                     data-grid-chip
                   >
@@ -912,7 +922,7 @@ export const SequenceGrid: FC<{
                 <span
                   className={cn(
                     CHIP,
-                    "transition-opacity duration-200",
+                    "px-strip transition-opacity duration-200",
                     !actionsAway && "pointer-events-none opacity-0",
                   )}
                 >
@@ -922,7 +932,7 @@ export const SequenceGrid: FC<{
                   <span
                     className={cn(
                       CHIP,
-                      "gap-[0.4rem] text-small text-fg-secondary",
+                      "gap-group px-strip text-small text-fg-secondary",
                     )}
                     data-grid-chip
                   >

@@ -18,6 +18,7 @@ import { Sheet } from "../Sheet/Sheet"
 import {
   Choices,
   STRIP_LABEL,
+  STRIP_NAMED,
   STRIP_SHEET,
   STRIP_SHEET_LABEL,
   STRIP_SHEET_ROW,
@@ -46,7 +47,7 @@ const signed = (amount: number) =>
 
 /** One of the settings the summary names, its glyph and words together. */
 const Part: FC<{ children: ReactNode }> = ({ children }) => (
-  <span className="flex flex-none items-center gap-1">{children}</span>
+  <span className="flex flex-none items-center gap-label">{children}</span>
 )
 
 /** What the summary has between the settings it names. */
@@ -60,11 +61,14 @@ const Dot: FC = () => (
 // selects, or a bar of named buttons, French's "Personnalisée" or "Ignorer"
 // among them — has its name over it, the control across the sheet.
 const STACKS =
-  "max-[24rem]:grid-cols-1 max-[24rem]:gap-1.5 max-[24rem]:pt-1 max-[24rem]:pb-1"
+  "max-[24rem]:grid-cols-1 max-[24rem]:gap-group max-[24rem]:pt-label max-[24rem]:pb-label"
 
 /** A hairline between the sheet's groups, as the row has between its. */
 const Rule: FC = () => (
-  <hr aria-hidden className="mx-0 my-1 h-px flex-none border-0 bg-divider" />
+  <hr
+    aria-hidden
+    className="mx-0 my-label h-px flex-none border-0 bg-divider"
+  />
 )
 
 /**
@@ -115,15 +119,15 @@ export const SequenceSummary: FC = () => {
           scale,
           transpose,
         })}
-        className="box-border flex min-h-14 w-full flex-none items-center gap-2.5 border-b border-divider bg-background-dark py-1.5 pr-2 pl-4 text-left hover:bg-highlight focus-visible:-outline-offset-2"
+        className="box-border flex min-h-14 w-full flex-none items-center gap-strip border-b border-divider bg-background-dark py-group pr-strip pl-panel text-left hover:bg-highlight focus-visible:-outline-offset-2"
         onClick={() => setOpen(true)}
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className={cn("min-w-0 flex-1", STRIP_NAMED)}>
           <small className={STRIP_LABEL}>
             {localized["sequencer-sequence"]}
           </small>
           {/* closer set on the narrowest phones, for more of the scale */}
-          <span className="flex min-w-0 items-center gap-1.5 overflow-hidden max-[24rem]:gap-1 whitespace-nowrap font-mono text-small text-fg">
+          <span className="flex min-w-0 items-center gap-group overflow-hidden max-[24rem]:gap-label whitespace-nowrap font-mono text-small text-fg">
             <Part>{settings.size}</Part>
             <Dot />
             <Part>
@@ -247,7 +251,7 @@ const SequenceSheet: FC<{
           label={(shown) => (
             <>
               {localized["sequencer-direction"]}
-              <small className="mt-0.5 block text-tiny text-fg-tertiary">
+              <small className="mt-bar block text-tiny text-fg-tertiary">
                 {localized[`sequencer-direction-${shown(settings.direction)}`]}
               </small>
             </>
@@ -322,7 +326,7 @@ const SequenceSheet: FC<{
           <span aria-hidden className={STRIP_SHEET_LABEL}>
             {localized["sequencer-scale"]}
           </span>
-          <div className="flex min-w-0 items-center gap-1 [&>[data-detect]]:size-11">
+          <div className="flex min-w-0 items-center gap-group [&>[data-detect]]:size-11">
             <ScaleSelects
               className="flex-1"
               scale={shownScale}
@@ -363,7 +367,7 @@ const SequenceSheet: FC<{
           </div>
         </div>
         <ScaleGuesses
-          className="pb-1.5 pl-[7rem] max-[24rem]:pl-0 [&>button]:h-8 [&>button]:rounded-full [&>button]:px-3"
+          className="pb-group pl-[calc(6.5rem+var(--midiseq-space-strip))] max-[24rem]:pl-0 [&>button]:h-8 [&>button]:rounded-full [&>button]:px-3"
           guesses={guesses}
           scale={settings.scale}
           onScale={editScale}

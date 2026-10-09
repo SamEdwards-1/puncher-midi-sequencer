@@ -96,7 +96,7 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
     value: number | null,
     emptyLabel: string,
   ) => (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-label">
       <span>{label}</span>
       <span className={VALUE}>{value === null ? emptyLabel : value + 1}</span>
       <IconButton
@@ -122,15 +122,15 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
   return (
     <div
       className={cn(
-        "-ml-4",
+        "-ml-panel",
         BLEED_RIGHT,
-        "flex flex-col gap-2 border-t border-divider pl-4",
+        "flex flex-col gap-group border-t border-divider pl-panel",
         GUTTER_RIGHT,
-        "pt-2",
+        "pt-group",
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex items-center gap-[0.4rem]">
+      <div className="flex flex-wrap items-center gap-strip">
+        <div className="flex items-center gap-label">
           <span>{localized["sequencer-jump-rule"]}</span>
           <ComboBox
             aria-label={localized["sequencer-jump-rule"]}
@@ -148,7 +148,7 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
             onChange={(value) => editJump(selected, { rule: parseRule(value) })}
           />
         </div>
-        <div className="flex items-center gap-[0.4rem]">
+        <div className="flex items-center gap-label">
           <label htmlFor="jump-probability">
             {localized["sequencer-jump-probability"]}
           </label>
@@ -181,6 +181,7 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
           localized["sequencer-jump-next"],
         )}
         <IconButton
+          bare
           aria-label={localized["sequencer-jump-remove"]}
           title={localized["sequencer-jump-remove"]}
           onClick={remove}

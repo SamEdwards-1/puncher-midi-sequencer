@@ -108,6 +108,29 @@
   --midiseq-logo: #fbbbd1;
 }
 
+/* The spacing scale: 16 px, and each step phi apart, 42 · 26 · 16 · 10 · 6 ·
+   4 · 2. The deeper a thing sits, the step below it it takes. It is no part
+   of the palette, the same in every theme, so it has a block of its own,
+   which the themes' tooling leaves be. Tailwind names the steps (see the
+   @theme block below): p-panel, gap-strip, mt-label and the rest. */
+:root {
+  /* the grid's breathing, above and below its steps */
+  --midiseq-space-grid: 42px;
+  /* a section's header: the Patterns row, the top bar's gaps */
+  --midiseq-space-section: 26px;
+  /* a panel's content: every edge-to-content inset, a lane's name */
+  --midiseq-space-panel: 16px;
+  /* within a strip: between its groups; the voice card's inner padding */
+  --midiseq-space-strip: 10px;
+  /* within a group: a pair of controls, the card's ring in from its lane,
+     the grid's steps apart */
+  --midiseq-space-group: 6px;
+  /* a name over its control */
+  --midiseq-space-label: 4px;
+  /* inside a bar, between grouped buttons */
+  --midiseq-space-bar: 2px;
+}
+
 /* booksss and Inter have no Japanese or Chinese, so those languages name
    the system fonts that do, rather than leave the browser to pick one per
    character. */
@@ -198,6 +221,17 @@
   --text-small: 0.75rem;
   --text-body: 0.8rem;
   --text-title: 0.9rem;
+
+  /* the spacing scale's steps, by how deep what they space sits: p-panel,
+     gap-group, -mt-bar. Inline, these names are the utilities' alone; an
+     arbitrary value or a stylesheet says var(--midiseq-space-panel). */
+  --spacing-grid: var(--midiseq-space-grid);
+  --spacing-section: var(--midiseq-space-section);
+  --spacing-panel: var(--midiseq-space-panel);
+  --spacing-strip: var(--midiseq-space-strip);
+  --spacing-group: var(--midiseq-space-group);
+  --spacing-label: var(--midiseq-space-label);
+  --spacing-bar: var(--midiseq-space-bar);
 
   --color-theme: var(--midiseq-theme);
   --color-on-surface: var(--midiseq-on-surface);

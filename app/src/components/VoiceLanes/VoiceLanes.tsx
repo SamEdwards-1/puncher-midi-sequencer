@@ -807,17 +807,18 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       onClickCapture={guardDoubleClick}
     >
       {motion}
-      {/* the lanes' own header, in the same columns as the lanes */}
+      {/* the lanes' own header, a section step tall, in the same columns as
+          the lanes */}
       <div
         className={cn(
-          "grid h-7 items-center border-b border-divider",
+          "grid h-section items-center border-b border-divider",
           LANE_COLUMNS,
         )}
       >
-        <span className="truncate pl-3 text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
+        <span className="truncate pl-panel text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
           <Localized name="sequencer-voice-patterns" />
         </span>
-        <div className="col-span-2 flex min-w-0 items-center gap-1 pr-1 pl-2">
+        <div className="col-span-2 flex min-w-0 items-center gap-label pr-group pl-strip">
           {/* the step's preview, while it is worked out or can't be */}
           <span className="min-w-0 flex-1 truncate text-tiny text-fg-tertiary">
             {preview.status !== undefined &&

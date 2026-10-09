@@ -93,7 +93,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       data-voice-options
       className={cn(
         "relative z-[6] m-0 flex min-w-0 border-0 [--midiseq-toggle-active:var(--midiseq-voice)]",
-        sheet ? STRIP_SHEET : "flex-wrap items-end gap-x-2.5 gap-y-2 p-0",
+        sheet ? STRIP_SHEET : "flex-wrap items-end gap-strip p-0",
       )}
       style={voiceStyle(voiceIndex)}
     >
@@ -159,7 +159,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
         className={sheet ? undefined : "w-24"}
       >
         {(shown) => (
-          <div className={cn(ROW_HEIGHT, sheet && "gap-3")}>
+          <div className={cn(ROW_HEIGHT, sheet && "gap-strip")}>
             <Slider
               min={10}
               max={100}
@@ -191,8 +191,8 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       <StripRow label={localized["sequencer-transpose-amt"]} sheet={sheet}>
         <div
           className={cn(
-            "flex min-w-0",
-            sheet ? "flex-wrap gap-2" : "items-end gap-1.5",
+            "flex min-w-0 gap-group",
+            sheet ? "flex-wrap" : "items-end",
           )}
         >
           <StripPart
@@ -263,7 +263,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
           data-voice-end
         >
           {inline ? (
-            <div className="flex items-end gap-x-2.5" data-voice-set-once>
+            <div className="flex items-end gap-strip" data-voice-set-once>
               <ChannelInstrument voiceIndex={voiceIndex} layout="strip" />
             </div>
           ) : (
@@ -402,7 +402,7 @@ const ChannelInstrument: FC<{
         <div
           className={cn(
             "flex min-w-0 items-center",
-            sheet ? "gap-2" : "gap-0.5",
+            sheet ? "gap-group" : "gap-bar",
           )}
         >
           <StripPart

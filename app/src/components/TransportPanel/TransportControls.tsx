@@ -49,7 +49,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const running = isPlaying && !isPaused
 
   return (
-    <div className={cn("flex items-center", phone ? "gap-1" : "gap-2")}>
+    <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
       {/* to Play's left, so Play stays where it was */}
       {isPlaying && (
         <TransportButton

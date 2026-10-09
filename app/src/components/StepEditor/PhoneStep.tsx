@@ -158,7 +158,7 @@ const DotBar: FC = () => {
     <div
       ref={bar}
       data-dot-bar
-      className="flex h-16 flex-none items-center gap-2.5 border-t border-divider px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0"
+      className="flex h-16 flex-none items-center gap-strip border-t border-divider px-panel pt-0 pb-[max(var(--midiseq-space-group),env(safe-area-inset-bottom))]"
       style={voiceStyle(selectedDot.voice)}
     >
       <VoiceNumber

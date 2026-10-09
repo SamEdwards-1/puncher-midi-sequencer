@@ -52,7 +52,7 @@ const Labelled: FC<{ label: string; children: ReactNode }> = ({
   label,
   children,
 }) => (
-  <div className="flex min-w-0 flex-1 flex-col gap-1">
+  <div className="flex min-w-0 flex-1 flex-col gap-label">
     <span className="text-tiny text-fg-tertiary">{label}</span>
     {children}
   </div>
@@ -278,19 +278,19 @@ export const EnvelopeEditor: FC<{
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}
           addLabel={localized["sequencer-step-add-cc"]}
-          className={cn("pl-3", GUTTER_RIGHT)}
+          className={cn("pl-panel", GUTTER_RIGHT)}
         />
 
         {/* the lane's own settings and the tools, over the roll's ruler */}
         <div
           className={cn(
-            "flex flex-col gap-2 border-b border-divider py-2 pl-4",
+            "flex flex-col gap-strip border-b border-divider py-strip pl-panel",
             GUTTER_RIGHT,
           )}
           data-lane-tools
         >
           {lane.kind === "velocity" && (
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-strip">
               {/* a note's velocity goes out with the note, on its voice's
               channel, so the lane has no channel of its own: just the
               voice's velocity, shared with its settings */}
@@ -315,7 +315,7 @@ export const EnvelopeEditor: FC<{
                 </Labelled>
               </div>
               <div
-                className="flex min-w-0 flex-1 items-center gap-[0.35rem] truncate pb-[0.35rem] text-small text-fg-secondary"
+                className="flex min-w-0 flex-1 items-center gap-group truncate pb-group text-small text-fg-secondary"
                 style={voiceStyle(lane.voice)}
               >
                 <span
@@ -334,7 +334,7 @@ export const EnvelopeEditor: FC<{
           )}
 
           {lane.kind === "cc" && (
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-strip">
               <Labelled label={localized["sequencer-step-cc"]}>
                 <Stepper
                   label={localized["sequencer-envelope-cc-number"]}
@@ -461,6 +461,7 @@ export const EnvelopeEditor: FC<{
               )}
               {envelope !== null && (
                 <IconButton
+                  bare
                   aria-label={localized["sequencer-step-remove-cc"]}
                   title={removes}
                   onClick={() => {
@@ -475,7 +476,7 @@ export const EnvelopeEditor: FC<{
           )}
 
           {(lane.kind === "velocity" || lane.kind === "cc") && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-strip">
               <ButtonGroup>
                 <Button
                   type="button"

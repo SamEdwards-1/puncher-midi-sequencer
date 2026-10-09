@@ -25,6 +25,12 @@ import {
 import { SequencerStoryScope } from "./SequencerStoryScope"
 import { StoryLayout } from "./StoryLayout"
 
+// the spacing scale's steps (styles.css), which the specimens are set out by
+const SECTION = "var(--midiseq-space-section)"
+const PANEL = "var(--midiseq-space-panel)"
+const STRIP = "var(--midiseq-space-strip)"
+const GROUP = "var(--midiseq-space-group)"
+
 const meta = {
   title: "Sequencer/Pattern editor",
   parameters: {
@@ -255,7 +261,10 @@ export const DotLanguage: Story = {
     >
       <div className="ds-section">
         <h2>36 px, the open voice</h2>
-        <div className="ds-row" style={{ gap: 28, padding: "28px 8px 32px" }}>
+        <div
+          className="ds-row"
+          style={{ gap: SECTION, padding: `${SECTION} ${STRIP}` }}
+        >
           {states.map(({ title, note, state, collisions, pace }) => (
             <div key={title} style={{ width: 96, textAlign: "center" }}>
               <Specimen height={64}>
@@ -287,7 +296,7 @@ export const DotLanguage: Story = {
       </div>
       <div className="ds-section">
         <h2>12 px, the other voices</h2>
-        <div className="ds-row" style={{ gap: 28, padding: "8px" }}>
+        <div className="ds-row" style={{ gap: SECTION, padding: STRIP }}>
           {states.map(({ title, state, collisions, pace }) => (
             <div key={title} style={{ width: 96, textAlign: "center" }}>
               <Specimen height={28}>
@@ -333,7 +342,7 @@ export const OpenVoice: Story = {
       description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — Pace with its note, Rule, Length as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Channel and Instrument with the sync-instruments and built-in-synth buttons. Then the 36 px numbered dots, the Pattern stepper at their head where a closed lane has its name, the cycles in the margin. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) everything is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the strips wrap, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
     >
       <SequencerStoryScope patch={patterned}>
-        <div style={{ display: "grid", gap: 16, overflowX: "auto" }}>
+        <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
           <Column width={1416}>
             <VoiceLanes />
           </Column>
@@ -420,9 +429,9 @@ export const SequenceRowWidths: Story = {
       description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Step notes, Sync voices). Those two fold behind ⋯ where the strip itself has no room for them — measured on its own width, as the dot strip's edits are — and ⋯ opens a small panel of the same controls, gears and all (the second strip, a 1440 px window's grid column, has it open). Narrower still, the strip wraps, a control never apart from its name, and the hairlines go (the third, 520 px, a narrow one-column window). The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row scrolls away first as the column scrolls, before the grid shrinks; the patch's name and Audition step sit on chips in the grid pane's top corners."
     >
       <SequencerStoryScope patch={rowPatch}>
-        <div style={{ display: "grid", gap: 24, overflowX: "auto" }}>
+        <div style={{ display: "grid", gap: SECTION, overflowX: "auto" }}>
           {[1344, 1100, 520].map((width) => (
-            <div key={width} style={{ display: "grid", gap: 6 }}>
+            <div key={width} style={{ display: "grid", gap: GROUP }}>
               <div className="ds-mini-label">{width} px</div>
               <Column width={width}>
                 <SequenceRow />

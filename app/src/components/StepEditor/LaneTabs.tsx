@@ -18,8 +18,9 @@ export interface LaneTab {
 }
 
 const TAB =
-  "flex h-7 flex-none items-center gap-[0.35rem] whitespace-nowrap border-b-[0.15rem] px-2 text-small"
-// the row's gap, and the overflow and add buttons' widths
+  "flex h-7 flex-none items-center gap-group whitespace-nowrap border-b-[0.15rem] px-2 text-small"
+// the row's gap, the spacing scale's label step, and the overflow and add
+// buttons' widths
 const GAP = 4
 const MORE = 40
 const ADD = 24
@@ -131,14 +132,14 @@ export const LaneTabs: FC<{
     <div
       ref={row}
       className={cn(
-        "relative flex items-end gap-1 border-b border-divider",
+        "relative flex items-end gap-label border-b border-divider",
         className,
       )}
     >
       <div
         role="tablist"
         aria-label={label}
-        className="flex min-w-0 items-end gap-1 overflow-hidden"
+        className="flex min-w-0 items-end gap-label overflow-hidden"
       >
         {shown.map((index) => {
           const tab = tabs[index]
@@ -160,7 +161,7 @@ export const LaneTabs: FC<{
       </div>
 
       {hidden.length > 0 && (
-        <div ref={menu} className="relative mb-1 flex-none">
+        <div ref={menu} className="relative mb-label flex-none">
           <button
             type="button"
             aria-label={localized["sequencer-step-more-lanes"]}
@@ -181,7 +182,7 @@ export const LaneTabs: FC<{
             <div
               role="menu"
               aria-label={localized["sequencer-step-more-lanes"]}
-              className="absolute top-[calc(100%+0.25rem)] right-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+              className="absolute top-[calc(100%+var(--midiseq-space-label))] right-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
             >
               {hidden.map((index) => {
                 const tab = tabs[index]
@@ -222,7 +223,7 @@ export const LaneTabs: FC<{
         type="button"
         aria-label={addLabel}
         title={addLabel}
-        className="mb-1 flex h-6 flex-none items-center justify-center rounded-sm text-fg-secondary hover:bg-highlight hover:text-fg"
+        className="mb-label flex h-6 flex-none items-center justify-center rounded-sm text-fg-secondary hover:bg-highlight hover:text-fg"
         style={{ width: ADD }}
         onClick={onAdd}
       >
@@ -234,7 +235,7 @@ export const LaneTabs: FC<{
         aria-hidden
         className="pointer-events-none invisible absolute top-0 left-0 h-0 w-0 overflow-hidden"
       >
-        <div ref={measurer} className="flex w-max gap-1">
+        <div ref={measurer} className="flex w-max gap-label">
           {tabs.map((tab) => (
             <button
               key={tab.key}
