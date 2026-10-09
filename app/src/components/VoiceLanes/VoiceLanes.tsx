@@ -148,14 +148,15 @@ const describe = (
  * the roll, every dot editable, in sixteen columns the voices share so their
  * patterns line up. A lane's header selects its voice for the Voices panel
  * without touching the pattern; editing one of its dots selects the voice as
- * well.
+ * well. A click on a dot switches it and opens its voice on it, the dot's
+ * options under it; a right-click or a press held on it opens the voice
+ * without switching it.
  *
  * On a `phone` the open voice is two rows of eight big dots and the others
- * pip rows, and a tap on a dot selects it as well as switching it, for the
- * bar under the roll to name and its options sheet to edit; a second tap on
- * the dot selected, or a press held on any, opens its voice. A finger drawn
- * across a voice's dots paints them all as the first was switched to, and
- * each switch ticks where the device can.
+ * pip rows, and a tap on a dot switches it and opens its voice on it, for
+ * the bar under the roll to name and its options sheet to edit. A finger
+ * drawn across a voice's dots paints them all as the first was switched
+ * to, opening nothing, and each switch ticks where the device can.
  */
 export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const voices = usePatchSelector((patch) => patch.voices)
@@ -221,8 +222,16 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ? []
       : (collisionsAt.get(`${hoveredDot.voice}:${hoveredDot.dot}`) ?? []),
   )
-  // the dot that played the note pointed at in the piano roll
+  // the dot that played the note pointed at in the piano roll, which shows
+  // the pace its voice played it at: as the step in the editor lands, which
+  // may modulate it
   const pointedNoteDot = usePointedNoteDot()
+  const paces = usePatchSelector(
+    (patch) =>
+      VOICES.map((voice) => modulatedVoice(patch, voice, step, 0).pace),
+    [step],
+    comparer.structural,
+  )
   const pointedIn = (voice: VoiceIndex) =>
     pointedNoteDot?.voice === voice ? pointedNoteDot.dot : null
 
@@ -240,12 +249,15 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const format = useFormat()
 
   // The dot selected for editing, whose voice is open: its dots big, its
-  // options under them. Right-clicking or long-pressing a dot selects it, as
-  // does its voice's header, which picks the dot that voice last had.
+  // options under them. Clicking, right-clicking or long-pressing a dot
+  // selects it, as does its voice's header, which picks the dot that voice
+  // last had.
   const selectedDot = useSelectedDot()
   const setSelectedDot = useSetSelectedDot()
-  // A phone's open voice is its own: a tap selects a dot there without
-  // opening its voice. Elsewhere the voice open is the selected dot's.
+  // A phone's open voice is its own: a dot selected in another voice stays
+  // selected as the open one closes, and a stroke painted across a voice's
+  // dots selects the first without opening it. Elsewhere the voice open is
+  // the selected dot's.
   const [phoneOpen, setPhoneOpen] = usePhoneOpenVoice()
   const openVoice = phone ? phoneOpen : (selectedDot?.voice ?? null)
   const lastDots = useRef<Partial<Record<VoiceIndex, number>>>({})
@@ -338,31 +350,17 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     dotButton(voice, next)?.focus()
   }
 
-  // A tap on a dot switches it. On a phone it selects it too — unless it
-  // is the dot already selected, in a voice that isn't open: that tap opens
-  // the voice instead.
+  // A click or a tap on a dot switches it, and opens its voice on it, its
+  // options there to hand; in the voice already open it selects the dot.
   const pointer = useRef<string | null>(null)
   const onDotClick = (voice: VoiceIndex, dot: number) => {
     const touched = pointer.current !== null && pointer.current !== "mouse"
     pointer.current = null
-    if (!phone) {
-      togglePatternDot(voice, dot)
-      focusVoice(voice)
-      return
-    }
-    if (
-      selectedDot?.voice === voice &&
-      selectedDot.dot === dot &&
-      phoneOpen !== voice
-    ) {
-      openDot(voice, dot)
-      return
-    }
     togglePatternDot(voice, dot)
-    if (touched) {
+    if (phone && touched) {
       tick()
     }
-    selectDot(voice, dot)
+    openDot(voice, dot)
   }
 
   // A finger, or the mouse, drawn from one dot across a voice's others
@@ -558,6 +556,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           index,
           bouncing: bouncing.has(index),
         }))}
+        pace={paces[voiceIndex]}
         aria-label={format("sequencer-voice-dot-of", {
           voice: voiceIndex + 1,
           dot: dotIndex + 1,

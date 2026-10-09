@@ -344,7 +344,7 @@ const fr: Translation = {
   "sequencer-dot-collision":
     "{count, plural, one {Même note qu’une autre voix : {note} · Voix {voices}} other {Même note que d’autres voix : {note} · Voix {voices}}}",
   "sequencer-dot-hint":
-    "Un clic active ou coupe une pastille ; un clic droit ou un appui long ouvre ses options.",
+    "Un clic active ou coupe une pastille et ouvre ses options ; un clic droit ou un appui long les ouvre seulement.",
   "sequencer-voice-patterns": "Motifs",
   "sequencer-voice-pattern": "Motif de la voix {voice}",
   "sequencer-voice-select": "Sélectionner la voix {voice}",
@@ -402,8 +402,6 @@ const fr: Translation = {
   "sequencer-dot-options-close": "Fermer les options",
   "sequencer-dot-done": "Terminé",
   "sequencer-dot-off": "Inactive",
-  "sequencer-dot-hint-touch":
-    "Touchez une pastille pour l’activer ou la couper ; maintenez-la pour ouvrir sa voix.",
   "sequencer-step-copy": "Copier",
   "sequencer-step-paste": "Coller",
   "sequencer-step-clear": "Effacer",

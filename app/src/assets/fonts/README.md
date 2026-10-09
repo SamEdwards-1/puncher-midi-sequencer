@@ -9,7 +9,9 @@ private-use range U+E000–U+E013 in `pace-glyphs.json`.
 | Pixel | PUNCHER Notes Pixel | `puncher-notes-pixel.woff2` | `specimen-pixel.html` |
 
 The **smooth edition is used in both the sequencer and voice pace inputs**,
-including their option menus. The pixel edition is retained as a separate
+including their option menus, and for the note a pattern dot shows while a
+note it played is pointed at in the piano roll, sized to the dot through
+`PaceIcon`'s `style`. The pixel edition is retained as a separate
 font with its own family name, editable source and specimen.
 
 ## Notation

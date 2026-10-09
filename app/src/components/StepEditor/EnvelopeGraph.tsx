@@ -39,7 +39,6 @@ import {
 } from "@midiseq/core"
 import { comparer } from "mobx"
 import {
-  CSSProperties,
   FC,
   KeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -68,9 +67,7 @@ import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
-import { cn } from "../ui/cn"
 import { MaximizeIcon, MinimizeIcon } from "../ui/icons"
-import { useScrollbarGutter } from "../ui/Panel"
 import { joinedDots } from "../VoiceLanes/joins"
 import { EnvelopePointOptions } from "./EnvelopePointOptions"
 import { EnvelopeRuler } from "./EnvelopeRuler"
@@ -130,12 +127,6 @@ const ROLL_RULER = 24
 // A key's row is no shorter than this; more keys than fit so scroll in the
 // roll, under its ruler.
 const MIN_KEY = 12
-// The keys, the roll and its axis, in the voice lanes' columns so the roll
-// lines up under their dots: their headers' width for the keys, which in a
-// narrow column need only their own, and their margin for the axis, set as
-// --roll-axis.
-const ROLL_COLUMNS =
-  "grid-cols-[auto_minmax(0,1fr)_var(--roll-axis)] @min-[36rem]:grid-cols-[184px_minmax(0,1fr)_var(--roll-axis)]"
 const PAD = 6
 // before the graph has been measured, and in tests
 const FALLBACK_WIDTH = 480
@@ -155,9 +146,8 @@ const HANDLE = 6
 // graph is ruled at each where they are no closer than the second.
 const MIN_LABEL_GAP = 13
 const MIN_GUIDE_GAP = 5
-// The axis's width, as the voice lanes' margin above it, so the roll stays
-// under their dots. A setting's names wider than it reach left over the
-// roll, as far as the second; a longer one is cut short.
+// The axis's width, whatever it names: a setting's names wider than it
+// reach left over the roll, as far as the second; a longer one is cut short.
 const AXIS_WIDTH = 36
 const MAX_AXIS_WIDTH = 116
 
@@ -374,8 +364,8 @@ const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
  * setting's own value, which a step without the envelope plays.
  *
  * The ruler belongs to the roll, the collapse toggle in its corner over the
- * keys; the keys, the roll and the axis sit in the voice lanes' columns, so
- * the roll lines up under the lanes. `height` is the roll's, below the
+ * keys; the keys and the axis keep to their own widths, and the roll takes
+ * the rest of the column's. `height` is the roll's, below the
  * ruler: taller, its values are spread further apart, and its keys too until
  * they all fit. Until then they scroll inside it, the values staying put.
  */
@@ -414,7 +404,6 @@ export const EnvelopeGraph: FC<{
   const width = useWidth(frame, FALLBACK_WIDTH)
   // the roll and its ruler, which scroll the keys that don't fit
   const scroller = useRef<HTMLDivElement>(null)
-  const gutter = useScrollbarGutter(scroller)
   const [scrollTop, setScrollTop] = useState(0)
   // the stretch of the step zoomed in on, from the ruler; kept from step to
   // step, as they all share one pace
@@ -1174,20 +1163,18 @@ export const EnvelopeGraph: FC<{
       onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
     >
       <div
-        className={cn("sticky top-0 grid", ROLL_COLUMNS)}
-        style={
-          {
-            height: ROLL_RULER + height,
-            gridTemplateRows: `${ROLL_RULER}px ${height}px`,
-            // less the width the roll's scrollbar takes, so the roll stays
-            // under the lanes
-            "--roll-axis": `${Math.max(0, AXIS_WIDTH - gutter)}px`,
-          } as CSSProperties
-        }
+        className="sticky top-0 grid"
+        // the keys and the axis at their own widths, the roll across the
+        // rest of the column
+        style={{
+          height: ROLL_RULER + height,
+          gridTemplateColumns: `auto minmax(0, 1fr) ${AXIS_WIDTH}px`,
+          gridTemplateRows: `${ROLL_RULER}px ${height}px`,
+        }}
       >
         {/* the ruler's corner, over the keys */}
         <div
-          className="flex items-center justify-center border-r border-b border-divider @min-[36rem]:justify-start @min-[36rem]:pl-3"
+          className="flex items-center justify-center border-r border-b border-divider"
           style={{ background: "var(--midiseq-ruler-background)" }}
           data-ruler-corner
         >
@@ -1220,7 +1207,7 @@ export const EnvelopeGraph: FC<{
           className="border-b border-divider"
           style={{ background: "var(--midiseq-ruler-background)" }}
         />
-        <div className="flex justify-end border-r border-divider">
+        <div className="border-r border-divider">
           <PianoKeys
             rows={rows}
             collapsed={collapsed}

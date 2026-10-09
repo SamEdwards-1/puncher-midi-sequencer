@@ -139,23 +139,23 @@ describe("a phone's Step tab", () => {
     }
   })
 
-  it("selects a dot with a tap, and opens its voice with a second", () => {
-    expect(bar()).toHaveTextContent("Tap a dot to switch it on or off")
+  it("switches a dot with a tap and opens its voice on it", () => {
+    // with no dot selected there is no bar, nor a hint in its place
+    expect(bar()).toBeNull()
     const was = patch().voices[1].pattern[2].on
-    fireEvent.click(dot(2, 3))
-    expect(patch().voices[1].pattern[2].on).toBe(!was)
-    expect(dot(2, 3)).toHaveAttribute("data-selected", "true")
-    expect(size(2)).toBe("pip")
-    expect(bar()).toHaveTextContent(`Dot 3 · ${instrument}`)
-
-    // the dot selected, tapped again, opens its voice and stays as it is
     fireEvent.click(dot(2, 3))
     expect(patch().voices[1].pattern[2].on).toBe(!was)
     expect(size(2)).toBe("big")
     expect(size(1)).toBe("pip")
-    // and in the open voice a tap switches it again
+    expect(dot(2, 3)).toHaveAttribute("data-selected", "true")
+    expect(bar()).toHaveTextContent(`Dot 3 · ${instrument}`)
+
+    // in the open voice a tap switches it again, and selects it
     fireEvent.click(dot(2, 3))
     expect(patch().voices[1].pattern[2].on).toBe(was)
+    fireEvent.click(dot(2, 5))
+    expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
+    expect(size(2)).toBe("big")
   })
 
   it("opens a voice on a press held on one of its dots", () => {
@@ -227,6 +227,31 @@ describe("a phone's Step tab", () => {
         .voices[0].pattern.slice(0, 4)
         .map((each) => each.on),
     ).toEqual(on)
+  })
+
+  it("opens no voice as a finger paints across its pips", () => {
+    const dots = [1, 2, 3].map((number) => dot(3, number))
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: (x: number) => dots[x] ?? null,
+    })
+    onTestFinished(() => {
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    })
+    const on = !patch().voices[2].pattern[0].on
+    const touch = { pointerType: "touch", pointerId: 1 }
+    fireEvent.pointerDown(dots[0], { ...touch, button: 0 })
+    for (const x of [1, 2]) {
+      fireEvent.pointerMove(dots[0], { ...touch, clientX: x })
+    }
+    fireEvent.pointerUp(dots[0], touch)
+    fireEvent.click(dots[0])
+    expect(
+      patch()
+        .voices[2].pattern.slice(0, 3)
+        .map((each) => each.on),
+    ).toEqual([on, on, on])
+    expect(size(3)).toBe("pip")
   })
 
   it("leaves the voice's buttons to their clicks once a finger has painted", () => {

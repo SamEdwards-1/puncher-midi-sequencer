@@ -320,7 +320,8 @@ const zhHans: Translation = {
   "sequencer-jump-always": "始终",
   "sequencer-jump-hint": "在网格中单击一个步来设置。",
   "sequencer-dot-collision": "与其他声部音符相同：{note} · 声部 {voices}",
-  "sequencer-dot-hint": "单击点可开关；右键单击或长按可打开其选项。",
+  "sequencer-dot-hint":
+    "单击点可开关并打开其选项；右键单击或长按只打开其选项。",
   "sequencer-voice-patterns": "节奏型",
   "sequencer-voice-pattern": "声部 {voice} 节奏型",
   "sequencer-voice-select": "选择声部 {voice}",
@@ -374,7 +375,6 @@ const zhHans: Translation = {
   "sequencer-dot-options-close": "关闭选项",
   "sequencer-dot-done": "完成",
   "sequencer-dot-off": "关",
-  "sequencer-dot-hint-touch": "轻点一个点可开关它；长按可打开其声部。",
   "sequencer-step-copy": "复制",
   "sequencer-step-paste": "粘贴",
   "sequencer-step-clear": "清除",

@@ -340,7 +340,7 @@ const en = {
   "sequencer-dot-collision":
     "Same note as another voice: {note} · {count, plural, one {Voice {voices}} other {Voices {voices}}}",
   "sequencer-dot-hint":
-    "Click a dot to switch it on or off; right-click or long-press it for its options.",
+    "Click a dot to switch it on or off and open its options; right-click or long-press it to only open them.",
   "sequencer-voice-patterns": "Patterns",
   "sequencer-voice-pattern": "Voice {voice} pattern",
   "sequencer-voice-select": "Select voice {voice}",
@@ -397,8 +397,6 @@ const en = {
   "sequencer-dot-options-close": "Close the options",
   "sequencer-dot-done": "Done",
   "sequencer-dot-off": "Off",
-  "sequencer-dot-hint-touch":
-    "Tap a dot to switch it on or off; hold it to open its voice.",
   "sequencer-step-copy": "Copy",
   "sequencer-step-paste": "Paste",
   "sequencer-step-clear": "Clear",

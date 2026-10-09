@@ -344,7 +344,7 @@ const sk: Translation = {
   "sequencer-dot-collision":
     "Rovnaká nota ako iný hlas: {note} · {count, plural, one {Hlas {voices}} few {Hlasy {voices}} other {Hlasy {voices}}}",
   "sequencer-dot-hint":
-    "Kliknutím bodku zapnete alebo vypnete; pravým kliknutím alebo podržaním otvoríte jej možnosti.",
+    "Kliknutím bodku zapnete alebo vypnete a otvoríte jej možnosti; pravým kliknutím alebo podržaním ich len otvoríte.",
   "sequencer-voice-patterns": "Vzory",
   "sequencer-voice-pattern": "Vzor hlasu {voice}",
   "sequencer-voice-select": "Vybrať hlas {voice}",
@@ -402,8 +402,6 @@ const sk: Translation = {
   "sequencer-dot-options-close": "Zavrieť možnosti",
   "sequencer-dot-done": "Hotovo",
   "sequencer-dot-off": "Vypnutá",
-  "sequencer-dot-hint-touch":
-    "Ťuknutím bodku zapnete alebo vypnete; podržaním otvoríte jej hlas.",
   "sequencer-step-copy": "Kopírovať",
   "sequencer-step-paste": "Prilepiť",
   "sequencer-step-clear": "Vyprázdniť",

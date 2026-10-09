@@ -13,16 +13,20 @@ four voices at four paces and lengths and their dots carrying every option,
 drives the voice lanes, the open voice, the timeline and the phone; each
 story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
 `patch` reworks the story's patch), and selects its dot through
-`useSetSelectedDot()`, as a right-click does.
+`useSetSelectedDot()`, as a click or a right-click does.
 
 - **Dots** (story *Dot language*): every option on its own channel. Fill for
   on, a radial pip for off, a conic wedge for probability, 1.15× / 0.8× for
   accent, split hits for a ratchet, a corner pip for a condition, a white
   underline plus glow while playing, a white ring 2 px off when selected,
-  25% opacity past the pattern's length. 36 px on the open voice, 12 px pips
-  elsewhere, keeping every state. The dot is `PatternDot` (`PatternDot.tsx`,
-  styled in `components.css`). A pip keeps its collisions as small marks
-  inside its 28 px row.
+  25% opacity past the pattern's length, and while a note it played is
+  pointed at in the roll, a pulse and its voice's pace as a note: the `pace`
+  prop, drawn with `PaceIcon` in the PUNCHER Notes font
+  (`assets/fonts`), sized to the dot, the pace the step in the editor lands
+  on where it modulates it (a plain music note without one). 36 px on the
+  open voice, 12 px pips elsewhere, keeping every state. The dot is
+  `PatternDot` (`PatternDot.tsx`, styled in `components.css`). A pip keeps
+  its collisions as small marks inside its 28 px row.
   A hold's bridge and a tie's slur are the lane's to draw (`RowMarks` in
   `VoiceLanes/VoiceLane.tsx`), not the dot's. Both join a dot to the one
   before, as the engine plays them: a hold plays nothing and the note before
@@ -37,7 +41,8 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   shows how many times the cycle plays in a step. These are `VoiceLanes` /
   `VoiceLane` (`components/VoiceLanes`), under the step editor and over the
   roll, with the patterns' import and export on the lanes' own header.
-- **Open voice** (*Open voice*): selecting a dot opens its voice into a
+- **Open voice** (*Open voice*): selecting a dot — a click, which switches
+  it too, or a right-click or a long-press, which don't — opens its voice into a
   bordered card with numbered 36 px dots and the dot's options in the
   `DotOptions` strip under them, using the production Toggle, ButtonGroup,
   Stepper and `ComboBox` (so no option needs a native select), each with its
@@ -50,9 +55,10 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   the CC tools and the ruler, and the roll, which takes all the remaining
   height. The roll is the envelope editor (`StepEditor/EnvelopeEditor`,
   `EnvelopeGraph`): the collapse-scale toggle in the ruler's corner over the
-  keys, and the keys, roll and axis in the lanes' 184 px / 1fr / 36 px
-  columns, a modulated setting's longer value names reaching left over the
-  roll. Every voice's notes are in full colour; a selected dot rings the
+  keys, and across the column's full width the keys at their own width, the
+  roll, and the 36 px axis, a modulated setting's longer value names reaching
+  left over the roll. It doesn't line up with the lanes' columns: the roll
+  has the width their header and margin would take. Every voice's notes are in full colour; a selected dot rings the
   notes of the dots its holds and ties join it to, and names the first
   ("Dot 4 · E4 · 109"); the playing dot's note glows under the playhead. In
   the app the grid starts no taller than leaves everything down to the roll,
@@ -69,10 +75,11 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   actions; the Step tab is `StepEditor/PhoneStep`: the step editor folded,
   with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
   (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
-  roll down to the bar naming the selected dot, and the sheet, `DotOptions`
-  with `sheet`. A tap switches a dot and selects it; a second tap on the dot
-  selected, or a press held on any, opens its voice; a finger drawn across a
-  voice's dots paints them; a note tapped in the roll flashes its dot. The
+  roll down to the window's bottom or, once a dot is selected, to the bar
+  naming it, and the sheet, `DotOptions` with `sheet`. A tap switches a dot
+  and opens its voice on it; a press held on one opens its voice without
+  switching it; a finger drawn across a voice's dots paints them, opening
+  nothing; a note tapped in the roll flashes its dot. The
   top bar keeps the logo's fist, one menu and the transport. The stories
   frame the tab in a 390 × 780 screen that keeps the sheet inside it.
 

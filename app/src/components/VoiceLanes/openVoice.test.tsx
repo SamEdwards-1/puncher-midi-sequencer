@@ -69,15 +69,35 @@ describe("opening a voice", () => {
     }
   })
 
-  it("keeps a click for switching a dot", () => {
+  it("switches a dot on a click, and opens its voice on it", () => {
     fireEvent.click(dot(1, 2))
     expect(patch().voices[0].pattern[1].on).toBe(false)
-    expect(isOpen(1)).toBe("false")
+    expect(isOpen(1)).toBe("true")
+    expect(selected(1)).toEqual([2])
+    expect(strip(1, 2)).toBeInTheDocument()
 
-    fireEvent.contextMenu(dot(1, 5))
-    fireEvent.click(dot(1, 2))
-    expect(patch().voices[0].pattern[1].on).toBe(true)
+    // in the voice open, a click switches a dot and selects it
+    const was = patch().voices[0].pattern[4].on
+    fireEvent.click(dot(1, 5))
+    expect(patch().voices[0].pattern[4].on).toBe(!was)
     expect(selected(1)).toEqual([5])
+    expect(strip(1, 5)).toBeInTheDocument()
+
+    // and in another voice, opens that one instead
+    fireEvent.click(dot(3, 2))
+    expect(isOpen(1)).toBe("false")
+    expect(isOpen(3)).toBe("true")
+    expect(selected(3)).toEqual([2])
+  })
+
+  it("keeps the focus on a dot whose click opens its voice", () => {
+    const pressed = dot(2, 4)
+    pressed.focus()
+    // Enter and Space press a button, as a click does
+    fireEvent.click(pressed)
+    expect(dot(2, 4)).toBe(pressed)
+    expect(isOpen(2)).toBe("true")
+    expect(document.activeElement).toBe(dot(2, 4))
   })
 
   it("moves to another dot, or another voice, on a right-click", () => {

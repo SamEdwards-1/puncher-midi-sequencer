@@ -7,7 +7,7 @@ import {
   setModulation,
   setStepNotes,
 } from "@midiseq/core"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { FakeClock, immediateStepWork, ManualTicker } from "../../test/fakes"
@@ -99,6 +99,42 @@ describe("pointing at a note in the piano roll", () => {
 
     fireEvent.mouseLeave(svg())
     expect(marked()).toEqual([])
+  })
+
+  it("draws the music note as the pace the voice played it at", () => {
+    const pace: ModulationJSON = {
+      target: { kind: "voice", voice: 0, setting: "pace" },
+      cc: 3,
+      from: "4th",
+      to: "16th",
+    }
+    const glyph = () =>
+      dot(1, 1)
+        .querySelector("[data-note-mark] [data-pace]")
+        ?.getAttribute("data-pace")
+    setup()
+    pointAt(middle(bars(1)[0]))
+    expect(glyph()).toBe("8th")
+
+    cleanup()
+    setup((patch) => {
+      patch.voices[0] = { ...patch.voices[0], pace: "8thT" }
+      return patch
+    })
+    pointAt(middle(bars(1)[0]))
+    expect(glyph()).toBe("8thT")
+
+    // step 1 modulating voice 1's pace: the pace it lands on
+    cleanup()
+    setup((patch) =>
+      addEnvelope(setModulation(patch, pace), 0, {
+        cc: 3,
+        channel: 1,
+        points: [{ time: 0, value: modulationCC(pace, "16th") }],
+      }),
+    )
+    pointAt(middle(bars(1)[0]))
+    expect(glyph()).toBe("16th")
   })
 
   it("bounces the marked dot as its music note appears", () => {
@@ -225,7 +261,7 @@ describe("pointing at a note in the piano roll", () => {
     const filled = dot(1, 1).querySelector("[data-note-mark]")
     // on the voice's colour, as a ratchet count is
     expect(filled).toHaveClass("text-on-surface")
-    expect(filled?.querySelector("svg")).toHaveAttribute("fill", "currentColor")
+    expect(filled?.querySelector(".puncher-note")).not.toBeNull()
 
     pointAt(middle(second))
     expect(dot(1, 2)).toHaveAttribute("data-chance", "true")
