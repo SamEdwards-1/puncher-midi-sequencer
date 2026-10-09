@@ -164,7 +164,6 @@ export const PhoneOpenVoice: FC<
           aria-label={close}
           title={close}
           data-head-button
-          className="bg-background-secondary"
           onClick={onClose}
         >
           <CloseIcon size={16} aria-hidden="true" />

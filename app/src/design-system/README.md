@@ -41,7 +41,10 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
   bordered card with numbered 36 px dots and the dot's options in the
   `DotOptions` strip under them, using the production Toggle, ButtonGroup,
   Stepper and `ComboBox` (so no option needs a native select), each with its
-  gear; the other voices shrink to pip rows. A close button at the corner;
+  gear. The copy, paste, shift, swap, insert and reset edits sit at the
+  strip's far end as icon buttons in bars where the strip itself has the
+  room (measured, not the window), otherwise behind ⋯; a phone's sheet has
+  them as a grid. The other voices shrink to pip rows. A close button at the corner;
   Escape closes it, and the arrow keys, Home and End move along its dots. No
   option needs a right-click. The selected dot is view state,
   `useSelectedDot()`.

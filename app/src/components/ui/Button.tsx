@@ -1,7 +1,7 @@
 import { ButtonHTMLAttributes, FC, FieldsetHTMLAttributes } from "react"
 import { cn } from "./cn"
 
-export type ButtonSize = "md" | "sm" | "field" | "pill"
+export type ButtonSize = "md" | "sm" | "field" | "pill" | "icon"
 
 const SIZES: Record<ButtonSize, string> = {
   md: "px-3 text-body",
@@ -10,6 +10,8 @@ const SIZES: Record<ButtonSize, string> = {
   field: "px-[0.6rem] text-small",
   // a small rounded tag, many to a row
   pill: "px-2 text-small",
+  // a glyph alone, as wide as a small button is tall
+  icon: "w-[1.7rem] flex-none justify-center px-0 text-small",
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -42,7 +44,7 @@ export const Button: FC<ButtonProps> = ({
 
 export interface ButtonGroupProps
   extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
-  size?: Exclude<ButtonSize, "field" | "pill">
+  size?: Exclude<ButtonSize, "field" | "pill" | "icon">
 }
 
 const GROUP_HEIGHTS: Record<NonNullable<ButtonGroupProps["size"]>, string> = {
@@ -64,6 +66,8 @@ export const ButtonGroup: FC<ButtonGroupProps> = ({
     className={cn(
       "m-0 box-border flex min-w-0 flex-none divide-x divide-fg/15 overflow-hidden rounded-sm border border-fg/15 bg-background-secondary p-0",
       "*:h-full *:rounded-none *:disabled:text-fg/40 *:disabled:opacity-100",
+      // the focus ring inside a button, where the bar's edge can't clip it
+      "*:focus-visible:-outline-offset-2",
       GROUP_HEIGHTS[size],
       className,
     )}

@@ -329,12 +329,13 @@ screen) to open its voice: the lane grows into a card in the voice's colour,
 with numbered dots, its pace, length and rule under its name, and the dot's
 options in a strip under the dots — on or off, articulation, accent,
 velocity, ratchet, probability and condition — and its copy, paste, shift,
-swap, insert and reset behind the **⋯** button. Right-click another of its dots
-to edit that one instead, or use the arrow keys, Home and End to move along
-them; the close button at the card's corner, or Escape, puts the voice back in
-its row. The other voices shrink to rows of small dots that still show every
-edit. A velocity typed there is kept exactly — an accent only if it lands on
-one. Each option but on or off has a gear while you point at it, to drive it
+swap, insert and reset as buttons at the strip's right end, or behind the
+**⋯** button where the strip is too narrow for them. Right-click another of
+its dots to edit that one instead, or use the arrow keys, Home and End to move
+along them; the close button at the card's corner, or Escape, puts the voice
+back in its row. The other voices shrink to rows of small dots that still show
+every edit. A velocity typed there is kept exactly — an accent only if it
+lands on one. Each option but on or off has a gear while you point at it, to drive it
 from a CC (see
 [Modulation](#modulation)). The dot then shows what it carries: a ratchet
 split into its hits, an accent larger or smaller, a probability under 100% a

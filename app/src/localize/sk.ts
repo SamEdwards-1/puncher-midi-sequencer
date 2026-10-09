@@ -393,6 +393,9 @@ const sk: Translation = {
   "sequencer-dot-swap-right": "Vymeniť vpravo",
   "sequencer-dot-insert-before": "Vložiť pred",
   "sequencer-dot-insert-after": "Vložiť za",
+  "sequencer-dot-shift": "Posunúť",
+  "sequencer-dot-swap": "Vymeniť",
+  "sequencer-dot-insert": "Vložiť",
   "sequencer-step-more":
     "Kopírovať, prilepiť, exportovať, zmeniť na pomlčku, preskočiť, vložiť, vyprázdniť, odstrániť",
   "sequencer-menu": "Ponuka",

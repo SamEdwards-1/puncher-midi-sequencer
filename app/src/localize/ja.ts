@@ -385,6 +385,9 @@ const ja: Translation = {
   "sequencer-dot-swap-right": "右と入れ替え",
   "sequencer-dot-insert-before": "前に挿入",
   "sequencer-dot-insert-after": "後に挿入",
+  "sequencer-dot-shift": "ずらす",
+  "sequencer-dot-swap": "入れ替え",
+  "sequencer-dot-insert": "挿入",
   "sequencer-step-more":
     "コピー、貼り付け、書き出し、休符、スキップ、挿入、クリア、削除",
   "sequencer-menu": "メニュー",

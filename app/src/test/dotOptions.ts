@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react"
+import { vi } from "vitest"
 
 // The selected dot's options, in the strip under its open voice's dots.
 export const dotOptions = (voice: number, dot: number) =>
@@ -14,6 +15,29 @@ export const pick = (options: DotOptions, bar: string, choice: string) =>
       name: choice,
     }),
   )
+
+// Presses one of the edits at the strip's far end: copy, paste, shift, swap,
+// insert or reset. jsdom lays nothing out, so a strip always has the room
+// to show them as buttons.
+export const dotEdit = (options: DotOptions, edit: string) =>
+  fireEvent.click(options.getByRole("button", { name: edit }))
+
+// Makes every strip opened from now on too narrow for its edits, which go
+// behind its ⋯ button, as they do where a voice's column is narrow.
+export const narrowStrips = () =>
+  vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      const width = this.matches("[data-dot-options]") ? 400 : 100
+      return {
+        left: 0,
+        top: 0,
+        right: width,
+        bottom: 40,
+        width,
+        height: 40,
+      } as DOMRect
+    })
 
 // Picks an item of the strip's ⋯ menu: copy, paste, shift, swap, insert or
 // reset.
