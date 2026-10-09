@@ -496,6 +496,19 @@
   }
 }
 
+/* While the voice lanes move, an open voice's card is drawn by stand-ins
+   gliding over them (see laneMotion), so its own ground and frame stand
+   aside. Outside the layers, to win over the utilities that draw them. */
+[data-lanes-moving] [data-frame="ground"] {
+  background-color: transparent;
+}
+
+[data-lanes-moving] [data-frame="ring"],
+[data-lanes-moving] [data-frame="card"] {
+  border-color: transparent;
+  background-color: transparent;
+}
+
 @keyframes midiseq-collision-bounce {
   0%,
   100% {
