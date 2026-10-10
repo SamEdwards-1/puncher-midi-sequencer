@@ -61,8 +61,21 @@ export const LaneTabs: FC<{
   const menu = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState({ widths: [] as number[], available: 0 })
   const [menuOpen, setMenuOpen] = useState(false)
+  // once a tab's × has taken its tab away, the focus goes to the open one
+  const refocus = useRef(false)
+  useEffect(() => {
+    if (refocus.current) {
+      refocus.current = false
+      row.current
+        ?.querySelector<HTMLElement>("[role='tab'][aria-selected='true']")
+        ?.focus()
+    }
+  })
 
-  const labels = tabs.map((tab) => `${tab.dot ?? ""} ${tab.label}`).join("\n")
+  // and whether a tab has an ×, which widens it
+  const labels = tabs
+    .map((tab) => `${tab.dot ?? ""} ${tab.remove ? "×" : ""} ${tab.label}`)
+    .join("\n")
   // biome-ignore lint/correctness/useExhaustiveDependencies: measured again whenever the labels change
   useLayoutEffect(() => {
     const measure = () => {
@@ -171,11 +184,16 @@ export const LaneTabs: FC<{
                   title={tab.remove.title}
                   className={cn(
                     "absolute top-1/2 right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg focus-visible:opacity-100",
+                    // unseen, it lets a click through to its tab, so a
+                    // touch, with no hover to show it first, selects the tab
                     selected
                       ? "opacity-100"
-                      : "opacity-0 group-hover:opacity-100",
+                      : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                   )}
-                  onClick={tab.remove.onRemove}
+                  onClick={() => {
+                    refocus.current = true
+                    tab.remove?.onRemove()
+                  }}
                 >
                   <CloseIcon size={14} />
                 </button>

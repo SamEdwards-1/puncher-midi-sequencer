@@ -459,7 +459,14 @@ const ChannelInstrument: FC<{
             {/* the instrument, the link that gives it to every voice and the
               built-in synth's mute, one field: square where they meet */}
             <div
-              className={cn("flex min-w-0 items-stretch", sheet && "flex-1")}
+              className={cn(
+                "flex min-w-0 items-stretch",
+                sheet && "flex-1",
+                // on the ⋯ panel's ground, which is the buttons' own, the
+                // buttons take the field's, so the group still reads as one
+                layout === "panel" &&
+                  "[--midiseq-button-bg:var(--midiseq-field-bg,var(--midiseq-background))]",
+              )}
               data-instrument-group
             >
               <StripPart

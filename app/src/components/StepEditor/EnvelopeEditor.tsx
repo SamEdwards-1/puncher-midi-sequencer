@@ -223,6 +223,26 @@ export const EnvelopeEditor: FC<{
           target: modulationTargetLabel(modulation.target, localized),
         })
       : localized["sequencer-step-remove-cc"]
+  // The same for the × on any CC's tab, open or not: the CCs the patch has
+  // just one envelope on.
+  const lastOnCC = usePatchSelector((patch) => {
+    const counts = new Map<number, number>()
+    for (const { cc } of patch.steps.flatMap((each) => each.envelopes)) {
+      counts.set(cc, (counts.get(cc) ?? 0) + 1)
+    }
+    return [...counts]
+      .filter(([, count]) => count === 1)
+      .map(([cc]) => cc)
+      .join()
+  })
+  const removesCC = (cc: number) => {
+    const each = modulationForCC({ modulations }, cc)
+    return each !== undefined && lastOnCC.split(",").includes(String(cc))
+      ? format("sequencer-step-remove-cc-modulation", {
+          target: modulationTargetLabel(each.target, localized),
+        })
+      : localized["sequencer-step-remove-cc"]
+  }
 
   // a CC modulating one of a voice's settings has the voice's dot, as the
   // voice's Velocity tab does
@@ -281,7 +301,7 @@ export const EnvelopeEditor: FC<{
         <LaneTabs
           label={localized["sequencer-step-ccs"]}
           tabs={tabs.map(({ lane: tabLane, envelope: id, ...tab }) => {
-            if (id === undefined) {
+            if (id === undefined || tabLane.kind !== "cc") {
               return tab
             }
             const isOpen = sameLane(lane, tabLane)
@@ -291,7 +311,7 @@ export const EnvelopeEditor: FC<{
               remove: {
                 // named for its CC, apart from the × by the settings
                 label: `${localized["sequencer-step-remove-cc"]} · ${tab.label}`,
-                title: isOpen ? removes : localized["sequencer-step-remove-cc"],
+                title: removesCC(tabLane.cc),
                 onRemove: () => {
                   removeEnvelope(stepIndex, id)
                   if (isOpen) {

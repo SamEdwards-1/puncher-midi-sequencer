@@ -266,7 +266,9 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
       onClose={onClose}
       fixedHeight
     >
-      <nav className="flex w-28 flex-none flex-col gap-1">
+      {/* scrolled on its own in a window too short for it, its room the
+          focus rings' */}
+      <nav className="-m-1.5 flex w-28 flex-none flex-col gap-1 overflow-y-auto p-1.5">
         {SETTINGS_TABS.map((name) => (
           <button
             key={name}

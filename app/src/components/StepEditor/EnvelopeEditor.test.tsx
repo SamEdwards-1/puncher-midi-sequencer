@@ -1,5 +1,5 @@
 import { addEnvelope, EnvelopePointJSON, PatchJSON } from "@midiseq/core"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import {
   click,
@@ -14,6 +14,7 @@ import {
   press,
   ramp,
   release,
+  rootStore,
   startStore,
   svg,
   tab,
@@ -100,6 +101,34 @@ describe("the envelope editor", () => {
       click("Remove CC · CC 74")
       expect(envelopes()).toEqual([])
       expect(tab("CC 74")).toBeNull()
+    })
+
+    it("says on a closed tab's × that it takes its CC's modulation too", () => {
+      setup()
+      // CC 75 opened, CC 74's tab closed
+      click("Add CC")
+      act(() => {
+        rootStore.sequencerStore.patch = {
+          ...patch(),
+          modulations: [
+            {
+              target: { kind: "voice", voice: 0, setting: "rule" },
+              cc: 74,
+              from: "nth",
+              to: "fall",
+            },
+          ],
+        }
+      })
+      const [modulated, plain] = screen.getAllByRole("button", {
+        name: /^Remove CC · /,
+      })
+      expect(modulated).toHaveAttribute(
+        "title",
+        expect.stringMatching(/^Remove CC, and the modulation of /),
+      )
+      expect(plain).toHaveAccessibleName("Remove CC · CC 75")
+      expect(plain).toHaveAttribute("title", "Remove CC")
     })
 
     const valuesItem = (name: string) => {

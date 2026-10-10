@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
+import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { LaneTab, LaneTabs } from "./LaneTabs"
 
@@ -123,5 +124,40 @@ describe("lane tabs", () => {
     expect(removes).toHaveLength(1)
     fireEvent.click(removes[0])
     expect(onRemove).toHaveBeenCalledTimes(1)
+  })
+
+  it("hands the focus to the open tab once an × has taken its tab away", () => {
+    restore()
+    restore = widths(80, 2000)
+    const Tabs = () => {
+      const [ccs, setCCs] = useState(["CC 74", "CC 75"])
+      return (
+        <LaneTabs
+          label="Lanes"
+          tabs={[
+            { key: "v1", label: "Velocity 1", voice: 0 },
+            ...ccs.map((cc) => ({
+              key: cc,
+              label: cc,
+              remove: {
+                label: `Remove CC · ${cc}`,
+                title: "Remove CC",
+                onRemove: () => setCCs(ccs.filter((each) => each !== cc)),
+              },
+            })),
+          ]}
+          open={0}
+          onSelect={vi.fn()}
+          onAdd={vi.fn()}
+          addLabel="Add CC"
+        />
+      )
+    }
+    render(<Tabs />)
+    const remove = screen.getByRole("button", { name: "Remove CC · CC 75" })
+    remove.focus()
+    fireEvent.click(remove)
+    expect(shownTabs()).toEqual(["Velocity 1", "CC 74"])
+    expect(screen.getByRole("tab", { name: "Velocity 1" })).toHaveFocus()
   })
 })

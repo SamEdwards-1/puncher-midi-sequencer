@@ -60,11 +60,13 @@ export const Dialog: FC<{
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the panel takes focus so Escape reaches it
         tabIndex={0}
         className={cn(
-          "ds-dialog flex max-h-[min(44rem,90vh)] flex-col border focus:outline-none",
+          // of the height a phone's browser bars leave, so the footer is never
+          // under them
+          "ds-dialog flex max-h-[min(44rem,90dvh)] flex-col border focus:outline-none",
           narrow && "w-[min(26rem,100%)]",
           medium && "w-[min(36rem,100%)]",
           !narrow && !medium && "w-[min(46rem,100%)]",
-          fixedHeight && "h-[min(44rem,90vh)]",
+          fixedHeight && "h-[min(44rem,90dvh)]",
         )}
       >
         <h2 className="m-0 px-6 pt-5 pb-3 text-title font-semibold text-fg">
