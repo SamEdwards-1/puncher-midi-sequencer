@@ -63,7 +63,7 @@ const SLUR = {
  * of a voice's dots: all sixteen, or on a phone, the `columns` from `from`.
  * A band or a join the row's edge breaks is square there, or half the
  * arch, as where the pattern's end breaks one. A join sits from the middle
- * of the dot before to the middle of its own.
+ * of its dot to the middle of the next.
  */
 export const RowMarks: FC<{
   voice: VoiceJSON
