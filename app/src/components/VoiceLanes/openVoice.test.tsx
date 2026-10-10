@@ -161,6 +161,22 @@ describe("opening a voice", () => {
     expect(selected(2)).toEqual([6])
   })
 
+  it("opens on a click anywhere on its lane but mute and solo", () => {
+    fireEvent.click(
+      within(lane(2)).getByRole("button", { name: "Mute Voice 2" }),
+    )
+    fireEvent.click(
+      within(lane(2)).getByRole("button", { name: "Solo Voice 2" }),
+    )
+    expect(isOpen(2)).toBe("false")
+    fireEvent.click(lane(2).querySelector("[data-lane-cycles]") as HTMLElement)
+    expect(isOpen(2)).toBe("true")
+    expect(selected(2)).toEqual([1])
+    // open, a click on the card is no click to close it
+    fireEvent.click(lane(2).querySelector("[data-lane-cycles]") as HTMLElement)
+    expect(isOpen(2)).toBe("true")
+  })
+
   it("closes again from its header, as its expanded state says", () => {
     const header = lanes().getByRole("button", { name: "Select voice 3" })
     fireEvent.click(header)
@@ -410,10 +426,7 @@ describe("the voice's settings", () => {
     fireEvent.contextMenu(dot(voice, 1))
     return within(settings(voice) as HTMLElement)
   }
-  const pattern = (voice: number) =>
-    within(lane(voice).querySelector("[data-lane-pattern]") as HTMLElement)
-
-  it("sit over the dots, the pattern's length at their head, the cycles in the margin", () => {
+  it("sit over the dots, the pattern's length first, the cycles in the margin", () => {
     const voice = open(1)
     for (const label of [
       "Pace",
@@ -429,9 +442,9 @@ describe("the voice's settings", () => {
     }
     // the length's value in its name
     expect(voice.getByText(/^Length/).textContent).toBe("Length · 50%")
-    expect(pattern(1).getByRole("textbox", { name: "Pattern" })).toHaveValue(
-      "16",
-    )
+    // the pattern's length the strip's first control
+    expect(voice.getAllByRole("textbox")[0]).toHaveAccessibleName("Pattern")
+    expect(voice.getByRole("textbox", { name: "Pattern" })).toHaveValue("16")
     // the summary's values are controls now; the cycles stay
     expect(lane(1).querySelector("[data-summary]")).toBeNull()
     expect(lane(1).querySelector("[data-lane-cycles]")?.textContent).toBe(
@@ -455,7 +468,7 @@ describe("the voice's settings", () => {
     fireEvent.click(voice.getByRole("button", { name: "Velocity up" }))
     // stepping up passes over the channels the other voices are on
     fireEvent.click(voice.getByRole("button", { name: "Channel up" }))
-    fireEvent.click(pattern(2).getByRole("button", { name: "Pattern down" }))
+    fireEvent.click(voice.getByRole("button", { name: "Pattern down" }))
     expect(patch().voices[1]).toMatchObject({
       pace: "16th",
       rule: "rise",
@@ -476,6 +489,7 @@ describe("the voice's settings", () => {
       .map((gear) => gear.getAttribute("aria-label"))
     expect(gears).toEqual(
       [
+        "Pattern",
         "Pace",
         "Rule",
         "Length",
@@ -485,11 +499,22 @@ describe("the voice's settings", () => {
         "Instrument",
       ].map((setting) => `Modulation settings: Voice 1 · ${setting}`),
     )
-    expect(
-      pattern(1).getByRole("button", {
-        name: "Modulation settings: Voice 1 · Pattern",
-      }),
-    ).toBeInTheDocument()
+  })
+
+  it("links the instruments, unlinked to start with, and gives each its own back", () => {
+    const programs = () => patch().voices.map((voice) => voice.program)
+    const own = programs()
+    const voice = open(1)
+    const link = voice.getByRole("button", {
+      name: "Use this instrument on every voice",
+    })
+    expect(link).toHaveAttribute("aria-pressed", "false")
+    fireEvent.click(link)
+    expect(link).toHaveAttribute("aria-pressed", "true")
+    expect(programs()).toEqual(own.map(() => own[0]))
+    fireEvent.click(link)
+    expect(link).toHaveAttribute("aria-pressed", "false")
+    expect(programs()).toEqual(own)
   })
 
   it("puts the channel and instrument behind ⋯ where the strip is too narrow", () => {

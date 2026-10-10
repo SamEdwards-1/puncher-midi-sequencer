@@ -139,15 +139,14 @@ const seenSize = ({ box, on, big, selected }: DotShot) =>
   on || selected || !big ? box.w : box.w / 3
 
 // What only an open voice has, and goes with it: its settings and the dot's
-// options, its pattern's length and its close button, and on a phone its
+// options and its close button, and on a phone its
 // summary and its whole top row.
 const LEAVING =
-  "[data-voice-options], [data-dot-options], [data-lane-pattern], [data-summary], [data-lane-close], [data-lane-head]"
+  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-close], [data-lane-head]"
 // What only an open voice has, which comes into it after its dots: a phone's
 // summary, and the voice's settings and the dot's options, which drop in a
-// control at a time, and the pattern's length.
-const ARRIVING =
-  "[data-voice-options], [data-dot-options], [data-lane-pattern], [data-summary]"
+// control at a time.
+const ARRIVING = "[data-voice-options], [data-dot-options], [data-summary]"
 // What a voice keeps, open or not, which moves with it: its name and
 // buttons, and the cycles in its margin.
 const MOVING = "[data-lane-head], [data-lane-cycles]"
@@ -666,14 +665,12 @@ export class LaneMotion extends Component<LaneMotionProps> {
     }
 
     // What only an open voice has arrives once its dots are on their way:
-    // the summary and the pattern's length rise into place, the close
+    // the summary rises into place, the close
     // button spins in, and the voice's settings over the dots and the dot's
     // options under them drop in one control after another.
     const opened = laneOfKey(opening)
     if (opened !== null) {
-      for (const summary of opened.querySelectorAll(
-        "[data-summary], [data-lane-pattern]",
-      )) {
+      for (const summary of opened.querySelectorAll("[data-summary]")) {
         this.fade(summary, 0, 1, 240, ENTER, 90)
         this.spring(
           summary,
