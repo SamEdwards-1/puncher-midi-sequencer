@@ -11,14 +11,12 @@ import { GRAPH_HEIGHT } from "./EnvelopeGraph"
 
 /**
  * The column the step editor scrolls in: the element that scrolls, and how
- * tall its view is under the grid at its smallest, which is as tall as the
- * lanes and the roll can grow.
+ * tall its view is under the sequence row, which is as tall as the lanes and
+ * the roll can grow.
  *
  * `editors` is the block under the grid, from its actions down, and
  * `onEditorsHeight` is told how tall it is with the roll at its own height,
  * for the grid to start no taller than leaves it all in view.
- * `onTimelineTop` is told how far below their top the lanes start, for the
- * grid to give way to them where they and the roll don't fit under it.
  * `layer` is the grid's height at the column's top: the editors are measured
  * again when it moves them.
  */
@@ -27,7 +25,6 @@ export interface Column {
   view: number
   editors?: RefObject<HTMLElement | null>
   onEditorsHeight?: (height: number) => void
-  onTimelineTop?: (top: number) => void
   layer?: number
   /** the roll's smallest, where it is not its own height: a phone's */
   minGraph?: number
@@ -70,7 +67,6 @@ export const useGraphHeight = (
   const scroller = column?.scroller
   const editors = column?.editors
   const onEditorsHeight = column?.onEditorsHeight
-  const onTimelineTop = column?.onTimelineTop
   const view = column?.view ?? 0
   const min = column?.minGraph
 
@@ -89,8 +85,7 @@ export const useGraphHeight = (
   }, [editor, scroller, view, min])
 
   // How tall the editors under the grid are with the graph at its own
-  // height: from their top to the editor's bottom, less the graph's growth;
-  // and how far down them the editor starts.
+  // height: from their top to the editor's bottom, less the graph's growth.
   const report = useCallback(() => {
     const box = editor.current?.getBoundingClientRect()
     const top = editors?.current?.getBoundingClientRect().top
@@ -100,8 +95,7 @@ export const useGraphHeight = (
     onEditorsHeight?.(
       Math.ceil(box.bottom - top - (drawn.current - GRAPH_HEIGHT)),
     )
-    onTimelineTop?.(Math.round(box.top - top))
-  }, [editor, editors, onEditorsHeight, onTimelineTop])
+  }, [editor, editors, onEditorsHeight])
 
   // after every render, for whatever it has moved or resized
   useLayoutEffect(() => {
