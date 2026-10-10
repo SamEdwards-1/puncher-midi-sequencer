@@ -6,6 +6,7 @@ import {
   VoiceSetting,
 } from "@midiseq/core"
 import LinkVariantIcon from "mdi-react/LinkVariantIcon"
+import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, useState } from "react"
@@ -29,7 +30,7 @@ import {
   StripRow,
   useStripFold,
 } from "../Strip/Strip"
-import { Button, ButtonGroup } from "../ui/Button"
+import { Button } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { PACE_OPTIONS } from "../ui/PaceIcon"
@@ -340,8 +341,8 @@ export const PatternLength: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
 }
 
 /**
- * The voice's instrument with the buttons beside it, one bar: one that
- * gives every voice this one's instrument, and one that mutes the built-in
+ * The voice's instrument, one field with the link that gives every voice
+ * this one's instrument, and beside it the button that mutes the built-in
  * synth. Then its channel. In the strip each is under its name; in the ⋯ panel and
  * a phone's sheet, each is a row, its name beside it, the sheet's controls
  * big enough for a finger.
@@ -376,7 +377,7 @@ const ChannelInstrument: FC<{
   const rows = layout !== "strip"
   const sheet = layout === "sheet"
   // in a sheet the bar is as tall as the controls, each button as wide
-  const button = sheet ? "w-11" : undefined
+  const button = sheet ? "w-11!" : undefined
   const icon = sheet ? 18 : 16
 
   return (
@@ -388,24 +389,30 @@ const ChannelInstrument: FC<{
             sheet ? "gap-group" : "gap-bar",
           )}
         >
-          <StripPart
-            target={target("program")}
-            className={sheet ? "min-w-0 flex-1" : "w-[9.5rem]"}
+          {/* the instrument and the link that gives it to every voice, one
+              field: square where they meet */}
+          <div
+            className={cn("flex min-w-0 items-stretch", sheet && "flex-1")}
+            data-instrument-group
           >
-            {(shown) => (
-              <ComboBox
-                aria-label={localized["sequencer-voice-instrument"]}
-                className={COMPACT}
-                value={shown(voice.program)}
-                options={INSTRUMENT_OPTIONS}
-                // muted, it has nothing to play the instrument
-                disabled={!playsBuiltIn}
-                onChange={setProgram}
-              />
-            )}
-          </StripPart>
-          {/* the two buttons one bar, as the ratchet's are */}
-          <ButtonGroup className={sheet ? "h-11" : undefined}>
+            <StripPart
+              target={target("program")}
+              className={sheet ? "min-w-0 flex-1" : "w-[9.5rem]"}
+            >
+              {(shown) => (
+                <ComboBox
+                  aria-label={localized["sequencer-voice-instrument"]}
+                  className={cn(COMPACT, "rounded-r-none")}
+                  value={shown(voice.program)}
+                  options={INSTRUMENT_OPTIONS}
+                  // muted, it has nothing to play the instrument
+                  disabled={!playsBuiltIn}
+                  onChange={setProgram}
+                />
+              )}
+            </StripPart>
+            {/* a broken link while each voice has its own, as they do to
+                begin with */}
             <Button
               size="icon"
               aria-label={localized["sequencer-voice-sync-instruments"]}
@@ -413,7 +420,11 @@ const ChannelInstrument: FC<{
               title={localized["sequencer-voice-sync-instruments"]}
               active={syncInstruments}
               disabled={!playsBuiltIn}
-              className={button}
+              data-instrument-link
+              className={cn(
+                "h-auto rounded-l-none border border-l-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                button,
+              )}
               onClick={() => {
                 if (linkedFrom === null) {
                   // linked, the voices take this one's instrument, keeping
@@ -445,26 +456,35 @@ const ChannelInstrument: FC<{
                 }
               }}
             >
-              <LinkVariantIcon size={icon} />
-            </Button>
-            <Button
-              size="icon"
-              aria-label={localized["sequencer-synth-mute"]}
-              aria-pressed={!builtInOn}
-              title={localized["sequencer-synth-mute-hint"]}
-              active={!builtInOn}
-              className={button}
-              onClick={() =>
-                midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
-              }
-            >
-              {builtInOn ? (
-                <VolumeHighIcon size={icon} />
+              {syncInstruments ? (
+                <LinkVariantIcon size={icon} />
               ) : (
-                <VolumeOffIcon size={icon} />
+                <LinkVariantOffIcon size={icon} />
               )}
             </Button>
-          </ButtonGroup>
+          </div>
+          {/* the built-in synth muted, framed as the field beside it is */}
+          <Button
+            size="icon"
+            aria-label={localized["sequencer-synth-mute"]}
+            aria-pressed={!builtInOn}
+            title={localized["sequencer-synth-mute-hint"]}
+            active={!builtInOn}
+            className={cn(
+              "box-border border border-solid border-fg/15",
+              sheet && "h-11",
+              button,
+            )}
+            onClick={() =>
+              midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
+            }
+          >
+            {builtInOn ? (
+              <VolumeHighIcon size={icon} />
+            ) : (
+              <VolumeOffIcon size={icon} />
+            )}
+          </Button>
         </div>
       </StripRow>
 

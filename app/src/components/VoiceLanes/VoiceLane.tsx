@@ -53,7 +53,7 @@ const MARKS: Record<
     slur: "-mt-[10px] h-2 border-[1.5px]",
   },
   big: {
-    lane: "h-[70px]",
+    lane: "h-[76px]",
     band: "-mt-[26px] h-[52px]",
     bridge: "-mt-[3px] h-[7px]",
     slur: "-mt-[20px] h-[14px] border-2",
@@ -204,7 +204,7 @@ export interface VoiceLaneProps {
   /**
    * Open, the voice is a card in its colour, three rows on the lanes' own
    * columns: its settings, its name, mute and solo at their head; its 36 px
-   * numbered dots in a 70 px row, the cycles in the margin; and the dot's options. A close button sits at
+   * numbered dots in a 76 px row, room under them for their numbers clear of the band, the cycles before them; and the dot's options. A close button sits at
    * its corner. Otherwise 12 px pips in a 28 px row.
    */
   open?: OpenLane | null
@@ -218,8 +218,8 @@ export interface VoiceLaneProps {
 /**
  * One voice in the lanes under the step editor: a header with its number,
  * instrument, mute and solo; its sixteen dots in the columns every voice
- * shares, over the reach band and the holds and ties between them; and in
- * the margin, how many times its pattern comes round in a step. Open, it is
+ * shares, over the reach band and the holds and ties between them. Open, it
+ * shows before its dots how many times its pattern comes round a step, and is
  * the card the voice's settings and a selected dot's options sit in.
  */
 export const VoiceLane: FC<VoiceLaneProps> = ({
@@ -287,7 +287,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           open === null
             ? marks.lane
             : // the voice's settings, its dots, the dot's options
-              "grid-rows-[auto_70px_auto]",
+              "grid-rows-[auto_76px_auto]",
         )}
       >
         <div
@@ -392,17 +392,17 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           {children}
         </div>
 
-        <div
-          data-lane-cycles
-          // big enough to read, and level with the dots, open or not
-          className={cn(
-            "flex items-center justify-center font-mono text-tiny tracking-tight whitespace-nowrap text-fg",
-            open !== null && "col-start-3 row-start-2",
-          )}
-          title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
-        >
-          {cycles.shown}
-        </div>
+        {/* how many times the pattern comes round a step, just before its
+            first dot, while the voice is open */}
+        {open !== null && (
+          <div
+            data-lane-cycles
+            className="col-start-1 row-start-2 flex items-center justify-end pr-group pl-panel font-mono text-tiny tracking-tight whitespace-nowrap text-fg"
+            title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
+          >
+            {cycles.shown}
+          </div>
+        )}
 
         {/* the dot's options, under its dots and from their first column;
             where the name column is only as wide as its buttons, from the
