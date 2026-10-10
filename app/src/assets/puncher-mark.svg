@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Puncher">
+  <rect width="48" height="48" rx="10" fill="#1e2230"/>
+  <g fill="#3f4a60"><circle cx="39" cy="9" r="1.4"/><circle cx="19" cy="19" r="1.4"/><circle cx="29" cy="19" r="1.4"/><circle cx="39" cy="29" r="1.4"/><circle cx="19" cy="39" r="1.4"/><circle cx="29" cy="39" r="1.4"/><circle cx="39" cy="39" r="1.4"/></g>
+  <circle cx="9" cy="9" r="4.4" fill="#aa68f1"/>
+  <circle cx="19" cy="9" r="4.4" fill="#aa68f1"/>
+  <circle cx="29" cy="9" r="4.4" fill="#aa68f1"/>
+  <circle cx="9" cy="19" r="4.4" fill="#d97d00"/>
+  <circle cx="39" cy="19" r="4.4" fill="#d97d00"/>
+  <circle cx="9" cy="29" r="4.4" fill="#00a975"/>
+  <circle cx="19" cy="29" r="4.4" fill="#00a975"/>
+  <circle cx="29" cy="29" r="4.4" fill="#00a975"/>
+  <circle cx="9" cy="39" r="4.4" fill="#ec5ab0"/>
+</svg>
