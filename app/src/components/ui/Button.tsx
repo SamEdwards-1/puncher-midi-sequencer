@@ -64,7 +64,7 @@ export const ButtonGroup: FC<ButtonGroupProps> = ({
 }) => (
   <fieldset
     className={cn(
-      "m-0 box-border flex min-w-0 flex-none divide-x divide-fg/15 overflow-hidden rounded-sm border border-fg/15 bg-background-secondary p-0",
+      "m-0 box-border flex min-w-0 flex-none divide-x divide-fg/15 overflow-hidden rounded-control border border-fg/15 bg-background-secondary p-0",
       "*:h-full *:rounded-none *:disabled:text-fg/40 *:disabled:opacity-100",
       // the focus ring inside a button, where the bar's edge can't clip it,
       // and on a lit one a gap in the ground's colour inside it, as the ring

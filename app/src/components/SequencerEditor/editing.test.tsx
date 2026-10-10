@@ -123,13 +123,18 @@ describe("editing the sequencer", () => {
 
   it("toggles a pattern dot", () => {
     // in the lanes under the step editor
-    const dot = within(
-      screen.getByRole("region", { name: "Patterns" }),
-    ).getByRole("button", { name: "Voice 1 Dot 3" })
+    const dot = () =>
+      within(screen.getByRole("region", { name: "Patterns" })).getByRole(
+        "button",
+        { name: "Voice 1 Dot 3" },
+      )
 
-    fireEvent.click(dot)
+    // the first click opens the closed voice, leaving the dot as it was
+    fireEvent.click(dot())
+    expect(patch().voices[0].pattern[2].on).toBe(true)
+    fireEvent.click(dot())
     expect(patch().voices[0].pattern[2].on).toBe(false)
-    fireEvent.click(dot)
+    fireEvent.click(dot())
     expect(patch().voices[0].pattern[2].on).toBe(true)
   })
 

@@ -78,9 +78,10 @@ describe("opening a voice", () => {
     }
   })
 
-  it("switches a dot on a click, and opens its voice on it", () => {
+  it("opens a closed voice on a click of a dot, and switches it once open", () => {
+    // a closed voice's dot only opens it
     fireEvent.click(dot(1, 2))
-    expect(patch().voices[0].pattern[1].on).toBe(false)
+    expect(patch().voices[0].pattern[1].on).toBe(true)
     expect(isOpen(1)).toBe("true")
     expect(selected(1)).toEqual([2])
     expect(strip(1, 2)).toBeInTheDocument()
@@ -101,6 +102,9 @@ describe("opening a voice", () => {
 
   it("says whether a dot is on, as a click switches it", () => {
     expect(dot(1, 2)).toHaveAttribute("aria-pressed", "true")
+    // the first click opens the voice, the second switches the dot
+    fireEvent.click(dot(1, 2))
+    expect(dot(1, 2)).toHaveAttribute("aria-pressed", "true")
     fireEvent.click(dot(1, 2))
     expect(dot(1, 2)).toHaveAttribute("aria-pressed", "false")
   })
@@ -109,21 +113,22 @@ describe("opening a voice", () => {
     const on = patch().voices[2].pattern[1].on
     fireEvent.click(dot(3, 2), { detail: 1 })
     expect(isOpen(3)).toBe("true")
-    expect(patch().voices[2].pattern[1].on).toBe(!on)
+    // opening it, the click leaves the dot as it was
+    expect(patch().voices[2].pattern[1].on).toBe(on)
     // the card now under the mouse: its switch for the dot
     const strip3 = within(strip(3, 2) as HTMLElement)
     const toggle = strip3.getByRole("switch")
     fireEvent.mouseDown(toggle, { detail: 2 })
     fireEvent.click(toggle, { detail: 2 })
-    expect(patch().voices[2].pattern[1].on).toBe(!on)
+    expect(patch().voices[2].pattern[1].on).toBe(on)
 
     // the dot itself takes it, as a click in the open voice
     fireEvent.click(dot(3, 2), { detail: 1 })
     fireEvent.click(dot(3, 2), { detail: 2 })
-    expect(patch().voices[2].pattern[1].on).toBe(!on)
+    expect(patch().voices[2].pattern[1].on).toBe(on)
     // and a click of its own on the switch is the switch's
     fireEvent.click(toggle, { detail: 1 })
-    expect(patch().voices[2].pattern[1].on).toBe(on)
+    expect(patch().voices[2].pattern[1].on).toBe(!on)
   })
 
   it("keeps the focus on a dot whose click opens its voice", () => {
@@ -492,11 +497,11 @@ describe("the voice's settings", () => {
     ).toBeInTheDocument()
   })
 
-  it("puts the channel and instrument behind ⋯ where the strip is too narrow", () => {
+  it("puts the instrument and channel behind ⋯ where the strip is too narrow", () => {
     narrowStrips()
     const voice = open(1)
     expect(voice.queryByLabelText("Channel")).toBeNull()
-    const more = voice.getByRole("button", { name: "Channel, instrument" })
+    const more = voice.getByRole("button", { name: "Instrument, channel" })
     expect(more).toHaveAttribute("aria-expanded", "false")
 
     fireEvent.click(more)

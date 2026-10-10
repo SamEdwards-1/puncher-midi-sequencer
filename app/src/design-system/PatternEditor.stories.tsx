@@ -367,7 +367,7 @@ export const OpenVoice: Story = {
     })) {
       await expect(lane).toHaveAttribute("data-open", "true")
     }
-    const more = { name: "Channel, instrument" }
+    const more = { name: "Instrument, channel" }
     // all of it inline at full width, the dot's edits too, once the card
     // has unfolded and its controls dropped in
     await waitFor(() =>

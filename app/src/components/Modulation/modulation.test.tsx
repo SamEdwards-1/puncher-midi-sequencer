@@ -129,8 +129,8 @@ describe("modulating a setting", () => {
       "Rule",
       "Transpose",
       "Transpose fit",
-      "Channel",
       "Instrument",
+      "Channel",
     ]) {
       expect(
         voices().getByRole("button", {

@@ -213,7 +213,7 @@ export const StepEditor: FC<{ column?: Column; phone?: boolean }> = memo(
               aria-expanded={open}
               // the body is only there to point to while it is open
               aria-controls={open ? body : undefined}
-              className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center rounded-[0.3rem] bg-background-secondary text-fg-secondary hover:bg-highlight"
+              className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center rounded-control bg-background-secondary text-fg-secondary hover:bg-highlight"
               onClick={() => setOpen(!open)}
             >
               <ChevronDownIcon

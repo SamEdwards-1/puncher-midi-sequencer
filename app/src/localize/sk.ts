@@ -367,7 +367,7 @@ const sk: Translation = {
     "{pace} · {length, plural, one {# bodka} few {# bodky} other {# bodiek}} · {rule} · {cycles} za krok",
   "sequencer-voice-close": "Zavrieť hlas {voice}",
   "sequencer-voice-settings-of": "Nastavenia hlasu {voice}",
-  "sequencer-voice-more": "Kanál, nástroj",
+  "sequencer-voice-more": "Nástroj, kanál",
   "sequencer-voice-more-panel": "Ďalšie nastavenia hlasu",
   "sequencer-voice-name": "Hlas {voice} · {instrument}",
   "sequencer-voice-settings-close": "Zavrieť nastavenia",
@@ -465,6 +465,9 @@ const sk: Translation = {
   "sequencer-settings-soundfont": "SoundFont",
   "sequencer-settings-export": "Export MIDI",
   "sequencer-settings-import": "Import MIDI",
+  "sequencer-settings-about": "O Puncheri",
+  "sequencer-about-notices-hint":
+    "Licencie open-source softvéru, z ktorého je Puncher postavený.",
   "sequencer-settings-close": "Zavrieť",
   "sequencer-language": "Jazyk",
   "sequencer-accent-amount": "Sila akcentu",

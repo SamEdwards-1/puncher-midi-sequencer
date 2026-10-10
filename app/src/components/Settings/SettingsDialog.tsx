@@ -33,6 +33,10 @@ import { Stepper } from "../ui/Stepper"
 import { MIDISettings } from "./MIDISettings"
 import { SoundFontSettings } from "./SoundFontSettings"
 
+// The licences of what the editor is built from, put together when it is
+// built (scripts/generate-notices.mjs) and served beside it.
+export const NOTICES_URL = `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
+
 const ROW = "grid grid-cols-[6rem_1fr] items-center gap-3"
 
 // Typed like the tempo: "25", "±25" and "+25" all mean the same thing.
@@ -228,6 +232,26 @@ const ImportSettings: FC = () => {
   )
 }
 
+// What isn't the sequencer's: the licences it is built from.
+const AboutSettings: FC = () => (
+  <div className="flex flex-col gap-2 text-body text-fg-secondary">
+    <p className="m-0 text-small text-fg-tertiary">
+      <Localized name="sequencer-about-notices-hint" />
+    </p>
+    <p className="m-0">
+      {/* styled as the app's other inline links, as the SoundFont credit's */}
+      <a
+        href={NOTICES_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-fg-secondary underline hover:text-fg"
+      >
+        <Localized name="sequencer-third-party-notices" />
+      </a>
+    </p>
+  </div>
+)
+
 export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   // General the first time, then the group that was open last
   const { settingsTab } = useStores()
@@ -249,7 +273,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
             className={cn(
-              "rounded-sm px-3 py-2 text-left text-body",
+              "rounded-control px-3 py-2 text-left text-body",
               tab === name
                 ? "bg-background-secondary text-fg"
                 : "text-fg-secondary hover:bg-highlight",
@@ -270,8 +294,10 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
           <SoundFontSettings />
         ) : tab === "export" ? (
           <ExportSettings />
-        ) : (
+        ) : tab === "import" ? (
           <ImportSettings />
+        ) : (
+          <AboutSettings />
         )}
       </div>
     </Dialog>

@@ -397,9 +397,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   ) => {
     const touched = pointer.current !== null && pointer.current !== "mouse"
     pointer.current = null
-    togglePatternDot(voice, dot)
-    if (phone && touched) {
-      tick()
+    // only an open voice's dots switch: a closed voice's open it on the dot
+    if (openVoice === voice) {
+      togglePatternDot(voice, dot)
+      if (phone && touched) {
+        tick()
+      }
     }
     if (document.activeElement === event.currentTarget) {
       refocus.current = { voice, dot }

@@ -118,9 +118,6 @@ describe("a phone", () => {
     for (const item of ["New", "Undo", "Import patterns", "Settings"]) {
       expect(menu.getByRole("button", { name: item })).toBeInTheDocument()
     }
-    expect(
-      menu.getByRole("link", { name: "Third-party notices" }),
-    ).toBeInTheDocument()
   })
 })
 
@@ -141,20 +138,21 @@ describe("a phone's Step tab", () => {
     }
   })
 
-  it("switches a dot with a tap and opens its voice on it", () => {
+  it("opens a voice on a tap of its dot, and switches dots once open", () => {
     // with no dot selected there is no bar, nor a hint in its place
     expect(bar()).toBeNull()
     const was = patch().voices[1].pattern[2].on
+    // a closed voice's dot only opens it
     fireEvent.click(dot(2, 3))
-    expect(patch().voices[1].pattern[2].on).toBe(!was)
+    expect(patch().voices[1].pattern[2].on).toBe(was)
     expect(size(2)).toBe("big")
     expect(size(1)).toBe("pip")
     expect(dot(2, 3)).toHaveAttribute("data-selected", "true")
     expect(bar()).toHaveTextContent(`Dot 3 · ${instrument}`)
 
-    // in the open voice a tap switches it again, and selects it
+    // in the open voice a tap switches it, and selects it
     fireEvent.click(dot(2, 3))
-    expect(patch().voices[1].pattern[2].on).toBe(was)
+    expect(patch().voices[1].pattern[2].on).toBe(!was)
     fireEvent.click(dot(2, 5))
     expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
     expect(size(2)).toBe("big")
@@ -191,6 +189,7 @@ describe("a phone's Step tab", () => {
   it("ticks as a finger switches a dot, where the device can", () => {
     const vibrate = vi.fn(() => true)
     vi.stubGlobal("navigator", { ...navigator, vibrate })
+    openVoice(1)
     fireEvent.pointerDown(dot(1, 2), { pointerType: "touch", button: 0 })
     fireEvent.pointerUp(dot(1, 2), { pointerType: "touch" })
     fireEvent.click(dot(1, 2))
@@ -453,8 +452,8 @@ describe("a phone's voice sheet", () => {
       "Transpose",
       "Scale fit",
       "Velocity",
-      "Channel",
       "Instrument",
+      "Channel",
     ]) {
       expect(opened.getByLabelText(label)).toBeInTheDocument()
     }
@@ -478,8 +477,8 @@ describe("a phone's voice sheet", () => {
         "Length",
         "Transpose",
         "Transpose fit",
-        "Channel",
         "Instrument",
+        "Channel",
       ].map((setting) => `Modulation settings: Voice 1 · ${setting}`),
     )
     // the close button a bare glyph

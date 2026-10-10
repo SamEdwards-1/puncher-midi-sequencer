@@ -8,7 +8,6 @@ import { useStores } from "../../hooks/useStores"
 import { Localized, useLocalization } from "../../localize/useLocalization"
 import { EditItems, EditMenu } from "../EditMenu/EditMenu"
 import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
-import { NOTICES_URL } from "../Footer/Footer"
 import { Columns, TRANSPORT_NAMES } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
@@ -90,8 +89,8 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 /**
  * A phone's top bar has room for the logo's fist and one menu beside the
  * transport: File's items, Edit's, the patterns' import and export, which
- * have no header over the lanes there, Settings, Help, and the third-party
- * notices, which have no corner of their own there.
+ * have no header over the lanes there, Settings (with About Puncher's
+ * third-party notices) and Help.
  */
 const PhoneMenus: FC = () => {
   const { settingsTab } = useStores()
@@ -129,9 +128,6 @@ const PhoneMenus: FC = () => {
             </MenuItem>
             <MenuLinkItem href={HELP_URL} close={close}>
               {localized["sequencer-help"]}
-            </MenuLinkItem>
-            <MenuLinkItem href={NOTICES_URL} close={close}>
-              {localized["sequencer-third-party-notices"]}
             </MenuLinkItem>
           </>
         )}

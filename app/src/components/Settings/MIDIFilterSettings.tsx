@@ -95,7 +95,7 @@ export const MIDIFilterFields: FC<{
                 aria-pressed={on}
                 onClick={() => toggleChannel(channel, !on)}
                 className={cn(
-                  "h-6 w-full rounded-sm text-tiny",
+                  "h-6 w-full rounded-control text-tiny",
                   on
                     ? "bg-theme text-on-surface"
                     : "bg-background-secondary text-fg-secondary hover:bg-highlight",

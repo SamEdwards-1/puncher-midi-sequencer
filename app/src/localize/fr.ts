@@ -367,7 +367,7 @@ const fr: Translation = {
     "{pace} · {length, plural, one {# pastille} other {# pastilles}} · {rule} · {cycles} par pas",
   "sequencer-voice-close": "Fermer la voix {voice}",
   "sequencer-voice-settings-of": "Réglages de la voix {voice}",
-  "sequencer-voice-more": "Canal, instrument",
+  "sequencer-voice-more": "Instrument, canal",
   "sequencer-voice-more-panel": "Autres réglages de la voix",
   "sequencer-voice-name": "Voix {voice} · {instrument}",
   "sequencer-voice-settings-close": "Fermer les réglages",
@@ -465,6 +465,9 @@ const fr: Translation = {
   "sequencer-settings-soundfont": "SoundFont",
   "sequencer-settings-export": "Export MIDI",
   "sequencer-settings-import": "Import MIDI",
+  "sequencer-settings-about": "À propos de Puncher",
+  "sequencer-about-notices-hint":
+    "Les licences des logiciels libres qui composent Puncher.",
   "sequencer-settings-close": "Fermer",
   "sequencer-language": "Langue",
   "sequencer-accent-amount": "Intensité d’accent",
