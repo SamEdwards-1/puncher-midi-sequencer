@@ -332,6 +332,7 @@ const en = {
     "Ruler — drag up to zoom in, down to zoom out, sideways to scroll",
   "sequencer-action-latch": "Latch",
   "sequencer-preview": "Audition step",
+  "sequencer-preview-step": "Audition step {step}",
   "sequencer-patch-name": "Patch name",
   "sequencer-patch-name-of": "Patch name: {name}",
   "sequencer-patch-rename": "Rename the patch",

@@ -329,6 +329,7 @@ const ja: Translation = {
     "ルーラー — 上にドラッグで拡大、下で縮小、横でスクロール",
   "sequencer-action-latch": "ラッチ",
   "sequencer-preview": "ステップを試聴",
+  "sequencer-preview-step": "ステップ {step} を試聴",
   "sequencer-patch-name": "パッチ名",
   "sequencer-patch-name-of": "パッチ名: {name}",
   "sequencer-patch-rename": "パッチ名を変更",

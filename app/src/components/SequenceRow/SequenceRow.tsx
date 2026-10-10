@@ -5,7 +5,7 @@ import {
   stepCount,
 } from "@midiseq/core"
 import AutoFixIcon from "mdi-react/AutoFixIcon"
-import { FC, useState } from "react"
+import { FC, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
@@ -73,9 +73,13 @@ const Rule: FC<{ hidden: boolean }> = ({ hidden }) => (
  * same controls, gears and all. Narrower still the strip wraps, a control
  * never apart from its name. Every setting a CC can drive has its gear at
  * the control's corner while hovered, and shows the step's value in the
- * envelopes' colour while one drives it.
+ * envelopes' colour while one drives it. `end`, when given, closes the
+ * strip at its far right, after all of them.
  */
-export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
+export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
+  className,
+  end,
+}) => {
   const {
     settings,
     shownScale,
@@ -350,9 +354,14 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
 
       {/* The strip's far end, one element whichever it holds: the two set
           once in a row where they fit, otherwise the ⋯ button, at the end
-          of the last line. */}
+          of the last line; `end` after them, at the far right, the two set
+          once staying by the rest. */}
       <div
-        className={cn("flex flex-none items-end", !inline && "ml-auto")}
+        className={cn(
+          "flex items-end gap-strip",
+          end !== undefined ? "flex-1 justify-end" : "flex-none",
+          end === undefined && !inline && "ml-auto",
+        )}
         data-row-end
       >
         {inline ? (
@@ -366,6 +375,14 @@ export const SequenceRow: FC<{ className?: string }> = ({ className }) => {
             open={moreOpen}
             onToggle={() => setMoreOpen(!moreOpen)}
           />
+        )}
+        {end !== undefined && (
+          <div
+            className={cn("flex flex-none items-end", inline && "ml-auto")}
+            data-strip-tail
+          >
+            {end}
+          </div>
         )}
       </div>
       {!inline && moreOpen && (

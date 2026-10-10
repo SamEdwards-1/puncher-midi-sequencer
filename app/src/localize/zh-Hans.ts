@@ -313,6 +313,7 @@ const zhHans: Translation = {
   "sequencer-envelope-ruler": "标尺——向上拖动放大，向下拖动缩小，左右拖动滚动",
   "sequencer-action-latch": "锁定",
   "sequencer-preview": "试听步",
+  "sequencer-preview-step": "试听第 {step} 步",
   "sequencer-patch-name": "工程名称",
   "sequencer-patch-name-of": "工程名称：{name}",
   "sequencer-patch-rename": "重命名工程",

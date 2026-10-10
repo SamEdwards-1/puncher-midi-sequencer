@@ -364,10 +364,12 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
       const controls = [...element.children].filter(
         (child) => !child.matches(`${end}, [role='menu'], [role='dialog']`),
       )
-      const controlsWidth = controls.reduce(
-        (sum, control) => sum + across(control) + gap,
-        0,
-      )
+      // and what the far end holds after them, always there, its margin
+      // the room left over
+      const tail = element.querySelector(`:scope > ${end} > [data-strip-tail]`)
+      const controlsWidth =
+        controls.reduce((sum, control) => sum + across(control) + gap, 0) +
+        (tail === null ? 0 : width(tail) + gap)
       const fitsNow = controlsWidth + inlineWidth.current <= room
       setFits(fitsNow)
       setWraps(!fitsNow && controlsWidth + foldedWidth.current > room)

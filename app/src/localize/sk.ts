@@ -336,6 +336,7 @@ const sk: Translation = {
     "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate",
   "sequencer-action-latch": "Aretácia",
   "sequencer-preview": "Odposluch kroku",
+  "sequencer-preview-step": "Odpočuť krok {step}",
   "sequencer-patch-name": "Názov patchu",
   "sequencer-patch-name-of": "Názov patchu: {name}",
   "sequencer-patch-rename": "Premenovať patch",

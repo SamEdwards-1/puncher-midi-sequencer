@@ -219,8 +219,10 @@ describe("the sequence row's width", () => {
       ...(document.querySelector("[data-sequence-row]") as HTMLElement)
         .children,
     ].filter((child) => !child.matches("[data-row-end]"))
+    // and the copy of the step Audition step puts at its end
+    const tail = document.querySelectorAll("[data-strip-tail]").length
     // all of them and the two set once, just: no room for the margins
-    const width = controls.length * 100 + 200
+    const width = (controls.length + tail) * 100 + 200
     cleanup()
     vi.restoreAllMocks()
 
