@@ -88,7 +88,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 }
 
 /**
- * A phone's top bar has room for the logo's fist and one menu beside the
+ * A phone's top bar has room for the logo's mark and one menu beside the
  * transport: File's items, Edit's, the patterns' import and export, which
  * have no header over the lanes there, Settings, Help, and the third-party
  * notices, which have no corner of their own there.
@@ -100,10 +100,10 @@ const PhoneMenus: FC = () => {
   const localized = useLocalization()
   return (
     <div className="flex min-w-0 items-center gap-label">
-      {/* the fist alone: the lettering clipped off */}
+      {/* the punch-card mark alone: the lettering clipped off */}
       <a
         href="/"
-        className="flex h-7 w-[26px] flex-none overflow-hidden text-logo [&>svg]:h-full [&>svg]:w-auto [&>svg]:max-w-none [&>svg]:flex-none"
+        className="flex h-7 w-[28px] flex-none overflow-hidden text-logo [&>svg]:h-full [&>svg]:w-auto [&>svg]:max-w-none [&>svg]:flex-none"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
         dangerouslySetInnerHTML={{ __html: logo }}
       />

@@ -1,18 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 235 41" fill="currentColor" role="img" aria-label="Puncher">
-  <!-- Open channels keep the fist legible at the header's 28px height. -->
-  <path d="M0 15a4 4 0 0 1 8 0v10a4 4 0 0 1-8 0Z
-           M10 9a4 4 0 0 1 8 0v15l-8 3Z
-           M20 11a4 4 0 0 1 8 0v11.5a9 9 0 0 0-4 .3l-4 1.4Z
-           M30 16a4 4 0 0 1 8 0v10a4 4 0 0 1-4 4h-.5a9 9 0 0 0-3.5-6.1Z
-           M14 28.2l10.5-3.5a5 5 0 0 1 3.8 9.2l-6.7 3.5a7 7 0 0 1-3.2.8H15a5.1 5.1 0 0 1-1-10Z"/>
-  <!-- Custom outlined lettering: no font dependency or SVG masks. -->
-  <g transform="translate(49 6)" fill-rule="evenodd">
-    <path d="M0 28V0h13q9 0 9 9t-9 9H6v10Zm6-15h6.5q3.5 0 3.5-4t-3.5-4H6Z"/>
-    <path d="M26 0h6v17q0 6 5.5 6t5.5-6V0h6v17q0 11-11.5 11T26 17Z"/>
-    <path d="M54 28V0h6l12 18V0h6v28h-6L60 10v18Z"/>
-    <path d="M106 2l-2 5q-3-2-6-2-8 0-8 9t8 9q3 0 6-2l2 5q-3.5 2-8 2-14 0-14-14T98 0q4.5 0 8 2Z"/>
-    <path d="M111 0h6v11h11V0h6v28h-6V17h-11v11h-6Z"/>
-    <path d="M140 0h19v5h-13v6h12v5h-12v7h13v5h-19Z"/>
-    <path d="M164 28V0h12q9 0 9 9 0 6-5 8l6 11h-7l-5-10h-4v10Zm6-15h5.5q3.5 0 3.5-4t-3.5-4H170Z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 202 28" fill="currentColor" role="img" aria-label="Puncher">
+  <!-- Punch-card mark and PUNCHER in the same holes: built by app/scripts/build-logo.ts -->
+  <circle cx="3.5" cy="3.5" r="2.73"/>
+  <circle cx="10.5" cy="3.5" r="2.73"/>
+  <circle cx="17.5" cy="3.5" r="2.73"/>
+  <circle cx="3.5" cy="10.5" r="2.73"/>
+  <circle cx="24.5" cy="10.5" r="2.73"/>
+  <circle cx="3.5" cy="17.5" r="2.73"/>
+  <circle cx="10.5" cy="17.5" r="2.73"/>
+  <circle cx="17.5" cy="17.5" r="2.73"/>
+  <circle cx="3.5" cy="24.5" r="2.73"/>
+  <circle cx="40" cy="2" r="1.56"/>
+  <circle cx="44" cy="2" r="1.56"/>
+  <circle cx="48" cy="2" r="1.56"/>
+  <circle cx="52" cy="2" r="1.56"/>
+  <circle cx="40" cy="6" r="1.56"/>
+  <circle cx="56" cy="6" r="1.56"/>
+  <circle cx="40" cy="10" r="1.56"/>
+  <circle cx="56" cy="10" r="1.56"/>
+  <circle cx="40" cy="14" r="1.56"/>
+  <circle cx="44" cy="14" r="1.56"/>
+  <circle cx="48" cy="14" r="1.56"/>
+  <circle cx="52" cy="14" r="1.56"/>
+  <circle cx="40" cy="18" r="1.56"/>
+  <circle cx="40" cy="22" r="1.56"/>
+  <circle cx="40" cy="26" r="1.56"/>
+  <circle cx="64" cy="2" r="1.56"/>
+  <circle cx="80" cy="2" r="1.56"/>
+  <circle cx="64" cy="6" r="1.56"/>
+  <circle cx="80" cy="6" r="1.56"/>
+  <circle cx="64" cy="10" r="1.56"/>
+  <circle cx="80" cy="10" r="1.56"/>
+  <circle cx="64" cy="14" r="1.56"/>
+  <circle cx="80" cy="14" r="1.56"/>
+  <circle cx="64" cy="18" r="1.56"/>
+  <circle cx="80" cy="18" r="1.56"/>
+  <circle cx="64" cy="22" r="1.56"/>
+  <circle cx="80" cy="22" r="1.56"/>
+  <circle cx="68" cy="26" r="1.56"/>
+  <circle cx="72" cy="26" r="1.56"/>
+  <circle cx="76" cy="26" r="1.56"/>
+  <circle cx="88" cy="2" r="1.56"/>
+  <circle cx="104" cy="2" r="1.56"/>
+  <circle cx="88" cy="6" r="1.56"/>
+  <circle cx="92" cy="6" r="1.56"/>
+  <circle cx="104" cy="6" r="1.56"/>
+  <circle cx="88" cy="10" r="1.56"/>
+  <circle cx="96" cy="10" r="1.56"/>
+  <circle cx="104" cy="10" r="1.56"/>
+  <circle cx="88" cy="14" r="1.56"/>
+  <circle cx="100" cy="14" r="1.56"/>
+  <circle cx="104" cy="14" r="1.56"/>
+  <circle cx="88" cy="18" r="1.56"/>
+  <circle cx="104" cy="18" r="1.56"/>
+  <circle cx="88" cy="22" r="1.56"/>
+  <circle cx="104" cy="22" r="1.56"/>
+  <circle cx="88" cy="26" r="1.56"/>
+  <circle cx="104" cy="26" r="1.56"/>
+  <circle cx="116" cy="2" r="1.56"/>
+  <circle cx="120" cy="2" r="1.56"/>
+  <circle cx="124" cy="2" r="1.56"/>
+  <circle cx="112" cy="6" r="1.56"/>
+  <circle cx="128" cy="6" r="1.56"/>
+  <circle cx="112" cy="10" r="1.56"/>
+  <circle cx="112" cy="14" r="1.56"/>
+  <circle cx="112" cy="18" r="1.56"/>
+  <circle cx="112" cy="22" r="1.56"/>
+  <circle cx="128" cy="22" r="1.56"/>
+  <circle cx="116" cy="26" r="1.56"/>
+  <circle cx="120" cy="26" r="1.56"/>
+  <circle cx="124" cy="26" r="1.56"/>
+  <circle cx="136" cy="2" r="1.56"/>
+  <circle cx="152" cy="2" r="1.56"/>
+  <circle cx="136" cy="6" r="1.56"/>
+  <circle cx="152" cy="6" r="1.56"/>
+  <circle cx="136" cy="10" r="1.56"/>
+  <circle cx="152" cy="10" r="1.56"/>
+  <circle cx="136" cy="14" r="1.56"/>
+  <circle cx="140" cy="14" r="1.56"/>
+  <circle cx="144" cy="14" r="1.56"/>
+  <circle cx="148" cy="14" r="1.56"/>
+  <circle cx="152" cy="14" r="1.56"/>
+  <circle cx="136" cy="18" r="1.56"/>
+  <circle cx="152" cy="18" r="1.56"/>
+  <circle cx="136" cy="22" r="1.56"/>
+  <circle cx="152" cy="22" r="1.56"/>
+  <circle cx="136" cy="26" r="1.56"/>
+  <circle cx="152" cy="26" r="1.56"/>
+  <circle cx="160" cy="2" r="1.56"/>
+  <circle cx="164" cy="2" r="1.56"/>
+  <circle cx="168" cy="2" r="1.56"/>
+  <circle cx="172" cy="2" r="1.56"/>
+  <circle cx="176" cy="2" r="1.56"/>
+  <circle cx="160" cy="6" r="1.56"/>
+  <circle cx="160" cy="10" r="1.56"/>
+  <circle cx="160" cy="14" r="1.56"/>
+  <circle cx="164" cy="14" r="1.56"/>
+  <circle cx="168" cy="14" r="1.56"/>
+  <circle cx="172" cy="14" r="1.56"/>
+  <circle cx="160" cy="18" r="1.56"/>
+  <circle cx="160" cy="22" r="1.56"/>
+  <circle cx="160" cy="26" r="1.56"/>
+  <circle cx="164" cy="26" r="1.56"/>
+  <circle cx="168" cy="26" r="1.56"/>
+  <circle cx="172" cy="26" r="1.56"/>
+  <circle cx="176" cy="26" r="1.56"/>
+  <circle cx="184" cy="2" r="1.56"/>
+  <circle cx="188" cy="2" r="1.56"/>
+  <circle cx="192" cy="2" r="1.56"/>
+  <circle cx="196" cy="2" r="1.56"/>
+  <circle cx="184" cy="6" r="1.56"/>
+  <circle cx="200" cy="6" r="1.56"/>
+  <circle cx="184" cy="10" r="1.56"/>
+  <circle cx="200" cy="10" r="1.56"/>
+  <circle cx="184" cy="14" r="1.56"/>
+  <circle cx="188" cy="14" r="1.56"/>
+  <circle cx="192" cy="14" r="1.56"/>
+  <circle cx="196" cy="14" r="1.56"/>
+  <circle cx="184" cy="18" r="1.56"/>
+  <circle cx="192" cy="18" r="1.56"/>
+  <circle cx="184" cy="22" r="1.56"/>
+  <circle cx="196" cy="22" r="1.56"/>
+  <circle cx="184" cy="26" r="1.56"/>
+  <circle cx="200" cy="26" r="1.56"/>
 </svg>

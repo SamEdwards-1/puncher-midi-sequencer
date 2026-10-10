@@ -136,7 +136,7 @@ spaced by the one scale under [Spacing](#spacing).
   Done. A tap switches a dot and opens its voice on it; a press held on one opens its voice without
   switching it; a finger drawn across a voice's dots paints them, opening
   nothing; a note tapped in the roll flashes its dot. The
-  top bar keeps the logo's fist, one menu and the transport. The stories
+  top bar keeps the logo's mark, one menu and the transport. The stories
   frame the tab in a 390 × 780 screen that keeps the sheet inside it.
 
 ## Spacing
