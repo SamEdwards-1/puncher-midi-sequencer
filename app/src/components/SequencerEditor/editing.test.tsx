@@ -177,6 +177,11 @@ describe("editing the sequencer", () => {
     })
 
     it("edits any voice's dot, and selects that voice", () => {
+      // a closed voice's dot opens it, leaving the dot as it was
+      fireEvent.click(dot(3, 4))
+      expect(patch().voices[2].pattern[3].on).toBe(true)
+      expect(isSelected(3)).toBe("true")
+      // open, the dot switches
       fireEvent.click(dot(3, 4))
       expect(patch().voices[2].pattern[3].on).toBe(false)
       // the other voices are untouched
@@ -321,6 +326,9 @@ describe("editing the sequencer", () => {
     it("shows how many times each voice's pattern comes round a step", () => {
       const cycles = (voice: number) =>
         row(voice).querySelector("[title^='Its pattern plays']")?.textContent
+      // only while the voice is open
+      expect(cycles(1)).toBeUndefined()
+      openVoice(1)
       // the default patch: an 8th-note step, 8th-note voices, 16 dots
       expect(cycles(1)).toBe("¹⁄₁₆×")
       setPace("1 Bar")
