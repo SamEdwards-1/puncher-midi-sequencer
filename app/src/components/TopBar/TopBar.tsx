@@ -1,7 +1,7 @@
 import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import { FC, lazy, Suspense } from "react"
 import { usePatternFileActions } from "../../actions/file"
-import logo from "../../assets/puncher-logo.svg?raw"
+import mark from "../../assets/puncher-mark-mono.svg?raw"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
@@ -37,16 +37,11 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 
   const menus = (
     <div className="flex items-center gap-label">
-      {/* inline rather than an <img>, so the logo's currentColor is ours;
+      {/* the logo:
           a section step from the first menu's name, with the bar's gap and
           the button's own inset. The site's front page; leaving with
           unsaved work asks first. */}
-      <a
-        href="/"
-        className="flex h-7 flex-none pr-strip text-logo [&>svg]:h-full [&>svg]:w-auto"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
-        dangerouslySetInnerHTML={{ __html: logo }}
-      />
+      <Logo word />
       <FileMenu />
       <EditMenu />
       <MenuBarButton active={settingsOpen} onClick={() => settingsTab.show()}>
@@ -88,6 +83,39 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 }
 
 /**
+ * The punch-card mark, and with `word` PUNCHER
+ * set beside it in booksss as text, to scripts/build-logo.ts's WORD: caps 19
+ * px (26.5 px type), bold, tracked 0.04em, 10 px from the mark, and nudged
+ * down so they centre on it as the asset's outlines do. Inline rather than
+ * an <img>, so its currentColor is ours.
+ */
+const Logo: FC<{ word?: boolean }> = ({ word }) => (
+  <a
+    href="/"
+    aria-label="Puncher"
+    className={cn(
+      "flex h-7 flex-none items-center gap-[10px] text-logo no-underline",
+      word && "pr-strip",
+    )}
+  >
+    <span
+      aria-hidden="true"
+      className="flex size-7 flex-none [&>svg]:size-full"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
+      dangerouslySetInnerHTML={{ __html: mark }}
+    />
+    {word && (
+      <span
+        aria-hidden="true"
+        className="relative top-[2.6px] font-bold text-[26.5px] leading-7 tracking-[0.04em]"
+      >
+        PUNCHER
+      </span>
+    )}
+  </a>
+)
+
+/**
  * A phone's top bar has room for the logo's mark and one menu beside the
  * transport: File's items, Edit's, the patterns' import and export, which
  * have no header over the lanes there, Settings, Help, and the third-party
@@ -100,13 +128,7 @@ const PhoneMenus: FC = () => {
   const localized = useLocalization()
   return (
     <div className="flex min-w-0 items-center gap-label">
-      {/* the punch-card mark alone: the lettering clipped off */}
-      <a
-        href="/"
-        className="flex h-7 w-[28px] flex-none overflow-hidden text-logo [&>svg]:h-full [&>svg]:w-auto [&>svg]:max-w-none [&>svg]:flex-none"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
-        dangerouslySetInnerHTML={{ __html: logo }}
-      />
+      <Logo />
       <MenuBarMenu
         label={localized["sequencer-menu"]}
         icon={<DotsVerticalIcon size={18} aria-hidden="true" />}
