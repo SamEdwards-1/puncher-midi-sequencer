@@ -12,7 +12,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
-import { RowMarks } from "./VoiceLane"
+import { openOnLaneClick, RowMarks } from "./VoiceLane"
 
 // The open voice's dots on a phone: two rows of eight.
 export const PHONE_ROW = 8
@@ -268,8 +268,9 @@ export const PhonePipRow: FC<PhoneVoiceProps> = ({
       data-enabled={voice.enabled}
       data-size="pip"
       data-open={false}
-      className="m-0 grid h-[30px] min-w-0 grid-cols-[96px_minmax(0,1fr)] items-stretch border-x-0 border-t-0 border-b border-divider py-0 px-strip min-[400px]:px-panel"
+      className="m-0 grid h-[30px] min-w-0 cursor-pointer grid-cols-[96px_minmax(0,1fr)] items-stretch border-x-0 border-t-0 border-b border-divider py-0 px-strip min-[400px]:px-panel"
       style={voiceStyle(voiceIndex)}
+      onClick={openOnLaneClick(voiceIndex, onSelect)}
     >
       <VoiceButton
         voiceIndex={voiceIndex}

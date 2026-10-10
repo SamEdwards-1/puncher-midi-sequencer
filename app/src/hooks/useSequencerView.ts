@@ -274,12 +274,13 @@ export function useSoloRestore() {
   return useAtom(soloRestoreAtom)
 }
 
-// Whether a voice's instrument, changed, changes every voice's with it: a
-// setting of this machine, kept between visits.
-const syncInstrumentsAtom = atomWithStorage("midiseq.syncInstruments", false)
+// Whether a voice's instrument, changed, changes every voice's with it, and
+// while it does, each voice's instrument from before they were linked, which
+// unlinking gives back. Unlinked to start with, every visit.
+const linkedInstrumentsAtom = atom<readonly number[] | null>(null)
 
-export function useSyncInstruments() {
-  return useAtom(syncInstrumentsAtom)
+export function useLinkedInstruments() {
+  return useAtom(linkedInstrumentsAtom)
 }
 
 export function useSelectedVoice() {

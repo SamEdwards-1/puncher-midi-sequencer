@@ -2,7 +2,7 @@ import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
 import CloseIcon from "mdi-react/CloseIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
-import { FC, ReactNode } from "react"
+import { FC, MouseEvent, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
   VoiceNumber,
@@ -16,6 +16,21 @@ import { patternJoins } from "./joins"
 import { Cycles } from "./reach"
 
 export const COLUMNS = 16
+
+/**
+ * A click on a closed lane anywhere but on a control of its own — a dot,
+ * its name, mute or solo, which do their own thing — opens the voice.
+ */
+export const openOnLaneClick =
+  (voiceIndex: VoiceIndex, onSelect: (voice: VoiceIndex) => void) =>
+  (event: MouseEvent<HTMLElement>) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("button, input, select, a, [data-dot-of]") === null
+    ) {
+      onSelect(voiceIndex)
+    }
+  }
 
 // A voice's header, its sixteen columns and the margin, shared with the
 // lanes' own header so everything lines up; in a narrow column the header
@@ -167,8 +182,6 @@ export const RowMarks: FC<{
 export interface OpenLane {
   /** the voice's settings, in a strip over the dots */
   settings: ReactNode
-  /** how many dots its pattern runs to, at the head of the dots */
-  pattern: ReactNode
   /** the selected dot's options, in a strip under the dots */
   options: ReactNode
   onClose: () => void
@@ -191,8 +204,7 @@ export interface VoiceLaneProps {
   /**
    * Open, the voice is a card in its colour, three rows on the lanes' own
    * columns: its settings, its name, mute and solo at their head; its 36 px
-   * numbered dots in a 70 px row, the pattern's length at their head and
-   * the cycles in the margin; and the dot's options. A close button sits at
+   * numbered dots in a 70 px row, the cycles in the margin; and the dot's options. A close button sits at
    * its corner. Otherwise 12 px pips in a 28 px row.
    */
   open?: OpenLane | null
@@ -261,9 +273,12 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       data-frame={open === null ? undefined : "ground"}
       className={cn(
         "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
-        open !== null && "bg-background-dark",
+        open === null ? "cursor-pointer" : "bg-background-dark",
       )}
       style={voiceStyle(voiceIndex)}
+      onClick={
+        open === null ? openOnLaneClick(voiceIndex, onSelect) : undefined
+      }
     >
       <div
         className={cn(
@@ -350,16 +365,6 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
               <HeadphonesIcon size={14} aria-hidden="true" />
             </IconToggleButton>
           </div>
-          {/* how many dots the pattern runs to, at their head, where a
-              closed lane has its name */}
-          {open !== null && (
-            <div
-              data-lane-pattern
-              className="relative z-[5] col-start-1 row-start-2 flex min-w-0 items-start pt-strip pr-group pl-panel"
-            >
-              {open.pattern}
-            </div>
-          )}
         </div>
 
         {/* the voice's settings, over its dots, from their first column */}
@@ -389,11 +394,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
 
         <div
           data-lane-cycles
+          // big enough to read, and level with the dots, open or not
           className={cn(
-            "flex justify-center font-mono text-micro text-fg-tertiary",
-            open === null
-              ? "items-center"
-              : "col-start-3 row-start-2 items-start pt-strip",
+            "flex items-center justify-center font-mono text-tiny tracking-tight whitespace-nowrap text-fg-secondary",
+            open !== null && "col-start-3 row-start-2",
           )}
           title={format("sequencer-voice-cycles", { cycles: cycles.exact })}
         >
