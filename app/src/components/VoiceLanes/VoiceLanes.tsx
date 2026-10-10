@@ -289,6 +289,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         (voice) => kept.includes(voice) || selectedDot?.voice === voice,
       )
   const isOpen = (voice: VoiceIndex) => openVoices.includes(voice)
+  // a voice selected from elsewhere (an agent's selectVoice) is open as the
+  // selected one, no longer kept, so closing it closes it
+  const selectedVoice = selectedDot?.voice
+  useEffect(() => {
+    if (selectedVoice !== undefined && kept.includes(selectedVoice)) {
+      setKept((was) => was.filter((each) => each !== selectedVoice))
+    }
+  }, [selectedVoice, kept])
   const fullyScrolled = () => {
     const column = lanes.current?.closest("[data-grid-scroller]")
     return (
@@ -345,6 +353,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // A voice kept open alongside closes on its own.
   const close = (voice: VoiceIndex | null = openVoice) => {
     if (voice !== null && voice !== openVoice) {
+      // the keyboard back to the dot it had, as the selected one's is
+      const dot = lastDots.current[voice] ?? 0
+      dotButton(voice, dot)?.focus({ preventScroll: true })
+      refocus.current = { voice, dot }
       setKept((was) => was.filter((each) => each !== voice))
       return
     }
