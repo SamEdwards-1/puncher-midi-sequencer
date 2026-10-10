@@ -359,3 +359,101 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
   }, [off, language, fits, remeasure, end, inline, folded])
   return { strip, inline: !off && fits, wraps: !off && !fits && wraps }
 }
+
+/**
+ * How many of a strip's controls go behind ⋯, folding them one after
+ * another as it narrows, the first in `order` first: as useStripFold does,
+ * on the strip's own width. Each control that folds is a child of the strip
+ * marked `data-fold` with its name in `order`, and the ⋯, while it shows, a
+ * child marked `data-fold-more`; each is measured while it shows, and all
+ * of them again in another language. What else the strip holds stays.
+ * Folded as far as it goes, the strip may still wrap.
+ */
+export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
+  off: boolean,
+  remeasure: unknown,
+  order: readonly string[],
+) => {
+  const language = useCurrentLanguage()
+  const strip = useRef<T>(null)
+  const widths = useRef(new Map<string, number>())
+  // the ⋯ button's, h-7 w-7, until it has shown
+  const moreWidth = useRef(28)
+  const measuredIn = useRef(language)
+  const [folded, setFolded] = useState(0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `remeasure` isn't read, but a new one is a new width to measure
+  useLayoutEffect(() => {
+    const element = strip.current
+    if (off || element === null) {
+      return
+    }
+    // in another language each control is another width: show them all to
+    // take them
+    if (measuredIn.current !== language) {
+      measuredIn.current = language
+      if (folded > 0) {
+        setFolded(0)
+        return
+      }
+    }
+    const measure = () => {
+      // as laid out, not as drawn, as useStripFold measures
+      const drawn = element.getBoundingClientRect().width
+      const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
+      const width = (each: Element) =>
+        each.getBoundingClientRect().width / (scale || 1)
+      const across = (each: Element) => {
+        const { marginLeft, marginRight } = getComputedStyle(each)
+        return (
+          width(each) +
+          (Number.parseFloat(marginLeft) || 0) +
+          (Number.parseFloat(marginRight) || 0)
+        )
+      }
+      const style = getComputedStyle(element)
+      const gap = Number.parseFloat(style.columnGap) || 0
+      const room =
+        width(element) -
+        (Number.parseFloat(style.paddingLeft) || 0) -
+        (Number.parseFloat(style.paddingRight) || 0)
+      // what stays, with a gap between each two
+      let kept = -gap
+      for (const child of element.children) {
+        const name = child.getAttribute("data-fold")
+        if (name !== null) {
+          widths.current.set(name, across(child))
+        } else if (child.hasAttribute("data-fold-more")) {
+          // not its margin, which may be an auto one taking up the rest
+          // of the line
+          moreWidth.current = width(child)
+        } else if (!child.matches("[role='menu'], [role='dialog']")) {
+          kept += across(child) + gap
+        }
+      }
+      // the fewest folded that leaves the rest in a row
+      const needs = (count: number) =>
+        order
+          .slice(count)
+          .reduce(
+            (sum, name) => sum + (widths.current.get(name) ?? 0) + gap,
+            kept + (count > 0 ? moreWidth.current + gap : 0),
+          )
+      let count = 0
+      while (count < order.length && needs(count) > room) {
+        count++
+      }
+      setFolded(count)
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") {
+      return
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    for (const child of element.children) {
+      observer.observe(child)
+    }
+    return () => observer.disconnect()
+  }, [off, language, folded, remeasure, order])
+  return { strip, folded: off ? 0 : folded }
+}

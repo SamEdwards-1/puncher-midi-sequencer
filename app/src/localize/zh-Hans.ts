@@ -342,7 +342,6 @@ const zhHans: Translation = {
   "sequencer-voice-summary": "{pace} · {length} 个点 · {rule} · 每步 {cycles}",
   "sequencer-voice-close": "关闭声部 {voice}",
   "sequencer-voice-settings-of": "声部 {voice} 设置",
-  "sequencer-voice-more": "乐器、通道",
   "sequencer-voice-more-panel": "更多声部设置",
   "sequencer-voice-name": "声部 {voice} · {instrument}",
   "sequencer-voice-settings-close": "关闭设置",
