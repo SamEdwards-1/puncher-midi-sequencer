@@ -239,8 +239,9 @@
   --spacing-label: var(--midiseq-space-label);
   --spacing-bar: var(--midiseq-space-bar);
 
-  /* rounded-control: a control's corners */
-  --radius-control: var(--midiseq-control-radius);
+  /* rounded-control: a control's corners, a theme's radius where it sets
+     one, as the design system's controls take it */
+  --radius-control: var(--midiseq-radius, var(--midiseq-control-radius));
 
   --color-theme: var(--midiseq-theme);
   --color-on-surface: var(--midiseq-on-surface);

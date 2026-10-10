@@ -375,8 +375,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     dotButton(voice, next)?.focus()
   }
 
-  // A click or a tap on a dot switches it, and opens its voice on it, its
-  // options there to hand; in the voice already open it selects the dot.
+  // A click or a tap on a closed voice's dot opens the voice on it, its
+  // options there to hand, leaving the dot as it was; in the voice already
+  // open it switches the dot and selects it.
   // Pressed from the keyboard, the dot keeps it, though on a phone the
   // voice it opens draws it again, in the card.
   const pointer = useRef<string | null>(null)

@@ -35,7 +35,7 @@ import { SoundFontSettings } from "./SoundFontSettings"
 
 // The licences of what the editor is built from, put together when it is
 // built (scripts/generate-notices.mjs) and served beside it.
-export const NOTICES_URL = `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
+const NOTICES_URL = `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
 
 const ROW = "grid grid-cols-[6rem_1fr] items-center gap-3"
 

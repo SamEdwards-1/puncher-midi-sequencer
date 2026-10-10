@@ -74,7 +74,7 @@ export const PatchName: FC = () => {
       title={localized["sequencer-patch-rename"]}
       aria-label={format("sequencer-patch-name-of", { name })}
       onClick={start}
-      className="-mx-[0.3rem] block max-w-full cursor-text truncate rounded-sm border border-transparent px-[0.3rem] text-left font-semibold text-title text-fg hover:border-divider"
+      className="-mx-[0.3rem] block max-w-full cursor-text truncate rounded-control border border-transparent px-[0.3rem] text-left font-semibold text-title text-fg hover:border-divider"
     >
       {name}
     </button>

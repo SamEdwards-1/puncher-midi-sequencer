@@ -31,8 +31,6 @@ export const SequencerEditor: FC = () => {
           <PhonePanes className="min-h-0 flex-1" />
         )}
       </div>
-      {/* a phone's bottom edge is the selected dot's bar: the link is in
-          the menu there instead */}
       <OutputStatus />
     </div>
   )
