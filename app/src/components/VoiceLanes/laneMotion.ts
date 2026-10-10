@@ -61,7 +61,7 @@ interface DotShot {
 
 /** How everything was drawn the moment before the open voice changed. */
 interface Snapshot {
-  open: number | null
+  open: readonly number[]
   lanes: Map<string, Box>
   dots: Map<string, DotShot>
   heads: Map<string, { element: Element; box: Box }>
@@ -139,19 +139,19 @@ const seenSize = ({ box, on, big, selected }: DotShot) =>
   on || selected || !big ? box.w : box.w / 3
 
 // What only an open voice has, and goes with it: its settings and the dot's
-// options and its close button, and on a phone its
-// summary and its whole top row.
+// options, the cycles before its dots and its close button, and on a phone
+// its summary and its whole top row.
 const LEAVING =
-  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-close], [data-lane-head]"
+  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-close], [data-lane-head], [data-lane-cycles]"
 // What only an open voice has, which comes into it after its dots: a phone's
-// summary, and the voice's settings and the dot's options, which drop in a
-// control at a time.
-const ARRIVING = "[data-voice-options], [data-dot-options], [data-summary]"
+// summary and the cycles, and the voice's settings and the dot's options,
+// which drop in a control at a time.
+const ARRIVING =
+  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-cycles]"
 // What a voice keeps, open or not, which moves with it: its name and
-// buttons, and the cycles in its margin.
-const MOVING = "[data-lane-head], [data-lane-cycles]"
-const moverKey = (element: Element) =>
-  `${laneOf(element)}:${element.matches("[data-lane-head]") ? "head" : "cycles"}`
+// buttons.
+const MOVING = "[data-lane-head]"
+const moverKey = (element: Element) => `${laneOf(element)}:head`
 
 const dotIndex = (key: string) => Number(key.split(":")[1])
 
@@ -204,7 +204,7 @@ const handOver = (
  */
 const capture = (
   section: HTMLElement,
-  open: number | null,
+  open: readonly number[],
   ghosts: HTMLElement[],
   copyLeaving: boolean,
 ): Snapshot | null => {
@@ -305,8 +305,8 @@ const capture = (
 interface LaneMotionProps {
   /** the lanes */
   target: RefObject<HTMLElement | null>
-  /** the voice open, whose changing sets the lanes moving */
-  open: number | null
+  /** the voices open, in order, whose changing sets the lanes moving */
+  open: readonly number[]
   /** the layout the lanes are in, a phone's or not; a change of it is no move */
   layout: string
 }
@@ -341,7 +341,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
   getSnapshotBeforeUpdate(previous: LaneMotionProps): Snapshot | null {
     const section = this.props.target.current
     if (
-      previous.open === this.props.open ||
+      previous.open.join() === this.props.open.join() ||
       previous.layout !== this.props.layout ||
       section === null ||
       !canAnimate()
@@ -438,19 +438,31 @@ export class LaneMotion extends Component<LaneMotionProps> {
       section.removeAttribute("data-lanes-moving")
       return
     }
-    const opening = this.props.open === null ? null : String(this.props.open)
-    const closing = snapshot.open === null ? null : String(snapshot.open)
+    // the voices opened and the voices closed: one of each is the card
+    // going from one to the other
+    const opening = new Set(
+      this.props.open
+        .filter((voice) => !snapshot.open.includes(voice))
+        .map(String),
+    )
+    const closing = new Set(
+      snapshot.open
+        .filter((voice) => !this.props.open.includes(voice))
+        .map(String),
+    )
     const laneElements = [
       ...section.querySelectorAll<HTMLElement>("[data-lane]"),
     ]
-    const laneOfKey = (key: string | null) =>
-      laneElements.find((lane) => lane.dataset.lane === key) ?? null
+    const openedLanes = laneElements.filter((lane) =>
+      opening.has(lane.dataset.lane ?? ""),
+    )
 
     if (reducedMotion()) {
-      // what is new in the voice opened fades in, and nothing moves
-      const lane = laneOfKey(opening)
-      for (const element of lane?.querySelectorAll(ARRIVING) ?? []) {
-        this.fade(element, 0, 1, 150, ENTER)
+      // what is new in the voices opened fades in, and nothing moves
+      for (const lane of openedLanes) {
+        for (const element of lane.querySelectorAll(ARRIVING)) {
+          this.fade(element, 0, 1, 150, ENTER)
+        }
       }
       section.removeAttribute("data-lanes-moving")
       return
@@ -475,7 +487,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     })
     // Everything moving with the lanes keeps together on the one spring:
     // unfolding when a voice opens, folding when one only closes.
-    const lanesSpring = opening === null ? FOLD : UNFOLD
+    const lanesSpring = opening.size === 0 ? FOLD : UNFOLD
 
     // Each lane moves from where it was, and one growing is cut off where
     // it has unfolded to, which the lane under it keeps to.
@@ -534,7 +546,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     }
     const ripple = (lane: string, index: number) =>
       Math.abs(index - (rippleFrom.get(lane) ?? 0)) *
-      (lane === opening ? RIPPLE : RIPPLE_BACK)
+      (opening.has(lane) ? RIPPLE : RIPPLE_BACK)
 
     // Every dot from where it was, at the size it looked: swelling from a
     // pip in a voice opening, shrinking back to one in a voice closing.
@@ -570,7 +582,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
           { translate: `${dx}px ${dy}px`, scale: String(scale) },
           { translate: "0px 0px", scale: "1" },
         ],
-        lane === opening ? POP : SETTLE,
+        opening.has(lane) ? POP : SETTLE,
         ripple(lane, dotIndex(key)),
       )
     }
@@ -599,7 +611,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
       if (box === undefined) {
         continue
       }
-      const spring = lane === opening ? POP : SETTLE
+      const spring = opening.has(lane) ? POP : SETTLE
       const wait = nearestWait(lane, box.x + box.w / 2)
       if (was !== undefined) {
         const from = local(was, lane, true)
@@ -624,7 +636,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
             wait,
           )
         }
-      } else if (lane === opening || lane === closing) {
+      } else if (opening.has(lane) || closing.has(lane)) {
         const opacity = Number(getComputedStyle(mark).opacity)
         this.fade(mark, 0, opacity, 220, ENTER, wait + 60)
         this.spring(
@@ -668,8 +680,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     // the summary rises into place, the close
     // button spins in, and the voice's settings over the dots and the dot's
     // options under them drop in one control after another.
-    const opened = laneOfKey(opening)
-    if (opened !== null) {
+    for (const opened of openedLanes) {
       for (const summary of opened.querySelectorAll("[data-summary]")) {
         this.fade(summary, 0, 1, 240, ENTER, 90)
         this.spring(
@@ -678,6 +689,9 @@ export class LaneMotion extends Component<LaneMotionProps> {
           POP,
           90,
         )
+      }
+      for (const cycles of opened.querySelectorAll("[data-lane-cycles]")) {
+        this.fade(cycles, 0, 1, 220, ENTER, 90)
       }
       for (const button of opened.querySelectorAll("[data-lane-close]")) {
         this.fade(button, 0, 1, 140, ENTER, 70)
@@ -772,7 +786,17 @@ export class LaneMotion extends Component<LaneMotionProps> {
       )
     }
 
-    this.glide(section, snapshot, now, seen, lanesSpring, transition)
+    this.glide(
+      section,
+      snapshot,
+      now,
+      seen,
+      lanesSpring,
+      transition,
+      opening.size === 1 && closing.size === 1
+        ? [[...closing][0], [...opening][0]]
+        : null,
+    )
   }
 
   /**
@@ -789,6 +813,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     seen: Map<string, Box>,
     lanesSpring: Spring,
     transition: number,
+    swap: [string, string] | null,
   ) {
     const { lanes, frame: parts } = now
     // how far inside its lane each piece sits, from any drawn at rest
@@ -821,14 +846,19 @@ export class LaneMotion extends Component<LaneMotionProps> {
       }
     }
 
-    const kinds = new Set([
-      ...snapshot.frame.map((part) => part.kind),
-      ...parts.map((part) => part.kind),
+    // Each piece is its voice's, a voice that stays open keeping its own;
+    // where one voice closes as another opens, the closing one's go to it.
+    const keyOf = (part: FramePart, then: boolean) =>
+      `${part.kind}:${then && swap !== null && part.lane === swap[0] ? swap[1] : part.lane}`
+    const keys = new Set([
+      ...snapshot.frame.map((part) => keyOf(part, true)),
+      ...parts.map((part) => keyOf(part, false)),
     ])
     const moves: Animation[] = []
-    for (const kind of kinds) {
-      const was = snapshot.frame.find((part) => part.kind === kind)
-      const is = parts.find((part) => part.kind === kind)
+    for (const key of keys) {
+      const was = snapshot.frame.find((part) => keyOf(part, true) === key)
+      const is = parts.find((part) => keyOf(part, false) === key)
+      const kind = (is ?? was)?.kind ?? ""
       let from: FramePart
       let to: FramePart
       if (was !== undefined && is !== undefined) {

@@ -154,7 +154,8 @@
   /* above the dot and clear of a reach band's line, at the same height on every dot */
   .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
   .ds-dot-collisions > * + * { margin-left: -0.75rem; }
-  .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 7px; translate: -50% 0; font: 9px/1 var(--midiseq-mono-font); color: var(--midiseq-fg-tertiary); pointer-events: none; }
+  /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
+  .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
   /* a pip draws nothing outside its 28 px row: no index, and its collisions as small marks in the room above it */
   .ds-dot[data-size="pip"] .ds-dot-index { display: none; }
   .ds-dot[data-size="pip"] .ds-dot-collisions { bottom: calc(100% - 3px); }

@@ -174,12 +174,59 @@ describe("opening a voice", () => {
       within(lane(2)).getByRole("button", { name: "Solo Voice 2" }),
     )
     expect(isOpen(2)).toBe("false")
-    fireEvent.click(lane(2).querySelector("[data-lane-cycles]") as HTMLElement)
+    // the cycles show only while it is open
+    expect(lane(2).querySelector("[data-lane-cycles]")).toBeNull()
+    fireEvent.click(lane(2))
     expect(isOpen(2)).toBe("true")
     expect(selected(2)).toEqual([1])
     // open, a click on the card is no click to close it
     fireEvent.click(lane(2).querySelector("[data-lane-cycles]") as HTMLElement)
     expect(isOpen(2)).toBe("true")
+  })
+
+  it("keeps the others open when opened with the column scrolled to its end", () => {
+    const column = document.querySelector("[data-grid-scroller]") as HTMLElement
+    const scrollTo = (top: number) => {
+      Object.defineProperty(column, "scrollHeight", {
+        value: 1000,
+        configurable: true,
+      })
+      Object.defineProperty(column, "clientHeight", {
+        value: 400,
+        configurable: true,
+      })
+      column.scrollTop = top
+    }
+    scrollTo(600)
+    fireEvent.contextMenu(dot(1, 3))
+    fireEvent.contextMenu(dot(3, 2))
+    expect([isOpen(1), isOpen(3)]).toEqual(["true", "true"])
+    // each its own dot's options
+    expect(strip(1, 3)).toBeInTheDocument()
+    expect(strip(3, 2)).toBeInTheDocument()
+    // a dot of a voice kept open switches, as the open voice's do
+    const on = patch().voices[0].pattern[4].on
+    fireEvent.click(dot(1, 5))
+    expect(patch().voices[0].pattern[4].on).toBe(!on)
+    expect([isOpen(1), isOpen(3)]).toEqual(["true", "true"])
+
+    // scrolled back, they stay open, until one is closed
+    scrollTo(0)
+    fireEvent.click(
+      within(lane(3)).getByRole("button", { name: "Close voice 3" }),
+    )
+    expect([isOpen(1), isOpen(3)]).toEqual(["true", "false"])
+    scrollTo(600)
+    fireEvent.contextMenu(dot(3, 2))
+    scrollTo(0)
+    expect([isOpen(1), isOpen(3)]).toEqual(["true", "true"])
+    // or another is opened
+    fireEvent.contextMenu(dot(2, 1))
+    expect([isOpen(1), isOpen(2), isOpen(3)]).toEqual([
+      "false",
+      "true",
+      "false",
+    ])
   })
 
   it("closes again from its header, as its expanded state says", () => {

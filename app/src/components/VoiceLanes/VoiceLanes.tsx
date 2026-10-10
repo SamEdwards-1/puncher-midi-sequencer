@@ -158,7 +158,8 @@ const describe = (
  * The open voice is a card with its settings over its dots and the selected
  * dot's options under them. A click on a dot switches it and opens its
  * voice on it; a right-click or a press held on it opens the voice without
- * switching it.
+ * switching it. With the column scrolled to its end, several voices can be
+ * open at once.
  *
  * On a `phone` the open voice is two rows of eight big dots and the others
  * pip rows, and a tap on a dot switches it and opens its voice on it, for
@@ -275,6 +276,35 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const openVoice = phone ? phoneOpen : (selectedDot?.voice ?? null)
   const lastDots = useRef<Partial<Record<VoiceIndex, number>>>({})
   const lanes = useRef<HTMLElement>(null)
+  // With the column scrolled as far as it goes — the grid gone, the lanes'
+  // header against the sequence bar — opening a voice leaves the others
+  // open: these, each on the dot it last had. They stay open, scrolled back
+  // or not, until they are closed, or a voice is opened from further up.
+  const [kept, setKept] = useState<VoiceIndex[]>([])
+  const openVoices = phone
+    ? phoneOpen === null
+      ? []
+      : [phoneOpen]
+    : VOICES.filter(
+        (voice) => kept.includes(voice) || selectedDot?.voice === voice,
+      )
+  const isOpen = (voice: VoiceIndex) => openVoices.includes(voice)
+  // a voice selected from elsewhere (an agent's selectVoice) is open as the
+  // selected one, no longer kept, so closing it closes it
+  const selectedVoice = selectedDot?.voice
+  useEffect(() => {
+    if (selectedVoice !== undefined && kept.includes(selectedVoice)) {
+      setKept((was) => was.filter((each) => each !== selectedVoice))
+    }
+  }, [selectedVoice, kept])
+  const fullyScrolled = () => {
+    const column = lanes.current?.closest("[data-grid-scroller]")
+    return (
+      column != null &&
+      column.scrollHeight > column.clientHeight &&
+      column.scrollTop >= column.scrollHeight - column.clientHeight - 2
+    )
+  }
   const dotButton = (voice: VoiceIndex, dot: number) =>
     lanes.current?.querySelector<HTMLElement>(`[data-dot-of="${voice}:${dot}"]`)
   // the dot to give the keyboard back to once the lanes are drawn again
@@ -285,6 +315,22 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     focusVoice(voice)
   }
   const openDot = (voice: VoiceIndex, dot: number) => {
+    const from = selectedDot?.voice
+    if (!phone && from !== undefined && from !== voice) {
+      // one already open keeps the rest open; one opened anew keeps them
+      // only at the column's end
+      setKept((was) =>
+        was.includes(voice) || fullyScrolled()
+          ? [...was.filter((each) => each !== voice), from]
+          : [],
+      )
+    } else if (!phone && from === undefined && !kept.includes(voice)) {
+      if (!fullyScrolled()) {
+        setKept([])
+      }
+    } else if (!phone && kept.includes(voice)) {
+      setKept((was) => was.filter((each) => each !== voice))
+    }
     selectDot(voice, dot)
     setPhoneOpen(voice)
   }
@@ -304,8 +350,19 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // Closing hands the keyboard back to the dot that was selected, in its
   // pip row, rather than to nothing as the strip it may be in goes. On a
   // phone a dot selected in another voice stays selected.
-  const close = () => {
+  // A voice kept open alongside closes on its own.
+  const close = (voice: VoiceIndex | null = openVoice) => {
+    if (voice !== null && voice !== openVoice) {
+      // the keyboard back to the dot it had, as the selected one's is
+      const dot = lastDots.current[voice] ?? 0
+      dotButton(voice, dot)?.focus({ preventScroll: true })
+      refocus.current = { voice, dot }
+      setKept((was) => was.filter((each) => each !== voice))
+      return
+    }
     if (openVoice === null) {
+      // Escape with only kept voices open closes them all
+      setKept([])
       return
     }
     if (selectedDot !== null) {
@@ -323,7 +380,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // own first, or leaving a field it was typing in.
   const closeRef = useRef(close)
   closeRef.current = close
-  const open = openVoice !== null
+  const open = openVoices.length > 0
   useEffect(() => {
     if (!open) {
       return
@@ -367,7 +424,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             : event.key === "End"
               ? COLUMNS - 1
               : null
-    if (next === null || openVoice !== voice) {
+    if (next === null || !isOpen(voice)) {
       return
     }
     event.preventDefault()
@@ -399,7 +456,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     const touched = pointer.current !== null && pointer.current !== "mouse"
     pointer.current = null
     // only an open voice's dots switch: a closed voice's open it on the dot
-    if (openVoice === voice) {
+    if (isOpen(voice)) {
       togglePatternDot(voice, dot)
       if (phone && touched) {
         tick()
@@ -591,8 +648,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       accent,
       ratchet: dot.ratchet,
       condition: dot.condition !== "always",
+      // a voice kept open rings the dot it last had, whose options it shows
       selected:
-        selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex,
+        (selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex) ||
+        (kept.includes(voiceIndex) &&
+          (lastDots.current[voiceIndex] ?? 0) === dotIndex),
       beyond: dotIndex >= voice.patternLength,
       pointed: pointedDot === dotIndex,
     })
@@ -681,7 +741,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // selects the voice, and opens it on the dot it last had, or closes it
   // again, as its expanded state says
   const onSelect = (index: VoiceIndex) => {
-    if (openVoice === index) {
+    if (kept.includes(index)) {
+      close(index)
+    } else if (openVoice === index) {
       setSelected(index)
       if (selectedDot?.voice === index) {
         setSelectedDot(null)
@@ -694,7 +756,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
 
   // the lanes moving as a voice opens or closes, or one gives way to another
   const motion = (
-    <LaneMotion target={lanes} open={openVoice} layout={phone ? "phone" : ""} />
+    <LaneMotion
+      target={lanes}
+      open={openVoices}
+      layout={phone ? "phone" : ""}
+    />
   )
 
   if (phone) {
@@ -756,7 +822,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 onSettings={setSettingsOf}
                 onMute={mute}
                 onSolo={solo}
-                onClose={close}
+                onClose={() => close()}
               >
                 {dots}
               </PhoneOpenVoice>
@@ -852,7 +918,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       {VOICES.map((voiceIndex) => {
         const voice = voices[voiceIndex]
         const { reach, cycles, runs } = placeOf(voiceIndex)
-        const opened = selectedDot?.voice === voiceIndex ? selectedDot : null
+        const opened =
+          selectedDot?.voice === voiceIndex
+            ? selectedDot
+            : kept.includes(voiceIndex)
+              ? { voice: voiceIndex, dot: lastDots.current[voiceIndex] ?? 0 }
+              : null
         return (
           <VoiceLane
             key={voiceIndex}
@@ -876,7 +947,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                         dot={voice.pattern[opened.dot]}
                       />
                     ),
-                    onClose: close,
+                    onClose: () => close(voiceIndex),
                   }
             }
             onSelect={onSelect}
