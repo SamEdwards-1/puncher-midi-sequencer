@@ -689,15 +689,17 @@ export const SequenceGrid: FC<{
               step: shownStep + 1,
             })}
             title={format("sequencer-preview-step", { step: shownStep + 1 })}
+            // with no `selected`, a button that sounds the step, not one
+            // pressed or not: always the step selected, it has no ring to
+            // tell it from the rest
             data-toolbar-step
             disabled={isPlaying}
             // the row's controls are 1.7rem tall under their names
             style={{ width: "3.6rem", fontSize: "0.6rem" }}
+            // as a click on the step in the grid does, the sequence stopped
             onClick={() => {
               player.previewStep(shownStep)
-              if (!isRecording) {
-                recorder.setTarget(shownStep)
-              }
+              recorder.setTarget(shownStep)
             }}
           />
         )

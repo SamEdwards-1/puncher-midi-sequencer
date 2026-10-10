@@ -235,7 +235,6 @@ const ja: Translation = {
   "sequencer-transpose-fit": "スケール補正",
   "sequencer-record-fit": "録音補正",
   "sequencer-max-notes": "ステップ音数",
-  "sequencer-row-more": "ステップ音数、ボイス同期",
   "sequencer-row-more-panel": "その他のシーケンサー設定",
   "sequencer-sequence": "シーケンス",
   "sequencer-sequence-open":

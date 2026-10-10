@@ -426,7 +426,7 @@ export const SequenceRowWidths: Story = {
   render: () => (
     <StoryLayout
       title="The sequencer's settings, as a strip over the grid."
-      description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Step notes, Sync voices). Those two fold behind ⋯ where the strip itself has no room for them — measured on its own width, as the dot strip's edits are — and ⋯ opens a small panel of the same controls, gears and all (the second strip, a 1440 px window's grid column, has it open). Narrower still, the strip wraps, a control never apart from its name, and the hairlines go (the third, 520 px, a narrow one-column window). The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row is stuck to the column's top, the grid shrinking under it as the column scrolls; the patch's name and Audition step sit on chips in the grid pane's top corners."
+      description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Step notes, Sync voices). Where the strip itself hasn't the room — measured on its own width, as the voice strip is — they go behind ⋯ one after another, the least used first (Sync voices, Step notes, Recording fit, Transpose, Loop, Direction, Pace, Scale, Size), so the row never wraps, and ⋯ opens a small panel of the same controls in the row's order, gears and all (the second strip, a 1440 px window's grid column, has it open; the third, 520 px, a narrow one-column window, keeps the fewest). A hairline with all of a group on one side of it behind ⋯ goes unseen. In the app, while Audition step is on, a copy of the selected step closes the row at its far right, after ⋯. The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row is stuck to the column's top, the grid shrinking under it as the column scrolls; the patch's name and Audition step sit on chips in the grid pane's top corners."
     >
       <SequencerStoryScope patch={rowPatch}>
         <div style={{ display: "grid", gap: SECTION, overflowX: "auto" }}>
@@ -449,7 +449,7 @@ export const SequenceRowWidths: Story = {
     const [wide, middle, narrow] = await canvas.findAllByRole("group", {
       name: "Sequencer",
     })
-    const more = { name: "Step notes, sync voices" }
+    const more = { name: "More sequencer settings" }
     await expect(
       within(wide).getByRole("group", { name: "Step notes" }),
     ).toBeVisible()

@@ -48,6 +48,10 @@ export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   step: number
   state?: "note" | "normal" | "rest" | "skip"
   hasNotes?: boolean
+  /**
+   * Whether the pad is selected, among a grid of them. Left out, the pad is
+   * a button that acts rather than one that is pressed or not.
+   */
   selected?: boolean
   playing?: boolean
   recordingTarget?: boolean
@@ -81,7 +85,7 @@ export function StepPad({
   step,
   state = "note",
   hasNotes = true,
-  selected = false,
+  selected,
   playing = false,
   recordingTarget = false,
   jumpSource,

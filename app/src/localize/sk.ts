@@ -243,7 +243,6 @@ const sk: Translation = {
   "sequencer-transpose-fit": "Do stupnice",
   "sequencer-record-fit": "Pri nahrávaní",
   "sequencer-max-notes": "Noty kroku",
-  "sequencer-row-more": "Noty kroku, synchr. hlasy",
   "sequencer-row-more-panel": "Ďalšie nastavenia sekvencéra",
   "sequencer-sequence": "Sekvencia",
   "sequencer-sequence-open":

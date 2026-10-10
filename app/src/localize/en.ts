@@ -239,7 +239,6 @@ const en = {
   "sequencer-transpose-fit": "Scale fit",
   "sequencer-record-fit": "Recording fit",
   "sequencer-max-notes": "Step notes",
-  "sequencer-row-more": "Step notes, sync voices",
   "sequencer-row-more-panel": "More sequencer settings",
   "sequencer-sequence": "Sequence",
   "sequencer-sequence-open":

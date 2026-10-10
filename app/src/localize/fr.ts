@@ -240,7 +240,6 @@ const fr: Translation = {
   "sequencer-transpose-fit": "Ajustement",
   "sequencer-record-fit": "Ajust. enreg.",
   "sequencer-max-notes": "Notes/pas",
-  "sequencer-row-more": "Notes/pas, sync des voix",
   "sequencer-row-more-panel": "Autres réglages du séquenceur",
   "sequencer-sequence": "Séquence",
   "sequencer-sequence-open":

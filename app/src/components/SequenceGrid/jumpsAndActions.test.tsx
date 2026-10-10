@@ -280,8 +280,18 @@ describe("preview on click", () => {
     const copy = row().getByRole("button", { name: "Audition step 4" })
     // drawn as the grid's step is
     expect(copy).toHaveClass("ds-step")
+    // a button that sounds it, not one that is pressed or not
+    expect(copy).not.toHaveAttribute("aria-pressed")
+    // and, as a click on it in the grid does, moves the record target back
+    // to it, recording or not
+    act(() => {
+      rootStore.recorder.setRecording(true)
+      rootStore.recorder.setTarget(7)
+    })
     fireEvent.click(copy)
     expect(preview).toHaveBeenCalledWith(3)
+    expect(rootStore.recorder.target).toBe(3)
+    act(() => rootStore.recorder.setRecording(false))
 
     // it follows the selection
     click("Step 6")

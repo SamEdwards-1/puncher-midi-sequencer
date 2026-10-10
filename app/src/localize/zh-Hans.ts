@@ -227,7 +227,6 @@ const zhHans: Translation = {
   "sequencer-transpose-fit": "音阶适配",
   "sequencer-record-fit": "录制适配",
   "sequencer-max-notes": "每步音符",
-  "sequencer-row-more": "每步音符、同步声部",
   "sequencer-row-more-panel": "更多音序器设置",
   "sequencer-sequence": "序列",
   "sequencer-sequence-open":
