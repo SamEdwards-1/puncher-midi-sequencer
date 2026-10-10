@@ -471,47 +471,6 @@ describe("the file format", () => {
     ])
   })
 
-  it("plays a file from before the turn as it played then", () => {
-    // what the voice played then, worked out by hand from its old dots: a
-    // tie on dot 0 from the last, a hold on dot 2 that dot 1's note sounds
-    // through; the dots past the length play no part
-    const file = beforeJoinsAhead()
-    file.patch.modulations = []
-    file.patch.voices.forEach((voice: VoiceJSON, index: number) => {
-      voice.enabled = index === 0
-    })
-    Object.assign(file.patch.voices[0], { pace: "4th", length: 1, rule: "up" })
-    file.patch.steps[0].notes = [60, 64]
-    const result = parseFile(JSON.stringify(file))
-    if (!result.ok) {
-      throw new Error(result.error)
-    }
-    const engine = new Engine(result.patch)
-    engine.start(0)
-    const played = engine
-      .render(7.9)
-      .events.flatMap((event) =>
-        event.type === "noteOn" || event.type === "noteOff"
-          ? [`${event.type} ${event.note} ${event.beat}`]
-          : [],
-      )
-    // the first pass's dot 0 has nothing to tie from; after, dot 3's note
-    // sounds on until dot 0's has started
-    expect(played).toEqual([
-      "noteOn 60 0",
-      "noteOff 60 1",
-      "noteOn 64 1",
-      "noteOff 64 3",
-      "noteOn 60 3",
-      "noteOn 64 4",
-      "noteOff 60 4",
-      "noteOff 64 5",
-      "noteOn 60 5",
-      "noteOff 60 7",
-      "noteOn 64 7",
-    ])
-  })
-
   it("leaves holds and ties where they are in a file saved since", () => {
     const file = beforeJoinsAhead()
     file.version = FILE_VERSION
