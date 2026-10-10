@@ -35,6 +35,13 @@ export interface ComboOption<T> {
 const LIST_HEIGHT = 288
 const MARGIN = 8
 
+// The list goes in the top layer where the browser has one; elsewhere, as
+// in jsdom, a popover is only ever hidden.
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 /**
  * The options whose labels hold what is typed, in their own order, or all of
  * them when nothing is.
@@ -151,6 +158,11 @@ export const ComboBox = <T,>({
       })
     }
     update()
+    // In the top layer, over every stacking context the field is in — a
+    // voice card's strip, a lane on the move — and so over what sits on top
+    // of those, as the notices link does; and still in the field's tree,
+    // for its theme and for the clicks a panel it is in counts as its own.
+    list.current?.showPopover?.()
     const onScroll = (event: Event) => {
       if (!list.current?.contains(event.target as Node)) {
         update()
@@ -351,8 +363,9 @@ export const ComboBox = <T,>({
           ref={list}
           id={`${id}-list`}
           role="listbox"
+          popover={POPOVER}
           style={place}
-          className="fixed z-[60] flex flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+          className="fixed inset-auto z-[60] m-0 flex flex-col overflow-y-auto ds-popover border px-0 py-1 text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
           // a press on the list keeps the focus in the field
           onMouseDown={(event) => event.preventDefault()}
           // and the label around the field doesn't hand it the click

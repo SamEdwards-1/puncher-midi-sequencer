@@ -118,6 +118,17 @@ export function usePatchEditor() {
         ),
       [apply, sequencerStore],
     ),
+    // each voice's own instrument back at once, as one undoable edit
+    editVoicesPrograms: useCallback(
+      (programs: readonly number[]) =>
+        apply(
+          programs.reduce(
+            (patch, program, index) => setVoice(patch, index, { program }),
+            sequencerStore.patch,
+          ),
+        ),
+      [apply, sequencerStore],
+    ),
     // every voice's Enable at once, as one undoable edit
     editVoicesEnabled: useCallback(
       (enabled: readonly boolean[]) =>

@@ -3,6 +3,7 @@ import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
 import { VoiceJSON } from "../entities/types"
 import { createFile, FILE_EXTENSION, serializeFile } from "./file"
+import { withJoinsAhead } from "./joins"
 import {
   createPatternsFile,
   PATTERNS_EXTENSION,
@@ -120,7 +121,12 @@ describe("pattern files", () => {
     }
     const next = setPatterns(target, result.voices)
 
-    expect(next.voices[2].pattern).toEqual(source.voices[2].pattern)
+    // its holds and ties a dot earlier, as they now join the dot after
+    expect(next.voices[2].pattern).toEqual(
+      withJoinsAhead(source.voices[2].pattern, 7),
+    )
+    expect(next.voices[2].pattern[3].articulation).toBe("tie")
+    expect(next.voices[2].pattern[4].articulation).toBe("none")
     expect(next.voices[2].patternLength).toBe(7)
     expect(next.voices[2].rule).toBe("rise")
     expect(next.voices[2].pace).toBe(target.voices[2].pace)

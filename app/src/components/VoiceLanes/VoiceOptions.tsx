@@ -13,7 +13,7 @@ import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
-import { useSyncInstruments } from "../../hooks/useSequencerView"
+import { useLinkedInstruments } from "../../hooks/useSequencerView"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
@@ -59,7 +59,8 @@ const SHEET_STEPPER = "w-44"
  * In a phone's `sheet` they are a column of rows, each its name then its
  * control, 44 px tall, gears and all: how many dots the pattern runs to
  * after the pace, where a desktop card has it at the dots' head, and the
- * length a slider across the row with its value beside it.
+ * length a slider across the row with its value beside it. On a desktop
+ * card, how many dots the pattern runs to comes first in the strip.
  */
 export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   voiceIndex,
@@ -97,6 +98,8 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       )}
       style={voiceStyle(voiceIndex)}
     >
+      {!sheet && <PatternLength voiceIndex={voiceIndex} />}
+
       <StripControl
         label={localized["sequencer-pace"]}
         target={target("pace")}
@@ -349,10 +352,12 @@ const ChannelInstrument: FC<{
 }> = ({ voiceIndex, layout }) => {
   const voices = usePatchSelector((patch) => patch.voices)
   const voice = voices[voiceIndex]
-  const { editVoice, editVoicesProgram } = usePatchEditor()
+  const { editVoice, editVoicesProgram, editVoicesPrograms } = usePatchEditor()
   const localized = useLocalization()
-  // with Sync on, a voice's instrument is every voice's
-  const [syncInstruments, setSyncInstruments] = useSyncInstruments()
+  // linked, a voice's instrument is every voice's; each voice's own from
+  // before is kept, to give back when they are unlinked
+  const [linkedFrom, setLinkedFrom] = useLinkedInstruments()
+  const syncInstruments = linkedFrom !== null
   const setProgram = (program: number) =>
     syncInstruments
       ? editVoicesProgram(program)
@@ -410,14 +415,34 @@ const ChannelInstrument: FC<{
               disabled={!playsBuiltIn}
               className={button}
               onClick={() => {
-                // turned on, the voices take this one's instrument
-                if (
-                  !syncInstruments &&
-                  voices.some((each) => each.program !== voice.program)
-                ) {
-                  editVoicesProgram(voice.program)
+                if (linkedFrom === null) {
+                  // linked, the voices take this one's instrument, keeping
+                  // their own
+                  const own = voices.map((each) => each.program)
+                  if (own.some((program) => program !== voice.program)) {
+                    editVoicesProgram(voice.program)
+                  }
+                  setLinkedFrom(own)
+                } else {
+                  // unlinked, each still on the shared instrument has its own
+                  // back; one added while linked has none to go back to, and
+                  // one that left it since (an undo, another file) keeps
+                  // what it has
+                  const back = voices.map((each, index) =>
+                    each.program === voice.program &&
+                    linkedFrom[index] !== undefined
+                      ? linkedFrom[index]
+                      : each.program,
+                  )
+                  if (
+                    back.some(
+                      (program, index) => program !== voices[index].program,
+                    )
+                  ) {
+                    editVoicesPrograms(back)
+                  }
+                  setLinkedFrom(null)
                 }
-                setSyncInstruments(!syncInstruments)
               }}
             >
               <LinkVariantIcon size={icon} />

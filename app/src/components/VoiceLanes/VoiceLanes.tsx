@@ -79,7 +79,7 @@ import {
 } from "./PhoneLanes"
 import { bands, cyclesPerStep } from "./reach"
 import { COLUMNS, LANE_COLUMNS, VoiceLane } from "./VoiceLane"
-import { PatternLength, VoiceOptions } from "./VoiceOptions"
+import { VoiceOptions } from "./VoiceOptions"
 
 // A tick under the finger, where the device has one, as a dot is switched.
 const tick = () => {
@@ -869,7 +869,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 ? null
                 : {
                     settings: <VoiceOptions voiceIndex={voiceIndex} />,
-                    pattern: <PatternLength voiceIndex={voiceIndex} />,
                     options: (
                       <DotOptions
                         voiceIndex={voiceIndex}

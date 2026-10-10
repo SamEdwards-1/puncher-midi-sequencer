@@ -767,10 +767,10 @@ describe("Engine", () => {
       expect(velocities).toEqual([74, 94, 127, 1])
     })
 
-    it("hold sustains the previous note through the dot", () => {
+    it("a hold on a dot sustains its note through the next", () => {
       patch.voices[0].length = 0.5
       patch.voices[0].patternLength = 2
-      patch.voices[0].pattern[1].articulation = "hold"
+      patch.voices[0].pattern[0].articulation = "hold"
 
       const engine = new Engine(patch)
       engine.start(0)
@@ -781,10 +781,24 @@ describe("Engine", () => {
       expect(beatsOf(events, "noteOff")).toEqual([1.5])
     })
 
-    it("tie keeps the old note sounding until the new note starts", () => {
+    it("a hold on the pattern's last dot sustains its note into the first", () => {
+      patch.voices[0].length = 0.5
+      patch.voices[0].patternLength = 2
+      patch.voices[0].pattern[1].articulation = "hold"
+
+      const engine = new Engine(patch)
+      engine.start(0)
+      const events = engine.render(3.9).events
+
+      // dot 0 is held by dot 1 every loop, the first too
+      expect(beatsOf(events, "noteOn")).toEqual([1, 3])
+      expect(beatsOf(events, "noteOff")).toEqual([2.5])
+    })
+
+    it("a tie on a dot keeps its note sounding until the next note starts", () => {
       patch.voices[0].length = 1
       patch.voices[0].patternLength = 2
-      patch.voices[0].pattern[1].articulation = "tie"
+      patch.voices[0].pattern[0].articulation = "tie"
       patch.pace = "2nd"
       patch.steps[0].notes = [60, 64]
       patch.voices[0].rule = "up"
@@ -859,7 +873,7 @@ describe("Engine", () => {
 
     it("reads Last as played through a hold dot", () => {
       patch.voices[0].patternLength = 3
-      patch.voices[0].pattern[1].articulation = "hold"
+      patch.voices[0].pattern[0].articulation = "hold"
       patch.voices[0].pattern[2].condition = "last"
 
       const engine = new Engine(patch)

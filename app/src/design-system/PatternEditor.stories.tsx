@@ -86,10 +86,8 @@ const patterned = (patch: PatchJSON): PatchJSON => {
     transposeAmt: -12,
     program: 38,
     ...pattern(8, {
-      0: { accent: "+" },
-      1: { articulation: "hold" },
-      2: { on: false },
-      3: { articulation: "tie" },
+      0: { accent: "+", articulation: "hold" },
+      2: { on: false, articulation: "tie" },
       5: { on: false },
       6: { ratchet: 2 },
     }),
@@ -115,8 +113,8 @@ const patterned = (patch: PatchJSON): PatchJSON => {
     program: 89,
     ...pattern(4, {
       1: { probability: 75 },
-      2: { accent: "-" },
-      3: { articulation: "tie", condition: "3:3" },
+      2: { accent: "-", articulation: "tie" },
+      3: { condition: "3:3" },
     }),
   })
   // voice 4's rule driven by a CC, its gear lit in the envelopes' colour
