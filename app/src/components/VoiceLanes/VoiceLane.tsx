@@ -396,7 +396,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           data-lane-cycles
           // big enough to read, and level with the dots, open or not
           className={cn(
-            "flex items-center justify-center font-mono text-tiny tracking-tight whitespace-nowrap text-fg-secondary",
+            "flex items-center justify-center font-mono text-tiny tracking-tight whitespace-nowrap text-fg",
             open !== null && "col-start-3 row-start-2",
           )}
           title={format("sequencer-voice-cycles", { cycles: cycles.exact })}

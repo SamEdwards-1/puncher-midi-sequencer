@@ -443,13 +443,22 @@ const ChannelInstrument: FC<{
                 }
                 setLinkedFrom(own)
               } else {
-                // unlinked, each has its own back
+                // unlinked, each still on the shared instrument has its own
+                // back; one added while linked has none to go back to, and
+                // one that left it since (an undo, another file) keeps
+                // what it has
+                const back = voices.map((each, index) =>
+                  each.program === voice.program &&
+                  linkedFrom[index] !== undefined
+                    ? linkedFrom[index]
+                    : each.program,
+                )
                 if (
-                  voices.some(
-                    (each, index) => each.program !== linkedFrom[index],
+                  back.some(
+                    (program, index) => program !== voices[index].program,
                   )
                 ) {
-                  editVoicesPrograms(linkedFrom)
+                  editVoicesPrograms(back)
                 }
                 setLinkedFrom(null)
               }
