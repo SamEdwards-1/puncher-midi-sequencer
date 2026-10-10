@@ -29,7 +29,7 @@ import {
   StripRow,
   useStripFold,
 } from "../Strip/Strip"
-import { IconButton } from "../ui/Button"
+import { Button, ButtonGroup } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { PACE_OPTIONS } from "../ui/PaceIcon"
@@ -53,7 +53,7 @@ const SHEET_STEPPER = "w-44"
  * name, in the voice's colour, each but its velocity with the gear that
  * lets a CC drive it. In the order they shape the sound — pace, rule,
  * length, transpose with its scale fit, velocity — and at the far end the
- * two set once, channel and instrument, which go behind ⋯ where the strip
+ * two set once, instrument and channel, which go behind ⋯ where the strip
  * hasn't the room. Narrower still, the strip wraps.
  *
  * In a phone's `sheet` they are a column of rows, each its name then its
@@ -258,7 +258,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
         <ChannelInstrument voiceIndex={voiceIndex} layout="sheet" />
       ) : (
         // The strip's far end, one element whichever it holds, so the
-        // lanes' motion drops it in with the rest: channel and instrument
+        // lanes' motion drops it in with the rest: instrument and channel
         // in a row where they fit, otherwise the ⋯ button, at the end of
         // the last line.
         <div
@@ -340,9 +340,9 @@ export const PatternLength: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
 }
 
 /**
- * The voice's channel, and its instrument with the buttons beside it: one
- * that gives every voice this one's instrument, and one that mutes the
- * built-in synth. In the strip each is under its name; in the ⋯ panel and
+ * The voice's instrument with the buttons beside it, one bar: one that
+ * gives every voice this one's instrument, and one that mutes the built-in
+ * synth. Then its channel. In the strip each is under its name; in the ⋯ panel and
  * a phone's sheet, each is a row, its name beside it, the sheet's controls
  * big enough for a finger.
  */
@@ -375,34 +375,12 @@ const ChannelInstrument: FC<{
     ({ kind: "voice", voice: voiceIndex, setting }) as const
   const rows = layout !== "strip"
   const sheet = layout === "sheet"
-  // in a sheet a button is as big as the controls, on a ground of its own
-  const button = (active: boolean) =>
-    sheet
-      ? cn("size-11 rounded-[10px]", !active && "bg-background-secondary")
-      : undefined
+  // in a sheet the bar is as tall as the controls, each button as wide
+  const button = sheet ? "w-11" : undefined
   const icon = sheet ? 18 : 16
 
   return (
     <>
-      <StripControl
-        label={localized["sequencer-voice-channel"]}
-        target={target("channel")}
-        sheet={rows}
-        className={sheet ? SHEET_STEPPER : "w-[6.5rem]"}
-      >
-        {(shown) => (
-          <Stepper
-            label={localized["sequencer-voice-channel"]}
-            value={shown(voice.channel)}
-            min={1}
-            max={16}
-            onChange={(channel) =>
-              editVoice(voiceIndex, { channel }, `channel-${voiceIndex}`)
-            }
-          />
-        )}
-      </StripControl>
-
       <StripRow label={localized["sequencer-voice-instrument"]} sheet={rows}>
         <div
           className={cn(
@@ -426,64 +404,88 @@ const ChannelInstrument: FC<{
               />
             )}
           </StripPart>
-          <IconButton
-            aria-label={localized["sequencer-voice-sync-instruments"]}
-            aria-pressed={syncInstruments}
-            title={localized["sequencer-voice-sync-instruments"]}
-            active={syncInstruments}
-            disabled={!playsBuiltIn}
-            className={button(syncInstruments)}
-            onClick={() => {
-              if (linkedFrom === null) {
-                // linked, the voices take this one's instrument, keeping
-                // their own
-                const own = voices.map((each) => each.program)
-                if (own.some((program) => program !== voice.program)) {
-                  editVoicesProgram(voice.program)
-                }
-                setLinkedFrom(own)
-              } else {
-                // unlinked, each still on the shared instrument has its own
-                // back; one added while linked has none to go back to, and
-                // one that left it since (an undo, another file) keeps
-                // what it has
-                const back = voices.map((each, index) =>
-                  each.program === voice.program &&
-                  linkedFrom[index] !== undefined
-                    ? linkedFrom[index]
-                    : each.program,
-                )
-                if (
-                  back.some(
-                    (program, index) => program !== voices[index].program,
+          {/* the two buttons one bar, as the ratchet's are */}
+          <ButtonGroup className={sheet ? "h-11" : undefined}>
+            <Button
+              size="icon"
+              aria-label={localized["sequencer-voice-sync-instruments"]}
+              aria-pressed={syncInstruments}
+              title={localized["sequencer-voice-sync-instruments"]}
+              active={syncInstruments}
+              disabled={!playsBuiltIn}
+              className={button}
+              onClick={() => {
+                if (linkedFrom === null) {
+                  // linked, the voices take this one's instrument, keeping
+                  // their own
+                  const own = voices.map((each) => each.program)
+                  if (own.some((program) => program !== voice.program)) {
+                    editVoicesProgram(voice.program)
+                  }
+                  setLinkedFrom(own)
+                } else {
+                  // unlinked, each still on the shared instrument has its own
+                  // back; one added while linked has none to go back to, and
+                  // one that left it since (an undo, another file) keeps
+                  // what it has
+                  const back = voices.map((each, index) =>
+                    each.program === voice.program &&
+                    linkedFrom[index] !== undefined
+                      ? linkedFrom[index]
+                      : each.program,
                   )
-                ) {
-                  editVoicesPrograms(back)
+                  if (
+                    back.some(
+                      (program, index) => program !== voices[index].program,
+                    )
+                  ) {
+                    editVoicesPrograms(back)
+                  }
+                  setLinkedFrom(null)
                 }
-                setLinkedFrom(null)
+              }}
+            >
+              <LinkVariantIcon size={icon} />
+            </Button>
+            <Button
+              size="icon"
+              aria-label={localized["sequencer-synth-mute"]}
+              aria-pressed={!builtInOn}
+              title={localized["sequencer-synth-mute-hint"]}
+              active={!builtInOn}
+              className={button}
+              onClick={() =>
+                midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
               }
-            }}
-          >
-            <LinkVariantIcon size={icon} />
-          </IconButton>
-          <IconButton
-            aria-label={localized["sequencer-synth-mute"]}
-            aria-pressed={!builtInOn}
-            title={localized["sequencer-synth-mute-hint"]}
-            active={!builtInOn}
-            className={button(!builtInOn)}
-            onClick={() =>
-              midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
-            }
-          >
-            {builtInOn ? (
-              <VolumeHighIcon size={icon} />
-            ) : (
-              <VolumeOffIcon size={icon} />
-            )}
-          </IconButton>
+            >
+              {builtInOn ? (
+                <VolumeHighIcon size={icon} />
+              ) : (
+                <VolumeOffIcon size={icon} />
+              )}
+            </Button>
+          </ButtonGroup>
         </div>
       </StripRow>
+
+      <StripControl
+        label={localized["sequencer-voice-channel"]}
+        target={target("channel")}
+        sheet={rows}
+        className={sheet ? SHEET_STEPPER : "w-[6.5rem]"}
+      >
+        {(shown) => (
+          <Stepper
+            label={localized["sequencer-voice-channel"]}
+            value={shown(voice.channel)}
+            min={1}
+            max={16}
+            onChange={(channel) =>
+              editVoice(voiceIndex, { channel }, `channel-${voiceIndex}`)
+            }
+          />
+        )}
+      </StripControl>
     </>
   )
 }

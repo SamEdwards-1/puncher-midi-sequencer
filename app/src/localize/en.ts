@@ -363,7 +363,7 @@ const en = {
     "{pace} · {length, plural, one {# dot} other {# dots}} · {rule} · {cycles} a step",
   "sequencer-voice-close": "Close voice {voice}",
   "sequencer-voice-settings-of": "Voice {voice} settings",
-  "sequencer-voice-more": "Channel, instrument",
+  "sequencer-voice-more": "Instrument, channel",
   "sequencer-voice-more-panel": "More voice settings",
   "sequencer-voice-name": "Voice {voice} · {instrument}",
   "sequencer-voice-settings-close": "Close the settings",
@@ -458,6 +458,9 @@ const en = {
   "sequencer-settings-soundfont": "SoundFont",
   "sequencer-settings-export": "MIDI Export",
   "sequencer-settings-import": "MIDI Import",
+  "sequencer-settings-about": "About Puncher",
+  "sequencer-about-notices-hint":
+    "The licences of the open-source software Puncher is built from.",
   "sequencer-settings-close": "Close",
   "sequencer-language": "Language",
   "sequencer-accent-amount": "Accent amount",

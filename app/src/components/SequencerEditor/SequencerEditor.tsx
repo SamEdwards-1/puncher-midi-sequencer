@@ -7,7 +7,6 @@ import {
   useSidePane,
 } from "../../hooks/useSequencerView"
 import { useLocalization } from "../../localize/useLocalization"
-import { Footer } from "../Footer/Footer"
 import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
 import { PhoneStep } from "../StepEditor/PhoneStep"
@@ -32,9 +31,6 @@ export const SequencerEditor: FC = () => {
           <PhonePanes className="min-h-0 flex-1" />
         )}
       </div>
-      {/* a phone's bottom edge is the selected dot's bar: the link is in
-          the menu there instead */}
-      {columns !== "phone" && <Footer />}
       <OutputStatus />
     </div>
   )

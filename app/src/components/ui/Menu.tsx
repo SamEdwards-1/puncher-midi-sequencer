@@ -12,7 +12,7 @@ import {
 import { cn } from "./cn"
 
 // a menu-bar title: flat rather than a pill, lit while it is open
-const TITLE = "flex h-8 items-center gap-1 rounded-sm text-body"
+const TITLE = "flex h-8 items-center gap-1 rounded-control text-body"
 const TITLE_OPEN = "bg-background-secondary text-fg"
 const TITLE_SHUT = "text-fg-secondary hover:bg-highlight hover:text-fg"
 

@@ -37,7 +37,7 @@ import { Stepper } from "../ui/Stepper"
 import { modulationTargetLabel, modulationValueLabel } from "./labels"
 
 const GEAR =
-  "flex h-5 w-5 items-center justify-center rounded-sm transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
+  "flex h-5 w-5 items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
 // Out of sight until its field's label is hovered, or it is itself, or it
 // has the keyboard's focus; where nothing can hover, always there.
 const UNTIL_HOVERED =

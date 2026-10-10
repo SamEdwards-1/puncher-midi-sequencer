@@ -129,6 +129,12 @@
   --midiseq-space-label: 4px;
   /* inside a bar, between grouped buttons */
   --midiseq-space-bar: 2px;
+
+  /* the corners of every control you type in or press: buttons and their
+     bars, selects, steppers, fields. Round things (dots, toggles, a bare
+     glyph's hover, the toolbar's pills) keep their own. A theme's radius
+     still wins where it sets one. */
+  --midiseq-control-radius: 3px;
 }
 
 /* booksss and Inter have no Japanese or Chinese, so those languages name
@@ -232,6 +238,10 @@
   --spacing-group: var(--midiseq-space-group);
   --spacing-label: var(--midiseq-space-label);
   --spacing-bar: var(--midiseq-space-bar);
+
+  /* rounded-control: a control's corners, a theme's radius where it sets
+     one, as the design system's controls take it */
+  --radius-control: var(--midiseq-radius, var(--midiseq-control-radius));
 
   --color-theme: var(--midiseq-theme);
   --color-on-surface: var(--midiseq-on-surface);

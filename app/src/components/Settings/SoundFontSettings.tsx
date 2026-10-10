@@ -102,7 +102,7 @@ export const SoundFontSettings: FC = () => {
         {/* a label round a hidden file input, so the button is the picker */}
         <label
           className={cn(
-            "flex h-8 items-center rounded-sm bg-background-secondary px-3 text-body text-fg",
+            "flex h-8 items-center rounded-control bg-background-secondary px-3 text-body text-fg",
             adding
               ? "cursor-default opacity-40"
               : "cursor-pointer hover:bg-highlight",

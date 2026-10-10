@@ -267,7 +267,9 @@ export const EnvelopeEditor: FC<{
       <section
         ref={editor}
         aria-label={localized["sequencer-step-ccs"]}
-        className="flex flex-col"
+        // a little room under the roll, so its bottom row isn't at the
+        // window's edge; the roll grows to the padding, not past it
+        className="flex flex-col pb-panel"
         data-envelope-editor
       >
         {/* straight under the voice lanes, across the column as they are */}

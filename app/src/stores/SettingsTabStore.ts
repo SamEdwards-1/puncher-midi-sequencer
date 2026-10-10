@@ -11,6 +11,7 @@ export type SettingsTab =
   | "soundfont"
   | "export"
   | "import"
+  | "about"
 export const SETTINGS_TABS: SettingsTab[] = [
   "general",
   "theme",
@@ -18,6 +19,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   "soundfont",
   "export",
   "import",
+  "about",
 ]
 
 /**
