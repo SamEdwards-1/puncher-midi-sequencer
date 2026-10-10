@@ -60,9 +60,11 @@ spaced by the one scale under [Spacing](#spacing).
   setting a CC can drive with its gear (`Strip/Strip`); a voice's velocity and
   a dot's accent and velocity have none. Each strip's far end goes behind ⋯
   where the strip itself hasn't the room (measured, not the window): the
-  voice's Channel and Instrument into a panel of the same controls, the
-  dot's copy, paste, shift, swap, insert and reset edits into a menu;
-  narrower still the strips wrap, the name first. A phone's sheet has the
+  voice's settings one after another, the least used first (Channel,
+  Instrument, Velocity, Length, Transpose, Rule, Pace; `useStripFolds`),
+  into a panel of the same controls in the strip's order; the dot's copy,
+  paste, shift, swap, insert and reset edits into a menu; narrower still
+  the dot's strip wraps, the name first. A phone's sheet has the
   edits as a grid. The other voices shrink to pip rows. The second click of
   a double-click, which opening moved the card under, goes to the dot or to
   nothing. A bare close × at the card's top-right corner, just inside its
@@ -70,7 +72,7 @@ spaced by the one scale under [Spacing](#spacing).
   dots. No option needs a right-click. The selected dot is view state,
   `useSelectedDot()`. The story draws the card at the states board's three
   widths: 1416 px with everything inline, 1100 px with Channel and
-  Instrument behind ⋯, and 560 px wrapped.
+  Instrument behind ⋯, and 560 px with only Pace and Rule beside ⋯.
 - **Sequence row** (*Sequence row*): the sequencer's settings, as a strip
   between the top bar and the grid in the grid's column
   (`SequenceRow/SequenceRow`), built from the dot strip's pieces

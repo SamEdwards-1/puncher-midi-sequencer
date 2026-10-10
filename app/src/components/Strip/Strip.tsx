@@ -250,13 +250,60 @@ export const StripPanel: FC<{
       role="dialog"
       aria-label={label}
       className={cn(
-        "ds-popover absolute top-full z-30 mt-label box-border flex flex-col border px-strip py-label [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
+        // a slider's track the page's ground, as on the popover's own
+        // ground it would go unseen
+        "ds-popover absolute top-full z-30 mt-label box-border flex flex-col border px-strip [--midiseq-slider-track:var(--midiseq-background)] py-label [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
         className,
       )}
     >
       {children}
     </div>
   )
+}
+
+/**
+ * A strip's measures as laid out, not as drawn (the lanes' motion may have
+ * the card scaled while it unfolds or folds away): a child's `width`, the
+ * room it takes `across` with its margins (as a hairline's stand it clear
+ * of its neighbours), the strip's `gap` and the `room` inside its padding.
+ */
+const stripMetrics = (element: HTMLElement) => {
+  const drawn = element.getBoundingClientRect().width
+  const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
+  const width = (each: Element) =>
+    each.getBoundingClientRect().width / (scale || 1)
+  const across = (each: Element) => {
+    const { marginLeft, marginRight } = getComputedStyle(each)
+    return (
+      width(each) +
+      (Number.parseFloat(marginLeft) || 0) +
+      (Number.parseFloat(marginRight) || 0)
+    )
+  }
+  const style = getComputedStyle(element)
+  const gap = Number.parseFloat(style.columnGap) || 0
+  const room =
+    width(element) -
+    (Number.parseFloat(style.paddingLeft) || 0) -
+    (Number.parseFloat(style.paddingRight) || 0)
+  return { width, across, gap, room }
+}
+
+/**
+ * Measures a strip now, and again whenever it or one of its children
+ * resizes, until what it gives back is called.
+ */
+const observeStrip = (element: HTMLElement, measure: () => void) => {
+  measure()
+  if (typeof ResizeObserver === "undefined") {
+    return
+  }
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  for (const child of element.children) {
+    observer.observe(child)
+  }
+  return () => observer.disconnect()
 }
 
 /**
@@ -301,22 +348,7 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
       }
     }
     const measure = () => {
-      // as laid out, not as drawn: the lanes' motion may have the card
-      // scaled while it unfolds or folds away
-      const drawn = element.getBoundingClientRect().width
-      const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
-      const width = (each: Element) =>
-        each.getBoundingClientRect().width / (scale || 1)
-      // and with its margins, as a hairline's stand it clear of its
-      // neighbours
-      const across = (each: Element) => {
-        const { marginLeft, marginRight } = getComputedStyle(each)
-        return (
-          width(each) +
-          (Number.parseFloat(marginLeft) || 0) +
-          (Number.parseFloat(marginRight) || 0)
-        )
-      }
+      const { width, across, gap, room } = stripMetrics(element)
       const shownInline = element.querySelector(`:scope > ${end} > ${inline}`)
       if (shownInline !== null) {
         inlineWidth.current = width(shownInline)
@@ -332,12 +364,6 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
       const controls = [...element.children].filter(
         (child) => !child.matches(`${end}, [role='menu'], [role='dialog']`),
       )
-      const style = getComputedStyle(element)
-      const gap = Number.parseFloat(style.columnGap) || 0
-      const room =
-        width(element) -
-        (Number.parseFloat(style.paddingLeft) || 0) -
-        (Number.parseFloat(style.paddingRight) || 0)
       const controlsWidth = controls.reduce(
         (sum, control) => sum + across(control) + gap,
         0,
@@ -346,16 +372,7 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
       setFits(fitsNow)
       setWraps(!fitsNow && controlsWidth + foldedWidth.current > room)
     }
-    measure()
-    if (typeof ResizeObserver === "undefined") {
-      return
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    for (const child of element.children) {
-      observer.observe(child)
-    }
-    return () => observer.disconnect()
+    return observeStrip(element, measure)
   }, [off, language, fits, remeasure, end, inline, folded])
   return { strip, inline: !off && fits, wraps: !off && !fits && wraps }
 }
@@ -381,6 +398,17 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
   const moreWidth = useRef(28)
   const measuredIn = useRef(language)
   const [folded, setFolded] = useState(0)
+  // whether focus was on a control as it folded away, to go to ⋯ instead
+  // of the page
+  const refocus = useRef(false)
+  useLayoutEffect(() => {
+    if (folded > 0 && refocus.current) {
+      refocus.current = false
+      strip.current
+        ?.querySelector<HTMLElement>("[data-fold-more] button")
+        ?.focus()
+    }
+  }, [folded])
   // biome-ignore lint/correctness/useExhaustiveDependencies: `remeasure` isn't read, but a new one is a new width to measure
   useLayoutEffect(() => {
     const element = strip.current
@@ -397,25 +425,7 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
       }
     }
     const measure = () => {
-      // as laid out, not as drawn, as useStripFold measures
-      const drawn = element.getBoundingClientRect().width
-      const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
-      const width = (each: Element) =>
-        each.getBoundingClientRect().width / (scale || 1)
-      const across = (each: Element) => {
-        const { marginLeft, marginRight } = getComputedStyle(each)
-        return (
-          width(each) +
-          (Number.parseFloat(marginLeft) || 0) +
-          (Number.parseFloat(marginRight) || 0)
-        )
-      }
-      const style = getComputedStyle(element)
-      const gap = Number.parseFloat(style.columnGap) || 0
-      const room =
-        width(element) -
-        (Number.parseFloat(style.paddingLeft) || 0) -
-        (Number.parseFloat(style.paddingRight) || 0)
+      const { width, across, gap, room } = stripMetrics(element)
       // what stays, with a gap between each two
       let kept = -gap
       for (const child of element.children) {
@@ -442,18 +452,19 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
       while (count < order.length && needs(count) > room) {
         count++
       }
+      const focused = document.activeElement
+      refocus.current =
+        focused !== null &&
+        order
+          .slice(folded, count)
+          .some((name) =>
+            element
+              .querySelector(`:scope > [data-fold='${name}']`)
+              ?.contains(focused),
+          )
       setFolded(count)
     }
-    measure()
-    if (typeof ResizeObserver === "undefined") {
-      return
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    for (const child of element.children) {
-      observer.observe(child)
-    }
-    return () => observer.disconnect()
+    return observeStrip(element, measure)
   }, [off, language, folded, remeasure, order])
   return { strip, folded: off ? 0 : folded }
 }

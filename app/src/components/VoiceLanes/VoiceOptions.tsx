@@ -103,6 +103,11 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   const { strip, folded } = useStripFolds(sheet, undefined, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
+  // with nothing left behind ⋯, its panel is shut, not to open again by
+  // itself when the strip next narrows
+  if (folded === 0 && moreOpen) {
+    setMoreOpen(false)
+  }
   // a setting of the voice's that a CC can drive
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const

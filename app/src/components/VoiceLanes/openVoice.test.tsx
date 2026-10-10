@@ -585,4 +585,49 @@ describe("the voice's settings", () => {
     fireEvent.keyDown(window, { key: "Escape" })
     expect(isOpen(1)).toBe("false")
   })
+
+  it("gives ⋯ the focus when the control holding it folds away", () => {
+    let stripWidth = 2000
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const width = this.matches("[data-voice-options]") ? stripWidth : 100
+        return {
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: 40,
+          width,
+          height: 40,
+        } as DOMRect
+      },
+    )
+    const resized: (() => void)[] = []
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const voice = open(1)
+      const channel = voice.getByLabelText("Channel")
+      channel.focus()
+      stripWidth = 650
+      act(() => {
+        for (const callback of resized) {
+          callback()
+        }
+      })
+      expect(voice.queryByLabelText("Channel")).toBeNull()
+      expect(
+        voice.getByRole("button", { name: "More voice settings" }),
+      ).toHaveFocus()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

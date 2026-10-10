@@ -337,7 +337,7 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — Pace with its note, Rule, Length as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Channel and Instrument with the sync-instruments and built-in-synth buttons. Then the 36 px numbered dots, the Pattern stepper at their head where a closed lane has its name, the cycles in the margin. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) everything is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the strips wrap, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
+      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — Pace with its note, Rule, Length as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Channel and Instrument with the sync-instruments and built-in-synth buttons. Then the 36 px numbered dots, the Pattern stepper at their head where a closed lane has its name, the cycles in the margin. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) everything is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the voice's settings fold behind ⋯ one after another, the least used first (Channel, Instrument, Velocity, Length, Transpose), leaving Pace and Rule, and the dot's strip wraps, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
@@ -365,7 +365,7 @@ export const OpenVoice: Story = {
     })) {
       await expect(lane).toHaveAttribute("data-open", "true")
     }
-    const more = { name: "Instrument, channel" }
+    const more = { name: "More voice settings" }
     // all of it inline at full width, the dot's edits too, once the card
     // has unfolded and its controls dropped in
     await waitFor(() =>
@@ -389,9 +389,11 @@ export const OpenVoice: Story = {
       ).toBeVisible(),
     )
     await userEvent.click(within(narrower).getByRole("button", more))
-    // narrow, the strip wraps onto more than one row
+    // narrow, all but Pace and Rule behind ⋯, still one row
     await expect(within(narrow).getByRole("button", more)).toBeVisible()
-    await expect(narrow.getBoundingClientRect().height).toBeGreaterThan(
+    await expect(within(narrow).getByLabelText("Rule")).toBeVisible()
+    await expect(within(narrow).queryByLabelText("Length")).toBeNull()
+    await expect(narrow.getBoundingClientRect().height).toBe(
       full.getBoundingClientRect().height,
     )
   },
