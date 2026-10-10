@@ -21,7 +21,8 @@ const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
   ((width - (columns - 1) * 6) / columns / PHI) * rows + (rows - 1) * 6 + 2 * 42
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
-const VIEW = COLUMN.height - SMALLEST
+// the view under the sequence row, which jsdom gives no height
+const VIEW = COLUMN.height
 
 const show = (
   patch: PatchJSON = { ...createDefaultPatch(), size: 16 },
@@ -65,8 +66,16 @@ describe("the centre column", () => {
     ).toBeInTheDocument()
   })
 
-  it("keeps the grid in a layer stuck to the top, over the editors", () => {
-    expect(frame().parentElement).toHaveClass("sticky", "top-0")
+  it("keeps the sequence row stuck to the top, over the grid", () => {
+    const row = document.querySelector("[data-sticky-row]") as HTMLElement
+    expect(row).toHaveClass("sticky", "top-0", "z-20")
+    expect(row).toContainElement(
+      document.querySelector("[data-sequence-row]") as HTMLElement,
+    )
+  })
+
+  it("keeps the grid in a layer stuck under the row, over the editors", () => {
+    expect(frame().parentElement).toHaveClass("sticky", "z-10")
     expect(frame()).toContainElement(
       screen.getByRole("button", { name: "Step 1" }),
     )
@@ -203,75 +212,24 @@ describe("the room round the grid", () => {
 
     beforeEach(() => show())
 
-    it("stays put until the lanes reach it at its smallest", () => {
-      measure(300)
-      expect(frame().style.top).toBe("calc(-1 * var(--grid-lift))")
-      // the grid starts at its smallest, so the lanes reach it once the
-      // column has scrolled as far as they are down the editors
-      scrollTo(300)
-      expect(lift()).toBe("0px")
-      expect(scroller().style.scrollPaddingTop).toBe(`${SMALLEST}px`)
-    })
-
     // A dot under the grid can't be clicked, and a browser bringing it into
     // view for the keyboard scrolled the column back up by most of the grid.
-    it("gives way to them, going up as they push it, so they are never under it", () => {
+    it("goes up with the editors once at its smallest, so they are never under it", () => {
       measure(300)
-      scrollTo(420)
+      expect(frame().style.top).toBe("calc(-1 * var(--grid-lift))")
+      // the grid starts at its smallest, so it goes up from the first scroll
+      scrollTo(120)
       expect(lift()).toBe("120px")
-      // what focus scrolls to only has to clear what shows of the grid
-      expect(scroller().style.scrollPaddingTop).toBe(`${SMALLEST - 120}px`)
-      scrollTo(350)
+      scrollTo(50)
       expect(lift()).toBe("50px")
+      // what focus scrolls to only has to clear the row over the grid
+      expect(scroller().style.scrollPaddingTop).toBe("0px")
     })
 
-    it("follows them as they move with no scroll", () => {
+    it("goes no further than out of sight under the row", () => {
       measure(300)
-      scrollTo(420)
-      // a note added to the step editor above moves them down a row
-      measure(340)
-      expect(lift()).toBe("80px")
-    })
-
-    // Shift+Tab from the lanes into the step editor scrolls the column up,
-    // and the lanes take the grid back down as it goes: a browser bringing
-    // the button to the nearest edge, below what showed of the grid, left
-    // it under the grid.
-    describe("focus brought up from above the lanes", () => {
-      const button = () => screen.getByRole("button", { name: "Add note" })
-      // the button `top` down the column, from 100 down the window
-      const focusAt = (top: number) => {
-        vi.spyOn(scroller(), "getBoundingClientRect").mockReturnValue(
-          rect(COLUMN.top, COLUMN.height),
-        )
-        vi.spyOn(button(), "getBoundingClientRect").mockReturnValue(
-          rect(COLUMN.top + top, 27),
-        )
-        act(() => button().focus())
-      }
-
-      beforeEach(() => {
-        measure(300)
-        scrollTo(420)
-        button().blur()
-      })
-
-      it("goes on up to below the grid at its smallest, where it stays", () => {
-        // under the 120 px lifted grid's bottom
-        focusAt(SMALLEST - 150)
-        expect(scroller().scrollTop).toBeCloseTo(420 - 150)
-      })
-
-      it("is left where it shows below the lifted grid", () => {
-        focusAt(SMALLEST - 100)
-        expect(scroller().scrollTop).toBe(420)
-      })
-
-      it("is left where a press focuses it", () => {
-        fireEvent.pointerDown(button())
-        focusAt(SMALLEST - 150)
-        expect(scroller().scrollTop).toBe(420)
-      })
+      scrollTo(SMALLEST + 400)
+      expect(lift()).toBe(`${SMALLEST}px`)
     })
   })
 
@@ -319,7 +277,7 @@ describe("the lanes and the roll, at the column's end", () => {
     fireEvent.scroll(scroller())
   }
 
-  it("keeps room below it to grow into, the view under the smallest grid", () => {
+  it("keeps room below it to grow into, the view under the row", () => {
     expect(editor().parentElement).toHaveStyle({ minHeight: `${VIEW}px` })
   })
 
@@ -350,13 +308,12 @@ describe("the lanes and the roll, at the column's end", () => {
     expect(graph()).toBe(BOTTOM - 420 - REST)
   })
 
-  it("fills the view once the step editor is under the grid, and stops", () => {
+  it("fills the view once the lanes' header meets the row, and stops", () => {
     layOut()
-    // The graph rounds its height to whole pixels; the grid is fractional.
-    scrollTo(COLUMN.top + SMALLEST)
+    scrollTo(COLUMN.top)
     expect(bottom()).toBeCloseTo(BOTTOM, 0)
     expect(REST + graph()).toBeCloseTo(VIEW, 0)
-    scrollTo(COLUMN.top + SMALLEST - 38)
+    scrollTo(COLUMN.top - 38)
     expect(REST + graph()).toBeCloseTo(VIEW, 0)
   })
 

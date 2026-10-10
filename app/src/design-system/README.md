@@ -85,8 +85,8 @@ spaced by the one scale under [Spacing](#spacing).
   scales found in the notes head the scale menu, each with a bar for how
   well it fits. The story draws it at a wide grid column (1344 px), a 1440
   px window's (1100 px, its ⋯ panel open) and a narrow one (520 px). In the
-  app it scrolls away first as the column scrolls, before the grid shrinks;
-  there is no title bar over the grid, and the patch's name and Audition
+  app it is stuck to the column's top, the grid shrinking under it as the
+  column scrolls; there is no title bar over the grid, and the patch's name and Audition
   step sit on chips of the pane's ground in its top corners. With the
   sequencer's settings over the grid and a voice's in its card, the editor
   is the window's one column at every width (`SequencerEditor/layout.ts`);
@@ -105,11 +105,10 @@ spaced by the one scale under [Spacing](#spacing).
   ("Dot 4 · E4 · 109"); the playing dot's note glows under the playhead. In
   the app the grid starts no taller than leaves everything down to the roll,
   at its 240 px, in view, and no shorter than its smallest; the roll then
-  grows to the window's bottom as the column scrolls, until the lanes and the
-  roll fill the view under the grid. Where they don't fit there at the roll's
-  240 px — a short window, a voice open — the lanes push the grid up out of
-  the column as it scrolls on, so they are never under it and the roll's
-  bottom still reaches the window's. Keys that don't fit at 12 px a row
+  grows to the window's bottom as the column scrolls. Once the grid is at its
+  smallest it goes up with the editors under the sequence row, so they are
+  never under it, until the lanes' header meets the row and the lanes and
+  the roll fill the view under it. Keys that don't fit at 12 px a row
   scroll inside the roll while the values stay put.
 - **Phone** (*Phone / Step tab*, *Phone / Options sheet*, *Phone / Voice
   sheet*, *Phone / Sequence sheet*): the one-column layout below 768 px
