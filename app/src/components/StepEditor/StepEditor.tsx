@@ -48,6 +48,7 @@ import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { LANES_WIDTH } from "../VoiceLanes/VoiceLane"
 import { VoiceLanes } from "../VoiceLanes/VoiceLanes"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
@@ -222,8 +223,8 @@ export const StepEditor: FC<{
   return (
     <>
       {/* Beside the grid, on its dots, which run on to the lanes' header
-          with no line across them, ending on a whole row; a phone's has a
-          tab of its own. */}
+          with no line across them, ending on a whole row, across the
+          column however wide the step is; a phone's has a tab of its own. */}
       <div
         className={cn(!phone && "bg-dots bg-top")}
         style={phone ? undefined : { paddingBottom: dotsRest }}
@@ -232,7 +233,8 @@ export const StepEditor: FC<{
           {lead}
           <section
             aria-label={localized["sequencer-step-editor"]}
-            className="@container"
+            // as wide as the lanes under it, so its gutter is over theirs
+            className={cn("@container", !phone && LANES_WIDTH)}
             data-step-editor
           >
             {/* one 40 px row; in a narrow column, where the step's actions

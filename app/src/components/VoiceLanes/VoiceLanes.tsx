@@ -78,7 +78,7 @@ import {
   PIP_TARGET,
 } from "./PhoneLanes"
 import { bands, cyclesPerStep } from "./reach"
-import { COLUMNS, LANE_COLUMNS, VoiceLane } from "./VoiceLane"
+import { COLUMNS, LANE_COLUMNS, LANES_WIDTH, VoiceLane } from "./VoiceLane"
 import { VoiceOptions } from "./VoiceOptions"
 
 // A tick under the finger, where the device has one, as a dot is switched.
@@ -882,10 +882,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       aria-busy={preview.status === "pending"}
       // under the step editor, whose bottom edge is the lanes' top; the
       // stand-ins for the open voice's card are placed in it, the ground
-      // under the lanes and the frame over them. No wider than 1340 px, in
-      // the middle of a wider column, so the dots don't spread apart; its
-      // strips fold to the width it has.
-      className="@container relative isolate mx-auto w-full max-w-[1340px]"
+      // under the lanes and the frame over them. Its strips fold to the
+      // width it has.
+      className={cn("@container relative isolate", LANES_WIDTH)}
       onMouseDownCapture={guardDoubleClick}
       onClickCapture={guardDoubleClick}
     >

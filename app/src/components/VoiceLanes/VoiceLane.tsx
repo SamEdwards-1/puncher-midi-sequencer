@@ -38,6 +38,11 @@ export const openOnLaneClick =
 export const LANE_COLUMNS =
   "grid-cols-[auto_minmax(0,1fr)_2.25rem] @min-[36rem]:grid-cols-[184px_minmax(0,1fr)_36px]"
 
+// The lanes, and the step editor over them, no wider than 1340 px, in the
+// middle of a wider column, so the dots don't spread apart and the step's
+// gutter stays over the lanes' headers.
+export const LANES_WIDTH = "mx-auto w-full max-w-[1340px]"
+
 // The marks behind a lane's dots at each size: a pip row, and an open voice's
 // 36 px dots. The band reaches 5 px above and below the dots it wraps; a
 // hold's bridge sits low and solid between two dots, and a tie's slur arches
