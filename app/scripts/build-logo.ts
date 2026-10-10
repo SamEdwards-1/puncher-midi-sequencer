@@ -77,13 +77,6 @@ const lockup = async () => {
 `
 }
 
-/** The mark alone in one colour: the top bar's, which sets the word as text. */
-const monoMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-  <!-- built by app/scripts/build-logo.ts -->
-  ${markDots.join("\n  ")}
-</svg>
-`
-
 /**
  * The mark in colour, without its tile or pips: the top bar's beside the
  * word. Each row a voice's colour, as the icons have them, through the
@@ -135,7 +128,6 @@ mkdirSync(pub, { recursive: true })
 const logo = await lockup()
 writeFileSync(resolve(app, "src/assets/puncher-logo.svg"), logo)
 writeFileSync(resolve(site, "public/puncher-logo.svg"), logo)
-writeFileSync(resolve(app, "src/assets/puncher-mark-mono.svg"), monoMark)
 writeFileSync(resolve(app, "src/assets/puncher-mark-colour.svg"), colourMark)
 const favicon = icon()
 writeFileSync(resolve(pub, "favicon.svg"), favicon)

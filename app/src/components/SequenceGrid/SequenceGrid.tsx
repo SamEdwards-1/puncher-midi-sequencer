@@ -601,6 +601,17 @@ export const SequenceGrid: FC<{
   const frame = useRef<HTMLDivElement>(null)
   const actionRow = useRef<HTMLDivElement>(null)
   const [actionsAway, setActionsAway] = useState(false)
+  // the actions over the step editor, on its dots: the one element from
+  // render to render, so the step editor still sits out the grid drawing
+  // again
+  const actionsLead = useMemo(
+    () => (
+      <div ref={actionRow}>
+        <ActionButtons />
+      </div>
+    ),
+    [],
+  )
   // Where the grid is for the scroll: how much it has shrunk, and how far
   // it has gone up with the editors, no further than out of sight under
   // the row. The editors are never under it, so what focus scrolls to only
@@ -916,16 +927,13 @@ export const SequenceGrid: FC<{
         <div ref={editors} data-column-editors>
           {stepEditor ? (
             // the actions on the grid's dots, the step editor's with them
-            <StepEditor
-              column={column}
-              lead={
-                <div ref={actionRow}>
-                  <ActionButtons />
-                </div>
-              }
-            />
+            <StepEditor column={column} lead={actionsLead} />
           ) : (
-            <div ref={actionRow} className="bg-dots bg-top">
+            // a phone's dots end under the actions, at a line
+            <div
+              ref={actionRow}
+              className="border-b border-divider bg-dots bg-top"
+            >
               <ActionButtons />
             </div>
           )}

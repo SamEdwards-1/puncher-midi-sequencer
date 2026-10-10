@@ -882,8 +882,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       aria-busy={preview.status === "pending"}
       // under the step editor, whose bottom edge is the lanes' top; the
       // stand-ins for the open voice's card are placed in it, the ground
-      // under the lanes and the frame over them
-      className="@container relative isolate"
+      // under the lanes and the frame over them. No wider than 1340 px, in
+      // the middle of a wider column, so the dots don't spread apart; its
+      // strips fold to the width it has.
+      className="@container relative isolate mx-auto w-full max-w-[1340px]"
       onMouseDownCapture={guardDoubleClick}
       onClickCapture={guardDoubleClick}
     >
@@ -893,7 +895,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       <div
         data-lanes-header
         className={cn(
-          "grid h-section items-center border-y border-divider",
+          "grid h-section items-center border-b border-divider",
           LANE_COLUMNS,
         )}
       >
