@@ -97,4 +97,31 @@ describe("lane tabs", () => {
     expect(shownTabs()).toHaveLength(6)
     expect(screen.queryByRole("button", { name: "More lanes" })).toBeNull()
   })
+
+  it("has an × on a tab that can be removed, which removes it", () => {
+    restore()
+    restore = widths(80, 2000)
+    const onRemove = vi.fn()
+    render(
+      <LaneTabs
+        label="Lanes"
+        tabs={[
+          { key: "v1", label: "Velocity 1", voice: 0 },
+          {
+            key: "cc1",
+            label: "CC 74",
+            remove: { label: "Remove CC", title: "Remove CC", onRemove },
+          },
+        ]}
+        open={0}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+        addLabel="Add CC"
+      />,
+    )
+    const removes = screen.getAllByRole("button", { name: "Remove CC" })
+    expect(removes).toHaveLength(1)
+    fireEvent.click(removes[0])
+    expect(onRemove).toHaveBeenCalledTimes(1)
+  })
 })

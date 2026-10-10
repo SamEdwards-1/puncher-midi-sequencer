@@ -17,6 +17,9 @@ export const Dialog: FC<{
   narrow?: boolean
   // between narrow and the full width: a few rows of wide controls
   medium?: boolean
+  // as tall as it may be whatever it holds, so moving between pages of
+  // settings doesn't resize it
+  fixedHeight?: boolean
 }> = ({
   title,
   closeLabel,
@@ -25,6 +28,7 @@ export const Dialog: FC<{
   footer,
   narrow = false,
   medium = false,
+  fixedHeight = false,
 }) => {
   const panel = useRef<HTMLDivElement>(null)
 
@@ -60,6 +64,7 @@ export const Dialog: FC<{
           narrow && "w-[min(26rem,100%)]",
           medium && "w-[min(36rem,100%)]",
           !narrow && !medium && "w-[min(46rem,100%)]",
+          fixedHeight && "h-[min(44rem,90vh)]",
         )}
       >
         <h2 className="m-0 px-6 pt-5 pb-3 text-title font-semibold text-fg">

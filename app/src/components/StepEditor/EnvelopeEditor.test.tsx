@@ -95,6 +95,13 @@ describe("the envelope editor", () => {
       expect(tab("CC 74")).toBeNull()
     })
 
+    it("removes a CC from its tab's × as well", () => {
+      setup()
+      click("Remove CC · CC 74")
+      expect(envelopes()).toEqual([])
+      expect(tab("CC 74")).toBeNull()
+    })
+
     const valuesItem = (name: string) => {
       if (screen.queryByRole("menu", { name: "CC values" }) === null) {
         click("CC values")

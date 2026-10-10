@@ -264,6 +264,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
       title={localized["sequencer-settings"]}
       closeLabel={localized["sequencer-settings-close"]}
       onClose={onClose}
+      fixedHeight
     >
       <nav className="flex w-28 flex-none flex-col gap-1">
         {SETTINGS_TABS.map((name) => (

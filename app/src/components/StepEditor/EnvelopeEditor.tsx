@@ -232,7 +232,11 @@ export const EnvelopeEditor: FC<{
   }
 
   // a Velocity tab for every voice, then the step's CCs
-  const tabs: (LaneTab & { lane: EnvelopeLane })[] = [
+  const tabs: (LaneTab & {
+    lane: EnvelopeLane
+    // the step's envelope the tab shows, if it has one
+    envelope?: (typeof step.envelopes)[number]["id"]
+  })[] = [
     ...VOICES.map((voice) => ({
       key: `velocity-${voice}`,
       label: `${localized["sequencer-voice-velocity"]} ${voice + 1}`,
@@ -246,6 +250,7 @@ export const EnvelopeEditor: FC<{
       label: ccLabel(each.cc, each.channel),
       dot: ccDot(each.cc),
       lane: { kind: "cc", cc: each.cc, channel: each.channel } as const,
+      envelope: each.id,
     })),
     // the CC left open, which this step has no envelope for: dimmed
     ...(lane.kind === "cc" && envelope === null
@@ -275,7 +280,27 @@ export const EnvelopeEditor: FC<{
         {/* straight under the voice lanes, across the column as they are */}
         <LaneTabs
           label={localized["sequencer-step-ccs"]}
-          tabs={tabs.map(({ lane: _, ...tab }) => tab)}
+          tabs={tabs.map(({ lane: tabLane, envelope: id, ...tab }) => {
+            if (id === undefined) {
+              return tab
+            }
+            const isOpen = sameLane(lane, tabLane)
+            // the same as the × by the lane's settings
+            return {
+              ...tab,
+              remove: {
+                // named for its CC, apart from the × by the settings
+                label: `${localized["sequencer-step-remove-cc"]} · ${tab.label}`,
+                title: isOpen ? removes : localized["sequencer-step-remove-cc"],
+                onRemove: () => {
+                  removeEnvelope(stepIndex, id)
+                  if (isOpen) {
+                    setSelected({ kind: "velocity", voice: selectedVoice })
+                  }
+                },
+              },
+            }
+          })}
           open={tabs.findIndex((tab) => sameLane(lane, tab.lane))}
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}

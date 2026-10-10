@@ -1,5 +1,6 @@
 import { VoiceIndex } from "@midiseq/core"
 import ChevronDownIcon from "mdi-react/ChevronDownIcon"
+import CloseIcon from "mdi-react/CloseIcon"
 import PlusIcon from "mdi-react/PlusIcon"
 import { FC, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
@@ -15,10 +16,15 @@ export interface LaneTab {
   // a tab for one of a voice's settings has its voice's dot
   dot?: VoiceIndex
   off?: boolean
+  // a tab that can be removed has an × while hovered or open
+  remove?: { label: string; title: string; onRemove: () => void }
 }
 
 const TAB =
-  "flex h-7 flex-none items-center gap-group whitespace-nowrap border-b-[0.15rem] px-2 text-small"
+  "flex h-7 flex-none items-center gap-group whitespace-nowrap border-b-[0.15rem] pl-2 text-small"
+// a little room on the right, more where the × sits
+const TAB_RIGHT = "pr-3"
+const TAB_RIGHT_REMOVE = "pr-7"
 // the row's gap, the spacing scale's label step, and the overflow and add
 // buttons' widths
 const GAP = 4
@@ -120,6 +126,7 @@ export const LaneTabs: FC<{
   const tabClass = (tab: LaneTab, selected: boolean) =>
     cn(
       TAB,
+      tab.remove !== undefined ? TAB_RIGHT_REMOVE : TAB_RIGHT,
       selected
         ? tab.voice !== undefined
           ? "border-voice text-fg"
@@ -143,19 +150,37 @@ export const LaneTabs: FC<{
       >
         {shown.map((index) => {
           const tab = tabs[index]
+          const selected = index === open
           return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={index === open}
-              className={tabClass(tab, index === open)}
-              style={tabColor(tab)}
-              onClick={() => onSelect(index)}
-            >
-              {tab.dot !== undefined && <Dot />}
-              {tab.label}
-            </button>
+            <div key={tab.key} className="group relative flex-none">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                className={tabClass(tab, selected)}
+                style={tabColor(tab)}
+                onClick={() => onSelect(index)}
+              >
+                {tab.dot !== undefined && <Dot />}
+                {tab.label}
+              </button>
+              {tab.remove !== undefined && (
+                <button
+                  type="button"
+                  aria-label={tab.remove.label}
+                  title={tab.remove.title}
+                  className={cn(
+                    "absolute top-1/2 right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg focus-visible:opacity-100",
+                    selected
+                      ? "opacity-100"
+                      : "opacity-0 group-hover:opacity-100",
+                  )}
+                  onClick={tab.remove.onRemove}
+                >
+                  <CloseIcon size={14} />
+                </button>
+              )}
+            </div>
           )
         })}
       </div>
