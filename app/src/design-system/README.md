@@ -86,8 +86,8 @@ spaced by the one scale under [Spacing](#spacing).
   well it fits. The story draws it at a wide grid column (1344 px), a 1440
   px window's (1100 px, its ⋯ panel open) and a narrow one (520 px). In the
   app it is stuck to the column's top, the grid shrinking under it as the
-  column scrolls; there is no title bar over the grid, and the patch's name and Audition
-  step sit on chips of the pane's ground in its top corners. With the
+  column scrolls; there is no title bar over the grid, and the patch's name
+  and Audition step sit on chips of the pane's ground in its top corners. With the
   sequencer's settings over the grid and a voice's in its card, the editor
   is the window's one column at every width (`SequencerEditor/layout.ts`);
   a phone has the sequencer's settings and a voice's in sheets (see Phone).

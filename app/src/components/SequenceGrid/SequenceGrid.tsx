@@ -2,7 +2,6 @@ import { gridWidth, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
-  FocusEvent,
   MouseEvent,
   PointerEvent,
   RefObject,
