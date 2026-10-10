@@ -383,8 +383,10 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
  * on the strip's own width. Each control that folds is a child of the strip
  * marked `data-fold` with its name in `order`, and the ⋯, while it shows, a
  * child marked `data-fold-more`; each is measured while it shows, and all
- * of them again in another language. What else the strip holds stays.
- * Folded as far as it goes, the strip may still wrap.
+ * of them again in another language. What else the strip holds stays,
+ * a child marked `data-strip-tail` at its far end, after ⋯, counted by its
+ * width alone, its margin the room left over. Folded as far as it goes, the
+ * strip may still wrap.
  */
 export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
   off: boolean,
@@ -436,6 +438,9 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
           // not its margin, which may be an auto one taking up the rest
           // of the line
           moreWidth.current = width(child)
+        } else if (child.hasAttribute("data-strip-tail")) {
+          // nor the far end's, which takes up the rest while ⋯ is away
+          kept += width(child) + gap
         } else if (!child.matches("[role='menu'], [role='dialog']")) {
           kept += across(child) + gap
         }

@@ -80,10 +80,16 @@ spaced by the one scale under [Spacing](#spacing).
   colour. Its steps (Size, Pace with its note, Direction as six glyphs with
   the chosen one named over them, Loop with a custom loop's end beside it),
   a hairline, its pitch (the scale's tonic and name with the detect wand,
-  Transpose, Recording fit), a hairline, then Step notes and Sync voices,
-  which fold behind ⋯ where the strip itself has no room (`useStripFold`,
-  as the dot strip's edits do); ⋯ opens a small panel of the same controls,
-  gears and all. Narrower still the strip wraps and its hairlines go. The
+  Transpose, Recording fit), a hairline, then Step notes and Sync voices.
+  Where the strip itself hasn't the room they go behind ⋯ one after
+  another, the least used first (Sync voices, Step notes, Recording fit,
+  Transpose, Loop, Direction, Pace, Scale, Size; `useStripFolds`, as the
+  voice strip does), so the row never wraps; ⋯ opens a small panel of the
+  same controls in the row's order, gears and all, and a hairline with all
+  of a group on one side of it behind ⋯ goes unseen. While Audition step is
+  on, a copy of the selected step closes the row at its far right, after ⋯
+  (`data-strip-tail`): a press sounds it, as a click on it in the grid does,
+  and it waits while the sequence plays. The
   scales found in the notes head the scale menu, each with a bar for how
   well it fits. The story draws it at a wide grid column (1344 px), a 1440
   px window's (1100 px, its ⋯ panel open) and a narrow one (520 px). In the

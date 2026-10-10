@@ -240,7 +240,6 @@ const fr: Translation = {
   "sequencer-transpose-fit": "Ajustement",
   "sequencer-record-fit": "Ajust. enreg.",
   "sequencer-max-notes": "Notes/pas",
-  "sequencer-row-more": "Notes/pas, sync des voix",
   "sequencer-row-more-panel": "Autres réglages du séquenceur",
   "sequencer-sequence": "Séquence",
   "sequencer-sequence-open":
@@ -336,6 +335,7 @@ const fr: Translation = {
     "Règle — glissez vers le haut pour zoomer, vers le bas pour dézoomer, sur le côté pour faire défiler",
   "sequencer-action-latch": "Verrou",
   "sequencer-preview": "Pré-écoute",
+  "sequencer-preview-step": "Pré-écouter le pas {step}",
   "sequencer-patch-name": "Nom du patch",
   "sequencer-patch-name-of": "Nom du patch : {name}",
   "sequencer-patch-rename": "Renommer le patch",

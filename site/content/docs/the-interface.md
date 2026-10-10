@@ -41,7 +41,7 @@ Choose **Edit**, **Draw**, or **Erase** to work with points, and **Steps** or **
 
 ## Narrow windows {#narrow-windows}
 
-In a narrower window the layout stays the same. Where the sequencer's row or an open voice's strip runs out of room, its last controls go behind the **⋯** button at its end, and narrower still it wraps onto more lines.
+In a narrower window the layout stays the same. Where the sequencer's row or an open voice's strip runs out of room, its controls go behind the **⋯** button at its end one after another, the least used first, rather than wrapping onto more lines.
 
 ## On a phone {#phone}
 
