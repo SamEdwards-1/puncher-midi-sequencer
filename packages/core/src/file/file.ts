@@ -11,6 +11,7 @@ import {
   string,
   validate,
 } from "../entities/validate"
+import { withPatchJoinsAhead } from "./joins"
 import {
   renamedPatch,
   savedBefore,
@@ -20,7 +21,7 @@ import {
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 5
+export const FILE_VERSION = 6
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -94,15 +95,20 @@ export type ParseResult =
  * 4 → 5: a dot's accent and velocity can no longer be modulated. Their
  * modulations are dropped before the check, which no longer knows them; the
  * envelopes on their CCs stay, as plain CC envelopes.
+ *
+ * 5 → 6: a dot's Hold and Tie joined it to the dot before, and now join it
+ * to the dot after. Each moves back a dot, with any modulation of it, so the
+ * voice plays as it did; see joins.ts.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
     return file
   }
+  const patch = file.version < 2 ? inBeats(file.patch) : file.patch
   return {
     ...file,
     version: FILE_VERSION,
-    patch: file.version < 2 ? inBeats(file.patch) : file.patch,
+    patch: file.version < 6 ? withPatchJoinsAhead(patch) : patch,
   }
 }
 

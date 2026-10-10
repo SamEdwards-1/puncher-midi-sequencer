@@ -15,7 +15,8 @@ describe("tie into the same note", () => {
       patternLength: 2,
       pattern: patch.voices[0].pattern.map((dot, index) => ({
         ...dot,
-        articulation: index === 1 ? "tie" : "none",
+        // dot 0 ties into dot 1
+        articulation: index === 0 ? "tie" : "none",
       })),
     }
 

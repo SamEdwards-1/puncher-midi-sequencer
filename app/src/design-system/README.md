@@ -32,10 +32,10 @@ spaced by the one scale under [Spacing](#spacing).
   its collisions as small marks inside its 28 px row.
   A hold's bridge and a tie's slur are the lane's to draw (`RowMarks` in
   `VoiceLanes/VoiceLane.tsx`), not the dot's. Both join a dot to the one
-  before, as the engine plays them: a hold plays nothing and the note before
-  sounds on through it; a tie carries the note before into its own. On the
-  first dot they come round from the pattern's last, drawn in two halves at
-  the row's ends.
+  after, as the engine plays them: a hold sounds the dot's note on through
+  the next, which plays nothing; a tie carries the dot's note into the
+  next one's. On the pattern's last dot they come round to its first, drawn
+  in two halves at the row's ends.
 - **Lanes** (*Voice lanes*): each voice's sixteen cyclic dots in sixteen
   shared columns, so the four patterns line up schematically. The reach band
   (the dots this step plays, from wherever the voice has got to) is the

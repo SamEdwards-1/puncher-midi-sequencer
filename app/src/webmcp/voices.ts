@@ -64,7 +64,7 @@ const DOT = object(
     on: boolean("Whether it plays or rests"),
     articulation: oneOf(
       ARTICULATION_NAMES,
-      "hold carries the note through the dot with no new note; tie overlaps it into the next",
+      "hold carries this dot's note through the next dot, which plays no new note; tie overlaps this dot's note into the next dot's",
     ),
     accent: oneOf(
       ACCENT_NAMES,

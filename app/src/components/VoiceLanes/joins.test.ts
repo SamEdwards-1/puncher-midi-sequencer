@@ -18,27 +18,27 @@ describe("the holds and ties a row draws", () => {
     expect(patternJoins(pattern({}), 16)).toEqual([])
   })
 
-  it("joins a hold or a tie to the dot before it, whose note carries on", () => {
+  it("joins a hold or a tie to the dot after it, which its note carries into", () => {
     expect(patternJoins(pattern({ 3: "hold", 9: "tie" }), 16)).toEqual([
-      { dot: 3, articulation: "hold", from: 2 },
-      { dot: 9, articulation: "tie", from: 8 },
+      { dot: 3, articulation: "hold", from: 3 },
+      { dot: 9, articulation: "tie", from: 9 },
     ])
   })
 
-  it("joins the first dot to the pattern's last, cut where the row ends", () => {
-    expect(patternJoins(pattern({ 0: "tie" }), 6)).toEqual([
-      { dot: 0, articulation: "tie", from: 5, cut: "end" },
-      { dot: 0, articulation: "tie", from: 0, cut: "start" },
+  it("joins the pattern's last dot to its first, cut where the row ends", () => {
+    expect(patternJoins(pattern({ 5: "tie" }), 6)).toEqual([
+      { dot: 5, articulation: "tie", from: 5, cut: "end" },
+      { dot: 5, articulation: "tie", from: 0, cut: "start" },
     ])
-    expect(patternJoins(pattern({ 0: "hold" }), 16)).toEqual([
-      { dot: 0, articulation: "hold", from: 15, cut: "end" },
-      { dot: 0, articulation: "hold", from: 0, cut: "start" },
+    expect(patternJoins(pattern({ 15: "hold" }), 16)).toEqual([
+      { dot: 15, articulation: "hold", from: 15, cut: "end" },
+      { dot: 15, articulation: "hold", from: 0, cut: "start" },
     ])
   })
 
-  it("joins a dot past the length to the one before it, as a longer step plays them", () => {
+  it("joins a dot past the length to the one after it, as a longer step plays them", () => {
     expect(patternJoins(pattern({ 6: "hold" }), 6)).toEqual([
-      { dot: 6, articulation: "hold", from: 5 },
+      { dot: 6, articulation: "hold", from: 6 },
     ])
   })
 })
@@ -48,22 +48,22 @@ describe("the dots a hold or a tie joins up", () => {
     expect(joinedDots(pattern({ 5: "hold" }), 16, 2)).toEqual([2])
   })
 
-  it("reaches back from a hold to the dot whose note sounds through it", () => {
-    expect(joinedDots(pattern({ 3: "hold", 4: "hold" }), 16, 4)).toEqual([
+  it("reaches back from a held dot to the dot whose note sounds through it", () => {
+    expect(joinedDots(pattern({ 2: "hold", 3: "hold" }), 16, 4)).toEqual([
       2, 3, 4,
     ])
   })
 
-  it("reaches on from a dot to the holds and ties after it", () => {
-    expect(joinedDots(pattern({ 3: "hold", 4: "tie" }), 16, 2)).toEqual([
+  it("reaches on from a dot to the dots it holds or ties into", () => {
+    expect(joinedDots(pattern({ 2: "hold", 3: "tie" }), 16, 2)).toEqual([
       2, 3, 4,
     ])
-    expect(joinedDots(pattern({ 3: "tie" }), 16, 3)).toEqual([2, 3])
+    expect(joinedDots(pattern({ 2: "tie" }), 16, 3)).toEqual([2, 3])
   })
 
   it("comes round the pattern's end, as its joins do", () => {
-    expect(joinedDots(pattern({ 0: "hold" }), 6, 0)).toEqual([0, 5])
-    expect(joinedDots(pattern({ 0: "tie" }), 6, 5)).toEqual([0, 5])
+    expect(joinedDots(pattern({ 5: "hold" }), 6, 0)).toEqual([0, 5])
+    expect(joinedDots(pattern({ 5: "tie" }), 6, 5)).toEqual([0, 5])
   })
 
   it("stops when every dot is joined", () => {

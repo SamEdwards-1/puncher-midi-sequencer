@@ -38,7 +38,7 @@ While a voice is open, click or right-click another of its dots, or use the arro
 
 On a phone, tap a dot to toggle it and open its voice on it, or long-press it to open its voice without toggling it. **Options** in the bar at the bottom opens the dot's options in a sheet. See [On a phone](/docs/the-interface#phone).
 
-Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot before. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot after: a hold sounds its note on through the next dot, and a tie carries its note into the next one's. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 

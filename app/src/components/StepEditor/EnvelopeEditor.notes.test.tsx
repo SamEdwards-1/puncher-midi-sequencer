@@ -436,11 +436,11 @@ describe("a dot selected in the lanes", () => {
     expect(tag()).toBe("Dot 1 · E4 · 64")
   })
 
-  it("rings the note a hold sounds through, the dot before's", () => {
+  it("rings the note a hold sounds through, the dot before's, which holds it", () => {
     setup((patch) => {
-      // a hold on the second dot: the first's note sounds on through it
-      patch.voices[0].pattern[1] = {
-        ...patch.voices[0].pattern[1],
+      // a hold on the first dot: its note sounds on through the second
+      patch.voices[0].pattern[0] = {
+        ...patch.voices[0].pattern[0],
         articulation: "hold",
       }
       return patch
