@@ -146,11 +146,13 @@ describe("the room round the grid", () => {
       const editors = document.querySelector(
         "[data-column-editors]",
       ) as HTMLElement
-      const timeline = document.querySelector("[data-timeline]") as HTMLElement
+      const roll = document.querySelector(
+        "[data-envelope-editor]",
+      ) as HTMLElement
       vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
         rect(580, height),
       )
-      vi.spyOn(timeline, "getBoundingClientRect").mockReturnValue(
+      vi.spyOn(roll, "getBoundingClientRect").mockReturnValue(
         rect(580 + height - 280, 280),
       )
       fireEvent.click(screen.getByRole("button", { name: "Add note" }))
@@ -186,16 +188,19 @@ describe("the room round the grid", () => {
   describe("where the lanes and the roll don't fit under it", () => {
     const rect = (top: number, height: number) =>
       ({ top, bottom: top + height, height }) as DOMRect
-    // The editors start at 580 and the lanes `lanes` further down them.
+    // The editors start at 580 and the roll's editor `lanes` further down
+    // them.
     const measure = (lanes: number) => {
       const editors = document.querySelector(
         "[data-column-editors]",
       ) as HTMLElement
-      const timeline = document.querySelector("[data-timeline]") as HTMLElement
+      const roll = document.querySelector(
+        "[data-envelope-editor]",
+      ) as HTMLElement
       vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
         rect(580, lanes + 600),
       )
-      vi.spyOn(timeline, "getBoundingClientRect").mockReturnValue(
+      vi.spyOn(roll, "getBoundingClientRect").mockReturnValue(
         rect(580 + lanes, 600),
       )
       fireEvent.click(screen.getByRole("button", { name: "Add note" }))
@@ -242,11 +247,12 @@ describe("the room round the grid", () => {
   })
 })
 
-describe("the lanes and the roll, at the column's end", () => {
+describe("the roll under the lanes, at the column's end", () => {
   beforeEach(() => show())
 
-  // the lanes, the lane tabs and tools, and the roll, measured as one
-  const editor = () => document.querySelector("[data-timeline]") as HTMLElement
+  // the lane tabs and tools, and the roll, measured as one
+  const editor = () =>
+    document.querySelector("[data-envelope-editor]") as HTMLElement
   const graph = () =>
     Number(
       screen
@@ -255,9 +261,9 @@ describe("the lanes and the roll, at the column's end", () => {
         ?.getAttribute("height"),
     )
 
-  // The lanes and the editor are 216 tall besides the graph, and their top
-  // is wherever the column has scrolled it to; their bottom is the window's
-  // once it is in view.
+  // The editor is 216 tall besides the graph, and its top is wherever the
+  // column has scrolled it to; its bottom is the window's once it is in
+  // view.
   const REST = 216
   const BOTTOM = COLUMN.top + COLUMN.height
   let top = 0
@@ -277,12 +283,20 @@ describe("the lanes and the roll, at the column's end", () => {
     fireEvent.scroll(scroller())
   }
 
-  it("keeps room below it to grow into, the view under the row", () => {
-    expect(editor().parentElement).toHaveStyle({ minHeight: `${VIEW}px` })
+  // past the lanes, so the column scrolls on until the editor's top meets
+  // the row
+  it("keeps room below the lanes for it to grow into, the view under the row", () => {
+    const room = document.querySelector("[data-roll-room]") as HTMLElement
+    expect(room).toHaveStyle({ minHeight: `${VIEW}px` })
+    expect(room).toContainElement(editor())
+    expect(room).not.toContainElement(
+      screen.getByRole("region", { name: "Patterns" }),
+    )
   })
 
-  it("holds the lanes over the roll, so they are in view as it fills it", () => {
-    expect(editor().firstElementChild).toBe(
+  it("holds the lanes over the roll", () => {
+    const timeline = document.querySelector("[data-timeline]") as HTMLElement
+    expect(timeline.firstElementChild).toBe(
       screen.getByRole("region", { name: "Patterns" }),
     )
     expect(editor()).toContainElement(
@@ -308,7 +322,7 @@ describe("the lanes and the roll, at the column's end", () => {
     expect(graph()).toBe(BOTTOM - 420 - REST)
   })
 
-  it("fills the view once the lanes' header meets the row, and stops", () => {
+  it("fills the view once its lane tabs meet the row, and stops", () => {
     layOut()
     scrollTo(COLUMN.top)
     expect(bottom()).toBeCloseTo(BOTTOM, 0)

@@ -81,11 +81,12 @@ const sameLane = (a: EnvelopeLane, b: EnvelopeLane) =>
  * above the tools sets the lane's channel: the voice's own, shared with its
  * settings in its card, or the CC's.
  *
- * Last in the `column`, the roll takes whatever height is left in it: `grows`
- * holds the lanes and the editor, with room below them to grow into, and
- * scrolled on once they are all in view, the roll grows, keeping their
- * bottom at the window's, until the step editor above them is under the
- * grid. Without it, the editor alone is measured.
+ * Last in the `column`, the roll takes whatever height is left in it: with
+ * room below the editor to grow into, scrolled on once it is all in view,
+ * the roll grows, keeping its bottom at the window's, until its lane tabs
+ * meet the sequence bar and it fills the view. A phone's `grows` holds the
+ * lanes and the editor, measured as one, so the roll grows until the lane
+ * over it meets the top; without it, the editor alone is measured.
  */
 export const EnvelopeEditor: FC<{
   step: number

@@ -11,8 +11,8 @@ import { GRAPH_HEIGHT } from "./EnvelopeGraph"
 
 /**
  * The column the step editor scrolls in: the element that scrolls, and how
- * tall its view is under the sequence row, which is as tall as the lanes and
- * the roll can grow.
+ * tall its view is under the sequence row, which is as tall as the envelope
+ * editor and its roll can grow.
  *
  * `editors` is the block under the grid, from its actions down, and
  * `onEditorsHeight` is told how tall it is with the roll at its own height,

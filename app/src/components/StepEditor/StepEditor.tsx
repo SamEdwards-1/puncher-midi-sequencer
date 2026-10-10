@@ -155,8 +155,8 @@ export const StepEditor: FC<{
   const format = useFormat()
   const stepMenu = localized["sequencer-step-more"]
   const body = useId()
-  // the lanes and the roll under them, whose bottom the roll keeps at the
-  // window's
+  // the lanes and the roll under them, whose bottom a phone's roll keeps at
+  // the window's
   const timeline = useRef<HTMLDivElement>(null)
   const {
     editStepState,
@@ -585,18 +585,28 @@ export const StepEditor: FC<{
         </div>
       </div>
 
-      {/* Room to grow into: as tall as the column's view, so the column
-          scrolls on until the lanes and the roll under them fill it, the
-          step editor under the grid. They are only as tall as the roll
-          makes them. */}
-      <div style={{ minHeight: column?.view }}>
+      {/* A phone's room to grow into: as tall as the column's view, so the
+          column scrolls on until the lane and the roll under it fill it.
+          They are only as tall as the roll makes them. */}
+      <div style={phone ? { minHeight: column?.view } : undefined}>
         <div ref={timeline} data-timeline>
           {/* every voice's pattern, across the column, between the step
               and the roll, its headers in line with the step's gutter */}
           <VoiceLanes phone={phone} />
 
           {/* the lane tabs, the tools, and the roll to the column's end */}
-          <EnvelopeEditor step={selected} column={column} grows={timeline} />
+          {phone ? (
+            <EnvelopeEditor step={selected} column={column} grows={timeline} />
+          ) : (
+            // Room to grow into under the lanes: as tall as the column's
+            // view, so the column scrolls on past the lanes, the roll
+            // growing as it does, until the lane tabs meet the sequence
+            // bar and the editor fills the view. It is only as tall as the
+            // roll makes it.
+            <div style={{ minHeight: column?.view }} data-roll-room>
+              <EnvelopeEditor step={selected} column={column} />
+            </div>
+          )}
         </div>
       </div>
       {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}
