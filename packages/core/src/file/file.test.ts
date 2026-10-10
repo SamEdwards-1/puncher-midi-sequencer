@@ -396,6 +396,95 @@ describe("the file format", () => {
     })
   })
 
+  // A file as version 5 saved it, when a dot's hold or tie joined it to the
+  // dot before: voice 1, four dots long, ties its first dot in from its
+  // last and holds its third, its fifth, past the length, has a tie of its
+  // own, and a CC drives its first dot's articulation.
+  const beforeJoinsAhead = () => {
+    const file = JSON.parse(serializeFile(createFile(createDefaultPatch())))
+    file.version = 5
+    const voice = file.patch.voices[0]
+    voice.patternLength = 4
+    voice.pattern[0].articulation = "tie"
+    voice.pattern[2].articulation = "hold"
+    voice.pattern[4].articulation = "tie"
+    file.patch.modulations = [
+      {
+        target: { kind: "dot", voice: 0, dot: 0, setting: "articulation" },
+        cc: 20,
+        from: "none",
+        to: "tie",
+      },
+      {
+        target: { kind: "dot", voice: 0, dot: 2, setting: "ratchet" },
+        cc: 21,
+        from: 1,
+        to: 4,
+      },
+    ]
+    return file
+  }
+
+  const articulations = (patch: PatchJSON) =>
+    patch.voices[0].pattern.slice(0, 6).map((dot) => dot.articulation)
+
+  it("moves each hold and tie back a dot, in a file from when they joined the dot before", () => {
+    const result = parseFile(JSON.stringify(beforeJoinsAhead()))
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.file.version).toBe(FILE_VERSION)
+      // the first dot's tie comes round to the last; the one past the
+      // length would land there too, so it keeps its own place
+      expect(articulations(result.patch)).toEqual([
+        "none",
+        "hold",
+        "none",
+        "tie",
+        "tie",
+        "none",
+      ])
+      // the first dot's articulation modulation goes with it; others stay
+      expect(result.patch.modulations.map(({ target }) => target)).toEqual([
+        { kind: "dot", voice: 0, dot: 3, setting: "articulation" },
+        { kind: "dot", voice: 0, dot: 2, setting: "ratchet" },
+      ])
+    }
+  })
+
+  it("keeps a hold past the length off the last dot, which the first's has", () => {
+    // the first dot has none, so its place on the last dot stays empty
+    const file = beforeJoinsAhead()
+    file.patch.modulations = []
+    const voice = file.patch.voices[0]
+    voice.pattern[0].articulation = "none"
+    voice.pattern[4].articulation = "hold"
+    voice.pattern[5].articulation = "tie"
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && articulations(result.patch)).toEqual([
+      "none",
+      "hold",
+      "none",
+      "none",
+      "hold",
+      "tie",
+    ])
+  })
+
+  it("leaves holds and ties where they are in a file saved since", () => {
+    const file = beforeJoinsAhead()
+    file.version = FILE_VERSION
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && articulations(result.patch)).toEqual([
+      "tie",
+      "none",
+      "hold",
+      "none",
+      "tie",
+      "none",
+    ])
+  })
+
   // A file as version 2 saved it, when Transpose was Shift and a voice's
   // transpose its Offset, with the settings under the names they had.
   const beforeTranspose = () => {

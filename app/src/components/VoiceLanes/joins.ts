@@ -19,10 +19,10 @@ export interface Join {
 
 /**
  * The joins a voice's row draws. A hold or a tie joins its dot to the one
- * before it, as the voice plays them: the note before a hold sounds on
- * through it, and a tie carries the note before into its own. The first
- * dot's comes round from the pattern's last, so the row draws it in two,
- * out of the one and into the other.
+ * after it, as the voice plays them: the note on a dot with a hold sounds on
+ * through the next, and a tie carries it into the next one's. The pattern's
+ * last dot joins round to its first, so the row draws that one in two, out
+ * of the one and into the other.
  */
 export const patternJoins = (
   pattern: readonly Pick<PatternStepJSON, "articulation">[],
@@ -32,21 +32,21 @@ export const patternJoins = (
     if (articulation === "none") {
       return []
     }
-    if (dot > 0) {
-      return [{ dot, articulation, from: dot - 1 }]
+    if (dot !== patternLength - 1) {
+      return [{ dot, articulation, from: dot }]
     }
     return [
-      { dot, articulation, from: patternLength - 1, cut: "end" },
+      { dot, articulation, from: dot, cut: "end" },
       { dot, articulation, from: 0, cut: "start" },
     ]
   })
 
 /**
  * The dots joined up with `dot` by holds and ties, itself among them: the
- * run of dots the voice sounds as one, each held or tied to the one before.
- * A hold dot plays nothing of its own, the note before it sounding on, so
- * its notes are the run's. Past the first dot the run comes round from the
- * pattern's last, as its joins do.
+ * run of dots the voice sounds as one, each holding or tying into the next.
+ * A held dot plays nothing of its own, the note before it sounding on, so
+ * its notes are the run's. The pattern's last dot joins round to its first,
+ * as its joins do.
  */
 export const joinedDots = (
   pattern: readonly Pick<PatternStepJSON, "articulation">[],
@@ -55,19 +55,19 @@ export const joinedDots = (
 ): number[] => {
   // a dot past the length plays where a step lengthens the pattern to it
   const length = Math.max(patternLength, dot + 1)
-  const joinsBefore = (at: number) =>
+  const joinsAfter = (at: number) =>
     (pattern[at]?.articulation ?? "none") !== "none"
   const joined = [dot]
-  for (let at = dot; joinsBefore(at); ) {
+  for (let at = dot; ; ) {
     at = at > 0 ? at - 1 : length - 1
-    if (joined.includes(at)) {
+    if (!joinsAfter(at) || joined.includes(at)) {
       break
     }
     joined.push(at)
   }
-  for (let at = dot; ; ) {
+  for (let at = dot; joinsAfter(at); ) {
     at = at + 1 < length ? at + 1 : 0
-    if (!joinsBefore(at) || joined.includes(at)) {
+    if (joined.includes(at)) {
       break
     }
     joined.push(at)

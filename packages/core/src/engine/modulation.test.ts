@@ -402,7 +402,7 @@ describe("modulation as the sequence plays", () => {
   it("holds a dot through the next where an envelope makes that a hold", () => {
     modulate(
       {
-        target: { kind: "dot", voice: 0, dot: 1, setting: "articulation" },
+        target: { kind: "dot", voice: 0, dot: 0, setting: "articulation" },
         cc: 3,
         from: "none",
         to: "hold",

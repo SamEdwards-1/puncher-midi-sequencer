@@ -726,9 +726,17 @@ export class Engine {
       return
     }
 
-    // A hold dot plays nothing: the note before it was already scheduled to
+    // A dot's hold or tie reaches the dot after it, so this dot is held or
+    // tied into by the one before, coming round from the pattern's last.
+    const joining = this.dotAt(
+      index,
+      (patternIndex + voice.patternLength - 1) % voice.patternLength,
+      beat,
+    ).articulation
+
+    // A held dot plays nothing: the note before it was already scheduled to
     // sustain through this dot, so it has played if that note did.
-    if (patternStep.articulation === "hold") {
+    if (joining === "hold") {
       runtime.lastPlayed = lastPlayed
       return
     }
@@ -788,7 +796,7 @@ export class Engine {
       const isLastHit = hit === hits - 1
       const offBeat =
         onBeat + hitPace * voice.length + (isLastHit ? holdBeats : 0)
-      const tie = hit === 0 && patternStep.articulation === "tie"
+      const tie = hit === 0 && joining === "tie"
       const previous = runtime.activeNote
 
       // Tying into the note that is already sounding just extends it
@@ -895,7 +903,8 @@ export class Engine {
     })
   }
 
-  // Extra sustain contributed by the hold dots that follow this one.
+  // Extra sustain the holds give the note on this dot: one dot for its own,
+  // and one more for each hold on the dots it holds through.
   private holdBeatsAfter(
     voice: VoiceJSON,
     index: VoiceIndex,
@@ -904,7 +913,7 @@ export class Engine {
     beat: number,
   ): number {
     let held = 0
-    for (let offset = 1; offset < voice.patternLength; offset++) {
+    for (let offset = 0; offset < voice.patternLength - 1; offset++) {
       const dot = this.dotAt(
         index,
         (patternIndex + offset) % voice.patternLength,
