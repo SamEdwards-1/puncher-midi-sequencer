@@ -1,7 +1,7 @@
 import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import { FC, lazy, Suspense } from "react"
 import { usePatternFileActions } from "../../actions/file"
-import mark from "../../assets/puncher-mark-mono.svg?raw"
+import mark from "../../assets/puncher-mark-colour.svg?raw"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
@@ -82,11 +82,11 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 }
 
 /**
- * The punch-card mark, and with `word` PUNCHER
- * set beside it in booksss as text, to scripts/build-logo.ts's WORD: caps 19
- * px (26.5 px type), bold, tracked 0.04em, 10 px from the mark, and nudged
- * down so they centre on it as the asset's outlines do. Inline rather than
- * an <img>, so its currentColor is ours.
+ * The punch-card mark, a row in each voice's colour, and with `word`
+ * PUNCHER set beside it in booksss as text, to scripts/build-logo.ts's
+ * WORD: caps 19 px (26.5 px type), bold, tracked 0.04em, 10 px from the
+ * mark, and nudged down so they centre on it as the asset's outlines do.
+ * Inline rather than an <img>, so the theme's voice colours reach it.
  */
 const Logo: FC<{ word?: boolean }> = ({ word }) => (
   <a

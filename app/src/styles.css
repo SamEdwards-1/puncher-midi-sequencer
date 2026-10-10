@@ -29,7 +29,9 @@
      are the font-dnom and font-ordn utilities below instead. */
   --midiseq-font-features: "kern", "case", "lnum", "tnum", "zero", "ss01";
 
-  --midiseq-theme: #4b76cf;
+  /* the accent: the logo's pink (its fourth row, #ec5ab0) a shade deeper,
+     so white on it and it on the ground read as well as the blue did */
+  --midiseq-theme: #d23f98;
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #97a7c8;
   --midiseq-fg-secondary: #818ca6;
@@ -154,7 +156,8 @@
 }
 
 :root[data-theme="light"] {
-  --midiseq-theme: #007acc;
+  /* the logo's pink, deeper again on the light ground */
+  --midiseq-theme: #c2378a;
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #000000;
   --midiseq-fg-secondary: #333333;
@@ -826,4 +829,17 @@
 
 @utility font-ordn {
   font-feature-settings: var(--midiseq-font-features), "ordn";
+}
+
+/* The sequence pane's dot pattern, behind the grid and on down past the
+   actions and the step editor to the lanes' header. A dot in the middle of
+   each 12 px tile, so a pane whose pattern starts at its top (bg-top)
+   carries on seamlessly from one above it that ends at its bottom
+   (bg-bottom). */
+@utility bg-dots {
+  background-image: radial-gradient(
+    var(--midiseq-grid-dot) 1px,
+    transparent 1px
+  );
+  background-size: 12px 12px;
 }

@@ -276,7 +276,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const openVoice = phone ? phoneOpen : (selectedDot?.voice ?? null)
   const lastDots = useRef<Partial<Record<VoiceIndex, number>>>({})
   const lanes = useRef<HTMLElement>(null)
-  // With the column scrolled as far as it goes — the grid gone, the lanes'
+  // With the column scrolled to the lanes — the grid gone, the lanes'
   // header against the sequence bar — opening a voice leaves the others
   // open: these, each on the dot it last had. They stay open, scrolled back
   // or not, until they are closed, or a voice is opened from further up.
@@ -297,12 +297,23 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       setKept((was) => was.filter((each) => each !== selectedVoice))
     }
   }, [selectedVoice, kept])
+  // scrolled until the lanes' header is against the sequence bar, the grid
+  // gone, or as far as the column goes
   const fullyScrolled = () => {
     const column = lanes.current?.closest("[data-grid-scroller]")
+    if (column == null || column.scrollHeight <= column.clientHeight) {
+      return false
+    }
+    const bar = column.querySelector("[data-sticky-row]")
+    const header = lanes.current?.querySelector("[data-lanes-header]")
+    const atTop =
+      column.scrollTop > 0 &&
+      bar != null &&
+      header != null &&
+      header.getBoundingClientRect().top <=
+        bar.getBoundingClientRect().bottom + 2
     return (
-      column != null &&
-      column.scrollHeight > column.clientHeight &&
-      column.scrollTop >= column.scrollHeight - column.clientHeight - 2
+      atTop || column.scrollTop >= column.scrollHeight - column.clientHeight - 2
     )
   }
   const dotButton = (voice: VoiceIndex, dot: number) =>
@@ -880,8 +891,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       {/* the lanes' own header, a section step tall, in the same columns as
           the lanes */}
       <div
+        data-lanes-header
         className={cn(
-          "grid h-section items-center border-b border-divider",
+          "grid h-section items-center border-y border-divider",
           LANE_COLUMNS,
         )}
       >

@@ -165,11 +165,12 @@ export const ActionButtons: FC = memo(() => {
   }, [latch, setAction, toggleAction])
 
   return (
-    // on a phone, two rows rather than out of sight at both ends
+    // on a phone, two rows rather than out of sight at both ends; on the
+    // grid's dots, no line between them
     <div
       data-action-buttons
       className={cn(
-        "flex flex-wrap items-center justify-center gap-strip border-t border-divider pl-panel",
+        "flex flex-wrap items-center justify-center gap-strip pl-panel",
         GUTTER_RIGHT,
         "py-strip",
       )}

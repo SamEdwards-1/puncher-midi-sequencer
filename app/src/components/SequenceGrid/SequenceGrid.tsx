@@ -701,7 +701,12 @@ export const SequenceGrid: FC<{
             ref={frame}
             data-grid-frame
             // without Preflight, padding would add to the height it is given
-            className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
+            // its dots run on into the actions and the step editor under
+            // it, with a line between only once they have gone under it
+            className={cn(
+              "pointer-events-auto relative box-border flex select-none items-center justify-center bg-background bg-dots bg-bottom",
+              actionsAway && "shadow-[0_1px_0_var(--midiseq-divider)]",
+            )}
             style={
               {
                 minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
@@ -714,9 +719,6 @@ export const SequenceGrid: FC<{
                 height: "var(--grid-height)",
                 paddingBlock: BREATHING,
                 paddingInline: "var(--grid-step-height)",
-                backgroundImage:
-                  "radial-gradient(var(--midiseq-grid-dot) 1px, transparent 1px)",
-                backgroundSize: "12px 12px",
               } as CSSProperties
             }
             onPointerDown={onFramePointerDown}
@@ -912,10 +914,21 @@ export const SequenceGrid: FC<{
             included, so the scroll ends with the step editor under the grid
             at its smallest and the lanes and the roll filling the view */}
         <div ref={editors} data-column-editors>
-          <div ref={actionRow}>
-            <ActionButtons />
-          </div>
-          {stepEditor && <StepEditor column={column} />}
+          {stepEditor ? (
+            // the actions on the grid's dots, the step editor's with them
+            <StepEditor
+              column={column}
+              lead={
+                <div ref={actionRow}>
+                  <ActionButtons />
+                </div>
+              }
+            />
+          ) : (
+            <div ref={actionRow} className="bg-dots bg-top">
+              <ActionButtons />
+            </div>
+          )}
         </div>
       </div>
       {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}

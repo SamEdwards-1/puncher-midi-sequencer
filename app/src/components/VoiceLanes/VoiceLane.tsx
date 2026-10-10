@@ -273,7 +273,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       data-frame={open === null ? undefined : "ground"}
       className={cn(
         "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
-        open === null ? "cursor-pointer" : "bg-background-dark",
+        // closed, a lane lights under the mouse, as it opens on a click
+        open === null
+          ? "cursor-pointer hover:bg-highlight"
+          : "bg-background-dark",
       )}
       style={voiceStyle(voiceIndex)}
       onClick={
