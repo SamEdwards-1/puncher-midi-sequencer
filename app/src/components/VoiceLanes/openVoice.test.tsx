@@ -569,17 +569,42 @@ describe("the voice's settings", () => {
     expect(programs()).toEqual(own)
   })
 
-  it("puts the instrument and channel behind ⋯ where the strip is too narrow", () => {
-    narrowStrips()
+  it("puts its settings behind ⋯ one after another as the strip narrows", () => {
+    // every control and ⋯ 100 px, in a strip of 650 px: the pattern's
+    // length and four settings stay beside ⋯
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const width = this.matches("[data-voice-options]") ? 650 : 100
+        return {
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: 40,
+          width,
+          height: 40,
+        } as DOMRect
+      },
+    )
     const voice = open(1)
+    for (const label of ["Pattern", "Pace", "Rule", "Length", "Transpose"]) {
+      expect(voice.getByLabelText(label)).toBeInTheDocument()
+    }
+    // the least used first: channel, instrument, then velocity
+    expect(voice.queryByLabelText("Velocity")).toBeNull()
+    expect(voice.queryByLabelText("Instrument")).toBeNull()
     expect(voice.queryByLabelText("Channel")).toBeNull()
-    const more = voice.getByRole("button", { name: "Instrument, channel" })
+    const more = voice.getByRole("button", { name: "More voice settings" })
     expect(more).toHaveAttribute("aria-expanded", "false")
 
     fireEvent.click(more)
-    const panel = within(
-      screen.getByRole("dialog", { name: "More voice settings" }),
-    )
+    const dialog = screen.getByRole("dialog", { name: "More voice settings" })
+    const panel = within(dialog)
+    // in the strip's order
+    expect(
+      [...dialog.querySelectorAll("input")].map((input) =>
+        input.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Velocity", "Instrument", "Channel"])
     expect(panel.getByLabelText("Instrument")).toBeInTheDocument()
     expect(
       panel.getByRole("button", {
@@ -606,5 +631,50 @@ describe("the voice's settings", () => {
     expect(isOpen(1)).toBe("true")
     fireEvent.keyDown(window, { key: "Escape" })
     expect(isOpen(1)).toBe("false")
+  })
+
+  it("gives ⋯ the focus when the control holding it folds away", () => {
+    let stripWidth = 2000
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const width = this.matches("[data-voice-options]") ? stripWidth : 100
+        return {
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: 40,
+          width,
+          height: 40,
+        } as DOMRect
+      },
+    )
+    const resized: (() => void)[] = []
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const voice = open(1)
+      const channel = voice.getByLabelText("Channel")
+      channel.focus()
+      stripWidth = 650
+      act(() => {
+        for (const callback of resized) {
+          callback()
+        }
+      })
+      expect(voice.queryByLabelText("Channel")).toBeNull()
+      expect(
+        voice.getByRole("button", { name: "More voice settings" }),
+      ).toHaveFocus()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

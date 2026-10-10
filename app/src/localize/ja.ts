@@ -359,7 +359,6 @@ const ja: Translation = {
     "{pace} · {length} ドット · {rule} · 1ステップで{cycles}",
   "sequencer-voice-close": "ボイス {voice} を閉じる",
   "sequencer-voice-settings-of": "ボイス {voice} の設定",
-  "sequencer-voice-more": "音色、チャンネル",
   "sequencer-voice-more-panel": "その他のボイス設定",
   "sequencer-voice-name": "ボイス {voice} · {instrument}",
   "sequencer-voice-settings-close": "設定を閉じる",

@@ -363,7 +363,6 @@ const en = {
     "{pace} · {length, plural, one {# dot} other {# dots}} · {rule} · {cycles} a step",
   "sequencer-voice-close": "Close voice {voice}",
   "sequencer-voice-settings-of": "Voice {voice} settings",
-  "sequencer-voice-more": "Instrument, channel",
   "sequencer-voice-more-panel": "More voice settings",
   "sequencer-voice-name": "Voice {voice} · {instrument}",
   "sequencer-voice-settings-close": "Close the settings",
