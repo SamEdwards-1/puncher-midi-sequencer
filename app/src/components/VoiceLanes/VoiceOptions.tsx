@@ -251,13 +251,20 @@ export const VoiceOptions: FC<{
         )
       case "transpose":
         // the transpose and the scale it fits to, a pair under one name,
-        // joined; in a sheet too narrow for them side by side, one over the
-        // other
+        // joined in the strip; in a row, ⋯'s panel or a sheet, a pair apart
+        // as before, the gears at their corners (a joined bar's go up into
+        // a name row a row hasn't); in a sheet too narrow for them side by
+        // side, one over the other
         return (
           <StripRow label={localized["sequencer-transpose-amt"]} sheet={rows}>
             <div
               className={
-                sheet ? "flex min-w-0 flex-wrap gap-group" : STRIP_JOINED
+                rows
+                  ? cn(
+                      "flex min-w-0 gap-group",
+                      sheet ? "flex-wrap" : "items-end",
+                    )
+                  : STRIP_JOINED
               }
               data-transpose-group
             >

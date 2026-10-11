@@ -118,7 +118,10 @@ describe("pattern files", () => {
     // saved since, a Length is no setting at all, and the voice's Gate stays
     older.version = PATTERNS_VERSION
     const since = parsePatternsFile(JSON.stringify(older))
-    expect(since.ok && since.voices[2]).not.toHaveProperty("gate")
+    if (!since.ok) {
+      throw new Error(since.error)
+    }
+    expect(since.voices[2]).not.toHaveProperty("gate")
   })
 
   it("opens a file of dots alone, and changes only the dots", () => {

@@ -207,7 +207,7 @@ export const describeSequencer = (patch: PatchJSON) => ({
 
 /**
  * One of a setting's values as set_modulations takes it: a pace's or a
- * rule's id, a length in percent, semitones, a fit, a pattern length, a
+ * rule's id, a gate in percent, semitones, a fit, a pattern length, a
  * scale or "none", or whether an action is on.
  */
 export const modulationValueName = (

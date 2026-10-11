@@ -443,7 +443,7 @@ describe("SequencerPlayer", () => {
         ...voice,
         enabled: true,
         pace: "32ndT",
-        length: 0.1,
+        gate: 0.1,
         pattern: voice.pattern.map((dot) => ({ ...dot, ratchet: 4 as const })),
       }))
       return patch
