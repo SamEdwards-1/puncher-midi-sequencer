@@ -55,7 +55,15 @@ export const MenuBarMenu: FC<{
   }, [open])
 
   return (
-    <div ref={menu} className="relative flex items-center">
+    <div
+      ref={menu}
+      className="relative flex items-center"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          close()
+        }
+      }}
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -78,12 +86,13 @@ export const MenuBarMenu: FC<{
       </button>
       {open && (
         // as wide as its longest item, not the title it hangs from, so a
-        // longer language's items don't wrap
+        // longer language's items don't wrap. Above the sticky toolbar,
+        // without trapping the header's dialogs in a stacking context.
         <div
           role="menu"
           aria-label={label}
           className={cn(
-            "absolute top-[calc(100%+0.25rem)] left-0 z-20 w-max",
+            "absolute top-[calc(100%+0.25rem)] left-0 z-30 w-max",
             icon !== undefined &&
               "max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-y-auto",
             LIST,
