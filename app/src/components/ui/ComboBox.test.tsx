@@ -191,7 +191,7 @@ describe("ComboBox", () => {
       expect(scrollIntoView).not.toHaveBeenCalled()
     } finally {
       focus.mockRestore()
-      // biome-ignore lint/performance/noDelete: jsdom has none of its own
+      // jsdom has none of its own
       delete (Element.prototype as Partial<Element>).scrollIntoView
     }
   })
