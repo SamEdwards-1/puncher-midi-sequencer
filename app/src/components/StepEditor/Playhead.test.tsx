@@ -221,6 +221,34 @@ describe("stopping the sequence", () => {
     press("Stop")
     expect(step(5)).toHaveAttribute("data-selected", "true")
   })
+
+  it("keeps the step selected through a press on the grid's frame", () => {
+    // jsdom has no pointer capture
+    const capture = HTMLElement.prototype.setPointerCapture
+    HTMLElement.prototype.setPointerCapture = () => {}
+    try {
+      setup({ audition: false })
+      fireEvent.click(step(5))
+      press("Play")
+      runFor(600)
+      expect(step(2)).toHaveAttribute("data-selected", "true")
+
+      // a press on the space around the steps that goes nowhere
+      const frame = document.querySelector("[data-grid-frame]") as HTMLElement
+      for (const type of ["pointerdown", "pointerup"]) {
+        fireEvent(
+          frame,
+          new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 }),
+        )
+      }
+      // the editor goes on following, and Stop goes back to step 5
+      expect(step(2)).toHaveAttribute("data-selected", "true")
+      press("Stop")
+      expect(step(5)).toHaveAttribute("data-selected", "true")
+    } finally {
+      HTMLElement.prototype.setPointerCapture = capture
+    }
+  })
 })
 
 describe("the notes under the playhead", () => {

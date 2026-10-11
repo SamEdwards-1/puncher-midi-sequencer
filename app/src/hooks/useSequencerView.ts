@@ -57,6 +57,11 @@ const selectGroupAtom = atom(null, (_get, set, steps: readonly number[]) => {
   set(anchorStepAtom, sorted[0] ?? 0)
   set(stepGroupAtom, sorted.length > 1 ? sorted : null)
 })
+// back to the one step selected, the group around it let go; a step the
+// editor is following stays shown, and is not made the one selected
+const collapseSelectionAtom = atom(null, (_get, set) =>
+  set(stepGroupAtom, null),
+)
 // an in-app clipboard, so copying steps needs no clipboard permission
 const copiedStepsAtom = atom<StepClip | null>(null)
 const copiedDotAtom = atom<PatternStepJSON | null>(null)
@@ -341,6 +346,10 @@ export function useSelectThrough() {
 
 export function useSelectGroup() {
   return useSetAtom(selectGroupAtom)
+}
+
+export function useCollapseSelection() {
+  return useSetAtom(collapseSelectionAtom)
 }
 
 // What copy and paste work with: one step, or a run of them.
