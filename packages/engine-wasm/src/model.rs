@@ -1,0 +1,318 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[derive(Serialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Event {
+    NoteOn {
+        beat: f64,
+        voice: usize,
+        note: f64,
+        velocity: f64,
+        channel: usize,
+    },
+    NoteOff {
+        beat: f64,
+        voice: usize,
+        note: f64,
+        channel: usize,
+    },
+    Program {
+        beat: f64,
+        voice: usize,
+        channel: usize,
+        program: usize,
+    },
+    Cc {
+        beat: f64,
+        cc: usize,
+        value: f64,
+        channel: usize,
+        output: &'static str,
+        source: &'static str,
+    },
+    Step {
+        beat: f64,
+        position: usize,
+        step: usize,
+        voice_dots: Vec<usize>,
+    },
+    Dot {
+        beat: f64,
+        voice: usize,
+        dot: usize,
+    },
+}
+
+#[derive(Serialize)]
+pub struct Render {
+    pub events: Vec<Event>,
+    pub done: bool,
+    #[serde(with = "beat")]
+    pub beat: f64,
+    pub spent: usize,
+}
+
+// JSON cannot represent these runtime sentinels. The JS adapter uses the same
+// tagged strings, without changing finite beat values or optional fields.
+pub mod beat {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use serde_json::Value;
+    pub fn serialize<S: Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+        if v.is_finite() {
+            s.serialize_f64(*v)
+        } else {
+            s.serialize_str(if v.is_nan() {
+                "#NaN"
+            } else if *v == f64::INFINITY {
+                "#Infinity"
+            } else {
+                "#-Infinity"
+            })
+        }
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+        match Value::deserialize(d)? {
+            Value::Number(n) => n
+                .as_f64()
+                .ok_or_else(|| serde::de::Error::custom("invalid beat")),
+            Value::String(s) if s == "#Infinity" => Ok(f64::INFINITY),
+            Value::String(s) if s == "#-Infinity" => Ok(f64::NEG_INFINITY),
+            Value::String(s) if s == "#NaN" => Ok(f64::NAN),
+            _ => Err(serde::de::Error::custom("invalid beat")),
+        }
+    }
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Patch {
+    pub size: usize,
+    pub r#loop: Loop,
+    pub max_notes_per_step: usize,
+    pub sync_voices: bool,
+    pub pace: String,
+    pub direction: String,
+    pub transpose_amt: f64,
+    pub transpose_fit: String,
+    pub scale: Option<Scale>,
+    pub steps: Vec<Step>,
+    pub voices: Vec<Voice>,
+    pub mod_outs: Vec<ModOut>,
+    pub modulations: Vec<Modulation>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Loop {
+    pub mode: String,
+    pub end: usize,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Scale {
+    pub tonic: f64,
+    pub name: String,
+    pub steps: Vec<f64>,
+    pub fit: String,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Step {
+    pub notes: Vec<f64>,
+    pub envelopes: Vec<Envelope>,
+    pub state: String,
+    pub jump: Jump,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Jump {
+    pub rule: JumpRule,
+    pub probability: f64,
+    pub dest: Option<usize>,
+    pub normal: Option<usize>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct JumpRule {
+    pub kind: String,
+    pub n: Option<usize>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Envelope {
+    pub id: String,
+    pub cc: usize,
+    pub channel: usize,
+    pub shape: Option<String>,
+    pub points: Vec<Point>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Point {
+    pub time: f64,
+    pub value: f64,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Voice {
+    pub enabled: bool,
+    pub pace: String,
+    pub gate: f64,
+    pub rule: String,
+    pub transpose_amt: f64,
+    pub transpose_fit: String,
+    pub pattern_length: usize,
+    pub pattern: Vec<Dot>,
+    pub velocity: f64,
+    pub channel: usize,
+    pub program: usize,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Dot {
+    pub on: bool,
+    pub articulation: String,
+    pub accent: String,
+    pub velocity_offset: f64,
+    pub ratchet: usize,
+    pub probability: f64,
+    pub condition: String,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct ModOut {
+    pub source: String,
+    pub enabled: bool,
+    pub cc: usize,
+    pub min: f64,
+    pub max: f64,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Modulation {
+    pub target: Target,
+    pub cc: usize,
+    pub from: Value,
+    pub to: Value,
+}
+#[derive(Clone, Deserialize, Serialize, PartialEq, Eq, Hash)]
+pub struct Target {
+    pub kind: String,
+    pub setting: String,
+    pub voice: Option<usize>,
+    pub dot: Option<usize>,
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+pub struct Actions {
+    pub hold: bool,
+    pub sync: bool,
+    pub flip: bool,
+    pub transpose: bool,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub runtime: Runtime,
+    pub rng: u32,
+    pub navigation_direction: String,
+    pub actions: Actions,
+    pub selected_voice: usize,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Runtime {
+    pub started: bool,
+    pub position: usize,
+    pub pending_first_step: bool,
+    #[serde(with = "beat")]
+    pub next_seq_beat: f64,
+    #[serde(with = "beat")]
+    pub seq_beat: f64,
+    pub direction_state: DirectionState,
+    pub jump_counts: Vec<usize>,
+    pub queued: Option<usize>,
+    pub voices: Vec<VoiceRuntime>,
+    pub envelope: Option<EnvelopeRuntime>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct DirectionState {
+    pub forward: bool,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceRuntime {
+    #[serde(with = "beat")]
+    pub next_beat: f64,
+    pub pattern_index: usize,
+    pub cursor: Option<Cursor>,
+    pub condition_counts: Vec<usize>,
+    pub last_played: Option<bool>,
+    pub active_note: Option<ActiveNote>,
+    pub program: Option<Program>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cursor {
+    pub index: i32,
+    pub forward: bool,
+    pub long_step: bool,
+    pub last_index: Option<usize>,
+    pub last_note: Option<f64>,
+    pub order: Vec<usize>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveNote {
+    pub note: f64,
+    pub channel: usize,
+    #[serde(with = "beat")]
+    pub off_beat: f64,
+}
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Program {
+    pub channel: usize,
+    pub program: usize,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvelopeRuntime {
+    pub step: usize,
+    pub start_beat: f64,
+    pub length_beats: f64,
+    #[serde(with = "beat")]
+    pub next_beat: f64,
+    pub sent: BTreeMap<String, f64>,
+}
+
+impl Runtime {
+    pub fn new(p: &Patch) -> Self {
+        Self {
+            started: false,
+            position: 0,
+            pending_first_step: true,
+            next_seq_beat: 0.0,
+            seq_beat: f64::NEG_INFINITY,
+            direction_state: DirectionState::new(&p.direction),
+            jump_counts: vec![0; p.steps.len()],
+            queued: None,
+            envelope: None,
+            voices: p
+                .voices
+                .iter()
+                .map(|_| VoiceRuntime {
+                    next_beat: 0.0,
+                    pattern_index: 0,
+                    cursor: None,
+                    condition_counts: vec![0; 16],
+                    last_played: None,
+                    active_note: None,
+                    program: None,
+                })
+                .collect(),
+        }
+    }
+}
+impl DirectionState {
+    pub fn new(d: &str) -> Self {
+        Self {
+            forward: d != "bwd" && d != "bwdfwd",
+        }
+    }
+}

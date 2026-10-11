@@ -25,6 +25,7 @@ import {
   VoiceJSON,
 } from "../entities/types"
 import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "../entities/velocity"
+import { createActions, RENDER_BUDGET } from "./contract"
 import { initialDirectionState, nextStep } from "./direction"
 import { EngineEvent } from "./events"
 import { evalJumpRule } from "./jumpRules"
@@ -35,19 +36,14 @@ import { createRng, Rng } from "./rng"
 import { createRuntime, EngineRuntime, voiceIndexes } from "./runtime"
 import { initialCursor, pickNote } from "./voiceRules"
 
+export { createActions, RENDER_BUDGET } from "./contract"
+
 export interface EngineActions {
   hold: boolean
   sync: boolean
   flip: boolean
   transpose: boolean
 }
-
-export const createActions = (): EngineActions => ({
-  hold: false,
-  sync: false,
-  flip: false,
-  transpose: false,
-})
 
 /**
  * Where an engine has got to, as plain data: everything it needs to play on
@@ -70,13 +66,29 @@ export interface EngineOptions {
   from?: EngineSnapshot
 }
 
-/**
- * How much one render does at most, by default: how many of the engine's
- * pending ticks — the sequencer landing, an envelope read, a voice's dot, a
- * note ending — it plays before handing back what it has. The longest step,
- * with every voice at the fastest pace, takes a few of these.
- */
-export const RENDER_BUDGET = 4096
+/** Public sequencing boundary shared by the live TS and batch WASM engines. */
+export type EngineLike = Pick<
+  Engine,
+  | "position"
+  | "isStarted"
+  | "nextStepBeat"
+  | "snapshot"
+  | "getPatch"
+  | "setPatch"
+  | "setActions"
+  | "queueStep"
+  | "start"
+  | "stop"
+  | "render"
+> & { dispose?: () => void }
+
+export type EngineFactory = (
+  patch: PatchJSON,
+  options?: EngineOptions,
+) => EngineLike
+
+export const createEngine: EngineFactory = (patch, options) =>
+  new Engine(patch, options)
 
 /**
  * What a render got through. It stops short of the beat it was asked for
@@ -936,7 +948,7 @@ export class Engine {
  * budget a tick instead.
  */
 export function* renderThrough(
-  engine: Engine,
+  engine: EngineLike,
   toBeat: number,
   budget = RENDER_BUDGET,
 ): Generator<EngineEvent, void, undefined> {

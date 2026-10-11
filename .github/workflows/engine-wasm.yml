@@ -1,0 +1,32 @@
+name: Engine WASM parity
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/engine-wasm
+      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+        working-directory: packages/engine-wasm
+      - run: pnpm test:wasm
+      - run: pnpm typecheck && pnpm check
+      - run: pnpm --dir app build
+      - run: pnpm --dir app build
+        env:
+          VITE_BATCH_ENGINE: wasm
