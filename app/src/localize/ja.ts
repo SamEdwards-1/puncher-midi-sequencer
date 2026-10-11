@@ -32,7 +32,7 @@ const ja: Translation = {
   "sequencer-action-off": "オフ",
   "sequencer-action-on": "オン",
   "sequencer-play": "再生",
-  "sequencer-play-step": "ステップを再生",
+  "sequencer-play-step": "ステップ",
   "sequencer-pause": "一時停止",
   "sequencer-stop": "停止",
   "sequencer-bpm-value": "{bpm} BPM",

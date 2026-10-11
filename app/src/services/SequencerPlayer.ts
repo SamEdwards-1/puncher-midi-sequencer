@@ -295,6 +295,7 @@ export class SequencerPlayer {
       play: action,
       pause: action,
       stop: action,
+      stopPreview: action,
       panic: action,
       tick: action,
     })
@@ -378,6 +379,12 @@ export class SequencerPlayer {
       patch,
       stepEvents(patch, step, { accentAmount: this.accentAmount }),
     )
+  }
+
+  /** Cuts a step sounding from a click short, and one still on its way. */
+  stopPreview = () => {
+    this.previewRequest++
+    this.endPreview(this.now())
   }
 
   private startStepPreview(

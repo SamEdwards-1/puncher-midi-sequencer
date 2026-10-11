@@ -5,6 +5,7 @@ import RecordIcon from "mdi-react/RecordIcon"
 import StopIcon from "mdi-react/StopIcon"
 import { FC, ReactNode } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useAuditioned } from "../../hooks/useAuditioned"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
@@ -16,6 +17,7 @@ import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
 import { PlayStepIcon } from "./PlayStepIcon"
+import { StopStepIcon } from "./StopStepIcon"
 
 /**
  * A transport button: its glyph and name, or with `compact` the glyph alone,
@@ -52,6 +54,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const size = usePatchSelector((patch) => patch.size)
   const { player, recorder } = useStores()
   const [selected] = useSelectedStep()
+  const auditioned = useAuditioned()
   // the step selected, as the grid shows it within the sequence's size
   const step = Math.min(selected, stepCount(size) - 1)
   // Pause in Play's place while the sequence moves; Play then plays on
@@ -81,10 +84,21 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
       {!(phone && isPlaying) && (
         <TransportButton
           compact={compact}
-          icon={<PlayStepIcon size={16} />}
+          icon={
+            auditioned === null ? (
+              <PlayStepIcon size={16} />
+            ) : (
+              <StopStepIcon size={16} />
+            )
+          }
           label={localized["sequencer-play-step"]}
           disabled={isPlaying || step < 0}
+          // while a step sounds from a click, it stops it
           onClick={() => {
+            if (auditioned !== null) {
+              player.stopPreview()
+              return
+            }
             player.previewStep(step)
             recorder.setTarget(step)
           }}

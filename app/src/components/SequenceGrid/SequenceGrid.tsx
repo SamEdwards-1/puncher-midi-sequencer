@@ -14,6 +14,7 @@ import {
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { StepPad } from "../../design-system/SequencerPrimitives"
+import { useAuditioned } from "../../hooks/useAuditioned"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import {
@@ -224,35 +225,6 @@ const useArrivals = (count: number): ReadonlyMap<number, Arrival> => {
     }
   }, [])
   return arrivals
-}
-
-/**
- * The step a click is auditioning, from when it starts sounding until it is
- * over or cut short; null the rest of the time, and while the sequence
- * plays, which shows its own step. When it ends goes by the clock rather
- * than anything observable, so it is watched each frame while it sounds.
- */
-const useAuditioned = (): number | null => {
-  const { player } = useStores()
-  const preview = useMobxGetter(player, "preview")
-  const isPlaying = useMobxGetter(player, "isPlaying")
-  const [sounding, setSounding] = useState(false)
-  useEffect(() => {
-    if (preview === null || isPlaying) {
-      setSounding(false)
-      return
-    }
-    let frame = 0
-    const check = () => {
-      setSounding(player.playhead(preview.step) !== null)
-      if (player.sounding()) {
-        frame = requestAnimationFrame(check)
-      }
-    }
-    check()
-    return () => cancelAnimationFrame(frame)
-  }, [player, preview, isPlaying])
-  return sounding && preview !== null && !isPlaying ? preview.step : null
 }
 
 // Keep every step readable at the smallest scroll size, including 64-step grids.
@@ -716,8 +688,13 @@ export const SequenceGrid: FC<{
         disabled={isPlaying}
         // the row's controls are 1.7rem tall under their names
         style={{ width: "3.6rem", fontSize: "0.6rem" }}
-        // as a click on the step in the grid does, the sequence stopped
+        // as a click on the step in the grid does, the sequence stopped;
+        // while any step sounds from a click, a press cuts it short
         onClick={() => {
+          if (auditioned !== null) {
+            player.stopPreview()
+            return
+          }
           player.previewStep(shownStep)
           recorder.setTarget(shownStep)
         }}

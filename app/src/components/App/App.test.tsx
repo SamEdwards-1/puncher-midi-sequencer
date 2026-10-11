@@ -60,11 +60,11 @@ describe("App", () => {
     expect(audition()).toBeEnabled()
   })
 
-  it("plays the step selected from Play step, until the sequence plays", () => {
+  it("plays the step selected from Step, until the sequence plays", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
     const previewStep = vi.spyOn(rootStore.player, "previewStep")
-    const playStep = () => screen.getByRole("button", { name: "Play step" })
+    const playStep = () => screen.getByRole("button", { name: "Step" })
 
     fireEvent.click(screen.getByRole("button", { name: "Step 3" }))
     previewStep.mockClear()
