@@ -1,5 +1,4 @@
-import { PreparedMidi } from "@midiseq/core"
-import { FC, lazy, Suspense, useState } from "react"
+import { FC, lazy, Suspense, useEffect, useRef, useState } from "react"
 import { useFileActions, useMidiFileLoader } from "../../actions/file"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useSelectedStep } from "../../hooks/useSequencerView"
@@ -9,6 +8,8 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { MidiImportSession } from "../../services/MidiImportSession"
+import { MidiImportPreview } from "../../services/midiImportProtocol"
 import { RecentFile } from "../../services/RecentFilesStorage"
 import { Loading } from "../ui/Loading"
 import { MenuBarMenu, MenuDivider, MenuGroup, MenuItem } from "../ui/Menu"
@@ -59,20 +60,40 @@ export const useFileMenu = () => {
   >(null)
   const [rendering, setRendering] = useState(false)
   const [selectedStep] = useSelectedStep()
-  const loadMidiFile = useMidiFileLoader()
+  const { load: loadMidiFile, cancel: cancelMidi } = useMidiFileLoader()
+  const importRevision = useRef(0)
+  useEffect(
+    () => () => {
+      importRevision.current++
+    },
+    [],
+  )
+  const closeImport = () => {
+    importRevision.current++
+    cancelMidi()
+    setImporting(null)
+  }
   // a MIDI file picked: being read, then waiting for its import options
   const [importing, setImporting] = useState<
     | { status: "loading"; name: string }
-    | { status: "ready"; name: string; prepared: PreparedMidi }
+    | {
+        status: "ready"
+        name: string
+        prepared: MidiImportPreview
+        session: MidiImportSession
+      }
     | null
   >(null)
   // from the picker, or again from the recent MIDI files
   const importMidi = async (recent?: RecentFile) => {
+    const revision = ++importRevision.current
     const loaded = await loadMidiFile(
       (name) => setImporting({ status: "loading", name }),
       recent,
     )
-    setImporting(loaded === null ? null : { status: "ready", ...loaded })
+    if (revision === importRevision.current)
+      setImporting(loaded === null ? null : { status: "ready", ...loaded })
+    else loaded?.session.dispose()
   }
 
   const items = (close: () => void) => (
@@ -150,6 +171,8 @@ export const useFileMenu = () => {
       {importing?.status === "loading" && (
         <Loading
           label={format("sequencer-import-loading", { name: importing.name })}
+          onCancel={closeImport}
+          cancelLabel={localized["sequencer-export-cancel"]}
         />
       )}
       <Suspense fallback={null}>
@@ -157,7 +180,8 @@ export const useFileMenu = () => {
           <ImportMidiDialog
             name={importing.name}
             prepared={importing.prepared}
-            onClose={() => setImporting(null)}
+            session={importing.session}
+            onClose={closeImport}
           />
         )}
         {exporting !== null && (

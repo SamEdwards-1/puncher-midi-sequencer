@@ -2,11 +2,12 @@ import type { AudioRenderRequest } from "../audio/audioExport"
 import { OutputRouter } from "../services/OutputRouter"
 import { SequencerPlayer } from "../services/SequencerPlayer"
 import {
-  playbackFixture,
-  POINT_COUNTS,
-  SEED,
   type PlaybackKind,
+  POINT_COUNTS,
+  playbackFixture,
+  SEED,
 } from "./fixtures"
+import { measureImportWorker } from "./importWorker"
 import { throughput } from "./workloads"
 
 const sleep = (ms: number) =>
@@ -245,6 +246,17 @@ action("playback", async () => {
 document.querySelector("#save")?.addEventListener("click", save)
 // Explicit API lets browser automation select one case without timing a UI click.
 Object.assign(window, {
-  performanceBaseline: { report, runPlayback, runThroughput, runAudio, save },
+  performanceBaseline: {
+    report,
+    runPlayback,
+    runThroughput,
+    runAudio,
+    runImportWorker: async () => {
+      const result = await measureImportWorker()
+      record(result)
+      return result
+    },
+    save,
+  },
 })
 show()

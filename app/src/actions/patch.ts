@@ -7,7 +7,6 @@ import {
   EnvelopeValues,
   editPattern,
   freeVoiceChannel,
-  importMidi,
   insertSteps,
   JumpJSON,
   MidiImportOptions,
@@ -16,7 +15,6 @@ import {
   PatchJSON,
   PatternEdit,
   PatternStepJSON,
-  PreparedMidi,
   pasteEnvelopeValues,
   pasteStep,
   pasteStepClip,
@@ -49,6 +47,7 @@ import { useCallback } from "react"
 import { useLandGrid, useShowGridEdit } from "../hooks/useSequencerView"
 import { useStores } from "../hooks/useStores"
 import { track, trackModulations } from "../services/analytics"
+import { MidiImportSession } from "../services/MidiImportSession"
 
 /**
  * Every edit records the patch for undo first, then replaces it. A key marks
@@ -87,11 +86,17 @@ export function usePatchEditor() {
     // steps bounce in to show it has landed. A take ends first, so the
     // import isn't recorded over.
     importMidi: useCallback(
-      (midi: PreparedMidi, options: MidiImportOptions) => {
+      async (session: MidiImportSession, options: MidiImportOptions) => {
         recorder.setRecording(false)
-        apply(importMidi(sequencerStore.patch, midi, options))
+        const source = sequencerStore.patch
+        const revision = sequencerStore.revision
+        const next = await session.apply(source, options)
+        if (session.disposed || sequencerStore.revision !== revision)
+          return false
+        apply(next)
         landGrid()
         track("midi_import")
+        return true
       },
       [apply, recorder, sequencerStore, landGrid],
     ),

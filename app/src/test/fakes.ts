@@ -1,4 +1,10 @@
 import { MIDISink } from "../services/MIDISink"
+import { MidiImportSession } from "../services/MidiImportSession"
+import type {
+  MidiImportReply,
+  MidiImportRequest,
+} from "../services/midiImportProtocol"
+import { createMidiImportRunner } from "../services/midiImportRunner"
 import {
   CreateRoundPreviewer,
   playJob,
@@ -151,3 +157,21 @@ export const noOutputsChosen = (): Storage => {
     },
   }
 }
+
+/** In-process transport for UI tests; session and worker runner stay real. */
+export const immediateMidiImportSession = () =>
+  new MidiImportSession(() => {
+    const run = createMidiImportRunner()
+    const worker = {
+      onmessage: null as
+        | ((event: MessageEvent<MidiImportReply>) => void)
+        | null,
+      postMessage(request: MidiImportRequest) {
+        this.onmessage?.({
+          data: run(request).reply,
+        } as MessageEvent<MidiImportReply>)
+      },
+      terminate() {},
+    }
+    return worker as unknown as Worker
+  })

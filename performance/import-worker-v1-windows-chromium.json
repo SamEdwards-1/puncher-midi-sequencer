@@ -1,0 +1,265 @@
+{
+  "workload": "import-worker-v1",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+  "hardwareConcurrency": 8,
+  "captured": "2026-10-11T19:49:47.575Z",
+  "results": [
+    {
+      "repeat": 0,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 193.79999999981374,
+        "prepare": 120.90000000037253,
+        "initialPlan": 51.3000000002794,
+        "rangeReplan20": 146,
+        "optionReplan20": 222,
+        "apply": 5.300000000279397
+      },
+      "totalMs": 739.8999999999069,
+      "maxTimerGapMs": 741,
+      "timerSamples": 11,
+      "maxSynchronousDispatchMs": 221.90000000037253
+    },
+    {
+      "repeat": 0,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 929.7000000001863,
+        "initialPlan": 49.39999999990687,
+        "rangeReplan20": 211.10000000009313,
+        "optionReplan20": 863.3999999999069,
+        "apply": 16.09999999962747
+      },
+      "totalMs": 2069.7999999998137,
+      "maxTimerGapMs": 57.3000000002794,
+      "timerSamples": 460,
+      "maxSynchronousDispatchMs": 11.5
+    },
+    {
+      "repeat": 1,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 121,
+        "prepare": 131.39999999990687,
+        "initialPlan": 27.5,
+        "rangeReplan20": 121.5,
+        "optionReplan20": 246.20000000018626,
+        "apply": 5.2999999998137355
+      },
+      "totalMs": 653.7999999998137,
+      "maxTimerGapMs": 655.3999999999069,
+      "timerSamples": 10,
+      "maxSynchronousDispatchMs": 246.20000000018626
+    },
+    {
+      "repeat": 1,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 631.6000000000931,
+        "initialPlan": 80.60000000009313,
+        "rangeReplan20": 216.5,
+        "optionReplan20": 832.8999999999069,
+        "apply": 9.700000000186265
+      },
+      "totalMs": 1771.3000000002794,
+      "maxTimerGapMs": 59.5,
+      "timerSamples": 387,
+      "maxSynchronousDispatchMs": 0.39999999990686774
+    },
+    {
+      "repeat": 2,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 93.89999999990687,
+        "prepare": 158.5,
+        "initialPlan": 6.5,
+        "rangeReplan20": 81.60000000009313,
+        "optionReplan20": 162.39999999990687,
+        "apply": 4.2000000001862645
+      },
+      "totalMs": 507.10000000009313,
+      "maxTimerGapMs": 507.39999999990687,
+      "timerSamples": 10,
+      "maxSynchronousDispatchMs": 162.39999999990687
+    },
+    {
+      "repeat": 2,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 525.5,
+        "initialPlan": 46.60000000009313,
+        "rangeReplan20": 202.1999999997206,
+        "optionReplan20": 901.7000000001863,
+        "apply": 10.600000000093132
+      },
+      "totalMs": 1686.8000000002794,
+      "maxTimerGapMs": 68.3000000002794,
+      "timerSamples": 360,
+      "maxSynchronousDispatchMs": 0.3000000002793968
+    },
+    {
+      "repeat": 3,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 77.89999999990687,
+        "prepare": 129.79999999981374,
+        "initialPlan": 9.100000000093132,
+        "rangeReplan20": 96.60000000009313,
+        "optionReplan20": 165.6999999997206,
+        "apply": 4.7000000001862645
+      },
+      "totalMs": 483.79999999981374,
+      "maxTimerGapMs": 484.10000000009313,
+      "timerSamples": 11,
+      "maxSynchronousDispatchMs": 165.6999999997206
+    },
+    {
+      "repeat": 3,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 654.8999999999069,
+        "initialPlan": 45.5,
+        "rangeReplan20": 200.5,
+        "optionReplan20": 839.8999999999069,
+        "apply": 10.5
+      },
+      "totalMs": 1751.3999999999069,
+      "maxTimerGapMs": 70.39999999990687,
+      "timerSamples": 369,
+      "maxSynchronousDispatchMs": 0.3000000002793968
+    },
+    {
+      "repeat": 4,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 47.6999999997206,
+        "prepare": 183.8000000002794,
+        "initialPlan": 9.300000000279397,
+        "rangeReplan20": 98.6999999997206,
+        "optionReplan20": 205.90000000037253,
+        "apply": 4.899999999906868
+      },
+      "totalMs": 550.3999999999069,
+      "maxTimerGapMs": 550.5999999996275,
+      "timerSamples": 11,
+      "maxSynchronousDispatchMs": 205.90000000037253
+    },
+    {
+      "repeat": 4,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 741.1999999997206,
+        "initialPlan": 95.3000000002794,
+        "rangeReplan20": 298.6999999997206,
+        "optionReplan20": 951.8999999999069,
+        "apply": 12.200000000186265
+      },
+      "totalMs": 2099.399999999907,
+      "maxTimerGapMs": 74.70000000018626,
+      "timerSamples": 455,
+      "maxSynchronousDispatchMs": 0.6999999997206032
+    },
+    {
+      "repeat": 5,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 53.799999999813735,
+        "prepare": 90.90000000037253,
+        "initialPlan": 9.5,
+        "rangeReplan20": 94.79999999981374,
+        "optionReplan20": 189.89999999990687,
+        "apply": 3.6000000000931323
+      },
+      "totalMs": 442.5,
+      "maxTimerGapMs": 442.79999999981374,
+      "timerSamples": 10,
+      "maxSynchronousDispatchMs": 189.89999999990687
+    },
+    {
+      "repeat": 5,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 645.0999999996275,
+        "initialPlan": 50.60000000009313,
+        "rangeReplan20": 276.89999999990687,
+        "optionReplan20": 1157.8000000002794,
+        "apply": 10.699999999720603
+      },
+      "totalMs": 2141.0999999996275,
+      "maxTimerGapMs": 63.10000000009313,
+      "timerSamples": 474,
+      "maxSynchronousDispatchMs": 1.1999999997206032
+    },
+    {
+      "repeat": 6,
+      "mode": "main",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "parse": 42.10000000009313,
+        "prepare": 140.10000000009313,
+        "initialPlan": 19.09999999962747,
+        "rangeReplan20": 94.8000000002794,
+        "optionReplan20": 171.6999999997206,
+        "apply": 4.400000000372529
+      },
+      "totalMs": 472.20000000018626,
+      "maxTimerGapMs": 472.39999999990687,
+      "timerSamples": 11,
+      "maxSynchronousDispatchMs": 171.6999999997206
+    },
+    {
+      "repeat": 6,
+      "mode": "worker",
+      "notes": 65536,
+      "fixtureBytes": 786690,
+      "stages": {
+        "openIncludingStartupAndTransfer": 910.5,
+        "initialPlan": 74.29999999981374,
+        "rangeReplan20": 248.20000000018626,
+        "optionReplan20": 885.5,
+        "apply": 18
+      },
+      "totalMs": 2136.5,
+      "maxTimerGapMs": 69.5,
+      "timerSamples": 457,
+      "maxSynchronousDispatchMs": 0.2999999998137355
+    }
+  ],
+  "provenance": {
+    "baseCommit": "8c6c561bce0698fd294801268bdc1b29abae77b3",
+    "branch": "codex/midi-import-worker-263",
+    "device": "Same Windows host as baseline-v1; headless Chromium; 8 logical processors; no CPU throttle requested",
+    "runtime": "Node 24.21.0 / pnpm 12.11.2 / Vite 8.3.3 development",
+    "limitations": [
+      "Seven repetitions in one tab. Every worker session is new; startup remains included.",
+      "A repository Biome check overlapped part of this exploratory capture; no tests or builds overlapped.",
+      "Timer gaps are scheduling probes, not allocation traces or physical MIDI/audio latency.",
+      "Fixture generation, UI rendering, file picker and file I/O are excluded."
+    ]
+  }
+}

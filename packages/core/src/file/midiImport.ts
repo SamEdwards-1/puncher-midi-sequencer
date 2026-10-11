@@ -452,7 +452,7 @@ export interface ImportPlan extends Dealt {
  * is the one the import sets, if it sets one.
  */
 export const importPlan = (
-  patch: PatchJSON,
+  patch: Pick<PatchJSON, "size">,
   prepared: PreparedMidi,
   options: MidiImportOptions,
 ): ImportPlan => {

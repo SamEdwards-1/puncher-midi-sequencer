@@ -2,6 +2,10 @@ import type { Translation } from "./en"
 
 // French
 const fr: Translation = {
+  "sequencer-import-planning": "Préparation de l’import…",
+  "sequencer-import-applying": "Importation…",
+  "sequencer-import-patch-changed":
+    "La séquence a changé. Vérifiez l’aperçu et importez à nouveau.",
   "sequencer-preview-pending": "Préparation de l’aperçu…",
   "sequencer-preview-unavailable": "Aperçu indisponible",
   "sequencer-panel": "Séquenceur",
