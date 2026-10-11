@@ -5,12 +5,12 @@ import {
   SpessaSynthProcessor,
 } from "spessasynth_core"
 import { AllOutDedupe } from "../services/AllOutDedupe"
+import { type AudioProfile, profileSync } from "./AudioProfile"
 import {
   type AudioRenderProgress,
   type AudioRenderRequest,
   renderSeconds,
 } from "./audioExport"
-import { type AudioProfile, profileSync } from "./AudioProfile"
 import { WavWriter } from "./encodeWav"
 
 /** A MIDI message and when it plays, in seconds from the start. */

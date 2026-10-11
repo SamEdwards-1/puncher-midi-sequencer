@@ -23,7 +23,7 @@ import {
 import { RecentFilesStore } from "../../stores/RecentFilesStore"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
-import { ManualTicker } from "../../test/fakes"
+import { immediateMidiImportSession, ManualTicker } from "../../test/fakes"
 import { fileItem } from "../../test/menus"
 import { App } from "../App/App"
 
@@ -103,6 +103,7 @@ const setup = (
   rootStore = new RootStore({
     requestMIDIAccess: null,
     ticker: new ManualTicker(),
+    createMidiImportSession: immediateMidiImportSession,
     storage: null,
     fileService: files.service,
     recentFiles: new RecentFilesStore(storage),

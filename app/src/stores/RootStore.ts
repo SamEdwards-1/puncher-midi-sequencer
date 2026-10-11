@@ -5,6 +5,7 @@ import { ClockFollower } from "../services/ClockFollower"
 import { FileService } from "../services/FileService"
 import { MIDIInput } from "../services/MIDIInput"
 import { MIDIRecorder } from "../services/MIDIRecorder"
+import { MidiImportSession } from "../services/MidiImportSession"
 import { OutputRouter } from "../services/OutputRouter"
 import { SequencerPlayer } from "../services/SequencerPlayer"
 import { StepWork } from "../services/StepWork"
@@ -39,6 +40,7 @@ export interface RootStoreOptions {
   soundFonts?: SoundFontStore
   autoSave?: AutoSaveService
   audioRenderer?: AudioRenderer
+  createMidiImportSession?: () => MidiImportSession
   stepWork?: StepWork
 }
 
@@ -64,6 +66,8 @@ export default class RootStore {
   readonly recentFiles: RecentFilesStore
   readonly autoSave: AutoSaveService
   readonly audioRenderer: AudioRenderer
+  readonly createMidiImportSession: () => MidiImportSession
+  private readonly midiImports = new Set<MidiImportSession>()
 
   private readonly ownsSynthStore: boolean
   private readonly ownsStepWork: boolean
@@ -74,6 +78,15 @@ export default class RootStore {
   private disposed = false
 
   constructor(options: RootStoreOptions = {}) {
+    this.createMidiImportSession = () => {
+      const session =
+        options.createMidiImportSession?.() ?? new MidiImportSession()
+      if (this.disposed) session.dispose()
+      else this.midiImports.add(session)
+      for (const previous of this.midiImports)
+        if (previous.disposed) this.midiImports.delete(previous)
+      return session
+    }
     this.ownsStepWork = options.stepWork === undefined
     this.stepWork = options.stepWork ?? new StepWork()
     this.midiDeviceStore = new MIDIDeviceStore(
@@ -156,6 +169,8 @@ export default class RootStore {
     if (this.ownsStepWork) {
       this.stepWork.dispose()
     }
+    for (const session of this.midiImports) session.dispose()
+    this.midiImports.clear()
     this.midiInput.dispose()
     this.midiDeviceStore.dispose()
     this.stopResumeOnGesture?.()

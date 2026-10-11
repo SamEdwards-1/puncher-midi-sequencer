@@ -2,6 +2,10 @@
 // translates. A string may hold {placeholders} and plural choices; see
 // format.ts.
 const en = {
+  "sequencer-import-planning": "Preparing import…",
+  "sequencer-import-applying": "Importing…",
+  "sequencer-import-patch-changed":
+    "The sequence changed. Review the preview and import again.",
   "sequencer-preview-pending": "Preparing preview…",
   "sequencer-preview-unavailable": "Preview unavailable",
   "sequencer-panel": "Sequencer",

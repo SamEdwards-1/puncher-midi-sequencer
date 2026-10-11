@@ -1,6 +1,5 @@
 import {
   firstAtOrAfter,
-  ImportPlan,
   MAX_NOTE_NUMBER,
   MIN_NOTE_NUMBER,
   NOTE_FILTERED,
@@ -8,7 +7,6 @@ import {
   NOTE_QUIET,
   NOTE_UNCHOSEN,
   noteNumberToName,
-  PreparedMidi,
   sourceKey,
 } from "@midiseq/core"
 import {
@@ -22,6 +20,11 @@ import {
   useRef,
   useState,
 } from "react"
+import type {
+  ImportCounts,
+  ImportPreviewPlan,
+  MidiImportPreview,
+} from "../../services/midiImportProtocol"
 import { EnvelopeRuler } from "../StepEditor/EnvelopeRuler"
 import { Plot, toX, View, WHOLE_STEP } from "../StepEditor/envelopeGeometry"
 import { observeDrag } from "../StepEditor/observeDrag"
@@ -145,8 +148,9 @@ const readColours = (element: Element) => {
  * hold tens of thousands, and every drag of the range redraws it.
  */
 export const MidiPreview: FC<{
-  prepared: PreparedMidi
-  plan: ImportPlan
+  prepared: MidiImportPreview
+  plan: ImportPreviewPlan
+  counts: ImportCounts
   chosen: Set<string>
   range: ImportRange
   onRange: (range: ImportRange) => void
@@ -170,6 +174,7 @@ export const MidiPreview: FC<{
   ({
     prepared,
     plan,
+    counts,
     chosen,
     range,
     onRange,
@@ -220,30 +225,6 @@ export const MidiPreview: FC<{
     const shown = (note: number) => Math.min(top, Math.max(bottom, note))
     const highY = PAD + (top - shown(notes.high)) * keyHeight
     const lowY = PAD + (top - shown(notes.low) + 1) * keyHeight
-
-    // how many notes came to each end, for the page to say
-    const counts = useMemo(() => {
-      let filtered = 0
-      let quiet = 0
-      let offScale = 0
-      let dealt = 0
-      let cut = 0
-      for (const fate of plan.fates) {
-        if (fate === NOTE_FILTERED) {
-          filtered++
-        } else if (fate === NOTE_QUIET) {
-          quiet++
-        } else if (fate === NOTE_OFF_SCALE) {
-          offScale++
-        } else if (fate >= 0) {
-          dealt++
-          if (fate >= plan.placed) {
-            cut++
-          }
-        }
-      }
-      return { filtered, quiet, offScale, dealt, cut }
-    }, [plan])
 
     useLayoutEffect(() => {
       const element = canvas.current
@@ -563,6 +544,7 @@ export const MidiPreview: FC<{
           : {
               low: Math.max(
                 MIN_NOTE_NUMBER,
+                NOTE_FILTERED,
                 Math.min(notes.high, notes.low + by),
               ),
               high: notes.high,

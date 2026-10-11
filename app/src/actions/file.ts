@@ -11,8 +11,6 @@ import {
   PatchJSON,
   parseFile,
   parsePatternsFile,
-  prepareMidi,
-  readMidiFile,
   SequenceCC,
   StepIndex,
   sequenceCCs,
@@ -22,7 +20,7 @@ import {
   voiceSwitchedOn,
   withPatchName,
 } from "@midiseq/core"
-import { useCallback } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import type { AudioRenderProgress } from "../audio/audioExport"
 import { useAccentAmount } from "../hooks/useAccentAmount"
 import { useStores } from "../hooks/useStores"
@@ -41,6 +39,10 @@ import {
   PickedFile,
   WAV_FILE,
 } from "../services/FileService"
+import {
+  MidiImportCancelled,
+  MidiImportSession,
+} from "../services/MidiImportSession"
 import { RecentFile, RecentKind } from "../services/RecentFilesStorage"
 import { ccKey, ExportSettingsStore } from "../stores/ExportSettingsStore"
 import { RecentFilesStore } from "../stores/RecentFilesStore"
@@ -593,9 +595,20 @@ const nextPaint = () =>
  * recent MIDI files.
  */
 export function useMidiFileLoader() {
-  const { fileService, player, recentFiles } = useStores()
-  return useCallback(
+  const { fileService, player, recentFiles, createMidiImportSession } =
+    useStores()
+  const generation = useRef(0)
+  const session = useRef<MidiImportSession | null>(null)
+  const cancel = useCallback(() => {
+    generation.current++
+    session.current?.dispose()
+    session.current = null
+  }, [])
+  useEffect(() => cancel, [cancel])
+  const load = useCallback(
     async (onLoading: (name: string) => void, recent?: RecentFile) => {
+      cancel()
+      const revision = generation.current
       const picked: PickedFile | null =
         recent === undefined
           ? await attempt("open the MIDI file", () =>
@@ -605,7 +618,7 @@ export function useMidiFileLoader() {
               file: await fileService.reread(recent.handle),
               handle: recent.handle,
             }))
-      if (picked === null) {
+      if (picked === null || revision !== generation.current) {
         return null
       }
       const { file, handle } = picked
@@ -616,21 +629,31 @@ export function useMidiFileLoader() {
         "read the MIDI file",
         async () => new Uint8Array(await file.arrayBuffer()),
       )
-      if (bytes === null) {
+      if (bytes === null || revision !== generation.current) return null
+      const opened = createMidiImportSession()
+      session.current = opened
+      let prepared: Awaited<ReturnType<MidiImportSession["open"]>>
+      try {
+        prepared = await opened.open(bytes)
+      } catch (error) {
+        opened.dispose()
+        if (
+          revision === generation.current &&
+          !(error instanceof MidiImportCancelled)
+        )
+          alertFailure(formatInPage("sequencer-failed-read-midi-file"), error)
         return null
       }
-      const result = readMidiFile(bytes)
-      if (!result.ok) {
-        window.alert(
-          `${formatInPage("sequencer-failed-read-midi-file")} ${result.error}`,
-        )
+      if (revision !== generation.current) {
+        opened.dispose()
         return null
       }
       if (handle !== null) {
         void recentFiles.add("midi", { name: file.name, handle })
       }
-      return { name: file.name, prepared: prepareMidi(result.midi) }
+      return { name: file.name, prepared, session: opened }
     },
-    [fileService, player, recentFiles],
+    [fileService, player, recentFiles, createMidiImportSession, cancel],
   )
+  return { load, cancel }
 }

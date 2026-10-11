@@ -2,6 +2,10 @@ import type { Translation } from "./en"
 
 // Japanese
 const ja: Translation = {
+  "sequencer-import-planning": "インポートを準備中…",
+  "sequencer-import-applying": "インポート中…",
+  "sequencer-import-patch-changed":
+    "シーケンスが変更されました。プレビューを確認して再度インポートしてください。",
   "sequencer-preview-pending": "プレビューを準備中…",
   "sequencer-preview-unavailable": "プレビューを表示できません",
   "sequencer-panel": "シーケンサー",
