@@ -454,6 +454,52 @@ export const PresetsPanel: Story = {
   },
 }
 
+export const PresetsList: Story = {
+  name: "Presets list",
+  render: () => (
+    <StoryLayout
+      title="The Preset combo box lists the named rhythms, and previews one on the card."
+      description="The Presets panel's Preset field opened: the presets under their groups — Pulses, Drums, Clave & Latin, Melody, Polymeters, Variations — in two columns where there is room. Each option is its name in the language shown (clave, tresillo, bossa nova, cáscara and habanera kept as they are), its dots drawn as the condition menu draws passes (filled for on, hollow for off, larger for an accent, dashed for a ghost note, a short bar for a dot held from the one before), and at the right its pace with its note and, where it has one, its rule. Typing narrows the list by name. Pointing at an option, or lighting it with the arrow keys, shows it on the card's own 36 px dots, dashed, with the reach band at the preset's pace against the step; the strip's Pattern and Pace and the panel's footer stay as the voice has them until it is chosen, and leaving the list puts the dots back without an undo. Choosing it sets the dots, the pattern length, the pace and any rule, one undo. Here Son clave 3–2 is pointed at."
+    >
+      <SequencerStoryScope patch={patterned}>
+        <Column width={1416}>
+          <VoiceLanes />
+          {/* room for the panel and its list under the card */}
+          <Ground height={620} />
+        </Column>
+        <SelectDot voice={1} dot={0} />
+        <OpenPresets voice={1} />
+      </SequencerStoryScope>
+    </StoryLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const panel = await canvas.findByRole("dialog", {
+      name: "Voice 2 · Presets",
+    })
+    const field = within(panel).getByRole("combobox", { name: "Preset" })
+    await userEvent.click(field)
+    const list = await waitFor(() => {
+      const found = document.getElementById(
+        field.getAttribute("aria-controls") ?? "",
+      )
+      if (found === null) throw new Error("no list yet")
+      return found
+    })
+    const clave = within(list).getByRole("option", { name: "Son clave 3–2" })
+    await userEvent.hover(clave)
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelectorAll(
+          "[data-dot-of^='1:'][data-previewed='true']",
+        ),
+      ).toHaveLength(16),
+    )
+    // nothing chosen yet
+    await expect(field).toHaveValue("Custom")
+  },
+}
+
 /**
  * The grid's pane under the row: just its dotted ground, the steps left
  * out, as tall as what opens over it needs.

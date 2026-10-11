@@ -13,7 +13,11 @@ export const comboOptions = (field: HTMLElement): HTMLElement[] => {
 
 // Picks a combo box's option by its label, clicking it in the open list.
 export const choose = (field: HTMLElement, label: string) => {
-  const option = comboOptions(field).find((each) => each.textContent === label)
+  // by its label alone, not its hint (a preset's pace, say) after it
+  const option = comboOptions(field).find(
+    (each) =>
+      (each.querySelector("[data-option-label]") ?? each).textContent === label,
+  )
   if (option === undefined) {
     throw new Error(`No option "${label}"`)
   }

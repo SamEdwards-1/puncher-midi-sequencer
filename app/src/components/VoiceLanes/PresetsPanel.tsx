@@ -1,5 +1,6 @@
 import {
   MAX_PATTERN_LENGTH,
+  PACE_LABELS,
   PatternTransform,
   RHYTHM_PRESETS,
   VoiceIndex,
@@ -10,12 +11,14 @@ import {
   FC,
   ReactNode,
   RefObject,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
+import { usePresetPreview } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import {
   COMPACT,
@@ -26,8 +29,10 @@ import {
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
+import { PaceIcon } from "../ui/PaceIcon"
+import { RhythmDots } from "../ui/PassDots"
 import { Stepper } from "../ui/Stepper"
-import { readPattern } from "./presets"
+import { presetGroupName, presetName, readPattern } from "./presets"
 
 // the transforms in the Edit bar, and the two that set every dot after them
 const EDITS: readonly PatternTransform[] = [
@@ -189,20 +194,39 @@ export const PresetsPanel: FC<{
     )
   }
 
+  // Each preset under its group, its dots drawn beside its name and its
+  // pace, with its rule where it has one, at the right.
   const presetOptions = [
     { value: CUSTOM, label: localized["sequencer-preset-custom"] },
     ...RHYTHM_PRESETS.map((preset) => ({
       value: preset.id,
-      label: preset.name,
+      label: presetName(localized, preset),
+      group: presetGroupName(localized, preset.group),
+      detail: <RhythmDots dots={preset.dots} />,
+      hint: (
+        <span data-preset-pace className="flex items-center gap-[0.3rem]">
+          <PaceIcon pace={preset.pace} />
+          {PACE_LABELS[preset.pace]}
+          {preset.rule && <> · {localized[`sequencer-rule-${preset.rule}`]}</>}
+        </span>
+      ),
     })),
   ]
+  // The preset looked at in the list is shown on the card's dots until it
+  // is chosen or looked away from, and not once the panel has gone.
+  const [, setPreview] = usePresetPreview()
+  const preview = (id: string | null) =>
+    setPreview(id === null || id === CUSTOM ? null : { voice: voiceIndex, id })
+  useEffect(() => () => setPreview(null), [setPreview])
   const dotsOn = format("sequencer-presets-dots-on", { on: hits, length })
   const euclid =
     rotate === 0
       ? format("sequencer-presets-euclid", { hits, length })
       : format("sequencer-presets-euclid-rotated", { hits, length, rotate })
   const named = reading.preset && (
-    <b className="font-medium text-fg-secondary">{reading.preset.name}</b>
+    <b className="font-medium text-fg-secondary">
+      {presetName(localized, reading.preset)}
+    </b>
   )
   const edit = (kind: PatternTransform) => (
     <Button
@@ -237,6 +261,9 @@ export const PresetsPanel: FC<{
               className={COMPACT}
               value={reading.preset?.id ?? CUSTOM}
               options={presetOptions}
+              columns
+              tall
+              onHighlight={preview}
               onChange={(id) => {
                 if (id !== CUSTOM) editor.applyRhythmPreset(voiceIndex, id)
               }}

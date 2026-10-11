@@ -1,6 +1,54 @@
-import { createDefaultPatternStep, MAX_PATTERN_LENGTH } from "@midiseq/core"
+import {
+  createDefaultPatternStep,
+  MAX_PATTERN_LENGTH,
+  RHYTHM_PRESET_GROUPS,
+  RHYTHM_PRESETS,
+  rhythmPreset,
+} from "@midiseq/core"
 import { describe, expect, it } from "vitest"
-import { readPattern } from "./presets"
+import en from "../../localize/en"
+import fr from "../../localize/fr"
+import ja from "../../localize/ja"
+import sk from "../../localize/sk"
+import zh from "../../localize/zh-Hans"
+import { presetGroupName, presetName, readPattern } from "./presets"
+
+describe("preset names", () => {
+  const languages = { en, fr, sk, ja, "zh-Hans": zh }
+
+  it("names every preset and group in every language", () => {
+    for (const strings of Object.values(languages)) {
+      for (const preset of RHYTHM_PRESETS) {
+        expect(
+          strings[`sequencer-preset-name-${preset.id}` as keyof typeof en],
+        ).toBeTruthy()
+      }
+      for (const group of RHYTHM_PRESET_GROUPS) {
+        expect(presetGroupName(strings, group)).toBeTruthy()
+      }
+    }
+    // English says each as the table does
+    for (const preset of RHYTHM_PRESETS) {
+      expect(presetName(en, preset)).toBe(preset.name)
+    }
+  })
+
+  it("keeps the proper nouns as they are", () => {
+    const kept = ["tresillo", "bossa-nova", "cascara", "habanera"]
+    for (const strings of Object.values(languages)) {
+      for (const id of kept) {
+        const preset = rhythmPreset(id)
+        if (preset === undefined) throw new Error(id)
+        expect(presetName(strings, preset)).toBe(preset.name)
+      }
+      for (const id of ["son-clave-3-2", "rumba-clave"]) {
+        const preset = rhythmPreset(id)
+        if (preset === undefined) throw new Error(id)
+        expect(presetName(strings, preset)).toMatch(/clave/)
+      }
+    }
+  })
+})
 
 // a voice whose dots are `dots`, x on and . off, padded to sixteen
 const voice = (dots: string) => ({

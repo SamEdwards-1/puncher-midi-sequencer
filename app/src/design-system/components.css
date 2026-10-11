@@ -139,6 +139,9 @@
   /* Its options open: a white ring 2 px off, edged so it still reads on a light panel. White rather than on-surface, which is the text on a voice's fill and dark in many themes. */
   .ds-dot[data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 2px var(--midiseq-background), 0 0 0 4px #fff, 0 0 0 5px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
   .ds-dot[data-size="pip"][data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 1px var(--midiseq-background), 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
+  /* A preset looked at in the Presets list, before it is chosen: a dashed ring 3 px off every dot it has, on or off, scaled with an accent as the dot is. */
+  .ds-dot[data-previewed="true"] .ds-dot-body::after { content: ""; position: absolute; inset: -5px; border: 2px dashed var(--midiseq-fg); border-radius: 50%; pointer-events: none; }
+  .ds-dot[data-size="pip"][data-previewed="true"] .ds-dot-body::after { inset: -3px; border-width: 1px; }
   /* Playing: a glow in the voice's colour over the white line under the dot, edged like the ring. The line may come from the caller, so the glow follows it. */
   .ds-dot:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 0 2px var(--midiseq-background), 0 0 0 3px var(--midiseq-voice), 0 0 16px 2px var(--midiseq-voice); }
   .ds-dot[data-size="pip"]:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 6px 1px var(--midiseq-voice); }
