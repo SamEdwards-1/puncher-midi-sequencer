@@ -15,7 +15,8 @@
     "lint": "biome lint .",
     "format": "biome format . --write",
     "check": "biome check .",
-    "theme": "pnpm --dir app theme"
+    "theme": "pnpm --dir app theme",
+    "verify:shot": "node --disable-warning=ExperimentalWarning app/scripts/verify-shot.ts"
   },
   "packageManager": "pnpm@12.11.2",
   "engines": {
@@ -23,6 +24,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.4",
-    "turbo": "^2.8.10"
+    "turbo": "^2.10.13"
   }
 }
