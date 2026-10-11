@@ -35,9 +35,11 @@ no Persian, Korean, Japanese or Chinese; those fall through to the system
 fonts either way.
 
 `scripts/uiFont.ts` serves `ui-font.woff2` under a name that is only its
-hash (`assets/<hash>.woff2`), and puts a preload and this rule in the
-page's head, so the font is fetched alongside the page and there for the
-first paint, with no flash of the fallback:
+hash (`assets/<hash>.woff2`), and puts a preload first in the page's head
+and this rule after it, so the font is fetched alongside the page. The app
+holds its first render until `document.fonts.load()` has it
+(`src/uiFontReady.ts`), for three seconds at most, so no text is drawn in
+the fallback first:
 
 ```html
 <link rel="preload" href="/edit/assets/<hash>.woff2" as="font" type="font/woff2" crossorigin="anonymous">
@@ -56,10 +58,13 @@ The Vite plugin does it for `index.html` in development and in the build
 (and for the theme studio's page), and `.storybook/main.ts` does the same
 in Storybook's preview. On Netlify, `netlify.toml` limits the editor's
 assets to its own origin (CORS and `Cross-Origin-Resource-Policy`), and
-`netlify/edge-functions/ui-font.ts` refuses the font to other sites'
-pages. None of this makes it pirate-proof: a browser has to download any
-font it draws, and whoever has the file can keep it. It stops easy reuse
-and hotlinking. The tests run in jsdom, which draws no text, so they check
+`netlify/edge-functions/ui-font.ts` serves the font only to a font load
+from one of its own pages (`Sec-Fetch-Dest: font` and a same-origin
+`Sec-Fetch-Site`, or Origin or Referer as a fallback), with
+`Cache-Control: private`: opening its URL in a tab, from devtools or with
+curl gets a 403. None of this makes it pirate-proof: once drawn, the font
+is in the browser's memory and cache, and a script that fakes the headers
+can still fetch it. It stops casual downloads, easy reuse and hotlinking. The tests run in jsdom, which draws no text, so they check
 the plugin rather than the face (`uiFont.test.ts`).
 
 ### Features

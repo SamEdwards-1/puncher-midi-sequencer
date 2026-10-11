@@ -5,7 +5,8 @@ import type { HtmlTagDescriptor, Plugin } from "vite"
 
 // The UI's font, booksss, as a file of its own: preloaded from the head, so
 // it is fetched alongside the page and there for the first paint, with no
-// flash of the fallback stack. What is served is ui-font.woff2, made from
+// flash of the fallback stack; the app waits for it before its first render
+// (src/uiFontReady.ts). What is served is ui-font.woff2, made from
 // booksss-VF.woff2 by protect-ui-font.py (subset, its names hidden, its
 // embedding restricted), under a name that is only its hash. Storybook's
 // preview serves and preloads it the same way (.storybook/main.ts).
@@ -39,7 +40,8 @@ export const uiFontTags = (url: string): HtmlTagDescriptor[] => [
       type: "font/woff2",
       crossorigin: "anonymous",
     },
-    injectTo: "head",
+    // first in the head, so the fetch starts before anything else is read
+    injectTo: "head-prepend",
   },
   {
     tag: "style",

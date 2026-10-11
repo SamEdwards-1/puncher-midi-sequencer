@@ -1,25 +1,42 @@
-// The UI font (app/scripts/uiFont.ts) only for the editor's own pages. A
-// browser fetching it for a page elsewhere says so in Sec-Fetch-Site, or
-// failing that in its Referer, and gets a 403; so does opening it straight
-// in a tab. A request with neither header, as from curl, still gets it:
-// anything that downloads the file can keep it, so this stops hotlinking,
-// not copying.
+// The UI font (app/scripts/uiFont.ts) only for the editor's own font loads:
+// a request has to say it is for a font (Sec-Fetch-Dest) from a page of this
+// origin (Sec-Fetch-Site, or Origin or Referer from a browser without
+// those). Opening the URL in a tab, "Open in new tab" from devtools or curl
+// gets a 403. It stops casual downloads, not every one: the font is in the
+// browser's memory and cache once drawn, and a script can fake the headers.
 
-export default (
+const sameOrigin = (value: string | null, host: string) => {
+  try {
+    return value !== null && new URL(value).host === host
+  } catch {
+    return false
+  }
+}
+
+export default async (
   request: Request,
   context: { next: () => Promise<Response> },
 ) => {
-  const site = request.headers.get("sec-fetch-site")
-  const dest = request.headers.get("sec-fetch-dest")
-  const referer = request.headers.get("referer")
-  const ours = new URL(request.url).host
-  const foreign =
-    (site !== null && site !== "same-origin") ||
-    (dest !== null && dest !== "font") ||
-    (site === null && referer !== null && new URL(referer).host !== ours)
-  return foreign
-    ? new Response("Not available", { status: 403 })
-    : context.next()
+  const headers = request.headers
+  const host = new URL(request.url).host
+  const dest = headers.get("sec-fetch-dest")
+  const site = headers.get("sec-fetch-site")
+  const forFont =
+    dest === null
+      ? sameOrigin(headers.get("origin"), host) ||
+        sameOrigin(headers.get("referer"), host)
+      : dest === "font" &&
+        (site === null
+          ? sameOrigin(headers.get("origin"), host) ||
+            sameOrigin(headers.get("referer"), host)
+          : site === "same-origin")
+  if (!forFont) {
+    return new Response("Forbidden", { status: 403 })
+  }
+  const response = await context.next()
+  response.headers.set("Cache-Control", "private, max-age=31536000, immutable")
+  response.headers.delete("Content-Disposition")
+  return response
 }
 
 export const config = { path: "/edit/assets/*.woff2" }

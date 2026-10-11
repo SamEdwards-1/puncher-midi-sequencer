@@ -26,8 +26,8 @@
 
 # The editor's assets, the UI font among them, are for its own pages: other
 # sites can't use them through CORS (fonts are always fetched with it) or as
-# no-cors subresources. netlify/edge-functions/ui-font.ts also refuses the
-# font to other sites' pages outright.
+# no-cors subresources. netlify/edge-functions/ui-font.ts also serves the
+# font only to the editor's own font loads.
 [[headers]]
   for = "/edit/assets/*"
   [headers.values]

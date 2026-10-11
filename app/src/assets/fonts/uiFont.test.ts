@@ -44,6 +44,7 @@ describe("the UI font", () => {
       type: "font/woff2",
       crossorigin: "anonymous",
     })
+    expect(preload.injectTo).toBe("head-prepend")
     expect(style.children).toBe(css)
   })
 
