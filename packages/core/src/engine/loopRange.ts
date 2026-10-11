@@ -98,7 +98,10 @@ export const loopEndIndex = (patch: PatchJSON): StepIndex => {
 }
 
 // Step positions the sequencer may visit, in ascending order. Skips are left
-// out, and flip is applied when deciding what each position holds.
+// out, and flip is applied when deciding what each position holds. The loop
+// end is a count of positions, not a stored step put through `positionOf`:
+// Flip keeps the loop as long as it was and reads its first positions down
+// the columns, so a Recorded loop of one row plays the first column.
 export const playableSteps = (patch: PatchJSON, flip: boolean): StepIndex[] => {
   const end = loopEndIndex(patch)
   const steps: StepIndex[] = []

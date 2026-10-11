@@ -11,7 +11,7 @@ order: 11
 | --- | --- | --- |
 | Hold | H | Keeps the current step while the voices continue playing. |
 | Sync | Y | Makes the selected voice play at the sequencer's pace, one note per step. |
-| Flip | F | Plays the grid down its columns instead of along its rows, from the next step onward. The playhead, the selected step, and the step being recorded all follow that order. |
+| Flip | F | Plays the grid down its columns instead of along its rows, from the next step onward. The playhead, the step editor following it, and the step being recorded all follow that order. |
 | Transpose | T | Applies the sequencer's Transpose amount to new notes. |
 
 Hold the button or key for as long as you want the action. With **Latch** enabled, one press turns it on and the next turns it off. These keys do not take over while you type in an input.
