@@ -1105,9 +1105,8 @@ export const EnvelopeGraph: FC<{
     return () => setPointedNoteDot(null)
   }, [pointedVoice, pointedDot, pointedStart, setPointedNoteDot])
 
-  // The selected dot's notes, ringed: those of the dots its holds and ties
-  // join it up with, as the voice sounds them together, so a hold, which
-  // plays nothing of its own, shows the note sounding through it. The first
+  // The selected dot's notes, ringed: those of the dots its ties join it up
+  // with, as the voice sounds them together. The first
   // of the dot's own, or failing that of the run's, is named, over the note
   // if there is room and otherwise under it.
   const joined = usePatchSelector(
@@ -1127,6 +1126,35 @@ export const EnvelopeGraph: FC<{
     [selectedDot, step],
     comparer.structural,
   )
+  // Each voice's dots' articulations as the step plays them, for the roll
+  // to mark: a hold's note fills its step and lifts at the end, so it gets a
+  // hard stop; a tie's runs into the next note, so a slur leads on to it.
+  const articulations = usePatchSelector(
+    (patch) =>
+      patch.voices.map((_, voice) =>
+        modulatedVoice(patch, voice as VoiceIndex, step, 0).pattern.map(
+          ({ articulation }) => articulation,
+        ),
+      ),
+    [step],
+    comparer.structural,
+  )
+  const articulationOf = ({ note }: Bar) =>
+    articulations[note.voice]?.[note.dot] ?? "none"
+  const holds = bars.filter((bar) => articulationOf(bar) === "hold")
+  const ties = bars.flatMap((bar) => {
+    if (articulationOf(bar) !== "tie") {
+      return []
+    }
+    // the voice's note it runs into, starting as this one ends
+    const next = bars.find(
+      ({ note }) =>
+        note.voice === bar.note.voice &&
+        note.start > bar.note.start &&
+        Math.abs(note.start - bar.note.end) < 1e-6,
+    )
+    return [{ bar, next }]
+  })
   const ringed =
     selectedDot === null || joined === null
       ? []
@@ -1343,6 +1371,42 @@ export const EnvelopeGraph: FC<{
                 strokeOpacity={lit ? 0.75 : undefined}
               />
             ))}
+
+            {/* a hold's hard stop: a bar across the note's square end */}
+            {holds.map((bar) => (
+              <rect
+                key={barKey(bar)}
+                data-hold={bar.note.dot}
+                x={bar.x + bar.width - Math.min(3, bar.width / 2)}
+                y={bar.y - 1}
+                width={Math.min(3, bar.width / 2)}
+                height={bar.height + 2}
+                fill="var(--midiseq-fg)"
+                pointerEvents="none"
+              />
+            ))}
+
+            {/* a tie's slur, from the note's end on to the note it runs
+                into, or trailing on past the step where that's in the next */}
+            {ties.map(({ bar, next }) => {
+              const fromX = bar.x + bar.width
+              const fromY = bar.y + bar.height / 2
+              const endX = next === undefined ? fromX + 8 : next.x
+              const endY = next === undefined ? fromY : next.y + next.height / 2
+              const bend = Math.min(8, Math.max(4, Math.abs(endY - fromY) / 2))
+              return (
+                <path
+                  key={barKey(bar)}
+                  data-tie={bar.note.dot}
+                  d={`M ${fromX - 4} ${fromY} C ${fromX} ${fromY - bend}, ${endX} ${endY - bend}, ${endX + 4} ${endY}`}
+                  fill="none"
+                  stroke="var(--midiseq-fg)"
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                  pointerEvents="none"
+                />
+              )
+            })}
 
             <SoundingNotes step={step} bars={bars} />
 

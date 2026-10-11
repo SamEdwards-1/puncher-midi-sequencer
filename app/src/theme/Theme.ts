@@ -78,3 +78,7 @@ export const activeTheme = (choice: ThemeChoice, systemIsDark: boolean) => {
     choice.mode === "system" ? (systemIsDark ? "dark" : "light") : choice.mode
   return choice[kind]
 }
+
+/** Whether a theme is a dark one or a light one; one unknown is dark. */
+export const kindOfTheme = (id: string): ThemeKind =>
+  themesOfKind("light").some((theme) => theme.id === id) ? "light" : "dark"

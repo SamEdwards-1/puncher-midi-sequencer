@@ -19,8 +19,8 @@ export interface Join {
 
 /**
  * The joins a voice's row draws. A hold or a tie joins its dot to the one
- * after it, as the voice plays them: the note on a dot with a hold sounds on
- * through the next, and a tie carries it into the next one's. The pattern's
+ * after it: the note on a dot with a hold fills its step right up to the
+ * next, and a tie carries it on into the next one's. The pattern's
  * last dot joins round to its first, so the row draws that one in two, out
  * of the one and into the other.
  */
@@ -42,11 +42,10 @@ export const patternJoins = (
   })
 
 /**
- * The dots joined up with `dot` by holds and ties, itself among them: the
- * run of dots the voice sounds as one, each holding or tying into the next.
- * A held dot plays nothing of its own, the note before it sounding on, so
- * its notes are the run's. The pattern's last dot joins round to its first,
- * as its joins do.
+ * The dots joined up with `dot` by ties, itself among them: the run of dots
+ * the voice sounds as one, each tying into the next. A hold joins nothing,
+ * its note filling its own step and let go at its end. The pattern's last
+ * dot joins round to its first, as its joins do.
  */
 export const joinedDots = (
   pattern: readonly Pick<PatternStepJSON, "articulation">[],
@@ -55,8 +54,7 @@ export const joinedDots = (
 ): number[] => {
   // a dot past the length plays where a step lengthens the pattern to it
   const length = Math.max(patternLength, dot + 1)
-  const joinsAfter = (at: number) =>
-    (pattern[at]?.articulation ?? "none") !== "none"
+  const joinsAfter = (at: number) => pattern[at]?.articulation === "tie"
   const joined = [dot]
   for (let at = dot; ; ) {
     at = at > 0 ? at - 1 : length - 1

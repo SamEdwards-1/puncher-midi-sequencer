@@ -726,20 +726,13 @@ export class Engine {
       return
     }
 
-    // A dot's hold or tie reaches the dot after it, so this dot is held or
-    // tied into by the one before, coming round from the pattern's last.
+    // A dot's tie reaches the dot after it, so this dot is tied into by the
+    // one before, coming round from the pattern's last.
     const joining = this.dotAt(
       index,
       (patternIndex + voice.patternLength - 1) % voice.patternLength,
       beat,
     ).articulation
-
-    // A held dot plays nothing: the note before it was already scheduled to
-    // sustain through this dot, so it has played if that note did.
-    if (joining === "hold") {
-      runtime.lastPlayed = lastPlayed
-      return
-    }
 
     const passed =
       evalProbability(patternStep.probability, this.rng) &&
@@ -782,20 +775,20 @@ export class Engine {
     )
     const hits = patternStep.ratchet
     const hitPace = pace / hits
-    const holdBeats = this.holdBeatsAfter(
-      voice,
-      index,
-      patternIndex,
-      pace,
-      beat,
-    )
     this.sendProgram(index, voice, beat, events)
 
     for (let hit = 0; hit < hits; hit++) {
       const onBeat = beat + hit * hitPace
       const isLastHit = hit === hits - 1
+      // Hold fills each hit whatever the voice's length, released right at
+      // its end so the next dot strikes again. Tie gives the last hit no
+      // release of its own: it sounds to the dot after, whose note-on comes
+      // before it is let go, and only ends there if nothing takes it over.
       const offBeat =
-        onBeat + hitPace * voice.length + (isLastHit ? holdBeats : 0)
+        patternStep.articulation === "hold" ||
+        (isLastHit && patternStep.articulation === "tie")
+          ? onBeat + hitPace
+          : onBeat + hitPace * voice.length
       const tie = hit === 0 && joining === "tie"
       const previous = runtime.activeNote
 
@@ -901,30 +894,6 @@ export class Engine {
       channel: voice.channel,
       program: voice.program,
     })
-  }
-
-  // Extra sustain the holds give the note on this dot: one dot for its own,
-  // and one more for each hold on the dots it holds through.
-  private holdBeatsAfter(
-    voice: VoiceJSON,
-    index: VoiceIndex,
-    patternIndex: number,
-    pace: number,
-    beat: number,
-  ): number {
-    let held = 0
-    for (let offset = 0; offset < voice.patternLength - 1; offset++) {
-      const dot = this.dotAt(
-        index,
-        (patternIndex + offset) % voice.patternLength,
-        beat,
-      )
-      if (dot.articulation !== "hold") {
-        break
-      }
-      held++
-    }
-    return held * pace
   }
 }
 

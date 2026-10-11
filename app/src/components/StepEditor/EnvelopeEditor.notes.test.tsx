@@ -436,12 +436,13 @@ describe("a dot selected in the lanes", () => {
     expect(tag()).toBe("Dot 1 · E4 · 64")
   })
 
-  it("rings the note a hold sounds through, the dot before's, which holds it", () => {
+  it("rings the note a tie carries on, the dot before's, which ties it", () => {
     setup((patch) => {
-      // a hold on the first dot: its note sounds on through the second
+      // a tie on the first dot into the same note: one note, on through the
+      // second
       patch.voices[0].pattern[0] = {
         ...patch.voices[0].pattern[0],
-        articulation: "hold",
+        articulation: "tie",
       }
       return patch
     })
@@ -456,5 +457,33 @@ describe("a dot selected in the lanes", () => {
     select(1, 5)
     expect(ringed()).toEqual([])
     expect(tag()).toBeNull()
+  })
+})
+
+describe("holds and ties in the piano roll", () => {
+  const marks = (kind: "hold" | "tie") =>
+    [...svg().querySelectorAll(`[data-${kind}]`)].map((mark) =>
+      Number(mark.getAttribute(`data-${kind}`)),
+    )
+  const articulate =
+    (articulation: "hold" | "tie") =>
+    (patch: PatchJSON): PatchJSON => {
+      patch.voices[0].pattern[0] = {
+        ...patch.voices[0].pattern[0],
+        articulation,
+      }
+      return patch
+    }
+
+  it("ends a held note in a hard stop, at its step's end", () => {
+    setup(articulate("hold"))
+    expect(marks("hold")).toEqual([0])
+    expect(marks("tie")).toEqual([])
+  })
+
+  it("leads a tied note on with a slur", () => {
+    setup(articulate("tie"))
+    expect(marks("tie")).toEqual([0])
+    expect(marks("hold")).toEqual([])
   })
 })

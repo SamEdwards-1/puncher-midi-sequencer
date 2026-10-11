@@ -326,7 +326,8 @@ export const EnvelopeEditor: FC<{
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}
           addLabel={localized["sequencer-step-add-cc"]}
-          className={cn("pl-panel", GUTTER_RIGHT)}
+          // on the dots that run down from the lanes, which show through it
+          className={cn("bg-dots bg-top pl-panel", GUTTER_RIGHT)}
         />
 
         {/* the lane's own settings and the tools, over the roll's ruler */}
