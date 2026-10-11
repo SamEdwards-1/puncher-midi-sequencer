@@ -36,11 +36,11 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 
   const menus = (
     <div className="flex items-center gap-label">
-      {/* the logo:
+      {/* the logo's mark:
           a section step from the first menu's name, with the bar's gap and
           the button's own inset. The site's front page; leaving with
           unsaved work asks first. */}
-      <Logo word />
+      <Logo spaced />
       <FileMenu />
       <EditMenu />
       <MenuBarButton active={settingsOpen} onClick={() => settingsTab.show()}>
@@ -57,9 +57,14 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       className={cn(
         // the transport ends at the right of the window, where the grid's
         // content does, a panel step in from its edge, and at least a
-        // section step clear of the menus; a phone's has less to spare
-        "box-border flex h-12 flex-shrink-0 items-center justify-between border-b border-divider bg-background-dark",
-        columns === "phone" ? "gap-group px-strip" : "gap-section px-panel",
+        // section step clear of the menus; a phone's has less to spare.
+        // Over the sticky toolbar row below, so the menus open above it;
+        // with no rule between them the bar and that row read as one
+        // surface, where a phone's tabs keep theirs.
+        "relative z-30 box-border flex h-12 flex-shrink-0 items-center justify-between bg-background-dark",
+        columns === "phone"
+          ? "gap-group border-b border-divider px-strip"
+          : "gap-section px-panel",
       )}
     >
       {columns === "phone" ? (
@@ -82,36 +87,20 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 }
 
 /**
- * The punch-card mark, and with `word` PUNCHER
- * set beside it in booksss as text, to scripts/build-logo.ts's WORD: caps 19
- * px (26.5 px type), bold, tracked 0.04em, 10 px from the mark, and nudged
- * down so they centre on it as the asset's outlines do. Inline rather than
- * an <img>, so its currentColor is ours.
+ * The punch-card mark, named Puncher for a screen reader. Inline rather
+ * than an <img>, so its currentColor is ours.
  */
-const Logo: FC<{ word?: boolean }> = ({ word }) => (
+const Logo: FC<{ spaced?: boolean }> = ({ spaced }) => (
   <a
     href="/"
     aria-label="Puncher"
     className={cn(
-      "flex h-7 flex-none items-center gap-[10px] text-logo no-underline",
-      word && "pr-strip",
+      "flex size-7 flex-none text-logo no-underline [&>svg]:size-full",
+      spaced && "mr-strip",
     )}
-  >
-    <span
-      aria-hidden="true"
-      className="flex size-7 flex-none [&>svg]:size-full"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
-      dangerouslySetInnerHTML={{ __html: mark }}
-    />
-    {word && (
-      <span
-        aria-hidden="true"
-        className="relative top-[2.6px] font-bold text-[26.5px] leading-7 tracking-[0.04em]"
-      >
-        PUNCHER
-      </span>
-    )}
-  </a>
+    // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
+    dangerouslySetInnerHTML={{ __html: mark }}
+  />
 )
 
 /**
