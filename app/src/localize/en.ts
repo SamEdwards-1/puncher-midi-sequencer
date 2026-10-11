@@ -23,7 +23,7 @@ const en = {
   "sequencer-action-sync-hint":
     "Plays the selected voice at the sequencer's pace, a note each step (Y)",
   "sequencer-action-flip-hint":
-    "Plays the loop down its columns instead of along its rows, from the next step on (F)",
+    "Plays the loop down its columns instead of along its rows, from the next step on; recording fills the whole grid column by column (F)",
   "sequencer-action-transpose-hint":
     "Transposes new notes by the sequencer's Transpose setting (T)",
   "sequencer-action-latch-hint":
