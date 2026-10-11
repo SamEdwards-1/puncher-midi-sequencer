@@ -38,6 +38,7 @@
   --midiseq-step-rest: #e3d4ff;             /* derived from editorOverviewRuler.infoForeground, chosen, dramatised */
   --midiseq-step-skip: #189f8d;             /* derived, dramatised */
   --midiseq-grid-dot: #028d7d;              /* derived */
+  --midiseq-step-ring: #6a1faf;             /* theme */
   --midiseq-step-progress: #000002;         /* darkest, piano-label, darkened */
   --midiseq-scrollbar: #44444440;           /* scrollbarSlider.background, more opaque */
   --midiseq-scrollbar-hover: #6ab0a373;     /* scrollbarSlider.hoverBackground, more opaque */

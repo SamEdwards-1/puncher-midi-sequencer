@@ -4,23 +4,23 @@
 @property --step-number-size { syntax: "<length>"; inherits: true; initial-value: 0.9rem; }
 
 @layer components {
-  .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); }
+  .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); }
   .midiseq-theme[data-density="comfortable"] { --midiseq-control-height: 2.4rem; }
   .midiseq-theme[data-density="compact"] { --midiseq-control-height: initial; }
   .midiseq :where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
-  .midiseq .ds-button { height: var(--midiseq-control-height, 2rem); border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
-  .midiseq .ds-button[data-size="sm"] { height: var(--midiseq-control-height, 1.7rem); }
+  .midiseq .ds-button { height: var(--midiseq-control-height, 2rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
+  .midiseq .ds-button:is([data-size="sm"], [data-size="icon"]) { height: var(--midiseq-control-height, 1.7rem); }
   .midiseq .ds-button[data-size="field"] { height: var(--midiseq-control-height, 1.9rem); }
   .midiseq .ds-button[data-size="pill"] { height: var(--midiseq-control-height, 1.4rem); border-radius: 999px; }
   .midiseq .ds-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-button:is([data-active="true"], [data-primary="true"]) { color: var(--midiseq-button-active-fg, var(--midiseq-on-surface)); background: var(--midiseq-button-active-bg, var(--midiseq-theme)); }
   .midiseq .ds-button:is([data-active="true"], [data-primary="true"]):enabled:hover { background: var(--midiseq-button-active-hover, var(--midiseq-button-active-bg, var(--midiseq-theme))); filter: brightness(1.1); }
   .midiseq .ds-button:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
-  .midiseq .ds-select { height: var(--midiseq-control-height, 1.9rem); border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-field-fg, var(--midiseq-fg)); background: var(--midiseq-field-bg, var(--midiseq-background)); border-color: var(--midiseq-field-border, var(--midiseq-divider)); }
+  .midiseq .ds-select { height: var(--midiseq-control-height, 1.9rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-field-fg, var(--midiseq-fg)); background: var(--midiseq-field-bg, var(--midiseq-background)); border-color: var(--midiseq-field-border, var(--midiseq-divider)); }
   .midiseq .ds-select[data-compact="true"] { height: var(--midiseq-control-height, 1.7rem); }
   .midiseq .ds-select:focus { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-select:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
-  .midiseq .ds-combobox { border-radius: var(--midiseq-radius, 0.125rem); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-combobox { border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
   .midiseq .ds-combobox:focus-within { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-combobox[data-disabled="true"] { opacity: var(--midiseq-disabled-opacity, 0.4); }
   .midiseq .ds-combobox > input { height: var(--midiseq-control-height, 1.9rem); color: var(--midiseq-field-fg, var(--midiseq-fg)); }
@@ -32,11 +32,17 @@
     --midiseq-slider-thumb: var(--midiseq-envelope);
   }
   .midiseq .ds-checkbox:has(input:focus-visible) { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
-  .midiseq .ds-icon-button { border-radius: var(--midiseq-radius, 0.125rem); color: var(--midiseq-button-fg, var(--midiseq-fg-secondary)); }
+  .midiseq .ds-icon-button { border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-button-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-icon-button[data-active="true"] { color: var(--midiseq-theme); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-icon-button:disabled { opacity: var(--midiseq-disabled-opacity, 0.4); }
-  .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, 0.125rem); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
+  /* A bare one is a glyph in every state, a tap's highlight too: hovering only brightens it, and its focus ring is a circle around it.
+     Hovered, it goes as far again past fg as fg is from 60% lightness: lighter on a dark theme, darker on a light one, as fg-secondary to fg alone is too faint a step on several (1.4:1 on Default Dark). */
+  .midiseq .ds-icon-button[data-bare="true"],
+  .midiseq .ds-icon-button[data-bare="true"]:is(:enabled:hover, [data-active="true"]) { border-radius: 999px; background: transparent; -webkit-tap-highlight-color: transparent; }
+  .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]) { color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
+  .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]):enabled:hover { color: var(--midiseq-icon-toggle-hover, oklch(from var(--midiseq-fg) calc(2 * l - 0.6) c h)); }
+  .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-toggle:enabled:hover { color: var(--midiseq-icon-toggle-hover, var(--midiseq-fg)); }
   .midiseq .ds-icon-toggle[data-active="true"],
   .midiseq .ds-icon-toggle[data-active="true"]:enabled:hover { color: var(--midiseq-icon-toggle-active, var(--midiseq-theme)); }
@@ -47,22 +53,27 @@
   .midiseq .ds-toolbar-button[data-active="true"] { color: var(--midiseq-button-active-fg, var(--midiseq-on-surface)); background: var(--midiseq-button-active-bg, var(--midiseq-theme)); }
   .midiseq .ds-toolbar-button[data-active="true"][data-accent="record"] { background: var(--midiseq-record); }
   .midiseq .ds-toolbar-button:disabled { color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-stepper { height: var(--midiseq-control-height, 1.6rem); }
-  .midiseq .ds-stepper-button { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
-  .midiseq .ds-stepper-button:enabled:hover { background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
+  /* One bordered field, as tall as a compact select or a small button group; the buttons are glyphs inside its ends, rounding its inner corners. */
+  .midiseq .ds-stepper { height: var(--midiseq-control-height, 1.7rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-stepper:has(> .ds-stepper-value:focus) { border-color: var(--midiseq-focus, var(--midiseq-theme)); }
+  /* A live frame is already the envelope colour, which can be the focus colour too, so typing in it doubles the frame instead. */
+  .midiseq .ds-field-control[data-live="true"] .ds-stepper:has(> .ds-stepper-value:focus) { box-shadow: inset 0 0 0 1px var(--midiseq-focus, var(--midiseq-theme)); }
+  .midiseq .ds-stepper-button { color: var(--midiseq-button-fg, var(--midiseq-fg-secondary)); background: transparent; }
+  .midiseq .ds-stepper-button:first-of-type { border-radius: max(0px, calc(var(--midiseq-radius, var(--midiseq-control-radius)) - 1px)) 0 0 max(0px, calc(var(--midiseq-radius, var(--midiseq-control-radius)) - 1px)); }
+  .midiseq .ds-stepper-button:last-of-type { border-radius: 0 max(0px, calc(var(--midiseq-radius, var(--midiseq-control-radius)) - 1px)) max(0px, calc(var(--midiseq-radius, var(--midiseq-control-radius)) - 1px)) 0; }
+  .midiseq .ds-stepper-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-stepper-button:disabled { color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-stepper-value { color: var(--midiseq-field-fg, var(--midiseq-fg)); background: transparent; }
-  .midiseq .ds-stepper-value:focus { border-color: var(--midiseq-field-border, var(--midiseq-background-secondary)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-stepper-value { color: var(--midiseq-field-fg, var(--midiseq-fg)); }
   .midiseq .ds-text-input { background: var(--midiseq-field-bg, var(--midiseq-background)); }
   .midiseq .ds-combobox:not([data-disabled="true"]):hover,
-  .midiseq .ds-stepper:not(:has(> button:hover)) .ds-stepper-value:not(:disabled):hover,
+  .midiseq .ds-stepper:not(:has(> button:hover)):has(> .ds-stepper-value:hover),
   .midiseq .ds-text-input:enabled:hover { background: var(--midiseq-field-hover, color-mix(in srgb, var(--midiseq-fg) 5%, var(--midiseq-field-bg, var(--midiseq-background)))); }
   .midiseq .ds-toggle-track { background: var(--midiseq-toggle-track, var(--midiseq-background-secondary)); outline-color: var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-toggle-track::after { background: var(--midiseq-toggle-thumb, var(--midiseq-fg-secondary)); }
   .midiseq .ds-toggle input:checked + .ds-toggle-track { background: var(--midiseq-toggle-active, var(--midiseq-theme)); }
   .midiseq .ds-toggle input:checked + .ds-toggle-track::after { background: var(--midiseq-on-surface); }
   .midiseq .ds-toggle[data-disabled="true"], .midiseq .ds-checkbox-label[data-disabled="true"] { opacity: var(--midiseq-disabled-opacity, 0.4); }
-  .midiseq .ds-checkbox { border-radius: var(--midiseq-radius, 0.125rem); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); color: var(--midiseq-field-fg, var(--midiseq-fg)); }
+  .midiseq .ds-checkbox { border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); border-color: var(--midiseq-field-border, var(--midiseq-divider)); background: var(--midiseq-field-bg, var(--midiseq-background)); color: var(--midiseq-field-fg, var(--midiseq-fg)); }
   .midiseq .ds-popover { border-radius: var(--midiseq-radius, 0.5rem); border-color: var(--midiseq-popover-border, var(--midiseq-popup-border)); background: var(--midiseq-popover-bg, var(--midiseq-background-secondary)); box-shadow: 0 1rem 3rem var(--midiseq-shadow); }
   .midiseq .ds-menu-item { color: var(--midiseq-popover-fg, var(--midiseq-fg)); }
   .midiseq .ds-menu-item:enabled:hover { background: var(--midiseq-popover-hover, var(--midiseq-highlight)); }
@@ -74,7 +85,7 @@
   /* The digits' cap height, inset 1/phi of the number size; the spinner centers on it. */
   .ds-step-label { position: absolute; top: calc(1em / 1.618034); left: calc(1em / 1.618034); width: 2ch; height: 1cap; font-size: var(--step-number-size); }
   .ds-step-notes { position: absolute; bottom: calc(var(--step-number-size) / 1.618034); left: calc(var(--step-number-size) / 1.618034); display: flex; align-items: center; gap: 0; line-height: 1; }
-  .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--step-edge); outline-offset: 2px; }
+  .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--midiseq-step-ring, var(--step-edge)); outline-offset: 2px; }
   .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
   /* The glyph starts 1/24 into its box; its top meets the number's cap height. */
   .ds-step-jump-source { top: calc(var(--step-number-size) / 1.618034 - clamp(8px, 0.85em, 14px) / 24); right: 6%; }
@@ -95,7 +106,7 @@
   .midiseq .ds-step:focus-visible { outline: none; }
   .midiseq .ds-step:focus-visible .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
   .midiseq .ds-step[data-playing="true"] .ds-step-surface { border-color: transparent; outline: none; }
-  .midiseq .ds-step[data-playing="true"][aria-pressed="true"] .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-step[data-playing="true"][aria-pressed="true"] .ds-step-surface { outline: 3px solid var(--midiseq-step-ring, var(--midiseq-focus, var(--midiseq-theme))); outline-offset: 3px; }
   /* Centered on the digits, its inner edge clear of their corners. */
   .ds-step-progress { top: 50%; left: 50%; width: 2.2em; height: 2.2em; transform: translate(-50%, -50%); color: var(--midiseq-step-progress, currentColor); stroke-dashoffset: 7.5; }
   .ds-step-progress[data-animated="true"] { animation: ds-step-progress var(--midiseq-step-duration, 2000ms) linear infinite; }
@@ -106,8 +117,55 @@
   /* Center the digit's cap height, excluding the font's ascender/descender space. */
   .ds-voice-number > span { display: block; text-box: trim-both cap alphabetic; }
   .ds-tooltip-anchor { display: inline-flex; }
-  .ds-tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--midiseq-tooltip-border, var(--midiseq-popup-border)); border-radius: var(--midiseq-radius, 4px); background: var(--midiseq-tooltip-bg, var(--midiseq-background-secondary)); color: var(--midiseq-tooltip-fg, var(--midiseq-fg)); box-shadow: 0 4px 16px var(--midiseq-shadow); font: 12px/1.5 var(--midiseq-font); }
-  @media (prefers-reduced-motion: reduce) { .ds-toggle-track, .ds-toggle-track::after, .ds-step-surface { transition: none; } .ds-step-progress[data-animated="true"] { animation: none; } }
+  .ds-tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 8px 10px; border: 1px solid var(--midiseq-tooltip-border, var(--midiseq-popup-border)); border-radius: var(--midiseq-radius, 4px); background: var(--midiseq-tooltip-bg, var(--midiseq-background-secondary)); color: var(--midiseq-tooltip-fg, var(--midiseq-fg)); box-shadow: 0 4px 16px var(--midiseq-shadow); font: 12px/1.5 var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); }
+  /* A pattern dot (PatternDot). The button is the slot, a target whatever the dot shows; the body is the dot, which an accent scales, leaving the marks around it in place. */
+  .midiseq .ds-dot { --ds-dot-gap: 2px; position: relative; flex: none; box-sizing: border-box; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; justify-self: center; align-self: center; }
+  .midiseq .ds-dot[data-size="pip"] { --ds-dot-gap: 1px; width: 12px; height: 12px; }
+  .ds-dot-body { --ds-dot-ring: 0 0 transparent; --ds-dot-glow: 0 0 transparent; position: absolute; inset: 0; border-radius: 50%; box-shadow: var(--ds-dot-ring), var(--ds-dot-glow); transition: scale 100ms; }
+  .ds-dot[data-accent="+"] .ds-dot-body { scale: 1.15; }
+  .ds-dot[data-accent="-"] .ds-dot-body { scale: 0.8; }
+  .ds-dot-fill { position: absolute; inset: 0; border-radius: 50%; background: var(--midiseq-voice); }
+  /* Off: a small grey pip, a third of the dot (all of a pip). */
+  .ds-dot[data-on="false"] .ds-dot-fill { background: radial-gradient(circle closest-side, var(--midiseq-step) 0 33.3%, transparent calc(33.3% + 0.5px)); }
+  .ds-dot[data-size="pip"][data-on="false"] .ds-dot-fill { background: var(--midiseq-step); }
+  /* Played only sometimes: a wedge of the chance, never a hollow ring. */
+  .ds-dot[data-on="true"][data-chance="true"] .ds-dot-fill { background: conic-gradient(var(--midiseq-voice) 0 var(--ds-dot-chance), color-mix(in srgb, var(--midiseq-voice) 28%, var(--midiseq-background)) 0); }
+  /* A ratchet: its hits side by side, cut from whatever fill the dot has; whole while a music note stands over it. */
+  .ds-dot[data-on="true"]:not([data-ratchet="1"], [data-pointed="true"]) .ds-dot-fill { --ds-dot-hit: calc((100% - (var(--ds-dot-hits) - 1) * var(--ds-dot-gap)) / var(--ds-dot-hits)); mask-image: repeating-linear-gradient(90deg, #000 0 var(--ds-dot-hit), transparent 0 calc(var(--ds-dot-hit) + var(--ds-dot-gap))); }
+  .ds-dot-condition { position: absolute; top: -2px; right: -2px; box-sizing: content-box; width: max(5px, 22%); aspect-ratio: 1; border: 2px solid var(--midiseq-background); border-radius: 50%; background: var(--midiseq-yellow); }
+  .ds-dot[data-size="pip"] .ds-dot-condition { width: 5px; border-width: 1px; }
+  /* The note over a pointed dot, a container its pace's glyph is sized against, at either dot size. */
+  .ds-dot-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+  /* Its options open: a white ring 2 px off, edged so it still reads on a light panel. White rather than on-surface, which is the text on a voice's fill and dark in many themes. */
+  .ds-dot[data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 2px var(--midiseq-background), 0 0 0 4px #fff, 0 0 0 5px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
+  .ds-dot[data-size="pip"][data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 1px var(--midiseq-background), 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
+  /* Playing: a glow in the voice's colour over the white line under the dot, edged like the ring. The line may come from the caller, so the glow follows it. */
+  .ds-dot:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 0 2px var(--midiseq-background), 0 0 0 3px var(--midiseq-voice), 0 0 16px 2px var(--midiseq-voice); }
+  .ds-dot[data-size="pip"]:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 6px 1px var(--midiseq-voice); }
+  /* Keyboard focus: a ring in the focus colour round the dot itself rather than the square slot, scaled with an accent as the dot is, and just outside a selected dot's ring. */
+  .midiseq .ds-dot:focus-visible { outline: none; }
+  .midiseq .ds-dot:focus-visible .ds-dot-body { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-dot[data-selected="true"]:focus-visible .ds-dot-body { outline-offset: 5px; }
+  .midiseq .ds-dot[data-size="pip"]:focus-visible .ds-dot-body { outline-offset: 2px; }
+  .midiseq .ds-dot[data-size="pip"][data-selected="true"]:focus-visible .ds-dot-body { outline-offset: 3px; }
+  .ds-dot-playhead { position: absolute; left: 12.5%; right: 12.5%; bottom: -6px; height: 2px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); pointer-events: none; }
+  .ds-dot:has(> .ds-dot-index) .ds-dot-playhead { bottom: -20px; }
+  .ds-dot[data-size="pip"] .ds-dot-playhead { left: 1px; right: 1px; bottom: -4px; }
+  /* above the dot and clear of a reach band's line, at the same height on every dot */
+  .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
+  .ds-dot-collisions > * + * { margin-left: -0.75rem; }
+  /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
+  .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
+  /* a pip draws nothing outside its 28 px row: no index, and its collisions as small marks in the room above it */
+  .ds-dot[data-size="pip"] .ds-dot-index { display: none; }
+  .ds-dot[data-size="pip"] .ds-dot-collisions { bottom: calc(100% - 3px); }
+  .ds-dot[data-size="pip"] .ds-dot-collisions svg { width: 12px; height: 12px; }
+  .ds-dot[data-size="pip"] .ds-dot-collisions > * + * { margin-left: -6px; }
+  .ds-dot[data-dimmed="true"] { opacity: 0.25; }
+  /* With keyboard focus its parts are dimmed instead, so the ring round it is whole. */
+  .midiseq .ds-dot[data-dimmed="true"]:focus-visible { opacity: 1; }
+  .midiseq .ds-dot[data-dimmed="true"]:focus-visible :is(.ds-dot-body > *, .ds-dot-collisions, .ds-dot-index, .ds-dot-playhead) { opacity: 0.25; }
+  @media (prefers-reduced-motion: reduce) { .ds-toggle-track, .ds-toggle-track::after, .ds-step-surface, .ds-dot-body { transition: none; } .ds-step-progress[data-animated="true"] { animation: none; } }
 }
 
 @keyframes ds-step-progress { from { stroke-dashoffset: 7.5; } to { stroke-dashoffset: -352.5; } }

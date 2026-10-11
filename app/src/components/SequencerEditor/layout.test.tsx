@@ -29,79 +29,41 @@ afterEach(() => {
 })
 
 const region = (name: string) => screen.queryByRole("region", { name })
-const tab = (name: string) => screen.getByRole("tab", { name })
+// the sequencer's settings, in a row over the grid
+const row = () => screen.queryByRole("group", { name: "Sequencer" })
 
 describe("the layout", () => {
-  it("gives the sequencer, the grid and the voices a column each from 1650px", () => {
-    windowWidth(1650)
+  it.each([
+    768, 1319, 1320, 1920,
+  ])("is one column at %ipx: the grid, the sequencer's settings over it, and no tabs", (width) => {
+    windowWidth(width)
     setup()
-    expect(region("Sequencer")).toBeInTheDocument()
-    expect(region("Grid")).toBeInTheDocument()
-    expect(region("Voices")).toBeInTheDocument()
-    expect(screen.queryByRole("tablist", { name: "Settings panes" })).toBeNull()
-  })
-
-  // before any test here picks a tab, so the grid's is the one open
-  it("puts everything in one column below 1320px, the grid's tab first", () => {
-    windowWidth(1319)
-    setup()
-    const panes = within(
-      screen.getByRole("tablist", { name: "Settings panes" }),
-    )
-    expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
-      "Grid",
-      "Voices",
-      "Sequencer",
-    ])
-    expect(region("Grid")).toBeInTheDocument()
-    expect(region("Voices")).toBeNull()
-    expect(region("Sequencer")).toBeNull()
-
-    fireEvent.click(tab("Sequencer"))
-    expect(region("Sequencer")).toBeInTheDocument()
-    expect(region("Grid")).toBeNull()
-
-    fireEvent.click(tab("Voices"))
-    expect(region("Voices")).toBeInTheDocument()
-    expect(region("Grid")).toBeNull()
-  })
-
-  it("puts the settings on the left and the grid on the right below 1650px", () => {
-    windowWidth(1320)
-    setup()
-    const panes = screen.getByRole("tablist", { name: "Settings panes" })
     const grid = region("Grid") as HTMLElement
     expect(grid).toBeInTheDocument()
+    expect(within(grid).getByRole("group", { name: "Sequencer" })).toBe(row())
+    // a voice's settings are in its card among the lanes
+    expect(region("Voices")).toBeNull()
+    expect(region("Sequencer")).toBeNull()
+    expect(screen.queryByRole("tablist", { name: "Settings panes" })).toBeNull()
+    // the transport's buttons are named where there's the room
     expect(
-      panes.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // the grid has its own column, so it has no tab
-    expect(within(panes).queryByRole("tab", { name: "Grid" })).toBeNull()
+      screen.queryByRole("button", { name: "Play" })?.textContent ?? "",
+    ).toBe(width >= 1320 ? "Play" : "")
   })
 
-  it("folds the sequencer into a tab before Voices below 1650px", () => {
-    windowWidth(1649)
+  it("pins the patch's name and Audition step in the grid's pane, with no title bar", () => {
     setup()
-    const panes = within(
-      screen.getByRole("tablist", { name: "Settings panes" }),
-    )
-    expect(panes.getAllByRole("tab").map((each) => each.textContent)).toEqual([
-      "Sequencer",
-      "Voices",
-    ])
-
-    fireEvent.click(tab("Sequencer"))
-    expect(region("Sequencer")).toBeInTheDocument()
-    expect(region("Voices")).toBeNull()
-    // the tab names the pane, so it has no heading of its own
+    const chips = [...document.querySelectorAll("[data-grid-chip]")]
+    expect(chips).toHaveLength(2)
+    const name = within(chips[0] as HTMLElement).getByRole("button", {
+      name: /^Patch name/,
+    })
+    expect(name.closest("h2")).toBeNull()
     expect(
-      within(region("Sequencer") as HTMLElement).queryByRole("heading"),
-    ).toBeNull()
-
-    fireEvent.click(tab("Voices"))
-    expect(region("Voices")).toBeInTheDocument()
-    expect(region("Sequencer")).toBeNull()
-    expect(tab("Voices")).toHaveAttribute("aria-selected", "true")
+      within(chips[1] as HTMLElement).getByRole("switch", {
+        name: "Audition step",
+      }),
+    ).toBeInTheDocument()
   })
 
   it("keeps a step's jump in the step editor", () => {
@@ -109,8 +71,6 @@ describe("the layout", () => {
     const grid = within(region("Grid") as HTMLElement)
     fireEvent.click(grid.getByRole("button", { name: "Jump rule" }))
     expect(grid.getByLabelText("Rule")).toBeInTheDocument()
-    expect(
-      within(region("Sequencer") as HTMLElement).queryByLabelText("Rule"),
-    ).toBeNull()
+    expect(within(row() as HTMLElement).queryByLabelText("Rule")).toBeNull()
   })
 })

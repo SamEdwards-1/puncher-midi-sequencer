@@ -66,11 +66,12 @@ describe("a point's value", () => {
   it("deletes the point, and closes", () => {
     setup()
     rightClick(X(0.25), Y(32))
-    fireEvent.click(
-      within(dialog() as HTMLElement).getByRole("button", {
-        name: "Delete point",
-      }),
-    )
+    const remove = within(dialog() as HTMLElement).getByRole("button", {
+      name: "Delete point",
+    })
+    // a bare glyph, as every remove is
+    expect(remove).toHaveAttribute("data-bare", "true")
+    fireEvent.click(remove)
     expect(points()).toEqual([{ time: 0.75, value: 96 }])
     expect(dialog()).toBeNull()
   })

@@ -41,7 +41,7 @@ const MODULATION = object(
   {
     setting: oneOf(
       MODULATION_SETTING_NAMES,
-      "The setting the CC drives: a voice's enabled, pace, length, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; one of a voice's dots' articulation, accent, velocity, ratchet, probability or condition; the sequencer's pace, tonic, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
+      "The setting the CC drives: a voice's enabled, pace, length, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; one of a voice's dots' articulation, ratchet, probability or condition; the sequencer's pace, tonic, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
     ),
     voice: integer(
       "The voice whose setting it is, 1 to 4: needed for a voice's settings, its dots' and sync. Without one, pace, transpose_amt and transpose_fit are the sequencer's",
@@ -49,7 +49,7 @@ const MODULATION = object(
       4,
     ),
     dot: integer(
-      "The dot of the voice's pattern whose option it is, 1 to 16: needed for a dot's articulation, accent, velocity, ratchet, probability and condition, and for nothing else",
+      "The dot of the voice's pattern whose option it is, 1 to 16: needed for a dot's articulation, ratchet, probability and condition, and for nothing else",
       1,
       16,
     ),
@@ -59,7 +59,7 @@ const MODULATION = object(
       119,
     ),
     from: text(
-      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), accent ("+"), velocity (1 to 127), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
+      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
     ),
     to: text(
       "The value the CC's 127 stands for. The values between from and to spread evenly across the CC's, in the order the setting's field lists them, backwards when from comes after to",
@@ -87,8 +87,6 @@ const readTarget = (
     : null
   switch (setting) {
     case "articulation":
-    case "accent":
-    case "velocity":
     case "ratchet":
     case "probability":
     case "condition":
@@ -158,7 +156,7 @@ export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
     name: "set_modulations",
     title: "Bind settings to CCs",
     description:
-      "Makes, changes or removes modulations, as a setting's gear does. A modulation lets a CC drive a setting — a voice's pace, rule or transpose, the scale, an action — so a step with an envelope for that CC sets the setting as the envelope goes, across that step, and a step without one leaves the setting as it is. The CC's values 0 to 127 spread evenly over the setting's values from `from` to `to`. A setting has at most one modulation, and a CC drives one setting. Changing a modulation takes the envelopes on its CC along, so each step plays as it did wherever it can. List each by its setting, and a voice's by its voice, with only what should change; the whole call is one entry in the app's undo history. The first voice whose setting is modulated is shown in the Voices panel, which also makes it the voice Sync plays. Then draw envelopes for the CC with set_steps: each modulation returned lists the CC value that stands for each of its setting's values.",
+      "Makes, changes or removes modulations, as a setting's gear does. A modulation lets a CC drive a setting — a voice's pace, rule or transpose, the scale, an action — so a step with an envelope for that CC sets the setting as the envelope goes, across that step, and a step without one leaves the setting as it is. The CC's values 0 to 127 spread evenly over the setting's values from `from` to `to`. A setting has at most one modulation, and a CC drives one setting. Changing a modulation takes the envelopes on its CC along, so each step plays as it did wherever it can. List each by its setting, and a voice's by its voice, with only what should change; the whole call is one entry in the app's undo history. The first voice whose setting is modulated is shown, its card opened in the lanes with the setting's gear in it, which also makes it the voice Sync plays. Then draw envelopes for the CC with set_steps: each modulation returned lists the CC value that stands for each of its setting's values.",
     input: object(
       {
         modulations: list(
@@ -255,8 +253,8 @@ export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
 
       edit(patch)
       trackModulations(before, patch, "agent")
-      // a voice's gear is in the Voices panel, shown as a click on the
-      // voice's tab shows it, which Sync follows
+      // a voice's gear is in its card in the lanes, shown as a click on
+      // its lane's name shows it, which Sync follows
       const voice = edited.flatMap((target) =>
         "voice" in target ? [target.voice] : [],
       )[0]

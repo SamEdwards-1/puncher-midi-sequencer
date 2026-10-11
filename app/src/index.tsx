@@ -4,6 +4,7 @@ import { App } from "./components/App/App"
 import { trackUncaughtErrors } from "./services/analytics"
 import RootStore from "./stores/RootStore"
 import "./styles.css"
+import { uiFontReady } from "./uiFontReady"
 
 configure({
   enforceActions: "never",
@@ -23,4 +24,6 @@ const container = document.querySelector("#root")
 if (container === null) {
   throw new Error("#root element not found")
 }
-createRoot(container).render(<App rootStore={rootStore} />)
+uiFontReady().then(() =>
+  createRoot(container).render(<App rootStore={rootStore} />),
+)

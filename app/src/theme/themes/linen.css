@@ -38,6 +38,7 @@
   --midiseq-step-rest: #a1d2df;             /* derived from textLink.foreground, chosen */
   --midiseq-step-skip: #ece7c5;             /* derived */
   --midiseq-grid-dot: #d0cba6;              /* derived */
+  --midiseq-step-ring: #076678;             /* theme */
   --midiseq-step-progress: #0b0807;         /* darkest, fg, darkened */
   --midiseq-scrollbar: #d5c4a199;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #bdae93;       /* scrollbarSlider.hoverBackground */

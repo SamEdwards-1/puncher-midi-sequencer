@@ -3,18 +3,23 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
+import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { openVoice, selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 let rootStore: RootStore
 
 const patch = () => rootStore.sequencerStore.patch
+// the sequencer's settings, in the row over the grid
 const sequencerPanel = () =>
-  within(screen.getByRole("region", { name: "Sequencer" }))
-const voicePanel = () => within(screen.getByRole("region", { name: "Voices" }))
-const selectVoice = (number: number) =>
-  fireEvent.click(screen.getByRole("button", { name: `Voice ${number}` }))
+  within(screen.getByRole("group", { name: "Sequencer" }))
+// whether a voice is the one selected, as its lane's name says
+const isSelected = (number: number) =>
+  screen
+    .getByRole("button", { name: `Select voice ${number}` })
+    .getAttribute("aria-pressed")
 
 beforeEach(() => {
   rootStore = new RootStore({
@@ -24,25 +29,38 @@ beforeEach(() => {
   // a plain patch, so the starting values are predictable
   rootStore.sequencerStore.patch = createDefaultPatch()
   render(<App rootStore={rootStore} />)
-  // the voice tab is view state and lives on past a render
+  // the voice selected is view state and lives on past a render
   selectVoice(1)
 })
 
 describe("editing the sequencer", () => {
   it("changes a sequencer setting", () => {
-    choose(sequencerPanel().getByLabelText("Direction"), "Random+")
+    pick(sequencerPanel(), "Direction", "Random+")
     expect(patch().direction).toBe("random+")
+    // the way chosen is named over the glyphs
+    expect(sequencerPanel().getByText("Random+")).toBeInTheDocument()
 
     choose(sequencerPanel().getByLabelText("Pace"), "16th")
     expect(patch().pace).toBe("16th")
+
+    pick(sequencerPanel(), "Step notes", "2")
+    expect(patch().maxNotesPerStep).toBe(2)
+
+    fireEvent.click(
+      sequencerPanel().getByRole("switch", { name: "Sync voices" }),
+    )
+    expect(patch().syncVoices).toBe(true)
   })
 
   it("shows the loop end only for a custom loop", () => {
-    expect(sequencerPanel().queryByText("Loop end")).toBeNull()
+    expect(
+      sequencerPanel().queryByRole("textbox", { name: "Loop end" }),
+    ).toBeNull()
 
-    choose(sequencerPanel().getByLabelText("Loop"), "Custom")
+    pick(sequencerPanel(), "Loop", "Custom")
     fireEvent.click(screen.getByRole("button", { name: "Loop end up" }))
     expect(patch().loop).toEqual({ mode: "custom", end: 16 })
+    expect(sequencerPanel().getByText("ends at step")).toBeInTheDocument()
   })
 
   describe("the grid's size", () => {
@@ -91,23 +109,32 @@ describe("editing the sequencer", () => {
     })
   })
 
-  it("edits the selected voice", () => {
-    selectVoice(2)
-    fireEvent.click(voicePanel().getByRole("switch", { name: "Enable" }))
+  it("edits the open voice", () => {
+    const voice = voiceSettings(2)
+    // its mute is its Enable, switched off
+    fireEvent.click(screen.getByRole("button", { name: "Mute Voice 2" }))
     expect(patch().voices[1].enabled).toBe(true)
 
-    choose(voicePanel().getByLabelText("Rule"), "Down / Up")
+    choose(voice.getByLabelText("Rule"), "Down / Up")
     expect(patch().voices[1].rule).toBe("downup")
     // voice 1 is untouched
     expect(patch().voices[0].rule).toBe("nth")
   })
 
   it("toggles a pattern dot", () => {
-    const dot = voicePanel().getByRole("button", { name: "Voice 1 Dot 3" })
+    // in the lanes under the step editor
+    const dot = () =>
+      within(screen.getByRole("region", { name: "Patterns" })).getByRole(
+        "button",
+        { name: "Voice 1 Dot 3" },
+      )
 
-    fireEvent.click(dot)
+    // the first click opens the closed voice, leaving the dot as it was
+    fireEvent.click(dot())
+    expect(patch().voices[0].pattern[2].on).toBe(true)
+    fireEvent.click(dot())
     expect(patch().voices[0].pattern[2].on).toBe(false)
-    fireEvent.click(dot)
+    fireEvent.click(dot())
     expect(patch().voices[0].pattern[2].on).toBe(true)
   })
 
@@ -128,23 +155,15 @@ describe("editing the sequencer", () => {
     const setPace = (label: string, panel = sequencerPanel()) =>
       choose(panel.getByLabelText("Pace"), label)
 
-    it("gives every tab and pattern row its own voice's colour", () => {
+    it("gives every pattern row, and its settings open, its own voice's colour", () => {
       for (const voice of [1, 2, 3, 4]) {
         const expected = `var(--midiseq-voice-${voice - 1})`
-        const tab = screen.getByRole("button", { name: `Voice ${voice}` })
-        expect(colourOf(tab)).toBe(expected)
         expect(colourOf(row(voice))).toBe(expected)
       }
-    })
-
-    it("underlines the active tab in its voice's colour, not the theme's", () => {
-      selectVoice(3)
-      const tab = screen.getByRole("button", { name: "Voice 3" })
-      expect(tab).toHaveClass("border-voice")
-      expect(tab).not.toHaveClass("border-theme")
-      expect(screen.getByRole("button", { name: "Voice 1" })).toHaveClass(
-        "border-transparent",
-      )
+      voiceSettings(3)
+      expect(
+        colourOf(screen.getByRole("group", { name: "Voice 3 settings" })),
+      ).toBe("var(--midiseq-voice-2)")
     })
 
     it("shows every voice's pattern as its own row of 16 dots", () => {
@@ -158,14 +177,16 @@ describe("editing the sequencer", () => {
     })
 
     it("edits any voice's dot, and selects that voice", () => {
+      // a closed voice's dot opens it, leaving the dot as it was
+      fireEvent.click(dot(3, 4))
+      expect(patch().voices[2].pattern[3].on).toBe(true)
+      expect(isSelected(3)).toBe("true")
+      // open, the dot switches
       fireEvent.click(dot(3, 4))
       expect(patch().voices[2].pattern[3].on).toBe(false)
       // the other voices are untouched
       expect(patch().voices[0].pattern[3].on).toBe(true)
-      expect(screen.getByRole("button", { name: "Voice 3" })).toHaveAttribute(
-        "data-active",
-        "true",
-      )
+      expect(isSelected(3)).toBe("true")
       expect(row(3)).toHaveAttribute("aria-current", "true")
     })
 
@@ -174,10 +195,6 @@ describe("editing the sequencer", () => {
       fireEvent.click(screen.getByRole("button", { name: "Select voice 3" }))
 
       expect(patch()).toBe(before)
-      expect(screen.getByRole("button", { name: "Voice 3" })).toHaveAttribute(
-        "data-active",
-        "true",
-      )
       expect(row(3)).toHaveAttribute("aria-current", "true")
       expect(
         screen.getByRole("button", { name: "Select voice 3" }),
@@ -189,58 +206,26 @@ describe("editing the sequencer", () => {
 
     it("opens a dot's options for its own voice", () => {
       fireEvent.contextMenu(dot(2, 5))
-      const options = within(
-        screen.getByRole("dialog", { name: "Voice 2 Dot 5" }),
-      )
-      fireEvent.change(options.getByLabelText("Ratchet"), {
-        target: { value: "2" },
-      })
+      pick(dotOptions(2, 5), "Ratchet", "2")
       expect(patch().voices[1].pattern[4].ratchet).toBe(2)
       expect(patch().voices[0].pattern[4].ratchet).toBe(1)
-      expect(dot(2, 5)).toHaveAttribute("data-editing", "true")
-      expect(dot(1, 5)).toHaveAttribute("data-editing", "false")
+      expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
+      expect(dot(1, 5)).toHaveAttribute("data-selected", "false")
       // opening a dot's options selects its voice too
-      expect(screen.getByRole("button", { name: "Voice 2" })).toHaveAttribute(
-        "data-active",
-        "true",
-      )
+      expect(isSelected(2)).toBe("true")
     })
 
     it("copies complete dot settings between voices and inserts a silent dot", () => {
-      const source = dot(1, 2)
-      fireEvent.contextMenu(source)
-      fireEvent.change(
-        within(
-          screen.getByRole("dialog", { name: "Voice 1 Dot 2" }),
-        ).getByLabelText("Ratchet"),
-        {
-          target: { value: "3" },
-        },
-      )
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Voice 1 Dot 2" })).getByRole(
-          "button",
-          { name: "Copy" },
-        ),
-      )
+      fireEvent.contextMenu(dot(1, 2))
+      pick(dotOptions(1, 2), "Ratchet", "3")
+      dotEdit(dotOptions(1, 2), "Copy")
 
       fireEvent.contextMenu(dot(2, 4))
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Voice 2 Dot 4" })).getByRole(
-          "button",
-          { name: "Paste" },
-        ),
-      )
+      dotEdit(dotOptions(2, 4), "Paste")
       expect(patch().voices[1].pattern[3].ratchet).toBe(3)
       expect(patch().voices[0].pattern[3].ratchet).toBe(1)
 
-      fireEvent.contextMenu(dot(2, 4))
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Voice 2 Dot 4" })).getByRole(
-          "button",
-          { name: "Insert before" },
-        ),
-      )
+      dotEdit(dotOptions(2, 4), "Insert before")
       expect(patch().voices[1].patternLength).toBe(16)
       expect(patch().voices[1].pattern[3].on).toBe(false)
       expect(patch().voices[1].pattern[4].ratchet).toBe(3)
@@ -256,8 +241,7 @@ describe("editing the sequencer", () => {
       expect(row(1)).toHaveAttribute("data-reach", "8")
 
       // and a faster voice more, on its row only
-      selectVoice(2)
-      setPace("16th", voicePanel())
+      setPace("16th", voiceSettings(2))
       expect(reached(2)).toHaveLength(16)
       expect(reached(1)).toHaveLength(8)
     })
@@ -325,23 +309,38 @@ describe("editing the sequencer", () => {
       expect(reached(1)).toEqual([1, 2])
     })
 
-    it("marks the selected voice's row with an arrow in place of its number", () => {
-      expect(row(1).querySelector("svg")).not.toBeNull()
-      expect(within(row(1)).queryByText("1")).toBeNull()
-      expect(within(row(2)).getByText("2")).toBeInTheDocument()
+    it("heads each lane with its voice's number and instrument, the selected one's pressed", () => {
+      const select = (voice: number) =>
+        within(row(voice)).getByRole("button", {
+          name: `Select voice ${voice}`,
+        })
+      expect(select(1)).toHaveTextContent("1Acoustic Grand Piano")
+      expect(select(1)).toHaveAttribute("aria-pressed", "true")
+      expect(select(2)).toHaveAttribute("aria-pressed", "false")
 
       selectVoice(2)
-      expect(row(2).querySelector("svg")).not.toBeNull()
-      expect(within(row(1)).getByText("1")).toBeInTheDocument()
+      expect(select(2)).toHaveAttribute("aria-pressed", "true")
+      expect(select(1)).toHaveAttribute("aria-pressed", "false")
+    })
+
+    it("shows how many times each voice's pattern comes round a step", () => {
+      const cycles = (voice: number) =>
+        row(voice).querySelector("[title^='Its pattern plays']")?.textContent
+      // only while the voice is open
+      expect(cycles(1)).toBeUndefined()
+      openVoice(1)
+      // the default patch: an 8th-note step, 8th-note voices, 16 dots
+      expect(cycles(1)).toBe("¹⁄₁₆×")
+      setPace("1 Bar")
+      expect(cycles(1)).toBe("½×")
     })
 
     it("keeps the highlight inside the pattern's length", () => {
       setPace("1 Bar")
-      selectVoice(4)
+      // at the head of the open voice's dots
+      openVoice(4)
       for (let i = 0; i < 11; i++) {
-        fireEvent.click(
-          voicePanel().getByRole("button", { name: "Pattern down" }),
-        )
+        fireEvent.click(screen.getByRole("button", { name: "Pattern down" }))
       }
       expect(patch().voices[3].patternLength).toBe(5)
       expect(reached(4)).toEqual([1, 2, 3, 4, 5])
@@ -411,7 +410,7 @@ describe("undo and redo", () => {
   it("walks an edit back and forward again", () => {
     expect(undoButton()).toBeDisabled()
 
-    choose(sequencerPanel().getByLabelText("Direction"), "Backwards")
+    pick(sequencerPanel(), "Direction", "Backwards")
     expect(undoButton()).toBeEnabled()
 
     fireEvent.click(undoButton())
@@ -422,7 +421,7 @@ describe("undo and redo", () => {
   })
 
   it("answers the keyboard", () => {
-    choose(sequencerPanel().getByLabelText("Direction"), "Backwards")
+    pick(sequencerPanel(), "Direction", "Backwards")
     fireEvent.keyDown(window, { code: "KeyZ", ctrlKey: true })
     expect(patch().direction).toBe("fwd")
 
@@ -450,15 +449,11 @@ describe("undo and redo", () => {
     expect(patch()).toBe(before)
   })
 
-  it("leaves the voice tab alone, since it is view state", () => {
-    selectVoice(3)
-    choose(voicePanel().getByLabelText("Rule"), "Rise")
+  it("leaves the voice selected alone, since it is view state", () => {
+    choose(voiceSettings(3).getByLabelText("Rule"), "Rise")
     fireEvent.click(undoButton())
 
     expect(patch().voices[2].rule).toBe("nth")
-    expect(screen.getByRole("button", { name: "Voice 3" })).toHaveAttribute(
-      "data-active",
-      "true",
-    )
+    expect(isSelected(3)).toBe("true")
   })
 })

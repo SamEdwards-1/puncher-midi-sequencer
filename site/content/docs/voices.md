@@ -11,7 +11,7 @@ Each voice has its own pace, gate length, note rule, transposition, [scale fit](
 
 The sequencer chooses the current chord. At each active pattern dot, a voice chooses one note from that chord using its **Rule**. With no notes, it is silent. With one note, every rule chooses that note.
 
-![All four pattern rows stay visible while you edit one voice. Right-click a dot for its options.](/screenshots/voices.png)
+![Voice 4 open on its fourth dot, a tie on 3:3, with the dot's options under its dots. The other voices stay visible as small dots.](/screenshots/voices.png)
 
 ## Choose a note rule {#note-rules}
 
@@ -32,9 +32,13 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ## Edit the pattern {#pattern-dots}
 
-Patterns contain **1–16 dots**. Click a dot to toggle it. Right-click for articulation, accent, velocity, ratchet, probability, and condition. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
+Patterns contain **1–16 dots**. Click a dot to toggle it and open its voice on it. Right-click it, or long-press it on a touch screen, to open its voice without toggling it. Either way the lane grows into a card: the voice's settings in a strip across its top, how many dots its pattern has beside its numbered dots, and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are buttons at the strip's right end, or behind the **⋯** button there when the strip is too narrow to show them all. Point at an option other than accent or velocity to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options); every voice setting but velocity has one too, Mute's for whether the voice plays. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
-Dots show their settings: ratchets carry a number, low-probability dots are hollow, and holds or ties have a tail. Click a row's number to select that voice without changing its rhythm.
+While a voice is open, click or right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made. In the piano roll, the selected dot's notes are ringed, and the first is labelled with the dot, its note, and its velocity.
+
+On a phone, tap a dot to toggle it and open its voice on it, or long-press it to open its voice without toggling it. **Options** in the bar at the bottom opens the dot's options in a sheet. See [On a phone](/docs/the-interface#phone).
+
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot after. A **hold** fills the dot's whole step, ignoring the voice's Length, and lets go right at its end, so the next dot strikes again. A **tie** holds back the note-off: into the same note it sounds as one continuous note, and into a different one the next note starts before the first lets go, so a synth with glide slides between them. In the envelope editor's piano roll a held note ends in a hard stop and a tied note has a slur on into the note it joins. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 
@@ -62,11 +66,13 @@ Last and Not last respond to the probability of the dot before them, so pairing 
 
 By default, voice patterns continue across sequencer steps. With a bar-long step and an eighth-note voice, step 1 uses dots 1–8 and step 2 uses dots 9–16 of a sixteen-dot pattern. **Sync voices** resets the patterns at every step instead.
 
-The piano roll and velocity lanes show the same notes. While the sequence is stopped or paused, hover a note in the piano roll, or its lollipop in a velocity lane, to highlight it and bounce a music note onto the dot that played it. Hover a dot to bring its notes forward in a velocity lane, where the others stay dimmed.
+The piano roll and velocity lanes show the same notes. While the sequence is stopped or paused, hover a note in the piano roll, or its lollipop in a velocity lane, to highlight it and bounce a note onto the dot that played it, drawn as the voice's pace: a sixteenth for a sixteenth voice, a dotted eighth for a dotted eighth, and the modulated pace where the step modulates it. Hover a dot to outline its notes in the piano roll.
 
 ## See the dots a step reaches {#pace-bands}
 
-Behind each pattern row, an outlined **band** marks the dots that voice plays while the sequencer sits on one step. Its length comes from the two paces: the sequencer's **Pace** divided by the voice's. Against a 1 Bar step, a 16th voice reaches 16 dots, an 8th voice 8, a 4th voice 4, and a Half voice 2. A band never covers more dots than the pattern has.
+Behind each pattern lane, a shaded **band** marks the dots that voice plays while the sequencer sits on one step. Its length comes from the two paces: the sequencer's **Pace** divided by the voice's. Against a 1 Bar step, a 16th voice reaches 16 dots, an 8th voice 8, a 4th voice 4, and a Half voice 2. A band never covers more dots than the pattern has.
+
+The figure at the lane's right end says how many times the whole pattern comes round in that step: **1×** once, **½×** half of it, **2⅔×** twice and two thirds more. A fraction too long for the space is rounded, and its tooltip gives it exactly.
 
 While the sequence is stopped, the bands show the step in the editor. During playback they follow the step that is sounding. Change either pace and the bands resize at once. If the step modulates a voice's pace or pattern length, the band shows the modulated value.
 
@@ -86,19 +92,19 @@ When two or more voices sound the same key at the same time, a downward **chevro
 
 Hover a marked dot to see the key and the other voices in its tooltip. The chevrons of its collisions bob while you hover.
 
-This example plays one chord, C4–E4–G4. Voice 1 uses **Lowest** at 8th pace, so it plays C4 on every dot. Voice 2 uses **Up** at 4th pace. Its first dot plays C4 with Voice 1's first two (red). Its fourth comes back round to C4 while Voice 1 plays its last two (yellow).
+This example plays one chord, C4–E4–G4, in half-bar steps. Voice 1 uses **Up** at 16th pace, so it climbs the chord. Voice 2 uses **Lowest** at 8th pace, so it plays C4 on every dot. Their first dots play C4 together (red). Voice 1's seventh dot comes back round to C4 as Voice 2 plays its fourth (yellow).
 
 ![Red and yellow chevrons mark two collisions on C4 between Voice 1 and Voice 2.](/screenshots/collision-dots.png)
 
 ## Collisions in the piano roll {#collisions-piano-roll}
 
-The piano roll under the step editor shows the same collisions: notes from different voices on the same key, overlapping in time. Each note is drawn in its voice's color. Collapse the keyboard to the keys the sequence plays to bring them closer together.
+The piano roll under the pattern lanes shows the same collisions: notes from different voices on the same key, overlapping in time. Each note is drawn in its voice's color. Collapse the keyboard to the keys the sequence plays to bring them closer together.
 
-In a velocity lane, hover a dot to bring its notes forward. Here, hovering Voice 2's first dot lifts its C4 over Voice 1's two C4 notes at the start of the bar. On beat 3, Voice 2's last C4 overlaps Voice 1's again.
+Point at a dot to outline its notes in the roll. Here, Voice 2's **Velocity** tab is open and the mouse is on its first dot: its C4 at the start of the bar sounds with Voice 1's first. Halfway through the second beat, Voice 2's fourth C4 meets Voice 1's seventh.
 
-![Hovering Voice 2's first dot brings its C4 forward in the piano roll, over Voice 1's notes on the same key.](/screenshots/collisions.png)
+![Voice 2's first dot under the mouse, its C4 outlined in the piano roll where Voice 1's C4 sounds at the same time.](/screenshots/collisions.png)
 
 ## Reuse a set of voices {#reuse-patterns}
 
-Use the arrows below the pattern rows to export or import a `.midiseqpat.json` file. It contains all four voices' settings and patterns. Importing replaces the voices in one undo operation and leaves the sequencer and its steps intact.
+Use the arrows on the **Patterns** header above the lanes to import or export a `.midiseqpat.json` file. It contains all four voices' settings and patterns. Importing replaces the voices in one undo operation and leaves the sequencer and its steps intact.
 

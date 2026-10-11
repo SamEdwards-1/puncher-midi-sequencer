@@ -1,7 +1,7 @@
 import { ButtonHTMLAttributes, FC, FieldsetHTMLAttributes } from "react"
 import { cn } from "./cn"
 
-export type ButtonSize = "md" | "sm" | "field" | "pill"
+export type ButtonSize = "md" | "sm" | "field" | "pill" | "icon"
 
 const SIZES: Record<ButtonSize, string> = {
   md: "px-3 text-body",
@@ -10,6 +10,8 @@ const SIZES: Record<ButtonSize, string> = {
   field: "px-[0.6rem] text-small",
   // a small rounded tag, many to a row
   pill: "px-2 text-small",
+  // a glyph alone, as wide as an icon button or a stepper's button
+  icon: "w-[1.6rem] flex-none justify-center px-0 text-small",
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -42,7 +44,7 @@ export const Button: FC<ButtonProps> = ({
 
 export interface ButtonGroupProps
   extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
-  size?: Exclude<ButtonSize, "field" | "pill">
+  size?: Exclude<ButtonSize, "field" | "pill" | "icon">
 }
 
 const GROUP_HEIGHTS: Record<NonNullable<ButtonGroupProps["size"]>, string> = {
@@ -62,8 +64,12 @@ export const ButtonGroup: FC<ButtonGroupProps> = ({
 }) => (
   <fieldset
     className={cn(
-      "m-0 box-border flex min-w-0 flex-none divide-x divide-fg/15 overflow-hidden rounded-sm border border-fg/15 bg-background-secondary p-0",
+      "m-0 box-border flex min-w-0 flex-none divide-x divide-fg/15 overflow-hidden rounded-control border border-fg/15 bg-background-secondary p-0",
       "*:h-full *:rounded-none *:disabled:text-fg/40 *:disabled:opacity-100",
+      // the focus ring inside a button, where the bar's edge can't clip it,
+      // and on a lit one a gap in the ground's colour inside it, as the ring
+      // has outside a lone button, so a fill in the ring's colour can't hide it
+      "*:focus-visible:-outline-offset-2 *:data-[active=true]:focus-visible:shadow-[inset_0_0_0_4px_var(--midiseq-background)]",
       GROUP_HEIGHTS[size],
       className,
     )}
@@ -74,6 +80,8 @@ export const ButtonGroup: FC<ButtonGroupProps> = ({
 export interface IconButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean
+  // never a fill: hovering brightens the glyph, and its focus ring is round
+  bare?: boolean
 }
 
 /**
@@ -82,12 +90,14 @@ export interface IconButtonProps
  */
 export const IconButton: FC<IconButtonProps> = ({
   active = false,
+  bare = false,
   className,
   ...props
 }) => (
   <button
     type="button"
     data-active={active}
+    data-bare={bare}
     className={cn(
       "ds-icon-button flex h-[1.6rem] w-[1.6rem] flex-none items-center justify-center",
       className,

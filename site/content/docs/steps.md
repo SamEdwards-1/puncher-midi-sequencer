@@ -7,7 +7,7 @@ order: 5
 
 ## Select a step {#select-a-step}
 
-Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking queues that step to play next; during recording, it changes the recording target.
+Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
 
 Audition step also makes the editor follow playback. Turn it off to keep a particular step open while the sequence runs.
 
@@ -17,11 +17,12 @@ Audition step also makes the editor follow playback. Turn it off to keep a parti
 
 Hold **Shift** and click a step to select every step from the selected one through it. Or drag a box around steps, starting from the space between or around them; a step itself can't start one, because dragging a step out of the browser exports it as MIDI. The editor keeps showing the first step selected.
 
-A group is what the step menu, **Copy**, **Paste** and **Clear** act on, along with **Ctrl + C** and **Ctrl + V**. Right-click a step in the group to keep it selected; right-click one outside it to select that step alone.
+Right-click a step, or long-press it on a touch screen, to open the step menu. A group is what the step menu, **Copy**, **Paste** and **Clear** act on, along with **Ctrl + C** and **Ctrl + V**. Right-click a step in the group to keep it selected; right-click one outside it to select that step alone.
 
 - **Copy** takes the steps in sequence order. **Paste** puts a copied group in at the selected step, moving the steps from there on along to make room; a single copied step still replaces the step it is pasted onto. The steps pasted are selected afterward.
 - **Insert before** and **Insert after** make as many empty steps as are selected.
 - **Convert to rest** and **Skip** set each step's state. An empty step that is not a rest has nothing to copy or delete, so those two are off for it.
+- **Export step as MIDI** writes the step the editor shows as a MIDI file, as [Export Step MIDI](/docs/export) does.
 - **Clear** empties each step, unless every step selected is a rest, which has nothing to clear; **Delete** takes them all out, closing the gaps.
 
 Each is one undo.
@@ -32,6 +33,8 @@ An empty step with a step that has notes before it and after it shows as a rest,
 
 ## Edit the notes {#notes}
 
+The step editor's header names the selected step and shows its notes at a glance. Use the chevron at its left to fold the editor down to the header, or open it again.
+
 Use **+ Add note**, then type or step a note name. `G#5` sets pitch and octave; `D` keeps the existing octave. The editor can transpose one note or the whole chord by a semitone or octave. **Copy**, **Paste**, and **Clear** apply to the selected step.
 
 **Step notes** sets the active note limit, from 1 to 4. Lowering it dims and silences extra notes without deleting them. **Trim to limit** removes those extras.
@@ -41,7 +44,7 @@ Use **+ Add note**, then type or step a note name. `G#5` sets pitch and octave; 
 | Control | Behavior |
 | --- | --- |
 | Size | 1–64 steps. Steps beyond the current size are kept. |
-| Pace | Duration of each step, from 16 bars to a 32nd-note triplet. |
+| Pace | Duration of each step, from 16 bars to a 32nd-note triplet. Above 1 Bar, every even number of bars up to 16 is a pace, its note marked with the count in roman numerals: 2 Bars is II, 16 Bars XVI. |
 | Direction | Forwards, Backwards, alternating directions, Random, or Random+. |
 | Random+ | Chooses a different step from the one just played. |
 | Loop: Recorded | Ends at the last step holding notes, CCs, or a rest. |

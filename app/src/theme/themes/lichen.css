@@ -38,6 +38,7 @@
   --midiseq-step-rest: #909d4c;             /* derived from editorCursor.foreground, chosen, dramatised */
   --midiseq-step-skip: #3c4129;             /* derived, dramatised */
   --midiseq-grid-dot: #3e422e;              /* derived */
+  --midiseq-step-ring: #e7f98b;             /* theme */
   --midiseq-step-progress: #000000;         /* darkest, on-surface */
   --midiseq-scrollbar: #ffffff38;           /* built-in */
   --midiseq-scrollbar-hover: #ffffff66;     /* built-in */

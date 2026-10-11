@@ -195,7 +195,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
                   void start()
                 }
               }}
-              className="ds-text-input box-border h-[1.7rem] min-w-0 flex-1 rounded-sm border border-divider px-[0.4rem] text-body text-fg focus:border-theme focus:outline-none"
+              className="ds-text-input box-border h-[1.7rem] min-w-0 flex-1 rounded-control border border-divider px-[0.4rem] text-body text-fg focus:border-theme focus:outline-none"
             />
             <span className="text-small text-fg-tertiary">{extension}</span>
           </Row>

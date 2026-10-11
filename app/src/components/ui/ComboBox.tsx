@@ -25,7 +25,8 @@ export interface ComboOption<T> {
   // drawn in a column of its own at the list's right, such as a rule's
   // cycle; the label still says it
   hint?: ReactNode
-  // options under the same heading sit together, one after another
+  // options under the same heading sit together, one after another; one
+  // with none after them is set apart by a line
   group?: string
 }
 
@@ -33,6 +34,13 @@ export interface ComboOption<T> {
 // edges; it opens upwards where it has more room there.
 const LIST_HEIGHT = 288
 const MARGIN = 8
+
+// The list goes in the top layer where the browser has one; elsewhere, as
+// in jsdom, a popover is only ever hidden.
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
 
 /**
  * The options whose labels hold what is typed, in their own order, or all of
@@ -65,6 +73,8 @@ export interface ComboBoxProps<T> {
   // its name, where no label around it gives it one
   "aria-label"?: string
   disabled?: boolean
+  // the value's icon drawn before it in the field too, as a pace's note
+  withIcon?: boolean
   className?: string
 }
 
@@ -81,6 +91,7 @@ export const ComboBox = <T,>({
   onChange,
   "aria-label": label,
   disabled = false,
+  withIcon = false,
   className,
 }: ComboBoxProps<T>): ReactNode => {
   const [open, setOpen] = useState(false)
@@ -147,6 +158,11 @@ export const ComboBox = <T,>({
       })
     }
     update()
+    // In the top layer, over every stacking context the field is in — a
+    // voice card's strip, a lane on the move — and so over what sits on top
+    // of those, as the notices link does; and still in the field's tree,
+    // for its theme and for the clicks a panel it is in counts as its own.
+    list.current?.showPopover?.()
     const onScroll = (event: Event) => {
       if (!list.current?.contains(event.target as Node)) {
         update()
@@ -268,6 +284,15 @@ export const ComboBox = <T,>({
       data-disabled={disabled}
       className={cn("ds-combobox flex min-w-0 border text-body", className)}
     >
+      {withIcon && options[selected]?.icon !== undefined && query === null && (
+        <span
+          aria-hidden="true"
+          data-combobox-icon
+          className="pointer-events-none flex flex-none items-center pl-[0.4rem] text-fg-secondary"
+        >
+          {options[selected].icon}
+        </span>
+      )}
       <input
         ref={input}
         role="combobox"
@@ -338,8 +363,9 @@ export const ComboBox = <T,>({
           ref={list}
           id={`${id}-list`}
           role="listbox"
+          popover={POPOVER}
           style={place}
-          className="fixed z-[60] flex flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+          className="fixed inset-auto z-[60] m-0 flex flex-col overflow-y-auto ds-popover border px-0 py-1 text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
           // a press on the list keeps the focus in the field
           onMouseDown={(event) => event.preventDefault()}
           // and the label around the field doesn't hand it the click
@@ -352,10 +378,14 @@ export const ComboBox = <T,>({
           )}
           {shown.map((option, index) => {
             const heading = option.group !== group ? option.group : undefined
+            const apart = option.group === undefined && group !== undefined
             group = option.group
             const current = Object.is(option.value, value)
             return (
               <div key={optionId(index)} className="contents">
+                {apart && (
+                  <hr className="mx-0 my-1 h-0 border-0 border-t border-solid border-divider" />
+                )}
                 {heading !== undefined && (
                   <span className="px-3 pt-[0.4rem] pb-[0.2rem] text-small text-fg-tertiary">
                     {heading}

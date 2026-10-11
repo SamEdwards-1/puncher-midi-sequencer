@@ -7,7 +7,7 @@ order: 9
 
 ## Edit note velocity {#velocity}
 
-Each voice has a **Velocity** tab under the step editor. A lollipop's head marks its start and velocity; its horizontal stem shows its length. Drag either vertically to change velocity. Click a head to reset it to the voice's velocity.
+Each voice has a **Velocity** tab under the pattern lanes. A lollipop's head marks its start and velocity; its horizontal stem shows its length. Drag either vertically to change velocity. Click a head to reset it to the voice's velocity.
 
 In **Draw** mode, drag across several notes to paint velocities. Notes come from the voice patterns, so you cannot add notes in this lane. Changes apply to the pattern dot that generated the note. Accent lines use **Settings → General → Accent amount**.
 
@@ -31,7 +31,7 @@ The first value sends when the sequencer enters the step. The rest follows durin
 
 ## Zoom and move between steps {#zoom-and-navigation}
 
-Drag the ruler **up** to zoom in, **down** to zoom out, and **sideways** to scroll. The keyboard toggle reduces the piano roll to the keys used in the sequence.
+Drag the ruler **up** to zoom in, **down** to zoom out, and **sideways** to scroll. The toggle in the ruler's corner, over the keys, reduces the piano roll to the keys used in the sequence. Keys that don't fit scroll inside the roll.
 
 The selected CC tab stays open when you change steps. On a step without that CC, it appears as an empty lane. Drawing there creates the envelope for that step.
 

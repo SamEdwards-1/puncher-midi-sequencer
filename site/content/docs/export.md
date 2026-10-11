@@ -15,7 +15,7 @@ Each voice keeps its MIDI channel and instrument setting. Separate tracks put ea
 
 ## Export one step {#export-a-step}
 
-**File → Export Step MIDI…** exports the selected step for one step's duration, as the sequence first reaches it, including its CCs. The settings are shared with sequence export and **Settings → MIDI Export**.
+**File → Export Step MIDI…**, or **Export step as MIDI** in a step's menu, exports the selected step for one step's duration, as the sequence first reaches it, including its CCs. The settings are shared with sequence export and **Settings → MIDI Export**.
 
 In Chrome or Edge, you can also drag a grid step onto the desktop, a folder, or an app that accepts MIDI files. It uses those same export settings.
 

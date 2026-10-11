@@ -72,7 +72,7 @@ offers nothing and nothing changes.
    says it can also hand them to Gemini to call.
 3. Run `get_sequence` with `{}`. Then try the edits under
    [A worked example](#a-worked-example) and watch the grid, the step editor
-   and the Voices panel follow.
+   and the open voice's card follow.
 
 To hear anything, tick an output in **Settings → MIDI**. If it's the built-in
 synth, click anywhere on the page once. Browsers only start audio after a
@@ -100,7 +100,7 @@ await call("set_sequencer", { tempo: 96 })
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the scales the notes suggest, modulations, the transport, the selection, whether there's anything to undo | read-only |
 | `set_steps` | notes, transposing, rests and skips, jumps and CC envelopes, on any number of steps | one entry a call |
 | `set_voices` | voice settings, patterns and dot options, on any number of voices | one entry a call |
-| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the Sequencer panel | one entry a call |
+| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings | one entry a call |
 | `set_modulations` | binds settings to CCs, as a setting's gear does, so the steps' envelopes drive them | one entry a call |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete | one entry a change |
 | `play`, `pause`, `stop` | the transport | — |
@@ -283,11 +283,11 @@ the setting keeps its own value.
 
 | Field | Takes |
 |---|---|
-| `setting` | a voice's `enabled`, `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length`, `channel`, `instrument` or `sync`; a dot's `articulation`, `accent`, `velocity`, `ratchet`, `probability` or `condition`; the sequencer's `pace`, `tonic`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
+| `setting` | a voice's `enabled`, `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length`, `channel`, `instrument` or `sync`; a dot's `articulation`, `ratchet`, `probability` or `condition` (its accent and velocity are set on the dot with `set_voices`, and no CC drives them); the sequencer's `pace`, `tonic`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
 | `voice` | 1 to 4, for a voice's settings, its dots' and `sync`. Without it, `pace`, `transpose_amt` and `transpose_fit` are the sequencer's |
 | `dot` | 1 to 16, the dot of the voice's pattern, for a dot's settings only. Each dot of each voice has its own |
 | `cc` | 0 to 119, one no other modulation has. A new modulation takes the first undefined controller nothing uses, unless given |
-| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, accent, velocity (1 to 127, played as is in place of the voice's, accent and offset), ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none` |
+| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none` |
 | `remove` | `true` stops the CC driving the setting. Its envelopes stay, as plain CCs |
 
 - The values from `from` to `to` spread evenly over CC 0 to 127, in the
@@ -297,8 +297,8 @@ the setting keeps its own value.
   stands for it: what an envelope point sends to set the setting there.
   Draw the envelopes with `set_steps`.
 - A setting has at most one modulation, and a CC drives one setting.
-- The first voice whose setting is modulated is shown in the Voices panel,
-  where its gear is, as `set_voices` shows the voice it changes.
+- The first voice whose setting is modulated is shown, its card opened in
+  the lanes where its gear is, as `set_voices` shows the voice it changes.
 - Changing a modulation's CC or range takes its envelopes along, so each
   step plays as it did wherever it can.
 - A CC that steps already have envelopes for starts driving the setting on

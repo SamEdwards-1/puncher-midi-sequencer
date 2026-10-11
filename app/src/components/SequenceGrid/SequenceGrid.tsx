@@ -5,6 +5,7 @@ import {
   MouseEvent,
   PointerEvent,
   RefObject,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -13,6 +14,8 @@ import {
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { StepPad } from "../../design-system/SequencerPrimitives"
+import { useAuditioned } from "../../hooks/useAuditioned"
+import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import {
   GridEdit,
@@ -32,14 +35,19 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { SCALE_KEYS_WIDTH } from "../Scale/ScaleKeys"
+import { SequenceScale } from "../Scale/SequenceScale"
+import { SequenceRow } from "../SequenceRow/SequenceRow"
+import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
+import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import { PatchName } from "./PatchName"
-import { isAutoRest } from "./restSteps"
+import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
 
@@ -219,41 +227,25 @@ const useArrivals = (count: number): ReadonlyMap<number, Arrival> => {
   return arrivals
 }
 
-/**
- * The step a click is auditioning, from when it starts sounding until it is
- * over or cut short; null the rest of the time, and while the sequence
- * plays, which shows its own step. When it ends goes by the clock rather
- * than anything observable, so it is watched each frame while it sounds.
- */
-const useAuditioned = (): number | null => {
-  const { player } = useStores()
-  const preview = useMobxGetter(player, "preview")
-  const isPlaying = useMobxGetter(player, "isPlaying")
-  const [sounding, setSounding] = useState(false)
-  useEffect(() => {
-    if (preview === null || isPlaying) {
-      setSounding(false)
-      return
-    }
-    let frame = 0
-    const check = () => {
-      setSounding(player.playhead(preview.step) !== null)
-      if (player.sounding()) {
-        frame = requestAnimationFrame(check)
-      }
-    }
-    check()
-    return () => cancelAnimationFrame(frame)
-  }, [player, preview, isPlaying])
-  return sounding && preview !== null && !isPlaying ? preview.step : null
-}
-
 // Keep every step readable at the smallest scroll size, including 64-step grids.
 const MIN_STEP_WIDTH = 85
+// On a phone, where nothing is under the grid to scroll it smaller, a step
+// only needs to be a finger wide, so a four-column grid fits a 320 px window.
+const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
-const GRID_GAP = 6.4
-// the share of the column's height the grid starts at, so the editors below
-// it are in view from the first
+// The spacing scale's steps (styles.css) the grid is laid out with, in px for
+// the sums here: the steps a group step apart, the grid's breathing above
+// them, where the name and Audition step sit, and the less below them, so
+// the buttons under the grid are closer. The styles take them from the
+// stylesheet.
+export const GRID_GAP = 6
+export const GRID_BREATHING = 42
+export const GRID_BREATHING_BELOW = 16
+const GAP = "var(--midiseq-space-group)"
+const BREATHING = "var(--midiseq-space-grid)"
+const BREATHING_BELOW = "var(--midiseq-space-panel)"
+// the most of the column's height the grid starts at; it starts shorter
+// still where the editors below it need the room to be in view
 const START_SHARE = 0.6
 
 const useSize = (ref: RefObject<HTMLElement | null>) => {
@@ -276,8 +268,45 @@ const useSize = (ref: RefObject<HTMLElement | null>) => {
   return size
 }
 
+/** How tall `ref` is, border and all, kept up as it resizes. */
+const useOuterHeight = (ref: RefObject<HTMLElement | null>) => {
+  const [height, setHeight] = useState(0)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (element === null) {
+      return
+    }
+    const measure = () => setHeight(element.offsetHeight)
+    measure()
+    if (typeof ResizeObserver === "undefined") {
+      return
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return height
+}
+
+/**
+ * Something pinned in the grid's pane, on the pane's ground, so the dots stop
+ * behind it; each says how far in its content sits.
+ */
+const CHIP =
+  "pointer-events-auto box-border flex max-w-full items-center rounded-md bg-background py-bar"
+
 // `className` sizes the panel where it sits in a tab rather than a column.
-export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
+// Without `stepEditor`, as on a phone, where the step has a tab of its own,
+// the grid's actions are all there is under it. With `sequenceRow` the
+// sequencer's settings are a strip over the grid, and the patch's name and
+// Audition step are pinned in the grid's pane; without it, as on a phone,
+// they are in a title bar over the column, and the settings a line over the
+// grid saying what they are, which opens them in a sheet.
+export const SequenceGrid: FC<{
+  className?: string
+  stepEditor?: boolean
+  sequenceRow?: boolean
+}> = ({ className, stepEditor = true, sequenceRow = true }) => {
   const { sequencerStore, player, recorder } = useStores()
   const localized = useLocalization()
   const format = useFormat()
@@ -338,6 +367,24 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
 
   // which of the palette's colours the mark stands for, if any
   const jumpColour = (mark: string) => (mark === "-" ? undefined : Number(mark))
+  // what a step's mark says it draws
+  const drawn = (mark: string) => {
+    const autoRest = mark[1] === "a"
+    // every jump's colour that leads here, in the order they go
+    const dests = mark[3] === "-" ? [] : Array.from(mark.slice(3), Number)
+    return {
+      source: jumpColour(mark[2]),
+      dests,
+      autoRest,
+      hasNotes: mark[0] === "n",
+      state:
+        mark[1] === "r" || autoRest
+          ? ("rest" as const)
+          : mark[1] === "s"
+            ? ("skip" as const)
+            : ("normal" as const),
+    }
+  }
 
   const position = useMobxGetter(player, "position")
   const target = useMobxGetter(recorder, "target")
@@ -379,10 +426,12 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
     if (preview && !player.isPlaying) {
       player.previewStep(index)
     }
-    // while playing, it also queues the step; otherwise it moves the record
-    // target
+    // while playing, a step with something in it is queued to play next;
+    // otherwise the click moves the record target
     if (!isRecording && player.isPlaying) {
-      player.queueStep(index)
+      if (!isEmpty(sequencerStore.patch.steps[index])) {
+        player.queueStep(index)
+      }
       return
     }
     recorder.setTarget(index)
@@ -390,6 +439,19 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
 
   // where a right-click opened the menu of the steps selected
   const [menu, setMenu] = useState<Point | null>(null)
+  // A step held on a touch screen opens it there, as a right-click does;
+  // iOS has no context menu for it. A finger can't drag a step out of the
+  // browser as MIDI, so where the pointer is one the steps aren't
+  // draggable, and a press held on one is never taken for a drag.
+  const openMenu = (index: number, at: Point) => {
+    // a step in the group has the menu act on all of it
+    if (!grouped.has(index)) {
+      setSelected(index)
+    }
+    setMenu(at)
+  }
+  const longPress = useLongPress(openMenu)
+  const coarse = useMediaQuery("(pointer: coarse)", false)
 
   /**
    * A block dragged around steps, from the space between and around them.
@@ -468,26 +530,44 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
   }
 
   /**
-   * The column scrolls as one, with the grid stuck to its top. The grid's
-   * layer keeps its full height in the layout while the grid inside it
-   * shrinks by as much as the column has scrolled, so the editors below
-   * follow its bottom edge up; once it is down to its smallest they carry on
-   * underneath it. The scroll goes to a CSS variable rather than to React,
-   * so scrolling never re-renders the steps, and on the grid's frame rather
-   * than the column, so it restyles the grid alone.
+   * The column scrolls as one, the sequence row, or a phone's summary,
+   * stuck to its top and the grid stuck under it. The grid's layer keeps
+   * its full height in the layout while the grid inside it shrinks by as
+   * much as the column has scrolled, so the editors below follow its bottom
+   * edge up; once it is down to its smallest it goes up with them, under
+   * the row, until it has gone. The scroll goes to a CSS variable rather
+   * than to React, so scrolling never re-renders the steps, and on the
+   * grid's frame rather than the column, so it restyles the grid alone.
    *
-   * The envelope editor ends the column. Scrolled on once it is all in view,
-   * it grows rather than moving, its bottom staying at the window's, until
-   * the step editor is under the grid and it fills the view below.
+   * The voice lanes and the roll end the column, the roll taking the height
+   * that is left. The grid starts no taller than leaves the editors, the
+   * roll at its own height, in view; scrolled on once they are, the roll
+   * grows rather than moving, its bottom staying at the window's, until the
+   * lanes' header meets the row and the lanes and the roll fill the view
+   * under it. The editors are never under the grid.
    */
-  // Each side's padding is stepHeight / phi. Include row gaps in the
-  // total height so the same relationship holds for every grid shape.
+  // The grid starts sized for the view under the row.
+  const row = useRef<HTMLDivElement>(null)
+  const rowHeight = useOuterHeight(row)
+  const below = height - rowHeight
+  // The grid breathes as much above and below its steps at every size; its
+  // row gaps are in the total height too.
   const layerAtWidth = (gridWidth: number) => {
     const stepHeight = (gridWidth - (columns - 1) * GRID_GAP) / columns / PHI
-    return stepHeight * (rows + 2 / PHI) + (rows - 1) * GRID_GAP
+    return (
+      stepHeight * rows +
+      (rows - 1) * GRID_GAP +
+      GRID_BREATHING +
+      GRID_BREATHING_BELOW
+    )
   }
-  const minimumGridWidth = columns * MIN_STEP_WIDTH + (columns - 1) * GRID_GAP
+  const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
+  const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
   const smallestLayer = layerAtWidth(minimumGridWidth)
+  // the editors under the grid, and how tall they are with the roll at its
+  // own height: zero until they have been measured
+  const editors = useRef<HTMLDivElement>(null)
+  const [editorsHeight, setEditorsHeight] = useState(0)
   const fullLayer = Math.max(
     smallestLayer,
     Math.min(
@@ -495,29 +575,135 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
         ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
           (columns - 1) * GRID_GAP,
       ),
-      height * START_SHARE,
+      below * START_SHARE,
+      editorsHeight > 0 ? below - editorsHeight : Number.POSITIVE_INFINITY,
     ),
   )
-  // the same while the view is, so the step editor below sits out the grid
-  // drawing again
-  const view = Math.max(0, height - smallestLayer)
-  const column = useMemo(() => ({ scroller, view }), [view])
+  // the same while the view and the grid's start are, so the step editor
+  // below sits out the grid drawing again
+  const view = Math.max(0, below)
+  const column = useMemo(
+    () => ({
+      scroller,
+      view,
+      editors,
+      onEditorsHeight: setEditorsHeight,
+      layer: fullLayer,
+    }),
+    [view, fullLayer],
+  )
+  // the grid stays put rather than stuck where it is taller than the column
+  const stuck = !(height > 0 && smallestLayer > below)
+  // How far the column scrolls before the grid is at its smallest; scrolled
+  // further, it goes up with the editors.
+  const givesWayAt = stuck
+    ? fullLayer - smallestLayer
+    : Number.POSITIVE_INFINITY
   // Once the action buttons are mostly under the grid, their icons drop
   // into the title bar instead.
   const frame = useRef<HTMLDivElement>(null)
   const actionRow = useRef<HTMLDivElement>(null)
   const [actionsAway, setActionsAway] = useState(false)
-  const onScroll = () => {
-    frame.current?.style.setProperty(
-      "--grid-scroll",
-      `${scroller.current?.scrollTop ?? 0}px`,
+  // the actions over the step editor, on its dots: the one element from
+  // render to render, so the step editor still sits out the grid drawing
+  // again
+  const actionsLead = useMemo(
+    () => (
+      <div ref={actionRow}>
+        <ActionButtons />
+      </div>
+    ),
+    [],
+  )
+  // Where the grid is for the scroll: how much it has shrunk, and how far
+  // it has gone up with the editors, no further than out of sight under
+  // the row. The editors are never under it, so what focus scrolls to only
+  // has to clear the row.
+  const place = useCallback(() => {
+    const scrolled = Math.max(0, scroller.current?.scrollTop ?? 0)
+    // in whole pixels, so a fraction left over where it all fits doesn't
+    // move the grid, and the steps aren't drawn between pixels
+    const lift = Math.min(
+      smallestLayer,
+      Math.max(0, Math.round(scrolled - givesWayAt)),
     )
-    const row = actionRow.current?.getBoundingClientRect()
+    frame.current?.style.setProperty("--grid-scroll", `${scrolled}px`)
+    frame.current?.style.setProperty("--grid-lift", `${lift}px`)
+  }, [givesWayAt, smallestLayer])
+  // and again when the grid's sizes change with no scroll
+  useLayoutEffect(() => {
+    place()
+  }, [place])
+  const onScroll = () => {
+    place()
+    const actions = actionRow.current?.getBoundingClientRect()
     const grid = frame.current?.getBoundingClientRect()
-    if (row !== undefined && grid !== undefined) {
-      setActionsAway(row.top + row.height / 2 < grid.bottom)
+    const bar = row.current?.getBoundingClientRect()
+    if (actions !== undefined && grid !== undefined && bar !== undefined) {
+      setActionsAway(
+        actions.top + actions.height / 2 < Math.max(grid.bottom, bar.bottom),
+      )
     }
   }
+
+  // whether a click on a step sounds it
+  const audition = (
+    <>
+      <Localized name="sequencer-preview" />
+      <Toggle
+        label={localized["sequencer-preview"]}
+        checked={preview}
+        onChange={setPreview}
+        disabled={isPlaying}
+      />
+    </>
+  )
+
+  // The step selected, drawn as in the grid and shrunk to the sequence row's
+  // height, at the row's far right: a press sounds it, whether or not
+  // Audition step is on, with the grid scrolled out of view. Not on a phone,
+  // which has no row. While the sequence plays it waits.
+  const shownStep = Math.min(selected, last)
+  const toolbarStep = (() => {
+    const { source, dests, autoRest, state, hasNotes } = drawn(marks[shownStep])
+    return (
+      <StepPad
+        step={shownStep + 1}
+        state={state}
+        hasNotes={hasNotes}
+        playing={!isPlaying && auditioned === shownStep}
+        recordingTarget={isRecording && target === shownStep}
+        playbackIndicator={<StepArc />}
+        jumpSource={source}
+        jumpDestination={dests.length > 0 ? dests : undefined}
+        autoRest={autoRest}
+        aria-label={format("sequencer-preview-step", {
+          step: shownStep + 1,
+        })}
+        title={format("sequencer-preview-step", { step: shownStep + 1 })}
+        // with no `selected`, a button that sounds the step, not one
+        // pressed or not: always the step selected, it has no ring to
+        // tell it from the rest
+        data-toolbar-step
+        disabled={isPlaying}
+        // the row's controls are 1.7rem tall under their names
+        style={{ width: "3.6rem", fontSize: "0.6rem" }}
+        // as a click on the step in the grid does, the sequence stopped;
+        // while any step sounds from a click, a press cuts it short
+        onClick={() => {
+          if (auditioned !== null) {
+            player.stopPreview()
+            return
+          }
+          player.previewStep(shownStep)
+          recorder.setTarget(shownStep)
+        }}
+      />
+    )
+  })()
+
+  // golden-ratio pads, as many as a row holds, and the gaps between
+  const gridSpan = `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`
 
   return (
     <Panel
@@ -526,61 +712,78 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
     >
       {/* three columns, the outer two equal, so the action icons sit in the
           middle of the bar */}
-      <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 overflow-hidden">
-        <span className="min-w-0">
-          <PatchName />
-        </span>
-        <ActionIcons shown={actionsAway} />
-        <span className="flex items-center justify-end gap-[0.4rem] text-small font-normal text-fg-secondary">
-          <Localized name="sequencer-preview" />
-          <Toggle
-            label={localized["sequencer-preview"]}
-            checked={preview}
-            onChange={setPreview}
-            disabled={isPlaying}
-          />
-        </span>
-      </PanelHeader>
+      {!sequenceRow && (
+        <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-strip overflow-hidden">
+          <span className="min-w-0">
+            <PatchName />
+          </span>
+          {/* on a phone the buttons are never far, nothing under them to
+              scroll the grid over them, and the bar has no room to spare */}
+          {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
+          <span className="flex items-center justify-end gap-group text-small font-normal text-fg-secondary">
+            {audition}
+          </span>
+        </PanelHeader>
+      )}
       <div
         ref={scroller}
         data-grid-scroller
         className="min-h-0 min-w-0 flex-1 overflow-y-auto"
         style={
           {
-            // what focus scrolls to lands below the grid, not under it
-            scrollPaddingTop: smallestLayer,
             // for the gutters inside to give up the scrollbar's width
             "--scrollbar-gutter": `${gutter}px`,
+            // what focus scrolls to lands below the row, not under it
+            scrollPaddingTop: rowHeight,
           } as CSSProperties
         }
         onScroll={onScroll}
       >
+        {/* stuck to the column's top, over the grid as it goes up */}
+        <div
+          ref={row}
+          data-sticky-row
+          className="sticky top-0 z-20 bg-background"
+        >
+          {sequenceRow ? (
+            <SequenceRow end={toolbarStep} />
+          ) : (
+            <SequenceSummary />
+          )}
+        </div>
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
         <div
           className={cn(
-            "pointer-events-none top-0 z-10",
-            height > 0 && smallestLayer > height ? "relative" : "sticky",
+            "pointer-events-none z-10",
+            stuck ? "sticky" : "relative",
           )}
-          style={{ height: fullLayer }}
+          // stuck under the row
+          style={{ height: fullLayer, top: stuck ? rowHeight : 0 }}
         >
           <div
             ref={frame}
             data-grid-frame
             // without Preflight, padding would add to the height it is given
-            className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background shadow-[0_1px_0_var(--midiseq-divider)]"
+            // its dots run on into the actions and the step editor under
+            // it, with a line between only once they have gone under it
+            className={cn(
+              "pointer-events-auto relative box-border flex select-none items-center justify-center bg-background bg-dots bg-bottom",
+              actionsAway && "shadow-[0_1px_0_var(--midiseq-divider)]",
+            )}
             style={
               {
-                minWidth: minimumGridWidth + (2 * MIN_STEP_WIDTH) / PHI,
+                minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
                 "--grid-scroll": "0px",
+                "--grid-lift": "0px",
+                // pushed up by the lanes, out of their way
+                top: "calc(-1 * var(--grid-lift))",
                 "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                "--grid-step-height": `calc((var(--grid-height) - ${(rows - 1) * GRID_GAP}px) / ${rows + 2 / PHI})`,
+                "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
                 height: "var(--grid-height)",
-                paddingBlock: `calc(var(--grid-step-height) / ${PHI})`,
+                paddingTop: BREATHING,
+                paddingBottom: BREATHING_BELOW,
                 paddingInline: "var(--grid-step-height)",
-                backgroundImage:
-                  "radial-gradient(var(--midiseq-grid-dot) 1px, transparent 1px)",
-                backgroundSize: "12px 12px",
               } as CSSProperties
             }
             onPointerDown={onFramePointerDown}
@@ -594,27 +797,17 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
               ref={grid}
               className="relative grid content-center"
               style={{
-                width: `calc(var(--grid-step-height) * ${PHI * columns} + ${(columns - 1) * GRID_GAP}px)`,
-                height: `calc(var(--grid-step-height) * ${rows} + ${(rows - 1) * GRID_GAP}px)`,
-                gap: GRID_GAP,
+                width: gridSpan,
+                height: `calc(var(--grid-step-height) * ${rows} + ${rows - 1} * ${GAP})`,
+                gap: GAP,
                 gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
                 gridTemplateRows: `repeat(${rows}, auto)`,
               }}
             >
               {Array.from({ length: stepCount(size) }, (_, index) => {
-                const mark = marks[index]
-                const source = jumpColour(mark[2])
-                // every jump's colour that leads here, in the order they go
-                const dests =
-                  mark[3] === "-" ? [] : Array.from(mark.slice(3), Number)
-                const autoRest = mark[1] === "a"
-                const state =
-                  mark[1] === "r" || autoRest
-                    ? "rest"
-                    : mark[1] === "s"
-                      ? "skip"
-                      : "normal"
-                const hasNotes = mark[0] === "n"
+                const { source, dests, autoRest, state, hasNotes } = drawn(
+                  marks[index],
+                )
                 const active = playing === index
                 const arrival = arrivals.get(index)
                 const bounce =
@@ -657,7 +850,11 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     jumpSource={source}
                     jumpDestination={dests.length > 0 ? dests : undefined}
                     autoRest={autoRest}
-                    className={bounce?.className}
+                    // held without the page's own long-press menu
+                    className={cn(
+                      "[-webkit-touch-callout:none]",
+                      bounce?.className,
+                    )}
                     style={
                       {
                         animationDelay:
@@ -673,15 +870,15 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     }}
                     onContextMenu={(event) => {
                       event.preventDefault()
-                      // a step in the group has the menu act on all of it
-                      if (!grouped.has(index)) {
-                        setSelected(index)
-                      }
-                      setMenu(menuPoint(event))
+                      openMenu(index, menuPoint(event))
                     }}
-                    draggable
+                    {...longPress(index)}
+                    draggable={!coarse}
                     onPointerEnter={() => stepMidi.prepare(index)}
-                    onPointerDown={() => stepMidi.prepare(index)}
+                    onPointerDown={(event) => {
+                      stepMidi.prepare(index)
+                      longPress(index).onPointerDown(event)
+                    }}
                     onFocus={() => stepMidi.prepare(index)}
                     onDragStart={(event) => stepMidi.drag(index, event)}
                   />
@@ -706,13 +903,74 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
                     {
                       gridRow: Math.floor(last / columns) + 1,
                       gridColumn: (last % columns) + 1,
-                      "--fall-slide": `calc(${columns - (last % columns)} * (100% + 0.4rem))`,
+                      "--fall-slide": `calc(${columns - (last % columns)} * (100% + ${GAP}))`,
                       animationDelay: `${waveDelay(edit, last, last + 1)}ms`,
                     } as CSSProperties
                   }
                 />
               )}
             </div>
+            {/* With no title bar over the column, the patch's name at the
+                pane's top left and Audition step at its right, a panel step
+                in from its sides, in its breathing over the steps; the
+                action icons, once
+                the buttons are under the grid, in the middle. */}
+            {sequenceRow && (
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 box-border grid grid-cols-[1fr_auto_1fr] items-center gap-strip px-panel"
+                style={{ height: BREATHING }}
+              >
+                <span className="flex min-w-0">
+                  {/* the name's own inset is the chip's, and while it is
+                      edited the chip takes all the room there is */}
+                  <span
+                    className={cn(
+                      CHIP,
+                      "min-w-0 px-label has-[input]:w-full [&>button]:mx-0",
+                    )}
+                    data-grid-chip
+                  >
+                    <PatchName />
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    CHIP,
+                    "px-strip transition-opacity duration-200",
+                    !actionsAway && "pointer-events-none opacity-0",
+                  )}
+                >
+                  <ActionIcons shown={actionsAway} />
+                </span>
+                <span className="flex min-w-0 justify-end">
+                  <span
+                    className={cn(
+                      CHIP,
+                      "gap-group px-strip text-small text-fg-secondary",
+                    )}
+                    data-grid-chip
+                  >
+                    {audition}
+                  </span>
+                </span>
+              </div>
+            )}
+            {/* the notes the sequence uses, under its name, its top level
+                with the grid's; in from the side as far as the name's text
+                (the chip's inset, then the name button's padding and
+                border), or less where the room left of the grid is
+                narrower */}
+            {sequenceRow && (
+              <div
+                className="pointer-events-auto absolute"
+                style={{
+                  top: BREATHING,
+                  left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH}px - ${GAP}))`,
+                }}
+              >
+                <SequenceScale />
+              </div>
+            )}
             {block !== null && (
               <div
                 aria-hidden
@@ -723,14 +981,22 @@ export const SequenceGrid: FC<{ className?: string }> = ({ className }) => {
             )}
           </div>
         </div>
-        {/* no taller than it is, the envelope editor's room to grow at its
-            end included, so the scroll ends with the step editor under the
-            grid at its smallest and the envelope editor filling the view */}
-        <div>
-          <div ref={actionRow}>
-            <ActionButtons />
-          </div>
-          <StepEditor column={column} />
+        {/* no taller than it is, the roll's room to grow at its end
+            included, so the scroll ends with the step editor under the grid
+            at its smallest and the lanes and the roll filling the view */}
+        <div ref={editors} data-column-editors>
+          {stepEditor ? (
+            // the actions on the grid's dots, the step editor's with them
+            <StepEditor column={column} lead={actionsLead} />
+          ) : (
+            // a phone's dots end under the actions, at a line
+            <div
+              ref={actionRow}
+              className="border-b border-divider bg-dots bg-top"
+            >
+              <ActionButtons />
+            </div>
+          )}
         </div>
       </div>
       {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}

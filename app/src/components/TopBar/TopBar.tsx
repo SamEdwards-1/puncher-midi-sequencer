@@ -1,14 +1,24 @@
+import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import { FC, lazy, Suspense } from "react"
-import logo from "../../assets/puncher-logo.svg?raw"
+import { usePatternFileActions } from "../../actions/file"
+import mark from "../../assets/puncher-mark-colour.svg?raw"
+import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
-import { Localized } from "../../localize/useLocalization"
-import { EditMenu } from "../EditMenu/EditMenu"
-import { FileMenu } from "../FileMenu/FileMenu"
-import { Columns, THREE_COLUMN_TRACKS } from "../SequencerEditor/layout"
+import { Localized, useLocalization } from "../../localize/useLocalization"
+import { EditItems, EditMenu } from "../EditMenu/EditMenu"
+import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
+import { Columns, TRANSPORT_NAMES } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
-import { MenuBarButton, MenuBarLink } from "../ui/Menu"
+import {
+  MenuBarButton,
+  MenuBarLink,
+  MenuBarMenu,
+  MenuDivider,
+  MenuItem,
+  MenuLinkItem,
+} from "../ui/Menu"
 
 // loaded the first time it opens rather than with the page
 const SettingsDialog = lazy(() =>
@@ -17,26 +27,26 @@ const SettingsDialog = lazy(() =>
   })),
 )
 
+const HELP_URL = "/docs/introduction"
+
 export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   const { settingsTab } = useStores()
   const settingsOpen = useMobxGetter(settingsTab, "open")
+  const names = useMediaQuery(TRANSPORT_NAMES)
 
   const menus = (
-    <div className="flex items-center gap-2">
-      {/* inline rather than an <img>, so the logo's currentColor is ours.
-          The site's front page; leaving with unsaved work asks first. */}
-      <a
-        href="/"
-        className="flex h-7 flex-none pr-2 text-logo [&>svg]:h-full [&>svg]:w-auto"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
-        dangerouslySetInnerHTML={{ __html: logo }}
-      />
+    <div className="flex items-center gap-label">
+      {/* the logo's mark:
+          a section step from the first menu's name, with the bar's gap and
+          the button's own inset. The site's front page; leaving with
+          unsaved work asks first. */}
+      <Logo spaced />
       <FileMenu />
       <EditMenu />
       <MenuBarButton active={settingsOpen} onClick={() => settingsTab.show()}>
         <Localized name="sequencer-settings" />
       </MenuBarButton>
-      <MenuBarLink href="/docs/introduction">
+      <MenuBarLink href={HELP_URL}>
         <Localized name="sequencer-help" />
       </MenuBarLink>
     </div>
@@ -45,31 +55,95 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   return (
     <header
       className={cn(
-        "box-border h-12 flex-shrink-0 items-center border-b border-divider bg-background-dark",
-        columns === "three"
-          ? // the editor's own columns, so the transport ends where the
-            // grid's content does, 1rem in from its column's edge. No gap or
-            // padding, which would move the columns off the editor's.
-            cn("grid", THREE_COLUMN_TRACKS)
-          : // the transport ends at the right of the window
-            "flex justify-between gap-2 px-4",
+        // the transport ends at the right of the window, where the grid's
+        // content does, a panel step in from its edge, and at least a
+        // section step clear of the menus; a phone's has less to spare.
+        // With no rule between them the bar and the toolbar row read
+        // as one surface, where a phone's tabs keep theirs.
+        "box-border flex h-12 flex-shrink-0 items-center justify-between bg-background-dark",
+        columns === "phone"
+          ? "gap-group border-b border-divider px-strip"
+          : "gap-section px-panel",
       )}
     >
-      {columns === "three" ? (
-        <div className="col-span-2 flex min-w-0 items-center justify-between gap-2 px-4">
-          {menus}
-          <TransportControls />
-        </div>
+      {columns === "phone" ? (
+        <>
+          <PhoneMenus />
+          <TransportControls compact phone />
+        </>
       ) : (
         <>
           {menus}
-          {/* in one column there's no room for the buttons' names */}
-          <TransportControls compact={columns === "one"} />
+          {/* in a narrower window there's no room for the buttons' names */}
+          <TransportControls compact={!names} />
         </>
       )}
       <Suspense fallback={null}>
         {settingsOpen && <SettingsDialog onClose={settingsTab.close} />}
       </Suspense>
     </header>
+  )
+}
+
+/**
+ * The punch-card mark, a row in each voice's colour, named Puncher for a
+ * screen reader. Inline rather than an <img>, so the theme's voice colours
+ * reach it.
+ */
+const Logo: FC<{ spaced?: boolean }> = ({ spaced }) => (
+  <a
+    href="/"
+    aria-label="Puncher"
+    className={cn(
+      "flex size-7 flex-none text-logo no-underline [&>svg]:size-full",
+      spaced && "mr-strip",
+    )}
+    // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
+    dangerouslySetInnerHTML={{ __html: mark }}
+  />
+)
+
+/**
+ * A phone's top bar has room for the logo's mark and one menu beside the
+ * transport: File's items, Edit's, the patterns' import and export, which
+ * have no header over the lanes there, Settings (with About Puncher's
+ * third-party notices) and Help.
+ */
+const PhoneMenus: FC = () => {
+  const { settingsTab } = useStores()
+  const { items, dialogs } = useFileMenu()
+  const { exportPatterns, importPatterns } = usePatternFileActions()
+  const localized = useLocalization()
+  return (
+    <div className="flex min-w-0 items-center gap-label">
+      <Logo />
+      <MenuBarMenu
+        label={localized["sequencer-menu"]}
+        icon={<DotsVerticalIcon size={18} aria-hidden="true" />}
+      >
+        {(close) => (
+          <>
+            {items(close)}
+            <MenuDivider />
+            <EditItems close={close} keys={false} />
+            <MenuDivider />
+            <MenuItem close={close} onSelect={importPatterns}>
+              {localized["sequencer-patterns-import"]}
+            </MenuItem>
+            <MenuItem close={close} onSelect={exportPatterns}>
+              {localized["sequencer-patterns-export"]}
+            </MenuItem>
+            <MenuDivider />
+            <MenuItem close={close} onSelect={() => settingsTab.show()}>
+              {localized["sequencer-settings"]}
+            </MenuItem>
+            <MenuLinkItem href={HELP_URL} close={close}>
+              {localized["sequencer-help"]}
+            </MenuLinkItem>
+          </>
+        )}
+      </MenuBarMenu>
+      {dialogs}
+    </div>
   )
 }

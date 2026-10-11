@@ -12,7 +12,7 @@ export {
 export { Checkbox } from "../components/ui/Checkbox"
 export { ComboBox } from "../components/ui/ComboBox"
 export { Dialog } from "../components/ui/Dialog"
-export { ButtonField, Field, FieldGroup, Fields } from "../components/ui/Field"
+export { ButtonField, Field, Fields } from "../components/ui/Field"
 export {
   ContextMenu,
   MenuBarMenu,
@@ -28,6 +28,15 @@ export { Slider } from "../components/ui/Slider"
 export { Stepper } from "../components/ui/Stepper"
 export { Toggle } from "../components/ui/Toggle"
 export { Tooltip } from "../components/ui/Tooltip"
+export {
+  type DotCollision,
+  type DotSize,
+  type DotState,
+  dotState,
+  PatternDot,
+  PatternDotPlayhead,
+  type PatternDotProps,
+} from "./PatternDot"
 export {
   StepPad,
   type StepPadProps,

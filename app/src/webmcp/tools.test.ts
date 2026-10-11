@@ -656,7 +656,7 @@ describe("set_voices", () => {
       "voices[0].voice must be a whole number from 1 to 4, not 5",
     )
     expect(await error({ voice: 1, pace: "quaver" })).toMatch(
-      /^voices\[0\]\.pace can't be "quaver"; it is one of 16bar, 8bar/,
+      /^voices\[0\]\.pace can't be "quaver"; it is one of 16bar, 14bar/,
     )
     expect(await error({ voice: 1, pattern: "x-y" })).toMatch(
       /^voices\[0\]\.pattern must be 1 to 16 dots/,
@@ -917,11 +917,11 @@ describe("set_modulations", () => {
     ])
     // every pace, the first at the CC's 0 and the last at its 127
     const { values } = result.modulations[0]
-    expect(values).toHaveLength(20)
+    expect(values).toHaveLength(24)
     expect(values[0]).toEqual({ value: "16bar", cc: 0 })
-    expect(values[19]).toEqual({ value: "32ndT", cc: 127 })
+    expect(values[23]).toEqual({ value: "32ndT", cc: 127 })
     expect(result.note).toMatch(/^No step has an envelope for Voice 2 · Pace/)
-    // shown in the Voices panel, where its gear is
+    // shown in its card, where its gear is
     expect(view.voice).toBe(1)
     expect(patch().modulations).toEqual([
       {
@@ -1056,6 +1056,12 @@ describe("set_modulations", () => {
     expect(await refused({ setting: "tempo" })).toMatch(
       /^modulations\[0\]\.setting can't be "tempo"; it is one of enabled, pace, length/,
     )
+    // a dot's accent and velocity are set on the dot, not driven by a CC
+    for (const setting of ["accent", "velocity"]) {
+      expect(await refused({ setting, voice: 1, dot: 1 })).toMatch(
+        `modulations[0].setting can't be "${setting}"`,
+      )
+    }
     expect(await refused({ setting: "pace", voice: 1, from: "17th" })).toMatch(
       /^modulations\[0\]\.from can't be "17th"/,
     )

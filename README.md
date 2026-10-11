@@ -10,17 +10,21 @@ It plays through a built-in SoundFont synth, and sends MIDI to anything on
 your machine — [Signal](https://signalmidi.app), a DAW, or hardware — and
 records from any MIDI keyboard.
 
-![The midiseq window: the sequencer's settings on the left, the grid and the step editor in the middle, the four voices on the right](screenshots/midiseq.png)
+![The midiseq window: the sequencer's settings on the left; in the middle the grid, the step editor's header, the four voices' pattern lanes with voice 1 open, and the piano roll; the voice settings on the right](screenshots/midiseq.png)
 
 Reading the window above: the **sequencer**'s settings are on the left, the
-**grid** and the selected step's **editor** in the middle, and the four
-**voices** on the right. The coloured dots on steps 3, 8 and 12 are jumps —
-each pair shares a colour, the source marked at its top right and the
-destination at its bottom left, so 3 jumps to 6, 8 to 1 and 12 to 14. Step 11
-is a rest and step 15 a skip. Step 8 is selected, and its four notes are
-listed below the grid, the G#3 in red as it's outside the patch's A minor.
-The outlined runs of dots are the ones each voice plays on that step, and the
-chevrons above two of them mark voices sounding the same note at once.
+**grid**, the selected step's **editor**, the voices' **patterns** and the
+**piano roll** in the middle, and the **voices**' settings on the right. The
+coloured marks on steps 3, 8 and 12 are jumps — each pair shares a colour, the
+source marked at its top right and the destination at its bottom right, so 3
+jumps to 6, 8 to 1 and 12 to 14. Step 11 is a rest and step 15 a skip. Step 8
+is selected, and its four notes are listed in the step editor's header, the
+G#3 in red as it's outside the patch's A minor. Under it, each voice's pattern
+is a lane of dots in sixteen shared columns; the shaded runs are the dots each
+voice plays on that step, and the chevrons above two of them mark voices
+sounding the same note at once. Voice 1 is open on its seventh dot, a
+ratchet, with the dot's options in a strip under its dots, and the roll below
+rings that dot's notes.
 
 ## Requirements
 
@@ -117,12 +121,15 @@ A step can be a **Rest** — visited, but silent bar its CCs — or a **Skip**,
 never visited. Set it in the step editor.
 Any step can be dragged out of the grid as a MIDI file (see [Files](#files)).
 
-The grid and the step editor scroll together: as you scroll down, the grid
-stays at the top and shrinks to a compact size, and the editors carry on
-underneath it; the action buttons, once under the grid, wait as icons in its
-title bar. Once the envelope editor is all in view, scrolling on makes it
-taller, its bottom staying at the window's, until the notes above it have
-gone under the grid and it fills the view.
+The grid, the step editor, the voices' lanes and the piano roll scroll
+together. The grid starts no taller than leaves everything under it, down to
+the roll, in view. As you scroll down, it stays at the top and shrinks to a
+compact size while the rest carries on underneath it; the action buttons,
+once under the grid, wait as icons in its title bar. Scrolling on makes the
+roll taller, its bottom staying at the window's, until the lanes and the roll
+fill the view under the grid. Where they don't fit there — a short window, or
+a voice open — the lanes push the grid up out of the way, so they are never
+under it.
 
 ### The sequencer
 
@@ -170,13 +177,22 @@ modulation can reach each of them at every tonic, and none, within a CC's
 
 ### The step editor
 
-The step editor lists the selected step's notes by name, so you can add,
-remove, retune or transpose them by hand — a note at a time, or all of them
-by a semitone or an octave. A note can be typed as well as stepped — `G#5`,
-or just `D` to stay in the octave it is already on. Its header makes the step
-**Normal**, a **Rest** or a **Skip**, and copies, pastes or clears it. Lower
-**Step notes** below what a step holds and the notes past it are dimmed and
-silent, with **Trim to limit** to drop them.
+The step editor sits under the grid's action buttons. Its header names the
+step — "Step 08" — with the scale and the step's pace, its notes at a glance,
+**Copy**, **Paste** and **Clear**, and whether the step is **Normal**, a
+**Rest** or a **Skip**. The chevron at its left folds the editor down to that
+header, leaving more room for the lanes and the roll, and it stays folded or
+open from one visit to the next. Open, it lists the step's notes by name, so
+you can add, remove, retune or transpose them by hand — a note at a time, or
+all of them by a semitone or an octave — beside the scale's keys and how many
+notes the voices can play. A note can be typed as well as stepped — `G#5`, or
+just `D` to stay in the octave it is already on. Lower **Step notes** below
+what a step holds and the notes past it are dimmed and silent, with **Trim to
+limit** to drop them.
+
+Right-click a step in the grid, or long-press it on a touch screen, for its
+menu: copy, paste, **Export step as MIDI**, as **File → Export Step MIDI…**
+writes it, convert to rest, skip, insert before or after, clear and delete.
 
 Several steps can be selected at once: `Shift`+click a step to select those
 between the selected one and it, or drag a box around steps from the space
@@ -191,25 +207,33 @@ that step shows a target icon for each jump that leads to it, in a row along
 its bottom edge. An empty step between
 two steps with notes shows as a rest, its icon in place of the number.
 
-<img src="screenshots/step-editor.png" width="693" alt="The step editor for step 8: E3, G#3, B3 and D4, the G#3 in red with a warning beside the A minor keys; below them, its jump: 50% to step 1, otherwise the next step">
+<img src="screenshots/step-editor.png" width="693" alt="The step editor for step 8: its header with the notes E3, G#3, B3 and D4, Copy, Paste, Clear and Normal; below it the four notes, the G#3 in red with a warning, beside the A minor keys; then its jump: always, 50% of the time, to step 1, otherwise the next step">
 
 **Jumps** are what make a sequence wander. Any step can jump to any other step
 when its rule passes — always, every third visit, 25% of the time, and so on.
 A jump draws as a coloured pair in the grid: the source marked at its top
-right, the destination at its bottom left. Failed jumps fall through to the
+right, the destination at its bottom right. Failed jumps fall through to the
 next step, or to a "normal" step you choose. A step has one jump, added in the
-step editor with **+ Jump rule** beside **+ Add note**: one row holds its rule
-and the destination and normal step, each picked from the grid with its
-crosshair button, and its **X** takes the whole jump away. The rules are
-**Always**; **1x**–**7x**, which pass that many times and then fail once;
-**2:2**–**8:8**, which pass on the last of every two to eight visits;
-**10%**–**90%**; and **Last** and **Not last**, which pass when the last jump
-tried did, or didn't.
+step editor with **+ Jump rule** beside **+ Add note**: one row holds its rule,
+its probability, and the destination and normal step, each picked from the
+grid with its crosshair button, and its **X** takes the whole jump away. The
+rules are **Always**; **1x**–**7x**, which pass that many times and then fail
+once; and **2:2**–**8:8**, which pass on the last of every two to eight
+visits. **Probability**, 10% to 100%, is the chance the jump is taken when its
+rule lets it be.
 
-### Velocity & CCs
+### The piano roll and envelopes
 
-Under the notes, each voice has a **Velocity** tab: a lollipop for every note
-it plays on the step — its head where the note starts, as high as it plays,
+Under the voices' lanes are the lane tabs, their tools, the ruler and a piano
+roll of the notes the step plays, which takes the rest of the column's height
+and its full width, the keys and the value axis at their own widths. Every
+voice's notes are in its colour; point at a dot and its notes are outlined,
+the notes under the playhead glow, and the selected dot's notes — with those
+of the holds and ties joined to it — are ringed, the first named with its
+dot, note and velocity ("Dot 7 · B3 · 80").
+
+Each voice has a **Velocity** tab: a lollipop for every note it plays on the
+step — its head where the note starts, as high as it plays,
 its stem as long as it sounds — over the other voices', dimmed. Drag a head or
 stem up or down to set that note's velocity; click a head to return its note
 to the voice's velocity; in **Draw**, drag across the notes to paint them. A
@@ -246,7 +270,8 @@ before this choice existed ramp, as they always did.
 
 Down the left is a keyboard with a row for every key, black and white alike,
 level with the roll's rows, and beside it a column ruling off each octave
-under its C; the key under the mouse names itself. The button above it
+under its C; the key under the mouse names itself, and keys that don't fit
+scroll inside the roll. The button in the ruler's corner, over the keys,
 collapses the scale to only the keys the sequence plays, and back. The roll's
 columns shade in turn — by the bar zoomed out, by the beat or less zoomed in —
 and the values read down the right in the envelope's colour, or a Velocity
@@ -297,33 +322,50 @@ silent; with one note, every rule plays that note.
 | **Walk** | Start on a random note, then move one note position up or down at random; at an end, move inward. |
 | **No Repeat** | Pick randomly from notes with a different pitch from the last one played; if none is available, repeat it. |
 
-Every voice's pattern shows at once, a row each, 1 to 16 dots long. Click a
-dot to turn it on or off, or right-click it for its step options:
-articulation, accent, velocity, ratchet, probability and condition. A
-velocity typed there is kept exactly — an accent only if it lands on one. The
-dot then shows what it carries: a ratchet's count inside it, an accent larger
-or smaller, a probability under 100% hollow, a hold or tie a tail to the next
-dot, solid or hollow, and a condition a mark at its corner. Clicking or
-right-clicking a dot also selects its voice; clicking a row's number selects
-the voice without changing any dots. The arrows under the rows export the
-four voices — their patterns and settings — to a `.midiseqpat.json` file, to
-try against another sequence, or import them in one undo, leaving the
-sequencer and its steps as they are.
+Every voice's pattern shows at once, a lane each under the step editor, 1 to
+16 dots long in sixteen columns the voices share, so the patterns line up.
+Click a dot to turn it on or off and open its voice on it; right-click it (or
+long-press it on a touch screen) to open its voice without switching it. The
+lane grows into a card in the voice's colour, with numbered dots, its pace,
+length and rule under its name, and the dot's options in a strip under the
+dots — on or off, articulation, accent, velocity, ratchet, probability and
+condition — and its copy, paste, shift, swap, insert and reset as buttons at
+the strip's right end, or behind the **⋯** button where the strip is too
+narrow for them. Click or right-click another of its dots to edit that one
+instead, or use the arrow keys, Home and End to move along them; the close
+button at the card's corner, or Escape, puts the voice back in its row. The
+other voices shrink to rows of small dots that still show every edit. A
+velocity typed there is kept exactly — an accent only if it lands on one.
+The articulation, ratchet, probability and condition each have a gear while
+you point at them, to drive them from a CC (see [Modulation](#modulation));
+the accent and velocity are set on the dot alone. The dot then shows what it
+carries: a ratchet split into its hits, an accent larger or smaller, a
+probability under 100% a wedge of that share, a hold a bridge and a tie a
+slur from the dot before, and a condition a mark at its corner.
+Clicking or right-clicking a dot also selects its voice; clicking a lane's
+number or instrument selects the voice and opens it on the dot it last had,
+or closes it again, without changing any dots, and its mute and solo buttons
+sit beside them. The figure at a lane's end is how many times its pattern
+comes round in a step. The arrows on the lanes' **Patterns** header
+export the four voices — their patterns and settings — to a
+`.midiseqpat.json` file, to try against another sequence, or import them in
+one undo, leaving the sequencer and its steps as they are.
 
-<img src="screenshots/voices.png" width="451" alt="The Voices panel for voice 4, its four pattern rows below, and the step options of voice 4's fourth dot: a tie with the condition 3:3">
+<img src="screenshots/voices.png" width="693" alt="The voices' pattern lanes with voice 4 open on its fourth dot: sixteen numbered dots, and under them the dot's options, a tie with the condition 3:3; the other three voices as rows of small dots in the same columns">
 
 **Where a step comes in.** Voices run on through their patterns at their own
 paces from step to step, so a step usually comes in partway through them —
 with a bar-long step and 8th-note voices, step 1 plays dots 1–8 and step 2
-dots 9–16. The outline around the dots in each pattern row marks the ones the
-step plays: while playing, the step sounding; while stopped, the step in the
+dots 9–16. The shaded band behind the dots in each pattern lane marks the
+ones the step plays: while playing, the step sounding; while stopped, the step in the
 editor, as the sequence would first reach it. The piano roll and its Velocity
 lanes show the same notes. Stopped or paused, point at one, or at its
 lollipop, and the note turns the colour of the text while the dot that played
-it bounces and shows a music note, which stands out on a hollow dot as on a
-filled one. Point at a dot instead and, on a Velocity tab, where the roll's
-notes are dimmed, its own come up at full strength. **Sync voices** starts
-every step from the first dots instead.
+it bounces and shows its voice's pace as a note — a sixteenth for a sixteenth
+voice, a dotted eighth for a dotted eighth, as the step may modulate it —
+which stands out on an off dot as on an on one. Point at a dot instead and
+its notes are outlined in the roll.
+**Sync voices** starts every step from the first dots instead.
 
 **Collisions.** When two or more voices sound the same note at the same time
 on the step in the editor, the dots that played it get a small downward
@@ -504,7 +546,7 @@ choices are kept for next time.
 
 Tick **Built-in synth** among the outputs in **Settings → MIDI** and midiseq
 plays on its own, each voice with a General MIDI instrument of its own, chosen
-under **Instrument** in the Voices panel. It plays MuseScore General, by
+under **Instrument** in the voice's card among the lanes. It plays MuseScore General, by
 S. Christian Collins and Frank Wen (MIT), served with the app, fetched the
 first time it's wanted and kept in the browser; `npm run dev` and the build
 download it for you (see `scripts/fetch-soundfont.mjs`). Its sound starts with
@@ -545,12 +587,33 @@ nine light, the two defaults and twenty made from VS Code themes (see
 
 ### Narrow windows
 
-Below 1650px wide, the Sequencer settings leave their own column and become a
-tab beside Voices, on the left, with the grid on the right. Below 1320px
-everything shares one column, with a tab each for the Grid, Voices and
-Sequencer.
+The window is one column at every width: the Sequencer settings are a row
+over the grid, and a voice's settings are in its card among the lanes. Where
+a row is too narrow, its last controls go behind ⋯, and narrower still it
+wraps.
 
 ![The window at 1440px, the sequencer's settings and the voices tabbed on the left, and at 1000px, everything in one column with a tab each for the grid, the voices and the sequencer](screenshots/narrow.png)
+
+**On a phone,** below 768px, the tabs are **Grid** and **Step**. The top
+bar keeps the logo, one menu — the File and Edit menus' items, the
+patterns' import and export, Settings, Help — and the transport. **Grid** is
+the grid and its action buttons; a press held on a step opens its menu. Over
+the grid one line says what the sequencer's settings are (size, pace,
+direction, loop, scale, transpose), and a tap on it opens them all in the
+**Sequence** sheet. **Step** has the step editor folded to
+its header, with the step's menu in place of Copy, Paste and Clear, then the
+open voice as two rows of eight big dots, the other voices as rows of small
+dots, and the roll in the height left. A tap switches a dot and opens its
+voice on it; a press held on one opens its voice without switching it; a
+finger drawn across a voice's dots paints them all as the first went, in one
+undo, opening nothing. Tap a note in the roll and its dot flashes. Once a dot
+is selected, a bar at the bottom names it and sums up its options;
+**Options** opens them all in a sheet, as rows big enough for a finger, with
+the dot's edits under them. The open voice's card sums up its settings beside
+its name; the settings button before mute and solo opens them all in a sheet
+of the same rows.
+
+![A phone, 390px wide: the Grid tab; the Step tab with voice 1 open as two rows of eight dots over the other voices and the roll, the bar naming its seventh dot; and that dot's options in a sheet](screenshots/phone.png)
 
 ## Agents
 
@@ -574,7 +637,7 @@ browser has no WebMCP, nothing is offered.
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the transport, the selection |
 | `set_steps` | notes, rests and skips, jumps and CC envelopes, on any number of steps at once |
 | `set_voices` | a voice's settings, its pattern and its dots' options |
-| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the Sequencer panel |
+| `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings |
 | `set_modulations` | binds a setting to a CC, as its gear does, so the steps' envelopes drive it |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete |
 | `play`, `pause`, `stop` | the transport |
@@ -604,7 +667,8 @@ a worked example, and how it's built.
 | `H` `Y` `F` `T` | hold Hold, Sync, Flip, Transpose — or, with Latch on, turn them on and off |
 | `B` | Draw, and back to Edit, with the envelope graph focused |
 | `Alt` | points and strokes off the grid, while dragging or drawing |
-| `Esc` | closes a dialog, menu or popup |
+| `←` / `→`, `Home` / `End` | the previous or next dot of the open voice, or its first or last |
+| `Esc` | closes a dialog, menu or popup, or else the open voice |
 
 On a Mac, `⌘` stands in for `Ctrl`.
 

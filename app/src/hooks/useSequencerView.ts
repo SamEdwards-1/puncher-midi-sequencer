@@ -138,6 +138,20 @@ export function usePreviewOnClick() {
   return useAtom(previewOnClickAtom)
 }
 
+// Whether the step editor's notes and jump show under its header, or the
+// header alone. Remembered between visits.
+const stepEditorOpenAtom = atomWithStorage("midiseq.stepEditorOpen", true)
+
+// On a phone, where the step has a tab of its own over the lanes and the
+// roll, it starts folded to its header, whatever it is elsewhere.
+const phoneStepEditorOpenAtom = atom(false)
+
+export function useStepEditorOpen(phone = false) {
+  const desktop = useAtom(stepEditorOpenAtom)
+  const onPhone = useAtom(phoneStepEditorOpenAtom)
+  return phone ? onPhone : desktop
+}
+
 // The envelope editor's tool, grid and open lane. The grid is a note value
 // in beats; the lane is a voice's velocity or a CC envelope, by its id.
 export type EnvelopeTool = "edit" | "draw" | "erase"
@@ -163,9 +177,11 @@ export function useSelectedLane() {
 }
 
 // The pattern dot that played the note pointed at in the envelope editor's
-// piano roll, for the Voices panel to mark; null while none is pointed at,
-// and while the sequence runs.
-const pointedNoteDotAtom = atom<VoiceDot | null>(null)
+// piano roll, for the lanes to mark, and where in the step the note
+// starts, from 0 to 1, for the pace the dot then played at; null while none
+// is pointed at, and while the sequence runs.
+export type PointedNote = VoiceDot & { start: number }
+const pointedNoteDotAtom = atom<PointedNote | null>(null)
 
 export function usePointedNoteDot() {
   return useAtomValue(pointedNoteDotAtom)
@@ -175,13 +191,54 @@ export function useSetPointedNoteDot() {
   return useSetAtom(pointedNoteDotAtom)
 }
 
-// The pattern dot under the mouse in the Voices panel: its collisions bob
+// The pattern dot under the mouse in the lanes: its collisions bob
 // wherever they are marked, and its notes come up out of the piano roll's
 // dimmed ones.
 const hoveredDotAtom = atom<VoiceDot | null>(null)
 
 export function useHoveredDot() {
   return useAtom(hoveredDotAtom)
+}
+
+// The pattern dot selected in the lanes, its options open: the piano roll
+// rings its notes and names it. Null while none is.
+const selectedDotAtom = atom<VoiceDot | null>(null)
+
+export function useSelectedDot() {
+  return useAtomValue(selectedDotAtom)
+}
+
+export function useSetSelectedDot() {
+  return useSetAtom(selectedDotAtom)
+}
+
+// The voice open on a phone, its dots two rows of eight. A tap on a dot
+// opens its voice, but a stroke painted across dots selects one without
+// opening anything, so the two are kept apart. Null while every voice is a
+// pip row.
+const phoneOpenVoiceAtom = atom<VoiceIndex | null>(0)
+
+export function usePhoneOpenVoice() {
+  return useAtom(phoneOpenVoiceAtom)
+}
+
+// A note tapped in the piano roll, whose dot flashes in the lanes; `id`
+// counts the taps, so the same note twice flashes twice.
+export interface FlashedDot extends VoiceDot {
+  id: number
+}
+const flashedDotAtom = atom<FlashedDot | null>(null)
+
+export function useFlashedDot() {
+  return useAtomValue(flashedDotAtom)
+}
+
+export function useFlashDot() {
+  const set = useSetAtom(flashedDotAtom)
+  return useCallback(
+    (dot: VoiceDot) => set((last) => ({ ...dot, id: (last?.id ?? 0) + 1 })),
+    [set],
+  )
 }
 
 // Asks for the envelope editor to be brought into view: set when a lane is
@@ -193,11 +250,9 @@ export function useRevealEnvelope() {
   return useAtom(revealEnvelopeAtom)
 }
 
-// Which settings pane the right-hand column shows when the window is too
-// narrow for the sequencer's own column.
-// The tab open where panes share a column: in one column the grid is a
-// tab as well, and the one shown first; beside the grid, its Voices tab.
-export type SidePane = "grid" | "voices" | "sequencer"
+// A phone's tab open: the grid's, the one shown first, the step's (its
+// lanes and its roll).
+export type SidePane = "grid" | "step"
 const sidePaneAtom = atom<SidePane>("grid")
 
 export function useSidePane() {
@@ -219,12 +274,13 @@ export function useSoloRestore() {
   return useAtom(soloRestoreAtom)
 }
 
-// Whether a voice's instrument, changed, changes every voice's with it: a
-// setting of this machine, kept between visits.
-const syncInstrumentsAtom = atomWithStorage("midiseq.syncInstruments", false)
+// Whether a voice's instrument, changed, changes every voice's with it, and
+// while it does, each voice's instrument from before they were linked, which
+// unlinking gives back. Unlinked to start with, every visit.
+const linkedInstrumentsAtom = atom<readonly number[] | null>(null)
 
-export function useSyncInstruments() {
-  return useAtom(syncInstrumentsAtom)
+export function useLinkedInstruments() {
+  return useAtom(linkedInstrumentsAtom)
 }
 
 export function useSelectedVoice() {
@@ -280,7 +336,14 @@ export function useSelectionAccess() {
       selectedStep: () => store.get(selectedStepAtom),
       selectStep: (step: number) => store.set(selectedStepAtom, step),
       selectedVoice: () => store.get(selectedVoiceAtom),
-      selectVoice: (voice: VoiceIndex) => store.set(selectedVoiceAtom, voice),
+      // as a click on its lane's name does: its card opens, its settings
+      // in it, on its first dot unless it is open already
+      selectVoice: (voice: VoiceIndex) => {
+        store.set(selectedVoiceAtom, voice)
+        if (store.get(selectedDotAtom)?.voice !== voice) {
+          store.set(selectedDotAtom, { voice, dot: 0 })
+        }
+      },
       // whether a click on a step sounds it
       auditions: () => store.get(previewOnClickAtom),
       // the steps selected, within the grid's size

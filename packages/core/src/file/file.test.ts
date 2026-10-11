@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { setStepNotes } from "../commands/patchCommands"
+import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
 import { PatchJSON, StepJSON, VoiceJSON } from "../entities/types"
@@ -289,6 +290,199 @@ describe("the file format", () => {
     const file = beforeJumpProbability()
     file.version = FILE_VERSION
     expect(parseFile(JSON.stringify(file)).ok).toBe(false)
+  })
+
+  // A file as version 4 saved it, when a CC could drive a dot's accent and
+  // its velocity: voice 1's second dot has both, beside its ratchet, and
+  // step 1 has envelopes for all three CCs.
+  const beforeDotLevelsFixed = () => {
+    const file = JSON.parse(serializeFile(createFile(createDemoPatch())))
+    file.version = 4
+    file.patch.modulations = [
+      {
+        target: { kind: "dot", voice: 0, dot: 1, setting: "accent" },
+        cc: 20,
+        from: "none",
+        to: "-",
+      },
+      {
+        target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
+        cc: 21,
+        from: 1,
+        to: 4,
+      },
+      {
+        target: { kind: "dot", voice: 2, dot: 3, setting: "velocity" },
+        cc: 22,
+        from: 1,
+        to: 127,
+      },
+    ]
+    file.patch.steps[0].envelopes = [20, 21, 22].map((cc, id) => ({
+      id,
+      cc,
+      channel: 1,
+      points: [{ time: 0, value: 127 }],
+    }))
+    return file
+  }
+
+  it("drops a dot's accent and velocity modulations, in a file from when they had them", () => {
+    const result = parseFile(JSON.stringify(beforeDotLevelsFixed()))
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.file.version).toBe(FILE_VERSION)
+      expect(result.patch.modulations).toEqual([
+        {
+          target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
+          cc: 21,
+          from: 1,
+          to: 4,
+        },
+      ])
+      // their envelopes stay, as plain CCs
+      expect(result.patch.steps[0].envelopes.map(({ cc }) => cc)).toEqual([
+        20, 21, 22,
+      ])
+      // it plays: voice 1's second dot ratchets four times at the voice's
+      // velocity, unaccented, and voice 3's fourth dot at the voice's too
+      const engine = new Engine(result.patch)
+      engine.start(0)
+      const notes = engine
+        .render(2.5)
+        .events.filter((event) => event.type === "noteOn")
+      expect(
+        notes
+          .filter((note) => note.voice === 0 && note.beat < 0.5)
+          .map(({ beat, velocity }) => [beat, velocity]),
+      ).toEqual([
+        [0, 80],
+        [0.25, 80],
+        [0.3125, 80],
+        [0.375, 80],
+        [0.4375, 80],
+      ])
+      expect(
+        notes.find((note) => note.voice === 2 && note.beat === 2.25)?.velocity,
+      ).toBe(70)
+      // and saves without them
+      const saved = parseFile(serializeFile(createFile(result.patch)))
+      expect(saved.ok && saved.patch).toEqual(result.patch)
+    }
+  })
+
+  it.each([
+    1, 3,
+  ])("drops them too in a version %i file, through every step since", (version) => {
+    const file = beforeDotLevelsFixed()
+    file.version = version
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && result.file.version).toBe(FILE_VERSION)
+    expect(
+      result.ok && result.patch.modulations.map(({ target }) => target),
+    ).toEqual([{ kind: "dot", voice: 0, dot: 1, setting: "ratchet" }])
+  })
+
+  it("refuses a dot's accent or velocity modulation in a file saved since they were dropped", () => {
+    const file = beforeDotLevelsFixed()
+    file.version = FILE_VERSION
+    // named where it is, as any setting a modulation can't drive is
+    expect(parseFile(JSON.stringify(file))).toEqual({
+      ok: false,
+      error: expect.stringMatching(
+        /^patch\.modulations\.0\.target\.setting: Expected one of "articulation", "ratchet"/,
+      ),
+    })
+  })
+
+  // A file as version 5 saved it, when a dot's hold or tie joined it to the
+  // dot before: voice 1, four dots long, ties its first dot in from its
+  // last and holds its third, its fifth, past the length, has a tie of its
+  // own, and a CC drives its first dot's articulation.
+  const beforeJoinsAhead = () => {
+    const file = JSON.parse(serializeFile(createFile(createDefaultPatch())))
+    file.version = 5
+    const voice = file.patch.voices[0]
+    voice.patternLength = 4
+    voice.pattern[0].articulation = "tie"
+    voice.pattern[2].articulation = "hold"
+    voice.pattern[4].articulation = "tie"
+    file.patch.modulations = [
+      {
+        target: { kind: "dot", voice: 0, dot: 0, setting: "articulation" },
+        cc: 20,
+        from: "none",
+        to: "tie",
+      },
+      {
+        target: { kind: "dot", voice: 0, dot: 2, setting: "ratchet" },
+        cc: 21,
+        from: 1,
+        to: 4,
+      },
+    ]
+    return file
+  }
+
+  const articulations = (patch: PatchJSON) =>
+    patch.voices[0].pattern.slice(0, 6).map((dot) => dot.articulation)
+
+  it("moves each hold and tie back a dot, in a file from when they joined the dot before", () => {
+    const result = parseFile(JSON.stringify(beforeJoinsAhead()))
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.file.version).toBe(FILE_VERSION)
+      // the first dot's tie comes round to the last; the one past the
+      // length would land there too, so it keeps its own place
+      expect(articulations(result.patch)).toEqual([
+        "none",
+        "hold",
+        "none",
+        "tie",
+        "tie",
+        "none",
+      ])
+      // the first dot's articulation modulation goes with it; others stay
+      expect(result.patch.modulations.map(({ target }) => target)).toEqual([
+        { kind: "dot", voice: 0, dot: 3, setting: "articulation" },
+        { kind: "dot", voice: 0, dot: 2, setting: "ratchet" },
+      ])
+    }
+  })
+
+  it("keeps a hold past the length off the last dot, which the first's has", () => {
+    // the first dot has none, so its place on the last dot stays empty
+    const file = beforeJoinsAhead()
+    file.patch.modulations = []
+    const voice = file.patch.voices[0]
+    voice.pattern[0].articulation = "none"
+    voice.pattern[4].articulation = "hold"
+    voice.pattern[5].articulation = "tie"
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && articulations(result.patch)).toEqual([
+      "none",
+      "hold",
+      "none",
+      "none",
+      "hold",
+      "tie",
+    ])
+  })
+
+  it("leaves holds and ties where they are in a file saved since", () => {
+    const file = beforeJoinsAhead()
+    file.version = FILE_VERSION
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && articulations(result.patch)).toEqual([
+      "tie",
+      "none",
+      "hold",
+      "none",
+      "tie",
+      "none",
+    ])
   })
 
   // A file as version 2 saved it, when Transpose was Shift and a voice's

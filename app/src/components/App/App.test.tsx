@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
+import { openVoice } from "../../test/voices"
 import { App } from "./App"
 
 const createStore = () =>
@@ -13,12 +14,12 @@ describe("App", () => {
     render(<App rootStore={createStore()} />)
 
     expect(screen.getByRole("banner")).toBeInTheDocument()
-    expect(screen.getByText("Sequencer")).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "Sequencer" })).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: "Jump rule" }),
     ).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Grid" })).toBeInTheDocument()
-    expect(screen.getByText("Voices")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: "Patterns" })).toBeInTheDocument()
     for (const action of ["Hold", "Sync", "Flip", "Transpose"]) {
       expect(screen.getByRole("button", { name: action })).toBeInTheDocument()
     }
@@ -57,6 +58,21 @@ describe("App", () => {
     expect(rootStore.player.isPlaying).toBe(false)
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull()
     expect(audition()).toBeEnabled()
+  })
+
+  it("plays the step selected from Step, until the sequence plays", () => {
+    const rootStore = createStore()
+    render(<App rootStore={rootStore} />)
+    const previewStep = vi.spyOn(rootStore.player, "previewStep")
+    const playStep = () => screen.getByRole("button", { name: "Step" })
+
+    fireEvent.click(screen.getByRole("button", { name: "Step 3" }))
+    previewStep.mockClear()
+    fireEvent.click(playStep())
+    expect(previewStep).toHaveBeenCalledWith(2)
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }))
+    expect(playStep()).toBeDisabled()
   })
 
   it("records what is played on the chosen step", () => {
@@ -192,6 +208,8 @@ describe("App", () => {
       ),
     }
     render(<App rootStore={rootStore} />)
+    // at the head of the open voice's dots
+    openVoice(1)
     const pattern = screen.getByRole("textbox", { name: "Pattern" })
     const dragging = () => "midiseqDragging" in document.documentElement.dataset
     expect(rootStore.sequencerStore.patch.voices[0].patternLength).toBe(16)
@@ -218,7 +236,7 @@ describe("App", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
     const transpose = within(
-      screen.getByRole("region", { name: "Sequencer" }),
+      screen.getByRole("group", { name: "Sequencer" }),
     ).getByRole("textbox", { name: "Transpose" })
 
     const type = (text: string) => {

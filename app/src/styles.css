@@ -19,10 +19,19 @@
    Those are built on the layout in theme/layout.css: a colour added here
    needs adding there too, and npm run theme -- --all makes them again. */
 :root {
-  --midiseq-font: Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
+  /* booksss, the UI font, is preloaded from the page's head
+     (scripts/uiFont.ts); the stack after it is what the UI was set in before */
+  --midiseq-font:
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
   --midiseq-mono-font: "Roboto Mono", monospace;
+  /* booksss's OpenType features, on wherever the UI font is. Its dnom and
+     ordn would change every digit and every lowercase letter, so those two
+     are the font-dnom and font-ordn utilities below instead. */
+  --midiseq-font-features: "kern", "case", "lnum", "tnum", "zero", "ss01";
 
-  --midiseq-theme: #4b76cf;
+  /* the accent: the logo's pink (its fourth row, #ec5ab0) a shade deeper,
+     so white on it and it on the ground read as well as the blue did */
+  --midiseq-theme: #d23f98;
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #97a7c8;
   --midiseq-fg-secondary: #818ca6;
@@ -56,6 +65,7 @@
   --midiseq-step-skip: #2a3242;
   /* the dot pattern behind the grid of steps */
   --midiseq-grid-dot: #323b4e;
+  --midiseq-step-ring: #d23f98;
   /* the playing step's spinner: the darkest colour here */
   --midiseq-step-progress: #141820;
 
@@ -101,21 +111,54 @@
   --midiseq-logo: #fbbbd1;
 }
 
-/* Inter has no Japanese or Chinese, so those languages name the system
-   fonts that do, rather than leave the browser to pick one per character. */
+/* The spacing scale: 16 px, and each step phi apart, 42 · 26 · 16 · 10 · 6 ·
+   4 · 2. The deeper a thing sits, the step below it it takes. It is no part
+   of the palette, the same in every theme, so it has a block of its own,
+   which the themes' tooling leaves be. Tailwind names the steps (see the
+   @theme block below): p-panel, gap-strip, mt-label and the rest. */
+:root {
+  /* the grid's breathing above its steps; a panel step below them */
+  --midiseq-space-grid: 42px;
+  /* a section's header: the Patterns row, the top bar's gaps */
+  --midiseq-space-section: 26px;
+  /* a panel's content: every edge-to-content inset, a lane's name */
+  --midiseq-space-panel: 16px;
+  /* within a strip: between its groups; the voice card's inner padding */
+  --midiseq-space-strip: 10px;
+  /* within a group: a pair of controls, the card's ring in from its lane,
+     the grid's steps apart */
+  --midiseq-space-group: 6px;
+  /* a name over its control */
+  --midiseq-space-label: 4px;
+  /* inside a bar, between grouped buttons */
+  --midiseq-space-bar: 2px;
+
+  /* the corners of every control you type in or press: buttons and their
+     bars, selects, steppers, fields. Round things (dots, toggles, a bare
+     glyph's hover, the toolbar's pills) keep their own. A theme's radius
+     still wins where it sets one. */
+  --midiseq-control-radius: 3px;
+}
+
+/* booksss and Inter have no Japanese or Chinese, so those languages name
+   the system fonts that do, rather than leave the browser to pick one per
+   character. */
 :root:lang(ja) {
   --midiseq-font:
-    Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato, "Hiragino Sans",
-    "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo,
+    sans-serif;
 }
 :root:lang(zh-Hans) {
   --midiseq-font:
-    Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato, "PingFang SC",
-    "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
+    sans-serif;
 }
 
 :root[data-theme="light"] {
-  --midiseq-theme: #007acc;
+  /* the logo's pink, deeper again on the light ground */
+  --midiseq-theme: #c2378a;
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #000000;
   --midiseq-fg-secondary: #333333;
@@ -148,6 +191,7 @@
   --midiseq-step-rest: #d7dfe5;
   --midiseq-step-skip: #dfe3e6;
   --midiseq-grid-dot: #c7ccd1;
+  --midiseq-step-ring: #c2378a;
   --midiseq-step-progress: #000000;
   --midiseq-scrollbar: #00000040;
   --midiseq-scrollbar-hover: #00000073;
@@ -177,13 +221,32 @@
    utility resolves through the live value and follows a theme change. */
 @theme inline {
   --font-sans: var(--midiseq-font);
+  --font-sans--font-feature-settings: var(--midiseq-font-features);
   --font-mono: var(--midiseq-mono-font);
+  /* the mono font keeps its own features, though booksss's inherit into it
+     (Consolas has a case and an ss01 of its own) */
+  --font-mono--font-feature-settings: normal;
 
   --text-micro: 0.55rem;
   --text-tiny: 0.7rem;
   --text-small: 0.75rem;
   --text-body: 0.8rem;
   --text-title: 0.9rem;
+
+  /* the spacing scale's steps, by how deep what they space sits: p-panel,
+     gap-group, -mt-bar. Inline, these names are the utilities' alone; an
+     arbitrary value or a stylesheet says var(--midiseq-space-panel). */
+  --spacing-grid: var(--midiseq-space-grid);
+  --spacing-section: var(--midiseq-space-section);
+  --spacing-panel: var(--midiseq-space-panel);
+  --spacing-strip: var(--midiseq-space-strip);
+  --spacing-group: var(--midiseq-space-group);
+  --spacing-label: var(--midiseq-space-label);
+  --spacing-bar: var(--midiseq-space-bar);
+
+  /* rounded-control: a control's corners, a theme's radius where it sets
+     one, as the design system's controls take it */
+  --radius-control: var(--midiseq-radius, var(--midiseq-control-radius));
 
   --color-theme: var(--midiseq-theme);
   --color-on-surface: var(--midiseq-on-surface);
@@ -234,8 +297,16 @@
     color: var(--midiseq-fg);
     background-color: var(--midiseq-background);
     font-family: var(--midiseq-font);
+    font-feature-settings: var(--midiseq-font-features);
     overscroll-behavior: none;
     overflow: hidden;
+  }
+
+  /* The mono font set as an SVG attribute, as the step editor's labels are:
+     its own features, as the font-mono utility gives it. (A font shorthand
+     resets them too, so the rules that set it that way need nothing.) */
+  [font-family="var(--midiseq-mono-font)"] {
+    font-feature-settings: normal;
   }
 
   /* What Preflight would have done, for our controls only. Utilities sit in
@@ -322,6 +393,17 @@
 
   .midiseq ::-webkit-scrollbar-thumb:hover {
     background-color: var(--midiseq-scrollbar-hover);
+  }
+
+  /* The piano roll scrolls the keys that don't fit with no bar of its own:
+     the bar's gutter, gone once the roll grows tall enough for every key,
+     would narrow the roll while it is there. */
+  .midiseq [data-roll] {
+    scrollbar-width: none;
+  }
+
+  .midiseq [data-roll]::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -411,9 +493,33 @@
     animation: midiseq-dot-pulse 720ms ease-out;
   }
 
+  /* The dot whose note was tapped in the roll: the same swell, lit, under
+     another name for the next tap, so tapping the note again flashes it
+     again (see VoiceLanes). */
+  .ds-dot[data-flash="a"] {
+    animation: midiseq-dot-flash 720ms ease-out;
+  }
+
+  .ds-dot[data-flash="b"] {
+    animation: midiseq-dot-flash-again 720ms ease-out;
+  }
+
+  /* A phone's sheet of dot options, rising from the bottom edge. Only while
+     it rises is it moved, so the lists it opens place themselves on the
+     window rather than on it. */
+  .sheet-rise {
+    animation: midiseq-sheet-rise 220ms ease-out;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .dot-pulse {
+    .dot-pulse,
+    .sheet-rise {
       animation: none;
+    }
+
+    .ds-dot[data-flash="a"],
+    .ds-dot[data-flash="b"] {
+      animation-name: midiseq-dot-light;
     }
   }
 
@@ -437,12 +543,14 @@
   }
 
   /* the thumb takes another colour where a field says, as a modulated one
-     does while it shows a step's value */
+     does while it shows a step's value, and another size where a sheet
+     wants it big enough for a finger */
   .slider::-webkit-slider-thumb {
     appearance: none;
-    margin-top: -0.35rem;
-    width: 0.9rem;
-    height: 0.9rem;
+    /* centred on the track */
+    margin-top: calc((0.2rem - var(--midiseq-slider-thumb-size, 0.9rem)) / 2);
+    width: var(--midiseq-slider-thumb-size, 0.9rem);
+    height: var(--midiseq-slider-thumb-size, 0.9rem);
     border-radius: 50%;
     background: var(--midiseq-slider-thumb, var(--midiseq-fg));
   }
@@ -454,8 +562,8 @@
   }
 
   .slider::-moz-range-thumb {
-    width: 0.9rem;
-    height: 0.9rem;
+    width: var(--midiseq-slider-thumb-size, 0.9rem);
+    height: var(--midiseq-slider-thumb-size, 0.9rem);
     border: none;
     border-radius: 50%;
     background: var(--midiseq-slider-thumb, var(--midiseq-fg));
@@ -470,6 +578,19 @@
     cursor: default;
     opacity: var(--midiseq-disabled-opacity, 0.4);
   }
+}
+
+/* While the voice lanes move, an open voice's card is drawn by stand-ins
+   gliding over them (see laneMotion), so its own ground and frame stand
+   aside. Outside the layers, to win over the utilities that draw them. */
+[data-lanes-moving] [data-frame="ground"] {
+  background-color: transparent;
+}
+
+[data-lanes-moving] [data-frame="ring"],
+[data-lanes-moving] [data-frame="card"] {
+  border-color: transparent;
+  background-color: transparent;
 }
 
 @keyframes midiseq-collision-bounce {
@@ -497,6 +618,57 @@
   }
   100% {
     transform: scale(1);
+  }
+}
+
+@keyframes midiseq-dot-flash {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+    filter: brightness(1.6);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+  85% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes midiseq-dot-flash-again {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+    filter: brightness(1.6);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+  85% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* still, only lit */
+@keyframes midiseq-dot-light {
+  35% {
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes midiseq-sheet-rise {
+  0% {
+    transform: translateY(100%);
   }
 }
 
@@ -659,4 +831,46 @@
   100% {
     transform: none;
   }
+}
+
+/* booksss's dnom and ordn, which no root can turn on: every digit becomes a
+   denominator, every lowercase letter a superscript ordinal. The rest of its
+   features stay on alongside. */
+@utility font-dnom {
+  font-feature-settings: var(--midiseq-font-features), "dnom";
+}
+
+@utility font-ordn {
+  font-feature-settings: var(--midiseq-font-features), "ordn";
+}
+
+/* The sequence pane's dot pattern, behind the grid and on down past the
+   actions and the step editor to the lanes' header. A dot in the middle of
+   each 12 px tile, so a pane whose pattern starts at its top (bg-top)
+   carries on seamlessly from one above it that ends at its bottom
+   (bg-bottom). */
+@utility bg-dots {
+  background-image: radial-gradient(
+    var(--midiseq-grid-dot) 1px,
+    transparent 1px
+  );
+  background-size: 12px 12px;
+}
+
+/* A dark theme's sequence toolbar sits on its darkest colour's edge, which
+   ThemeProvider finds among the theme's surfaces; a light theme's keeps its
+   divider. Unlayered, to win over the toolbar's own border utility. */
+:root[data-theme-kind="dark"] [data-sequence-row] {
+  border-bottom-color: var(--midiseq-darkest, var(--midiseq-divider));
+}
+
+/* A light theme's secondary background is its background, or close to it,
+   which leaves a toggle's track all but invisible: it takes a tint of the
+   text instead. */
+:root[data-theme-kind="light"] {
+  --midiseq-toggle-track: color-mix(
+    in srgb,
+    var(--midiseq-fg) 22%,
+    var(--midiseq-background)
+  );
 }

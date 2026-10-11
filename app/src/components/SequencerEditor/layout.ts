@@ -1,8 +1,11 @@
-// The editor's columns, shared with the top bar so the transport can end
-// where the grid's column does.
-export type Columns = "three" | "two" | "one"
+// The editor's layout, shared with the top bar. The editor is the window's
+// one column at every width: the sequencer's settings are a row over the
+// grid, and a voice's are in its card among the lanes. A phone is too narrow
+// for the step under the grid or the row over it: the step, the sequencer's
+// settings and the voices' have a tab each there.
+export type Columns = "one" | "phone"
 
-export const THREE_COLUMN_TRACKS =
-  "grid-cols-[minmax(calc(16rem-25px),calc(20rem-25px))_minmax(0,1fr)_minmax(calc(18rem+100px),calc(22rem+100px))]"
-export const TWO_COLUMN_TRACKS =
-  "grid-cols-[minmax(calc(18rem+100px),calc(22rem+100px))_minmax(0,1fr)]"
+// Narrower than this, a phone's
+export const STEP_UNDER_GRID = "(min-width: 768px)"
+// Narrower than this, the transport's buttons have no room for their names.
+export const TRANSPORT_NAMES = "(min-width: 1320px)"

@@ -1,0 +1,470 @@
+import {
+  MAX_STEPS,
+  maxStepIndex,
+  NOTES_PER_STEP,
+  stepCount,
+} from "@midiseq/core"
+import AutoFixIcon from "mdi-react/AutoFixIcon"
+import { FC, Fragment, ReactNode, useState } from "react"
+import { usePatchEditor } from "../../actions/patch"
+import { useLocalization } from "../../localize/useLocalization"
+import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
+import {
+  ModulatedControl,
+  useShownModulation,
+} from "../Modulation/ModulatedField"
+import { FitSelect, ScaleSelects } from "../Scale/ScalePicker"
+import {
+  Choices,
+  Named,
+  StripControl,
+  StripMore,
+  StripPanel,
+  StripRow,
+  useStripFolds,
+} from "../Strip/Strip"
+import { IconButton } from "../ui/Button"
+import { ComboBox } from "../ui/ComboBox"
+import { cn } from "../ui/cn"
+import { DirectionIcon } from "../ui/icons"
+import { PACE_OPTIONS } from "../ui/PaceIcon"
+import { Stepper } from "../ui/Stepper"
+import { Toggle } from "../ui/Toggle"
+import {
+  DIRECTIONS,
+  LOOP_MODES,
+  sequencerTarget as target,
+  useSequencerSettings,
+} from "./useSequencerSettings"
+
+// Every combobox in the row as tall as the buttons beside it, border and
+// all, at any density, as the dot strip's are; and a bar's named buttons a
+// little narrower, for the row to fit a 1440 px window's grid column.
+export const COMPACT_ALL =
+  "[&_.ds-combobox>input]:h-[calc(var(--midiseq-control-height,1.7rem)-2px)] [&_.ds-combobox>input]:py-0 [&_fieldset>button[data-size=sm]]:px-2"
+
+// a control showing a step's value in the envelopes' colour, lit or on
+export const LIVE_IN_ENVELOPE =
+  "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-toggle-active:var(--midiseq-envelope)]"
+
+// The row's settings in its three groups, in the order a sequence is built:
+// its steps, its pitch, and the two set once and left.
+const GROUPS = [
+  ["size", "pace", "direction", "loop"],
+  ["scale", "transpose", "fit"],
+  ["notes", "sync"],
+] as const
+type RowControl = (typeof GROUPS)[number][number]
+
+// The order they go behind ⋯ as the row narrows, the least used first: the
+// two set once, the recording fit and transpose, then the loop, direction
+// and pace, and last the scale and the size.
+const FOLD_ORDER: readonly RowControl[] = [
+  "sync",
+  "notes",
+  "fit",
+  "transpose",
+  "loop",
+  "direction",
+  "pace",
+  "scale",
+  "size",
+]
+
+/**
+ * A hairline between the row's groups, a group step clear of them past the
+ * strip's own gap. Where all of a group on one side of it is behind ⋯ it
+ * goes unseen, keeping its room, so the row measures the same either way.
+ */
+const Rule: FC<{ hidden: boolean }> = ({ hidden }) => (
+  <span
+    aria-hidden
+    data-strip-rule
+    className={cn(
+      "mx-group h-7 w-px flex-none bg-divider",
+      hidden && "invisible",
+    )}
+  />
+)
+
+/**
+ * The sequencer's settings, in a strip across the top of the grid's column,
+ * built as the dot strip is: a small name over each control, what is lit in
+ * the theme colour. In the order a sequence is built, in three groups with
+ * a hairline between them: its steps (size, pace, direction, loop), its
+ * pitch (scale, transpose, and the recording fit that goes with it), and
+ * the two set once and left (step notes, sync voices). Where the strip
+ * hasn't the room they go behind ⋯ one after another in FOLD_ORDER, so the
+ * row stays one line: ⋯ opens a small panel of the same controls in the
+ * row's order, gears and all. Every setting a CC can drive has its gear at
+ * the control's corner while hovered, and shows the step's value in the
+ * envelopes' colour while one drives it. `end`, when given, closes the
+ * strip at its far right, after ⋯.
+ */
+export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
+  className,
+  end,
+}) => {
+  const {
+    settings,
+    shownScale,
+    tonicShown,
+    nameShown,
+    detected,
+    best,
+    detect,
+  } = useSequencerSettings()
+  const { editSequencer, editScale } = usePatchEditor()
+  const localized = useLocalization()
+  const { strip, folded } = useStripFolds(false, undefined, FOLD_ORDER)
+  const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
+  const [moreOpen, setMoreOpen] = useState(false)
+  // with nothing left behind ⋯, its panel is shut, not to open again by
+  // itself when the row next narrows
+  if (folded === 0 && moreOpen) {
+    setMoreOpen(false)
+  }
+  const loop = useShownModulation(target("loop"))
+  const loopMode =
+    loop.showing === undefined
+      ? settings.loop.mode
+      : (loop.showing.value as typeof settings.loop.mode)
+
+  // One of the controls: under its name in the row, or a row, its name
+  // beside it, in ⋯'s panel (`rows`).
+  const control = (name: RowControl, rows: boolean) => {
+    switch (name) {
+      case "size":
+        // steps past the size are kept, and come back as it grows
+        return (
+          <StripControl
+            label={localized["sequencer-size"]}
+            target={target("size")}
+            sheet={rows}
+            className="w-[5rem]"
+          >
+            {(shown) => (
+              <Stepper
+                label={localized["sequencer-size"]}
+                value={shown(settings.size)}
+                min={1}
+                max={MAX_STEPS}
+                onChange={(size) => editSequencer({ size }, "size")}
+              />
+            )}
+          </StripControl>
+        )
+      case "pace":
+        return (
+          <StripControl
+            label={localized["sequencer-pace"]}
+            target={target("pace")}
+            sheet={rows}
+            className="w-[7.25rem]"
+          >
+            {(shown) => (
+              <ComboBox
+                aria-label={localized["sequencer-pace"]}
+                withIcon
+                value={shown(settings.pace)}
+                options={PACE_OPTIONS}
+                onChange={(pace) => editSequencer({ pace })}
+              />
+            )}
+          </StripControl>
+        )
+      case "direction":
+        // the way it goes as glyphs, the one chosen named over them
+        return (
+          <StripControl
+            label={(shown) => (
+              <Named
+                name={localized["sequencer-direction"]}
+                value={
+                  localized[`sequencer-direction-${shown(settings.direction)}`]
+                }
+              />
+            )}
+            target={target("direction")}
+            sheet={rows}
+            className={rows ? "justify-self-start" : undefined}
+          >
+            {(shown) => (
+              <Choices
+                label={localized["sequencer-direction"]}
+                value={shown(settings.direction)}
+                options={DIRECTIONS.map((value) => ({
+                  value,
+                  text: localized[`sequencer-direction-${value}`],
+                  icon: <DirectionIcon direction={value} />,
+                }))}
+                onPick={(direction) => editSequencer({ direction })}
+              />
+            )}
+          </StripControl>
+        )
+      case "loop":
+        // a custom loop brings its end in beside it
+        return (
+          <StripRow
+            label={
+              loopMode === "custom" ? (
+                <Named
+                  name={localized["sequencer-loop"]}
+                  value={localized["sequencer-loop-ends-at"]}
+                />
+              ) : (
+                localized["sequencer-loop"]
+              )
+            }
+            sheet={rows}
+          >
+            <div className="flex items-center gap-group">
+              <ModulatedControl
+                target={target("loop")}
+                live={loop.showing !== undefined}
+                control={loop.control}
+              >
+                <Choices
+                  label={localized["sequencer-loop"]}
+                  value={loopMode}
+                  options={LOOP_MODES.map((value) => ({
+                    value,
+                    text: localized[`sequencer-loop-${value}`],
+                  }))}
+                  onPick={(mode) =>
+                    editSequencer({ loop: { ...settings.loop, mode } })
+                  }
+                />
+              </ModulatedControl>
+              {settings.loop.mode === "custom" && (
+                <div className="grid w-[5rem] min-w-0">
+                  <Stepper
+                    label={localized["sequencer-loop-end"]}
+                    // an end kept past a smaller grid shows as its last step
+                    value={
+                      Math.min(settings.loop.end, maxStepIndex(settings.size)) +
+                      1
+                    }
+                    min={1}
+                    max={stepCount(settings.size)}
+                    onChange={(value) =>
+                      editSequencer(
+                        { loop: { ...settings.loop, end: value - 1 } },
+                        "loop-end",
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          </StripRow>
+        )
+      case "scale":
+        // two selects, each with a gear of its own, offering the scales a
+        // modulation can reach, those found in the notes at the head of the
+        // names; and the wand, which takes the best of them
+        return (
+          <StripRow label={localized["sequencer-scale"]} sheet={rows}>
+            <div className="flex min-w-0 items-center gap-group">
+              <ScaleSelects
+                scale={shownScale}
+                onScale={editScale}
+                choices={SEQUENCER_SCALE_CHOICES}
+                detected={detected}
+                wrap={(part, select) => {
+                  const shown = part === "tonic" ? tonicShown : nameShown
+                  return (
+                    <ModulatedControl
+                      target={target(part)}
+                      live={shown.showing !== undefined}
+                      control={shown.control}
+                      className={part === "tonic" ? "flex-none" : "w-[6rem]"}
+                    >
+                      {select}
+                    </ModulatedControl>
+                  )
+                }}
+              />
+              <IconButton
+                aria-label={localized["sequencer-scale-detect"]}
+                title={
+                  best
+                    ? localized["sequencer-scale-detect"]
+                    : localized["sequencer-scale-no-notes"]
+                }
+                disabled={!best}
+                className="h-7 w-7 bg-background-secondary"
+                onClick={detect}
+              >
+                <AutoFixIcon size={16} />
+              </IconButton>
+            </div>
+          </StripRow>
+        )
+      case "transpose":
+        return (
+          <StripControl
+            label={localized["sequencer-transpose-amt"]}
+            target={target("transposeAmt")}
+            sheet={rows}
+            className="w-[5rem]"
+          >
+            {(shown) => (
+              <Stepper
+                label={localized["sequencer-transpose-amt"]}
+                value={shown(settings.transposeAmt)}
+                min={-24}
+                max={24}
+                onChange={(transposeAmt) =>
+                  editSequencer({ transposeAmt }, "transpose-amt")
+                }
+              />
+            )}
+          </StripControl>
+        )
+      case "fit":
+        return (
+          <StripControl
+            label={localized["sequencer-record-fit"]}
+            target={target("transposeFit")}
+            sheet={rows}
+            className="w-[5rem]"
+          >
+            {(shown) => (
+              <FitSelect
+                aria-label={localized["sequencer-record-fit"]}
+                value={shown(settings.transposeFit)}
+                onChange={(transposeFit) => editSequencer({ transposeFit })}
+              />
+            )}
+          </StripControl>
+        )
+      case "notes":
+        return (
+          <StripControl
+            label={localized["sequencer-max-notes"]}
+            target={target("maxNotesPerStep")}
+            sheet={rows}
+            className={rows ? "justify-self-start" : undefined}
+          >
+            {(shown) => (
+              <Choices
+                label={localized["sequencer-max-notes"]}
+                value={shown(settings.maxNotesPerStep)}
+                options={Array.from({ length: NOTES_PER_STEP }, (_, index) => ({
+                  value: index + 1,
+                  text: String(index + 1),
+                }))}
+                onPick={(maxNotesPerStep) =>
+                  editSequencer({ maxNotesPerStep }, "max-notes")
+                }
+              />
+            )}
+          </StripControl>
+        )
+      case "sync":
+        return (
+          <StripControl
+            label={localized["sequencer-sync-voices"]}
+            target={target("syncVoices")}
+            sheet={rows}
+            className="justify-self-start"
+          >
+            {(shown) => (
+              // as tall as the controls beside it, the switch in its middle
+              <span className="flex h-[1.7rem] items-center">
+                <Toggle
+                  label={localized["sequencer-sync-voices"]}
+                  checked={shown(settings.syncVoices)}
+                  onChange={(syncVoices) => editSequencer({ syncVoices })}
+                />
+              </span>
+            )}
+          </StripControl>
+        )
+    }
+  }
+
+  // whether any of a group is in the row, not behind ⋯
+  const anyShown = (group: readonly RowControl[]) =>
+    group.some((name) => !foldedAway.has(name))
+
+  return (
+    // What is lit is in the theme colour; a control showing a step's value
+    // is in the envelopes'.
+    <fieldset
+      ref={strip}
+      aria-label={localized["sequencer-panel"]}
+      data-sequence-row
+      className={cn(
+        "relative z-20 m-0 flex min-w-0 flex-wrap items-end gap-strip border-0 border-b border-divider border-solid bg-background-dark px-panel py-strip",
+        LIVE_IN_ENVELOPE,
+        COMPACT_ALL,
+        className,
+      )}
+    >
+      {GROUPS.map((group, index) => (
+        <Fragment key={group[0]}>
+          {/* a hairline before each group but the first, seen while there
+              is something in the row on both sides of it */}
+          {index > 0 && (
+            <Rule
+              hidden={
+                !anyShown(GROUPS.slice(0, index).flat()) ||
+                !anyShown(GROUPS.slice(index).flat())
+              }
+            />
+          )}
+          {group
+            .filter((name) => !foldedAway.has(name))
+            .map((name) => (
+              <div key={name} data-fold={name}>
+                {control(name, false)}
+              </div>
+            ))}
+        </Fragment>
+      ))}
+
+      {/* ⋯ at the end of the line, while it holds any */}
+      {folded > 0 && (
+        <div className="ml-auto flex flex-none items-end" data-fold-more>
+          <StripMore
+            label={localized["sequencer-row-more-panel"]}
+            open={moreOpen}
+            onToggle={() => setMoreOpen(!moreOpen)}
+          />
+        </div>
+      )}
+      {/* `end` after it, at the far right */}
+      {end !== undefined && (
+        <div
+          className={cn("flex flex-none items-end", folded === 0 && "ml-auto")}
+          data-strip-tail
+        >
+          {end}
+        </div>
+      )}
+      {folded > 0 && moreOpen && (
+        <StripPanel
+          label={localized["sequencer-row-more-panel"]}
+          className="right-panel min-w-[16.5rem]"
+          onClose={(refocus) => {
+            setMoreOpen(false)
+            if (refocus) {
+              strip.current
+                ?.querySelector<HTMLElement>("[data-strip-more]")
+                ?.focus()
+            }
+          }}
+        >
+          {GROUPS.flat()
+            .filter((name) => foldedAway.has(name))
+            .map((name) => (
+              <Fragment key={name}>{control(name, true)}</Fragment>
+            ))}
+        </StripPanel>
+      )}
+    </fieldset>
+  )
+}

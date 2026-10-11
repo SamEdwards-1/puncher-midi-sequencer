@@ -11,10 +11,11 @@ import {
   string,
   validate,
 } from "../entities/validate"
+import { withJoinsAhead } from "./joins"
 import { renamedVoice, savedBefore } from "./renames"
 
 export const PATTERNS_FORMAT = "midiseq-patterns"
-export const PATTERNS_VERSION = 2
+export const PATTERNS_VERSION = 3
 // Chrome's file pickers take an extension only if it is at most 16
 // characters of letters, digits, "+" and "." — no hyphen.
 export const PATTERNS_EXTENSION = ".midiseqpat.json"
@@ -26,7 +27,8 @@ export const PATTERNS_EXTENSION = ".midiseqpat.json"
 // hold only the dots and their length; those still open, and change only
 // that — a setting missing from the file isn't given its default, but kept
 // as the voice has it. Version 2 renamed a voice's Offset to its Transpose;
-// see renames.ts.
+// see renames.ts. Version 3 moved each Hold and Tie back a dot, as they now
+// join their dot to the one after; see joins.ts.
 export type VoicePattern = Partial<VoiceJSON> &
   Pick<VoiceJSON, "patternLength" | "pattern">
 
@@ -93,7 +95,17 @@ export const parsePatternsFile = (text: string): PatternsParseResult => {
       error: "Those patterns were saved by a newer version of midiseq.",
     }
   }
-  return { ok: true, voices: checked.value.voices }
+  const { version, voices } = checked.value
+  return {
+    ok: true,
+    voices:
+      version < 3
+        ? voices.map((voice) => ({
+            ...voice,
+            pattern: withJoinsAhead(voice.pattern, voice.patternLength),
+          }))
+        : voices,
+  }
 }
 
 /** Puts every voice in place, with whatever the file holds of it. */

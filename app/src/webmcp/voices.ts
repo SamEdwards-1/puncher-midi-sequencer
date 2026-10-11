@@ -64,7 +64,7 @@ const DOT = object(
     on: boolean("Whether it plays or rests"),
     articulation: oneOf(
       ARTICULATION_NAMES,
-      "hold carries the note through the dot with no new note; tie overlaps it into the next",
+      "hold carries this dot's note through the next dot, which plays no new note; tie overlaps this dot's note into the next dot's",
     ),
     accent: oneOf(
       ACCENT_NAMES,
@@ -360,7 +360,7 @@ export const voicesTool = ({ stores, view, edit }: ToolContext) => {
     name: "set_voices",
     title: "Change voices",
     description:
-      "Changes voices: their settings, rhythm patterns and dots. List each voice by number, 1 to 4, with only what should change; the whole call is one entry in the app's undo history, and nothing changes if any of it can't be done. A voice plays a dot of its pattern at every beat of its pace, looping the pattern, and each time picks a note by its rule from whatever step is current, moved by its transpose. The first voice changed is shown in the Voices panel, which also makes it the voice Sync plays. Returns the voices as they now are.",
+      "Changes voices: their settings, rhythm patterns and dots. List each voice by number, 1 to 4, with only what should change; the whole call is one entry in the app's undo history, and nothing changes if any of it can't be done. A voice plays a dot of its pattern at every beat of its pace, looping the pattern, and each time picks a note by its rule from whatever step is current, moved by its transpose. The first voice changed is shown, its card opened in the lanes with its settings in it, which also makes it the voice Sync plays. Returns the voices as they now are.",
     input: object({ voices: list(VOICE, "The voices to change") }, ["voices"]),
     run: (input) => {
       const warnings: string[] = []
@@ -377,7 +377,7 @@ export const voicesTool = ({ stores, view, edit }: ToolContext) => {
         throw new InputError("voices lists no voices to change")
       }
       edit(patch)
-      // shown as a click on its tab shows it, which Sync follows
+      // shown as a click on its lane's name shows it, which Sync follows
       view.selectVoice(edited[0])
       player.setSelectedVoice(edited[0])
       return {

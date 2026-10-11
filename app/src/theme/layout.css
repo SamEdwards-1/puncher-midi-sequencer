@@ -6,7 +6,8 @@
    A colour added to styles.css needs adding here too, and then
    npm run theme -- --all makes every theme again. */
 :root {
-  --midiseq-font: Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
+  --midiseq-font:
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
   --midiseq-mono-font: "Roboto Mono", monospace;
 
   --midiseq-theme: hsl(230, 70%, 55%);
@@ -43,6 +44,7 @@
   --midiseq-step-skip: hsl(228, 10%, 20%);
   /* the dot pattern behind the grid of steps */
   --midiseq-grid-dot: hsl(224, 12%, 24%);
+  --midiseq-step-ring: hsl(230, 70%, 55%);
   /* made as the darkest of the colours, so these only hold the place */
   --midiseq-step-progress: hsl(228, 10%, 8%);
 
@@ -119,6 +121,7 @@
   --midiseq-step-rest: hsl(210, 60%, 80%);
   --midiseq-step-skip: hsl(228, 20%, 95%);
   --midiseq-grid-dot: hsl(223, 12%, 84%);
+  --midiseq-step-ring: hsl(230, 70%, 55%);
   --midiseq-step-progress: #000000;
   --midiseq-scrollbar: rgba(0, 0, 0, 0.25);
   --midiseq-scrollbar-hover: rgba(0, 0, 0, 0.45);

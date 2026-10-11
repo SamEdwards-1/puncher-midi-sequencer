@@ -12,18 +12,21 @@ import {
 import { cn } from "./cn"
 
 // a menu-bar title: flat rather than a pill, lit while it is open
-const TITLE = "flex h-8 items-center gap-1 rounded-sm text-body"
+const TITLE = "flex h-8 items-center gap-1 rounded-control text-body"
 const TITLE_OPEN = "bg-background-secondary text-fg"
 const TITLE_SHUT = "text-fg-secondary hover:bg-highlight hover:text-fg"
 
 /**
  * A menu-bar title and the list it opens. A click anywhere else, or Escape,
  * closes it. `children` gets a way to close the list, for items that act.
+ * With an `icon`, as on a phone, the title is the icon alone, named for
+ * screen readers, and a list taller than the window scrolls.
  */
 export const MenuBarMenu: FC<{
   label: string
+  icon?: ReactNode
   children: (close: () => void) => ReactNode
-}> = ({ label, children }) => {
+}> = ({ label, icon, children }) => {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const menu = useRef<HTMLDivElement>(null)
@@ -52,24 +55,46 @@ export const MenuBarMenu: FC<{
   }, [open])
 
   return (
-    <div ref={menu} className="relative flex items-center">
+    <div
+      ref={menu}
+      className="relative flex items-center"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          close()
+        }
+      }}
+    >
       <button
         type="button"
         aria-expanded={open}
-        className={cn(TITLE, "pr-2 pl-3", open ? TITLE_OPEN : TITLE_SHUT)}
+        aria-haspopup="menu"
+        aria-label={icon === undefined ? undefined : label}
+        title={icon === undefined ? undefined : label}
+        className={cn(
+          TITLE,
+          icon === undefined ? "pr-2 pl-3" : "w-8 justify-center",
+          open ? TITLE_OPEN : TITLE_SHUT,
+        )}
         onClick={() => setOpen(!open)}
       >
-        {label}
-        <ChevronDownIcon size={16} />
+        {icon ?? (
+          <>
+            {label}
+            <ChevronDownIcon size={16} />
+          </>
+        )}
       </button>
       {open && (
         // as wide as its longest item, not the title it hangs from, so a
-        // longer language's items don't wrap
+        // longer language's items don't wrap. Above the sticky toolbar,
+        // without trapping the header's dialogs in a stacking context.
         <div
           role="menu"
           aria-label={label}
           className={cn(
-            "absolute top-[calc(100%+0.25rem)] left-0 z-20 w-max",
+            "absolute top-[calc(100%+0.25rem)] left-0 z-30 w-max",
+            icon !== undefined &&
+              "max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-y-auto",
             LIST,
           )}
         >
@@ -138,6 +163,23 @@ export const MenuItem: FC<{
   </button>
 )
 
+/** An item that goes to another page, in a tab of its own. */
+export const MenuLinkItem: FC<{
+  href: string
+  close: () => void
+  children: ReactNode
+}> = ({ href, close, children }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener"
+    className="ds-menu-item flex items-center px-4 py-2 text-body no-underline hover:bg-highlight"
+    onClick={close}
+  >
+    {children}
+  </a>
+)
+
 export interface Point {
   x: number
   y: number
@@ -169,6 +211,12 @@ const enabledItems = (menu: HTMLElement | null) =>
  * arrow keys move between its items. A click anywhere else, Escape, or
  * scrolling closes it, and the focus goes back where it was.
  */
+// in jsdom, which has no top layer, a popover is only ever hidden
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 export const ContextMenu: FC<{
   label: string
   at: Point
@@ -186,6 +234,9 @@ export const ContextMenu: FC<{
     if (element === null) {
       return
     }
+    // above everything, where a parent's stacking would let what comes
+    // after it paint over the menu
+    if (!element.matches(":popover-open")) element.showPopover?.()
     const { width, height } = element.getBoundingClientRect()
     setAt({
       x: Math.min(
@@ -256,13 +307,15 @@ export const ContextMenu: FC<{
   }
 
   // Fixed to the window, but kept within the app, whose styles it needs:
-  // render it outside anything transformed, which would move it.
+  // render it outside anything transformed, which would move it. It goes in
+  // the top layer where the browser has one, as a combo box's list does.
   return (
     <div
       ref={menu}
       role="menu"
       aria-label={label}
-      className={cn("fixed z-30", LIST)}
+      popover={POPOVER}
+      className={cn("fixed inset-auto z-30 m-0 px-0", LIST)}
       style={{ left: at.x, top: at.y }}
       onKeyDown={onKeyDown}
       // a right-click on the menu is not another page's menu

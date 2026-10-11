@@ -13,7 +13,7 @@ PUNCHER has two clocks to think about: the sequencer moves between **steps**, wh
 
 ## 1. Choose a sound {#choose-a-sound}
 
-Open **Settings → MIDI** and tick **Built-in synth** under Outputs. Wait for the SoundFont to finish loading. In the Voices panel, select **Voice 1** and choose an **Instrument**.
+Open **Settings → MIDI** and tick **Built-in synth** under Outputs. Wait for the SoundFont to finish loading. Click **1** at the start of Voice 1's lane to open its card, and choose an **Instrument** in the strip across its top.
 
 If you want to send MIDI to a DAW or hardware instead, follow [Connect MIDI](/docs/midi).
 
@@ -29,7 +29,7 @@ Set the sequencer's **Size** to **4**, **Pace** to **1 Bar**, and **Loop** to **
 
 ## 3. Give it a rhythm {#give-it-a-rhythm}
 
-In **Voice 1**, switch **Enable** on, set **Pace** to **8th** and **Rule** to **Up**. Turn on a few dots in its pattern row. Disable the other voices for now so you can hear this one clearly.
+In **Voice 1**, switch **Enable** on, set **Pace** to **8th** and **Rule** to **Up**. Turn on a few dots in its pattern lane, under the step editor. Disable the other voices for now so you can hear this one clearly.
 
 Press **Play**. The voice cycles through C, E, and G as its active pattern dots arrive. Click a dot to make it silent; click it again to bring the note back. Change the voice's pace while it plays to hear the pattern speed up or slow down.
 

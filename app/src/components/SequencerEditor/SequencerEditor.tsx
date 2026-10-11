@@ -1,4 +1,4 @@
-import { FC, useEffect } from "react"
+import { FC, KeyboardEvent, useEffect, useId } from "react"
 import { useFollowPlayback } from "../../hooks/useFollowPlayback"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import {
@@ -7,78 +7,82 @@ import {
   useSidePane,
 } from "../../hooks/useSequencerView"
 import { useLocalization } from "../../localize/useLocalization"
-import { Footer } from "../Footer/Footer"
 import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
-import { SequencerPanel } from "../SequencerPanel/SequencerPanel"
+import { PhoneStep } from "../StepEditor/PhoneStep"
 import { TopBar } from "../TopBar/TopBar"
 import { cn } from "../ui/cn"
-import { VoicePanel } from "../VoicePanel/VoicePanel"
-import { THREE_COLUMN_TRACKS, TWO_COLUMN_TRACKS } from "./layout"
-
-// Narrower than this, the sequencer's settings give up their own column and
-// share the voices'; narrower still, everything shares one.
-const THREE_COLUMNS = "(min-width: 1650px)"
-const TWO_COLUMNS = "(min-width: 1320px)"
+import { Columns, STEP_UNDER_GRID } from "./layout"
 
 export const SequencerEditor: FC = () => {
-  const three = useMediaQuery(THREE_COLUMNS)
-  const two = useMediaQuery(TWO_COLUMNS)
+  const stepUnderGrid = useMediaQuery(STEP_UNDER_GRID)
+  const columns: Columns = stepUnderGrid ? "one" : "phone"
   useFollowPlayback()
 
   return (
     <div className="flex min-h-0 grow flex-col bg-background">
-      <TopBar columns={three ? "three" : two ? "two" : "one"} />
-      {three ? (
-        <div className={cn("grid min-h-0 grow", THREE_COLUMN_TRACKS)}>
-          <SequencerPanel />
-          <SequenceGrid />
-          <VoicePanel />
-        </div>
-      ) : two ? (
-        // the settings on the left, the grid on the right
-        <div className={cn("grid min-h-0 grow", TWO_COLUMN_TRACKS)}>
-          <Panes panes={["sequencer", "voices"]} className="border-r" />
-          <SequenceGrid />
-        </div>
-      ) : (
-        <div className="flex min-h-0 grow flex-col">
-          <Panes
-            panes={["grid", "voices", "sequencer"]}
-            className="min-h-0 flex-1"
-          />
-        </div>
-      )}
-      <Footer />
+      <TopBar columns={columns} />
+      <div className="flex min-h-0 grow flex-col">
+        {columns === "one" ? (
+          // the grid, the sequencer's settings in a row over it and a
+          // voice's in its card among the lanes
+          <SequenceGrid className="min-h-0 flex-1" />
+        ) : (
+          <PhonePanes className="min-h-0 flex-1" />
+        )}
+      </div>
       <OutputStatus />
     </div>
   )
 }
 
+// a phone's tabs, the grid's first
+const PANES: SidePane[] = ["grid", "step"]
+
 /**
- * Panes that share a column, a tab each: the sequencer's settings and the
- * voices' beside the grid, or, in one column, the grid as well.
+ * A phone's column, its panes a tab each: the grid, the sequencer's
+ * settings a line over it that opens them in a sheet; and the step, its
+ * lanes and its roll, which leave the grid's tab for a Step tab, the open
+ * voice's settings in a sheet from its card.
  */
-const Panes: FC<{ panes: SidePane[]; className?: string }> = ({
-  panes,
-  className,
-}) => {
-  const [chosen, setPane] = useSidePane()
+const PhonePanes: FC<{ className?: string }> = ({ className }) => {
+  const [pane, setPane] = useSidePane()
   const localized = useLocalization()
   const names: Record<SidePane, string> = {
     grid: localized["sequencer-grid"],
-    sequencer: localized["sequencer-panel"],
-    voices: localized["sequencer-voices"],
+    step: localized["sequencer-step-tab"],
   }
-  // the grid's tab, where the grid has a column of its own, is its Voices
-  const pane = panes.includes(chosen) ? chosen : "voices"
-  // the envelope editor, asked for from another tab, is under the grid's
+  // the envelope editor, asked for from another tab, is in the step's
   const [reveal] = useRevealEnvelope()
   useEffect(() => {
-    if (reveal && panes.includes("grid")) {
-      setPane("grid")
+    if (reveal) {
+      setPane("step")
     }
-  }, [reveal, panes, setPane])
+  }, [reveal, setPane])
+  // the tabs' and their panel's names for each other
+  const id = useId()
+  const tabId = (name: SidePane) => `${id}-${name}`
+  const panelId = `${id}-panel`
+  // the arrow keys, Home and End go from tab to tab, choosing each
+  const onTabKey = (event: KeyboardEvent<HTMLElement>, from: SidePane) => {
+    const at = PANES.indexOf(from)
+    const next =
+      event.key === "ArrowRight"
+        ? (at + 1) % PANES.length
+        : event.key === "ArrowLeft"
+          ? (at - 1 + PANES.length) % PANES.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? PANES.length - 1
+              : null
+    if (next === null) {
+      return
+    }
+    event.preventDefault()
+    setPane(PANES[next])
+    document.getElementById(tabId(PANES[next]))?.focus()
+  }
 
   return (
     <div className={cn("flex min-h-0 flex-col border-divider", className)}>
@@ -87,31 +91,44 @@ const Panes: FC<{ panes: SidePane[]; className?: string }> = ({
         aria-label={localized["sequencer-settings-panes"]}
         className="flex flex-none border-b border-divider"
       >
-        {panes.map((name) => (
+        {PANES.map((name) => (
           <button
             key={name}
             type="button"
             role="tab"
+            id={tabId(name)}
             aria-selected={pane === name}
+            aria-controls={pane === name ? panelId : undefined}
             className={cn(
-              "h-12 flex-1 border-b-[0.15rem] text-title font-semibold hover:bg-highlight",
+              // all of them in a 320 px window, in every language
+              "h-11 min-w-0 flex-1 truncate border-b-[0.15rem] px-1 font-semibold text-body hover:bg-highlight",
               pane === name
                 ? "border-theme text-fg"
                 : "border-transparent text-fg-secondary",
             )}
             onClick={() => setPane(name)}
+            onKeyDown={(event) => onTabKey(event, name)}
           >
             {names[name]}
           </button>
         ))}
       </div>
-      {pane === "grid" ? (
-        <SequenceGrid className="min-h-0 flex-1" />
-      ) : pane === "sequencer" ? (
-        <SequencerPanel header={false} className="min-h-0 flex-1" />
-      ) : (
-        <VoicePanel header={false} className="min-h-0 flex-1" />
-      )}
+      <div
+        role="tabpanel"
+        id={panelId}
+        aria-labelledby={tabId(pane)}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {pane === "grid" ? (
+          <SequenceGrid
+            className="min-h-0 flex-1"
+            stepEditor={false}
+            sequenceRow={false}
+          />
+        ) : (
+          <PhoneStep className="min-h-0 flex-1" />
+        )}
+      </div>
     </div>
   )
 }

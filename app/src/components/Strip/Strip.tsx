@@ -1,0 +1,475 @@
+import { ModulationTarget } from "@midiseq/core"
+import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
+import {
+  FC,
+  ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
+import { useCurrentLanguage } from "../../localize/useLocalization"
+import {
+  ModulatedControl,
+  Shown,
+  useShownModulation,
+} from "../Modulation/ModulatedField"
+import { Button, ButtonGroup, IconButton } from "../ui/Button"
+import { cn } from "../ui/cn"
+
+// The strips of controls under a name each: the open voice's settings over
+// its dots and the selected dot's options under them, and the sequencer's
+// settings over the grid.
+
+// a control's name over it, small and set apart, as the step editor's are,
+// 0.75rem tall and the scale's label step over its control (STRIP_NAMED),
+// which the open voice's name is set down by to sit level with the controls
+export const STRIP_LABEL =
+  "whitespace-nowrap text-micro leading-3 uppercase tracking-[0.08em] text-fg-tertiary"
+// a combobox as tall as the buttons beside it, border and all, at any
+// density
+export const COMPACT =
+  "[&>input]:h-[calc(var(--midiseq-control-height,1.7rem)-2px)] [&>input]:py-0"
+
+// In a phone's sheet, or a strip's panel of the controls it folded away, a
+// control's name is beside it, at the size of the rest of the text.
+const ROW_LABEL = "min-w-0 text-body text-fg-secondary"
+export const STRIP_SHEET_ROW =
+  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-strip"
+export const STRIP_SHEET_LABEL = ROW_LABEL
+
+// a control under its name, the scale's label step apart
+export const STRIP_NAMED = "flex flex-col gap-label"
+
+// A strip laid out as a phone's sheet: a column of rows, every control 44 px
+// tall, a bar's buttons sharing its width, a stepper's buttons as wide as
+// they are tall, a slider's thumb as big as a fingertip, and the switch
+// scaled up to suit. A gear, drawn 20 px at its control's corner, takes a
+// press 32 px across.
+export const STRIP_SHEET =
+  "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
+
+/** A control's name, then what it is set to, a shade brighter. */
+export const Named: FC<{ name: string; value: ReactNode }> = ({
+  name,
+  value,
+}) => (
+  <>
+    {name} ·{" "}
+    <b className="font-medium tracking-[0.04em] text-fg-secondary">{value}</b>
+  </>
+)
+
+/**
+ * One of a strip's controls under its name; in a sheet, a row: the name,
+ * then the control. `label` is what is drawn: a name the control has for
+ * itself, as its aria-label, is what is read out. `className` is the row's.
+ */
+export const StripRow: FC<{
+  label: ReactNode
+  sheet?: boolean
+  className?: string
+  children: ReactNode
+}> = ({ label, sheet = false, className, children }) => (
+  <div className={cn(sheet ? STRIP_SHEET_ROW : STRIP_NAMED, className)}>
+    <span aria-hidden className={sheet ? ROW_LABEL : STRIP_LABEL}>
+      {label}
+    </span>
+    {children}
+  </div>
+)
+
+/**
+ * A control a CC can drive: with the gear for its setting at its corner
+ * while it is hovered, showing the value a step's envelope has the setting
+ * at, in the envelopes' colour. One of several under a name, or the one.
+ */
+export const StripPart: FC<{
+  target: ModulationTarget
+  className?: string
+  children: (shown: Shown) => ReactNode
+}> = ({ target, className, children }) => {
+  const { showing, control } = useShownModulation(target)
+  const shown: Shown = (own) =>
+    showing === undefined ? own : (showing.value as typeof own)
+  return (
+    <ModulatedControl
+      target={target}
+      live={showing !== undefined}
+      control={control}
+      className={className}
+    >
+      {children(shown)}
+    </ModulatedControl>
+  )
+}
+
+/**
+ * A control of a strip a CC can drive, under its name, as StripPart has
+ * it. A `label` that names the value is given the value shown too.
+ * `className` is the control's, `rowClassName` its row's.
+ */
+export const StripControl: FC<{
+  label: ReactNode | ((shown: Shown) => ReactNode)
+  target: ModulationTarget
+  sheet?: boolean
+  className?: string
+  rowClassName?: string
+  children: (shown: Shown) => ReactNode
+}> = ({ label, target, sheet = false, className, rowClassName, children }) => {
+  const { showing, control } = useShownModulation(target)
+  const shown: Shown = (own) =>
+    showing === undefined ? own : (showing.value as typeof own)
+  return (
+    <StripRow
+      label={typeof label === "function" ? label(shown) : label}
+      sheet={sheet}
+      className={rowClassName}
+    >
+      <ModulatedControl
+        target={target}
+        live={showing !== undefined}
+        control={control}
+        className={className}
+      >
+        {children(shown)}
+      </ModulatedControl>
+    </StripRow>
+  )
+}
+
+/**
+ * Buttons in a bar, one of them lit: the value shown. An option with an
+ * `icon` is drawn as it, its text its name and its tooltip.
+ */
+export const Choices = <T extends string | number>({
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  label: string
+  value: T
+  options: readonly { value: T; text: string; icon?: ReactNode }[]
+  onPick: (value: T) => void
+}) => (
+  <ButtonGroup aria-label={label}>
+    {options.map((option) => (
+      <Button
+        key={option.value}
+        size={option.icon === undefined ? "sm" : "icon"}
+        active={option.value === value}
+        aria-pressed={option.value === value}
+        aria-label={option.icon === undefined ? undefined : option.text}
+        title={option.icon === undefined ? undefined : option.text}
+        className="justify-center"
+        onClick={() => {
+          if (option.value !== value) onPick(option.value)
+        }}
+      >
+        {option.icon ?? option.text}
+      </Button>
+    ))}
+  </ButtonGroup>
+)
+
+/**
+ * The ⋯ a strip's far end is where it folded what is there away, lit while
+ * its panel is open. A press on it while the panel is open is the panel's
+ * to close, not a press elsewhere that closes it only for the click to
+ * reopen it.
+ */
+export const StripMore: FC<{
+  label: string
+  open: boolean
+  onToggle: () => void
+}> = ({ label, open, onToggle }) => (
+  <IconButton
+    data-strip-more
+    aria-label={label}
+    title={label}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    active={open}
+    className={cn(
+      "h-7 w-7",
+      open ? "bg-theme text-on-surface" : "bg-background-secondary",
+    )}
+    onPointerDown={(event) => {
+      if (open) event.stopPropagation()
+    }}
+    onClick={onToggle}
+  >
+    <DotsHorizontalIcon size={16} aria-hidden="true" />
+  </IconButton>
+)
+
+/**
+ * The controls a strip folded away, in a small panel hung under its ⋯ at
+ * the strip's right (`className` places it): a row each, its name then its
+ * control, as a sheet has them, gears and all. A press outside it, or
+ * Escape, closes it; Escape gives the focus back to ⋯.
+ */
+export const StripPanel: FC<{
+  label: string
+  onClose: (refocus: boolean) => void
+  className?: string
+  children: ReactNode
+}> = ({ label, onClose, className, children }) => {
+  const panel = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (!panel.current?.contains(event.target as Node)) {
+        close.current(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      // a list or a popover opened from the panel, a gear's, closes first
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        panel.current?.querySelector(
+          "[role='dialog'], [role='listbox'], [data-modulation-popover]",
+        ) === null
+      ) {
+        close.current(true)
+      }
+    }
+    window.addEventListener("pointerdown", onPointerDown)
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("keydown", onKeyDown)
+    }
+  }, [])
+  return (
+    <div
+      ref={panel}
+      role="dialog"
+      aria-label={label}
+      className={cn(
+        // a slider's track the page's ground, as on the popover's own
+        // ground it would go unseen
+        "ds-popover absolute top-full z-30 mt-label box-border flex flex-col border px-strip [--midiseq-slider-track:var(--midiseq-background)] py-label [&>div+div]:border-t [&>div+div]:border-divider [&>div+div]:border-solid [&>div]:min-h-[2.4rem] [&>div]:grid-cols-[minmax(0,1fr)_auto]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
+ * A strip's measures as laid out, not as drawn (the lanes' motion may have
+ * the card scaled while it unfolds or folds away): a child's `width`, the
+ * room it takes `across` with its margins (as a hairline's stand it clear
+ * of its neighbours), the strip's `gap` and the `room` inside its padding.
+ */
+const stripMetrics = (element: HTMLElement) => {
+  const drawn = element.getBoundingClientRect().width
+  const scale = element.offsetWidth > 0 ? drawn / element.offsetWidth : 1
+  const width = (each: Element) =>
+    each.getBoundingClientRect().width / (scale || 1)
+  const across = (each: Element) => {
+    const { marginLeft, marginRight } = getComputedStyle(each)
+    return (
+      width(each) +
+      (Number.parseFloat(marginLeft) || 0) +
+      (Number.parseFloat(marginRight) || 0)
+    )
+  }
+  const style = getComputedStyle(element)
+  const gap = Number.parseFloat(style.columnGap) || 0
+  const room =
+    width(element) -
+    (Number.parseFloat(style.paddingLeft) || 0) -
+    (Number.parseFloat(style.paddingRight) || 0)
+  return { width, across, gap, room }
+}
+
+/**
+ * Measures a strip now, and again whenever it or one of its children
+ * resizes, until what it gives back is called.
+ */
+const observeStrip = (element: HTMLElement, measure: () => void) => {
+  measure()
+  if (typeof ResizeObserver === "undefined") {
+    return
+  }
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  for (const child of element.children) {
+    observer.observe(child)
+  }
+  return () => observer.disconnect()
+}
+
+/**
+ * Whether what a strip keeps at its far end fits in a row beside its
+ * controls, or goes behind ⋯: on the strip's own width, not the window's, so
+ * a strip in a narrow column folds it. The far end is the strip's child
+ * matching `end`; inside it, `inline` while it shows in a row, and `folded`
+ * while it is the ⋯ button. Each is measured while it shows, the row as it
+ * is first drawn and again in another language, and the strip is measured
+ * again whenever it or one of its children resizes, or `remeasure` changes
+ * (a label over a control that grows, say).
+ *
+ * `wraps` is whether even folded the strip is more than one line, for the
+ * hairlines between its groups to go, which would end and start lines: they
+ * go unseen, keeping their room, so the strip measures the same either way.
+ * Off (`off`, as in a phone's sheet), it is laid out as a sheet is: neither.
+ */
+export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
+  off: boolean,
+  remeasure: unknown,
+  { end, inline, folded }: { end: string; inline: string; folded?: string },
+) => {
+  const language = useCurrentLanguage()
+  const strip = useRef<T>(null)
+  const inlineWidth = useRef(0)
+  const foldedWidth = useRef(0)
+  const measuredIn = useRef(language)
+  const [fits, setFits] = useState(true)
+  const [wraps, setWraps] = useState(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `remeasure` isn't read, but a new one is a new width to measure
+  useLayoutEffect(() => {
+    const element = strip.current
+    if (off || element === null) {
+      return
+    }
+    // in another language the row is another width: show it to take it
+    if (measuredIn.current !== language) {
+      measuredIn.current = language
+      if (!fits) {
+        setFits(true)
+        return
+      }
+    }
+    const measure = () => {
+      const { width, across, gap, room } = stripMetrics(element)
+      const shownInline = element.querySelector(`:scope > ${end} > ${inline}`)
+      if (shownInline !== null) {
+        inlineWidth.current = width(shownInline)
+      }
+      const shownFolded =
+        folded === undefined
+          ? null
+          : element.querySelector(`:scope > ${end} > ${folded}`)
+      if (shownFolded !== null) {
+        foldedWidth.current = width(shownFolded)
+      }
+      // everything else in the strip but its far end and its popups
+      const controls = [...element.children].filter(
+        (child) => !child.matches(`${end}, [role='menu'], [role='dialog']`),
+      )
+      const controlsWidth = controls.reduce(
+        (sum, control) => sum + across(control) + gap,
+        0,
+      )
+      const fitsNow = controlsWidth + inlineWidth.current <= room
+      setFits(fitsNow)
+      setWraps(!fitsNow && controlsWidth + foldedWidth.current > room)
+    }
+    return observeStrip(element, measure)
+  }, [off, language, fits, remeasure, end, inline, folded])
+  return { strip, inline: !off && fits, wraps: !off && !fits && wraps }
+}
+
+/**
+ * How many of a strip's controls go behind ⋯, folding them one after
+ * another as it narrows, the first in `order` first: as useStripFold does,
+ * on the strip's own width. Each control that folds is a child of the strip
+ * marked `data-fold` with its name in `order`, and the ⋯, while it shows, a
+ * child marked `data-fold-more`; each is measured while it shows, and all
+ * of them again in another language. What else the strip holds stays,
+ * a child marked `data-strip-tail` at its far end, after ⋯, counted by its
+ * width alone, its margin the room left over. Folded as far as it goes, the
+ * strip may still wrap.
+ */
+export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
+  off: boolean,
+  remeasure: unknown,
+  order: readonly string[],
+) => {
+  const language = useCurrentLanguage()
+  const strip = useRef<T>(null)
+  const widths = useRef(new Map<string, number>())
+  // the ⋯ button's, h-7 w-7, until it has shown
+  const moreWidth = useRef(28)
+  const measuredIn = useRef(language)
+  const [folded, setFolded] = useState(0)
+  // whether focus was on a control as it folded away, to go to ⋯ instead
+  // of the page
+  const refocus = useRef(false)
+  useLayoutEffect(() => {
+    if (folded > 0 && refocus.current) {
+      refocus.current = false
+      strip.current
+        ?.querySelector<HTMLElement>("[data-fold-more] button")
+        ?.focus()
+    }
+  }, [folded])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `remeasure` isn't read, but a new one is a new width to measure
+  useLayoutEffect(() => {
+    const element = strip.current
+    if (off || element === null) {
+      return
+    }
+    // in another language each control is another width: show them all to
+    // take them
+    if (measuredIn.current !== language) {
+      measuredIn.current = language
+      if (folded > 0) {
+        setFolded(0)
+        return
+      }
+    }
+    const measure = () => {
+      const { width, across, gap, room } = stripMetrics(element)
+      // what stays, with a gap between each two
+      let kept = -gap
+      for (const child of element.children) {
+        const name = child.getAttribute("data-fold")
+        if (name !== null) {
+          widths.current.set(name, across(child))
+        } else if (child.hasAttribute("data-fold-more")) {
+          // not its margin, which may be an auto one taking up the rest
+          // of the line
+          moreWidth.current = width(child)
+        } else if (child.hasAttribute("data-strip-tail")) {
+          // nor the far end's, which takes up the rest while ⋯ is away
+          kept += width(child) + gap
+        } else if (!child.matches("[role='menu'], [role='dialog']")) {
+          kept += across(child) + gap
+        }
+      }
+      // the fewest folded that leaves the rest in a row
+      const needs = (count: number) =>
+        order
+          .slice(count)
+          .reduce(
+            (sum, name) => sum + (widths.current.get(name) ?? 0) + gap,
+            kept + (count > 0 ? moreWidth.current + gap : 0),
+          )
+      let count = 0
+      while (count < order.length && needs(count) > room) {
+        count++
+      }
+      const focused = document.activeElement
+      refocus.current =
+        focused !== null &&
+        order
+          .slice(folded, count)
+          .some((name) =>
+            element
+              .querySelector(`:scope > [data-fold='${name}']`)
+              ?.contains(focused),
+          )
+      setFolded(count)
+    }
+    return observeStrip(element, measure)
+  }, [off, language, folded, remeasure, order])
+  return { strip, folded: off ? 0 : folded }
+}

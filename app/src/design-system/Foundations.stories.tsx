@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { CSSProperties } from "react"
 import { useGlobals } from "storybook/preview-api"
 import { Button } from "../components/ui/Button"
 import { presetById, themePresets } from "./presets"
@@ -6,6 +7,17 @@ import { VoiceBadge } from "./SequencerPrimitives"
 import { StoryLayout } from "./StoryLayout"
 import { ThemeScope } from "./ThemeScope"
 import { tokenGroups } from "./tokens"
+
+// the spacing scale's steps, deepest last, as styles.css has them
+const SPACING = [
+  { step: "grid", px: 42 },
+  { step: "section", px: 26 },
+  { step: "panel", px: 16 },
+  { step: "strip", px: 10 },
+  { step: "group", px: 6 },
+  { step: "label", px: 4 },
+  { step: "bar", px: 2 },
+]
 
 const meta = { title: "Foundations/Design language" } satisfies Meta
 export default meta
@@ -83,10 +95,8 @@ export const Overview: Story = {
           <h2>Typography & rhythm</h2>
           <div className="ds-grid">
             <div className="ds-card">
-              <div style={{ fontSize: 24 }}>Inter · Interface</div>
-              <div
-                style={{ fontFamily: "var(--midiseq-mono-font)", fontSize: 24 }}
-              >
+              <div style={{ fontSize: 24 }}>booksss · Interface</div>
+              <div className="font-mono" style={{ fontSize: 24 }}>
                 120.00 / C♯4
               </div>
               <p className="ds-muted">
@@ -95,22 +105,44 @@ export const Overview: Story = {
               </p>
             </div>
             <div className="ds-card">
-              <h3>4 px spacing rhythm</h3>
+              <h3>booksss weights</h3>
+              {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((weight) => (
+                <div key={weight} style={{ fontSize: 18, fontWeight: weight }}>
+                  {weight} · Voice 1 (C#4) 120.00 BPM
+                </div>
+              ))}
+              <p className="ds-muted">
+                One variable font across its wght axis, with kern, case, lnum,
+                tnum, zero and ss01 on. dnom and ordn are opt-in:{" "}
+                <span className="font-dnom">0123456789</span> · 1
+                <span className="font-ordn">st</span>.
+              </p>
+            </div>
+            <div className="ds-card">
+              <h3>φ spacing scale</h3>
               <div className="ds-scale">
-                {[4, 8, 12, 16, 24, 32].map((size) => (
-                  <div key={size}>
+                {SPACING.map(({ step, px }) => (
+                  <div key={step}>
                     <div
-                      style={{
-                        width: size,
-                        height: size,
-                        background: "var(--midiseq-theme)",
-                        marginBottom: 8,
-                      }}
+                      className="ds-scale-item"
+                      style={
+                        {
+                          "--space": `var(--midiseq-space-${step})`,
+                        } as CSSProperties
+                      }
                     />
-                    <code>{size}</code>
+                    <code>{px}</code>
+                    <div className="ds-mini-label">{step}</div>
                   </div>
                 ))}
               </div>
+              <p className="ds-muted">
+                16 px, and each step φ apart. The deeper a thing sits, the step
+                below it it takes: the grid's breathing, a section's header, a
+                panel's insets, a strip's groups, a pair in a group, a name over
+                its control, a bar's buttons. As utilities: p-panel, gap-strip
+                and the rest.
+              </p>
             </div>
           </div>
         </section>

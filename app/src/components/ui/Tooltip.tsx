@@ -9,6 +9,14 @@ import {
   useState,
 } from "react"
 
+// The tooltip goes in the top layer where the browser has one, over every
+// stacking context its control is in, such as the sticky sequence row; in
+// jsdom, which has none, it stays where it is.
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 /** Non-interactive help for a focusable control; remains in its theme scope. */
 export function Tooltip({
   children,
@@ -57,6 +65,9 @@ export function Tooltip({
   // biome-ignore lint/correctness/useExhaustiveDependencies: remeasure changed tooltip content
   useLayoutEffect(() => {
     if (!open || !anchor.current || !popup.current) return
+    if (POPOVER && !popup.current.matches(":popover-open")) {
+      popup.current.showPopover?.()
+    }
     const a = anchor.current.getBoundingClientRect()
     const p = popup.current.getBoundingClientRect()
     setAt({
@@ -101,7 +112,9 @@ export function Tooltip({
           id={id}
           role="tooltip"
           className="ds-tooltip"
-          style={at}
+          popover={POPOVER}
+          // a popover's own placement is centred in the window
+          style={{ ...at, right: "auto", bottom: "auto", margin: 0 }}
           onMouseEnter={show}
           onMouseLeave={close}
         >

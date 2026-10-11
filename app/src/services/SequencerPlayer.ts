@@ -295,6 +295,7 @@ export class SequencerPlayer {
       play: action,
       pause: action,
       stop: action,
+      stopPreview: action,
       panic: action,
       tick: action,
     })
@@ -378,6 +379,12 @@ export class SequencerPlayer {
       patch,
       stepEvents(patch, step, { accentAmount: this.accentAmount }),
     )
+  }
+
+  /** Cuts a step sounding from a click short, and one still on its way. */
+  stopPreview = () => {
+    this.previewRequest++
+    this.endPreview(this.now())
   }
 
   private startStepPreview(
@@ -650,8 +657,9 @@ export class SequencerPlayer {
     return Math.max(this.startDelayMs, this.router.minimumLeadMs(now))
   }
 
-  // Starts the sequence from its start, or plays a paused one on.
-  play = () => {
+  // Starts the sequence from `from` (its start when that is null or a step
+  // it doesn't play), or plays a paused one on.
+  play = (from: StepIndex | null = null) => {
     if (this.isPaused) {
       this.resume()
       return
@@ -676,7 +684,7 @@ export class SequencerPlayer {
     this.round = null
     this.lastScheduledTime = now
     this.clockSent = -1
-    this.engine.start(0)
+    this.engine.start(0, from)
     this.isPlaying = true
     if (this.sendClock) {
       this.router.clock(clockBytes("start"), now)

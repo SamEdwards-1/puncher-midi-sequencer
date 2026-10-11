@@ -2,6 +2,7 @@ import { EnvelopePointJSON, PatchJSON, setStepNotes } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { choose } from "../../test/combobox"
+import { dotOptions, pick } from "../../test/dotOptions"
 import {
   click,
   clickAt,
@@ -18,6 +19,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 const setup = (
@@ -42,7 +44,7 @@ describe("the envelope editor", () => {
 
     it("follows the voices as they change", () => {
       setup(ramp, (start) => setStepNotes(start, 0, [60, 64]))
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       choose(voices.getByLabelText("Pace"), "16th")
       expect(notes()).toHaveLength(4)
 
@@ -97,7 +99,7 @@ describe("the envelope editor", () => {
       }))
       const keys = () => svg().getAttribute("data-keys")
       const played = () => notes().map((note) => note.getAttribute("data-note"))
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       const fitTo = (label: string) =>
         choose(voices.getByLabelText("Scale fit"), label)
 
@@ -282,9 +284,7 @@ describe("the envelope editor", () => {
       })
       // nearer 44 than 64 reads small, nearer 84 than 64 reads big
       expect(dot(1)).toHaveAttribute("data-accent", "-")
-      expect(dot(1)).toHaveClass("scale-80")
       expect(dot(2)).toHaveAttribute("data-accent", "+")
-      expect(dot(2)).toHaveClass("scale-[1.15]")
     })
 
     it("keeps a point between the levels as the dot's own, at its size", () => {
@@ -405,21 +405,14 @@ describe("the envelope editor", () => {
     it("follows an accent picked on the dot", () => {
       setup(null, withNotes)
       fireEvent.contextMenu(dot(2))
-      const options = within(
-        screen.getByRole("dialog", { name: "Voice 1 Dot 2" }),
-      )
-      fireEvent.change(options.getByLabelText("Accent"), {
-        target: { value: "-" },
-      })
+      pick(dotOptions(1, 2), "Accent", "−")
       expect(velocities()).toEqual([64, 44])
     })
 
     it("takes a velocity typed in the dot's options, exactly", () => {
       setup(null, withNotes)
       fireEvent.contextMenu(dot(2))
-      const options = within(
-        screen.getByRole("dialog", { name: "Voice 1 Dot 2" }),
-      )
+      const options = dotOptions(1, 2)
       const field = options.getByRole("textbox", { name: "Velocity" })
       expect(field).toHaveValue("64")
 
@@ -439,7 +432,12 @@ describe("the envelope editor", () => {
         accent: "+",
         velocityOffset: 0,
       })
-      expect(options.getByLabelText("Accent")).toHaveValue("+")
+      expect(
+        within(options.getByRole("group", { name: "Accent" })).getByRole(
+          "button",
+          { name: "+" },
+        ),
+      ).toHaveAttribute("aria-pressed", "true")
     })
 
     it("follows the voice's velocity and the accent amount", () => {
@@ -456,7 +454,7 @@ describe("the envelope editor", () => {
       act(() => rootStore.playbackSettings.setAccentAmount(30))
       expect(velocities()).toEqual([94, 64])
 
-      const voices = within(screen.getByRole("region", { name: "Voices" }))
+      const voices = voiceSettings(1)
       fireEvent.click(voices.getByRole("button", { name: "Velocity up" }))
       expect(velocities()).toEqual([95, 65])
     })

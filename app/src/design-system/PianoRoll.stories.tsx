@@ -12,7 +12,7 @@ const meta = {
   render: (args) => (
     <StoryLayout
       title="Time, in readable groups."
-      description="Alternating column tint follows the production sequencer’s zoom rule: bars at a distance, beats and subdivisions up close. Resize the preview or change visible beats to see the grouping adapt. Notes default to 25% opacity, matching the velocity editor’s background notes; roll-note-opacity can override this independently of voice colors."
+      description="Alternating column tint follows the production sequencer’s zoom rule: bars at a distance, beats and subdivisions up close. Resize the preview or change visible beats to see the grouping adapt. Notes default to 25% opacity; roll-note-opacity can override this independently of voice colors. The app’s roll draws every voice’s notes in full colour."
     >
       <PianoRollPreview {...args} />
     </StoryLayout>

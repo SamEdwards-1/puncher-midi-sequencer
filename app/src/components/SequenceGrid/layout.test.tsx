@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { createDefaultPatch, PatchJSON } from "@midiseq/core"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
+import { GRID_BREATHING, GRID_BREATHING_BELOW, GRID_GAP } from "./SequenceGrid"
 
 const scroller = () =>
   document.querySelector("[data-grid-scroller]") as HTMLElement
@@ -11,15 +14,18 @@ const scroller = () =>
 const frame = () => document.querySelector("[data-grid-frame]") as HTMLElement
 
 // jsdom lays nothing out, so the column is given a height: 800, from 100 to
-// 900 down the window. Given no width, the grid uses 85px-wide steps,
-// with top and bottom padding of one step height divided by phi.
+// 900 down the window. Given no width, the grid uses 85px-wide steps, 6 px
+// apart, and breathes 42 px above and below them.
 const COLUMN = { top: 100, height: 800 }
 const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
-  ((width - (columns - 1) * 6.4) / columns / PHI) * (rows + 2 / PHI) +
-  (rows - 1) * 6.4
-const SMALLEST = layerAtWidth(4 * 85 + 3 * 6.4, 4, 4)
-const VIEW = COLUMN.height - SMALLEST
+  ((width - (columns - 1) * 6) / columns / PHI) * rows +
+  (rows - 1) * 6 +
+  42 +
+  16
+const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
+// the view under the sequence row, which jsdom gives no height
+const VIEW = COLUMN.height
 
 const show = (
   patch: PatchJSON = { ...createDefaultPatch(), size: 16 },
@@ -58,11 +64,21 @@ describe("the centre column", () => {
     const column = within(scroller())
     expect(column.getByRole("button", { name: "Step 1" })).toBeInTheDocument()
     expect(column.getByRole("button", { name: "Hold" })).toBeInTheDocument()
-    expect(column.getByText(/Step Editor/)).toBeInTheDocument()
+    expect(
+      column.getByRole("region", { name: "Step Editor" }),
+    ).toBeInTheDocument()
   })
 
-  it("keeps the grid in a layer stuck to the top, over the editors", () => {
-    expect(frame().parentElement).toHaveClass("sticky", "top-0")
+  it("keeps the sequence row stuck to the top, over the grid", () => {
+    const row = document.querySelector("[data-sticky-row]") as HTMLElement
+    expect(row).toHaveClass("sticky", "top-0", "z-20")
+    expect(row).toContainElement(
+      document.querySelector("[data-sequence-row]") as HTMLElement,
+    )
+  })
+
+  it("keeps the grid in a layer stuck under the row, over the editors", () => {
+    expect(frame().parentElement).toHaveClass("sticky", "z-10")
     expect(frame()).toContainElement(
       screen.getByRole("button", { name: "Step 1" }),
     )
@@ -94,38 +110,153 @@ describe("the room round the grid", () => {
     show({ ...createDefaultPatch(), size: 64 })
     expect(frame().style.paddingInline).toBe("var(--grid-step-height)")
     expect(frame().style.getPropertyValue("--grid-height")).toContain(
-      `${layerAtWidth(8 * 85 + 7 * 6.4, 8, 8)}px`,
+      `${layerAtWidth(8 * 85 + 7 * 6, 8, 8)}px`,
     )
   })
 
-  it("sizes vertical padding from the current step height", () => {
-    show({ ...createDefaultPatch(), size: 4 }, 1000)
+  it("breathes the scale's grid step above and below the steps", () => {
+    show({ ...createDefaultPatch(), size: 4 }, 1200)
     const { style } = frame()
-    expect(style.paddingBlock).toBe(`calc(var(--grid-step-height) / ${PHI})`)
+    expect(style.paddingTop).toBe("var(--midiseq-space-grid)")
+    expect(style.paddingBottom).toBe("var(--midiseq-space-panel)")
     expect(style.paddingInline).toBe("var(--grid-step-height)")
     expect(style.height).toBe("var(--grid-height)")
     expect(style.getPropertyValue("--grid-height")).toBe(
-      `max(${layerAtWidth(2 * 85 + 6.4, 2, 2)}px, 480px - var(--grid-scroll))`,
+      `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 480px - var(--grid-scroll))`,
     )
     expect(style.getPropertyValue("--grid-step-height")).toBe(
-      `calc((var(--grid-height) - 6.4px) / ${2 + 2 / PHI})`,
+      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - var(--midiseq-space-grid) - var(--midiseq-space-panel)) / 2)",
     )
+  })
+
+  // The sums above are in px; the styles take the steps from the stylesheet.
+  it("lays the grid out with the spacing scale's own steps", () => {
+    const css = readFileSync(
+      resolve(import.meta.dirname, "../../styles.css"),
+      "utf8",
+    )
+    const step = (name: string) =>
+      Number(css.match(new RegExp(`--midiseq-space-${name}:\\s*(\\d+)px`))?.[1])
+    expect(GRID_GAP).toBe(step("group"))
+    expect(GRID_BREATHING).toBe(step("grid"))
+    expect(GRID_BREATHING_BELOW).toBe(step("panel"))
+  })
+
+  describe("left to the editors under it", () => {
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, height }) as DOMRect
+    // The editors start at 580 and run on to the roll's end, the roll at
+    // its own height, so they are `height` tall; told so as they draw.
+    const measure = (height: number) => {
+      const editors = document.querySelector(
+        "[data-column-editors]",
+      ) as HTMLElement
+      const roll = document.querySelector(
+        "[data-envelope-editor]",
+      ) as HTMLElement
+      vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
+        rect(580, height),
+      )
+      vi.spyOn(roll, "getBoundingClientRect").mockReturnValue(
+        rect(580 + height - 280, 280),
+      )
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }))
+    }
+
+    it("starts the grid no taller than leaves them all in view", () => {
+      // as wide as gives it 60% of the column, 480
+      show({ ...createDefaultPatch(), size: 4 }, 1200)
+      measure(400)
+      expect(frame().style.getPropertyValue("--grid-height")).toBe(
+        `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 400px - var(--grid-scroll))`,
+      )
+    })
+
+    it("leaves the grid as tall as it would be where they fit", () => {
+      show({ ...createDefaultPatch(), size: 4 }, 1200)
+      measure(200)
+      expect(frame().style.getPropertyValue("--grid-height")).toContain(
+        "480px - var(--grid-scroll)",
+      )
+    })
+
+    it("never starts the grid under its smallest", () => {
+      show({ ...createDefaultPatch(), size: 4 }, 1200)
+      const smallest = layerAtWidth(2 * 85 + 6, 2, 2)
+      measure(780)
+      expect(frame().style.getPropertyValue("--grid-height")).toBe(
+        `max(${smallest}px, ${smallest}px - var(--grid-scroll))`,
+      )
+    })
+  })
+
+  describe("where the lanes and the roll don't fit under it", () => {
+    const rect = (top: number, height: number) =>
+      ({ top, bottom: top + height, height }) as DOMRect
+    // The editors start at 580 and the roll's editor `lanes` further down
+    // them.
+    const measure = (lanes: number) => {
+      const editors = document.querySelector(
+        "[data-column-editors]",
+      ) as HTMLElement
+      const roll = document.querySelector(
+        "[data-envelope-editor]",
+      ) as HTMLElement
+      vi.spyOn(editors, "getBoundingClientRect").mockReturnValue(
+        rect(580, lanes + 600),
+      )
+      vi.spyOn(roll, "getBoundingClientRect").mockReturnValue(
+        rect(580 + lanes, 600),
+      )
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }))
+    }
+    const scrollTo = (top: number) => {
+      Object.defineProperty(scroller(), "scrollTop", {
+        value: top,
+        configurable: true,
+        writable: true,
+      })
+      fireEvent.scroll(scroller())
+    }
+    const lift = () => frame().style.getPropertyValue("--grid-lift")
+
+    beforeEach(() => show())
+
+    // A dot under the grid can't be clicked, and a browser bringing it into
+    // view for the keyboard scrolled the column back up by most of the grid.
+    it("goes up with the editors once at its smallest, so they are never under it", () => {
+      measure(300)
+      expect(frame().style.top).toBe("calc(-1 * var(--grid-lift))")
+      // the grid starts at its smallest, so it goes up from the first scroll
+      scrollTo(120)
+      expect(lift()).toBe("120px")
+      scrollTo(50)
+      expect(lift()).toBe("50px")
+      // what focus scrolls to only has to clear the row over the grid
+      expect(scroller().style.scrollPaddingTop).toBe("0px")
+    })
+
+    it("goes no further than out of sight under the row", () => {
+      measure(300)
+      scrollTo(SMALLEST + 400)
+      expect(lift()).toBe(`${SMALLEST}px`)
+    })
   })
 
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
-    expect(frame().style.paddingBlock).toBe(
-      `calc(var(--grid-step-height) / ${PHI})`,
-    )
+    expect(frame().style.paddingTop).toBe("var(--midiseq-space-grid)")
+    expect(frame().style.paddingBottom).toBe("var(--midiseq-space-panel)")
     expect(frame().style.getPropertyValue("--grid-height")).toBe(
       `max(${SMALLEST}px, ${SMALLEST}px - var(--grid-scroll))`,
     )
   })
 })
 
-describe("the envelope editor, at the column's end", () => {
+describe("the roll under the lanes, at the column's end", () => {
   beforeEach(() => show())
 
+  // the lane tabs and tools, and the roll, measured as one
   const editor = () =>
     document.querySelector("[data-envelope-editor]") as HTMLElement
   const graph = () =>
@@ -136,7 +267,7 @@ describe("the envelope editor, at the column's end", () => {
         ?.getAttribute("height"),
     )
 
-  // The editor is 216 tall besides its graph, and its top is wherever the
+  // The editor is 216 tall besides the graph, and its top is wherever the
   // column has scrolled it to; its bottom is the window's once it is in
   // view.
   const REST = 216
@@ -158,8 +289,26 @@ describe("the envelope editor, at the column's end", () => {
     fireEvent.scroll(scroller())
   }
 
-  it("keeps room below it to grow into, the view under the smallest grid", () => {
-    expect(editor().parentElement).toHaveStyle({ minHeight: `${VIEW}px` })
+  // past the lanes, so the column scrolls on until the editor's top meets
+  // the row
+  it("keeps room below the lanes for it to grow into, the view under the row", () => {
+    const room = document.querySelector("[data-roll-room]") as HTMLElement
+    expect(room).toHaveStyle({ minHeight: `${VIEW}px` })
+    expect(room).toContainElement(editor())
+    expect(room).not.toContainElement(
+      screen.getByRole("region", { name: "Patterns" }),
+    )
+  })
+
+  it("holds the lanes over the roll", () => {
+    const timeline = document.querySelector("[data-timeline]") as HTMLElement
+    // the lanes first, on the dots that run behind them
+    expect(timeline.firstElementChild).toContainElement(
+      screen.getByRole("region", { name: "Patterns" }),
+    )
+    expect(editor()).toContainElement(
+      screen.getByRole("application", { name: "Envelope" }),
+    )
   })
 
   it("keeps its graph's own height until it is all in view", () => {
@@ -180,13 +329,12 @@ describe("the envelope editor, at the column's end", () => {
     expect(graph()).toBe(BOTTOM - 420 - REST)
   })
 
-  it("fills the view once the step editor is under the grid, and stops", () => {
+  it("fills the view once its lane tabs meet the row, and stops", () => {
     layOut()
-    // The graph rounds its height to whole pixels; the grid is fractional.
-    scrollTo(COLUMN.top + SMALLEST)
+    scrollTo(COLUMN.top)
     expect(bottom()).toBeCloseTo(BOTTOM, 0)
     expect(REST + graph()).toBeCloseTo(VIEW, 0)
-    scrollTo(COLUMN.top + SMALLEST - 38)
+    scrollTo(COLUMN.top - 38)
     expect(REST + graph()).toBeCloseTo(VIEW, 0)
   })
 

@@ -272,14 +272,7 @@ export const ModulationTargetSchema: Check<ModulationTarget> = before(
       kind: oneOf(["dot"]),
       voice: voiceIndex,
       dot: integer(0, MAX_PATTERN_LENGTH - 1),
-      setting: oneOf([
-        "articulation",
-        "accent",
-        "velocity",
-        "ratchet",
-        "probability",
-        "condition",
-      ]),
+      setting: oneOf(["articulation", "ratchet", "probability", "condition"]),
     }),
   }),
 )

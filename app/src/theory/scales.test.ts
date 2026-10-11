@@ -4,6 +4,7 @@ import {
   guessScales,
   SCALE_CHOICES,
   SEQUENCER_SCALE_CHOICES,
+  scaleFit,
   weightsOfNotes,
 } from "./scales"
 
@@ -29,5 +30,15 @@ describe("the sequencer's scales", () => {
     const guesses = guessScales(weights, SEQUENCER_SCALE_CHOICES)
     expect(guesses.length).toBeGreaterThan(0)
     expect(guesses.every(({ name }) => names.has(name))).toBe(true)
+  })
+})
+
+describe("how well a scale fits", () => {
+  it("is the share of the notes the scale holds", () => {
+    // C E G three times, and an F sharp once
+    const weights = weightsOfNotes([60, 64, 67, 60, 64, 67, 60, 64, 67, 66])
+    expect(scaleFit({ tonic: 0, name: "major" }, weights)).toBeCloseTo(0.9)
+    expect(scaleFit({ tonic: 7, name: "major" }, weights)).toBe(1)
+    expect(scaleFit({ tonic: 0, name: "major" }, weightsOfNotes([]))).toBe(0)
   })
 })

@@ -21,6 +21,7 @@ import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
 const memoryStorage = (): Storage => {
@@ -110,7 +111,7 @@ describe("files", () => {
     await waitFor(() => expect(files.written).toHaveLength(1))
     expect(JSON.parse(files.written[0])).toMatchObject({
       format: "midiseq",
-      version: 4,
+      version: 6,
       patch: { tempo: 121 },
     })
     expect(rootStore.sequencerStore.isSaved).toBe(true)
@@ -256,18 +257,20 @@ const recordingPickers = (opened = "") => {
 }
 
 describe("saving everything", () => {
-  it("saves the voice settings and dots edited in the panels", async () => {
+  it("saves the voice settings and dots edited in the panel and the lanes", async () => {
     const files = recordingPickers()
     setup({ fileService: files.service })
-    const voices = screen.getByRole("region", { name: "Voices" })
-    fireEvent.click(screen.getByRole("button", { name: "Voice 3" }))
-    choose(within(voices).getByLabelText("Rule"), "Fall")
+    choose(voiceSettings(3).getByLabelText("Rule"), "Fall")
+    // the first click opens the voice, the second switches the dot
     fireEvent.click(screen.getByRole("button", { name: "Voice 2 Dot 6" }))
-    choose(
-      within(screen.getByRole("region", { name: "Sequencer" })).getByLabelText(
-        "Direction",
-      ),
-      "Backwards",
+    fireEvent.click(screen.getByRole("button", { name: "Voice 2 Dot 6" }))
+    fireEvent.click(
+      within(
+        within(screen.getByRole("group", { name: "Sequencer" })).getByRole(
+          "group",
+          { name: "Direction" },
+        ),
+      ).getByRole("button", { name: "Backwards" }),
     )
 
     click("File")
@@ -286,9 +289,10 @@ describe("pattern files", () => {
   it("exports every voice's settings and dots as a patterns file", async () => {
     const files = recordingPickers()
     setup({ fileService: files.service })
+    // the first click opens the voice, the second switches the dot
     fireEvent.click(screen.getByRole("button", { name: "Voice 4 Dot 2" }))
-    fireEvent.click(screen.getByRole("button", { name: "Voice 4" }))
-    const voices = within(screen.getByRole("region", { name: "Voices" }))
+    fireEvent.click(screen.getByRole("button", { name: "Voice 4 Dot 2" }))
+    const voices = voiceSettings(4)
     choose(voices.getByLabelText("Pace"), "16th")
     choose(voices.getByLabelText("Rule"), "Rise")
 
@@ -313,6 +317,8 @@ describe("pattern files", () => {
     const files = recordingPickers()
     setup({ fileService: files.service })
     rootStore.sequencerStore.fileName = "Bassline.midiseq.json"
+    // the first click opens the voice, the second switches the dot
+    fireEvent.click(screen.getByRole("button", { name: "Voice 1 Dot 1" }))
     fireEvent.click(screen.getByRole("button", { name: "Voice 1 Dot 1" }))
 
     click("Export patterns")

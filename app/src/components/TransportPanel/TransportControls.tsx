@@ -1,16 +1,23 @@
+import { stepCount } from "@midiseq/core"
 import PauseIcon from "mdi-react/PauseIcon"
 import PlayIcon from "mdi-react/PlayIcon"
 import RecordIcon from "mdi-react/RecordIcon"
 import StopIcon from "mdi-react/StopIcon"
 import { FC, ReactNode } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useAuditioned } from "../../hooks/useAuditioned"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
+import { useSelectedStep } from "../../hooks/useSequencerView"
+import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
+import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
+import { PlayStepIcon } from "./PlayStepIcon"
+import { StopStepIcon } from "./StopStepIcon"
 
 /**
  * A transport button: its glyph and name, or with `compact` the glyph alone,
@@ -32,8 +39,11 @@ const TransportButton: FC<
     </ToolbarButton>
   )
 
-export const TransportControls: FC<{ compact?: boolean }> = ({
+// On a `phone`, closer together, the tempo a bare number, its field the
+// narrower for it, so the bar fits a 320 px window while playing.
+export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   compact = false,
+  phone = false,
 }) => {
   const { isPlaying, isPaused, play, pause, stop } = usePlayer()
   const { isRecording, toggleRecording } = useRecorder()
@@ -41,11 +51,17 @@ export const TransportControls: FC<{ compact?: boolean }> = ({
   const localized = useLocalization()
   const format = useFormat()
   const tempo = usePatchSelector((patch) => patch.tempo)
+  const size = usePatchSelector((patch) => patch.size)
+  const { player, recorder } = useStores()
+  const [selected] = useSelectedStep()
+  const auditioned = useAuditioned()
+  // the step selected, as the grid shows it within the sequence's size
+  const step = Math.min(selected, stepCount(size) - 1)
   // Pause in Play's place while the sequence moves; Play then plays on
   const running = isPlaying && !isPaused
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
       {/* to Play's left, so Play stays where it was */}
       {isPlaying && (
         <TransportButton
@@ -60,23 +76,59 @@ export const TransportControls: FC<{ compact?: boolean }> = ({
         icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
         label={localized[running ? "sequencer-pause" : "sequencer-play"]}
         active={running}
-        onClick={running ? pause : play}
+        onClick={running ? pause : () => play(step)}
       />
+      {/* sounds the step selected as Audition step's copy of it does; off
+          while the sequence plays, as auditioning is. A phone's bar drops
+          it then, Stop taking its room, so the bar is no wider playing */}
+      {!(phone && isPlaying) && (
+        <TransportButton
+          compact={compact}
+          icon={
+            auditioned === null ? (
+              <PlayStepIcon size={16} />
+            ) : (
+              <StopStepIcon size={16} />
+            )
+          }
+          label={localized["sequencer-play-step"]}
+          disabled={isPlaying || step < 0}
+          // while a step sounds from a click, it stops it
+          onClick={() => {
+            if (auditioned !== null) {
+              player.stopPreview()
+              return
+            }
+            player.previewStep(step)
+            recorder.setTarget(step)
+          }}
+        />
+      )}
       <TransportButton
         compact={compact}
         icon={<RecordIcon size={16} />}
         label={localized["sequencer-record"]}
         accent="record"
         active={isRecording}
-        onClick={toggleRecording}
+        // a take starts on the step selected, as Play does
+        onClick={() => {
+          if (!isRecording) {
+            recorder.setTarget(step)
+          }
+          toggleRecording()
+        }}
       />
-      <div className="w-32">
+      <div className={phone ? "w-[5.5rem]" : "w-32"}>
         <Stepper
           label={localized["sequencer-tempo"]}
           value={tempo}
           min={20}
           max={400}
-          format={(value) => format("sequencer-bpm-value", { bpm: value })}
+          format={(value) =>
+            phone
+              ? String(value)
+              : format("sequencer-bpm-value", { bpm: value })
+          }
           // typing "96", "96 BPM" or "96.4" all mean the same thing
           parse={(text) => {
             const number = Number.parseFloat(text.replace(/[^0-9.]/g, ""))

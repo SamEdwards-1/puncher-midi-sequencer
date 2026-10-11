@@ -374,8 +374,8 @@ describe("modulation as the sequence plays", () => {
   })
 
   it("plays each dot's options as the step's envelopes have them", () => {
-    // step 1's envelopes give dot 2 a ratchet of 3 and dot 3 a velocity of
-    // 127; elsewhere the dots play as they are
+    // step 1's envelope gives dot 2 a ratchet of 3; elsewhere it plays as
+    // it is
     modulate(
       {
         target: { kind: "dot", voice: 0, dot: 1, setting: "ratchet" },
@@ -384,15 +384,6 @@ describe("modulation as the sequence plays", () => {
         to: 4,
       },
       [0, at(85)],
-    )
-    modulate(
-      {
-        target: { kind: "dot", voice: 0, dot: 2, setting: "velocity" },
-        cc: 4,
-        from: 1,
-        to: 127,
-      },
-      [0, at(127)],
     )
     const notes = noteOns(play(patch, 7.9))
     // four dots on step 1, the second hit three times
@@ -404,16 +395,14 @@ describe("modulation as the sequence plays", () => {
       2,
       3,
     ])
-    expect(notes[4].velocity).toBe(127)
-    // on step 2 the second dot hits once, and the third plays the voice's
+    // on step 2 the second dot hits once
     expect(notes.filter((note) => note.beat >= 4)).toHaveLength(4)
-    expect(notes[8].velocity).toBe(patch.voices[0].velocity)
   })
 
-  it("holds a dot through the next where an envelope makes that a hold", () => {
+  it("fills a dot's step where an envelope makes it a hold", () => {
     modulate(
       {
-        target: { kind: "dot", voice: 0, dot: 1, setting: "articulation" },
+        target: { kind: "dot", voice: 0, dot: 0, setting: "articulation" },
         cc: 3,
         from: "none",
         to: "hold",
@@ -421,9 +410,9 @@ describe("modulation as the sequence plays", () => {
       [0, at(127)],
     )
     const events = play(patch, 3.9)
-    expect(noteOns(events).map((note) => note.beat)).toEqual([0, 2, 3])
-    // the first note lasts its own half beat and the held dot's whole one
-    expect(noteOffs(events)[0].beat).toBe(1.5)
+    expect(noteOns(events).map((note) => note.beat)).toEqual([0, 1, 2, 3])
+    // the held note lasts its whole step, not the voice's half beat
+    expect(noteOffs(events)[0].beat).toBe(1)
   })
 
   it("moves the scale's tonic and name apart", () => {

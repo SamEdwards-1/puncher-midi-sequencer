@@ -1,8 +1,9 @@
-import { createDefaultPatch } from "@midiseq/core"
+import { createDefaultPatch, Engine } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
+import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 
@@ -77,6 +78,10 @@ describe("jumps", () => {
     click("Step 1")
     expect(stepEditor().getByLabelText("Rule")).toBeInTheDocument()
 
+    // a bare glyph, as every remove is
+    expect(
+      stepEditor().getByRole("button", { name: "Remove jump" }),
+    ).toHaveAttribute("data-bare", "true")
     click("Remove jump")
     expect(patch().steps[0].jump).toEqual({
       rule: { kind: "always" },
@@ -237,11 +242,12 @@ describe("preview on click", () => {
 
     click("Step 4")
     expect(preview).not.toHaveBeenCalled()
-    expect(screen.getByText(/Step Editor 4/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 04" })).toBeInTheDocument()
   })
 
   it("is off while the sequence plays, a click queueing the step instead", () => {
     setup()
+    patch().steps[3].notes = [60]
     const preview = vi.spyOn(rootStore.player, "previewStep")
     const queue = vi.spyOn(rootStore.player, "queueStep")
     setPreview(true)
@@ -252,6 +258,11 @@ describe("preview on click", () => {
     click("Step 4")
     expect(preview).not.toHaveBeenCalled()
     expect(queue).toHaveBeenCalledWith(3)
+    // an empty step isn't queued, though the click still selects it
+    queue.mockClear()
+    click("Step 6")
+    expect(queue).not.toHaveBeenCalled()
+    expect(screen.getByRole("heading", { name: "Step 06" })).toBeInTheDocument()
 
     // stopped, it is back as it was
     act(() => rootStore.player.stop())
@@ -259,6 +270,100 @@ describe("preview on click", () => {
     expect(toggle).toBeChecked()
     click("Step 5")
     expect(preview).toHaveBeenCalledWith(4)
+  })
+
+  it("shows the pitch classes the sequence uses as a scale by the grid", async () => {
+    rootStore = new RootStore({
+      requestMIDIAccess: null,
+      ticker: new ManualTicker(),
+    })
+    const patch = createDefaultPatch()
+    patch.steps[0].notes = [60, 64]
+    patch.steps[1].notes = [79, 76]
+    rootStore.sequencerStore.patch = patch
+    render(<App rootStore={rootStore} />)
+
+    const scale = document.querySelector("[data-sequence-scale] svg")
+    expect(scale).toHaveAccessibleName("The notes the sequence uses: C E G")
+    // hovered, it says what it shows
+    fireEvent.mouseEnter(scale?.parentElement as HTMLElement)
+    expect(
+      await screen.findByText(/^Every note the steps use/),
+    ).toBeInTheDocument()
+
+    // with no scale nothing is outside; D major leaves out C, and only C
+    expect(
+      document.querySelectorAll("[data-sequence-scale] [data-outside]"),
+    ).toHaveLength(0)
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch,
+        scale: {
+          tonic: 2,
+          name: "major",
+          steps: [0, 2, 4, 5, 7, 9, 11],
+          fit: "up",
+        },
+      }
+    })
+    const outside = document.querySelectorAll(
+      "[data-sequence-scale] [data-outside]",
+    )
+    expect([...outside].map((key) => key.getAttribute("data-pitch"))).toEqual([
+      "0",
+    ])
+  })
+
+  it("has Play and Record start from the selected step", () => {
+    setup()
+    const start = vi.spyOn(Engine.prototype, "start")
+    click("Step 5")
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }))
+    expect(start).toHaveBeenCalledWith(0, 4)
+    act(() => rootStore.player.stop())
+
+    fireEvent.click(screen.getByRole("button", { name: "Record" }))
+    expect(rootStore.recorder.isRecording).toBe(true)
+    expect(rootStore.recorder.target).toBe(4)
+  })
+
+  it("puts a copy of the selected step at the sequence row's end, on or off", () => {
+    setup()
+    const preview = vi.spyOn(rootStore.player, "previewStep")
+    const row = () =>
+      within(document.querySelector("[data-sequence-row]") as HTMLElement)
+    setPreview(false)
+    click("Step 4")
+    preview.mockClear()
+    const copy = row().getByRole("button", { name: "Audition step 4" })
+    // drawn as the grid's step is
+    expect(copy).toHaveClass("ds-step")
+    // a button that sounds it, not one that is pressed or not
+    expect(copy).not.toHaveAttribute("aria-pressed")
+    // and, as a click on it in the grid does, moves the record target back
+    // to it, recording or not
+    act(() => {
+      rootStore.recorder.setRecording(true)
+      rootStore.recorder.setTarget(7)
+    })
+    fireEvent.click(copy)
+    expect(preview).toHaveBeenCalledWith(3)
+    expect(rootStore.recorder.target).toBe(3)
+    act(() => rootStore.recorder.setRecording(false))
+
+    // it follows the selection
+    click("Step 6")
+    expect(
+      row().getByRole("button", { name: "Audition step 6" }),
+    ).toBeInTheDocument()
+
+    // and waits while the sequence plays, as the switch does
+    act(() => rootStore.player.play())
+    expect(
+      row().getByRole("button", { name: "Audition step 6" }),
+    ).toBeDisabled()
+    act(() => rootStore.player.stop())
   })
 })
 
@@ -385,24 +490,22 @@ describe("step options", () => {
     const dot = patternDot(2)
     fireEvent.contextMenu(dot)
 
-    const options = within(
-      screen.getByRole("dialog", { name: "Voice 1 Dot 2" }),
-    )
-    fireEvent.change(options.getByLabelText("Ratchet"), {
-      target: { value: "3" },
-    })
+    const options = dotOptions(1, 2)
+    pick(options, "Ratchet", "3")
     expect(patch().voices[0].pattern[1].ratchet).toBe(3)
 
     choose(options.getByLabelText("Condition"), "7:7")
     expect(patch().voices[0].pattern[1].condition).toBe("7:7")
 
-    fireEvent.click(options.getByRole("button", { name: "Reset dot" }))
+    dotEdit(options, "Reset dot")
     expect(patch().voices[0].pattern[1]).toMatchObject({
       ratchet: 1,
       condition: "always",
       on: true,
     })
-    expect(screen.queryByRole("dialog", { name: "Voice 1 Dot 2" })).toBeNull()
+    // the voice stays open on the dot, for more
+    expect(screen.queryByRole("menu")).toBeNull()
+    expect(dot).toHaveAttribute("data-selected", "true")
   })
 
   it("shows a dot's options on the dot itself", () => {
@@ -413,25 +516,23 @@ describe("step options", () => {
     expect(dot().textContent).toBe("")
 
     fireEvent.contextMenu(dot())
-    const options = () =>
-      within(screen.getByRole("dialog", { name: "Voice 1 Dot 2" }))
-    fireEvent.change(options().getByLabelText("Ratchet"), {
-      target: { value: "3" },
-    })
-    fireEvent.change(options().getByLabelText("Articulation"), {
-      target: { value: "hold" },
-    })
-    fireEvent.change(options().getByLabelText("Accent"), {
-      target: { value: "+" },
-    })
-    fireEvent.change(options().getByLabelText("Probability"), {
-      target: { value: "50" },
-    })
+    const options = () => dotOptions(1, 2)
+    pick(options(), "Ratchet", "3")
+    pick(options(), "Articulation", "Hold")
+    pick(options(), "Accent", "+")
+    choose(options().getByLabelText("Probability"), "50%")
     choose(options().getByLabelText("Condition"), "2:2")
 
-    // the ratchet count sits inside the dot, the rest show as marks
-    expect(dot().textContent).toBe("3")
+    // each option shows on a mark of its own: the ratchet as its hits
+    expect(dot()).toHaveAttribute("data-ratchet", "3")
     expect(dot()).toHaveAttribute("data-articulation", "hold")
+    // a hold bridges it into the dot after, behind them both
+    const joins =
+      dot().parentElement?.querySelectorAll<HTMLElement>("[data-join='hold']")
+    expect(joins).toHaveLength(1)
+    // from the middle of the first dot's column to the middle of the second's
+    expect(joins?.[0].style.left).toBe("9.375%")
+    expect(joins?.[0].style.width).toBe("6.25%")
     expect(dot()).toHaveAttribute("data-accent", "+")
     expect(dot()).toHaveAttribute("data-chance", "true")
     expect(dot()).toHaveAttribute("data-condition", "true")
@@ -443,24 +544,24 @@ describe("step options", () => {
   it("marks the dot being edited", () => {
     setup()
     const dot = patternDot(5)
-    expect(dot).toHaveAttribute("data-editing", "false")
+    expect(dot).toHaveAttribute("data-selected", "false")
 
     fireEvent.contextMenu(dot)
-    expect(dot).toHaveAttribute("data-editing", "true")
-    expect(patternDot(6)).toHaveAttribute("data-editing", "false")
+    expect(dot).toHaveAttribute("data-selected", "true")
+    expect(patternDot(6)).toHaveAttribute("data-selected", "false")
 
     fireEvent.keyDown(window, { key: "Escape" })
-    expect(dot).toHaveAttribute("data-editing", "false")
+    expect(dot).toHaveAttribute("data-selected", "false")
   })
 
   it("closes on Escape", () => {
     setup()
     fireEvent.contextMenu(patternDot(1))
-    expect(
-      screen.getByRole("dialog", { name: "Voice 1 Dot 1" }),
-    ).toBeInTheDocument()
+    expect(dotOptions(1, 1).getByLabelText("Velocity")).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: "Escape" })
-    expect(screen.queryByRole("dialog", { name: "Voice 1 Dot 1" })).toBeNull()
+    expect(
+      screen.queryByRole("group", { name: "Voice 1 Dot 1" }),
+    ).not.toBeInTheDocument()
   })
 })

@@ -66,7 +66,6 @@ const roleGroups = new Map(
       "step",
       "step-rest",
       "step-skip",
-      "grid-dot",
     ],
     Text: ["fg", "fg-secondary", "fg-tertiary", "ruler-label"],
     "Piano roll": [

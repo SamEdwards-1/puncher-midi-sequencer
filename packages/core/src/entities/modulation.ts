@@ -9,7 +9,6 @@ import {
 import { PACES, PaceId } from "./paces"
 import { SCALE_FITS, ScaleFit, ScaleJSON } from "./scale"
 import {
-  Accent,
   ActionTarget,
   Articulation,
   Direction,
@@ -33,7 +32,6 @@ import {
   VoiceJSON,
   VoiceRule,
 } from "./types"
-import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "./velocity"
 
 /** The rules in the order the Rule field lists them. */
 export const VOICE_RULES: VoiceRule[] = [
@@ -119,16 +117,12 @@ const SCALES: (string | null)[] = [
 const CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1)
 const PROGRAMS = Array.from({ length: 128 }, (_, program) => program)
 const ARTICULATIONS: Articulation[] = ["none", "hold", "tie"]
-const ACCENTS: Accent[] = ["none", "+", "-"]
-const VELOCITIES = Array.from({ length: 127 }, (_, index) => index + 1)
 const RATCHETS: Ratchet[] = [1, 2, 3, 4]
 const PROBABILITIES: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
 
 // a dot's options, as its options list each of them
 const DOT_CHOICES: Record<DotSetting, readonly ModulationValue[]> = {
   articulation: ARTICULATIONS,
-  accent: ACCENTS,
-  velocity: VELOCITIES,
   ratchet: RATCHETS,
   probability: PROBABILITIES,
   condition: PATTERN_CONDITIONS,
@@ -357,7 +351,6 @@ export const modulationForCC = (
 export const settingValue = (
   patch: PatchJSON,
   target: ModulationTarget,
-  accentAmount = DEFAULT_ACCENT_AMOUNT,
 ): ModulationValue => {
   if (target.kind === "action") {
     return false
@@ -366,11 +359,7 @@ export const settingValue = (
     return patch.voices[target.voice][target.setting]
   }
   if (target.kind === "dot") {
-    const voice = patch.voices[target.voice]
-    const dot = voice.pattern[target.dot]
-    return target.setting === "velocity"
-      ? playedVelocity(voice.velocity, accentAmount, dot)
-      : dot[target.setting]
+    return patch.voices[target.voice].pattern[target.dot][target.setting]
   }
   switch (target.setting) {
     case "size":
@@ -602,14 +591,6 @@ export const movedScale = (
     : sequencerScale({ tonic: tonic ?? 0, name }, scale?.fit ?? "up")
 }
 
-/** A dot's options, as `modulatedDot` has them on a step. */
-export interface ModulatedDot {
-  dot: PatternStepJSON
-  // the velocity it plays at, where a step sets that; otherwise null, and
-  // it plays its voice's, moved by its accent and its own
-  velocity: number | null
-}
-
 /**
  * A voice's dot `time` beats into `step`, its options as the step's
  * envelopes drive them; null where nothing drives any of them, and the dot
@@ -621,7 +602,7 @@ export const modulatedDot = (
   dot: number,
   step: StepIndex,
   time: number,
-): ModulatedDot | null => {
+): PatternStepJSON | null => {
   const modulations = modulationLookup(patch.modulations).dots.get(
     dotKey(voice, dot),
   )
@@ -629,24 +610,20 @@ export const modulatedDot = (
     return null
   }
   let settings = patch.voices[voice].pattern[dot]
-  let velocity: number | null = null
   for (const modulation of modulations) {
     const { target } = modulation
     if (target.kind !== "dot") {
       continue
     }
     const cc = envelopeCC(patch.steps[step], modulation.cc, time)
-    if (cc === null) {
-      continue
-    }
-    const value = modulationValueAt(modulation, cc)
-    if (target.setting === "velocity") {
-      velocity = value as number
-    } else {
-      settings = { ...settings, [target.setting]: value }
+    if (cc !== null) {
+      settings = {
+        ...settings,
+        [target.setting]: modulationValueAt(modulation, cc),
+      }
     }
   }
-  return { dot: settings, velocity }
+  return settings
 }
 
 /**

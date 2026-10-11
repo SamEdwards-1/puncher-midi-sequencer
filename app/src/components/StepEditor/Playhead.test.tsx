@@ -1,4 +1,9 @@
-import { addEnvelope, createDefaultPatch, PatchJSON } from "@midiseq/core"
+import {
+  addEnvelope,
+  createDefaultPatch,
+  PatchJSON,
+  setStepNotes,
+} from "@midiseq/core"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
@@ -50,10 +55,16 @@ const runFor = (ms: number) =>
 
 /**
  * A quarter-note sequencer at 120 BPM, so a step lasts 500 ms, with an
- * envelope on steps 1 and 3; the clock starts at 1000 ms. Step 1 is opened
- * on its CC's tab.
+ * envelope on steps 1 and 3, and `notes` on step 1; the clock starts at
+ * 1000 ms. Step 1 is opened on its CC's tab.
  */
-const setup = ({ audition }: { audition: boolean }) => {
+const setup = ({
+  audition,
+  notes = [],
+}: {
+  audition: boolean
+  notes?: number[]
+}) => {
   clock = new FakeClock()
   clock.time = 1000
   ticker = new ManualTicker()
@@ -72,7 +83,7 @@ const setup = ({ audition }: { audition: boolean }) => {
       points: [{ time: 0, value: 64 }],
     })
   }
-  rootStore.sequencerStore.patch = patch
+  rootStore.sequencerStore.patch = setStepNotes(patch, 0, notes)
   render(<App rootStore={rootStore} />)
   setAudition(audition)
   fireEvent.click(step(1))
@@ -149,12 +160,35 @@ describe("the envelope editor's playhead", () => {
     act(() => rootStore.player.play())
     runFor(100)
 
-    // step 4 is queued, not sounded over the sequence
+    // step 3, which has something in it, is queued, not sounded over the
+    // sequence; an empty one would only be selected
     const preview = vi.spyOn(rootStore.player, "previewStep")
-    fireEvent.click(step(4))
+    fireEvent.click(step(3))
     expect(preview).not.toHaveBeenCalled()
     runFor(500)
-    expect(step(4)).toHaveAttribute("data-selected", "true")
+    expect(step(3)).toHaveAttribute("data-selected", "true")
     act(() => rootStore.player.stop())
+  })
+})
+
+describe("the notes under the playhead", () => {
+  const glowing = () => [...document.querySelectorAll("[data-sounding]")]
+
+  it("glow in their voice's colour while they sound, then go", async () => {
+    setup({ audition: true, notes: [60] })
+    await act(async () => {})
+    // the click in setup sounded step 1, its first note from the start
+    await waitFor(() => expect(glowing()).toHaveLength(1))
+    expect(glowing()[0]).toHaveAttribute("data-sounding", "0")
+    expect(glowing()[0]).toHaveAttribute("fill", "var(--midiseq-voice-0)")
+
+    clock.time += 500
+    await waitFor(() => expect(glowing()).toHaveLength(0))
+  })
+
+  it("leave the roll be while nothing sounds", () => {
+    setup({ audition: false, notes: [60] })
+    expect(document.querySelectorAll("[data-note]").length).toBeGreaterThan(0)
+    expect(glowing()).toHaveLength(0)
   })
 })

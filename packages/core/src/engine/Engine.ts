@@ -1,7 +1,6 @@
 import { envelopeShape, valueAt } from "../entities/envelope"
 import { envelopeLookup } from "../entities/lookup"
 import {
-  ModulatedDot,
   modulatedAction,
   modulatedDot,
   modulatedSequencer,
@@ -18,6 +17,7 @@ import {
   Direction,
   ModSource,
   PatchJSON,
+  PatternStepJSON,
   StepIndex,
   StepJSON,
   VoiceIndex,
@@ -181,7 +181,8 @@ export class Engine {
     this.runtime.queued = step
   }
 
-  start(beat = 0) {
+  // Starts at `from` when it is a step the sequence plays, else at its first.
+  start(beat = 0, from: StepIndex | null = null) {
     this.runtime = createRuntime(this.patch)
     this.navigationDirection = this.patch.direction
     this.runtime.started = true
@@ -189,7 +190,9 @@ export class Engine {
     for (const voice of this.runtime.voices) {
       voice.nextBeat = beat
     }
-    this.runtime.position = playableSteps(this.patch, this.actions.flip)[0] ?? 0
+    const steps = playableSteps(this.patch, this.actions.flip)
+    this.runtime.position =
+      from !== null && steps.includes(from) ? from : (steps[0] ?? 0)
   }
 
   // Note offs for everything still sounding.
@@ -715,8 +718,7 @@ export class Engine {
     }
     events.push({ type: "dot", beat, voice: index, dot: patternIndex })
 
-    const played = this.dotAt(index, patternIndex, beat)
-    const patternStep = played.dot
+    const patternStep = this.dotAt(index, patternIndex, beat)
     const step = this.currentStep()
     // a step keeps its notes in the order they were entered; the rules read
     // them lowest first
@@ -727,12 +729,13 @@ export class Engine {
       return
     }
 
-    // A hold dot plays nothing: the note before it was already scheduled to
-    // sustain through this dot, so it has played if that note did.
-    if (patternStep.articulation === "hold") {
-      runtime.lastPlayed = lastPlayed
-      return
-    }
+    // A dot's tie reaches the dot after it, so this dot is tied into by the
+    // one before, coming round from the pattern's last.
+    const joining = this.dotAt(
+      index,
+      (patternIndex + voice.patternLength - 1) % voice.patternLength,
+      beat,
+    ).articulation
 
     const passed =
       evalProbability(patternStep.probability, this.rng) &&
@@ -768,26 +771,28 @@ export class Engine {
       return
     }
     runtime.lastPlayed = true
-    const velocity =
-      played.velocity ??
-      playedVelocity(voice.velocity, this.accentAmount, patternStep)
+    const velocity = playedVelocity(
+      voice.velocity,
+      this.accentAmount,
+      patternStep,
+    )
     const hits = patternStep.ratchet
     const hitPace = pace / hits
-    const holdBeats = this.holdBeatsAfter(
-      voice,
-      index,
-      patternIndex,
-      pace,
-      beat,
-    )
     this.sendProgram(index, voice, beat, events)
 
     for (let hit = 0; hit < hits; hit++) {
       const onBeat = beat + hit * hitPace
       const isLastHit = hit === hits - 1
+      // Hold fills each hit whatever the voice's length, released right at
+      // its end so the next dot strikes again. Tie gives the last hit no
+      // release of its own: it sounds to the dot after, whose note-on comes
+      // before it is let go, and only ends there if nothing takes it over.
       const offBeat =
-        onBeat + hitPace * voice.length + (isLastHit ? holdBeats : 0)
-      const tie = hit === 0 && patternStep.articulation === "tie"
+        patternStep.articulation === "hold" ||
+        (isLastHit && patternStep.articulation === "tie")
+          ? onBeat + hitPace
+          : onBeat + hitPace * voice.length
+      const tie = hit === 0 && joining === "tie"
       const previous = runtime.activeNote
 
       // Tying into the note that is already sounding just extends it
@@ -848,7 +853,7 @@ export class Engine {
    * A voice's dot as it plays at `beat`: as the pattern has it, but for any
    * of its options the step the sequencer landed on modulates.
    */
-  private dotAt(index: VoiceIndex, dot: number, beat: number): ModulatedDot {
+  private dotAt(index: VoiceIndex, dot: number, beat: number): PatternStepJSON {
     const envelope = this.runtime.envelope
     return (
       (envelope !== null &&
@@ -858,7 +863,8 @@ export class Engine {
           dot,
           envelope.step,
           beat - envelope.startBeat,
-        )) || { dot: this.patch.voices[index].pattern[dot], velocity: null }
+        )) ||
+      this.patch.voices[index].pattern[dot]
     )
   }
 
@@ -891,29 +897,6 @@ export class Engine {
       channel: voice.channel,
       program: voice.program,
     })
-  }
-
-  // Extra sustain contributed by the hold dots that follow this one.
-  private holdBeatsAfter(
-    voice: VoiceJSON,
-    index: VoiceIndex,
-    patternIndex: number,
-    pace: number,
-    beat: number,
-  ): number {
-    let held = 0
-    for (let offset = 1; offset < voice.patternLength; offset++) {
-      const dot = this.dotAt(
-        index,
-        (patternIndex + offset) % voice.patternLength,
-        beat,
-      ).dot
-      if (dot.articulation !== "hold") {
-        break
-      }
-      held++
-    }
-    return held * pace
   }
 }
 

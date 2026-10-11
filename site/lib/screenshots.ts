@@ -12,6 +12,8 @@ import modulation from "../public/screenshots/modulation.png"
 import paceBands from "../public/screenshots/pace-bands.png"
 import paceBandsWrap from "../public/screenshots/pace-bands-wrap.png"
 import patternDots from "../public/screenshots/pattern-dots.png"
+import patternLanes from "../public/screenshots/pattern-lanes.png"
+import phone from "../public/screenshots/phone.png"
 import render from "../public/screenshots/render-audio.png"
 import sequencer from "../public/screenshots/sequencer.png"
 import midi from "../public/screenshots/settings-midi.png"
@@ -36,6 +38,8 @@ export const screenshots = {
   "pace-bands.png": paceBands,
   "pace-bands-wrap.png": paceBandsWrap,
   "pattern-dots.png": patternDots,
+  "pattern-lanes.png": patternLanes,
+  "phone.png": phone,
   "render-audio.png": render,
   "sequencer.png": sequencer,
   "settings-midi.png": midi,

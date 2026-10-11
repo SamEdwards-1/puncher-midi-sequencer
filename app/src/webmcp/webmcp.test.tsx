@@ -50,7 +50,9 @@ const show = async () => {
   })
   rootStore.sequencerStore.patch = createDefaultPatch()
   const shown = render(<App rootStore={rootStore} />)
-  await waitFor(() => expect(registered.size).toBe(TOOLS))
+  // useWebMCP loads the tools the first time, which under a whole-suite run
+  // can take longer than a waitFor's default second
+  await waitFor(() => expect(registered.size).toBe(TOOLS), { timeout: 10_000 })
   return { rootStore, shown }
 }
 
@@ -95,7 +97,7 @@ describe("WebMCP", () => {
 
     await run("set_steps", { steps: [{ step: 7, notes: ["E4", "G4", "C4"] }] })
     // the step editor goes to the step, which lists its notes as played
-    expect(screen.getByText(/Step Editor 7/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 07" })).toBeInTheDocument()
     expect(screen.getByLabelText("Note 1")).toHaveValue("E4")
     expect(
       within(screen.getByRole("region", { name: "Grid" })).getByRole("button", {
@@ -104,10 +106,13 @@ describe("WebMCP", () => {
     ).toHaveAttribute("data-has-notes", "true")
 
     await run("set_voices", { voices: [{ voice: 3, enabled: true }] })
-    expect(screen.getByRole("button", { name: "Voice 3" })).toHaveAttribute(
-      "data-active",
-      "true",
-    )
+    // selected, its card open in the lanes with its settings in it
+    const voice3 = screen.getByRole("button", { name: "Select voice 3" })
+    expect(voice3).toHaveAttribute("aria-pressed", "true")
+    expect(voice3).toHaveAttribute("aria-expanded", "true")
+    expect(
+      screen.getByRole("group", { name: "Voice 3 settings" }),
+    ).toBeInTheDocument()
 
     // and Edit → Undo takes it back, one call at a time
     await act(async () => rootStore.history.undo())

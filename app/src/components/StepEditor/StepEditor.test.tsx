@@ -7,6 +7,7 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { makeScale } from "../../theory/scales"
@@ -37,7 +38,48 @@ describe("step editor", () => {
   it("follows the step picked in the grid", () => {
     setup()
     selectStep(5)
-    expect(screen.getByText(/Step Editor 5/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Step 05" })).toBeInTheDocument()
+  })
+
+  it("folds away to its header, and remembers it", () => {
+    setup([60, 64], makeScale(9, "minor", "ignore"))
+    const fold = () =>
+      screen.getByRole("button", { name: /(Collapse|Expand) the step editor/ })
+    expect(fold()).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByLabelText("Note 1")).toBeInTheDocument()
+
+    click("Collapse the step editor")
+    expect(fold()).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByLabelText("Note 1")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Add note" })).toBeNull()
+    // the header stays, with the step's state, and the envelope editor
+    expect(screen.getByRole("heading", { name: "Step 01" })).toBeInTheDocument()
+    expect(screen.getByLabelText("State")).toBeInTheDocument()
+    expect(
+      screen.getByRole("region", { name: "Velocity & CCs" }),
+    ).toBeInTheDocument()
+    expect(localStorage.getItem("midiseq.stepEditorOpen")).toBe("false")
+
+    click("Expand the step editor")
+    expect(fold()).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByLabelText("Note 1")).toHaveValue("C4")
+    expect(localStorage.getItem("midiseq.stepEditorOpen")).toBe("true")
+  })
+
+  it("heads the step with its scale, pace and notes", () => {
+    setup([57, 60, 64], makeScale(9, "minor", "ignore"))
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    expect(document.querySelector("[data-step-scale]")?.textContent).toMatch(
+      /^A .* · /,
+    )
+    expect(
+      within(editor.getByRole("list", { name: "Notes" }))
+        .getAllByRole("listitem")
+        .map((chip) => chip.textContent),
+    ).toEqual(["A3", "C4", "E4"])
+    expect(document.querySelector("[data-note-count]")).toHaveTextContent(
+      "3 of 4",
+    )
   })
 
   it("adds, edits and removes notes", () => {
@@ -53,6 +95,10 @@ describe("step editor", () => {
     expect(patch().steps[0].notes).toEqual([61])
     expect(screen.getByLabelText("Note 1")).toHaveValue("C#4")
 
+    // a bare glyph, as every remove is
+    expect(
+      screen.getByRole("button", { name: "Remove note 1" }),
+    ).toHaveAttribute("data-bare", "true")
     click("Remove note 1")
     expect(patch().steps[0].notes).toEqual([])
   })
@@ -138,8 +184,15 @@ describe("step editor", () => {
   it("shows no scale's keys without a scale", () => {
     setup([61])
     // a scale is found from the notes at first; chromatic takes it away
-    click("Chromatic")
-    expect(document.querySelector("[data-scale-keys]")).toBeNull()
+    choose(
+      within(screen.getByRole("group", { name: "Sequencer" })).getByLabelText(
+        "Scale",
+      ),
+      "Chromatic",
+    )
+    expect(
+      document.querySelector(":not([data-sequence-scale]) > [data-scale-keys]"),
+    ).toBeNull()
     expect(screen.queryByRole("img", { name: "Not in the scale" })).toBeNull()
   })
 
