@@ -252,9 +252,10 @@ export const StepEditor: FC<{
                   ground to click, which opens and closes the editor: the
                   chevron's button reaches over them all, so it is still the
                   one control, while the heading and the chips keep what
-                  they are. */}
+                  they are. It starts at the pane's edge, as the Patterns
+                  pane under it does, the chevron where it was. */}
               <div
-                className="relative -my-label -ml-1 flex min-w-0 items-center gap-x-strip self-stretch rounded-control py-label pr-strip pl-1 hover:bg-highlight has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-[var(--midiseq-focus,var(--midiseq-theme))] has-[button:focus-visible]:outline-solid"
+                className="relative -my-label -ml-panel flex min-w-0 items-center gap-x-strip self-stretch rounded-r-control py-label pr-strip pl-panel hover:bg-highlight has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-[var(--midiseq-focus,var(--midiseq-theme))] has-[button:focus-visible]:outline-solid"
                 data-step-editor-toggle
               >
                 <button
