@@ -29,6 +29,6 @@ export const Toggle: FC<{
         !disabled && "cursor-pointer",
       )}
     />
-    <span className="ds-toggle-track relative inline-block h-[1.2rem] w-[2.2rem] rounded-[2px] transition after:absolute after:top-[0.15rem] after:left-[0.15rem] after:h-[0.9rem] after:w-[0.9rem] after:rounded-[2px] after:transition after:content-[''] peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
+    <span className="ds-toggle-track relative inline-block h-[1.2rem] w-[2.2rem] rounded-full transition after:absolute after:top-[0.15rem] after:left-[0.15rem] after:h-[0.9rem] after:w-[0.9rem] after:rounded-full after:transition after:content-[''] peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2" />
   </span>
 )
