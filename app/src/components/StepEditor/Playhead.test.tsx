@@ -160,12 +160,13 @@ describe("the envelope editor's playhead", () => {
     act(() => rootStore.player.play())
     runFor(100)
 
-    // step 4 is queued, not sounded over the sequence
+    // step 3, which has something in it, is queued, not sounded over the
+    // sequence; an empty one would only be selected
     const preview = vi.spyOn(rootStore.player, "previewStep")
-    fireEvent.click(step(4))
+    fireEvent.click(step(3))
     expect(preview).not.toHaveBeenCalled()
     runFor(500)
-    expect(step(4)).toHaveAttribute("data-selected", "true")
+    expect(step(3)).toHaveAttribute("data-selected", "true")
     act(() => rootStore.player.stop())
   })
 })

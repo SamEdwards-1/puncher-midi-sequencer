@@ -185,7 +185,7 @@ describe("modulating a setting", () => {
     expect(shown.getByLabelText("Voice 1 · Pace To")).toHaveDisplayValue(
       "32nd T",
     )
-    expect(shown.getByText(/20 values/)).toBeInTheDocument()
+    expect(shown.getByText(/24 values/)).toBeInTheDocument()
   })
 
   it("skips a CC the patch already uses", () => {
