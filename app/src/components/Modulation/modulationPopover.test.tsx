@@ -53,9 +53,9 @@ const button = (name: string) =>
 // after the lanes (the velocity tabs, the roll) each sit in a stacking
 // context over the voice's settings, so a popover drawn among them was
 // crossed by the ring and lost its presses to the roll. In the top layer
-// nothing of the page is over it.
-it("opens a setting's modulation in the top layer, its buttons doing what they say", () => {
-  const patch = setup()
+// nothing of the page is over it. (What its buttons do is modulation.test's.)
+it("opens a setting's modulation in the top layer, after its gear in the page", () => {
+  setup()
   fireEvent.click(gear())
   expect(popover()).toHaveAttribute("aria-label", "Modulation: Voice 1 · Pace")
   expect(popover()).toHaveAttribute("popover", "manual")
@@ -65,19 +65,18 @@ it("opens a setting's modulation in the top layer, its buttons doing what they s
     gear().compareDocumentPosition(popover()) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
+})
 
+it("gives the focus back to its gear when Remove closes it", () => {
+  const patch = setup()
+  fireEvent.click(gear())
   fireEvent.click(button("Modulate"))
-  expect(patch().modulations).toHaveLength(1)
-
-  // Show puts the CC's envelope on the step in view
-  fireEvent.click(screen.getByRole("button", { name: "Step 9" }))
-  fireEvent.click(button("Show on step 9"))
-  expect(patch().steps[8].envelopes).toMatchObject([{ cc: 3 }])
-
-  // Remove stops the modulation and closes it
-  fireEvent.click(button("Remove"))
+  const remove = button("Remove")
+  remove.focus()
+  fireEvent.click(remove)
   expect(patch().modulations).toEqual([])
   expect(opened()).toBeNull()
+  expect(gear()).toHaveFocus()
 })
 
 it("gives the focus back to its gear on Escape", () => {

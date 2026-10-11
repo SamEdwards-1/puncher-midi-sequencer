@@ -187,13 +187,45 @@ const ModulationPopover: FC<{
     }
   }
 
-  // Below the gear, nudged back inside the window once its size is known. In
-  // the top layer, so nothing of the card it opens from — its ring, its
-  // close button, the dots' options, a stacking context round the settings —
-  // nor what comes after the lanes draws over it or takes its presses; still
-  // in the gear's tree, for its theme, its tab order and the presses it
-  // counts as its own.
+  // Below the gear, or above it, kept inside the window once its size is
+  // known. In the top layer, so nothing of the card it opens from — its
+  // ring, its close button, the dots' options, a stacking context round the
+  // settings — nor what comes after the lanes draws over it or takes its
+  // presses; still in the gear's tree, for its theme, its tab order and the
+  // presses it counts as its own. It follows the gear as the page, or a
+  // panel the gear is in, scrolls, and as the window resizes, as the Presets
+  // panel does, and again after every edit, which may change its height.
   const [at, setAt] = useState({ x: 0, y: 0 })
+  const place = useRef(() => {})
+  place.current = () => {
+    const element = popup.current
+    const gear = anchor.current?.getBoundingClientRect()
+    if (element === null || gear === undefined) {
+      return
+    }
+    const { width, height } = element.getBoundingClientRect()
+    const margin = 8
+    const x = Math.min(
+      Math.max(margin, gear.left),
+      window.innerWidth - width - margin,
+    )
+    // above the gear where there is no room below and there is above, so
+    // it doesn't cover the gear and its setting
+    const below = gear.bottom + 4
+    const above = gear.top - 4 - height
+    const y = Math.min(
+      Math.max(
+        margin,
+        below + height > window.innerHeight - margin && above >= margin
+          ? above
+          : below,
+      ),
+      window.innerHeight - height - margin,
+    )
+    if (x !== at.x || y !== at.y) {
+      setAt({ x, y })
+    }
+  }
   useLayoutEffect(() => {
     const element = popup.current
     if (
@@ -203,23 +235,21 @@ const ModulationPopover: FC<{
     ) {
       element.showPopover()
     }
-    const gear = anchor.current?.getBoundingClientRect()
-    if (element === null || gear === undefined) {
-      return
+    place.current()
+    const onScroll = (event: Event) => {
+      if (!popup.current?.contains(event.target as Node)) {
+        place.current()
+      }
     }
-    const { width, height } = element.getBoundingClientRect()
-    const margin = 8
-    setAt({
-      x: Math.min(
-        Math.max(margin, gear.left),
-        window.innerWidth - width - margin,
-      ),
-      y: Math.min(
-        Math.max(margin, gear.bottom + 4),
-        window.innerHeight - height - margin,
-      ),
-    })
-  }, [anchor])
+    const onResize = () => place.current()
+    window.addEventListener("scroll", onScroll, true)
+    window.addEventListener("resize", onResize)
+    return () => {
+      window.removeEventListener("scroll", onScroll, true)
+      window.removeEventListener("resize", onResize)
+    }
+  }, [])
+  useLayoutEffect(() => place.current())
 
   // closes on a click elsewhere — the gear toggles it itself — or Escape
   useEffect(() => {
@@ -379,6 +409,10 @@ const ModulationPopover: FC<{
               title={localized["sequencer-modulation-remove-hint"]}
               onClick={() => {
                 removeModulation(target)
+                // the focus, not to be lost with the popover, goes to its gear
+                if (popup.current?.contains(document.activeElement)) {
+                  anchor.current?.focus()
+                }
                 onClose()
               }}
             >
