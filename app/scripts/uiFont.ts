@@ -1,45 +1,89 @@
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import type { Plugin } from "vite"
+import type { HtmlTagDescriptor, Plugin } from "vite"
 
-// The UI's font, booksss, in the page itself: its @font-face rule, with the
-// font as a data: URI, in a <style> in the head. It is there for the first
-// paint, with no request of its own and no flash of the fallback stack. The
-// .woff2 beside the other app fonts is the source; the rule is made from it
-// whenever a page is, so there is no base64 to keep up to date by hand.
-// Storybook's preview puts the same rule in its head (.storybook/main.ts).
+// The UI's font, booksss, as a file of its own: preloaded from the head, so
+// it is fetched alongside the page and there for the first paint, with no
+// flash of the fallback stack. What is served is ui-font.woff2, made from
+// booksss-VF.woff2 by protect-ui-font.py (subset, its names hidden, its
+// embedding restricted), under a name that is only its hash. Storybook's
+// preview serves and preloads it the same way (.storybook/main.ts).
 
 export const UI_FONT_FILE = resolve(
   import.meta.dirname,
-  "../src/assets/fonts/booksss-VF.woff2",
+  "../src/assets/fonts/ui-font.woff2",
 )
 
-/** The @font-face rule for booksss, its whole wght axis, from the .woff2. */
-export const uiFontFace = (file = UI_FONT_FILE) => {
-  const base64 = readFileSync(file).toString("base64")
-  return `@font-face {
+/** Where the font is served, under the base: its hash, and nothing about it. */
+export const uiFontPath = (file = UI_FONT_FILE) =>
+  `assets/${createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12)}.woff2`
+
+/** The @font-face rule for booksss, its whole wght axis, from a URL. */
+export const uiFontFace = (url: string) => `@font-face {
   font-family: "booksss";
-  src: url(data:font/woff2;base64,${base64}) format("woff2");
+  src: url(${url}) format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
 }`
-}
 
-/** The rule as a <style> element, for a page's head. */
-export const uiFontStyle = (file = UI_FONT_FILE) =>
-  `<style data-ui-font>${uiFontFace(file)}</style>`
-
-// At the end of the head, not its start: the charset is declared in the
-// first 1024 bytes of the page, and the font is some 290 kB.
-export const uiFont = (file = UI_FONT_FILE): Plugin => ({
-  name: "ui-font",
-  transformIndexHtml: () => [
-    {
-      tag: "style",
-      attrs: { "data-ui-font": true },
-      children: uiFontFace(file),
-      injectTo: "head",
+/** The preload and the rule, for a page's head. */
+export const uiFontTags = (url: string): HtmlTagDescriptor[] => [
+  {
+    tag: "link",
+    attrs: {
+      rel: "preload",
+      href: url,
+      as: "font",
+      type: "font/woff2",
+      crossorigin: "anonymous",
     },
-  ],
-})
+    injectTo: "head",
+  },
+  {
+    tag: "style",
+    attrs: { "data-ui-font": true },
+    children: uiFontFace(url),
+    injectTo: "head",
+  },
+]
+
+/** The same tags as markup, for Storybook's preview head. */
+export const uiFontHead = (url: string) =>
+  `<link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin="anonymous" />` +
+  `<style data-ui-font>${uiFontFace(url)}</style>`
+
+// Serves the file at its path in development and writes it there in the
+// build. With `html`, also puts the tags in every page's head.
+export const uiFont = (
+  file = UI_FONT_FILE,
+  { html = true }: { html?: boolean } = {},
+): Plugin => {
+  let base = "/"
+  return {
+    name: "ui-font",
+    configResolved: (config) => {
+      base = config.base
+    },
+    configureServer: (server) => {
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.split("?")[0] !== `${base}${uiFontPath(file)}`) {
+          next()
+          return
+        }
+        response.setHeader("Content-Type", "font/woff2")
+        response.end(readFileSync(file))
+      })
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: uiFontPath(file),
+        source: readFileSync(file),
+      })
+    },
+    transformIndexHtml: () =>
+      html ? uiFontTags(`${base}${uiFontPath(file)}`) : [],
+  }
+}

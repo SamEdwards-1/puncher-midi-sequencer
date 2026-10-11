@@ -22,30 +22,45 @@ the symbols the UI shows; Japanese and Chinese fall through
 
 ### Embedding
 
-The font is not a request of its own. `scripts/uiFont.ts` reads
-`booksss-VF.woff2`, encodes it as a base64 `data:` URI and puts this rule
-in a `<style data-ui-font>` at the end of the page's head, so the face is
-there for the first paint, with no flash of the fallback:
+`booksss-VF.woff2` is the source and is never served. What is served is
+`ui-font.woff2`, made from it by `scripts/protect-ui-font.py`
+(`npm run ui-font --workspace app`, which needs Python 3 with
+`pip install fonttools brotli`). The script subsets it to the characters
+the app's sources use plus all of Latin, for whatever the user types,
+replaces its names with a meaningless one so it won't install as booksss,
+drops its glyph names, sets its embedding bits (fsType) to restricted and
+writes the copyright and licence notice into it. Run it again when booksss
+changes or the app's text gains a character it doesn't have. booksss has
+no Persian, Korean, Japanese or Chinese; those fall through to the system
+fonts either way.
 
-```css
+`scripts/uiFont.ts` serves `ui-font.woff2` under a name that is only its
+hash (`assets/<hash>.woff2`), and puts a preload and this rule in the
+page's head, so the font is fetched alongside the page and there for the
+first paint, with no flash of the fallback:
+
+```html
+<link rel="preload" href="/edit/assets/<hash>.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<style data-ui-font>
 @font-face {
   font-family: "booksss";
-  src: url(data:font/woff2;base64,…) format("woff2");
+  src: url(/edit/assets/<hash>.woff2) format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
 }
+</style>
 ```
 
 The Vite plugin does it for `index.html` in development and in the build
-(and for the theme studio's page), and `.storybook/main.ts` puts the same
-`<style>` in Storybook's preview head. The `.woff2` is the only copy: the
-base64 is made from it each time and never committed. Replace the file to
-update the font. The tests run in jsdom, which draws no text, so they
-check the rule rather than the face (`uiFont.test.ts`).
-
-The head comes to some 290 kB more than before. The charset is declared
-first, ahead of it, as the browser looks for it in the first 1024 bytes.
+(and for the theme studio's page), and `.storybook/main.ts` does the same
+in Storybook's preview. On Netlify, `netlify.toml` limits the editor's
+assets to its own origin (CORS and `Cross-Origin-Resource-Policy`), and
+`netlify/edge-functions/ui-font.ts` refuses the font to other sites'
+pages. None of this makes it pirate-proof: a browser has to download any
+font it draws, and whoever has the file can keep it. It stops easy reuse
+and hotlinking. The tests run in jsdom, which draws no text, so they check
+the plugin rather than the face (`uiFont.test.ts`).
 
 ### Features
 

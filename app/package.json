@@ -15,6 +15,7 @@
     "test": "vitest run --project quick",
     "test:all": "vitest run",
     "typecheck": "tsc --noEmit",
+    "ui-font": "python scripts/protect-ui-font.py",
     "logo": "node --disable-warning=ExperimentalWarning scripts/build-logo.ts",
     "theme": "node --disable-warning=ExperimentalWarning scripts/theme-from-vscode.ts"
   },
