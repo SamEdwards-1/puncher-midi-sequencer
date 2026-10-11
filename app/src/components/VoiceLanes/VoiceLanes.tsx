@@ -4,7 +4,6 @@ import {
   GM_PROGRAMS,
   modulatedVoice,
   NoteCollision,
-  noteCollisions,
   noteNumberToName,
   PACE_LABELS,
   PatternStepJSON,
@@ -209,10 +208,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // while it sounds — and the voices sounding one key at once on it, each
   // collision numbered in time order.
   const preview = useStepPreview(step)
-  const collisions = useMemo(
-    () => noteCollisions(preview.notes),
-    [preview.notes],
-  )
+  const collisions = preview.collisions
   const collisionsAt = useMemo(() => {
     const at = new Map<string, number[]>()
     collisions.forEach((collision, index) => {

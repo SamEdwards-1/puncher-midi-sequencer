@@ -1,10 +1,5 @@
-import {
-  Engine,
-  EngineSnapshot,
-  PatchJSON,
-  playRound,
-  StepNote,
-} from "@midiseq/core"
+import { Engine, EngineSnapshot, PatchJSON, playRound } from "@midiseq/core"
+import { type PreparedNotes, prepareNotes } from "./previewResult"
 import { RoundStats } from "./RoundStats"
 
 /**
@@ -20,18 +15,19 @@ export interface RoundJob {
   accentAmount: number
 }
 
-export interface PlayedRound {
+export interface PlayedRound extends PreparedNotes {
   id: number
   revision: number
-  notes: StepNote[]
 }
 
 export const playJob = (job: RoundJob): PlayedRound => ({
   id: job.id,
   revision: job.revision,
-  notes: playRound(
-    new Engine(job.patch, { accentAmount: job.accentAmount, from: job.from }),
-  ).notes,
+  ...prepareNotes(
+    playRound(
+      new Engine(job.patch, { accentAmount: job.accentAmount, from: job.from }),
+    ).notes,
+  ),
 })
 
 /**
@@ -169,6 +165,16 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
     )
     stats.started()
     started.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
+      if (disposed || worker !== started || underWay === null) return
+      if (
+        data.id !== underWay.job.id ||
+        data.revision !== underWay.job.revision
+      )
+        return
+      if (!Array.isArray(data.collisions)) {
+        fail()
+        return
+      }
       const { ms, ...round } = data
       if (underWay !== null) {
         const { asked, post } = underWay
@@ -179,11 +185,13 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
       queue.played(round)
       wake()
     }
-    started.onmessageerror = fail
+    started.onmessageerror = () => {
+      if (!disposed && worker === started) fail()
+    }
     started.onerror = (event) => {
       // handled here, rather than reported as uncaught as well
       event.preventDefault()
-      fail()
+      if (!disposed && worker === started) fail()
     }
     return started
   }

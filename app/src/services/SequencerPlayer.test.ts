@@ -5,6 +5,7 @@ import {
   Engine,
   EngineEvent,
   ModulationTarget,
+  noteCollisions,
   PatchJSON,
   setStep,
   stepEvents,
@@ -1025,10 +1026,28 @@ describe("SequencerPlayer", () => {
         // played before the edit, they show until those after it come back
         previewer.finish(before)
         expect(notesShown()).toEqual([60, 60])
+        expect(deferred.roundNotes).toMatchObject({
+          id: before.id,
+          revision: before.revision,
+        })
+        expect(deferred.roundNotes?.collisions).toEqual(
+          noteCollisions(deferred.roundNotes?.notes ?? []),
+        )
+        const previousPicture = deferred.roundNotes
         previewer.finish(after)
         expect(notesShown()).toEqual([67, 67])
+        expect(deferred.roundNotes).toMatchObject({
+          id: after.id,
+          revision: after.revision,
+        })
+        expect(deferred.roundNotes?.collisions).toEqual(
+          noteCollisions(deferred.roundNotes?.notes ?? []),
+        )
+        expect(deferred.roundNotes).not.toBe(previousPicture)
+        const latestPicture = deferred.roundNotes
         previewer.finish(before)
         expect(notesShown()).toEqual([67, 67])
+        expect(deferred.roundNotes).toBe(latestPicture)
         expect(deferred.roundStats.report()).toMatchObject({
           stale: 1,
           current: 1,

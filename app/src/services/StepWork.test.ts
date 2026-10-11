@@ -1,6 +1,7 @@
 import {
   createDefaultPatch,
   exportStepMidi,
+  noteCollisions,
   setSequencer,
   setStepNotes,
   setVoice,
@@ -34,6 +35,47 @@ describe("StepWork", () => {
     const worker = new ManualWorker()
     return { worker, work: new StepWork(() => worker as unknown as Worker) }
   }
+
+  it("publishes matching notes and collisions with one revision through edits and worker failure", () => {
+    const { worker, work } = setup()
+    const patch = setVoice(setStepNotes(createDefaultPatch(), 0, [60]), 1, {
+      enabled: true,
+    })
+    work.requestPreview(patch, 0, 20)
+    worker.finish()
+    const first = work.readPreview(patch, 0, 20)
+    expect(first.collisions).toEqual(noteCollisions(first.notes))
+    expect(first.collisions.length).toBeGreaterThan(0)
+    expect(first.revision).toBe(1)
+    const edited = setVoice(patch, 1, { transposeAmt: 12 })
+    work.requestPreview(edited, 0, 20)
+    expect(work.readPreview(edited, 0, 20)).toBe(first)
+    worker.finish()
+    const next = work.readPreview(edited, 0, 20)
+    expect(next.revision).toBe(2)
+    expect(next.collisions).toEqual([])
+    expect(next.collisions).toEqual(noteCollisions(next.notes))
+    work.requestPreview(patch, 1, 20)
+    worker.onerror?.({ preventDefault() {} } as ErrorEvent)
+    expect(work.readPreview(edited, 0, 20)).toBe(next)
+    expect(work.readPreview(patch, 2, 20).collisions).toEqual([])
+  })
+
+  it("keeps the last picture when a worker reply carries the wrong preview revision", () => {
+    const { worker, work } = setup()
+    const patch = setStepNotes(createDefaultPatch(), 0, [60])
+    work.requestPreview(patch, 0, 20)
+    worker.finish()
+    const first = work.readPreview(patch, 0, 20)
+    const edited = setVoice(patch, 0, { velocity: 100 })
+    work.requestPreview(edited, 0, 20)
+    const result = runStepWork(worker.jobs[0])
+    if (result.kind !== "preview") throw new Error("Expected a preview")
+    result.preview.revision = first.revision
+    worker.onmessage?.({ data: result } as MessageEvent<StepWorkResult>)
+    expect(work.readPreview(edited, 0, 20)).toBe(first)
+    expect(worker.terminated).toBe(true)
+  })
 
   it("keeps render-time reads cheap, deduplicates consumers, and publishes only current results", () => {
     const { worker, work } = setup()

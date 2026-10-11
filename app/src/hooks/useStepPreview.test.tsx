@@ -7,7 +7,7 @@ import {
   setVoice,
 } from "@midiseq/core"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { App } from "../components/App/App"
 import RootStore from "../stores/RootStore"
 import { dragFrom, ramp, X, Y } from "../test/envelopeEditor"
@@ -93,6 +93,16 @@ beforeEach(() => {
 })
 
 describe("a step's preview, shared by the panels showing it", () => {
+  it("renders the prepared collision payload without recomputing it from notes", () => {
+    const preview = rootStore.stepWork.readPreview(patch(), 0, 20)
+    const read = vi
+      .spyOn(rootStore.stepWork, "readPreview")
+      .mockReturnValue({ ...preview, collisions: [], revision: 999 })
+    edit((patch) => setVoice(patch, 0, { velocity: 100 }))
+    expect(velocities()).toEqual([64, 64])
+    expect(marks(1, 1)).toEqual([])
+    read.mockRestore()
+  })
   it("is made once for both", () => {
     expect(screen.getByRole("region", { name: "Patterns" })).toBeTruthy()
     expect(screen.getByRole("application", { name: "Envelope" })).toBeTruthy()
