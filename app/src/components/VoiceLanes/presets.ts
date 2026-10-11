@@ -1,10 +1,31 @@
 import {
   euclidean,
   RhythmPreset,
+  RhythmPresetGroup,
+  RhythmPresetSection,
   recognizePattern,
   rhythmPreset,
   VoiceJSON,
 } from "@midiseq/core"
+import type { LocalizationKey } from "../../localize/messages"
+
+// a language's strings, as useLocalization gives them
+type Strings = Record<LocalizationKey, string>
+
+/** A preset's name in the language shown; its English one if it has none. */
+export const presetName = (localized: Strings, preset: RhythmPreset) =>
+  localized[`sequencer-preset-name-${preset.id}` as LocalizationKey] ??
+  preset.name
+
+/** A preset group's name in the language shown. */
+export const presetGroupName = (localized: Strings, group: RhythmPresetGroup) =>
+  localized[`sequencer-preset-group-${group}`]
+
+/** A preset section's name, Percussion or Melody, in the language shown. */
+export const presetSectionName = (
+  localized: Strings,
+  section: RhythmPresetSection,
+) => localized[`sequencer-preset-section-${section}`]
 
 /** What the Presets panel reads off a voice's dots. */
 export interface PatternReading {

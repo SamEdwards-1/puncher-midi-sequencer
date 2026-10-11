@@ -1,33 +1,27 @@
-import {
-  MAX_PATTERN_LENGTH,
-  PatternTransform,
-  RHYTHM_PRESETS,
-  VoiceIndex,
-} from "@midiseq/core"
+import { MAX_PATTERN_LENGTH, PatternTransform, VoiceIndex } from "@midiseq/core"
 import AutoFixIcon from "mdi-react/AutoFixIcon"
 import {
   CSSProperties,
   FC,
   ReactNode,
   RefObject,
+  useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
+import { usePresetPreview } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import {
-  COMPACT,
-  STRIP_LABEL,
-  StripRow,
-  useStripPanelDismiss,
-} from "../Strip/Strip"
+import { STRIP_LABEL, StripRow, useStripPanelDismiss } from "../Strip/Strip"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
-import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
-import { readPattern } from "./presets"
+import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
+import { presetName, readPattern } from "./presets"
+import { placePanel } from "./presetsPlacement"
 
 // the transforms in the Edit bar, and the two that set every dot after them
 const EDITS: readonly PatternTransform[] = [
@@ -40,14 +34,10 @@ const EDITS: readonly PatternTransform[] = [
 ]
 const SWITCHES: readonly PatternTransform[] = ["clear", "fill"]
 
-// what the Preset field shows while the dots are no named rhythm
-const CUSTOM = "custom"
-
 // a stepper of the panel's, as wide as the strip's Pattern
 const STEPPER = "grid w-[5.5rem] min-w-0"
 
-// how far under the card's ring the panel hangs, and the narrowest it gets
-const GAP = 4
+// the narrowest the panel gets
 const MIN_WIDTH = 240
 
 // The panel goes in the top layer where the browser has one; elsewhere, as
@@ -94,15 +84,19 @@ export const PresetsWand: FC<{
 
 /**
  * The open voice's Presets panel: hung below its card, its left edge on the
- * wand (`anchor`), so the card's dots stay in view while it changes them.
- * Two rows of the strip's kinds of control, each under its name: the named
- * rhythm the dots are (or Custom), and the Euclidean steppers, Hits, Length
- * and Rotate, which redraw the dots as E(hits, length) turned as soon as
- * one changes; then the voice's own pace (`pace`, the strip's control), and
- * the edits that reshape what is there. A footer says what the dots are,
- * and how many of them one step reaches (`reach`). Nothing has an Apply:
- * each change lands at once and is one undo, a held stepper's run one too.
- * A press outside, or Escape, closes it; Escape gives the wand the focus.
+ * wand (`anchor`), so the card's dots stay in view while it changes them;
+ * standing on the card's top instead where it doesn't fit below and there
+ * is more room above (see placePanel), its list scrolling where it fits on
+ * neither side. At the top, the named rhythms under Percussion and Melody
+ * (PresetList), the one the dots are checked and named beside Preset, or
+ * Custom; the one looked at is drawn on the card's dots until it is chosen.
+ * Below it the Euclidean steppers, Hits, Length and Rotate, which redraw
+ * the dots as E(hits, length) turned as soon as one changes; then the
+ * voice's own pace (`pace`, the strip's control), and the edits that
+ * reshape what is there. A footer says what the dots are, and how many of
+ * them one step reaches (`reach`). Nothing has an Apply: each change lands
+ * at once and is one undo, a held stepper's run one too. A press outside,
+ * or Escape, closes it; Escape gives the wand the focus.
  */
 export const PresetsPanel: FC<{
   voiceIndex: VoiceIndex
@@ -126,33 +120,57 @@ export const PresetsPanel: FC<{
   const reading = readPattern(voice, turned.current)
   const { hits, length, rotate } = reading
 
-  // Under the card's ring, from the wand, no wider than the lanes leave
-  // room for; following them as the page scrolls. In the top layer, over
-  // the lanes' stacking context and what comes after it (the velocity tabs,
-  // the roll), as a combo box's list is, and still in the strip's tree, for
-  // its theme and the presses it counts as its own.
+  // Under the card's ring, or over it, from the wand, no wider than the
+  // lanes leave room for; following them as the page scrolls. In the top
+  // layer, over the lanes' stacking context and what comes after it (the
+  // velocity tabs, the roll), as a combo box's list is, and still in the
+  // strip's tree, for its theme and the presses it counts as its own.
   const [place, setPlace] = useState<CSSProperties>({})
+  const list = useRef<HTMLDivElement>(null)
   const update = useRef(() => {})
   update.current = () => {
     const wand = anchor.current
-    if (!wand) {
+    const box = panel.current
+    if (!wand || !box) {
       return
     }
     const card = wand.closest("[data-lane]")
     const ring = card?.querySelector("[data-frame='ring']") ?? card ?? wand
     const lanes = wand.closest("section") ?? document.body
     const left = Math.round(wand.getBoundingClientRect().left)
-    const top = Math.round(ring.getBoundingClientRect().bottom + GAP)
     const maxWidth = Math.max(
       MIN_WIDTH,
       Math.round(lanes.getBoundingClientRect().right) - left,
     )
+    // as tall as the panel would be with its list at its full height,
+    // however short the room it has now squeezes the list (or the panel)
+    const shown = list.current
+    const need =
+      box.scrollHeight +
+      (box.offsetHeight - box.clientHeight) -
+      (shown?.clientHeight ?? 0) +
+      Math.min(shown?.scrollHeight ?? 0, PRESET_LIST_HEIGHT)
+    const edges = ring.getBoundingClientRect()
+    const placed = placePanel({
+      cardTop: edges.top,
+      cardBottom: edges.bottom,
+      viewport: window.innerHeight,
+      need,
+    })
+    const next: CSSProperties = {
+      left,
+      maxWidth,
+      maxHeight: Math.round(placed.maxHeight),
+      ...(placed.side === "below"
+        ? { top: Math.round(placed.top) }
+        : { bottom: Math.round(placed.bottom) }),
+    }
     if (
-      top !== place.top ||
-      left !== place.left ||
-      maxWidth !== place.maxWidth
+      (["left", "maxWidth", "maxHeight", "top", "bottom"] as const).some(
+        (key) => next[key] !== place[key],
+      )
     ) {
-      setPlace({ top, left, maxWidth })
+      setPlace(next)
     }
   }
   // again after every edit, which may have the card's strip wrap
@@ -189,20 +207,22 @@ export const PresetsPanel: FC<{
     )
   }
 
-  const presetOptions = [
-    { value: CUSTOM, label: localized["sequencer-preset-custom"] },
-    ...RHYTHM_PRESETS.map((preset) => ({
-      value: preset.id,
-      label: preset.name,
-    })),
-  ]
+  // The preset looked at in the list is shown on the card's dots until it
+  // is chosen or looked away from, and not once the panel has gone.
+  const [, setPreview] = usePresetPreview()
+  const preview = (id: string | null) =>
+    setPreview(id === null ? null : { voice: voiceIndex, id })
+  useEffect(() => () => setPreview(null), [setPreview])
+  const presetLabel = useId()
   const dotsOn = format("sequencer-presets-dots-on", { on: hits, length })
   const euclid =
     rotate === 0
       ? format("sequencer-presets-euclid", { hits, length })
       : format("sequencer-presets-euclid-rotated", { hits, length, rotate })
   const named = reading.preset && (
-    <b className="font-medium text-fg-secondary">{reading.preset.name}</b>
+    <b className="font-medium text-fg-secondary">
+      {presetName(localized, reading.preset)}
+    </b>
   )
   const edit = (kind: PatternTransform) => (
     <Button
@@ -223,28 +243,33 @@ export const PresetsPanel: FC<{
       aria-label={format("sequencer-presets-of", { voice: voiceIndex + 1 })}
       data-presets-panel
       popover={POPOVER}
-      className="ds-popover fixed inset-auto z-30 m-0 box-border flex w-max flex-col gap-strip border px-strip py-strip text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      className="ds-popover fixed inset-auto z-30 m-0 box-border flex w-max flex-col gap-strip overflow-y-auto border px-strip py-strip text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)] [&>*:not([data-presets-list])]:flex-none"
       style={place}
     >
-      <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
-        {format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-strip">
+        <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
+          {format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+        </div>
+        {/* the rhythm the dots are, or Custom: what the list is named by */}
+        <div className="flex items-baseline gap-group">
+          <span id={presetLabel} className={STRIP_LABEL}>
+            {localized["sequencer-preset"]}
+          </span>
+          <span data-preset-current className="text-small text-fg-secondary">
+            {reading.preset
+              ? presetName(localized, reading.preset)
+              : localized["sequencer-preset-custom"]}
+          </span>
+        </div>
       </div>
+      <PresetList
+        selected={reading.preset?.id}
+        labelledBy={presetLabel}
+        listRef={list}
+        onPreview={preview}
+        onChoose={(preset) => editor.applyRhythmPreset(voiceIndex, preset)}
+      />
       <div className="flex flex-wrap items-end gap-strip">
-        <StripRow label={localized["sequencer-preset"]}>
-          <div className="w-48">
-            <ComboBox
-              aria-label={localized["sequencer-preset"]}
-              className={COMPACT}
-              value={reading.preset?.id ?? CUSTOM}
-              options={presetOptions}
-              onChange={(id) => {
-                if (id !== CUSTOM) editor.applyRhythmPreset(voiceIndex, id)
-              }}
-            />
-          </div>
-        </StripRow>
-        {/* the three steppers together, onto a line of their own where
-            the panel is narrow */}
         <div className="flex items-end gap-strip">
           <StripRow
             label={`${localized["sequencer-euclid"]} · ${localized["sequencer-euclid-hits"]}`}

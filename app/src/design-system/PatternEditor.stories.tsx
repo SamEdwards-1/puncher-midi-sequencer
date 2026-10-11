@@ -421,7 +421,7 @@ export const PresetsPanel: Story = {
   render: () => (
     <StoryLayout
       title="The wand before Pattern opens the voice's Presets."
-      description="PresetsPanel, from the wand that leads the open voice's strip, a bare icon with Presets its tooltip and its name read out, lit in the voice's colour while the panel is open; the wand never folds behind ⋯, staying with Pattern as the strip narrows. The panel hangs below the card in the top layer, its left edge on the wand, so the dots stay in view while it changes them. Two rows of the strip's controls under their names: Preset, which names the rhythm the dots are or says Custom (the grouped list with dot strips and the hover preview are the next child), and the Euclidean steppers Hits, Length and Rotate, read from the dots (how many are on, the pattern's length, how far they are E(hits, length) turned) and redrawing them as E(hits, length) at once; then the voice's own Pace, the strip's control, and the Edit bar, Reverse, Invert, Mirror, Double, Halve, Random, beside Clear and Fill. The footer says what the dots are — n of m on and not Euclidean, or E(h, l) and the rhythm it names — and how many dots one step reaches. Every change is one undo, a held stepper's run one too. Escape or a press outside closes it, Escape giving the wand the focus. At 1416, 1100 and 560 px."
+      description="PresetsPanel, from the wand that leads the open voice's strip, a bare icon with Presets its tooltip and its name read out, lit in the voice's colour while the panel is open; the wand never folds behind ⋯, staying with Pattern as the strip narrows. The panel hangs below the card in the top layer, its left edge on the wand, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it stands on the card's top instead, and where it fits on neither side it takes the roomier one and its list scrolls. At the top, Preset names the rhythm the dots are or says Custom, over the presets list (see Presets list): Percussion and Melody side by side where the panel has room, one over the other at 560 px. Under it the Euclidean steppers Hits, Length and Rotate, read from the dots (how many are on, the pattern's length, how far they are E(hits, length) turned) and redrawing them as E(hits, length) at once; then the voice's own Pace, the strip's control, and the Edit bar, Reverse, Invert, Mirror, Double, Halve, Random, beside Clear and Fill. The footer says what the dots are — n of m on and not Euclidean, or E(h, l) and the rhythm it names — and how many dots one step reaches. Every change is one undo, a held stepper's run one too. Escape or a press outside closes it, Escape giving the wand the focus. At 1416, 1100 and 560 px."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
@@ -429,7 +429,7 @@ export const PresetsPanel: Story = {
             <Column key={width} width={width}>
               <VoiceLanes />
               {/* room for the panel under the card */}
-              <Ground height={width === 560 ? 260 : 150} />
+              <Ground height={width === 560 ? 640 : 600} />
             </Column>
           ))}
         </div>
@@ -448,9 +448,55 @@ export const PresetsPanel: Story = {
       await expect(wand).toHaveAttribute("aria-expanded", "true")
     }
     const [panel] = panels
-    await expect(within(panel).getByLabelText("Preset")).toHaveValue("Custom")
+    await expect(
+      panel.querySelector("[data-preset-current]")?.textContent,
+    ).toBe("Custom")
+    await expect(
+      within(panel).getByRole("listbox", { name: "Preset" }),
+    ).toBeInTheDocument()
     await expect(within(panel).getByLabelText("Hits")).toHaveValue("6")
     await expect(within(panel).getByLabelText("Length")).toHaveValue("8")
+  },
+}
+
+export const PresetsList: Story = {
+  name: "Presets list",
+  render: () => (
+    <StoryLayout
+      title="The Presets panel lists the named rhythms at its top, and previews one on the card."
+      description="PresetList, the top of the Presets panel: the presets under Percussion (Drums, Clave & Latin, Polymeters, Variations) and Melody (Pulses, Phrases), side by side where the panel has room and one over the other where it hasn't, scrolling past 384 px or the room the panel has. Each option is its name in the language shown (clave, tresillo, bossa nova, cáscara and habanera kept as they are), its dots drawn as the condition menu draws passes (filled for on, hollow for off, larger for an accent, dashed for a ghost note, a short bar for a dot held from the one before), and at the right its pace with its note and, where it has one, its rule; the rhythm the dots are has a check, and its name is beside Preset (Custom where they are none). One listbox: Up and Down move through it, Left and Right across to the same place in the other section, Home, End and a letter as a list's do, Enter or Space chooses. Pointing at an option, or lighting it with the keys, shows it on the card's own 36 px dots, dashed, with the reach band at the preset's pace against the step; the strip's Pattern and Pace and the panel's footer stay as the voice has them until it is chosen, and leaving the list, its losing the focus or Escape puts the dots back without an undo. Choosing it sets the dots, the pattern length, the pace and any rule, one undo. Here Son clave 3–2 is pointed at."
+    >
+      <SequencerStoryScope patch={patterned}>
+        <Column width={1416}>
+          <VoiceLanes />
+          {/* room for the panel and its list under the card */}
+          <Ground height={620} />
+        </Column>
+        <SelectDot voice={1} dot={0} />
+        <OpenPresets voice={1} />
+      </SequencerStoryScope>
+    </StoryLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const panel = await canvas.findByRole("dialog", {
+      name: "Voice 2 · Presets",
+    })
+    const list = within(panel).getByRole("listbox", { name: "Preset" })
+    const clave = list.querySelector("[data-preset='son-clave-3-2']")
+    if (!(clave instanceof HTMLElement)) throw new Error("no Son clave 3–2")
+    await userEvent.hover(clave)
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelectorAll(
+          "[data-dot-of^='1:'][data-previewed='true']",
+        ),
+      ).toHaveLength(16),
+    )
+    // nothing chosen yet
+    await expect(
+      panel.querySelector("[data-preset-current]")?.textContent,
+    ).toBe("Custom")
   },
 }
 

@@ -1,5 +1,6 @@
 import {
   Accent,
+  applyRhythmPreset,
   dotsPerStep,
   GM_PROGRAMS,
   modulatedVoice,
@@ -7,6 +8,7 @@ import {
   noteCollisions,
   noteNumberToName,
   PACE_LABELS,
+  PatchJSON,
   PatternStepJSON,
   paceBeats,
   playedVelocity,
@@ -15,6 +17,7 @@ import {
   VoiceDot,
   VoiceIndex,
   viewIndex,
+  withRhythmPreset,
 } from "@midiseq/core"
 import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
 import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
@@ -47,6 +50,7 @@ import {
   useHoveredDot,
   usePhoneOpenVoice,
   usePointedNoteDot,
+  usePresetPreview,
   useSelectedDot,
   useSelectedLane,
   useSelectedStep,
@@ -168,7 +172,26 @@ const describe = (
  * to, opening nothing, and each switch ticks where the device can.
  */
 export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
-  const voices = usePatchSelector((patch) => patch.voices)
+  // A preset looked at in a voice's Presets list is drawn on its dots, with
+  // its length and pace, and the band its pace reaches, until it is chosen
+  // or looked away from; the patch itself doesn't change.
+  const [presetPreview] = usePresetPreview()
+  const shown = (patch: PatchJSON) =>
+    presetPreview === null
+      ? patch
+      : applyRhythmPreset(patch, presetPreview.voice, presetPreview.id)
+  const ownVoices = usePatchSelector((patch) => patch.voices)
+  const voices = useMemo(
+    () =>
+      presetPreview === null
+        ? ownVoices
+        : ownVoices.map((voice, index) =>
+            index === presetPreview.voice
+              ? withRhythmPreset(voice, presetPreview.id)
+              : voice,
+          ),
+    [ownVoices, presetPreview],
+  )
   const size = usePatchSelector((patch) => patch.size)
   const [selected, setSelected] = useSelectedVoice()
   const { player, sequencerStore } = useStores()
@@ -188,10 +211,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // The dots each voice reaches while the sequencer sits on that step, how
   // many dots its pattern runs to there, and how many times it comes round:
   // the step may modulate its own pace, and the voice's pace and pattern, as
-  // it lands.
+  // it lands. A preset looked at is drawn with the band its pace reaches;
+  // the voice's own reach (`kept`) is what its settings still tell of.
   const landings = usePatchSelector(
-    (patch) =>
-      VOICES.map((voice) => {
+    (actual) => {
+      const reachIn = (patch: PatchJSON, voice: VoiceIndex) => {
         const landed = modulatedVoice(patch, voice, bandStep, 0)
         const pace = stepPace(patch, bandStep)
         return {
@@ -199,8 +223,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           patternLength: landed.patternLength,
           cycles: cyclesPerStep(pace, landed.pace, landed.patternLength),
         }
-      }),
-    [bandStep],
+      }
+      const patch = shown(actual)
+      return VOICES.map((voice) => ({
+        ...reachIn(patch, voice),
+        kept: reachIn(actual, voice).reach,
+      }))
+    },
+    [bandStep, presetPreview],
     comparer.structural,
   )
 
@@ -624,6 +654,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     const accent = shownAccent(voice.velocity, accentAmount, dot)
     const collided = collisionsAt.get(`${voiceIndex}:${dotIndex}`) ?? []
     const pointedDot = pointedIn(voiceIndex)
+    const previewing = presetPreview?.voice === voiceIndex
     const state = dotState({
       on: dot.on,
       probability: dot.probability,
@@ -631,12 +662,15 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ratchet: dot.ratchet,
       condition: dot.condition !== "always",
       // a voice kept open rings the dot it last had, whose options it shows
+      // a preset looked at hides which dot's options are open
       selected:
-        (selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex) ||
-        (kept.includes(voiceIndex) &&
-          (lastDots.current[voiceIndex] ?? 0) === dotIndex),
+        !previewing &&
+        ((selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex) ||
+          (kept.includes(voiceIndex) &&
+            (lastDots.current[voiceIndex] ?? 0) === dotIndex)),
       beyond: dotIndex >= voice.patternLength,
       pointed: pointedDot === dotIndex,
+      previewed: previewing && dotIndex < voice.patternLength,
     })
     const press = longPress({ voice: voiceIndex, dot: dotIndex })
     const flash =
@@ -927,7 +961,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 ? null
                 : {
                     settings: (
-                      <VoiceOptions voiceIndex={voiceIndex} reach={reach} />
+                      <VoiceOptions
+                        voiceIndex={voiceIndex}
+                        reach={landings[voiceIndex].kept}
+                      />
                     ),
                     options: (
                       <DotOptions

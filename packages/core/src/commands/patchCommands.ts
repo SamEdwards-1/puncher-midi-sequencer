@@ -816,19 +816,29 @@ export const applyRhythmPreset = (
   voiceIndex: number,
   id: string,
 ): PatchJSON => {
+  const voice = patch.voices[voiceIndex]
+  const next = withRhythmPreset(voice, id)
+  return next === voice ? patch : setVoice(patch, voiceIndex, next)
+}
+
+/**
+ * A voice as a preset leaves it (see applyRhythmPreset), such as the app
+ * shows before the preset is chosen; the voice itself for an unknown id.
+ */
+export const withRhythmPreset = (voice: VoiceJSON, id: string): VoiceJSON => {
   const preset = rhythmPreset(id)
-  if (!preset) return patch
+  if (!preset) return voice
   const dots = presetDots(preset)
-  const size = patch.voices[voiceIndex].pattern.length
-  return setVoice(patch, voiceIndex, {
+  return {
+    ...voice,
     pattern: Array.from(
-      { length: size },
+      { length: voice.pattern.length },
       (_, index) => dots[index] ?? createDefaultPatternStep(),
     ),
     patternLength: dots.length,
     pace: preset.pace,
     ...(preset.rule ? { rule: preset.rule } : {}),
-  })
+  }
 }
 
 /**

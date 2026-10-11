@@ -290,6 +290,20 @@ export function usePresetsPanel() {
   return useAtom(presetsPanelAtom)
 }
 
+/** A rhythm preset shown on a voice's dots before it is chosen. */
+export interface PresetPreview {
+  voice: VoiceIndex
+  id: string
+}
+
+// The preset being looked at in the Presets list, if any: the voice's card
+// draws it, dashed, in place of its dots, which stay as they are.
+const presetPreviewAtom = atom<PresetPreview | null>(null)
+
+export function usePresetPreview() {
+  return useAtom(presetPreviewAtom)
+}
+
 export function useSelectedVoice() {
   return useAtom(selectedVoiceAtom)
 }
