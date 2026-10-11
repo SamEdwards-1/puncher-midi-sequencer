@@ -47,6 +47,13 @@ const UNTIL_HOVERED =
 const UNTIL_CONTROL_HOVERED =
   "opacity-0 group-hover/control:opacity-100 hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 
+// The popover goes in the top layer where the browser has one, as the
+// Presets panel does; elsewhere, as in jsdom, a popover is only ever hidden.
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 // digits are all a typed CC number means; the stepper clamps it
 const parseNumber = (text: string) => {
   const number = Number.parseInt(text.replace(/[^0-9]/g, ""), 10)
@@ -180,10 +187,22 @@ const ModulationPopover: FC<{
     }
   }
 
-  // below the gear, nudged back inside the window once its size is known
+  // Below the gear, nudged back inside the window once its size is known. In
+  // the top layer, so nothing of the card it opens from — its ring, its
+  // close button, the dots' options, a stacking context round the settings —
+  // nor what comes after the lanes draws over it or takes its presses; still
+  // in the gear's tree, for its theme, its tab order and the presses it
+  // counts as its own.
   const [at, setAt] = useState({ x: 0, y: 0 })
   useLayoutEffect(() => {
     const element = popup.current
+    if (
+      POPOVER !== undefined &&
+      element !== null &&
+      !element.matches(":popover-open")
+    ) {
+      element.showPopover()
+    }
     const gear = anchor.current?.getBoundingClientRect()
     if (element === null || gear === undefined) {
       return
@@ -215,6 +234,10 @@ const ModulationPopover: FC<{
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // the focus, if it was in the popover, goes back to its gear
+        if (popup.current?.contains(document.activeElement)) {
+          anchor.current?.focus()
+        }
         onClose()
       }
     }
@@ -235,7 +258,8 @@ const ModulationPopover: FC<{
       role="dialog"
       aria-label={format("sequencer-modulation-of", { target: title })}
       data-modulation-popover
-      className="fixed z-30 flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      popover={POPOVER}
+      className="fixed inset-auto z-30 m-0 box-border flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
       style={{ left: at.x, top: at.y }}
     >
       <div className="text-small font-semibold text-fg">
