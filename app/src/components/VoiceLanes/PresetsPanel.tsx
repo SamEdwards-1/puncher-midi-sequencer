@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { flushSync } from "react-dom"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { usePresetPreview } from "../../hooks/useSequencerView"
@@ -175,14 +176,16 @@ export const PresetsPanel: FC<{
   }
   // again after every edit, which may have the card's strip wrap
   useLayoutEffect(() => update.current())
+  // A scroll or a resize moves it at once, before a gear's modulation
+  // popover in it, listening after it, follows its gear.
   useLayoutEffect(() => {
     panel.current?.showPopover?.()
     const onScroll = (event: Event) => {
       if (!panel.current?.contains(event.target as Node)) {
-        update.current()
+        flushSync(() => update.current())
       }
     }
-    const onResize = () => update.current()
+    const onResize = () => flushSync(() => update.current())
     window.addEventListener("scroll", onScroll, true)
     window.addEventListener("resize", onResize)
     return () => {

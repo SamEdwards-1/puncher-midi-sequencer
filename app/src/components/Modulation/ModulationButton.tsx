@@ -47,6 +47,13 @@ const UNTIL_HOVERED =
 const UNTIL_CONTROL_HOVERED =
   "opacity-0 group-hover/control:opacity-100 hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 
+// The popover goes in the top layer where the browser has one, as the
+// Presets panel does; elsewhere, as in jsdom, a popover is only ever hidden.
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 // digits are all a typed CC number means; the stepper clamps it
 const parseNumber = (text: string) => {
   const number = Number.parseInt(text.replace(/[^0-9]/g, ""), 10)
@@ -180,9 +187,17 @@ const ModulationPopover: FC<{
     }
   }
 
-  // below the gear, nudged back inside the window once its size is known
+  // Below the gear, or above it, kept inside the window once its size is
+  // known. In the top layer, so nothing of the card it opens from — its
+  // ring, its close button, the dots' options, a stacking context round the
+  // settings — nor what comes after the lanes draws over it or takes its
+  // presses; still in the gear's tree, for its theme, its tab order and the
+  // presses it counts as its own. It follows the gear as the page, or a
+  // panel the gear is in, scrolls, and as the window resizes, as the Presets
+  // panel does, and again after every edit, which may change its height.
   const [at, setAt] = useState({ x: 0, y: 0 })
-  useLayoutEffect(() => {
+  const place = useRef(() => {})
+  place.current = () => {
     const element = popup.current
     const gear = anchor.current?.getBoundingClientRect()
     if (element === null || gear === undefined) {
@@ -190,17 +205,51 @@ const ModulationPopover: FC<{
     }
     const { width, height } = element.getBoundingClientRect()
     const margin = 8
-    setAt({
-      x: Math.min(
-        Math.max(margin, gear.left),
-        window.innerWidth - width - margin,
+    const x = Math.min(
+      Math.max(margin, gear.left),
+      window.innerWidth - width - margin,
+    )
+    // above the gear where there is no room below and there is above, so
+    // it doesn't cover the gear and its setting
+    const below = gear.bottom + 4
+    const above = gear.top - 4 - height
+    const y = Math.min(
+      Math.max(
+        margin,
+        below + height > window.innerHeight - margin && above >= margin
+          ? above
+          : below,
       ),
-      y: Math.min(
-        Math.max(margin, gear.bottom + 4),
-        window.innerHeight - height - margin,
-      ),
-    })
-  }, [anchor])
+      window.innerHeight - height - margin,
+    )
+    if (x !== at.x || y !== at.y) {
+      setAt({ x, y })
+    }
+  }
+  useLayoutEffect(() => {
+    const element = popup.current
+    if (
+      POPOVER !== undefined &&
+      element !== null &&
+      !element.matches(":popover-open")
+    ) {
+      element.showPopover()
+    }
+    place.current()
+    const onScroll = (event: Event) => {
+      if (!popup.current?.contains(event.target as Node)) {
+        place.current()
+      }
+    }
+    const onResize = () => place.current()
+    window.addEventListener("scroll", onScroll, true)
+    window.addEventListener("resize", onResize)
+    return () => {
+      window.removeEventListener("scroll", onScroll, true)
+      window.removeEventListener("resize", onResize)
+    }
+  }, [])
+  useLayoutEffect(() => place.current())
 
   // closes on a click elsewhere — the gear toggles it itself — or Escape
   useEffect(() => {
@@ -215,6 +264,10 @@ const ModulationPopover: FC<{
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // the focus, if it was in the popover, goes back to its gear
+        if (popup.current?.contains(document.activeElement)) {
+          anchor.current?.focus()
+        }
         onClose()
       }
     }
@@ -235,7 +288,8 @@ const ModulationPopover: FC<{
       role="dialog"
       aria-label={format("sequencer-modulation-of", { target: title })}
       data-modulation-popover
-      className="fixed z-30 flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      popover={POPOVER}
+      className="fixed inset-auto z-30 m-0 box-border flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
       style={{ left: at.x, top: at.y }}
     >
       <div className="text-small font-semibold text-fg">
@@ -355,6 +409,10 @@ const ModulationPopover: FC<{
               title={localized["sequencer-modulation-remove-hint"]}
               onClick={() => {
                 removeModulation(target)
+                // the focus, not to be lost with the popover, goes to its gear
+                if (popup.current?.contains(document.activeElement)) {
+                  anchor.current?.focus()
+                }
                 onClose()
               }}
             >
