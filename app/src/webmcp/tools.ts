@@ -33,7 +33,7 @@ const ACTIONS = object({
     "Plays the synced voice at the sequencer's pace, a note each step",
   ),
   flip: boolean(
-    "Plays the grid down its columns instead of along its rows, from the next step on",
+    "Plays the steps in the loop down their columns instead of along their rows, from the next step on: the same steps, in another order",
   ),
   transpose: boolean(
     "Transposes new notes by the sequencer's Transpose setting",

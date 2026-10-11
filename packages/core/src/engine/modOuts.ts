@@ -54,9 +54,9 @@ export const sequencerModValues = (
   flip: boolean,
 ): SequencerModValues => {
   const width = gridWidth(patch.size)
-  const step = viewIndex(position, patch.size, flip)
-  const extent = recordedExtent(patch)
   const end = loopEndIndex(patch)
+  const step = viewIndex(position, patch.size, flip, end)
+  const extent = recordedExtent(patch)
   return {
     seqX: extent.x === 0 ? 0 : (step % width) / extent.x,
     seqY: extent.y === 0 ? 0 : Math.floor(step / width) / extent.y,

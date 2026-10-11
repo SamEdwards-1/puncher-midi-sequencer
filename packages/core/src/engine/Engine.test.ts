@@ -614,6 +614,90 @@ describe("Engine", () => {
         engine.start(0)
         expect(stepsOf(engine.render(2.1).events)).toEqual([0, 2, 6])
       })
+
+      // Flip reorders the loop and never changes which steps it holds.
+      describe("within a loop shorter than the grid", () => {
+        const looped = (end: number) => {
+          const patch = grid()
+          patch.loop = { mode: "custom", end }
+          return patch
+        }
+        const played = (patch: PatchJSON, toBeat: number, from?: number) => {
+          const engine = new Engine(patch)
+          engine.setActions({ flip: true })
+          engine.start(0, from ?? null)
+          return stepsOf(engine.render(toBeat).events)
+        }
+
+        // The default patch loops its recorded steps: with the first row of
+        // a 4 × 4 grid recorded, Flip played steps 1, 5, 9 and 13, and the
+        // loop's 2, 3 and 4 never sounded.
+        it("plays only the loop's steps when a short loop is flipped", () => {
+          const recorded = grid()
+          recorded.loop = { mode: "recorded", end: 0 }
+          recorded.steps.forEach((step, index) => {
+            if (index > 3) {
+              step.notes = []
+            }
+          })
+          expect(played(recorded, 7.9)).toEqual([0, 1, 2, 3, 0, 1, 2, 3])
+        })
+
+        for (const [end, order] of [
+          [7, [0, 4, 1, 5, 2, 6, 3, 7]],
+          // a row and a half: the columns past the half row are one deep
+          [5, [0, 4, 1, 5, 2, 3]],
+          [9, [0, 4, 8, 1, 5, 9, 2, 6, 3, 7]],
+        ] as const) {
+          it(`reads steps 1–${end + 1} column by column, then loops`, () => {
+            const events = played(looped(end), order.length + 0.9)
+            expect(events).toEqual([...order, order[0]])
+          })
+        }
+
+        for (const direction of [
+          "fwd",
+          "bwd",
+          "fwdbwd",
+          "bwdfwd",
+          "random",
+          "random+",
+        ] as const) {
+          it(`stays in the loop going ${direction}`, () => {
+            const patch = looped(5)
+            patch.direction = direction
+            const steps = played(patch, 47.9)
+            expect(steps.every((step) => step <= 5)).toBe(true)
+            if (!direction.startsWith("random")) {
+              expect(new Set(steps)).toEqual(new Set([0, 1, 2, 3, 4, 5]))
+            }
+          })
+        }
+
+        it("goes down the columns from where it is when Flip comes on", () => {
+          const engine = new Engine(looped(7))
+          engine.start(0)
+          expect(stepsOf(engine.render(2.1).events)).toEqual([0, 1, 2])
+          // position 3 onward, flipped: 1–8 read 1 5 2 6 3 7 4 8
+          engine.setActions({ flip: true })
+          expect(stepsOf(engine.render(8.1).events)).toEqual([5, 2, 6, 3, 7, 0])
+          engine.setActions({ flip: false })
+          expect(stepsOf(engine.render(10.1).events)).toEqual([1, 2])
+        })
+
+        it("starts from and queues the stored steps named, with Flip", () => {
+          expect(played(looped(7), 2.1, 5)).toEqual([5, 2, 6])
+          // a step outside the loop starts the loop from its first
+          expect(played(looped(7), 1.1, 12)).toEqual([0, 4])
+
+          const engine = new Engine(looped(7))
+          engine.setActions({ flip: true })
+          engine.start(0)
+          engine.render(0.1)
+          engine.queueStep(6)
+          expect(stepsOf(engine.render(2.1).events)).toEqual([6, 3])
+        })
+      })
     })
 
     it("Transpose transposes notes that start while it is held", () => {

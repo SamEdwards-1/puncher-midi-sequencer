@@ -7,6 +7,7 @@ import {
   envelopeShape,
   fitToScale,
   isControlPosition,
+  loopEndIndex,
   modulationForCC,
   nextEnvelopeId,
   paceBeats,
@@ -236,8 +237,15 @@ export class MIDIRecorder {
 
   private advance() {
     this.flushPending(true)
-    const size = this.sequencerStore.patch.size
-    this.target = stepAfter(this.target, size, this.flipped())
+    // in the order the loop plays: flipped, down its columns within the
+    // loop as it stands now, along the rows past its end
+    const { patch } = this.sequencerStore
+    this.target = stepAfter(
+      this.target,
+      patch.size,
+      this.flipped(),
+      loopEndIndex(patch),
+    )
     this.written = null
   }
 

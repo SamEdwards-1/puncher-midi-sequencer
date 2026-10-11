@@ -90,9 +90,10 @@ describe("the playing step's arc", () => {
     expect(step(2)).not.toHaveClass("step-playing")
   })
 
-  // Flip reads the 8 × 8 grid down its columns: the playhead and the ring
-  // go to the step whose notes sound, not along the row (#260).
-  it("lights and selects the step sounding, down the columns with Flip latched", () => {
+  // Flip reads the loop, the 8 × 8 grid's first two rows, down its columns:
+  // the playhead and the ring go to the step whose notes sound, not along the
+  // row (#260), and stay in the loop rather than going on down the grid.
+  it("lights and selects the step sounding, down the loop's columns with Flip latched", () => {
     setup()
     act(() => rootStore.player.setActions({ flip: true }))
     act(() => rootStore.player.play())
@@ -100,7 +101,7 @@ describe("the playing step's arc", () => {
     // the second step lands at 1550 ms, the third at 2050
     for (const [ms, sounding] of [
       [600, 9],
-      [500, 17],
+      [500, 2],
     ]) {
       runFor(ms)
       expect(rootStore.player.step).toBe(sounding - 1)
@@ -109,7 +110,8 @@ describe("the playing step's arc", () => {
       expect(step(sounding)).toHaveAttribute("data-active", "true")
       expect(document.querySelectorAll('[data-playing="true"]')).toHaveLength(1)
     }
-    expect(step(2)).toHaveAttribute("data-playing", "false")
+    // the third row is past the loop's end
+    expect(step(17)).toHaveAttribute("data-playing", "false")
   })
 
   it("shows on a step a click auditions, while it sounds", async () => {

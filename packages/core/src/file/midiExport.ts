@@ -1,6 +1,6 @@
 import { Engine, renderThrough } from "../engine/Engine"
 import { EngineEvent } from "../engine/events"
-import { playableSteps, stepCount, viewIndex } from "../engine/loopRange"
+import { playableSteps, stepCount } from "../engine/loopRange"
 import { stepEvents } from "../engine/stepPreview"
 import { modulationForCC, stepPace } from "../entities/modulation"
 import { paceBeats } from "../entities/paces"
@@ -121,14 +121,12 @@ export const passSteps = (patch: PatchJSON): number =>
 
 /**
  * How long an export runs, in beats: each pass every step its loop plays,
- * each as long as its pace.
+ * each as long as its pace. Unflipped, a position is its stored step.
  */
 export const exportBeats = (patch: PatchJSON, passes: number): number =>
   passes *
   playableSteps(patch, false).reduce(
-    (beats, position) =>
-      beats +
-      paceBeats(stepPace(patch, viewIndex(position, patch.size, false))),
+    (beats, step) => beats + paceBeats(stepPace(patch, step)),
     0,
   )
 

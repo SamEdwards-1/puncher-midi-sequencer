@@ -28,7 +28,7 @@ import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "../entities/velocity"
 import { initialDirectionState, nextStep } from "./direction"
 import { EngineEvent } from "./events"
 import { evalJumpRule } from "./jumpRules"
-import { playableSteps, positionOf, viewIndex } from "./loopRange"
+import { loopEndIndex, playableSteps, positionOf, viewIndex } from "./loopRange"
 import { scaleModValue, sequencerModValues } from "./modOuts"
 import { evalCondition, evalProbability } from "./patternConditions"
 import { createRng, Rng } from "./rng"
@@ -196,7 +196,10 @@ export class Engine {
     }
     const { flip } = this.actions
     const steps = playableSteps(this.patch, flip)
-    const at = from === null ? null : positionOf(from, this.patch.size, flip)
+    const at =
+      from === null
+        ? null
+        : positionOf(from, this.patch.size, flip, loopEndIndex(this.patch))
     this.runtime.position =
       at !== null && steps.includes(at) ? at : (steps[0] ?? 0)
   }
@@ -368,7 +371,12 @@ export class Engine {
     const { runtime, patch } = this
     return patch.steps[
       runtime.envelope?.step ??
-        viewIndex(runtime.position, patch.size, this.actions.flip)
+        viewIndex(
+          runtime.position,
+          patch.size,
+          this.actions.flip,
+          loopEndIndex(patch),
+        )
     ]
   }
 
@@ -410,6 +418,8 @@ export class Engine {
       loop: { ...patch.loop, mode: navigation.loop },
     }
     const steps = playableSteps(navigationPatch, flip)
+    // the loop as navigation reads it: Flip reorders only the steps in it
+    const loopEnd = loopEndIndex(navigationPatch)
     if (steps.length === 0) {
       runtime.nextSeqBeat = onPaceGrid(beat + paceBeats(patch.pace))
       return
@@ -426,11 +436,12 @@ export class Engine {
         navigation.direction,
         navigation.size,
         flip,
+        loopEnd,
       )
     }
 
     const position = runtime.position
-    const step = viewIndex(position, navigation.size, flip)
+    const step = viewIndex(position, navigation.size, flip, loopEnd)
     // as long as the sequencer's pace as it lands, which the step itself
     // may modulate
     const lengthBeats = paceBeats(stepPace(patch, step))
@@ -474,10 +485,11 @@ export class Engine {
     direction: Direction,
     size: GridSize,
     flip: boolean,
+    loopEnd: StepIndex,
   ): StepIndex {
     const { runtime } = this
     const toward = (step: StepIndex) =>
-      this.intoRange(positionOf(step, size, flip), steps, direction)
+      this.intoRange(positionOf(step, size, flip, loopEnd), steps, direction)
 
     if (runtime.queued !== null) {
       const queued = runtime.queued
