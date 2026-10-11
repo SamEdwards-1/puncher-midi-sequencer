@@ -165,10 +165,15 @@ export const Sheet: FC<
         className="sheet-rise flex max-h-[calc(100%-2rem)] flex-col rounded-t-[18px] bg-background-dark px-panel pt-strip pb-[max(var(--midiseq-space-panel),env(safe-area-inset-bottom))] shadow-[0_-12px_40px_var(--midiseq-shadow)] outline-none"
         style={{
           ...(voice === undefined ? {} : voiceStyle(voice)),
-          // padding and all, which the class's height leaves out
+          // padding and all, and never past the class's own cap: with the
+          // element scrolled up off the screen, the room under it is more
+          // than the screen
           ...(maxHeight === undefined
             ? {}
-            : { maxHeight, boxSizing: "border-box" }),
+            : {
+                maxHeight: `min(${maxHeight}px, 100% - 2rem)`,
+                boxSizing: "border-box",
+              }),
         }}
       >
         <i
