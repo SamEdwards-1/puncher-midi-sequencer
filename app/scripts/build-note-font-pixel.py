@@ -30,18 +30,33 @@ HEAD = ["....#####", "..#######", "#########", "#######..", "#####...."]
 HALF = ["....#####", "..###..##", "###....##", "##....###", "##..###..", "#####...."]
 WHOLE = ["..#######..", ".###...###.", "###.....###", "##.......##", "###.....###", ".###...###.", "..#######.."]
 FLAG = ["##.....", "####...", "..####.", "....###", ".....##", ".....##", "....##.", "...##..", "..##..."]
-TIMES = ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]
+# Roman numerals for the bar counts, as tall as the whole note, a pixel
+# apart; the I is two pixels wide, like the stems.
+ROMAN = {
+    "I": ["##"] * 7,
+    "V": ["##.##", "##.##", "##.##", ".###.", ".###.", "..#..", "..#.."],
+    "X": ["##.##", "##.##", ".###.", "..#..", ".###.", "##.##", "##.##"],
+}
+# How many pixels the bars' whole note (and its numeral) sits below where
+# it was drawn: raised so its foot is on the label's baseline beside it,
+# which a 28px icon centred on its label's line puts 17.4px down it.
+WHOLE_DROP = -8
 
-# Deliberately large 5 x 7 numerals; the triplet mark has its own clear
+# A deliberately large 5 x 7 numeral; the triplet mark has its own clear
 # column, separated from the flags. Dots occupy a solid 4 x 4 block.
 DIGITS = {
-    "1": ["..##.", ".###.", "..##.", "..##.", "..##.", "..##.", ".####"],
-    "2": ["####.", "...##", "...##", "..##.", ".##..", "##...", "#####"],
     "3": ["####.", "...##", "...##", ".###.", "...##", "...##", "####."],
-    "4": ["...##", "..###", ".#.##", "#..##", "#####", "...##", "...##"],
-    "6": [".###.", "##...", "##...", "####.", "##.##", "##.##", ".###."],
-    "8": [".###.", "##.##", "##.##", ".###.", "##.##", "##.##", ".###."],
 }
+
+
+def roman(count):
+    """Spell a bar count, 2 to 16, in roman numerals."""
+    out = ""
+    for value, letters in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]:
+        while count >= value:
+            out += letters
+            count -= value
+    return out
 
 
 def bitmap(pace):
@@ -55,13 +70,14 @@ def bitmap(pace):
                     pixels.add((x + col, y + row))
 
     if pace.endswith("bar"):
-        stamp(WHOLE, 1, 20)
-        count = pace[:-3]
-        if count != "1":
-            # Whole note times N, avoiding a multi-measure REST symbol.
-            stamp(TIMES, 14, 21)
-            for i, digit in enumerate(count):
-                stamp(DIGITS[digit], 20 + 6 * i, 20)
+        stamp(WHOLE, 1, 20 + WHOLE_DROP)
+        count = int(pace[:-3])
+        if count != 1:
+            # The whole note then the bar count, not a multi-measure REST.
+            x = 14
+            for letter in roman(count):
+                stamp(ROMAN[letter], x, 20 + WHOLE_DROP)
+                x += len(ROMAN[letter][0]) + 1
     else:
         stamp(HALF if pace.startswith("2nd") else HEAD, 3, 22)
         stamp(["##"] * 21, 10, 3)
@@ -148,7 +164,7 @@ def build():
     )
     (ASSETS / "specimen-pixel.html").write_text(f'''<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PUNCHER Notes Pixel — all 20 paces</title>
+<title>PUNCHER Notes Pixel — all {len(MAPPING)} paces</title>
 <style>
 @font-face{{font-family:Notes;src:url(data:font/woff2;base64,{encoded}) format("woff2")}}
 *{{box-sizing:border-box}}body{{margin:0;padding:40px;background:#1c212e;color:#cbd5eb;font:15px system-ui}}
@@ -157,7 +173,7 @@ a{{color:inherit}}
 article{{display:flex;flex-direction:column;align-items:center;background:#303b50;border-radius:8px;padding:14px}}
 .note{{font:96px/1 Notes;color:#fff}}code{{font-size:11px;color:#97a7c8;margin:6px}}.sizes{{font-family:Notes;display:flex;gap:20px;align-items:center;height:64px}}
 @media(prefers-color-scheme:light){{body{{background:#f4f6fb;color:#253453}}article{{background:#fff}}.note{{color:#253453}}}}
-</style><h1>PUNCHER Notes · Pixel edition</h1><p><a href="specimen.html">View the smooth edition used in the app</a></p><p>20 glyphs drawn on a 32 × 32 bitmap grid. Triplets have a distinct 5 × 7 numeral; dots are solid 4 × 4 blocks. Bar lengths use a whole note × the bar count (4/4). Each card shows 96 px, then the native 32 px app size and 64 px.</p><main>{cards}</main></html>
+</style><h1>PUNCHER Notes · Pixel edition</h1><p><a href="specimen.html">View the smooth edition used in the app</a></p><p>{len(MAPPING)} glyphs drawn on a 32 × 32 bitmap grid. Triplets have a distinct 5 × 7 numeral; dots are solid 4 × 4 blocks. Bar lengths use a whole note and the bar count in roman numerals (4/4). Each card shows 96 px, then the native 32 px app size and 64 px.</p><main>{cards}</main></html>
 ''', encoding="utf-8")
     print(f"Built and verified {len(MAPPING)} pace glyphs: {target.stat().st_size} bytes")
 
