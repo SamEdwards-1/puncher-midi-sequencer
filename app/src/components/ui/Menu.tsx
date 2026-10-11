@@ -202,6 +202,12 @@ const enabledItems = (menu: HTMLElement | null) =>
  * arrow keys move between its items. A click anywhere else, Escape, or
  * scrolling closes it, and the focus goes back where it was.
  */
+// in jsdom, which has no top layer, a popover is only ever hidden
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 export const ContextMenu: FC<{
   label: string
   at: Point
@@ -219,6 +225,9 @@ export const ContextMenu: FC<{
     if (element === null) {
       return
     }
+    // above everything, where a parent's stacking would let what comes
+    // after it paint over the menu
+    if (!element.matches(":popover-open")) element.showPopover?.()
     const { width, height } = element.getBoundingClientRect()
     setAt({
       x: Math.min(
@@ -289,13 +298,15 @@ export const ContextMenu: FC<{
   }
 
   // Fixed to the window, but kept within the app, whose styles it needs:
-  // render it outside anything transformed, which would move it.
+  // render it outside anything transformed, which would move it. It goes in
+  // the top layer where the browser has one, as a combo box's list does.
   return (
     <div
       ref={menu}
       role="menu"
       aria-label={label}
-      className={cn("fixed z-30", LIST)}
+      popover={POPOVER}
+      className={cn("fixed inset-auto z-30 m-0 px-0", LIST)}
       style={{ left: at.x, top: at.y }}
       onKeyDown={onKeyDown}
       // a right-click on the menu is not another page's menu

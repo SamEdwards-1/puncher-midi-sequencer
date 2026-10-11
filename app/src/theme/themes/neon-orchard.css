@@ -38,6 +38,7 @@
   --midiseq-step-rest: #82ad68;             /* derived from statusBar.background, chosen, dramatised */
   --midiseq-step-skip: #302746;             /* derived, dramatised */
   --midiseq-grid-dot: #312945;              /* derived */
+  --midiseq-step-ring: #7cd827;             /* theme */
   --midiseq-step-progress: #010004;         /* darkest, ruler-background */
   --midiseq-scrollbar: #4b4363aa;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #7cd82766;     /* scrollbarSlider.hoverBackground, more opaque */

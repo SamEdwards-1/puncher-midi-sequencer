@@ -20,6 +20,7 @@ export const tokenGroups = {
     "step-rest",
     "step-skip",
     "step-progress",
+    "step-ring",
     "grid-dot",
     "envelope",
   ],

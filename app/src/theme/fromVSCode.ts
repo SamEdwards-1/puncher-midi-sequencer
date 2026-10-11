@@ -664,6 +664,9 @@ export const themeFromVSCode = (
       ? set("theme", builtIn("theme"), "built-in")
       : set("theme", found.colour, found.key)
 
+  // the current step's ring starts as the accent, a token of its own
+  set("step-ring", accent, "theme")
+
   // ---- drama
   const drama = Math.min(1, Math.max(0, options.drama ?? 0))
   const tintColour = askedFor("tint", options.tint)?.colour ?? accent

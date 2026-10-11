@@ -85,7 +85,7 @@
   /* The digits' cap height, inset 1/phi of the number size; the spinner centers on it. */
   .ds-step-label { position: absolute; top: calc(1em / 1.618034); left: calc(1em / 1.618034); width: 2ch; height: 1cap; font-size: var(--step-number-size); }
   .ds-step-notes { position: absolute; bottom: calc(var(--step-number-size) / 1.618034); left: calc(var(--step-number-size) / 1.618034); display: flex; align-items: center; gap: 0; line-height: 1; }
-  .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--step-edge); outline-offset: 2px; }
+  .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--midiseq-step-ring, var(--step-edge)); outline-offset: 2px; }
   .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
   /* The glyph starts 1/24 into its box; its top meets the number's cap height. */
   .ds-step-jump-source { top: calc(var(--step-number-size) / 1.618034 - clamp(8px, 0.85em, 14px) / 24); right: 6%; }
@@ -106,7 +106,7 @@
   .midiseq .ds-step:focus-visible { outline: none; }
   .midiseq .ds-step:focus-visible .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
   .midiseq .ds-step[data-playing="true"] .ds-step-surface { border-color: transparent; outline: none; }
-  .midiseq .ds-step[data-playing="true"][aria-pressed="true"] .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq .ds-step[data-playing="true"][aria-pressed="true"] .ds-step-surface { outline: 3px solid var(--midiseq-step-ring, var(--midiseq-focus, var(--midiseq-theme))); outline-offset: 3px; }
   /* Centered on the digits, its inner edge clear of their corners. */
   .ds-step-progress { top: 50%; left: 50%; width: 2.2em; height: 2.2em; transform: translate(-50%, -50%); color: var(--midiseq-step-progress, currentColor); stroke-dashoffset: 7.5; }
   .ds-step-progress[data-animated="true"] { animation: ds-step-progress var(--midiseq-step-duration, 2000ms) linear infinite; }

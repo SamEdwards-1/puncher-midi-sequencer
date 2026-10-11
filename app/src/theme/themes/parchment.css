@@ -38,6 +38,7 @@
   --midiseq-step-rest: #e3bbd1;             /* derived from terminal.ansiBrightMagenta, chosen */
   --midiseq-step-skip: #eee3b5;             /* derived */
   --midiseq-grid-dot: #d2c696;              /* derived */
+  --midiseq-step-ring: #8f3f71;             /* theme */
   --midiseq-step-progress: #070504;         /* darkest, fg, darkened */
   --midiseq-scrollbar: #d5c4a199;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #bdae93;       /* scrollbarSlider.hoverBackground */
