@@ -160,7 +160,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
             label={localized["sequencer-pace"]}
             target={target("pace")}
             sheet={rows}
-            className="w-[6rem]"
+            className="w-[7.25rem]"
           >
             {(shown) => (
               <ComboBox

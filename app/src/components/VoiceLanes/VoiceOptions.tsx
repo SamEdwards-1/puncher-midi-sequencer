@@ -124,7 +124,7 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
             label={localized["sequencer-pace"]}
             target={target("pace")}
             sheet={rows}
-            className={sheet ? undefined : "w-[6.5rem]"}
+            className={sheet ? undefined : "w-[7.25rem]"}
           >
             {(shown) => (
               <ComboBox
