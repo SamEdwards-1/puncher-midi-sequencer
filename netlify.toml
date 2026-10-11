@@ -3,7 +3,7 @@
 # Production is the `release` branch, which only a published GitHub release
 # moves (.github/workflows/release.yml), not main.
 [build]
-  command = "npm run build:publish"
+  command = "pnpm build:publish"
   publish = "dist/publish"
 
 [build.environment]

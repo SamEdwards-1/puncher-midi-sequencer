@@ -49,7 +49,7 @@ Puncher's settings and patch storage.
 Export native CSS into `app/src/theme/themes/`, then add the downloaded manifest
 object to the array in `app/src/theme/themes/themes.json`. Choose it in Settings.
 Keep a saved project alongside your development files. The manifest includes
-`"source": "native"`; the existing CLI's `npm run theme -- --all` skips native
+`"source": "native"`; the existing CLI's `pnpm theme --all` skips native
 themes and preserves their CSS while regenerating themes from VS Code sources.
 
 The Vite `themeEditor` plugin applies only during development. Production

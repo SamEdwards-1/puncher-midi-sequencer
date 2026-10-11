@@ -1,6 +1,6 @@
 """Makes the served UI font from booksss, the source font.
 
-    python app/scripts/protect-ui-font.py      (or: npm run ui-font --workspace app)
+    python app/scripts/protect-ui-font.py      (or: pnpm --dir app ui-font)
 
 Needs Python 3 with fontTools and brotli (pip install fonttools brotli).
 

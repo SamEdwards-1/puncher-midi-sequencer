@@ -1188,8 +1188,8 @@ export function ThemeEditor() {
               </ol>
               <p>
                 The manifest marks this as a native theme, so{" "}
-                <code>npm run theme -- --all</code> preserves it when
-                regenerating themes from VS Code sources.
+                <code>pnpm theme --all</code> preserves it when regenerating
+                themes from VS Code sources.
               </p>
               <textarea
                 aria-label="Exported Puncher theme CSS"

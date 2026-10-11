@@ -1,10 +1,10 @@
-/* The layout the themes made from VS Code themes (npm run theme) are built
+/* The layout the themes made from VS Code themes (pnpm theme) are built
    on: how much darker the ruler is than the background, how far secondary
    text sits from primary, which hue each voice and jump has. These were the
    built-in palettes before Deep Harbor and Overcast took their place in
    styles.css; the app never loads this file, only the utility reads it.
    A colour added to styles.css needs adding here too, and then
-   npm run theme -- --all makes every theme again. */
+   pnpm theme --all makes every theme again. */
 :root {
   --midiseq-font:
     "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;

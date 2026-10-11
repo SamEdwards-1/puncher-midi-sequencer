@@ -4,25 +4,20 @@
   "description": "Browser MIDI step sequencer with jumps and decoupled voices, built to work alongside Signal.",
   "private": true,
   "scripts": {
-    "storybook": "npm run storybook --workspace app",
-    "build:storybook": "npm run build:storybook --workspace app",
+    "storybook": "pnpm --dir app storybook",
+    "build:storybook": "pnpm --dir app build:storybook",
     "start": "turbo run dev --parallel",
     "build": "turbo run build",
-    "build:publish": "npm run build --workspace app && npm run build --workspace site && node scripts/assemble-publish.mjs",
+    "build:publish": "pnpm --dir app build && pnpm --dir site build && node scripts/assemble-publish.mjs",
     "test": "turbo run test",
     "test:all": "turbo run test:all",
     "typecheck": "turbo run typecheck",
     "lint": "biome lint .",
     "format": "biome format . --write",
     "check": "biome check .",
-    "theme": "npm run theme --workspace app --"
+    "theme": "pnpm --dir app theme"
   },
-  "workspaces": [
-    "app",
-    "site",
-    "packages/*"
-  ],
-  "packageManager": "npm@10.9.0",
+  "packageManager": "pnpm@12.11.2",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

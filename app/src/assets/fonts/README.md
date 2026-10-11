@@ -24,7 +24,7 @@ the symbols the UI shows; Japanese and Chinese fall through
 
 `booksss-VF.woff2` is the source and is never served. What is served is
 `ui-font.woff2`, made from it by `scripts/protect-ui-font.py`
-(`npm run ui-font --workspace app`, which needs Python 3 with
+(`pnpm --dir app ui-font`, which needs Python 3 with
 `pip install fonttools brotli`). The script subsets it to the characters
 the app's sources use plus all of Latin, for whatever the user types,
 replaces its names with a meaningless one so it won't install as booksss,

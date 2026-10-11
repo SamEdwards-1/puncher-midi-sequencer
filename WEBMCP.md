@@ -61,7 +61,7 @@ offers nothing and nothing changes.
 
 ## Trying it
 
-1. Open <https://www.punchermidi.app/edit/> in Chrome. Or run `npm start`
+1. Open <https://www.punchermidi.app/edit/> in Chrome. Or run `pnpm start`
    and open <http://localhost:3000> (or the next free port it prints) in
    Chrome with the flag on.
 2. Install **Model Context Tool Inspector**
@@ -477,7 +477,7 @@ they're registered, so they always see the current patch.
   an agent's edit showing in the UI, reading your selection, and pasting
   from the grid's menu a step the agent copied.
 
-Run them with `npm test -w app -- src/webmcp`, or `npm test` for everything.
+Run them with `pnpm --dir app test src/webmcp`, or `pnpm test` for everything.
 
 ## Not yet done
 
