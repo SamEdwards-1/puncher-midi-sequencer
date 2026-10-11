@@ -367,6 +367,8 @@ const ja: Translation = {
   "sequencer-presets": "プリセット",
   "sequencer-presets-of": "ボイス {voice} · プリセット",
   "sequencer-preset": "プリセット",
+  "sequencer-presets-close": "プリセットを閉じる",
+  "sequencer-preset-list-close": "リストを閉じる",
   "sequencer-preset-custom": "カスタム",
   "sequencer-preset-section-percussion": "パーカッション",
   "sequencer-preset-section-melody": "メロディ",

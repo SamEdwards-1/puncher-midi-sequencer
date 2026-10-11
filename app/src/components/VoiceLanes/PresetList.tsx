@@ -59,9 +59,19 @@ export const PresetList: FC<{
   selected: string | undefined
   labelledBy: string
   listRef?: RefObject<HTMLDivElement | null>
+  /** in a phone's sheet: as tall as it is, the sheet scrolling it, each
+   * preset at least 44 px tall with its dots under its name */
+  sheet?: boolean
   onPreview: (id: string | null) => void
   onChoose: (id: string) => void
-}> = ({ selected, labelledBy, listRef, onPreview, onChoose }) => {
+}> = ({
+  selected,
+  labelledBy,
+  listRef,
+  sheet = false,
+  onPreview,
+  onChoose,
+}) => {
   const localized = useLocalization()
   const base = useId()
   const optionId = (index: number) => `${base}-${ORDER[index].preset.id}`
@@ -191,7 +201,9 @@ export const PresetList: FC<{
         focused && active >= 0 ? optionId(active) : undefined
       }
       data-presets-list
-      style={{ maxHeight: PRESET_LIST_HEIGHT }}
+      // a sheet's content, not a popup in it for Escape to close first
+      data-sheet-list={sheet ? "" : undefined}
+      style={sheet ? undefined : { maxHeight: PRESET_LIST_HEIGHT }}
       className="-mx-strip flex min-h-0 shrink flex-wrap content-start gap-x-6 gap-y-2 overflow-y-auto px-strip outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--midiseq-theme)]"
       onKeyDown={onKeyDown}
       onFocus={() => {
@@ -211,7 +223,14 @@ export const PresetList: FC<{
           <div
             key={section.id}
             data-preset-section={section.id}
-            className="grid min-w-0 flex-auto grid-cols-[auto_minmax(0,1fr)_auto_auto] content-start items-center gap-x-[0.4rem]"
+            className={cn(
+              "grid min-w-0 flex-auto content-start items-center gap-x-[0.4rem]",
+              // in a sheet a phone's width has no room for the dots beside
+              // the name: they go under it
+              sheet
+                ? "grid-cols-[auto_minmax(0,1fr)_auto]"
+                : "grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+            )}
           >
             <span
               id={sectionId}
@@ -258,6 +277,7 @@ export const PresetList: FC<{
                         data-preset={preset.id}
                         className={cn(
                           "col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-sm py-[0.2rem] pr-2 pl-[0.3rem] text-body",
+                          sheet && "min-h-11 py-[0.4rem]",
                           lit ? "bg-theme text-on-surface" : "text-fg",
                         )}
                         onMouseMove={() => {
@@ -273,13 +293,21 @@ export const PresetList: FC<{
                         <span data-preset-name className="min-w-0">
                           {presetName(localized, preset)}
                         </span>
-                        <span className="flex items-center pl-2">
+                        <span
+                          className={cn(
+                            "flex items-center",
+                            sheet
+                              ? "col-start-2 row-start-2 pt-[0.3rem]"
+                              : "pl-2",
+                          )}
+                        >
                           <RhythmDots dots={preset.dots} />
                         </span>
                         <span
                           data-preset-pace
                           className={cn(
                             "flex items-center justify-end gap-[0.3rem] whitespace-nowrap pl-3",
+                            sheet && "col-start-3 row-start-1",
                             !lit && "text-fg-secondary",
                           )}
                         >

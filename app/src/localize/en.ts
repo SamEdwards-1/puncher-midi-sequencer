@@ -371,6 +371,8 @@ const en = {
   "sequencer-presets": "Presets",
   "sequencer-presets-of": "Voice {voice} · Presets",
   "sequencer-preset": "Preset",
+  "sequencer-presets-close": "Close the presets",
+  "sequencer-preset-list-close": "Close the list",
   "sequencer-preset-custom": "Custom",
   "sequencer-preset-section-percussion": "Percussion",
   "sequencer-preset-section-melody": "Melody",
