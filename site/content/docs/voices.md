@@ -40,6 +40,69 @@ On a phone, tap a dot to toggle it and open its voice on it, or long-press it to
 
 Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot after. A **hold** fills the dot's whole step, ignoring the voice's Gate, and lets go right at its end, so the next dot strikes again. A **tie** holds back the note-off: into the same note it sounds as one continuous note, and into a different one the next note starts before the first lets go, so a synth with glide slides between them. In the envelope editor's piano roll a held note ends in a hard stop and a tied note has a slur on into the note it joins. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
+## Rhythm presets {#rhythm-presets}
+
+The **wand** at the start of an open voice's strip, before **Pattern**, opens its **Presets**: named rhythms to start from, and ways to reshape the dots it has. The panel hangs under the card, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it opens above. Escape or a click outside closes it. Every change it makes is one undo.
+
+At its top, **Preset** names the rhythm the dots are, or says **Custom** when they are none. The list under it holds the built-in presets in two sections: **Percussion**, with Drums, Clave & Latin, Polymeters, and Variations, and **Melody**, with Pulses and Phrases. Each preset shows its dots, its pace, and its rule if it has one. Point at a preset, or move to it with the arrow keys, to try it on the card's dots, drawn dashed with the band its pace would reach. Move away and the voice's own dots come back. Click it, or press Enter, to choose it: that sets the dots, the pattern's length, the pace, and the rule if the preset has one. The [table below](#preset-table) lists them all.
+
+On a phone, the wand beside the open voice's settings button opens the presets in a sheet. **Preset** opens the list in a sheet of its own, and choosing a preset there sets the dots straight away. See [On a phone](/docs/the-interface#phone).
+
+![Voice 1's Presets open under its card, with Son clave 3–2 pointed at in the list and tried on the card's dots, drawn dashed. Under the list are the Euclidean steppers, Pace, and the Edit bar.](/screenshots/presets.png)
+
+## Euclidean rhythms and edits {#euclidean}
+
+Under the list, **Hits**, **Length**, and **Rotate** draw a **Euclidean rhythm**: Hits dots on, spread as evenly as they go over a pattern Length dots long, turned Rotate dots later. The steppers start from the dots the voice has — how many are on, how long the pattern is, and how far they are turned — and any change redraws the dots at once. A Euclidean rhythm is written E(hits, length): E(3, 8) is the tresillo, three hits over eight dots.
+
+Next come the voice's **Pace**, the same control as in its strip, and the **Edit** bar:
+
+| Edit | What it does |
+| --- | --- |
+| Reverse | Plays the dots backwards. |
+| Invert | Turns every on dot off and every off dot on. |
+| Mirror | Makes the second half the first half played backwards. |
+| Double | Plays each dot twice, doubling the length up to 16 dots. |
+| Halve | Keeps every other dot, halving the length. |
+| Random | Shuffles the dots, keeping as many on. |
+| Clear / Fill | Turns every dot off, or every dot on. |
+
+Dots move with their options, and notes held over several dots stay joined where their dots stay side by side. The panel's last line says what the dots are — how many of them are on, the Euclidean rhythm they make and the preset it is, if any — and how many of them one step reaches.
+
+## The built-in presets {#preset-table}
+
+The presets, as the list shows them. ● is a dot on, ○ a dot off, and – a dot held on from the one before, so the note sounds through it. A preset sets its own pace; one with a rule sets that too, and one without keeps the voice's.
+
+| Preset | Group | Dots | Pace | Rule |
+| --- | --- | --- | --- | --- |
+| Four on the floor | Drums | ● ○ ○ ○ ● ○ ○ ○ ● ○ ○ ○ ● ○ ○ ○ | 16th |  |
+| Backbeat | Drums | ○ ○ ○ ○ ● ○ ○ ○ ○ ○ ○ ○ ● ○ ○ ○ | 16th |  |
+| Eighth hats | Drums | ● ○ ● ○ ● ○ ● ○ ● ○ ● ○ ● ○ ● ○ | 16th |  |
+| Boom bap | Drums | ● ○ ○ ○ ○ ○ ○ ● ○ ○ ● ○ ○ ○ ○ ○ | 16th |  |
+| Shaker | Drums | ● ● ● ○ ● ● ● ○ | 16th |  |
+| Son clave 3–2 | Clave & Latin | ● ○ ○ ● ○ ○ ● ○ ○ ○ ● ○ ● ○ ○ ○ | 16th |  |
+| Rumba clave | Clave & Latin | ● ○ ○ ● ○ ○ ○ ● ○ ○ ● ○ ● ○ ○ ○ | 16th |  |
+| Tresillo | Clave & Latin | ● ○ ○ ● ○ ○ ● ○ | 16th |  |
+| Cinquillo | Clave & Latin | ● ○ ● ● ○ ● ● ○ | 16th |  |
+| Bossa nova | Clave & Latin | ● ○ ○ ● ○ ○ ● ○ ○ ○ ● ○ ○ ● ○ ○ | 16th |  |
+| Cáscara | Clave & Latin | ● ○ ● ○ ● ● ○ ● ○ ● ○ ● ● ○ ● ○ | 16th |  |
+| Five against four | Polymeters | ● ○ ● ○ ● | 16th |  |
+| Seven | Polymeters | ● ○ ● ○ ● ● ○ | 16th |  |
+| Gallop (8th triplet) | Polymeters | ● – ● ● – ● ● – ● ● – ● | 8th T |  |
+| Ghost notes | Variations | ● ○ ● ○ ● ○ ● ● ● ○ ● ○ ● ○ ● ● | 16th |  |
+| Fill every fourth | Variations | ● ○ ○ ○ ● ○ ○ ○ ● ○ ○ ○ ● ● ● ● (dots 14–16 on 4:4) | 16th |  |
+| Every dot | Pulses | ● ● ● ● ● ● ● ● | 16th |  |
+| Quarters | Pulses | ● ● ● ● | 4th |  |
+| Offbeats | Pulses | ○ ● ○ ● ○ ● ○ ● | 8th |  |
+| Every third | Pulses | ● ○ ○ | 16th |  |
+| Sustained | Phrases | ● – – – | 4th |  |
+| Quarters legato | Phrases | ● – ● – ● – ● – | 8th |  |
+| Dotted eighths | Phrases | ● – – ● – – ● – – ● – – ● – – ○ | 16th |  |
+| Charleston | Phrases | ● – – ● – ○ ○ ○ | 8th |  |
+| Habanera | Phrases | ● – – ● ● – ● – | 16th |  |
+| Pedal and answer | Phrases | ● – – – ○ ● ● ● | 8th | Ends |
+| Arpeggio run | Phrases | ● ● ● ● ● ● ● – | 16th | Up |
+| Call and rest | Phrases | ● ● ○ ● – ○ ○ ○ | 8th |  |
+
 ## Dot conditions {#dot-conditions}
 
 A dot's **Condition** decides which passes it plays on. A pass is one visit of the voice to that dot, so each dot gets one pass every time its pattern loops. The cycle conditions work like Elektron-style conditional trigs. A dot with a condition other than Always has a small mark at its corner.

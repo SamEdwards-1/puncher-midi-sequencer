@@ -41,7 +41,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings in a strip over its dots and the dot's options in one under them, the sequencer's settings in a strip over the grid, the step editor over the lanes and the roll, and the phone's Step tab and its options, voice and Sequence sheets. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
+          "The pattern editor (direction A, Timeline, from the design canvas linked in the design-system README) as the app draws it: the dot vocabulary, the voice lanes with their reach bands, a voice open with its settings in a strip over its dots and the dot's options in one under them, its Presets panel from the wand with the presets list and a pointed-at preset tried on the card, the sequencer's settings in a strip over the grid, the step editor over the lanes and the roll, and the phone's Step tab and its options, voice, Presets, preset list and Sequence sheets. Each story has a disposable RootStore and Jotai scope, so edits stay in it.",
       },
     },
   },

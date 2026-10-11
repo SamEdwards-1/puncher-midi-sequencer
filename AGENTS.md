@@ -74,3 +74,8 @@ skills or tools used.
   by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
   preview config that skips `predev`) serves none, and the built-in synth
   fails to load.
+- **Generated presets table.** The built-in presets table in
+  `site/content/docs/voices.md` is written by
+  `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
+  `RHYTHM_PRESETS`, and the test fails when they differ. Don't hand-edit it:
+  after changing a preset, rerun that test with `UPDATE_PRESETS_TABLE=1`.
