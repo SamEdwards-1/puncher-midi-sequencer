@@ -15,6 +15,7 @@ import { voicedNote } from "../entities/scale"
 import {
   ActionTarget,
   Direction,
+  GridSize,
   ModSource,
   PatchJSON,
   PatternStepJSON,
@@ -27,7 +28,7 @@ import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "../entities/velocity"
 import { initialDirectionState, nextStep } from "./direction"
 import { EngineEvent } from "./events"
 import { evalJumpRule } from "./jumpRules"
-import { playableSteps, viewIndex } from "./loopRange"
+import { playableSteps, positionOf, viewIndex } from "./loopRange"
 import { scaleModValue, sequencerModValues } from "./modOuts"
 import { evalCondition, evalProbability } from "./patternConditions"
 import { createRng, Rng } from "./rng"
@@ -177,11 +178,14 @@ export class Engine {
     this.actions = { ...this.actions, ...actions }
   }
 
+  // A stored step, as the grid shows it; it finds its place in the order
+  // when it lands, flipped or not as the sequence is by then.
   queueStep(step: StepIndex | null) {
     this.runtime.queued = step
   }
 
-  // Starts at `from` when it is a step the sequence plays, else at its first.
+  // Starts at `from`, a stored step, when it is one the sequence plays, else
+  // at its first.
   start(beat = 0, from: StepIndex | null = null) {
     this.runtime = createRuntime(this.patch)
     this.navigationDirection = this.patch.direction
@@ -190,9 +194,11 @@ export class Engine {
     for (const voice of this.runtime.voices) {
       voice.nextBeat = beat
     }
-    const steps = playableSteps(this.patch, this.actions.flip)
+    const { flip } = this.actions
+    const steps = playableSteps(this.patch, flip)
+    const at = from === null ? null : positionOf(from, this.patch.size, flip)
     this.runtime.position =
-      from !== null && steps.includes(from) ? from : (steps[0] ?? 0)
+      at !== null && steps.includes(at) ? at : (steps[0] ?? 0)
   }
 
   // Note offs for everything still sounding.
@@ -415,7 +421,12 @@ export class Engine {
         runtime.position = steps[0]
       }
     } else {
-      runtime.position = this.advance(steps, navigation.direction)
+      runtime.position = this.advance(
+        steps,
+        navigation.direction,
+        navigation.size,
+        flip,
+      )
     }
 
     const position = runtime.position
@@ -456,13 +467,22 @@ export class Engine {
     this.tickSynced(beat)
   }
 
-  private advance(steps: StepIndex[], direction: Direction): StepIndex {
+  // The next position. Queued steps and jump targets name stored steps, so
+  // each is found in the order first.
+  private advance(
+    steps: StepIndex[],
+    direction: Direction,
+    size: GridSize,
+    flip: boolean,
+  ): StepIndex {
     const { runtime } = this
+    const toward = (step: StepIndex) =>
+      this.intoRange(positionOf(step, size, flip), steps, direction)
 
     if (runtime.queued !== null) {
       const queued = runtime.queued
       runtime.queued = null
-      return this.intoRange(queued, steps, direction)
+      return toward(queued)
     }
 
     const jump = this.currentStep().jump
@@ -479,9 +499,7 @@ export class Engine {
     }
 
     if (jump.dest === null) {
-      return jump.normal === null
-        ? byDirection()
-        : this.intoRange(jump.normal, steps, direction)
+      return jump.normal === null ? byDirection() : toward(jump.normal)
     }
 
     const visitCount = runtime.jumpCounts[runtime.position] ?? 0
@@ -492,11 +510,9 @@ export class Engine {
       evalJumpRule(jump.rule, visitCount)
 
     if (passed) {
-      return this.intoRange(jump.dest, steps, direction)
+      return toward(jump.dest)
     }
-    return jump.normal === null
-      ? byDirection()
-      : this.intoRange(jump.normal, steps, direction)
+    return jump.normal === null ? byDirection() : toward(jump.normal)
   }
 
   // Jump targets may point at a skipped step or outside the loop range; from

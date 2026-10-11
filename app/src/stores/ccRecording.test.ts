@@ -62,7 +62,7 @@ describe("recording controllers while the sequence plays", () => {
     rootStore.midiInput.handleMessage([0xb0, 20, 90])
     vi.advanceTimersByTime(33)
 
-    const second = rootStore.player.position
+    const second = rootStore.player.step
     expect(second).not.toBe(0)
     expect(envelope(0, 20)?.points).toEqual([{ time: 1, value: 10 }])
     expect(envelope(second ?? -1, 20)?.points).toEqual([{ time: 1, value: 90 }])

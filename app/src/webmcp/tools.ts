@@ -32,7 +32,9 @@ const ACTIONS = object({
   sync: boolean(
     "Plays the synced voice at the sequencer's pace, a note each step",
   ),
-  flip: boolean("Swaps the grid's rows and columns, from the next step on"),
+  flip: boolean(
+    "Plays the grid down its columns instead of along its rows, from the next step on",
+  ),
   transpose: boolean(
     "Transposes new notes by the sequencer's Transpose setting",
   ),
@@ -97,8 +99,8 @@ export const createTools = (
     return {
       playing: player.isPlaying,
       ...(player.isPaused && { paused: true }),
-      // the grid position sounding, whose step Flip can swap for another
-      step: player.position === null ? null : player.position + 1,
+      // the stored step sounding, as the grid shows it
+      step: player.step === null ? null : player.step + 1,
       recording: recorder.isRecording,
       ...(recorder.isRecording && { record_step: recorder.target + 1 }),
       actions: { ...player.actions },

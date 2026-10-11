@@ -23,7 +23,7 @@ const sk: Translation = {
   "sequencer-action-sync-hint":
     "Vybraný hlas hrá rýchlosťou sekvencéra, jednu notu na krok (Y)",
   "sequencer-action-flip-hint":
-    "Vymení riadky a stĺpce mriežky, od nasledujúceho kroku (F)",
+    "Prehráva mriežku po stĺpcoch namiesto po riadkoch, od nasledujúceho kroku (F)",
   "sequencer-action-transpose-hint":
     "Transponuje nové noty o hodnotu nastavenia Transpozícia v sekvencéri (T)",
   "sequencer-action-latch-hint":

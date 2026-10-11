@@ -16,7 +16,6 @@ import {
   stepPace,
   VoiceDot,
   VoiceIndex,
-  viewIndex,
   withRhythmPreset,
 } from "@midiseq/core"
 import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
@@ -42,7 +41,6 @@ import {
   PatternDotPlayhead,
 } from "../../design-system/PatternDot"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
-import { useActions } from "../../hooks/useActions"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
@@ -192,22 +190,17 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           ),
     [ownVoices, presetPreview],
   )
-  const size = usePatchSelector((patch) => patch.size)
   const [selected, setSelected] = useSelectedVoice()
   const { player, sequencerStore } = useStores()
   const voiceDots = useMobxGetter(player, "voiceDots")
-  const position = useMobxGetter(player, "position")
-  const { actions } = useActions()
+  const sounding = useMobxGetter(player, "step")
   const { togglePatternDot, editPatternStep, editVoice, editVoicesEnabled } =
     usePatchEditor()
   const { accentAmount } = useAccentAmount()
   const [, setLane] = useSelectedLane()
   const [step] = useSelectedStep()
   // the step the bands are for: the one playing, or the one in the editor
-  const bandStep =
-    voiceDots !== null && position !== null
-      ? viewIndex(position, size, actions.flip)
-      : step
+  const bandStep = voiceDots !== null && sounding !== null ? sounding : step
   // The dots each voice reaches while the sequencer sits on that step, how
   // many dots its pattern runs to there, and how many times it comes round:
   // the step may modulate its own pace, and the voice's pace and pattern, as
