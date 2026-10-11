@@ -9,7 +9,7 @@ import LinkVariantIcon from "mdi-react/LinkVariantIcon"
 import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
-import { FC, Fragment, useEffect, useRef, useState } from "react"
+import { FC, Fragment, useEffect, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
@@ -119,6 +119,7 @@ export const VoiceOptions: FC<{
   const [presetsOf, setPresetsOf] = usePresetsPanel()
   const presetsOpen = !sheet && presetsOf === voiceIndex
   const wand = useRef<HTMLDivElement>(null)
+  const presetsId = useId()
   // the panel shut as the card closes, not to open again with it
   const closePresets = useRef(() => {})
   closePresets.current = () => {
@@ -342,17 +343,19 @@ export const VoiceOptions: FC<{
         ))
       ) : (
         <>
-          {/* the wand and its panel, next in the tab order */}
-          <div ref={wand} className="flex-none" data-presets>
-            <StripRow label={localized["sequencer-presets"]}>
-              <PresetsWand
-                label={localized["sequencer-presets"]}
-                open={presetsOpen}
-                onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
-              />
-            </StripRow>
+          {/* the wand, with no name over it but the one it is read out
+              and shown by as a tooltip, and its panel, next in the tab
+              order */}
+          <div ref={wand} className="flex flex-none items-end" data-presets>
+            <PresetsWand
+              label={localized["sequencer-presets"]}
+              open={presetsOpen}
+              controls={presetsId}
+              onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
+            />
             {presetsOpen && (
               <PresetsPanel
+                id={presetsId}
                 voiceIndex={voiceIndex}
                 reach={reach}
                 pace={control("pace", false)}

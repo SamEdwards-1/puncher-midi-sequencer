@@ -76,10 +76,20 @@ describe("the Presets panel", () => {
     ).toBeTruthy()
     expect(wand()).toHaveAttribute("aria-expanded", "false")
     expect(dialog()).toBeNull()
+    // a bare icon: Presets is its tooltip and the name it is read out by,
+    // with no name drawn over it as the strip's other controls have
+    expect(wand()).toHaveAttribute("title", "Presets")
+    expect(within(settings).queryByText("Presets")).toBeNull()
 
     fireEvent.click(wand())
     expect(wand()).toHaveAttribute("aria-expanded", "true")
     expect(wand()).toHaveAttribute("data-active", "true")
+    // the wand names the panel it opened, and the panel reads out what
+    // the dots become as they change
+    expect(wand().getAttribute("aria-controls")).toBe(dialog()?.id)
+    expect(
+      dialog()?.querySelector("[data-presets-foot] [aria-live='polite']"),
+    ).not.toBeNull()
     // next in the tab order after the wand: its first control is the one
     // after the wand among the card's
     const tabbable = [

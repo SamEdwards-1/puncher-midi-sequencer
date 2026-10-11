@@ -58,22 +58,26 @@ const POPOVER =
     : undefined
 
 /**
- * The wand that leads the open voice's strip, under its Presets name, and
- * opens the Presets panel; lit while it is open. A press on it while the
- * panel is open is the panel's to close, not a press elsewhere that closes
+ * The wand that leads the open voice's strip, with no name drawn over it
+ * (Presets is its tooltip and what it is read out as), and opens the
+ * Presets panel; lit while it is open. A press on it while the panel is
+ * open is the panel's to close, not a press elsewhere that closes
  * it only for the click to reopen it.
  */
 export const PresetsWand: FC<{
   label: string
+  /** the panel's id, while it is open */
+  controls?: string
   open: boolean
   onToggle: () => void
-}> = ({ label, open, onToggle }) => (
+}> = ({ label, open, controls, onToggle }) => (
   <IconButton
     data-presets-wand
     aria-label={label}
     title={label}
     aria-haspopup="dialog"
     aria-expanded={open}
+    aria-controls={open ? controls : undefined}
     active={open}
     className={cn(
       "h-7 w-7",
@@ -104,9 +108,10 @@ export const PresetsPanel: FC<{
   voiceIndex: VoiceIndex
   reach: number
   pace: ReactNode
+  id?: string
   anchor: RefObject<HTMLElement | null>
   onClose: (refocus: boolean) => void
-}> = ({ voiceIndex, reach, pace, anchor, onClose }) => {
+}> = ({ id, voiceIndex, reach, pace, anchor, onClose }) => {
   const voice = usePatchSelector(
     (patch) => patch.voices[voiceIndex],
     [voiceIndex],
@@ -213,6 +218,7 @@ export const PresetsPanel: FC<{
   return (
     <div
       ref={panel}
+      id={id}
       role="dialog"
       aria-label={format("sequencer-presets-of", { voice: voiceIndex + 1 })}
       data-presets-panel
@@ -290,11 +296,12 @@ export const PresetsPanel: FC<{
           </div>
         </StripRow>
       </div>
-      <p
+      <div
         data-presets-foot
-        className="m-0 flex flex-wrap justify-between gap-x-strip text-tiny text-fg-tertiary"
+        className="flex flex-wrap justify-between gap-x-strip text-tiny text-fg-tertiary"
       >
-        <span>
+        {/* what the dots are, read out as a stepper or an edit changes them */}
+        <span aria-live="polite">
           {reading.euclidean ? (
             <>
               {euclid}
@@ -313,7 +320,7 @@ export const PresetsPanel: FC<{
             ? format("sequencer-presets-reach-all", { length })
             : format("sequencer-presets-reach", { reach, length })}
         </span>
-      </p>
+      </div>
     </div>
   )
 }
