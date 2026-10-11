@@ -2,7 +2,7 @@
 
 Run from any directory: python app/scripts/build-note-font-pixel.py
 Build-only dependencies: pip install -r app/scripts/note-font-requirements.txt
-The app uses the checked-in WOFF2; Python is not needed for npm build.
+The app uses the checked-in WOFF2; Python is not needed for the build.
 """
 
 import base64

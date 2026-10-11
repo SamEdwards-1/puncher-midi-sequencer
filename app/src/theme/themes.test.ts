@@ -32,7 +32,7 @@ describe("the themes made from VS Code themes", () => {
   })
 
   // A colour added to the built-in themes and not to these would show the
-  // dark one's in them: npm run theme -- --all makes them again.
+  // dark one's in them: pnpm theme --all makes them again.
   it.each(
     generatedThemes.map(({ id }) => id),
   )("%s has every colour the built-in themes have", (id) => {
