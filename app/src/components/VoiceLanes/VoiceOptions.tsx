@@ -136,30 +136,7 @@ export const VoiceOptions: FC<{
   const control = (name: VoiceControl, rows: boolean) => {
     switch (name) {
       case "pace":
-        return (
-          <StripControl
-            label={localized["sequencer-pace"]}
-            target={target("pace")}
-            sheet={rows}
-            className={sheet ? undefined : "w-[7.25rem]"}
-          >
-            {(shown) => (
-              <ComboBox
-                aria-label={localized["sequencer-pace"]}
-                className={cn(
-                  COMPACT,
-                  // the note a little smaller than the list's, to fit the
-                  // field
-                  !sheet && "[&>[data-combobox-icon]]:scale-[0.85]",
-                )}
-                withIcon
-                value={shown(voice.pace)}
-                options={PACE_OPTIONS}
-                onChange={(pace) => editVoice(voiceIndex, { pace })}
-              />
-            )}
-          </StripControl>
-        )
+        return <VoicePace voiceIndex={voiceIndex} rows={rows} sheet={sheet} />
       case "rule":
         return (
           <StripControl
@@ -408,6 +385,46 @@ export const VoiceOptions: FC<{
         </StripPanel>
       )}
     </fieldset>
+  )
+}
+
+/**
+ * The voice's pace, with the gear that lets a CC drive it: under its name
+ * in the strip, or a row (`rows`) in ⋯'s panel or a phone's `sheet`.
+ */
+export const VoicePace: FC<{
+  voiceIndex: VoiceIndex
+  rows?: boolean
+  sheet?: boolean
+}> = ({ voiceIndex, rows = false, sheet = false }) => {
+  const pace = usePatchSelector(
+    (patch) => patch.voices[voiceIndex].pace,
+    [voiceIndex],
+  )
+  const { editVoice } = usePatchEditor()
+  const localized = useLocalization()
+  return (
+    <StripControl
+      label={localized["sequencer-pace"]}
+      target={{ kind: "voice", voice: voiceIndex, setting: "pace" }}
+      sheet={rows}
+      className={sheet ? undefined : "w-[7.25rem]"}
+    >
+      {(shown) => (
+        <ComboBox
+          aria-label={localized["sequencer-pace"]}
+          className={cn(
+            COMPACT,
+            // the note a little smaller than the list's, to fit the field
+            !sheet && "[&>[data-combobox-icon]]:scale-[0.85]",
+          )}
+          withIcon
+          value={shown(pace)}
+          options={PACE_OPTIONS}
+          onChange={(next) => editVoice(voiceIndex, { pace: next })}
+        />
+      )}
+    </StripControl>
   )
 }
 

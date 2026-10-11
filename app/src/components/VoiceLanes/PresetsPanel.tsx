@@ -21,7 +21,7 @@ import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
 import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
-import { presetName, readPattern } from "./presets"
+import { PatternReading, presetName, readPattern } from "./presets"
 import { placePanel } from "./presetsPlacement"
 
 // the transforms in the Edit bar, and the two that set every dot after them
@@ -107,19 +107,12 @@ export const PresetsPanel: FC<{
   anchor: RefObject<HTMLElement | null>
   onClose: (refocus: boolean) => void
 }> = ({ id, voiceIndex, reach, pace, anchor, onClose }) => {
-  const voice = usePatchSelector(
-    (patch) => patch.voices[voiceIndex],
-    [voiceIndex],
-  )
   const editor = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
   const panel = useRef<HTMLDivElement>(null)
   useStripPanelDismiss(panel, onClose)
-  // the turn the steppers last drew, to keep counting on from
-  const turned = useRef<number | undefined>(undefined)
-  const reading = readPattern(voice, turned.current)
-  const { hits, length, rotate } = reading
+  const { reading, redraw } = useEuclid(voiceIndex)
 
   // Under the card's ring, or over it, from the wand, no wider than the
   // lanes leave room for; following them as the page scrolls. In the top
@@ -194,22 +187,6 @@ export const PresetsPanel: FC<{
     }
   }, [])
 
-  const redraw = (
-    change: "hits" | "length" | "rotate",
-    next: { hits?: number; length?: number; rotate?: number },
-  ) => {
-    const size = next.length ?? length
-    const turn = Math.min(next.rotate ?? rotate, Math.max(0, size - 1))
-    turned.current = turn
-    editor.setEuclidean(
-      voiceIndex,
-      Math.min(next.hits ?? hits, size),
-      size,
-      turn,
-      `euclid-${change}-${voiceIndex}`,
-    )
-  }
-
   // The preset looked at in the list is shown on the card's dots until it
   // is chosen or looked away from, and not once the panel has gone.
   const [, setPreview] = usePresetPreview()
@@ -217,26 +194,6 @@ export const PresetsPanel: FC<{
     setPreview(id === null ? null : { voice: voiceIndex, id })
   useEffect(() => () => setPreview(null), [setPreview])
   const presetLabel = useId()
-  const dotsOn = format("sequencer-presets-dots-on", { on: hits, length })
-  const euclid =
-    rotate === 0
-      ? format("sequencer-presets-euclid", { hits, length })
-      : format("sequencer-presets-euclid-rotated", { hits, length, rotate })
-  const named = reading.preset && (
-    <b className="font-medium text-fg-secondary">
-      {presetName(localized, reading.preset)}
-    </b>
-  )
-  const edit = (kind: PatternTransform) => (
-    <Button
-      key={kind}
-      size="sm"
-      className="justify-center"
-      onClick={() => editor.transformPattern(voiceIndex, kind)}
-    >
-      {localized[`sequencer-pattern-${kind}`]}
-    </Button>
-  )
 
   return (
     <div
@@ -274,81 +231,200 @@ export const PresetsPanel: FC<{
       />
       <div className="flex flex-wrap items-end gap-strip">
         <div className="flex items-end gap-strip">
-          <StripRow
-            label={`${localized["sequencer-euclid"]} · ${localized["sequencer-euclid-hits"]}`}
-          >
-            <div className={STEPPER}>
-              <Stepper
-                label={localized["sequencer-euclid-hits"]}
-                value={hits}
-                min={0}
-                max={length}
-                onChange={(value) => redraw("hits", { hits: value })}
-              />
-            </div>
-          </StripRow>
-          <StripRow label={localized["sequencer-euclid-length"]}>
-            <div className={STEPPER}>
-              <Stepper
-                label={localized["sequencer-euclid-length"]}
-                value={length}
-                min={1}
-                max={MAX_PATTERN_LENGTH}
-                onChange={(value) => redraw("length", { length: value })}
-              />
-            </div>
-          </StripRow>
-          <StripRow label={localized["sequencer-euclid-rotate"]}>
-            <div className={STEPPER}>
-              <Stepper
-                label={localized["sequencer-euclid-rotate"]}
-                value={rotate}
-                min={0}
-                max={Math.max(0, length - 1)}
-                onChange={(value) => redraw("rotate", { rotate: value })}
-              />
-            </div>
-          </StripRow>
+          <EuclidSteppers reading={reading} redraw={redraw} />
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-strip">
         {pace}
         <StripRow label={localized["sequencer-pattern-edit"]}>
-          <div className="flex flex-wrap gap-group">
-            <ButtonGroup aria-label={localized["sequencer-pattern-edit"]}>
-              {EDITS.map(edit)}
-            </ButtonGroup>
-            <ButtonGroup aria-label={localized["sequencer-pattern-switch"]}>
-              {SWITCHES.map(edit)}
-            </ButtonGroup>
-          </div>
+          <PatternEdits voiceIndex={voiceIndex} />
         </StripRow>
       </div>
-      <div
-        data-presets-foot
-        className="flex flex-wrap justify-between gap-x-strip text-tiny text-fg-tertiary"
-      >
-        {/* what the dots are, read out as a stepper or an edit changes them */}
-        <span aria-live="polite">
-          {reading.euclidean ? (
-            <>
-              {euclid}
-              {named && <> · {named}</>}
-            </>
-          ) : named ? (
-            <>
-              {dotsOn} · {named}
-            </>
-          ) : (
-            `${dotsOn} · ${localized["sequencer-presets-not-euclidean"]}`
-          )}
-        </span>
-        <span>
-          {reach >= length
-            ? format("sequencer-presets-reach-all", { length })
-            : format("sequencer-presets-reach", { reach, length })}
-        </span>
+      <PresetsFoot reading={reading} reach={reach} />
+    </div>
+  )
+}
+
+type EuclidChange = { hits?: number; length?: number; rotate?: number }
+
+/**
+ * What a voice's dots are (readPattern), and how the Euclidean steppers
+ * redraw them: as E(hits, length) turned, each change one undo, a held
+ * stepper's run one too, the turn they last drew kept to count on from.
+ */
+export const useEuclid = (voiceIndex: VoiceIndex) => {
+  const voice = usePatchSelector(
+    (patch) => patch.voices[voiceIndex],
+    [voiceIndex],
+  )
+  const editor = usePatchEditor()
+  const turned = useRef<number | undefined>(undefined)
+  const reading = readPattern(voice, turned.current)
+  const redraw = (change: keyof EuclidChange, next: EuclidChange) => {
+    const size = next.length ?? reading.length
+    const turn = Math.min(next.rotate ?? reading.rotate, Math.max(0, size - 1))
+    turned.current = turn
+    editor.setEuclidean(
+      voiceIndex,
+      Math.min(next.hits ?? reading.hits, size),
+      size,
+      turn,
+      `euclid-${change}-${voiceIndex}`,
+    )
+  }
+  return { reading, redraw }
+}
+
+/**
+ * Hits, Length and Rotate: under their names in the panel, or rows of a
+ * phone's `sheet`, their buttons 44 px there.
+ */
+export const EuclidSteppers: FC<{
+  reading: PatternReading
+  redraw: ReturnType<typeof useEuclid>["redraw"]
+  sheet?: boolean
+}> = ({ reading, redraw, sheet = false }) => {
+  const localized = useLocalization()
+  const { hits, length, rotate } = reading
+  const label = (name: string) =>
+    // in the panel the first names the three
+    !sheet && name === localized["sequencer-euclid-hits"]
+      ? `${localized["sequencer-euclid"]} · ${name}`
+      : name
+  const stepper = (
+    name: string,
+    value: number,
+    min: number,
+    max: number,
+    change: keyof EuclidChange,
+  ) => (
+    <StripRow key={change} label={label(name)} sheet={sheet}>
+      <div className={sheet ? "grid w-44 min-w-0" : STEPPER}>
+        <Stepper
+          label={name}
+          value={value}
+          min={min}
+          max={max}
+          onChange={(next) => redraw(change, { [change]: next })}
+        />
       </div>
+    </StripRow>
+  )
+  return (
+    <>
+      {stepper(localized["sequencer-euclid-hits"], hits, 0, length, "hits")}
+      {stepper(
+        localized["sequencer-euclid-length"],
+        length,
+        1,
+        MAX_PATTERN_LENGTH,
+        "length",
+      )}
+      {stepper(
+        localized["sequencer-euclid-rotate"],
+        rotate,
+        0,
+        Math.max(0, length - 1),
+        "rotate",
+      )}
+    </>
+  )
+}
+
+/**
+ * The edits that reshape what is there, each one undo: two bars in the
+ * panel; in a phone's `sheet`, one bar that wraps, every button 44 px tall.
+ */
+export const PatternEdits: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
+  voiceIndex,
+  sheet = false,
+}) => {
+  const editor = usePatchEditor()
+  const localized = useLocalization()
+  const edit = (kind: PatternTransform) => (
+    <Button
+      key={kind}
+      size="sm"
+      className={cn(
+        "justify-center",
+        // four to a row on a 375 px phone
+        sheet && "h-11 min-w-0 flex-[1_1_4.5rem] rounded-[10px] px-1",
+      )}
+      onClick={() => editor.transformPattern(voiceIndex, kind)}
+    >
+      {localized[`sequencer-pattern-${kind}`]}
+    </Button>
+  )
+  if (sheet) {
+    return (
+      // biome-ignore lint/a11y/useSemanticElements: a fieldset would take the sheet's bar layout, which is one row
+      <div
+        role="group"
+        aria-label={localized["sequencer-pattern-edit"]}
+        data-pattern-edits
+        className="flex flex-wrap gap-label"
+      >
+        {[...EDITS, ...SWITCHES].map(edit)}
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-wrap gap-group">
+      <ButtonGroup aria-label={localized["sequencer-pattern-edit"]}>
+        {EDITS.map(edit)}
+      </ButtonGroup>
+      <ButtonGroup aria-label={localized["sequencer-pattern-switch"]}>
+        {SWITCHES.map(edit)}
+      </ButtonGroup>
+    </div>
+  )
+}
+
+/**
+ * What the dots are, read out as a stepper or an edit changes them, and how
+ * many of them one step reaches (`reach`).
+ */
+export const PresetsFoot: FC<{ reading: PatternReading; reach: number }> = ({
+  reading,
+  reach,
+}) => {
+  const localized = useLocalization()
+  const format = useFormat()
+  const { hits, length, rotate } = reading
+  const dotsOn = format("sequencer-presets-dots-on", { on: hits, length })
+  const euclid =
+    rotate === 0
+      ? format("sequencer-presets-euclid", { hits, length })
+      : format("sequencer-presets-euclid-rotated", { hits, length, rotate })
+  const named = reading.preset && (
+    <b className="font-medium text-fg-secondary">
+      {presetName(localized, reading.preset)}
+    </b>
+  )
+  return (
+    <div
+      data-presets-foot
+      className="flex flex-wrap justify-between gap-x-strip text-tiny text-fg-tertiary"
+    >
+      <span aria-live="polite">
+        {reading.euclidean ? (
+          <>
+            {euclid}
+            {named && <> · {named}</>}
+          </>
+        ) : named ? (
+          <>
+            {dotsOn} · {named}
+          </>
+        ) : (
+          `${dotsOn} · ${localized["sequencer-presets-not-euclidean"]}`
+        )}
+      </span>
+      <span>
+        {reach >= length
+          ? format("sequencer-presets-reach-all", { length })
+          : format("sequencer-presets-reach", { reach, length })}
+      </span>
     </div>
   )
 }
