@@ -1,9 +1,16 @@
-import { createDefaultPatch, Engine, PatchJSON } from "@midiseq/core"
+import {
+  createDefaultPatch,
+  Engine,
+  noteCollisions,
+  PatchJSON,
+  setVoice,
+} from "@midiseq/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   createWorkerRoundPreviewer,
   LONGEST_RESTART_MS,
   PlayedRound,
+  playJob,
   RESTART_MS,
   RoundJob,
   WorkerReply,
@@ -47,7 +54,7 @@ class FakeWorker {
   reply(ms = 0) {
     const { id, revision } = this.posted[this.posted.length - 1]
     this.onmessage?.({
-      data: { id, revision, notes: [], ms } as WorkerReply,
+      data: { id, revision, notes: [], collisions: [], ms } as WorkerReply,
     })
   }
 
@@ -78,6 +85,13 @@ const job = (
 }
 
 describe("createWorkerRoundPreviewer", () => {
+  it("computes collisions from the exact seeded notes in the same round revision", () => {
+    const patch = setVoice(patchWithNotes(60), 1, { enabled: true })
+    const result = playJob(job(73, 11, patch))
+    expect(result).toMatchObject({ id: 73, revision: 11 })
+    expect(result.collisions).toEqual(noteCollisions(result.notes))
+    expect(result.collisions.length).toBeGreaterThan(0)
+  })
   let queue: RoundJob[]
   let played: PlayedRound[]
   let lost: RoundJob[]
@@ -166,10 +180,28 @@ describe("createWorkerRoundPreviewer", () => {
     expect(worker.posted[1]).toMatchObject({ revision: 1, accentAmount: 30 })
     expect(worker.posted[1]).not.toHaveProperty("patch")
     // what came back is the round alone
-    expect(played[0]).toEqual({ id: 0, revision: 0, notes: [] })
+    expect(played[0]).toEqual({ id: 0, revision: 0, notes: [], collisions: [] })
   })
 
   describe("should the worker fail", () => {
+    it("ignores a late picture from a failed worker instead of replacing a new revision", () => {
+      queue = [job(0, 0, patchWithNotes(60))]
+      create().wake()
+      const old = FakeWorker.made[0]
+      const late = old.onmessage
+      old.crash()
+      vi.advanceTimersByTime(RESTART_MS)
+      const current = FakeWorker.made[1]
+      late?.({ data: { id: 0, revision: 0, notes: [], collisions: [], ms: 1 } })
+      expect(played).toEqual([])
+      current.onmessage?.({
+        data: { id: 0, revision: 999, notes: [], collisions: [], ms: 1 },
+      })
+      expect(played).toEqual([])
+      current.reply()
+      expect(played).toHaveLength(1)
+      expect(played[0]).toMatchObject({ revision: 0, collisions: [] })
+    })
     it("plays nothing on this thread, and hands back the round under way", () => {
       const patch = patchWithNotes(60)
       const underWay = job(0, 0, patch)

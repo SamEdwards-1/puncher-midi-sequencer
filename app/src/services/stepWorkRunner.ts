@@ -1,16 +1,23 @@
 import { exportStepMidi, previewStep, stepEvents } from "@midiseq/core"
+import { prepareNotes } from "./previewResult"
 import type { StepWorkJob, StepWorkResult } from "./StepWork"
 
 export const runStepWork = (job: StepWorkJob): StepWorkResult => {
   switch (job.kind) {
-    case "preview":
+    case "preview": {
+      const preview = previewStep(job.patch, job.step, {
+        accentAmount: job.accentAmount,
+      })
       return {
         id: job.id,
         kind: "preview",
-        preview: previewStep(job.patch, job.step, {
-          accentAmount: job.accentAmount,
-        }),
+        preview: {
+          ...preview,
+          ...prepareNotes(preview.notes),
+          revision: job.id,
+        },
       }
+    }
     case "events":
       return {
         id: job.id,
