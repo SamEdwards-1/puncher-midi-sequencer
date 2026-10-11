@@ -278,9 +278,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       data-frame={open === null ? undefined : "ground"}
       className={cn(
         "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
-        // closed, a lane lights under the mouse, as it opens on a click
+        // closed, a lane lights under the mouse, as it opens on a click,
+        // over the dots behind the lanes
         open === null
-          ? "cursor-pointer hover:bg-highlight"
+          ? "cursor-pointer bg-background hover:bg-[linear-gradient(var(--midiseq-highlight),var(--midiseq-highlight))]"
           : "bg-background-dark",
       )}
       style={voiceStyle(voiceIndex)}

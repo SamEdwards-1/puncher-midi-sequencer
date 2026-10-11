@@ -72,8 +72,7 @@ const BODY = "grid grid-cols-[auto_minmax(0,1fr)]"
 const PHONE_GUTTER = "@min-[36rem]:grid-cols-[184px_minmax(0,1fr)]"
 // The box's is narrower by the box's inset and its border, so it still ends
 // where the lanes' headers do.
-const BOX_GUTTER =
-  "@min-[36rem]:grid-cols-[calc(184px-var(--midiseq-space-group)-1px)_minmax(0,1fr)] @min-[48rem]:grid-cols-[calc(184px-var(--midiseq-space-panel)-1px)_minmax(0,1fr)]"
+const BOX_GUTTER = "@min-[36rem]:grid-cols-[184px_minmax(0,1fr)]"
 
 // a gutter's label, over its value
 const LABEL = "text-tiny uppercase tracking-[0.06em] text-fg-tertiary"
@@ -396,14 +395,9 @@ export const StepEditor: FC<{
             </div>
 
             {open && (
-              // in a box of its own on the dots, a little in from the
-              // column's sides where there's room; a phone's across its tab
-              <div
-                className={cn(
-                  !phone &&
-                    "px-group pb-group @min-[48rem]:px-panel @min-[48rem]:pb-strip",
-                )}
-              >
+              // in a box of its own on the dots, as wide as the lanes, with
+              // no sides; a phone's across its tab
+              <div className={cn(!phone && "pb-group @min-[48rem]:pb-strip")}>
                 <div
                   id={body}
                   className={cn(
@@ -413,7 +407,7 @@ export const StepEditor: FC<{
                       ? cn(PHONE_GUTTER, "border-b border-divider")
                       : cn(
                           BOX_GUTTER,
-                          "rounded-[10px] border border-divider bg-background",
+                          "border-x-0 border-y border-divider bg-background",
                         ),
                   )}
                   data-step-editor-body
@@ -591,8 +585,12 @@ export const StepEditor: FC<{
       <div style={phone ? { minHeight: column?.view } : undefined}>
         <div ref={timeline} data-timeline>
           {/* every voice's pattern, across the column, between the step
-              and the roll, its headers in line with the step's gutter */}
-          <VoiceLanes phone={phone} />
+              and the roll, its headers in line with the step's gutter; the
+              dots carry on from the step's, which end on a whole row, behind
+              the lanes' header and under the lanes to the roll */}
+          <div className={cn(!phone && "@container flow-root bg-dots bg-top")}>
+            <VoiceLanes phone={phone} />
+          </div>
 
           {/* the lane tabs, the tools, and the roll to the column's end */}
           {phone ? (

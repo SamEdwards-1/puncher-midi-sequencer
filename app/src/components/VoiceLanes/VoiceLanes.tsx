@@ -883,8 +883,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       // under the step editor, whose bottom edge is the lanes' top; the
       // stand-ins for the open voice's card are placed in it, the ground
       // under the lanes and the frame over them. Its strips fold to the
-      // width it has.
-      className={cn("@container relative isolate", LANES_WIDTH)}
+      // width it has. As far over the roll as the step editor is over it.
+      className={cn(
+        "@container relative isolate mb-group @min-[48rem]:mb-strip",
+        LANES_WIDTH,
+      )}
       onMouseDownCapture={guardDoubleClick}
       onClickCapture={guardDoubleClick}
     >

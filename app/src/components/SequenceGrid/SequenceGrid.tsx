@@ -261,11 +261,14 @@ const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
 // The spacing scale's steps (styles.css) the grid is laid out with, in px for
 // the sums here: the steps a group step apart, and the grid's breathing above
-// and below them. The styles take them from the stylesheet.
+// and below them, a little less below. The styles take them from the
+// stylesheet.
 export const GRID_GAP = 6
 export const GRID_BREATHING = 42
+export const GRID_BREATHING_TRIM = 12
 const GAP = "var(--midiseq-space-group)"
 const BREATHING = "var(--midiseq-space-grid)"
+const BREATHING_BELOW = `calc(${BREATHING} - ${GRID_BREATHING_TRIM}px)`
 // the most of the column's height the grid starts at; it starts shorter
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
@@ -552,11 +555,16 @@ export const SequenceGrid: FC<{
   const row = useRef<HTMLDivElement>(null)
   const rowHeight = useOuterHeight(row)
   const below = height - rowHeight
-  // The grid breathes the same above and below its steps at every size; its
-  // row gaps are in the total height too.
+  // The grid breathes the same above and below its steps at every size, a
+  // little less below; its row gaps are in the total height too.
   const layerAtWidth = (gridWidth: number) => {
     const stepHeight = (gridWidth - (columns - 1) * GRID_GAP) / columns / PHI
-    return stepHeight * rows + (rows - 1) * GRID_GAP + 2 * GRID_BREATHING
+    return (
+      stepHeight * rows +
+      (rows - 1) * GRID_GAP +
+      2 * GRID_BREATHING -
+      GRID_BREATHING_TRIM
+    )
   }
   const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
   const minimumGridWidth = columns * minStepWidth + (columns - 1) * GRID_GAP
@@ -726,9 +734,10 @@ export const SequenceGrid: FC<{
                 // pushed up by the lanes, out of their way
                 top: "calc(-1 * var(--grid-lift))",
                 "--grid-height": `max(${smallestLayer}px, ${fullLayer}px - var(--grid-scroll))`,
-                "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - 2 * ${BREATHING}) / ${rows})`,
+                "--grid-step-height": `calc((var(--grid-height) - ${rows - 1} * ${GAP} - ${BREATHING} - ${BREATHING_BELOW}) / ${rows})`,
                 height: "var(--grid-height)",
-                paddingBlock: BREATHING,
+                paddingTop: BREATHING,
+                paddingBottom: BREATHING_BELOW,
                 paddingInline: "var(--grid-step-height)",
               } as CSSProperties
             }

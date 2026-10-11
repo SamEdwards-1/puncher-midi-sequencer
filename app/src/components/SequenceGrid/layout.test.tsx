@@ -19,7 +19,10 @@ const frame = () => document.querySelector("[data-grid-frame]") as HTMLElement
 const COLUMN = { top: 100, height: 800 }
 const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
-  ((width - (columns - 1) * 6) / columns / PHI) * rows + (rows - 1) * 6 + 2 * 42
+  ((width - (columns - 1) * 6) / columns / PHI) * rows +
+  (rows - 1) * 6 +
+  2 * 42 -
+  12
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
 // the view under the sequence row, which jsdom gives no height
 const VIEW = COLUMN.height
@@ -114,14 +117,15 @@ describe("the room round the grid", () => {
   it("breathes the scale's grid step above and below the steps", () => {
     show({ ...createDefaultPatch(), size: 4 }, 1200)
     const { style } = frame()
-    expect(style.paddingBlock).toBe("var(--midiseq-space-grid)")
+    expect(style.paddingTop).toBe("var(--midiseq-space-grid)")
+    expect(style.paddingBottom).toBe("calc(var(--midiseq-space-grid) - 12px)")
     expect(style.paddingInline).toBe("var(--grid-step-height)")
     expect(style.height).toBe("var(--grid-height)")
     expect(style.getPropertyValue("--grid-height")).toBe(
       `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 480px - var(--grid-scroll))`,
     )
     expect(style.getPropertyValue("--grid-step-height")).toBe(
-      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - 2 * var(--midiseq-space-grid)) / 2)",
+      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - var(--midiseq-space-grid) - calc(var(--midiseq-space-grid) - 12px)) / 2)",
     )
   })
 
@@ -240,7 +244,7 @@ describe("the room round the grid", () => {
 
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
-    expect(frame().style.paddingBlock).toBe("var(--midiseq-space-grid)")
+    expect(frame().style.paddingTop).toBe("var(--midiseq-space-grid)")
     expect(frame().style.getPropertyValue("--grid-height")).toBe(
       `max(${SMALLEST}px, ${SMALLEST}px - var(--grid-scroll))`,
     )
