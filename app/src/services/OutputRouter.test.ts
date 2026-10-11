@@ -20,6 +20,48 @@ const noteOff = (voice: 0 | 1 | 2 | 3, note = 60, channel = 1) => ({
 })
 
 describe("OutputRouter", () => {
+  it("keeps an unchanged All port sounding when only its voice assignment is removed", () => {
+    const sink = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ all: [sink], voices: [sink, null, null, null] }, 0)
+    router.route(noteOn(0), 5)
+    router.setAssignment({ all: [sink], voices: [null, null, null, null] }, 10)
+    expect(sink.ofType(0x80)).toEqual([])
+  })
+  it("releases a voice note immediately when its note-off is still scheduled ahead", () => {
+    const voice = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ all: [], voices: [voice, null, null, null] }, 0)
+    router.route(noteOn(0), 5)
+    router.route(noteOff(0), 100)
+    router.panic(10, 101)
+    expect(voice.ofType(0x80)).toContainEqual({ data: [0x80, 60, 0], time: 10 })
+  })
+  it("releases a rerouted voice even when another voice keeps the old port", () => {
+    const previous = new FakeSink()
+    const next = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment(
+      { all: [], voices: [previous, previous, null, null] },
+      0,
+    )
+    router.route(noteOn(0), 5)
+    router.route(noteOn(1, 64), 5)
+    router.setAssignment({ all: [], voices: [next, previous, null, null] }, 10)
+    expect(previous.ofType(0x80)).toEqual([{ data: [0x80, 60, 0], time: 10 }])
+  })
+  it("releases a removed voice port before its scheduled note-off", () => {
+    const previous = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ all: [], voices: [previous, null, null, null] }, 0)
+    router.route(noteOn(0), 5)
+    router.route(noteOff(0), 100)
+    router.setAssignment(emptyAssignment(), 10)
+    expect(previous.ofType(0x80)).toContainEqual({
+      data: [0x80, 60, 0],
+      time: 10,
+    })
+  })
   it("releases a voice-only port explicitly when its route changes", () => {
     const previous = new FakeSink()
     const next = new FakeSink()

@@ -1,6 +1,11 @@
 import { createDefaultPatch } from "@midiseq/core"
 import { describe, expect, it } from "vitest"
-import { FakeClock, FakeSink, ManualTicker } from "../test/fakes"
+import {
+  FakeClock,
+  FakeSink,
+  ManualRoundPreviewer,
+  ManualTicker,
+} from "../test/fakes"
 import { OutputRouter } from "./OutputRouter"
 import type { PlaybackBatch } from "./playbackProtocol"
 import { PlaybackRunner } from "./playbackRunner"
@@ -10,6 +15,7 @@ const setup = () => {
   const clock = new FakeClock()
   clock.time = 1000
   const ticker = new ManualTicker()
+  const previewer = new ManualRoundPreviewer()
   const sink = new FakeSink()
   const router = new OutputRouter()
   router.setAssignment(
@@ -23,6 +29,7 @@ const setup = () => {
   const player = new SequencerPlayer(patch, router, {
     now: clock.now,
     ticker,
+    roundPreviewer: previewer.create,
     playbackWorker: (patch, seed, failed) => {
       fail = failed
       const runner = new PlaybackRunner()
@@ -46,6 +53,7 @@ const setup = () => {
     ticker,
     sink,
     player,
+    previewer,
     flush: () => {
       const next = reply
       reply = undefined
@@ -56,6 +64,36 @@ const setup = () => {
 }
 
 describe("delayed playback batches", () => {
+  it("pauses at the dispatched horizon when the first worker batch is overdue", () => {
+    const { player, sink, clock, flush } = setup()
+    player.play()
+    clock.time = 1500
+    player.pause()
+    flush()
+    clock.time = 1800
+    player.play()
+    flush()
+    expect(sink.ofType(0x90)[0].time).toBe(1900)
+    expect(player.stats.report().late).toBe(0)
+    player.dispose()
+  })
+  it("keeps a round delivered while paused aligned with its resumed notes", () => {
+    const { player, sink, clock, ticker, previewer, flush } = setup()
+    player.play()
+    player.pause()
+    clock.time = 1300
+    flush()
+    for (const job of previewer.takeAll()) previewer.finish(job)
+    clock.time = 1400
+    player.play()
+    flush()
+    expect(sink.ofType(0x90)[0].time).toBe(1500)
+    clock.time = 1500
+    ticker.tick()
+    flush()
+    expect(player.roundNotes?.step).toBe(0)
+    player.dispose()
+  })
   for (const transport of ["stop", "pause", "panic"] as const)
     it(`releases voice-only notes explicitly on ${transport} without reading the worker engine`, () => {
       const clock = new FakeClock()

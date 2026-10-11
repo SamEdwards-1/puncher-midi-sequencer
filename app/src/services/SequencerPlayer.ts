@@ -719,9 +719,12 @@ export class SequencerPlayer {
     }
     // the steps brought up to now, so they show where the sequence is held
     this.tick()
+    if (!this.isPlaying) return
     this.ticker.stop()
     this.stats.idle()
     const now = this.now()
+    // An outstanding worker reply may have left the dispatched horizon behind.
+    this.recoverFromStall(now)
     this.pausedAt = now
     this.pausedBeat = this.beatAt(now)
     const ahead = this.sent.findIndex((event) => event.beat > this.pausedBeat)
@@ -927,7 +930,9 @@ export class SequencerPlayer {
     for (const round of rendered.rounds) {
       this.rounds.push({
         id: this.roundCount++,
-        time: Math.max(this.timeAt(round.beat), now),
+        time: this.isPaused
+          ? this.timeAt(round.beat)
+          : Math.max(this.timeAt(round.beat), now),
         step: round.step,
         from: round.from,
         picture: null,

@@ -73,6 +73,10 @@ preview and playback workers; later replies do nothing.
 ## Bounded live comparison
 
 Raw samples: [playback-worker-v1-windows-edge.json](playback-worker-v1-windows-edge.json).
+These timing samples were captured at implementation head `5c9cb14`, before the
+review repairs to delayed pause/round timing and timestamped output releases.
+They remain the rollout baseline; the benchmark was not repeated after those
+correctness repairs.
 The harness is `app/src/performance/playbackWorker.ts`. It uses the actual player,
 production playback worker, router, clock sending and a timestamp-capable
 in-memory output sink. It does not measure hardware MIDI latency or synth audio.
@@ -137,11 +141,17 @@ startup cancellation; and explicit voice-only note release. Delayed transport
 regressions failed against the original player; explicit stop/route releases
 failed before output ownership was added, then passed. Test-only synchronous
 wires preserve deterministic timeline tests; production never imports them.
+Review added six regressions, each observed failing before its fix: overdue
+in-flight Pause, resumed round alignment, future scheduled note-off release on
+panic and route changes, a rerouted voice whose old port remains assigned to
+another voice, and preservation of an unchanged All output. The 86 affected
+player/router/delayed-batch tests pass. A bounded Rust-live browser smoke passed
+Play/Pause/Resume/Stop with a clean console.
 
 Workspace typecheck and Biome pass (two unrelated pre-existing warnings).
 Both production flags build without changing any budget. The final emitted
-entry is **779,661 bytes**, including Vite's final source-map trailer, versus
-780,000 allowed. The WASM build's emitted entry gzipSync size is **233,064
-bytes**, versus 236,000 allowed. The guard reports 779.7 / 233.1 kB. Playback wire
+entry is **779,873 bytes**, including Vite's final source-map trailer, versus
+780,000 allowed. Emitted entry gzipSync sizes are **233,125 bytes** (default) and
+**233,129 bytes** (WASM), versus 236,000 allowed. The guard reports 779.9 / 233.1 kB. Playback wire
 code is a deferred 1.37 kB chunk; playback worker output is 30.02 kB TS / 32.80 kB
 Rust (the latter also loads the existing WASM asset).
