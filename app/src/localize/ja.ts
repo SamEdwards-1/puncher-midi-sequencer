@@ -32,6 +32,7 @@ const ja: Translation = {
   "sequencer-action-off": "オフ",
   "sequencer-action-on": "オン",
   "sequencer-play": "再生",
+  "sequencer-play-step": "ステップを再生",
   "sequencer-pause": "一時停止",
   "sequencer-stop": "停止",
   "sequencer-bpm-value": "{bpm} BPM",
@@ -235,7 +236,6 @@ const ja: Translation = {
   "sequencer-transpose-fit": "スケール補正",
   "sequencer-record-fit": "録音補正",
   "sequencer-max-notes": "ステップ音数",
-  "sequencer-row-more": "ステップ音数、ボイス同期",
   "sequencer-row-more-panel": "その他のシーケンサー設定",
   "sequencer-sequence": "シーケンス",
   "sequencer-sequence-open":
@@ -329,6 +329,7 @@ const ja: Translation = {
     "ルーラー — 上にドラッグで拡大、下で縮小、横でスクロール",
   "sequencer-action-latch": "ラッチ",
   "sequencer-preview": "ステップを試聴",
+  "sequencer-preview-step": "ステップ {step} を試聴",
   "sequencer-patch-name": "パッチ名",
   "sequencer-patch-name-of": "パッチ名: {name}",
   "sequencer-patch-rename": "パッチ名を変更",

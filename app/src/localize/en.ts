@@ -32,6 +32,7 @@ const en = {
   "sequencer-action-off": "Off",
   "sequencer-action-on": "On",
   "sequencer-play": "Play",
+  "sequencer-play-step": "Play step",
   "sequencer-pause": "Pause",
   "sequencer-stop": "Stop",
   "sequencer-bpm-value": "{bpm} BPM",
@@ -239,7 +240,6 @@ const en = {
   "sequencer-transpose-fit": "Scale fit",
   "sequencer-record-fit": "Recording fit",
   "sequencer-max-notes": "Step notes",
-  "sequencer-row-more": "Step notes, sync voices",
   "sequencer-row-more-panel": "More sequencer settings",
   "sequencer-sequence": "Sequence",
   "sequencer-sequence-open":
@@ -332,6 +332,7 @@ const en = {
     "Ruler — drag up to zoom in, down to zoom out, sideways to scroll",
   "sequencer-action-latch": "Latch",
   "sequencer-preview": "Audition step",
+  "sequencer-preview-step": "Audition step {step}",
   "sequencer-patch-name": "Patch name",
   "sequencer-patch-name-of": "Patch name: {name}",
   "sequencer-patch-rename": "Rename the patch",

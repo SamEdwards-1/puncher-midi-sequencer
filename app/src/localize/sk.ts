@@ -32,6 +32,7 @@ const sk: Translation = {
   "sequencer-action-off": "Vypnuté",
   "sequencer-action-on": "Zapnuté",
   "sequencer-play": "Prehrať",
+  "sequencer-play-step": "Prehrať krok",
   "sequencer-pause": "Pauza",
   "sequencer-stop": "Stop",
   "sequencer-bpm-value": "{bpm} BPM",
@@ -243,7 +244,6 @@ const sk: Translation = {
   "sequencer-transpose-fit": "Do stupnice",
   "sequencer-record-fit": "Pri nahrávaní",
   "sequencer-max-notes": "Noty kroku",
-  "sequencer-row-more": "Noty kroku, synchr. hlasy",
   "sequencer-row-more-panel": "Ďalšie nastavenia sekvencéra",
   "sequencer-sequence": "Sekvencia",
   "sequencer-sequence-open":
@@ -336,6 +336,7 @@ const sk: Translation = {
     "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate",
   "sequencer-action-latch": "Aretácia",
   "sequencer-preview": "Odposluch kroku",
+  "sequencer-preview-step": "Odpočuť krok {step}",
   "sequencer-patch-name": "Názov patchu",
   "sequencer-patch-name-of": "Názov patchu: {name}",
   "sequencer-patch-rename": "Premenovať patch",

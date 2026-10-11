@@ -265,6 +265,47 @@ describe("preview on click", () => {
     click("Step 5")
     expect(preview).toHaveBeenCalledWith(4)
   })
+
+  it("puts a copy of the selected step at the sequence row's end while it is on", () => {
+    setup()
+    const preview = vi.spyOn(rootStore.player, "previewStep")
+    const row = () =>
+      within(document.querySelector("[data-sequence-row]") as HTMLElement)
+    setPreview(false)
+    expect(row().queryByRole("button", { name: /^Audition step/ })).toBeNull()
+
+    setPreview(true)
+    click("Step 4")
+    preview.mockClear()
+    const copy = row().getByRole("button", { name: "Audition step 4" })
+    // drawn as the grid's step is
+    expect(copy).toHaveClass("ds-step")
+    // a button that sounds it, not one that is pressed or not
+    expect(copy).not.toHaveAttribute("aria-pressed")
+    // and, as a click on it in the grid does, moves the record target back
+    // to it, recording or not
+    act(() => {
+      rootStore.recorder.setRecording(true)
+      rootStore.recorder.setTarget(7)
+    })
+    fireEvent.click(copy)
+    expect(preview).toHaveBeenCalledWith(3)
+    expect(rootStore.recorder.target).toBe(3)
+    act(() => rootStore.recorder.setRecording(false))
+
+    // it follows the selection
+    click("Step 6")
+    expect(
+      row().getByRole("button", { name: "Audition step 6" }),
+    ).toBeInTheDocument()
+
+    // and waits while the sequence plays, as the switch does
+    act(() => rootStore.player.play())
+    expect(
+      row().getByRole("button", { name: "Audition step 6" }),
+    ).toBeDisabled()
+    act(() => rootStore.player.stop())
+  })
 })
 
 describe("action buttons", () => {

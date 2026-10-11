@@ -260,15 +260,16 @@ const MIN_STEP_WIDTH = 85
 const PHONE_MIN_STEP_WIDTH = 44
 const PHI = 1.618034
 // The spacing scale's steps (styles.css) the grid is laid out with, in px for
-// the sums here: the steps a group step apart, and the grid's breathing above
-// and below them, a little less below. The styles take them from the
+// the sums here: the steps a group step apart, the grid's breathing above
+// them, where the name and Audition step sit, and the less below them, so
+// the buttons under the grid are closer. The styles take them from the
 // stylesheet.
 export const GRID_GAP = 6
 export const GRID_BREATHING = 42
-export const GRID_BREATHING_TRIM = 12
+export const GRID_BREATHING_BELOW = 16
 const GAP = "var(--midiseq-space-group)"
 const BREATHING = "var(--midiseq-space-grid)"
-const BREATHING_BELOW = `calc(${BREATHING} - ${GRID_BREATHING_TRIM}px)`
+const BREATHING_BELOW = "var(--midiseq-space-panel)"
 // the most of the column's height the grid starts at; it starts shorter
 // still where the editors below it need the room to be in view
 const START_SHARE = 0.6
@@ -392,6 +393,24 @@ export const SequenceGrid: FC<{
 
   // which of the palette's colours the mark stands for, if any
   const jumpColour = (mark: string) => (mark === "-" ? undefined : Number(mark))
+  // what a step's mark says it draws
+  const drawn = (mark: string) => {
+    const autoRest = mark[1] === "a"
+    // every jump's colour that leads here, in the order they go
+    const dests = mark[3] === "-" ? [] : Array.from(mark.slice(3), Number)
+    return {
+      source: jumpColour(mark[2]),
+      dests,
+      autoRest,
+      hasNotes: mark[0] === "n",
+      state:
+        mark[1] === "r" || autoRest
+          ? ("rest" as const)
+          : mark[1] === "s"
+            ? ("skip" as const)
+            : ("normal" as const),
+    }
+  }
 
   const position = useMobxGetter(player, "position")
   const target = useMobxGetter(recorder, "target")
@@ -555,15 +574,15 @@ export const SequenceGrid: FC<{
   const row = useRef<HTMLDivElement>(null)
   const rowHeight = useOuterHeight(row)
   const below = height - rowHeight
-  // The grid breathes the same above and below its steps at every size, a
-  // little less below; its row gaps are in the total height too.
+  // The grid breathes as much above and below its steps at every size; its
+  // row gaps are in the total height too.
   const layerAtWidth = (gridWidth: number) => {
     const stepHeight = (gridWidth - (columns - 1) * GRID_GAP) / columns / PHI
     return (
       stepHeight * rows +
       (rows - 1) * GRID_GAP +
-      2 * GRID_BREATHING -
-      GRID_BREATHING_TRIM
+      GRID_BREATHING +
+      GRID_BREATHING_BELOW
     )
   }
   const minStepWidth = stepEditor ? MIN_STEP_WIDTH : PHONE_MIN_STEP_WIDTH
@@ -664,6 +683,49 @@ export const SequenceGrid: FC<{
     </>
   )
 
+  // While Audition step is on, the step selected, drawn as in the grid and
+  // shrunk to the sequence row's height, at the row's far right: a press
+  // sounds it as a click on it in the grid would, with the grid scrolled
+  // out of view. Not on a phone, which has no row. While the sequence
+  // plays it waits, as the switch does.
+  const shownStep = Math.min(selected, last)
+  const toolbarStep = preview
+    ? (() => {
+        const { source, dests, autoRest, state, hasNotes } = drawn(
+          marks[shownStep],
+        )
+        return (
+          <StepPad
+            step={shownStep + 1}
+            state={state}
+            hasNotes={hasNotes}
+            playing={!isPlaying && auditioned === shownStep}
+            recordingTarget={isRecording && target === shownStep}
+            playbackIndicator={<StepArc />}
+            jumpSource={source}
+            jumpDestination={dests.length > 0 ? dests : undefined}
+            autoRest={autoRest}
+            aria-label={format("sequencer-preview-step", {
+              step: shownStep + 1,
+            })}
+            title={format("sequencer-preview-step", { step: shownStep + 1 })}
+            // with no `selected`, a button that sounds the step, not one
+            // pressed or not: always the step selected, it has no ring to
+            // tell it from the rest
+            data-toolbar-step
+            disabled={isPlaying}
+            // the row's controls are 1.7rem tall under their names
+            style={{ width: "3.6rem", fontSize: "0.6rem" }}
+            // as a click on the step in the grid does, the sequence stopped
+            onClick={() => {
+              player.previewStep(shownStep)
+              recorder.setTarget(shownStep)
+            }}
+          />
+        )
+      })()
+    : undefined
+
   return (
     <Panel
       aria-label={localized["sequencer-grid"]}
@@ -704,7 +766,11 @@ export const SequenceGrid: FC<{
           data-sticky-row
           className="sticky top-0 z-20 bg-background"
         >
-          {sequenceRow ? <SequenceRow /> : <SequenceSummary />}
+          {sequenceRow ? (
+            <SequenceRow end={toolbarStep} />
+          ) : (
+            <SequenceSummary />
+          )}
         </div>
         {/* the grid's layer: its full height in the layout, see-through and
             unclickable below the grid, so the editors show and work there */}
@@ -760,19 +826,9 @@ export const SequenceGrid: FC<{
               }}
             >
               {Array.from({ length: stepCount(size) }, (_, index) => {
-                const mark = marks[index]
-                const source = jumpColour(mark[2])
-                // every jump's colour that leads here, in the order they go
-                const dests =
-                  mark[3] === "-" ? [] : Array.from(mark.slice(3), Number)
-                const autoRest = mark[1] === "a"
-                const state =
-                  mark[1] === "r" || autoRest
-                    ? "rest"
-                    : mark[1] === "s"
-                      ? "skip"
-                      : "normal"
-                const hasNotes = mark[0] === "n"
+                const { source, dests, autoRest, state, hasNotes } = drawn(
+                  marks[index],
+                )
                 const active = playing === index
                 const arrival = arrivals.get(index)
                 const bounce =

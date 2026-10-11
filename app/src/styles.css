@@ -116,7 +116,7 @@
    which the themes' tooling leaves be. Tailwind names the steps (see the
    @theme block below): p-panel, gap-strip, mt-label and the rest. */
 :root {
-  /* the grid's breathing, above and below its steps */
+  /* the grid's breathing above its steps; a panel step below them */
   --midiseq-space-grid: 42px;
   /* a section's header: the Patterns row, the top bar's gaps */
   --midiseq-space-section: 26px;

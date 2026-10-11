@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
-import { GRID_BREATHING, GRID_GAP } from "./SequenceGrid"
+import { GRID_BREATHING, GRID_BREATHING_BELOW, GRID_GAP } from "./SequenceGrid"
 
 const scroller = () =>
   document.querySelector("[data-grid-scroller]") as HTMLElement
@@ -21,8 +21,8 @@ const PHI = 1.618034
 const layerAtWidth = (width: number, columns: number, rows: number) =>
   ((width - (columns - 1) * 6) / columns / PHI) * rows +
   (rows - 1) * 6 +
-  2 * 42 -
-  12
+  42 +
+  16
 const SMALLEST = layerAtWidth(4 * 85 + 3 * 6, 4, 4)
 // the view under the sequence row, which jsdom gives no height
 const VIEW = COLUMN.height
@@ -118,14 +118,14 @@ describe("the room round the grid", () => {
     show({ ...createDefaultPatch(), size: 4 }, 1200)
     const { style } = frame()
     expect(style.paddingTop).toBe("var(--midiseq-space-grid)")
-    expect(style.paddingBottom).toBe("calc(var(--midiseq-space-grid) - 12px)")
+    expect(style.paddingBottom).toBe("var(--midiseq-space-panel)")
     expect(style.paddingInline).toBe("var(--grid-step-height)")
     expect(style.height).toBe("var(--grid-height)")
     expect(style.getPropertyValue("--grid-height")).toBe(
       `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 480px - var(--grid-scroll))`,
     )
     expect(style.getPropertyValue("--grid-step-height")).toBe(
-      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - var(--midiseq-space-grid) - calc(var(--midiseq-space-grid) - 12px)) / 2)",
+      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - var(--midiseq-space-grid) - var(--midiseq-space-panel)) / 2)",
     )
   })
 
@@ -139,6 +139,7 @@ describe("the room round the grid", () => {
       Number(css.match(new RegExp(`--midiseq-space-${name}:\\s*(\\d+)px`))?.[1])
     expect(GRID_GAP).toBe(step("group"))
     expect(GRID_BREATHING).toBe(step("grid"))
+    expect(GRID_BREATHING_BELOW).toBe(step("panel"))
   })
 
   describe("left to the editors under it", () => {
@@ -245,6 +246,7 @@ describe("the room round the grid", () => {
   it("keeps the same room as the grid shrinks to its smallest", () => {
     show()
     expect(frame().style.paddingTop).toBe("var(--midiseq-space-grid)")
+    expect(frame().style.paddingBottom).toBe("var(--midiseq-space-panel)")
     expect(frame().style.getPropertyValue("--grid-height")).toBe(
       `max(${SMALLEST}px, ${SMALLEST}px - var(--grid-scroll))`,
     )
@@ -300,7 +302,8 @@ describe("the roll under the lanes, at the column's end", () => {
 
   it("holds the lanes over the roll", () => {
     const timeline = document.querySelector("[data-timeline]") as HTMLElement
-    expect(timeline.firstElementChild).toBe(
+    // the lanes first, on the dots that run behind them
+    expect(timeline.firstElementChild).toContainElement(
       screen.getByRole("region", { name: "Patterns" }),
     )
     expect(editor()).toContainElement(

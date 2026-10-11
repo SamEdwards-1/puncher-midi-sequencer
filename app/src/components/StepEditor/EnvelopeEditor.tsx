@@ -224,6 +224,26 @@ export const EnvelopeEditor: FC<{
           target: modulationTargetLabel(modulation.target, localized),
         })
       : localized["sequencer-step-remove-cc"]
+  // The same for the × on any CC's tab, open or not: the CCs the patch has
+  // just one envelope on.
+  const lastOnCC = usePatchSelector((patch) => {
+    const counts = new Map<number, number>()
+    for (const { cc } of patch.steps.flatMap((each) => each.envelopes)) {
+      counts.set(cc, (counts.get(cc) ?? 0) + 1)
+    }
+    return [...counts]
+      .filter(([, count]) => count === 1)
+      .map(([cc]) => cc)
+      .join()
+  })
+  const removesCC = (cc: number) => {
+    const each = modulationForCC({ modulations }, cc)
+    return each !== undefined && lastOnCC.split(",").includes(String(cc))
+      ? format("sequencer-step-remove-cc-modulation", {
+          target: modulationTargetLabel(each.target, localized),
+        })
+      : localized["sequencer-step-remove-cc"]
+  }
 
   // a CC modulating one of a voice's settings has the voice's dot, as the
   // voice's Velocity tab does
@@ -233,7 +253,11 @@ export const EnvelopeEditor: FC<{
   }
 
   // a Velocity tab for every voice, then the step's CCs
-  const tabs: (LaneTab & { lane: EnvelopeLane })[] = [
+  const tabs: (LaneTab & {
+    lane: EnvelopeLane
+    // the step's envelope the tab shows, if it has one
+    envelope?: (typeof step.envelopes)[number]["id"]
+  })[] = [
     ...VOICES.map((voice) => ({
       key: `velocity-${voice}`,
       label: `${localized["sequencer-voice-velocity"]} ${voice + 1}`,
@@ -247,6 +271,7 @@ export const EnvelopeEditor: FC<{
       label: ccLabel(each.cc, each.channel),
       dot: ccDot(each.cc),
       lane: { kind: "cc", cc: each.cc, channel: each.channel } as const,
+      envelope: each.id,
     })),
     // the CC left open, which this step has no envelope for: dimmed
     ...(lane.kind === "cc" && envelope === null
@@ -276,7 +301,27 @@ export const EnvelopeEditor: FC<{
         {/* straight under the voice lanes, across the column as they are */}
         <LaneTabs
           label={localized["sequencer-step-ccs"]}
-          tabs={tabs.map(({ lane: _, ...tab }) => tab)}
+          tabs={tabs.map(({ lane: tabLane, envelope: id, ...tab }) => {
+            if (id === undefined || tabLane.kind !== "cc") {
+              return tab
+            }
+            const isOpen = sameLane(lane, tabLane)
+            // the same as the × by the lane's settings
+            return {
+              ...tab,
+              remove: {
+                // named for its CC, apart from the × by the settings
+                label: `${localized["sequencer-step-remove-cc"]} · ${tab.label}`,
+                title: removesCC(tabLane.cc),
+                onRemove: () => {
+                  removeEnvelope(stepIndex, id)
+                  if (isOpen) {
+                    setSelected({ kind: "velocity", voice: selectedVoice })
+                  }
+                },
+              },
+            }
+          })}
           open={tabs.findIndex((tab) => sameLane(lane, tab.lane))}
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}

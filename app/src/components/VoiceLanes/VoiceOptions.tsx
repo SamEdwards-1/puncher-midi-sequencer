@@ -459,10 +459,17 @@ const ChannelInstrument: FC<{
               sheet ? "gap-group" : "gap-bar",
             )}
           >
-            {/* the instrument and the link that gives it to every voice, one
-              field: square where they meet */}
+            {/* the instrument, the link that gives it to every voice and the
+              built-in synth's mute, one field: square where they meet */}
             <div
-              className={cn("flex min-w-0 items-stretch", sheet && "flex-1")}
+              className={cn(
+                "flex min-w-0 items-stretch",
+                sheet && "flex-1",
+                // on the ⋯ panel's ground, which is the buttons' own, the
+                // buttons take the field's, so the group still reads as one
+                layout === "panel" &&
+                  "[--midiseq-button-bg:var(--midiseq-field-bg,var(--midiseq-background))]",
+              )}
               data-instrument-group
             >
               <StripPart
@@ -492,7 +499,7 @@ const ChannelInstrument: FC<{
                 disabled={!playsBuiltIn}
                 data-instrument-link
                 className={cn(
-                  "h-auto rounded-l-none border border-l-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                  "h-auto rounded-none border border-l-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
                   button,
                 )}
                 onClick={() => {
@@ -532,29 +539,28 @@ const ChannelInstrument: FC<{
                   <LinkVariantOffIcon size={icon} />
                 )}
               </Button>
+              {/* the built-in synth muted, the group's last part */}
+              <Button
+                size="icon"
+                aria-label={localized["sequencer-synth-mute"]}
+                aria-pressed={!builtInOn}
+                title={localized["sequencer-synth-mute-hint"]}
+                active={!builtInOn}
+                className={cn(
+                  "h-auto rounded-l-none border border-l-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                  button,
+                )}
+                onClick={() =>
+                  midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
+                }
+              >
+                {builtInOn ? (
+                  <VolumeHighIcon size={icon} />
+                ) : (
+                  <VolumeOffIcon size={icon} />
+                )}
+              </Button>
             </div>
-            {/* the built-in synth muted, framed as the field beside it is */}
-            <Button
-              size="icon"
-              aria-label={localized["sequencer-synth-mute"]}
-              aria-pressed={!builtInOn}
-              title={localized["sequencer-synth-mute-hint"]}
-              active={!builtInOn}
-              className={cn(
-                "box-border border border-solid border-fg/15",
-                sheet && "h-11",
-                button,
-              )}
-              onClick={() =>
-                midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
-              }
-            >
-              {builtInOn ? (
-                <VolumeHighIcon size={icon} />
-              ) : (
-                <VolumeOffIcon size={icon} />
-              )}
-            </Button>
           </div>
         </StripRow>
       )}

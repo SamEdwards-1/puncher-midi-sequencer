@@ -60,6 +60,21 @@ describe("App", () => {
     expect(audition()).toBeEnabled()
   })
 
+  it("plays the step selected from Play step, until the sequence plays", () => {
+    const rootStore = createStore()
+    render(<App rootStore={rootStore} />)
+    const previewStep = vi.spyOn(rootStore.player, "previewStep")
+    const playStep = () => screen.getByRole("button", { name: "Play step" })
+
+    fireEvent.click(screen.getByRole("button", { name: "Step 3" }))
+    previewStep.mockClear()
+    fireEvent.click(playStep())
+    expect(previewStep).toHaveBeenCalledWith(2)
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }))
+    expect(playStep()).toBeDisabled()
+  })
+
   it("records what is played on the chosen step", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)

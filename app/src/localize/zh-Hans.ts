@@ -29,6 +29,7 @@ const zhHans: Translation = {
   "sequencer-action-off": "关",
   "sequencer-action-on": "开",
   "sequencer-play": "播放",
+  "sequencer-play-step": "播放步",
   "sequencer-pause": "暂停",
   "sequencer-stop": "停止",
   "sequencer-bpm-value": "{bpm} BPM",
@@ -227,7 +228,6 @@ const zhHans: Translation = {
   "sequencer-transpose-fit": "音阶适配",
   "sequencer-record-fit": "录制适配",
   "sequencer-max-notes": "每步音符",
-  "sequencer-row-more": "每步音符、同步声部",
   "sequencer-row-more-panel": "更多音序器设置",
   "sequencer-sequence": "序列",
   "sequencer-sequence-open":
@@ -313,6 +313,7 @@ const zhHans: Translation = {
   "sequencer-envelope-ruler": "标尺——向上拖动放大，向下拖动缩小，左右拖动滚动",
   "sequencer-action-latch": "锁定",
   "sequencer-preview": "试听步",
+  "sequencer-preview-step": "试听第 {step} 步",
   "sequencer-patch-name": "工程名称",
   "sequencer-patch-name-of": "工程名称：{name}",
   "sequencer-patch-rename": "重命名工程",

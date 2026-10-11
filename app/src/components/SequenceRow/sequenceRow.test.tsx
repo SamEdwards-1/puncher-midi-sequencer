@@ -28,7 +28,21 @@ const row = () => within(screen.getByRole("group", { name: "Sequencer" }))
 const scaleNames = () => comboOptions(row().getByLabelText("Scale"))
 const detect = () => row().getByRole("button", { name: "Detect the scale" })
 const more = () =>
-  row().queryByRole("button", { name: "Step notes, sync voices" })
+  row().queryByRole("button", { name: "More sequencer settings" })
+const panel = () =>
+  within(screen.getByRole("dialog", { name: "More sequencer settings" }))
+// the names of what is behind ⋯, in the panel's order
+const panelNames = () =>
+  [
+    ...screen
+      .getByRole("dialog", { name: "More sequencer settings" })
+      .querySelectorAll(":scope > div > span[aria-hidden]"),
+  ].map((name) => name.textContent)
+// what is in the row, not behind ⋯
+const shown = () =>
+  [...document.querySelectorAll("[data-sequence-row] > [data-fold]")].map(
+    (each) => each.getAttribute("data-fold"),
+  )
 
 const setup = (change: (patch: PatchJSON) => PatchJSON = (each) => each) => {
   rootStore = new RootStore({
@@ -50,17 +64,14 @@ const setup = (change: (patch: PatchJSON) => PatchJSON = (each) => each) => {
   render(<App rootStore={rootStore} />)
 }
 
-// The row is `width` across; each of its controls 100, and the two set once
-// together 200. jsdom lays nothing out, so this is all the row measures.
+// The row is `width` across, and all else in it 100: each control, each
+// hairline, ⋯ and the copy of the step Audition step puts at its end. jsdom
+// lays nothing out, so this is all the row measures.
 const rowWidth = (width: number) =>
   vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: HTMLElement) {
-      const across = this.matches("[data-sequence-row]")
-        ? width
-        : this.matches("[data-row-set-once]")
-          ? 200
-          : 100
+      const across = this.matches("[data-sequence-row]") ? width : 100
       return {
         left: 0,
         top: 0,
@@ -151,8 +162,20 @@ describe("the sequence row's scale", () => {
 })
 
 describe("the sequence row's width", () => {
+  // how many of 100 the row holds with nothing folded: its controls, its
+  // hairlines and the copy of the step at its end
+  const everything = () => {
+    rowWidth(5000)
+    setup()
+    const count = (document.querySelector("[data-sequence-row]") as HTMLElement)
+      .childElementCount
+    cleanup()
+    vi.restoreAllMocks()
+    return count
+  }
+
   it("keeps every setting in one row where it has the room", () => {
-    rowWidth(1100)
+    rowWidth(5000)
     setup()
     expect(more()).toBeNull()
     expect(row().getByRole("group", { name: "Step notes" })).toBeInTheDocument()
@@ -162,35 +185,39 @@ describe("the sequence row's width", () => {
     }
   })
 
-  it("folds step notes and sync voices behind ⋯, into a panel of the same controls", () => {
-    rowWidth(950)
+  // ⋯ takes the room of one, so one short of everything folds two
+  it("folds sync voices and step notes first, behind ⋯, into a panel of the same controls", () => {
+    const width = (everything() - 1) * 100
+    rowWidth(width)
     setup()
+    // the copy of the step counted too, or one would do
+    expect(document.querySelector("[data-strip-tail]")).not.toBeNull()
     expect(row().queryByRole("group", { name: "Step notes" })).toBeNull()
+    expect(row().queryByRole("switch", { name: "Sync voices" })).toBeNull()
+    expect(row().getByRole("group", { name: "Loop" })).toBeInTheDocument()
     const button = more() as HTMLElement
     expect(button).toHaveAttribute("aria-expanded", "false")
 
     fireEvent.click(button)
-    const panel = within(
-      screen.getByRole("dialog", { name: "More sequencer settings" }),
-    )
     expect(button).toHaveAttribute("aria-expanded", "true")
+    expect(panelNames()).toEqual(["Step notes", "Sync voices"])
     // the same controls, gears and all
     fireEvent.click(
-      within(panel.getByRole("group", { name: "Step notes" })).getByRole(
+      within(panel().getByRole("group", { name: "Step notes" })).getByRole(
         "button",
         { name: "2" },
       ),
     )
     expect(patch().maxNotesPerStep).toBe(2)
-    fireEvent.click(panel.getByRole("switch", { name: "Sync voices" }))
+    fireEvent.click(panel().getByRole("switch", { name: "Sync voices" }))
     expect(patch().syncVoices).toBe(true)
     expect(
-      panel.getByRole("button", {
+      panel().getByRole("button", {
         name: "Modulation settings: Sequencer · Step notes",
       }),
     ).toBeInTheDocument()
     expect(
-      panel.getByRole("button", {
+      panel().getByRole("button", {
         name: "Modulation settings: Sequencer · Sync voices",
       }),
     ).toBeInTheDocument()
@@ -210,21 +237,46 @@ describe("the sequence row's width", () => {
     ).toBeNull()
   })
 
-  // A hairline stands a group step clear of its neighbours, room the row
-  // must count, or it would wrap the two set once rather than fold them.
-  it("counts its hairlines' margins in the room its controls take", () => {
-    rowWidth(1100)
+  it("folds more as it narrows rather than wrapping, the panel in the row's order", () => {
+    const width = (everything() - 4) * 100
+    rowWidth(width)
     setup()
-    const controls = [
-      ...(document.querySelector("[data-sequence-row]") as HTMLElement)
-        .children,
-    ].filter((child) => !child.matches("[data-row-end]"))
-    // all of them and the two set once, just: no room for the margins
-    const width = controls.length * 100 + 200
-    cleanup()
-    vi.restoreAllMocks()
+    expect(shown()).toEqual(["size", "pace", "direction", "scale"])
+    fireEvent.click(more() as HTMLElement)
+    expect(panelNames()).toEqual([
+      "Loop",
+      "Transpose",
+      "Recording fit",
+      "Step notes",
+      "Sync voices",
+    ])
+    // and they work there
+    fireEvent.click(panel().getByRole("button", { name: "All" }))
+    expect(patch().loop.mode).toBe("all")
 
-    // without them, they fit
+    // the hairline after the pitch has nothing in the row past it, so it
+    // goes, keeping its room; the one between the steps and the pitch stays
+    const [between, after] = document.querySelectorAll("[data-strip-rule]")
+    expect(between).not.toHaveClass("invisible")
+    expect(after).toHaveClass("invisible")
+  })
+
+  it("keeps the size, all else behind ⋯, where nothing else fits", () => {
+    // the size, ⋯, the two hairlines and the copy of the step
+    rowWidth(500)
+    setup()
+    expect(shown()).toEqual(["size"])
+    for (const rule of document.querySelectorAll("[data-strip-rule]")) {
+      expect(rule).toHaveClass("invisible")
+    }
+  })
+
+  // A hairline stands a group step clear of its neighbours, room the row
+  // must count, or it would wrap rather than fold.
+  it("counts its hairlines' margins in the room its controls take", () => {
+    const width = everything() * 100
+
+    // without them, everything fits, just
     rowWidth(width)
     setup()
     expect(more()).toBeNull()
@@ -240,17 +292,6 @@ describe("the sequence row's width", () => {
       expect(more()).toBeInTheDocument()
     } finally {
       margins.remove()
-    }
-  })
-
-  it("wraps where even folded it doesn't fit, and its hairlines go", () => {
-    rowWidth(850)
-    setup()
-    expect(more()).toBeInTheDocument()
-    const rules = [...document.querySelectorAll("[data-strip-rule]")]
-    expect(rules.length).toBeGreaterThan(0)
-    for (const rule of rules) {
-      expect(rule).toHaveClass("invisible")
     }
   })
 })
