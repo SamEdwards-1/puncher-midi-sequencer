@@ -461,6 +461,13 @@ describe("the dot's options", () => {
   })
 })
 
+// Every control 100 px wide in the fold tests, a joined group as wide as
+// what it holds
+const partsWide = (element: HTMLElement) =>
+  element.matches("[data-fold-group]")
+    ? 100 * (1 + element.querySelectorAll(":scope > [data-fold]").length)
+    : 100
+
 describe("the voice's settings", () => {
   const open = (voice: number) => {
     fireEvent.contextMenu(dot(voice, 1))
@@ -471,7 +478,7 @@ describe("the voice's settings", () => {
     for (const label of [
       "Pace",
       "Rule",
-      "Length",
+      "Gate",
       "Transpose",
       "Scale fit",
       "Velocity",
@@ -480,8 +487,8 @@ describe("the voice's settings", () => {
     ]) {
       expect(voice.getByLabelText(label)).toBeInTheDocument()
     }
-    // the length's value in its name
-    expect(voice.getByText(/^Length/).textContent).toBe("Length · 50%")
+    // the gate's value in its name
+    expect(voice.getByText(/^Gate/).textContent).toBe("Gate · 50%")
     // the pattern's length the strip's first control
     expect(voice.getAllByRole("textbox")[0]).toHaveAccessibleName("Pattern")
     expect(voice.getByRole("textbox", { name: "Pattern" })).toHaveValue("16")
@@ -500,7 +507,7 @@ describe("the voice's settings", () => {
     const voice = open(2)
     choose(voice.getByLabelText("Pace"), "16th")
     choose(voice.getByLabelText("Rule"), "Rise")
-    fireEvent.change(voice.getByLabelText("Length"), {
+    fireEvent.change(voice.getByLabelText("Gate"), {
       target: { value: "80" },
     })
     fireEvent.click(voice.getByRole("button", { name: "Transpose up" }))
@@ -512,14 +519,14 @@ describe("the voice's settings", () => {
     expect(patch().voices[1]).toMatchObject({
       pace: "16th",
       rule: "rise",
-      length: 0.8,
+      gate: 0.8,
       transposeAmt: 1,
       transposeFit: "down",
       velocity: 65,
       channel: 5,
       patternLength: 15,
     })
-    expect(voice.getByText(/^Length/).textContent).toBe("Length · 80%")
+    expect(voice.getByText(/^Gate/).textContent).toBe("Gate · 80%")
     expect(patch().voices[0]).toMatchObject({ pace: "8th", rule: "nth" })
   })
 
@@ -532,7 +539,7 @@ describe("the voice's settings", () => {
         "Pattern",
         "Pace",
         "Rule",
-        "Length",
+        "Gate",
         "Transpose",
         "Transpose fit",
         "Instrument",
@@ -559,10 +566,13 @@ describe("the voice's settings", () => {
 
   it("puts its settings behind ⋯ one after another as the strip narrows", () => {
     // every control and ⋯ 100 px, in a strip of 750 px: the Presets wand,
-    // the pattern's length and four settings stay beside ⋯
+    // the pattern's group of three and the gate and transpose stay beside ⋯
+    const stripWidth = 750
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       function (this: HTMLElement) {
-        const width = this.matches("[data-voice-options]") ? 750 : 100
+        const width = this.matches("[data-voice-options]")
+          ? stripWidth
+          : partsWide(this)
         return {
           left: 0,
           top: 0,
@@ -574,7 +584,7 @@ describe("the voice's settings", () => {
       },
     )
     const voice = open(1)
-    for (const label of ["Pattern", "Pace", "Rule", "Length", "Transpose"]) {
+    for (const label of ["Pattern", "Pace", "Rule", "Gate", "Transpose"]) {
       expect(voice.getByLabelText(label)).toBeInTheDocument()
     }
     // the wand never folds away
@@ -623,11 +633,83 @@ describe("the voice's settings", () => {
     expect(isOpen(1)).toBe("false")
   })
 
+  it("joins the pattern's length, pace, rule and velocity into one bar, the gate one of its own, and the transpose with its fit", () => {
+    const voice = open(1)
+    const strip = settings(1) as HTMLElement
+    const names = (group: Element | null) =>
+      [...(group?.querySelectorAll("input") ?? [])].map((input) =>
+        input.getAttribute("aria-label"),
+      )
+    const groups = [...strip.querySelectorAll(":scope > .ds-joined")]
+    expect(groups.map(names)).toEqual([["Pattern", "Pace", "Rule", "Velocity"]])
+    expect(names(strip.querySelector("[data-transpose-group]"))).toEqual([
+      "Transpose",
+      "Scale fit",
+    ])
+    expect(strip.querySelector("[data-transpose-group]")?.classList).toContain(
+      "ds-joined",
+    )
+    // the gate a group of one, framed as a field
+    const gate = voice.getByLabelText("Gate")
+    expect(gate.closest("[data-gate]")?.classList).toContain("ds-field-frame")
+    expect(gate.closest(".ds-joined")).toBeNull()
+  })
+
+  it("folds the pattern's group from its far end, keeping what is left of it joined", () => {
+    // in 450 px, past the gate and transpose its velocity and rule go too,
+    // and the pattern's length and pace stay, one bar beside the wand
+    const stripWidth = 450
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const width = this.matches("[data-voice-options]")
+          ? stripWidth
+          : partsWide(this)
+        return {
+          left: 0,
+          top: 0,
+          right: width,
+          bottom: 40,
+          width,
+          height: 40,
+        } as DOMRect
+      },
+    )
+    const voice = open(1)
+    const group = (settings(1) as HTMLElement).querySelector(
+      "[data-fold-group]",
+    )
+    expect(
+      [...(group?.querySelectorAll("input") ?? [])].map((input) =>
+        input.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Pattern", "Pace"])
+    expect(voice.queryByLabelText("Rule")).toBeNull()
+    expect(voice.queryByLabelText("Gate")).toBeNull()
+    fireEvent.click(voice.getByRole("button", { name: "More voice settings" }))
+    const dialog = screen.getByRole("dialog", { name: "More voice settings" })
+    // in the strip's order
+    expect(
+      [...dialog.querySelectorAll("input")].map((input) =>
+        input.getAttribute("aria-label"),
+      ),
+    ).toEqual([
+      "Rule",
+      "Velocity",
+      "Gate",
+      "Transpose",
+      "Scale fit",
+      "Instrument",
+      "Channel",
+    ])
+  })
+
   it("gives ⋯ the focus when the control holding it folds away", () => {
     let stripWidth = 2000
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       function (this: HTMLElement) {
-        const width = this.matches("[data-voice-options]") ? stripWidth : 100
+        const width = this.matches("[data-voice-options]")
+          ? stripWidth
+          : partsWide(this)
         return {
           left: 0,
           top: 0,

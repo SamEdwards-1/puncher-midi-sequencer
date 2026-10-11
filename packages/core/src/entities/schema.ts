@@ -155,7 +155,7 @@ export const PatternStepSchema: Check<PatternStepJSON> = object({
 export const VOICE_FIELDS = {
   enabled: boolean,
   pace: PaceIdSchema,
-  length: number(0.1, 1),
+  gate: number(0.1, 1),
   rule: oneOf([
     "nth",
     "lowest",
@@ -231,7 +231,7 @@ export const ModulationTargetSchema: Check<ModulationTarget> = before(
       setting: oneOf([
         "enabled",
         "pace",
-        "length",
+        "gate",
         "rule",
         "transposeAmt",
         "transposeFit",

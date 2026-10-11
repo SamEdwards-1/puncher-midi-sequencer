@@ -250,7 +250,7 @@ const en = {
   "sequencer-sequence-close": "Close the sequencer settings",
   "sequencer-voice": "Voice",
   "sequencer-voice-enable": "Enable",
-  "sequencer-voice-length": "Length",
+  "sequencer-voice-gate": "Gate",
   "sequencer-voice-rule": "Rule",
   "sequencer-rule-nth": "Nth",
   "sequencer-rule-lowest": "Lowest",

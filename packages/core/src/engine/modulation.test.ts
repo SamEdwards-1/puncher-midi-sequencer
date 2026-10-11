@@ -36,7 +36,7 @@ describe("modulation as the sequence plays", () => {
     patch.pace = "1bar"
     patch.steps[0].notes = [60]
     patch.steps[1].notes = [64]
-    patch.voices[0] = { ...patch.voices[0], pace: "4th", length: 0.5 }
+    patch.voices[0] = { ...patch.voices[0], pace: "4th", gate: 0.5 }
   })
 
   const modulate = (
@@ -251,10 +251,10 @@ describe("modulation as the sequence plays", () => {
     )
   })
 
-  it("holds each note for its modulated length", () => {
+  it("holds each note for its modulated gate", () => {
     modulate(
       {
-        target: { kind: "voice", voice: 0, setting: "length" },
+        target: { kind: "voice", voice: 0, setting: "gate" },
         cc: 3,
         from: 0.1,
         to: 1,
@@ -522,7 +522,7 @@ describe("a step's length where the sequencer's pace is modulated", () => {
     patch.syncVoices = true
     patch.steps[0].notes = [60]
     patch.steps[1].notes = [64]
-    patch.voices[0] = { ...patch.voices[0], pace: "4th", length: 1 }
+    patch.voices[0] = { ...patch.voices[0], pace: "4th", gate: 1 }
     patch = addEnvelope(
       {
         ...patch,
@@ -572,7 +572,7 @@ describe("actions a step's envelope drives", () => {
       patch.steps[step].notes = [note]
     }
     patch.steps[8].notes = [67]
-    patch.voices[0] = { ...patch.voices[0], pace: "4th", length: 0.5 }
+    patch.voices[0] = { ...patch.voices[0], pace: "4th", gate: 0.5 }
   })
 
   const modulate = (

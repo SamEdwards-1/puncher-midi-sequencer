@@ -11,7 +11,7 @@ describe("tie into the same note", () => {
       ...patch.voices[0],
       enabled: true,
       pace: "4th",
-      length: 1,
+      gate: 1,
       patternLength: 2,
       pattern: patch.voices[0].pattern.map((dot, index) => ({
         ...dot,

@@ -156,8 +156,8 @@ export type VoiceRule =
 export interface VoiceJSON {
   enabled: boolean
   pace: PaceId
-  // gate length as a fraction of the pace, 0.1..1
-  length: number
+  // the gate, how long a note sounds as a fraction of the pace, 0.1..1
+  gate: number
   rule: VoiceRule
   transposeAmt: number
   // how a note it plays outside the patch's scale, transposed or not, is
@@ -194,7 +194,7 @@ export interface ModOutJSON {
 export type VoiceSetting =
   | "enabled"
   | "pace"
-  | "length"
+  | "gate"
   | "rule"
   | "transposeAmt"
   | "transposeFit"

@@ -172,7 +172,7 @@ export const describeVoice = (
     voice: index + 1,
     enabled: voice.enabled,
     pace: voice.pace,
-    length: Math.round(voice.length * 100),
+    gate: Math.round(voice.gate * 100),
     rule: voice.rule,
     transpose: voice.transposeAmt,
     transpose_fit: voice.transposeFit,
@@ -207,7 +207,7 @@ export const describeSequencer = (patch: PatchJSON) => ({
 
 /**
  * One of a setting's values as set_modulations takes it: a pace's or a
- * rule's id, a length in percent, semitones, a fit, a pattern length, a
+ * rule's id, a gate in percent, semitones, a fit, a pattern length, a
  * scale or "none", or whether an action is on.
  */
 export const modulationValueName = (
@@ -215,7 +215,7 @@ export const modulationValueName = (
   value: ModulationValue,
 ): string | number | boolean => {
   switch (target.setting) {
-    case "length":
+    case "gate":
       return Math.round((value as number) * 100)
     case "tonic":
       return TONICS[value as number]

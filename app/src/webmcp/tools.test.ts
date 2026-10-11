@@ -176,7 +176,7 @@ describe("get_sequence", () => {
       voice: 2,
       enabled: true,
       pace: "8th",
-      length: 80,
+      gate: 80,
       rule: "lowest",
       transpose: -12,
       transpose_fit: "up",
@@ -505,7 +505,7 @@ describe("set_voices", () => {
           voice: 4,
           enabled: true,
           pace: "16th T",
-          length: 42,
+          gate: 42,
           rule: "Up / Down +",
           transpose: 7,
           transpose_fit: "exclude",
@@ -519,7 +519,7 @@ describe("set_voices", () => {
       enabled: true,
       pace: "16thT",
       // on the slider's 5% steps
-      length: 0.4,
+      gate: 0.4,
       rule: "updown+",
       transposeAmt: 7,
       transposeFit: "exclude",
@@ -528,7 +528,7 @@ describe("set_voices", () => {
     })
     expect(result.voices[0]).toMatchObject({
       voice: 4,
-      length: 40,
+      gate: 40,
       instrument: "Vibraphone",
     })
     // heard only through the built-in synth, which no output is
@@ -997,7 +997,7 @@ describe("set_modulations", () => {
         { setting: "condition", voice: 2, dot: 5, cc: 27, to: "8:8" },
         { setting: "sync", voice: 3, cc: 23 },
         { setting: "hold", cc: 24, from: "off", to: "on" },
-        { setting: "length", voice: 4, cc: 25, from: "50%", to: 100 },
+        { setting: "gate", voice: 4, cc: 25, from: "50%", to: 100 },
       ],
     })
     expect(
@@ -1019,7 +1019,7 @@ describe("set_modulations", () => {
       ["Voice 2 · Dot 5 · Condition", "always", "8:8"],
       ["Voice 3 · Sync", false, true],
       ["Actions · Hold", false, true],
-      ["Voice 4 · Length", 50, 100],
+      ["Voice 4 · Gate", 50, 100],
     ])
     expect(patch().modulations[3].target).toEqual({
       kind: "dot",
@@ -1054,7 +1054,7 @@ describe("set_modulations", () => {
       "modulations[0]: scale is the sequencer's, so give no voice",
     )
     expect(await refused({ setting: "tempo" })).toMatch(
-      /^modulations\[0\]\.setting can't be "tempo"; it is one of enabled, pace, length/,
+      /^modulations\[0\]\.setting can't be "tempo"; it is one of enabled, pace, gate/,
     )
     // a dot's accent and velocity are set on the dot, not driven by a CC
     for (const setting of ["accent", "velocity"]) {

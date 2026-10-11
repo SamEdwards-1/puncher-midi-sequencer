@@ -31,7 +31,7 @@ const makePatch = (): PatchJSON => {
     ...patch.voices[0],
     enabled: true,
     pace: "4th",
-    length: 0.5,
+    gate: 0.5,
   }
   return patch
 }
@@ -475,7 +475,7 @@ describe("SequencerPlayer", () => {
         ...voice,
         enabled: true,
         pace: "32ndT",
-        length: 0.1,
+        gate: 0.1,
         pattern: voice.pattern.map((dot) => ({ ...dot, ratchet: 4 as const })),
       }))
       return patch

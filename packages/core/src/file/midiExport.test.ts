@@ -222,7 +222,7 @@ describe("exporting the sequence", () => {
 
   it("releases a note still sounding at the end", () => {
     const patch = quarter()
-    patch.voices[0].length = 1
+    patch.voices[0].gate = 1
     patch.voices[0].pace = "2nd"
     const [, voice] = readMidiFile(
       exportMidi(patch, { ...everything, voices: [0] }),

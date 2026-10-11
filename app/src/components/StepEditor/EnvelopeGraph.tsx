@@ -336,7 +336,7 @@ const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
 /**
  * One step's CC envelope, or its notes' velocities, over a piano roll of the
  * notes the step plays. The notes follow the voices — pace, pattern,
- * ratchets, length, rule — and can't be touched here. Every voice's notes
+ * ratchets, gate, rule — and can't be touched here. Every voice's notes
  * are in its colour. Pointing at one, or at its lollipop, draws it in the
  * text's colour and has the voice lanes mark the dot that played it, unless
  * the sequence is running; pointing at a dot there outlines its notes. The

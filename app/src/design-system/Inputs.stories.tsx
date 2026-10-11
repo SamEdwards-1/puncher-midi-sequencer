@@ -229,7 +229,7 @@ export const SharedHover: Story = {
 export const ActiveModulation: Story = {
   render: function ModulationInputs() {
     const [live, setLive] = useState(true)
-    const [length, setLength] = useState(65)
+    const [gate, setGate] = useState(65)
     const [transpose, setTranspose] = useState(7)
     const [pace, setPace] = useState("8th")
     return (
@@ -248,12 +248,12 @@ export const ActiveModulation: Story = {
         <Panel style={{ maxWidth: 440 }}>
           <PanelHeader>Modulated parameters</PanelHeader>
           <Fields>
-            <Field label="Length" live={live}>
+            <Field label="Gate" live={live}>
               <Slider
                 min={10}
                 max={100}
-                value={length}
-                onChange={(event) => setLength(Number(event.target.value))}
+                value={gate}
+                onChange={(event) => setGate(Number(event.target.value))}
               />
             </Field>
             <Field label="Transpose" live={live}>

@@ -110,7 +110,7 @@ describe("a modulation", () => {
     const targets: ModulationTarget[] = [
       "enabled",
       "pace",
-      "length",
+      "gate",
       "rule",
       "transposeAmt",
       "transposeFit",

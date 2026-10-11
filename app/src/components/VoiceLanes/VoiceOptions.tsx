@@ -25,6 +25,7 @@ import { FitSelect } from "../Scale/ScalePicker"
 import {
   COMPACT,
   Named,
+  STRIP_JOINED,
   STRIP_SHEET,
   StripControl,
   StripMore,
@@ -57,22 +58,29 @@ const SHEET_STEPPER = "w-44"
 const STRIP_ORDER = [
   "pace",
   "rule",
-  "length",
-  "transpose",
   "velocity",
+  "gate",
+  "transpose",
   "instrument",
   "channel",
 ] as const
 type VoiceControl = (typeof STRIP_ORDER)[number]
 
+// The ones joined to how many dots the pattern runs to, in one bar with it:
+// what it plays and how. The gate is a group of its own, and the transpose
+// one with its scale fit.
+const PATTERN_GROUP: readonly VoiceControl[] = ["pace", "rule", "velocity"]
+
 // The order they go behind ⋯ as the strip narrows, the least used first:
-// the two set once, then velocity, length and transpose, and last the rule
-// and pace that shape the pattern most. How many dots it runs to stays.
+// the two set once, then velocity, the gate and the transpose with its fit,
+// and last the rule and pace that shape the pattern most. The pattern's
+// group loses its parts from its far end, velocity first, so what is left
+// of it stays one bar; how many dots it runs to stays.
 const FOLD_ORDER: readonly VoiceControl[] = [
   "channel",
   "instrument",
   "velocity",
-  "length",
+  "gate",
   "transpose",
   "rule",
   "pace",
@@ -82,16 +90,17 @@ const FOLD_ORDER: readonly VoiceControl[] = [
  * The voice's settings at its open card's top, in the dots' columns, built
  * as the strip of the selected dot's options under them is: each under its
  * name, in the voice's colour, each but its velocity with the gear that
- * lets a CC drive it. In the order they shape the sound — pace, rule,
- * length, transpose with its scale fit, velocity — and at the far end the
- * two set once, instrument and channel. Where the strip hasn't the room,
- * they go behind ⋯ one after another in FOLD_ORDER, its panel holding them
- * in the strip's order, gears and all.
+ * lets a CC drive it. In groups joined into one bar each, as a button
+ * group's buttons are: how many dots the pattern runs to with its pace, rule
+ * and velocity; the gate, how long each note sounds; the transpose with its
+ * scale fit. At the far end the two set once, instrument and channel. Where
+ * the strip hasn't the room, they go behind ⋯ one after another in
+ * FOLD_ORDER, its panel holding them in the strip's order, gears and all.
  *
  * In a phone's `sheet` they are a column of rows, each its name then its
  * control, 44 px tall, gears and all: how many dots the pattern runs to
  * after the pace, where a desktop card has it at the dots' head, and the
- * length a slider across the row with its value beside it. On a desktop
+ * gate a slider across the row with its value beside it. On a desktop
  * card, the Presets wand comes first in the strip, then how many dots the
  * pattern runs to; neither folds behind ⋯. The wand opens the Presets panel
  * under the card, which tells how many dots one step reaches (`reach`).
@@ -129,7 +138,7 @@ export const VoiceOptions: FC<{
   // a setting of the voice's that a CC can drive
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
-  const lengthOf = (length: number) => Math.round(length * 100)
+  const gatePercent = (gate: number) => Math.round(gate * 100)
 
   // One of the controls: under its name in the strip, or a row, its name
   // beside it, in ⋯'s panel (`rows`) or a sheet.
@@ -182,39 +191,46 @@ export const VoiceOptions: FC<{
             )}
           </StripControl>
         )
-      case "length":
-        // a slider with its value in its name, as compact as a select; in a
-        // row, across it with its value after it
+      case "gate":
+        // how long each note sounds: a slider with its value in its name, in
+        // a field's frame as tall as the strip's others; in a row, across it
+        // with its value after it
         return (
           <StripControl
             label={(shown) =>
               rows ? (
-                localized["sequencer-voice-length"]
+                localized["sequencer-voice-gate"]
               ) : (
                 <Named
-                  name={localized["sequencer-voice-length"]}
-                  value={`${lengthOf(shown(voice.length))}%`}
+                  name={localized["sequencer-voice-gate"]}
+                  value={`${gatePercent(shown(voice.gate))}%`}
                 />
               )
             }
-            target={target("length")}
+            target={target("gate")}
             sheet={rows}
             // in ⋯'s panel, room for the slider beside its value
-            className={sheet ? undefined : rows ? "w-40" : "w-24"}
+            className={sheet ? undefined : rows ? "w-40" : "w-28"}
           >
             {(shown) => (
-              <div className={cn(ROW_HEIGHT, rows && "gap-strip")}>
+              <div
+                className={cn(
+                  ROW_HEIGHT,
+                  rows ? "gap-strip" : "ds-field-frame px-2",
+                )}
+                data-gate
+              >
                 <Slider
                   min={10}
                   max={100}
                   step={5}
-                  value={lengthOf(shown(voice.length))}
-                  aria-label={localized["sequencer-voice-length"]}
+                  value={gatePercent(shown(voice.gate))}
+                  aria-label={localized["sequencer-voice-gate"]}
                   onChange={(event) =>
                     editVoice(
                       voiceIndex,
-                      { length: Number(event.target.value) / 100 },
-                      `length-${voiceIndex}`,
+                      { gate: Number(event.target.value) / 100 },
+                      `gate-${voiceIndex}`,
                     )
                   }
                 />
@@ -226,7 +242,7 @@ export const VoiceOptions: FC<{
                       sheet ? "w-12 text-title" : "w-10",
                     )}
                   >
-                    {lengthOf(shown(voice.length))}%
+                    {gatePercent(shown(voice.gate))}%
                   </span>
                 )}
               </div>
@@ -234,15 +250,23 @@ export const VoiceOptions: FC<{
           </StripControl>
         )
       case "transpose":
-        // the transpose and the scale it fits to, a pair under one name; in
-        // a sheet too narrow for them side by side, one over the other
+        // the transpose and the scale it fits to, a pair under one name,
+        // joined in the strip; in a row, ⋯'s panel or a sheet, a pair apart
+        // as before, the gears at their corners (a joined bar's go up into
+        // a name row a row hasn't); in a sheet too narrow for them side by
+        // side, one over the other
         return (
           <StripRow label={localized["sequencer-transpose-amt"]} sheet={rows}>
             <div
-              className={cn(
-                "flex min-w-0 gap-group",
-                sheet ? "flex-wrap" : "items-end",
-              )}
+              className={
+                rows
+                  ? cn(
+                      "flex min-w-0 gap-group",
+                      sheet ? "flex-wrap" : "items-end",
+                    )
+                  : STRIP_JOINED
+              }
+              data-transpose-group
             >
               <StripPart
                 target={target("transposeAmt")}
@@ -371,8 +395,22 @@ export const VoiceOptions: FC<{
               />
             )}
           </div>
-          <PatternLength voiceIndex={voiceIndex} />
-          {STRIP_ORDER.filter((name) => !foldedAway.has(name)).map((name) => (
+          {/* how many dots the pattern runs to, joined to what it plays and
+              how: one bar, which loses its parts from its far end as the
+              strip narrows */}
+          <div className={STRIP_JOINED} data-fold-group="pattern">
+            <PatternLength voiceIndex={voiceIndex} />
+            {PATTERN_GROUP.filter((name) => !foldedAway.has(name)).map(
+              (name) => (
+                <div key={name} data-fold={name}>
+                  {control(name, false)}
+                </div>
+              ),
+            )}
+          </div>
+          {STRIP_ORDER.filter(
+            (name) => !PATTERN_GROUP.includes(name) && !foldedAway.has(name),
+          ).map((name) => (
             <div key={name} data-fold={name}>
               {control(name, false)}
             </div>

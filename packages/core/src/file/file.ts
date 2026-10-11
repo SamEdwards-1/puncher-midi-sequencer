@@ -15,13 +15,14 @@ import { withPatchJoinsAhead } from "./joins"
 import {
   renamedPatch,
   savedBefore,
+  withGates,
   withJumpProbabilities,
   withoutDotAccentOrVelocity,
   withScaleNames,
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 6
+export const FILE_VERSION = 7
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -99,6 +100,10 @@ export type ParseResult =
  * 5 → 6: a dot's Hold and Tie joined it to the dot before, and now join it
  * to the dot after. Each moves back a dot, with any modulation of it, so the
  * voice plays as it did; see joins.ts.
+ *
+ * 6 → 7: a voice's Length, how long its notes sound, became its Gate. The
+ * setting is renamed before the file is checked, with any modulation of it;
+ * see renames.ts.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
@@ -136,6 +141,9 @@ const brought = (json: unknown): unknown => {
   }
   if (savedBefore(json, 5)) {
     patch = withoutDotAccentOrVelocity(patch ?? json.patch)
+  }
+  if (savedBefore(json, 7)) {
+    patch = withGates(patch ?? json.patch)
   }
   return patch === undefined ? json : { ...(json as object), patch }
 }

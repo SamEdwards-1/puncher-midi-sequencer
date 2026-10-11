@@ -254,7 +254,7 @@ const sk: Translation = {
   "sequencer-sequence-close": "Zavrieť nastavenia sekvencéra",
   "sequencer-voice": "Hlas",
   "sequencer-voice-enable": "Zapnutý",
-  "sequencer-voice-length": "Dĺžka",
+  "sequencer-voice-gate": "Gate",
   "sequencer-voice-rule": "Pravidlo",
   "sequencer-rule-nth": "N-tá",
   "sequencer-rule-lowest": "Najnižšia",

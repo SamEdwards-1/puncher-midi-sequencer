@@ -251,7 +251,7 @@ const fr: Translation = {
   "sequencer-sequence-close": "Fermer les réglages du séquenceur",
   "sequencer-voice": "Voix",
   "sequencer-voice-enable": "Activer",
-  "sequencer-voice-length": "Durée",
+  "sequencer-voice-gate": "Gate",
   "sequencer-voice-rule": "Règle",
   "sequencer-rule-nth": "N-ième",
   "sequencer-rule-lowest": "Plus grave",

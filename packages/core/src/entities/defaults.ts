@@ -37,7 +37,7 @@ export const createDefaultPatternStep = (): PatternStepJSON => ({
 export const createDefaultVoice = (index: number): VoiceJSON => ({
   enabled: index === 0,
   pace: "8th",
-  length: 0.5,
+  gate: 0.5,
   rule: "nth",
   transposeAmt: 0,
   transposeFit: "up",
