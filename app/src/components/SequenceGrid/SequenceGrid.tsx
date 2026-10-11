@@ -34,6 +34,8 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { SCALE_KEYS_WIDTH } from "../Scale/ScaleKeys"
+import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
@@ -44,7 +46,7 @@ import { Toggle } from "../ui/Toggle"
 import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import { PatchName } from "./PatchName"
-import { isAutoRest } from "./restSteps"
+import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
 
@@ -452,10 +454,12 @@ export const SequenceGrid: FC<{
     if (preview && !player.isPlaying) {
       player.previewStep(index)
     }
-    // while playing, it also queues the step; otherwise it moves the record
-    // target
+    // while playing, a step with something in it is queued to play next;
+    // otherwise the click moves the record target
     if (!isRecording && player.isPlaying) {
-      player.queueStep(index)
+      if (!isEmpty(sequencerStore.patch.steps[index])) {
+        player.queueStep(index)
+      }
       return
     }
     recorder.setTarget(index)
@@ -726,6 +730,9 @@ export const SequenceGrid: FC<{
       })()
     : undefined
 
+  // golden-ratio pads, as many as a row holds, and the gaps between
+  const gridSpan = `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`
+
   return (
     <Panel
       aria-label={localized["sequencer-grid"]}
@@ -818,7 +825,7 @@ export const SequenceGrid: FC<{
               ref={grid}
               className="relative grid content-center"
               style={{
-                width: `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`,
+                width: gridSpan,
                 height: `calc(var(--grid-step-height) * ${rows} + ${rows - 1} * ${GAP})`,
                 gap: GAP,
                 gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
@@ -974,6 +981,20 @@ export const SequenceGrid: FC<{
                     {audition}
                   </span>
                 </span>
+              </div>
+            )}
+            {/* the notes the sequence uses, under its name, its top level
+                with the grid's; in from the side as far as the name, or less
+                where the room left of the grid is narrower */}
+            {sequenceRow && (
+              <div
+                className="pointer-events-auto absolute"
+                style={{
+                  top: BREATHING,
+                  left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label), (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH}px - ${GAP}))`,
+                }}
+              >
+                <SequenceScale />
               </div>
             )}
             {block !== null && (

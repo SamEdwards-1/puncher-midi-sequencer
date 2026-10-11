@@ -181,7 +181,8 @@ export class Engine {
     this.runtime.queued = step
   }
 
-  start(beat = 0) {
+  // Starts at `from` when it is a step the sequence plays, else at its first.
+  start(beat = 0, from: StepIndex | null = null) {
     this.runtime = createRuntime(this.patch)
     this.navigationDirection = this.patch.direction
     this.runtime.started = true
@@ -189,7 +190,9 @@ export class Engine {
     for (const voice of this.runtime.voices) {
       voice.nextBeat = beat
     }
-    this.runtime.position = playableSteps(this.patch, this.actions.flip)[0] ?? 0
+    const steps = playableSteps(this.patch, this.actions.flip)
+    this.runtime.position =
+      from !== null && steps.includes(from) ? from : (steps[0] ?? 0)
   }
 
   // Note offs for everything still sounding.

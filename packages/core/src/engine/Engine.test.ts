@@ -904,6 +904,20 @@ describe("Engine", () => {
     expect(positions(engine.render(2.1).events)).toEqual([6])
   })
 
+  it("starts from a step it plays, or else from its first", () => {
+    patch.loop = { mode: "custom", end: 7 }
+
+    const from = (step: number) => {
+      const engine = new Engine(patch)
+      engine.start(0, step)
+      return positions(engine.render(1.1).events)
+    }
+
+    expect(from(5)).toEqual([5, 6])
+    // outside the loop range, it starts at the range's start
+    expect(from(20)).toEqual([0, 1])
+  })
+
   it("repeats exactly for a given seed and differs for another", () => {
     patch.direction = "random"
     patch.voices[0].rule = "random"

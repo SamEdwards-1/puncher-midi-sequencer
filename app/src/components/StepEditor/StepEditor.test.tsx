@@ -190,7 +190,9 @@ describe("step editor", () => {
       ),
       "Chromatic",
     )
-    expect(document.querySelector("[data-scale-keys]")).toBeNull()
+    expect(
+      document.querySelector(":not([data-sequence-scale]) > [data-scale-keys]"),
+    ).toBeNull()
     expect(screen.queryByRole("img", { name: "Not in the scale" })).toBeNull()
   })
 

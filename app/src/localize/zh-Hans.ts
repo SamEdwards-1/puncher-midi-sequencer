@@ -314,6 +314,7 @@ const zhHans: Translation = {
   "sequencer-action-latch": "锁定",
   "sequencer-preview": "试听步",
   "sequencer-preview-step": "试听第 {step} 步",
+  "sequencer-sequence-scale": "序列使用的音",
   "sequencer-patch-name": "工程名称",
   "sequencer-patch-name-of": "工程名称：{name}",
   "sequencer-patch-rename": "重命名工程",

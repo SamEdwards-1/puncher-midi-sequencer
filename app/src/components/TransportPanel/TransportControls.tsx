@@ -73,7 +73,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
         icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
         label={localized[running ? "sequencer-pause" : "sequencer-play"]}
         active={running}
-        onClick={running ? pause : play}
+        onClick={running ? pause : () => play(step)}
       />
       {/* sounds the step selected as Audition step's copy of it does; off
           while the sequence plays, as auditioning is. A phone's bar drops
@@ -96,7 +96,13 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
         label={localized["sequencer-record"]}
         accent="record"
         active={isRecording}
-        onClick={toggleRecording}
+        // a take starts on the step selected, as Play does
+        onClick={() => {
+          if (!isRecording) {
+            recorder.setTarget(step)
+          }
+          toggleRecording()
+        }}
       />
       <div className={phone ? "w-[5.5rem]" : "w-32"}>
         <Stepper

@@ -6,6 +6,8 @@ import { scaleLabel, TONICS } from "../../theory/scales"
 // the black keys reach in from the left
 const WHITE_SIZE = 11
 const WHITE_LENGTH = 44
+// how wide the keyboard is, for laying out around it
+export const SCALE_KEYS_WIDTH = WHITE_LENGTH
 const BLACK_SIZE = 7
 const BLACK_LENGTH = 27
 
@@ -28,9 +30,13 @@ const IN_FILL = "var(--midiseq-theme)"
 
 /**
  * An octave of the keyboard, C at the bottom to B at the top, with the keys
- * in the scale lit and its tonic marked with a dot.
+ * in the scale lit and its tonic marked with a dot. With `label`, the scale
+ * is one without a tonic, named by it, and no key is marked.
  */
-export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
+export const ScaleKeys: FC<{ scale: ScaleJSON; label?: string }> = ({
+  scale,
+  label,
+}) => {
   const lit = (pitch: number) => inScale(scale, pitch)
   const names = TONICS.filter((_, pitch) => lit(pitch)).join(" ")
 
@@ -49,7 +55,7 @@ export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
           fill={lit(pitch) ? IN_FILL : black ? BLACK_FILL : WHITE_FILL}
           stroke="var(--midiseq-piano-edge)"
         />
-        {pitch === scale.tonic && (
+        {label === undefined && pitch === scale.tonic && (
           <circle
             data-tonic
             cx={length - 5}
@@ -69,7 +75,7 @@ export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
     <svg
       data-scale-keys
       role="img"
-      aria-label={`${scaleLabel(scale)}: ${names}`}
+      aria-label={`${label ?? scaleLabel(scale)}: ${names}`}
       width={WHITE_LENGTH}
       height={HEIGHT}
       className="block flex-none select-none"
