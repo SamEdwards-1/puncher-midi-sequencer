@@ -21,8 +21,6 @@ import {
   paceBeats,
   playedVelocity,
   RhythmPreset,
-  recognizePattern,
-  rhythmPreset,
   StepIndex,
   stepPace,
   VoiceIndex,
@@ -33,7 +31,7 @@ import {
   modulationValueLabel,
 } from "../components/Modulation/labels"
 import { hasJump } from "../components/StepEditor/JumpPatcher"
-import { presetName } from "../components/VoiceLanes/presets"
+import { presetName, readPattern } from "../components/VoiceLanes/presets"
 import localization, { LANGUAGES, Language } from "../localize/localization"
 import type { MIDIDeviceStore } from "../stores/MIDIDeviceStore"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
@@ -175,22 +173,22 @@ export const presetShownName = (preset: RhythmPreset) =>
   presetName(localization[pageLanguage()], preset)
 
 /**
- * What a voice's played dots are, as the Presets panel reads them: a preset
- * by id and name, or E(hits, length) turned by rotate; null for neither.
+ * What a voice's played dots are, read as the Presets panel's foot reads
+ * them (readPattern): a preset by id and name, E(hits, length) rotated, both
+ * where both hold (the tresillo is E(3, 8), quarters E(4, 16)), or null for
+ * neither. Reading through readPattern keeps the two in step.
  */
 export const describeRhythm = (
   voice: Pick<VoiceJSON, "pattern" | "patternLength">,
 ) => {
-  const recognized = recognizePattern(voice)
-  if (recognized === null) return null
-  if (recognized.kind === "euclidean") {
-    const { hits, length, rotate } = recognized
-    return { euclidean: { hits, length, rotate } }
-  }
-  const preset = rhythmPreset(recognized.id)
+  const { hits, length, rotate, euclidean, preset } = readPattern(voice)
+  if (!euclidean && preset === undefined) return null
   return {
-    preset: recognized.id,
-    ...(preset !== undefined && { name: presetShownName(preset) }),
+    ...(preset !== undefined && {
+      preset: preset.id,
+      name: presetShownName(preset),
+    }),
+    ...(euclidean && { euclidean: { hits, length, rotate } }),
   }
 }
 
@@ -214,7 +212,7 @@ export const describeVoice = (
     channel: voice.channel,
     instrument: gmProgramName(voice.program),
     pattern: dots.map((dot) => (dot.on ? "x" : ".")).join(""),
-    // the preset or Euclidean rhythm the played dots are, as the panel reads it
+    // the preset and/or Euclidean rhythm the played dots are, as the panel reads it
     rhythm: describeRhythm(voice),
     dots: dots.flatMap((dot, dotIndex) => {
       const options = describeDot(voice, dot, accentAmount)

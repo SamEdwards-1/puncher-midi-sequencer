@@ -751,6 +751,17 @@ describe("rhythm presets, Euclidean rhythms and transforms", () => {
     expect(rootStore.history.canUndo).toBe(false)
   })
 
+  it("reads a preset that is also Euclidean as both, as the panel's foot does", async () => {
+    const result = await call("set_euclidean", { voice: 1, hits: 3, length: 8 })
+
+    // the panel shows "E(3, 8) · Tresillo"; the tool shouldn't drop either
+    expect(result.voice.rhythm).toEqual({
+      preset: "tresillo",
+      name: "Tresillo",
+      euclidean: { hits: 3, length: 8, rotate: 0 },
+    })
+  })
+
   it("transforms a voice's dots as one undo", async () => {
     await call("set_voices", { voices: [{ voice: 3, pattern: "xx..x..." }] })
     const result = await call("transform_pattern", {

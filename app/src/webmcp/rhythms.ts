@@ -56,7 +56,7 @@ const EUCLIDEAN = object(
     ),
     length: integer("How many dots the pattern has", 1, MAX_PATTERN_LENGTH),
     rotate: integer(
-      "How many dots later the rhythm starts, wrapping; 0 to length − 1, 0 unless given",
+      "How many dots come off the rhythm's start and go round to its end, so its hits fall that many dots earlier; 0 to length − 1, 0 unless given",
       0,
       MAX_PATTERN_LENGTH - 1,
     ),
@@ -158,7 +158,7 @@ export const rhythmTools = ({ stores, view, edit }: ToolContext) => {
       name: "set_euclidean",
       title: "Set a voice's Euclidean rhythm",
       description:
-        "Redraws a voice's dots as the Euclidean rhythm E(hits, length), as the Presets panel's Hits, Length and Rotate steppers do: hits dots on, spread as evenly as they go over length dots, starting on a hit, then turned rotate dots later. E(3, 8) is the tresillo x..x..x.; E(5, 8) the cinquillo. Only which dots play changes; each keeps its other options, and the pattern takes that length. It is one entry in the undo history. The voice's card opens, which also makes it the voice Sync plays. Returns the voice as it now is.",
+        "Redraws a voice's dots as the Euclidean rhythm E(hits, length), as the Presets panel's Hits, Length and Rotate steppers do: hits dots on, spread as evenly as they go over length dots, starting on a hit, then rotated: rotate dots come off its start and go round to its end. E(3, 8) is the tresillo x..x..x.; rotated 1 it is ..x..x.x. E(5, 8) is the cinquillo. Only which dots play changes; each keeps its other options, and the pattern takes that length. It is one entry in the undo history. The voice's card opens, which also makes it the voice Sync plays. Returns the voice as it now is.",
       input: EUCLIDEAN,
       run: (input) => {
         const voice = readVoice(input.voice)

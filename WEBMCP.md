@@ -175,10 +175,11 @@ No input. Returns:
 - `detected_scales`: the scales the notes suggest, most likely first
 - `voices`: voice, enabled, pace, gate (%), rule, transpose, transpose_fit,
   velocity, channel, instrument, pattern (`"x..x"`), `rhythm` (what the
-  played dots are, as the Presets panel reads them: `{ preset, name }`,
-  `{ euclidean: { hits, length, rotate } }`, or null for neither; accents
-  and other options don't count), and `dots` with the options of the dots
-  that have any
+  played dots are, as the Presets panel reads them: `preset` and `name`
+  for a named rhythm, `euclidean: { hits, length, rotate }` for E(hits,
+  length) rotated, both where both hold (the tresillo is E(3, 8)), or null
+  for neither; accents and other options don't count), and `dots` with the
+  options of the dots that have any
 - `steps`: only those holding something, each with its notes, state, jump
   and envelopes. Also `unplayed_notes`, `outside_scale`, and `beats` where
   a modulation changes the step's length. An envelope on a modulated CC
@@ -276,8 +277,10 @@ it can be, and nothing changes.
   voice takes its dots (their options from the notation, the rest reset),
   their number as its pattern length, its pace and any rule.
 - **`set_euclidean`:** `{ voice, hits, length, rotate }`. `length` 1 to 16,
-  `hits` 0 to length, `rotate` 0 to length − 1 (0 unless given). Only which
-  dots play changes; each keeps its options.
+  `hits` 0 to length, `rotate` 0 to length − 1 (0 unless given): that many
+  dots come off the start and go round to the end, so E(3, 8) `x..x..x.`
+  rotated 1 is `..x..x.x`. Only which dots play changes; each keeps its
+  options.
 - **`transform_pattern`:** `{ voice, kind }`, `kind` one of `reverse`,
   `invert`, `mirror`, `double`, `halve`, `random`, `clear`, `fill`.
 
