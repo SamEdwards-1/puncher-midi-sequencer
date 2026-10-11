@@ -285,6 +285,28 @@ describe("preview on click", () => {
 
     const scale = document.querySelector("[data-sequence-scale] svg")
     expect(scale).toHaveAccessibleName("The notes the sequence uses: C E G")
+
+    // with no scale nothing is outside; D major leaves out C, and only C
+    expect(
+      document.querySelectorAll("[data-sequence-scale] [data-outside]"),
+    ).toHaveLength(0)
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch,
+        scale: {
+          tonic: 2,
+          name: "major",
+          steps: [0, 2, 4, 5, 7, 9, 11],
+          fit: "up",
+        },
+      }
+    })
+    const outside = document.querySelectorAll(
+      "[data-sequence-scale] [data-outside]",
+    )
+    expect([...outside].map((key) => key.getAttribute("data-pitch"))).toEqual([
+      "0",
+    ])
   })
 
   it("has Play and Record start from the selected step", () => {

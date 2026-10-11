@@ -984,14 +984,16 @@ export const SequenceGrid: FC<{
               </div>
             )}
             {/* the notes the sequence uses, under its name, its top level
-                with the grid's; in from the side as far as the name, or less
-                where the room left of the grid is narrower */}
+                with the grid's; in from the side as far as the name's text
+                (the chip's inset, then the name button's padding and
+                border), or less where the room left of the grid is
+                narrower */}
             {sequenceRow && (
               <div
                 className="pointer-events-auto absolute"
                 style={{
                   top: BREATHING,
-                  left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label), (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH}px - ${GAP}))`,
+                  left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH}px - ${GAP}))`,
                 }}
               >
                 <SequenceScale />

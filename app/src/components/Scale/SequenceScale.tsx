@@ -6,7 +6,8 @@ import { ScaleKeys } from "./ScaleKeys"
 
 /**
  * The scale the sequence makes: every pitch class its steps' notes use, lit
- * on the keyboard, with no tonic. Nothing while no step has a note.
+ * on the keyboard, with no tonic; those the patch's scale leaves out lit in
+ * the error colour. Nothing while no step has a note.
  */
 export const SequenceScale: FC = () => {
   const localized = useLocalization()
@@ -20,6 +21,7 @@ export const SequenceScale: FC = () => {
     }
     return [...classes].sort((a, b) => a - b).join(",")
   })
+  const declared = usePatchSelector((patch) => patch.scale)
   if (used === "") {
     return null
   }
@@ -31,7 +33,11 @@ export const SequenceScale: FC = () => {
   }
   return (
     <div data-sequence-scale>
-      <ScaleKeys scale={scale} label={localized["sequencer-sequence-scale"]} />
+      <ScaleKeys
+        scale={scale}
+        label={localized["sequencer-sequence-scale"]}
+        declared={declared}
+      />
     </div>
   )
 }
