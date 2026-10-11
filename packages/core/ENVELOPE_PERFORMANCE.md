@@ -18,8 +18,8 @@ eligible. Adding points therefore resumes without emitting into rendered history
 Run the repeatable fixtures from the repository root:
 
 ```sh
-npm exec --workspace @midiseq/core -- vitest run src/engine/envelopeLookup.test.ts
-npm exec --workspace @midiseq/core -- vitest bench --run src/engine/envelopeLookup.bench.ts
+pnpm --dir packages/core exec vitest run src/engine/envelopeLookup.test.ts
+pnpm --dir packages/core exec vitest bench --run src/engine/envelopeLookup.bench.ts
 ```
 
 The benchmark covers 0/32/256/2,048 points, arbitrary-time reads, four modulated
