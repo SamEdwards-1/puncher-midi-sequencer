@@ -15,13 +15,17 @@ WebMCP is a draft from the W3C Web Machine Learning Community Group. The API is 
 
 ## What an agent can do {#tools}
 
-PUNCHER offers fifteen tools. With them an agent can read the whole sequence and change almost anything you can change by hand.
+PUNCHER offers nineteen tools. With them an agent can read the whole sequence and change almost anything you can change by hand.
 
 | Tool | Does |
 | --- | --- |
 | `get_sequence` | Reads everything: settings, voices and patterns, every step that holds anything, modulations, the transport, and the selection |
 | `set_steps` | Notes, transposition, rests and skips, [jumps](/docs/jumps), and [CC envelopes](/docs/envelopes), on any number of steps |
 | `set_voices` | A voice's settings, its pattern, and its dots' options |
+| `list_rhythm_presets` | Lists the named rhythms of the voice's **Presets** panel, each with its group, pace, and dots |
+| `apply_rhythm_preset` | Puts a named rhythm on a voice, as choosing it in the **Presets** panel does |
+| `set_euclidean` | Spreads a number of hits as evenly as they go over a pattern, then turns it, as the panel's **Hits**, **Length**, and **Rotate** do |
+| `transform_pattern` | What the panel's **Edit** bar does: reverse, invert, mirror, double, halve, random, clear, or fill |
 | `set_sequencer` | Tempo, size, pace, direction, loop, scale, and the rest of the sequencer's settings |
 | `set_modulations` | Binds a setting to a CC, as its gear does, so step envelopes [modulate](/docs/modulation) it |
 | `step_menu` | What right-clicking a step offers: copy, paste, insert before or after, clear, delete |
@@ -32,7 +36,7 @@ PUNCHER offers fifteen tools. With them an agent can read the whole sequence and
 | `undo`, `redo` | **Edit → Undo** and **Redo** |
 | `clear_sequence` | Empties the steps and resets the voices |
 
-Steps, voices, and dots are numbered from 1, as PUNCHER shows them. Notes are named, with C4 as middle C.
+Steps, voices, and dots are numbered from 1, as PUNCHER shows them. Notes are named, with C4 as middle C. When a voice's dots are a preset or a Euclidean rhythm, the tools say which beside them, as the **Presets** panel does.
 
 ## What stays yours {#limits}
 
