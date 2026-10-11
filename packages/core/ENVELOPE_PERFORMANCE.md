@@ -32,3 +32,10 @@ For browser validation, run the same point counts during playback and live edits
 Record SchedulerStats p50/p95/p99, maximum scheduling gap and allocation profiles
 separately from sampler timings. Do not equate microbenchmark timings with
 browser scheduling latency or increase the render budget to hide expensive reads.
+
+The full migration baseline now has deterministic browser playback/live-edit,
+MIDI import/replan/export, recording finalization and staged audio fixtures. See
+[the comparison protocol](../../performance/BASELINE.md) and
+[the measured developer run](../../performance/RESULTS.md). These retain
+initialization/transfer overhead and pending allocation/peak-memory evidence
+separately from the sampler microbenchmark.

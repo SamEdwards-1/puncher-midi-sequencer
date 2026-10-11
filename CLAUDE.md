@@ -1,9 +1,8 @@
-# CLAUDE.md
+@AGENTS.md
 
-## Ending a task
+## Claude Code only
 
-When a task changes anything visible in the app, finish by running it in the
-preview (the `midiseq-app` configuration in `.claude/launch.json`) and give the
-preview URL (e.g. `http://localhost:<port>`) at the end of the summary, so the
-change can be checked straight away. Skip it for changes the app can't show,
-such as tests, tooling or docs.
+- Preview: start `midiseq-app` from `.claude/launch.json` with `preview_start`.
+- Lane agents load the `claude-mods:*` skills that fit, over gstack's:
+  `react-ops`, `typescript-ops`, `a11y-ops`, `testing-ops`; reviewers also
+  `review`. Name the ones used in the final report.
