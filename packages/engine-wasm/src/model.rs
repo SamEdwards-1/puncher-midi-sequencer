@@ -155,7 +155,7 @@ pub struct Point {
 pub struct Voice {
     pub enabled: bool,
     pub pace: String,
-    pub length: f64,
+    pub gate: f64,
     pub rule: String,
     pub transpose_amt: f64,
     pub transpose_fit: String,

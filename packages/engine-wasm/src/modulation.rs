@@ -56,7 +56,7 @@ fn numbers(from: i32, to: i32) -> Vec<Value> {
 fn choices(t: &Target) -> Vec<Value> {
     match t.setting.as_str() {
         "pace" => strings(&PACES),
-        "length" => (0..19)
+        "gate" => (0..19)
             .map(|i| json!((10 + i * 5) as f64 / 100.0))
             .collect(),
         "rule" => strings(&VOICE_RULES),
@@ -224,7 +224,7 @@ impl Index {
             match self.patch.modulations[*i].target.setting.as_str() {
                 "enabled" => v.enabled = value.as_bool().unwrap(),
                 "pace" => v.pace = value.as_str().unwrap().into(),
-                "length" => v.length = value.as_f64().unwrap(),
+                "gate" => v.gate = value.as_f64().unwrap(),
                 "rule" => v.rule = value.as_str().unwrap().into(),
                 "transposeAmt" => v.transpose_amt = value.as_f64().unwrap(),
                 "transposeFit" => v.transpose_fit = value.as_str().unwrap().into(),

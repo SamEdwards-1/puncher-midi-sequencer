@@ -79,18 +79,35 @@ pub fn jump_rule(rule: &JumpRule, count: usize) -> bool {
         _ => true,
     }
 }
-pub fn view(index: usize, size: usize, flip: bool) -> usize {
-    if !flip || index >= size {
+pub fn view(index: usize, size: usize, flip: bool, loop_end: usize) -> usize {
+    let length = loop_end.min(size - 1) + 1;
+    if !flip || index >= length {
         return index;
     }
     let width = (size as f64).sqrt().ceil() as usize;
-    let rows = size.div_ceil(width);
-    let tall = size - (rows - 1) * width;
+    let rows = length.div_ceil(width);
+    let tall = length - (rows - 1) * width;
     if index < tall * rows {
         index % rows * width + index / rows
     } else {
         let past = index - tall * rows;
         past % (rows - 1) * width + tall + past / (rows - 1)
+    }
+}
+pub fn position_of(step: usize, size: usize, flip: bool, loop_end: usize) -> usize {
+    let length = loop_end.min(size - 1) + 1;
+    if !flip || step >= length {
+        return step;
+    }
+    let width = (size as f64).sqrt().ceil() as usize;
+    let rows = length.div_ceil(width);
+    let tall = length - (rows - 1) * width;
+    let row = step / width;
+    let col = step % width;
+    if col < tall {
+        col * rows + row
+    } else {
+        tall * rows + (col - tall) * (rows - 1) + row
     }
 }
 pub fn content(s: &Step) -> bool {
@@ -107,8 +124,9 @@ pub fn loop_end(p: &Patch) -> usize {
     }
 }
 pub fn playable(p: &Patch, flip: bool) -> Vec<usize> {
-    (0..=loop_end(p))
-        .filter(|i| p.steps[view(*i, p.size, flip)].state != "skip")
+    let end = loop_end(p);
+    (0..=end)
+        .filter(|i| p.steps[view(*i, p.size, flip, end)].state != "skip")
         .collect()
 }
 pub fn next_step(

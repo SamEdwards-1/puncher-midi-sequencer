@@ -107,7 +107,7 @@ export const parityFixtures = (): { name: string; patch: PatchJSON }[] => {
     ...[
       "enabled",
       "pace",
-      "length",
+      "gate",
       "rule",
       "transposeAmt",
       "transposeFit",

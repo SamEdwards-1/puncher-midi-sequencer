@@ -36,6 +36,7 @@ impl Engine {
         }
         let steps = playable(p, self.state.actions.flip);
         r.position = from
+            .map(|step| position_of(step, p.size, self.state.actions.flip, loop_end(p)))
             .filter(|i| steps.contains(i))
             .unwrap_or_else(|| steps.first().copied().unwrap_or(0));
     }
@@ -181,6 +182,7 @@ impl Engine {
                     self.state.runtime.position,
                     self.index.patch.size,
                     self.state.actions.flip,
+                    loop_end(&self.index.patch),
                 )
             })
     }
@@ -203,6 +205,7 @@ impl Engine {
             self.state.navigation_direction = nav.direction.clone();
         }
         let steps = playable_at(&self.index.patch, nav.size, &nav.loop_mode, flip);
+        let end = loop_end_at(&self.index.patch, nav.size, &nav.loop_mode);
         if steps.is_empty() {
             self.state.runtime.next_seq_beat = grid(beat + pace(&self.index.patch.pace));
             return;
@@ -213,10 +216,10 @@ impl Engine {
                 self.state.runtime.position = steps[0];
             }
         } else {
-            self.state.runtime.position = self.advance(&steps, &nav.direction);
+            self.state.runtime.position = self.advance(&steps, &nav.direction, nav.size, flip, end);
         }
         let position = self.state.runtime.position;
-        let step = view(position, nav.size, flip);
+        let step = view(position, nav.size, flip, end);
         let landed = self.index.sequencer(Some(step), 0.0);
         let length = pace(&landed.pace);
         self.state.runtime.next_seq_beat = grid(beat + length);
@@ -304,9 +307,16 @@ impl Engine {
             )
         }
     }
-    fn advance(&mut self, steps: &[usize], direction: &str) -> usize {
+    fn advance(
+        &mut self,
+        steps: &[usize],
+        direction: &str,
+        size: usize,
+        flip: bool,
+        loop_end: usize,
+    ) -> usize {
         if let Some(queued) = self.state.runtime.queued.take() {
-            return self.enter_range(queued, steps, direction);
+            return self.enter_range(position_of(queued, size, flip, loop_end), steps, direction);
         }
         let jump = self.index.patch.steps[self.current_step()].jump.clone();
         if let Some(dest) = jump.dest {
@@ -323,11 +333,11 @@ impl Engine {
             }
             self.state.runtime.jump_counts[position] = count + 1;
             if probability(jump.probability, &mut self.state.rng) && jump_rule(&jump.rule, count) {
-                return self.enter_range(dest, steps, direction);
+                return self.enter_range(position_of(dest, size, flip, loop_end), steps, direction);
             }
         }
         if let Some(normal) = jump.normal {
-            return self.enter_range(normal, steps, direction);
+            return self.enter_range(position_of(normal, size, flip, loop_end), steps, direction);
         }
         next_step(
             direction,
@@ -518,7 +528,7 @@ impl Engine {
             {
                 on + hit_pace
             } else {
-                on + hit_pace * voice.length
+                on + hit_pace * voice.gate
             };
             let tie = hit == 0 && joining == "tie";
             let previous = r.active_note.clone();
@@ -590,7 +600,8 @@ fn loop_end_at(p: &Patch, size: usize, mode: &str) -> usize {
     }
 }
 fn playable_at(p: &Patch, size: usize, mode: &str, flip: bool) -> Vec<usize> {
-    (0..=loop_end_at(p, size, mode))
-        .filter(|i| p.steps[view(*i, size, flip)].state != "skip")
+    let end = loop_end_at(p, size, mode);
+    (0..=end)
+        .filter(|i| p.steps[view(*i, size, flip, end)].state != "skip")
         .collect()
 }

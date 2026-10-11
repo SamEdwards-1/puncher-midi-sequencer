@@ -28,7 +28,10 @@ pnpm --dir app dev
 For a production opt-in, set the same environment variable before
 `pnpm --dir app build` or `pnpm build`. Vite replaces the flag at build time;
 Turbo hashes it for build caching. Unset it to build the TypeScript default.
-Both production variants passed locally and are built in the new WASM CI job.
+Both production variants passed locally before rebasing onto `c43ebf3` and are
+built in the new WASM CI job. On that base both variants hit the same existing
+first-download budget: 782.6 kB raw / 236.4 kB gzip versus 780 / 236 kB. The
+budget remains unchanged; this integration failure is tracked in the PR review.
 
 Validation commands:
 
@@ -42,7 +45,7 @@ pnpm check
 pnpm --dir app exec vitest run src/services/wasmWorkers.test.ts src/services/StepWork.test.ts src/services/MidiExporter.test.ts src/services/RoundPreviewer.test.ts src/audio/renderAudio.test.ts
 ```
 
-`test:wasm` runs 225 established engine/MIDI tests with the compiled Rust engine
+`test:wasm` runs 247 established engine/MIDI tests with the compiled Rust engine
 substituted, then 94 direct differential/initialization cases. Fixtures cover all
 directions, voice rules, pace choices and modulation targets; exact ordered events,
 RNG states, equal-beat budget continuation, dormant empty envelopes, queued steps,
@@ -54,6 +57,9 @@ fields. Two native tests pin JS rounding boundaries and u32 Mulberry32 vectors.
 Imported envelope IDs preserve JavaScript string-key identity, including negative
 integers, values beyond u32 and exponential notation, through rendering, snapshots,
 restore and live edits. These four regressions failed before the review repair.
+The rebased port also matches the merged voice `gate` field and modulation, and
+Flip's loop-bounded order and stored-step start/queue/jump mapping. All 16 affected
+upstream Flip cases failed before the integration repair and passed afterward.
 The explicit Infinity budget, rounding boundary and default-rollout regressions
 were observed failing before their fixes. The 69 focused app tests cover prepared
 preview results, exact MIDI bytes and deduplicated synth input, round residency and
@@ -95,8 +101,10 @@ failure. The default factory does not initialize or fetch WASM.
 
 Raw final samples: [engine-wasm-v1-windows-edge.json](engine-wasm-v1-windows-edge.json).
 These samples were captured at implementation head `b1abe08`, before the review
-repair to envelope-ID transport. They remain the rollout baseline; timing and
-memory were not remeasured after that correctness repair.
+repairs and rebase. They remain the rollout baseline; the three-repeat timing and
+memory comparison was not repeated after those correctness repairs. A one-repeat
+post-rebase smoke run matched all 20 consumer payloads, with a clean console;
+its timings do not replace the rollout baseline.
 The harness is `app/src/performance/rustEngine.ts` and its dedicated worker.
 With this lane's dev server running, the reproducible local command is:
 
@@ -150,7 +158,7 @@ patch posting and development loading/GC can stall the page even for a resident
 API. The non-snapshot jobs' maximum observed page timer gap is 27.50 ms.
 
 The measured baseline WASM was 464,683 bytes (about 164.51 kB gzip); the reviewed
-envelope-ID repair builds to 443,396 bytes (156,679 bytes gzip). Both baseline
+port builds to 444,294 bytes (157,081 bytes gzip). Both baseline
 production builds keep the
 existing first-download budget at 755.9 kB raw / 228.1 kB gzip; WASM is an emitted
 lazy asset, fetched only when selected. Rust linear memory peaks at 1.125 MiB for
