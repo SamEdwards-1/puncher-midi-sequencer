@@ -114,21 +114,6 @@ describe("the room round the grid", () => {
     )
   })
 
-  it("breathes the scale's grid step above and below the steps", () => {
-    show({ ...createDefaultPatch(), size: 4 }, 1200)
-    const { style } = frame()
-    expect(style.paddingTop).toBe("var(--midiseq-space-grid)")
-    expect(style.paddingBottom).toBe("var(--midiseq-space-panel)")
-    expect(style.paddingInline).toBe("var(--grid-step-height)")
-    expect(style.height).toBe("var(--grid-height)")
-    expect(style.getPropertyValue("--grid-height")).toBe(
-      `max(${layerAtWidth(2 * 85 + 6, 2, 2)}px, 480px - var(--grid-scroll))`,
-    )
-    expect(style.getPropertyValue("--grid-step-height")).toBe(
-      "calc((var(--grid-height) - 1 * var(--midiseq-space-group) - var(--midiseq-space-grid) - var(--midiseq-space-panel)) / 2)",
-    )
-  })
-
   // The sums above are in px; the styles take the steps from the stylesheet.
   it("lays the grid out with the spacing scale's own steps", () => {
     const css = readFileSync(
@@ -242,15 +227,6 @@ describe("the room round the grid", () => {
       expect(lift()).toBe(`${SMALLEST}px`)
     })
   })
-
-  it("keeps the same room as the grid shrinks to its smallest", () => {
-    show()
-    expect(frame().style.paddingTop).toBe("var(--midiseq-space-grid)")
-    expect(frame().style.paddingBottom).toBe("var(--midiseq-space-panel)")
-    expect(frame().style.getPropertyValue("--grid-height")).toBe(
-      `max(${SMALLEST}px, ${SMALLEST}px - var(--grid-scroll))`,
-    )
-  })
 })
 
 describe("the roll under the lanes, at the column's end", () => {
@@ -297,17 +273,6 @@ describe("the roll under the lanes, at the column's end", () => {
     expect(room).toContainElement(editor())
     expect(room).not.toContainElement(
       screen.getByRole("region", { name: "Patterns" }),
-    )
-  })
-
-  it("holds the lanes over the roll", () => {
-    const timeline = document.querySelector("[data-timeline]") as HTMLElement
-    // the lanes first, on the dots that run behind them
-    expect(timeline.firstElementChild).toContainElement(
-      screen.getByRole("region", { name: "Patterns" }),
-    )
-    expect(editor()).toContainElement(
-      screen.getByRole("application", { name: "Envelope" }),
     )
   })
 

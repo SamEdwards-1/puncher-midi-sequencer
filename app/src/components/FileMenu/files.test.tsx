@@ -1,5 +1,6 @@
 import {
   createDefaultPatch,
+  createDemoPatch,
   createFile,
   createPatternsFile,
   parseFile,
@@ -146,15 +147,26 @@ describe("files", () => {
     expect(patch().tempo).toBe(120)
   })
 
-  it("starts a new patch", async () => {
+  it("starts a new patch, resetting its contents, history, file and recording", () => {
     setup()
+    act(() => {
+      rootStore.sequencerStore.patch = createDemoPatch()
+    })
+    rootStore.sequencerStore.fileName = "song.midiseq.json"
     click("Tempo up")
+    click("Record")
 
     click("File")
     click("New")
 
-    await waitFor(() => expect(patch().tempo).toBe(120))
+    expect(patch().tempo).toBe(120)
+    expect(patch().steps.every((step) => step.notes.length === 0)).toBe(true)
+    expect(patch().steps.every((step) => step.jump.dest === null)).toBe(true)
+    expect(patch().voices[0].rule).toBe("nth")
+    expect(patch().voices[1].enabled).toBe(false)
+    expect(rootStore.history.canUndo).toBe(false)
     expect(rootStore.sequencerStore.fileName).toBeNull()
+    expect(rootStore.recorder.isRecording).toBe(false)
   })
 })
 
@@ -482,16 +494,6 @@ describe("ending a take", () => {
       rootStore.midiInput.handleMessage([0x90, 72, 100])
     })
     expect(patch().steps[0].notes).toEqual([])
-  })
-
-  it("ends on New", () => {
-    setup()
-    arm()
-
-    click("File")
-    click("New")
-
-    expect(rootStore.recorder.isRecording).toBe(false)
   })
 
   it("carries on when opening is called off", () => {

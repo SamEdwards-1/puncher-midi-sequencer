@@ -96,33 +96,6 @@ describe("App", () => {
     expect(rootStore.recorder.target).toBe(3)
   })
 
-  // Clear all went with the logo bar: File → New is how a patch is emptied.
-  it("empties the steps and resets the voices with File → New", () => {
-    const rootStore = createStore()
-    // yes, the changes can go
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
-    render(<App rootStore={rootStore} />)
-    const patch = () => rootStore.sequencerStore.patch
-
-    // the demo patch starts with chords, jumps and three voices playing
-    expect(patch().steps[0].notes.length).toBeGreaterThan(0)
-    expect(patch().voices[1].enabled).toBe(true)
-    fireEvent.click(screen.getByRole("button", { name: "Tempo up" }))
-
-    fireEvent.click(screen.getByRole("button", { name: "File" }))
-    fireEvent.click(screen.getByRole("button", { name: "New" }))
-
-    expect(patch().steps.every((step) => step.notes.length === 0)).toBe(true)
-    expect(patch().steps.every((step) => step.jump.dest === null)).toBe(true)
-    expect(patch().voices[0].rule).toBe("nth")
-    expect(patch().voices[1].enabled).toBe(false)
-    // unlike Clear all, New is a whole new patch: the tempo goes back too,
-    // and its history starts fresh rather than one Undo from the old one
-    expect(patch().tempo).toBe(120)
-    expect(rootStore.history.canUndo).toBe(false)
-    confirm.mockRestore()
-  })
-
   it("asks for MIDI access when the app starts, and again on request", async () => {
     let attempts = 0
     const rootStore = new RootStore({
