@@ -17,7 +17,7 @@
    The two here, Default dark and Default light, are Deep Harbor and
    Overcast, made from VS Code themes like the rest under theme/themes/.
    Those are built on the layout in theme/layout.css: a colour added here
-   needs adding there too, and npm run theme -- --all makes them again. */
+   needs adding there too, and pnpm theme --all makes them again. */
 :root {
   /* booksss, the UI font, is preloaded from the page's head
      (scripts/uiFont.ts); the stack after it is what the UI was set in before */

@@ -6,7 +6,7 @@ import sharp from "sharp"
 import { decompress } from "wawoff2"
 
 // The punch-card logo (issue #210) and every icon made from it, for the app
-// and the docs site: `npm run logo --workspace app` rewrites them all.
+// and the docs site: `pnpm --dir app logo` rewrites them all.
 // Sixteen slots whose punched ones spell P, beside PUNCHER set in booksss,
 // the UI's font. The top bar sets the word as text (TopBar.tsx, to the
 // numbers below); the SVG lockup outlines it, so it needs no font. The

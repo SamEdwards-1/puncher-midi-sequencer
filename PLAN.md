@@ -184,7 +184,7 @@ The sequencer's own motion sent out as CC. Deferred, and described in
 
 | Concern | Choice |
 |---|---|
-| Repo | npm workspaces + Turbo: `app/` and `packages/core` (`@midiseq/core`) |
+| Repo | pnpm workspaces + Turbo: `app/` and `packages/core` (`@midiseq/core`) |
 | Build / test | React 19, TypeScript, Vite 7, Vitest 4 (jsdom), Testing Library |
 | Lint / format | Biome with Signal's settings |
 | Domain state | MobX stores on a `RootStore`, bridged with `useMobxSelector` / `useMobxGetter` |

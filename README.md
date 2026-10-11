@@ -41,13 +41,22 @@ rings that dot's notes.
 ## Running it
 
 The support website lives in `site/` alongside `app/`. Run it separately with
-`npm run dev --workspace site` and open http://localhost:3001. See
+`pnpm --dir site dev` and open http://localhost:3001. See
 [the site README](site/README.md) for its build, app-link configuration, and theme tokens.
 
+The repository uses [pnpm](https://pnpm.io) workspaces; `packageManager` in
+`package.json` pins its version, which `corepack enable` (once, with Node 24
+or earlier) or `npm install -g pnpm` provides.
+
 ```bash
-npm install
-npm start
+pnpm install
+pnpm start
 ```
+
+Each git worktree gets its own `node_modules`, so `@midiseq/core` resolves to
+that worktree's own `packages/core`, while pnpm hard-links every package from
+one store on the drive: a worktree's `pnpm install` downloads nothing and takes
+almost no extra disk.
 
 Then open the address it prints — http://localhost:3000, or the next free
 port if something else already has it — and allow MIDI when the browser asks.
@@ -548,7 +557,7 @@ Tick **Built-in synth** among the outputs in **Settings → MIDI** and midiseq
 plays on its own, each voice with a General MIDI instrument of its own, chosen
 under **Instrument** in the voice's card among the lanes. It plays MuseScore General, by
 S. Christian Collins and Frank Wen (MIT), served with the app, fetched the
-first time it's wanted and kept in the browser; `npm run dev` and the build
+first time it's wanted and kept in the browser; `pnpm dev` and the build
 download it for you (see `scripts/fetch-soundfont.mjs`). Its sound starts with
 your first click or key press, as
 browsers ask. **Settings → SoundFont** lists it, and any SF2, SF3 or DLS files
@@ -676,20 +685,20 @@ On a Mac, `⌘` stands in for `Ctrl`.
 
 | Command | Does |
 |---|---|
-| `npm start` | dev server |
-| `npm run build` | production build |
-| `npm test` | the quick tests: all but the app's whole-app ones |
-| `npm run test:all` | all tests |
-| `npm run typecheck` | `tsc --noEmit` everywhere |
-| `npm run check` | Biome lint and format |
-| `npm run format` | Biome format, rewriting files |
-| `npm run theme -- <theme.json>` | a theme from a VS Code theme (below) |
+| `pnpm start` | dev server |
+| `pnpm build` | production build |
+| `pnpm test` | the quick tests: all but the app's whole-app ones |
+| `pnpm test:all` | all tests |
+| `pnpm typecheck` | `tsc --noEmit` everywhere |
+| `pnpm check` | Biome lint and format |
+| `pnpm format` | Biome format, rewriting files |
+| `pnpm theme <theme.json>` | a theme from a VS Code theme (below) |
 
 The app's whole-app tests, any test file that renders `<App>`, take about
-half a second each and make up most of the time, so `npm test` leaves them
+half a second each and make up most of the time, so `pnpm test` leaves them
 out. Run the ones for what you've changed with, say,
-`npm run test:all -w app -- src/components/StepEditor`, and all of them with
-`npm run test:all`.
+`pnpm --dir app test:all src/components/StepEditor`, and all of them with
+`pnpm test:all`.
 
 - `packages/core` — the sequencer itself: entities, the engine, patch
   commands, the file format, and MIDI files and messages. No React, no MobX,
@@ -736,7 +745,7 @@ light, live in `app/src/styles.css`. More can be made from any VS Code colour
 theme:
 
 ```bash
-npm run theme -- path/to/theme.json --name "Midnight"
+pnpm theme path/to/theme.json --name "Midnight"
 ```
 
 The theme's JSON can have comments, as VS Code's often do. The name defaults
@@ -788,7 +797,7 @@ It writes `app/src/theme/themes/<id>.css`, with a comment beside each colour
 saying where it came from, and lists the theme in `themes.json`, which
 Settings → Theme reads, offering it among the dark themes or the light. The
 VS Code theme is kept beside it as `<id>.vscode.json`, so
-`npm run theme -- --all` can make every theme again: after a colour is added
+`pnpm theme --all` can make every theme again: after a colour is added
 to the layout, say. It gathers the brights afresh first, and draws the
 default themes' jumps and collisions in `styles.css` from them too. A test
 fails until that has been done.

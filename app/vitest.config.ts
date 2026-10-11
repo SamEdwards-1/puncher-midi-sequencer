@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
 
 // Tests that render the whole app take half a second or so each, and there
-// are hundreds, so they're a project of their own that `npm test` leaves out:
+// are hundreds, so they're a project of their own that `pnpm test` leaves out:
 // every test file that renders <App>.
 const src = fileURLToPath(new URL("src", import.meta.url))
 const appTests = readdirSync(src, { recursive: true, encoding: "utf8" })

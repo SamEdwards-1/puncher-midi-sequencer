@@ -2,7 +2,7 @@ import generated from "./themes/themes.json"
 
 // The themes themselves are CSS variables selected by data-theme on the
 // root: the built-in two in styles.css (Deep Harbor and Overcast, the
-// defaults), and each one made from a VS Code theme (npm run theme) in a
+// defaults), and each one made from a VS Code theme (pnpm theme) in a
 // stylesheet of its own under themes/, all of which load here.
 import.meta.glob("./themes/*.css", { eager: true })
 
