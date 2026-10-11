@@ -4,8 +4,9 @@ Issue #266 ports the complete numerical sequencer runtime to Rust. The app keeps
 TypeScript as the batch default because the measured end-to-end Rust path still
 regresses. Enable the full Rust implementation explicitly with
 `VITE_BATCH_ENGINE=wasm` for development or production builds. This is a validated
-port with a gated rollout, not a claim of a default speedup. Live playback remains
-TypeScript; moving its ownership belongs to #267.
+port with a gated rollout, not a claim of a default speedup. Live playback now runs
+in a separate playback worker, defaulting to TypeScript. Its independent opt-in is
+`VITE_PLAYBACK_ENGINE=wasm`; see [live playback evidence](playback-worker.md).
 
 ## Reproduce the build and checks
 
