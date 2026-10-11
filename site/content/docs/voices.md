@@ -42,7 +42,7 @@ Dots show their settings: a ratchet splits a dot into its hits, a probability be
 
 ## Rhythm presets {#rhythm-presets}
 
-The **wand** at the start of an open voice's strip, before **Pattern**, opens its **Presets**: named rhythms to start from, and ways to reshape the dots it has. The panel hangs under the card, so the dots stay in view while it changes them; where there is no room below, it opens above. Escape or a click outside closes it. Every change it makes is one undo.
+The **wand** at the start of an open voice's strip, before **Pattern**, opens its **Presets**: named rhythms to start from, and ways to reshape the dots it has. The panel hangs under the card, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it opens above. Escape or a click outside closes it. Every change it makes is one undo.
 
 At its top, **Preset** names the rhythm the dots are, or says **Custom** when they are none. The list under it holds the built-in presets in two sections: **Percussion**, with Drums, Clave & Latin, Polymeters, and Variations, and **Melody**, with Pulses and Phrases. Each preset shows its dots, its pace, and its rule if it has one. Point at a preset, or move to it with the arrow keys, to try it on the card's dots, drawn dashed with the band its pace would reach. Move away and the voice's own dots come back. Click it, or press Enter, to choose it: that sets the dots, the pattern's length, the pace, and the rule if the preset has one. The [table below](#preset-table) lists them all.
 
