@@ -17,7 +17,6 @@ import {
   RENDER_BUDGET,
   StepAdvanceEvent,
   StepIndex,
-  StepNote,
   sameModulationValue,
   sameTarget,
   stepEvents,
@@ -26,6 +25,7 @@ import {
 } from "@midiseq/core"
 import { action, makeObservable, observable } from "mobx"
 import { OutputAssignment, OutputRouter } from "./OutputRouter"
+import type { PreparedNotes } from "./previewResult"
 import {
   CreateRoundPreviewer,
   createWorkerRoundPreviewer,
@@ -85,16 +85,17 @@ interface Round {
   step: StepIndex | null
   from: EngineSnapshot
   // as played at `notesRevision` of the patch; null until played
-  notes: StepNote[] | null
+  picture: PreparedNotes | null
   notesRevision: number
   // the latest revision it has been handed out to be played at
   askedRevision: number
 }
 
 /** The notes the sounding step plays, as the sequence plays it this time. */
-export interface RoundNotes {
+export interface RoundNotes extends PreparedNotes {
   step: StepIndex
-  notes: StepNote[]
+  id: number
+  revision: number
 }
 
 /**
@@ -509,14 +510,14 @@ export class SequencerPlayer {
    * long as the run lasted. Notes for a round gone by are dropped, as are
    * any older than those a round already shows, so it never goes back.
    */
-  private roundPlayed = ({ id, revision, notes }: PlayedRound) => {
+  private roundPlayed = ({ id, revision, notes, collisions }: PlayedRound) => {
     const round = this.roundWithId(id)
     if (round === undefined || revision <= round.notesRevision) {
       this.roundStats.dropped()
       return
     }
     this.roundStats.shown(revision < this.revision)
-    round.notes = notes
+    round.picture = { notes, collisions }
     round.notesRevision = revision
     if (round === this.round) {
       this.roundNotes = this.notesOf(round)
@@ -544,9 +545,9 @@ export class SequencerPlayer {
   // the step it was on.
   private notesOf(round: Round | null): RoundNotes | null {
     const step = round?.step ?? this.step
-    return round === null || round.notes === null || step === null
+    return round === null || round.picture === null || step === null
       ? null
-      : { step, notes: round.notes }
+      : { step, id: round.id, revision: round.notesRevision, ...round.picture }
   }
 
   setSendClock = (send: boolean) => {
@@ -1023,7 +1024,7 @@ export class SequencerPlayer {
         time: Math.max(this.timeAt(beat), now),
         step: landed?.step ?? null,
         from,
-        notes: null,
+        picture: null,
         notesRevision: -1,
         askedRevision: -1,
       })

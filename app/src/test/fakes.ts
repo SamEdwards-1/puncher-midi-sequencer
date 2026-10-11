@@ -1,4 +1,16 @@
 import { MIDISink } from "../services/MIDISink"
+import { MidiExporter } from "../services/MidiExporter"
+import { MidiImportSession } from "../services/MidiImportSession"
+import type {
+  MidiExportReply,
+  MidiExportRequest,
+} from "../services/midiExportProtocol"
+import { runMidiExport } from "../services/midiExportRunner"
+import type {
+  MidiImportReply,
+  MidiImportRequest,
+} from "../services/midiImportProtocol"
+import { createMidiImportRunner } from "../services/midiImportRunner"
 import {
   CreateRoundPreviewer,
   playJob,
@@ -20,6 +32,28 @@ export const immediateStepWork = () =>
         this.onmessage?.({
           data: runStepWork(job),
         } as MessageEvent<StepWorkResult>)
+      },
+      terminate() {},
+    }
+    return worker as unknown as Worker
+  })
+
+export const immediateMidiExporter = (
+  schedule: (run: () => void) => void = (run) => run(),
+) =>
+  new MidiExporter(() => {
+    const worker = {
+      onmessage: null as
+        | ((event: MessageEvent<MidiExportReply>) => void)
+        | null,
+      onerror: null,
+      onmessageerror: null,
+      postMessage(request: MidiExportRequest) {
+        schedule(() =>
+          this.onmessage?.({
+            data: runMidiExport(request),
+          } as MessageEvent<MidiExportReply>),
+        )
       },
       terminate() {},
     }
@@ -151,3 +185,21 @@ export const noOutputsChosen = (): Storage => {
     },
   }
 }
+
+/** In-process transport for UI tests; session and worker runner stay real. */
+export const immediateMidiImportSession = () =>
+  new MidiImportSession(() => {
+    const run = createMidiImportRunner()
+    const worker = {
+      onmessage: null as
+        | ((event: MessageEvent<MidiImportReply>) => void)
+        | null,
+      postMessage(request: MidiImportRequest) {
+        this.onmessage?.({
+          data: run(request).reply,
+        } as MessageEvent<MidiImportReply>)
+      },
+      terminate() {},
+    }
+    return worker as unknown as Worker
+  })

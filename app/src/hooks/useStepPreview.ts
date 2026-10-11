@@ -1,4 +1,4 @@
-import { previewsAlike, StepIndex, StepPreview } from "@midiseq/core"
+import { previewsAlike, StepIndex } from "@midiseq/core"
 import { useEffect, useSyncExternalStore } from "react"
 import { ShownStepPreview } from "../services/StepWork"
 import { useAccentAmount } from "./useAccentAmount"
@@ -6,11 +6,14 @@ import { useMobxSelector } from "./useMobxSelector"
 import { usePatchSelector } from "./usePatch"
 import { useStores } from "./useStores"
 
-const sameLive = (a: StepPreview | null, b: StepPreview | null) =>
+const sameLive = (a: ShownStepPreview | null, b: ShownStepPreview | null) =>
   a === b ||
   (a !== null &&
     b !== null &&
     a.notes === b.notes &&
+    a.collisions === b.collisions &&
+    a.revision === b.revision &&
+    a.roundId === b.roundId &&
     a.voiceDots === b.voiceDots)
 
 /**
@@ -33,7 +36,13 @@ export function useStepPreview(step: StepIndex): ShownStepPreview {
     () => {
       const round = player.roundNotes
       return round?.step === step && player.voiceDots !== null
-        ? { notes: round.notes, voiceDots: player.voiceDots }
+        ? {
+            notes: round.notes,
+            collisions: round.collisions,
+            revision: round.revision,
+            roundId: round.id,
+            voiceDots: player.voiceDots,
+          }
         : null
     },
     [player, step],

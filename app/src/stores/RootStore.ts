@@ -5,6 +5,8 @@ import { ClockFollower } from "../services/ClockFollower"
 import { FileService } from "../services/FileService"
 import { MIDIInput } from "../services/MIDIInput"
 import { MIDIRecorder } from "../services/MIDIRecorder"
+import { MidiExporter } from "../services/MidiExporter"
+import { MidiImportSession } from "../services/MidiImportSession"
 import { OutputRouter } from "../services/OutputRouter"
 import { SequencerPlayer } from "../services/SequencerPlayer"
 import { StepWork } from "../services/StepWork"
@@ -39,7 +41,9 @@ export interface RootStoreOptions {
   soundFonts?: SoundFontStore
   autoSave?: AutoSaveService
   audioRenderer?: AudioRenderer
+  createMidiImportSession?: () => MidiImportSession
   stepWork?: StepWork
+  midiExporter?: MidiExporter
 }
 
 export default class RootStore {
@@ -58,15 +62,19 @@ export default class RootStore {
   readonly player: SequencerPlayer
   // what the step in the editor plays, shared by the panels showing it
   readonly stepWork: StepWork
+  readonly midiExporter: MidiExporter
   readonly synthStore: SynthStore
   readonly soundFonts: SoundFontStore
   readonly fileService: FileService
   readonly recentFiles: RecentFilesStore
   readonly autoSave: AutoSaveService
   readonly audioRenderer: AudioRenderer
+  readonly createMidiImportSession: () => MidiImportSession
+  private readonly midiImports = new Set<MidiImportSession>()
 
   private readonly ownsSynthStore: boolean
   private readonly ownsStepWork: boolean
+  private readonly optionsOwnsMidiExporter: boolean
   private readonly unregisterReactions: () => void
   // what init started, to stop again
   private stopResumeOnGesture: (() => void) | null = null
@@ -74,7 +82,18 @@ export default class RootStore {
   private disposed = false
 
   constructor(options: RootStoreOptions = {}) {
+    this.createMidiImportSession = () => {
+      const session =
+        options.createMidiImportSession?.() ?? new MidiImportSession()
+      if (this.disposed) session.dispose()
+      else this.midiImports.add(session)
+      for (const previous of this.midiImports)
+        if (previous.disposed) this.midiImports.delete(previous)
+      return session
+    }
     this.ownsStepWork = options.stepWork === undefined
+    this.optionsOwnsMidiExporter = options.midiExporter === undefined
+    this.midiExporter = options.midiExporter ?? new MidiExporter()
     this.stepWork = options.stepWork ?? new StepWork()
     this.midiDeviceStore = new MIDIDeviceStore(
       options.requestMIDIAccess,
@@ -158,6 +177,9 @@ export default class RootStore {
     if (this.ownsStepWork) {
       this.stepWork.dispose()
     }
+    for (const session of this.midiImports) session.dispose()
+    if (this.optionsOwnsMidiExporter) this.midiExporter.dispose()
+    this.midiImports.clear()
     this.midiInput.dispose()
     this.midiDeviceStore.dispose()
     this.stopResumeOnGesture?.()

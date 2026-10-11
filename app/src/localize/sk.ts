@@ -2,6 +2,10 @@ import type { Translation } from "./en"
 
 // Slovak
 const sk: Translation = {
+  "sequencer-import-planning": "Pripravuje sa import…",
+  "sequencer-import-applying": "Importuje sa…",
+  "sequencer-import-patch-changed":
+    "Sekvencia sa zmenila. Skontrolujte náhľad a importujte znova.",
   "sequencer-preview-pending": "Pripravuje sa ukážka…",
   "sequencer-preview-unavailable": "Ukážka nie je k dispozícii",
   "sequencer-panel": "Sekvencér",

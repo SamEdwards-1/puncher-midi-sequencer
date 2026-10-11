@@ -2,6 +2,9 @@ import type { Translation } from "./en"
 
 // Simplified Chinese
 const zhHans: Translation = {
+  "sequencer-import-planning": "正在准备导入…",
+  "sequencer-import-applying": "正在导入…",
+  "sequencer-import-patch-changed": "序列已更改。请检查预览并重新导入。",
   "sequencer-preview-pending": "正在准备预览…",
   "sequencer-preview-unavailable": "预览不可用",
   "sequencer-panel": "音序器",
