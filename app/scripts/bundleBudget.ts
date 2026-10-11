@@ -138,10 +138,15 @@ export const bundleBudget = (budget: BundleBudget): Plugin => ({
   apply: "build",
   // after the worker plugin has put its files in the bundle
   enforce: "post",
-  generateBundle(_, bundle) {
-    const problems = overBudget(bundle, budget)
-    if (problems.length > 0) {
-      this.error(`Over the bundle budget:\n- ${problems.join("\n- ")}`)
-    }
+  generateBundle: {
+    // Vite adds dynamic-import preload dependencies during generateBundle.
+    // Measure after that code is present, rather than the earlier chunk.
+    order: "post",
+    handler(_, bundle) {
+      const problems = overBudget(bundle, budget)
+      if (problems.length > 0) {
+        this.error(`Over the bundle budget:\n- ${problems.join("\n- ")}`)
+      }
+    },
   },
 })

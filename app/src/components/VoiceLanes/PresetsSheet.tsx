@@ -12,7 +12,7 @@ import {
   PatternEdits,
   PresetsFoot,
   useEuclid,
-} from "./PresetsPanel"
+} from "./PresetsControls"
 import { presetName } from "./presets"
 import { VoicePace } from "./VoiceOptions"
 
