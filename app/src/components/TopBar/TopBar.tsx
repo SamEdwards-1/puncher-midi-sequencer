@@ -57,9 +57,14 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       className={cn(
         // the transport ends at the right of the window, where the grid's
         // content does, a panel step in from its edge, and at least a
-        // section step clear of the menus; a phone's has less to spare
-        "box-border flex h-12 flex-shrink-0 items-center justify-between border-b border-divider bg-background-dark",
-        columns === "phone" ? "gap-group px-strip" : "gap-section px-panel",
+        // section step clear of the menus; a phone's has less to spare.
+        // Over the sticky toolbar row below, so the menus open above it;
+        // with no rule between them the bar and that row read as one
+        // surface, where a phone's tabs keep theirs.
+        "relative z-30 box-border flex h-12 flex-shrink-0 items-center justify-between bg-background-dark",
+        columns === "phone"
+          ? "gap-group border-b border-divider px-strip"
+          : "gap-section px-panel",
       )}
     >
       {columns === "phone" ? (
