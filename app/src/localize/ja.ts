@@ -23,7 +23,7 @@ const ja: Translation = {
   "sequencer-action-sync-hint":
     "選択中のボイスをシーケンサーのレートで、1 ステップに 1 音ずつ演奏します (Y)",
   "sequencer-action-flip-hint":
-    "次のステップから、グリッドを行ごとではなく列ごとに再生します (F)",
+    "次のステップから、ループを行ごとではなく列ごとに再生します。録音はグリッド全体を列ごとに埋めます (F)",
   "sequencer-action-transpose-hint":
     "新しいノートを、シーケンサーの「移調」設定の分だけ移調します (T)",
   "sequencer-action-latch-hint":

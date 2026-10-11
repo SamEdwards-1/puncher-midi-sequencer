@@ -23,7 +23,7 @@ const fr: Translation = {
   "sequencer-action-sync-hint":
     "Joue la voix sélectionnée à la cadence du séquenceur, une note par pas (Y)",
   "sequencer-action-flip-hint":
-    "Joue la grille colonne par colonne plutôt que ligne par ligne, à partir du pas suivant (F)",
+    "Joue la boucle colonne par colonne plutôt que ligne par ligne, à partir du pas suivant ; l'enregistrement remplit toute la grille colonne par colonne (F)",
   "sequencer-action-transpose-hint":
     "Transpose les nouvelles notes selon la transposition réglée dans le séquenceur (T)",
   "sequencer-action-latch-hint":

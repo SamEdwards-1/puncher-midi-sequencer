@@ -21,7 +21,8 @@ const zhHans: Translation = {
   "sequencer-action-hold-hint": "音序器停在当前步，声部继续播放（H）",
   "sequencer-action-sync-hint":
     "让所选声部按音序器的步速播放，每步一个音符（Y）",
-  "sequencer-action-flip-hint": "从下一步起按列而非按行播放网格（F）",
+  "sequencer-action-flip-hint":
+    "从下一步起按列而非按行播放循环；录音按列填满整个网格（F）",
   "sequencer-action-transpose-hint": "按音序器的「移调」设置为新音符移调（T）",
   "sequencer-action-latch-hint":
     "单击即开启动作，再次单击才关闭，而不是仅在按住时生效",

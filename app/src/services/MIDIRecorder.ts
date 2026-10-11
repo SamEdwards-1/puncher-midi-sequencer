@@ -7,6 +7,7 @@ import {
   envelopeShape,
   fitToScale,
   isControlPosition,
+  loopEndIndex,
   modulationForCC,
   nextEnvelopeId,
   paceBeats,
@@ -135,8 +136,8 @@ export class MIDIRecorder {
   private takeSamples = 0
   private readonly offInput: () => void
   private disposed = false
-  // whether Flip is on, so a full step moves on down the column as the
-  // sequence would play it rather than along the row
+  // whether Flip is on, so a full step moves on down the grid's column
+  // rather than along the row (see `advance`)
   flipped: () => boolean = () => false
 
   constructor(
@@ -236,8 +237,12 @@ export class MIDIRecorder {
 
   private advance() {
     this.flushPending(true)
-    const size = this.sequencerStore.patch.size
-    this.target = stepAfter(this.target, size, this.flipped())
+    // Flipped, down the grid's column and on to the top of the next, over
+    // the whole grid and never the loop's own flipped order: a Recorded loop
+    // grows with each note, and its order would move under the target (from
+    // a second row's first step it went back over step 2).
+    const { size } = this.sequencerStore.patch
+    this.target = stepAfter(this.target, size, this.flipped(), size - 1)
     this.written = null
   }
 

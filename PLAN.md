@@ -81,7 +81,7 @@ to another when a condition is met.
 - **Hold:** the step stops advancing; voices keep playing.
 - **Sync:** the selected voice plays at the sequencer's pace, one dot per
   sequencer tick, while held.
-- **Flip:** swaps rows and columns.
+- **Flip:** reads the loop down its columns instead of along its rows: the same steps, in column order (see `viewIndex` in `packages/core/src/engine/loopRange.ts`).
 - **Transpose:** transposes new notes by the Transpose setting.
 
 ### Step editor, recording, undo

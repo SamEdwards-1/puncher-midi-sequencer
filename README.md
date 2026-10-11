@@ -393,7 +393,7 @@ is held — or, with **Latch** on, from one press until the next:
 |---|---|
 | **Hold** | the step stops advancing while the voices keep playing |
 | **Sync** | the selected voice plays at the sequencer's pace, a note each step; let go, it picks its own pace up again |
-| **Flip** | plays the grid down its columns instead of along its rows, from the next step on |
+| **Flip** | plays the loop down its columns instead of along its rows, from the next step on: the same steps, in another order |
 | **Transpose** | transposes new notes by the sequencer's Transpose setting |
 
 ### Modulation

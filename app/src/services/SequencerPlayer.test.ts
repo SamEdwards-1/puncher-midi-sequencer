@@ -168,6 +168,33 @@ describe("SequencerPlayer", () => {
     })
   }
 
+  // A loop of the 4 × 4 grid's first two rows: flipped, the playhead walks
+  // its columns and never leaves it for the rows below.
+  it("shows the loop's steps sounding down its columns, with Flip latched", () => {
+    const patch = makePatch()
+    patch.size = 16
+    patch.loop = { mode: "custom", end: 7 }
+    patch.steps.forEach((step, index) => {
+      step.notes = [40 + index]
+    })
+    player.setPatch(patch)
+    player.setActions({ flip: true })
+    player.play()
+
+    const shown: (number | null)[] = []
+    const sounding: number[] = []
+    for (let landed = 0; landed < 9; landed++) {
+      runFor(landed === 0 ? 175 : 500)
+      shown.push(player.step)
+      const due = all
+        .ofType(0x90)
+        .filter((message) => (message.time ?? 0) <= clock.time)
+      sounding.push(due[due.length - 1].data[1] - 40)
+    }
+    expect(shown).toEqual([0, 4, 1, 5, 2, 6, 3, 7, 0])
+    expect(sounding).toEqual(shown)
+  })
+
   it("shows where each voice is when its step comes due, not before", () => {
     player.play()
     expect(player.voiceDots).toBeNull()
