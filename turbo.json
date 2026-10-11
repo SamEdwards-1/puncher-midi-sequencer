@@ -12,7 +12,14 @@
   // task hashes all of its package's git-tracked files ($TURBO_DEFAULT$), the
   // root tsconfig the packages extend, and, through "transit", the files of
   // the workspace packages it imports (app imports @midiseq/core's source).
-  "globalDependencies": ["tsconfig.base.json"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "packages/engine-wasm/src/**",
+    "packages/engine-wasm/Cargo.toml",
+    "packages/engine-wasm/Cargo.lock",
+    "packages/engine-wasm/rust-toolchain.toml",
+    "scripts/build-engine-wasm.mjs"
+  ],
   "tasks": {
     // No package has a "transit" script: it runs nothing, it only puts each
     // dependency package's file hashes into its dependents' hashes.
@@ -22,8 +29,8 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**"],
-      "env": ["NEXT_PUBLIC_APP_URL"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**", "src/wasm/engine.wasm"],
+      "env": ["NEXT_PUBLIC_APP_URL", "VITE_BATCH_ENGINE"]
     },
     "test": {
       "dependsOn": ["transit"],

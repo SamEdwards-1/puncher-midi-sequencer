@@ -4,6 +4,8 @@
   "description": "Browser MIDI step sequencer with jumps and decoupled voices, built to work alongside Signal.",
   "private": true,
   "scripts": {
+    "build:wasm": "node scripts/build-engine-wasm.mjs",
+    "test:wasm": "node scripts/build-engine-wasm.mjs && pnpm --dir packages/core test:wasm",
     "storybook": "pnpm --dir app storybook",
     "build:storybook": "pnpm --dir app build:storybook",
     "start": "turbo run dev --parallel",

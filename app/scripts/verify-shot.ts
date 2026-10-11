@@ -220,6 +220,14 @@ const waitForHttp = async (url: string, ms: number) => {
 // The dev server, as `pnpm --dir app dev` runs it but on a port of our own:
 // --strictPort so Vite fails rather than drifting to a port we don't know.
 const startDevServer = async (children: ChildProcess[]) => {
+  // The dev command also builds the numerical engine. This direct Vite helper
+  // needs the same generated worker asset in a fresh checkout.
+  const wasmBuild = spawnSync(
+    process.execPath,
+    [join(APP_DIR, "..", "scripts", "build-engine-wasm.mjs")],
+    { stdio: "inherit" },
+  )
+  if (wasmBuild.status !== 0) fail("Rust/WASM engine build failed")
   // the app's predev: the built-in synth's SoundFont, a no-op once present
   spawnSync(
     process.execPath,

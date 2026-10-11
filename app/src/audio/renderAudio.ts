@@ -1,4 +1,10 @@
-import { controlChangeBytes, PatchJSON, sequenceEvents } from "@midiseq/core"
+import {
+  controlChangeBytes,
+  createEngine,
+  type EngineFactory,
+  PatchJSON,
+  sequenceEvents,
+} from "@midiseq/core"
 import {
   MIDIController,
   SoundBankLoader,
@@ -40,6 +46,7 @@ export function* audioTimeline(
     accentAmount: number
     modulationCCs: boolean
   },
+  factory: EngineFactory = createEngine,
 ): Generator<TimedMessage, void, undefined> {
   const seconds = (beat: number) => (beat * 60) / patch.tempo
   for (const voice of patch.voices) {
@@ -49,14 +56,18 @@ export function* audioTimeline(
     }
   }
   const dedupe = new AllOutDedupe()
-  const events = sequenceEvents(patch, {
-    voices: [],
-    ccs: [],
-    layout: "combined",
-    passes,
-    seed,
-    accentAmount,
-  })
+  const events = sequenceEvents(
+    patch,
+    {
+      voices: [],
+      ccs: [],
+      layout: "combined",
+      passes,
+      seed,
+      accentAmount,
+    },
+    factory,
+  )
   for (const event of events) {
     const time = seconds(event.beat)
     const sent =
@@ -268,14 +279,19 @@ export const renderAudio = async (
   write: (bytes: Uint8Array<ArrayBuffer>) => Promise<void>,
   onProgress: (progress: AudioRenderProgress) => void = () => {},
   profile?: AudioProfile,
+  factory: EngineFactory = createEngine,
 ): Promise<void> => {
   const timeline = () =>
-    audioTimeline(patch, {
-      passes: settings.passes,
-      seed,
-      accentAmount,
-      modulationCCs,
-    })
+    audioTimeline(
+      patch,
+      {
+        passes: settings.passes,
+        seed,
+        accentAmount,
+        modulationCCs,
+      },
+      factory,
+    )
   const shape: SoundShape = {
     sampleRate: settings.sampleRate,
     channels: settings.channels,

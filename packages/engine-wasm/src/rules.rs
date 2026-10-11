@@ -1,0 +1,370 @@
+use crate::model::*;
+
+pub fn round(x: f64) -> f64 {
+    let floor = x.floor();
+    let rounded = if x - floor < 0.5 { floor } else { floor + 1.0 };
+    if rounded == 0.0 && x.is_sign_negative() {
+        -0.0
+    } else {
+        rounded
+    }
+}
+
+pub fn grid(x: f64) -> f64 {
+    round(x * 48.0) / 48.0
+}
+pub const PACES: [&str; 24] = [
+    "16bar", "14bar", "12bar", "10bar", "8bar", "6bar", "4bar", "2bar", "1bar", "2ndD", "2nd",
+    "2ndT", "4thD", "4th", "8thD", "4thT", "8th", "16thD", "8thT", "16th", "32ndD", "16thT",
+    "32nd", "32ndT",
+];
+pub fn pace(id: &str) -> f64 {
+    const BEATS: [f64; 24] = [
+        64.0,
+        56.0,
+        48.0,
+        40.0,
+        32.0,
+        24.0,
+        16.0,
+        8.0,
+        4.0,
+        3.0,
+        2.0,
+        4.0 / 3.0,
+        1.5,
+        1.0,
+        0.75,
+        2.0 / 3.0,
+        0.5,
+        0.375,
+        1.0 / 3.0,
+        0.25,
+        0.1875,
+        1.0 / 6.0,
+        0.125,
+        1.0 / 12.0,
+    ];
+    BEATS[PACES.iter().position(|s| *s == id).expect("validated pace")]
+}
+pub fn random(state: &mut u32) -> f64 {
+    *state = state.wrapping_add(0x6d2b79f5);
+    let mut t = *state;
+    t = (t ^ (t >> 15)).wrapping_mul(t | 1);
+    t ^= t.wrapping_add((t ^ (t >> 7)).wrapping_mul(t | 61));
+    (t ^ (t >> 14)) as f64 / 4294967296.0
+}
+pub fn probability(chance: f64, rng: &mut u32) -> bool {
+    chance == 100.0 || random(rng) * 100.0 < chance
+}
+pub fn condition(c: &str, pass: usize, last: Option<bool>) -> bool {
+    match c {
+        "always" => true,
+        "last" => last == Some(true),
+        "notLast" => last != Some(true),
+        _ => {
+            let n = c.chars().next().unwrap().to_digit(10).unwrap() as usize;
+            if c.ends_with('x') {
+                pass % (n + 1) < n
+            } else {
+                pass % n == n - 1
+            }
+        }
+    }
+}
+pub fn jump_rule(rule: &JumpRule, count: usize) -> bool {
+    match rule.kind.as_str() {
+        "times" => count % (rule.n.unwrap() + 1) < rule.n.unwrap(),
+        "every" => count % rule.n.unwrap() == rule.n.unwrap() - 1,
+        _ => true,
+    }
+}
+pub fn view(index: usize, size: usize, flip: bool) -> usize {
+    if !flip || index >= size {
+        return index;
+    }
+    let width = (size as f64).sqrt().ceil() as usize;
+    let rows = size.div_ceil(width);
+    let tall = size - (rows - 1) * width;
+    if index < tall * rows {
+        index % rows * width + index / rows
+    } else {
+        let past = index - tall * rows;
+        past % (rows - 1) * width + tall + past / (rows - 1)
+    }
+}
+pub fn content(s: &Step) -> bool {
+    !s.notes.is_empty() || s.envelopes.iter().any(|e| !e.points.is_empty()) || s.state == "rest"
+}
+pub fn loop_end(p: &Patch) -> usize {
+    match p.r#loop.mode.as_str() {
+        "all" => p.size - 1,
+        "custom" => p.r#loop.end.min(p.size - 1),
+        _ => (0..p.size)
+            .rev()
+            .find(|i| content(&p.steps[*i]))
+            .unwrap_or(0),
+    }
+}
+pub fn playable(p: &Patch, flip: bool) -> Vec<usize> {
+    (0..=loop_end(p))
+        .filter(|i| p.steps[view(*i, p.size, flip)].state != "skip")
+        .collect()
+}
+pub fn next_step(
+    d: &str,
+    current: usize,
+    steps: &[usize],
+    state: &mut DirectionState,
+    rng: &mut u32,
+) -> usize {
+    if steps.is_empty() {
+        return current;
+    }
+    let first = steps[0];
+    let last = *steps.last().unwrap();
+    let above = || steps.iter().find(|i| **i > current).copied();
+    let below = || steps.iter().rev().find(|i| **i < current).copied();
+    match d {
+        "fwd" => above().unwrap_or(first),
+        "bwd" => below().unwrap_or(last),
+        "fwdbwd" | "bwdfwd" => {
+            if steps.len() == 1 {
+                return first;
+            }
+            if state.forward {
+                if let Some(n) = above() {
+                    n
+                } else {
+                    state.forward = false;
+                    steps[steps.len() - 2]
+                }
+            } else if let Some(n) = below() {
+                n
+            } else {
+                state.forward = true;
+                steps[1]
+            }
+        }
+        "random" => steps[(random(rng) * steps.len() as f64).floor() as usize],
+        "random+" => {
+            if steps.len() == 1 {
+                return first;
+            }
+            let others: Vec<_> = steps.iter().copied().filter(|i| *i != current).collect();
+            others[(random(rng) * others.len() as f64).floor() as usize]
+        }
+        _ => unreachable!("validated direction"),
+    }
+}
+pub fn initial_cursor(rule: &str, count: usize) -> Cursor {
+    let down = matches!(rule, "down" | "downup" | "downup+" | "fall" | "highest");
+    Cursor {
+        index: if down {
+            count.saturating_sub(1) as i32
+        } else {
+            0
+        },
+        forward: !down,
+        long_step: true,
+        last_index: None,
+        last_note: None,
+        order: vec![],
+    }
+}
+pub fn pick(rule: &str, notes: &[f64], c: &mut Cursor, voice: usize, rng: &mut u32) -> Option<f64> {
+    let count = notes.len();
+    if count == 0 {
+        return None;
+    }
+    let top = count - 1;
+    let wrap = |n: i32| n.rem_euclid(count as i32) as usize;
+    let index = wrap(c.index);
+    let chosen = match rule {
+        "nth" => voice.min(top),
+        "lowest" => 0,
+        "highest" => top,
+        "random" => (random(rng) * count as f64).floor() as usize,
+        "outsidein" => {
+            c.index = wrap(index as i32 + 1) as i32;
+            if index % 2 == 0 {
+                index / 2
+            } else {
+                top - (index - 1) / 2
+            }
+        }
+        "insideout" => {
+            c.index = wrap(index as i32 + 1) as i32;
+            if index % 2 == 0 {
+                top / 2 - index / 2
+            } else {
+                top / 2 + index.div_ceil(2)
+            }
+        }
+        "ends" => {
+            let i = if c.index == 0 { 0 } else { top };
+            c.index = if i == 0 { top as i32 } else { 0 };
+            i
+        }
+        "shuffle" => {
+            if c.order.len() != count || c.index >= count as i32 {
+                c.order = (0..count).collect();
+                for i in (1..count).rev() {
+                    let other = (random(rng) * (i + 1) as f64).floor() as usize;
+                    c.order.swap(i, other);
+                }
+                if count > 1 && Some(notes[c.order[0]]) == c.last_note {
+                    if let Some(i) = c.order.iter().position(|i| Some(notes[*i]) != c.last_note) {
+                        if i > 0 {
+                            c.order.swap(0, i);
+                        }
+                    }
+                }
+                c.index = 0;
+            }
+            let i = c.order[c.index as usize];
+            c.index += 1;
+            c.last_note = Some(notes[i]);
+            i
+        }
+        "walk" => {
+            let i = match c.last_index {
+                None => (random(rng) * count as f64).floor() as usize,
+                Some(i) if i >= count => (random(rng) * count as f64).floor() as usize,
+                Some(0) => 1 % count,
+                Some(i) if i == top => top - 1,
+                Some(i) => {
+                    if random(rng) < 0.5 {
+                        i - 1
+                    } else {
+                        i + 1
+                    }
+                }
+            };
+            c.last_index = Some(i);
+            i
+        }
+        "norepeat" => {
+            let mut choices: Vec<_> = (0..count)
+                .filter(|i| Some(notes[*i]) != c.last_note)
+                .collect();
+            if choices.is_empty() {
+                choices = (0..count).collect();
+            }
+            let i = choices[(random(rng) * choices.len() as f64).floor() as usize];
+            c.last_note = Some(notes[i]);
+            i
+        }
+        "up" | "down" => {
+            c.index = wrap(index as i32 + if rule == "up" { 1 } else { -1 }) as i32;
+            index
+        }
+        "updown" | "downup" => {
+            if count > 1 {
+                if c.forward && index == top {
+                    c.forward = false;
+                } else if !c.forward && index == 0 {
+                    c.forward = true;
+                }
+                c.index = index as i32 + if c.forward { 1 } else { -1 };
+            }
+            index
+        }
+        "updown+" | "downup+" => {
+            if count > 1 {
+                if c.forward {
+                    if index == top {
+                        c.index = top as i32;
+                        c.forward = false;
+                    } else {
+                        c.index = index as i32 + 1;
+                    }
+                } else if index == 0 {
+                    c.index = 0;
+                    c.forward = true;
+                } else {
+                    c.index = index as i32 - 1;
+                }
+            }
+            index
+        }
+        "rise" | "fall" => {
+            let delta = if c.long_step { 2 } else { -1 } * if rule == "rise" { 1 } else { -1 };
+            c.index = wrap(index as i32 + delta) as i32;
+            c.long_step = !c.long_step;
+            index
+        }
+        _ => unreachable!("validated rule"),
+    };
+    Some(notes[chosen])
+}
+pub fn value_at(e: &Envelope, time: f64) -> Option<f64> {
+    let points = &e.points;
+    if points.is_empty() {
+        return None;
+    }
+    if time < points[0].time {
+        return Some(points[0].value);
+    }
+    let low = points.partition_point(|p| p.time <= time);
+    if low == 0 {
+        return Some(points[0].value);
+    }
+    let point = &points[low - 1];
+    if e.shape.as_deref() == Some("steps") || low == points.len() || points[low].time == point.time
+    {
+        return Some(point.value);
+    }
+    let next = &points[low];
+    let along = (time - point.time) / (next.time - point.time);
+    Some(point.value + (next.value - point.value) * along)
+}
+pub fn voiced(scale: &Option<Scale>, note: f64, transpose: f64, fit: &str) -> Option<f64> {
+    let moved = (note + transpose).clamp(0.0, 127.0);
+    let Some(s) = scale else {
+        return Some(moved);
+    };
+    let inside = |n: f64| s.steps.contains(&(n - s.tonic).rem_euclid(12.0));
+    if fit == "ignore" || inside(moved) {
+        return Some(moved);
+    }
+    if fit == "exclude" {
+        return None;
+    }
+    let direction = if fit == "up" { 1.0 } else { -1.0 };
+    for d in [direction, -direction] {
+        for i in 0..12 {
+            let n = moved + i as f64 * d;
+            if !(0.0..=127.0).contains(&n) {
+                break;
+            }
+            if inside(n) {
+                return Some(n);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn js_round_does_not_round_the_addition_before_the_half_comparison() {
+        assert_eq!(round(0.49999999999999994), 0.0);
+        assert_eq!(round(-0.5).to_bits(), (-0.0f64).to_bits());
+        assert_eq!(round(-1.5), -1.0);
+        assert_eq!(round(4503599627370495.0), 4503599627370495.0);
+    }
+    #[test]
+    fn mulberry32_preserves_js_wrapping_multiplication() {
+        let mut state = 1;
+        let actual: Vec<_> = (0..5)
+            .map(|_| (random(&mut state) * 4294967296.0) as u32)
+            .collect();
+        assert_eq!(
+            actual,
+            vec![2693262067, 11749833, 2265367787, 4213581821, 4159151403]
+        );
+    }
+}
