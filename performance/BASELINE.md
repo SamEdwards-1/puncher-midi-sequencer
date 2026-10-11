@@ -6,11 +6,12 @@ not zero. The development harness is intentionally outside the production entry.
 
 ## Reproduce
 
-1. Use the lockfile (`npm ci`) and record `git rev-parse HEAD`, Node/npm versions,
-   OS, CPU model, RAM, power mode, browser version, foreground/headless status,
+1. Use the lockfile (`pnpm install --frozen-lockfile`) and record
+   `git rev-parse HEAD`, Node/pnpm versions, OS, CPU model, RAM, power mode,
+   browser version, foreground/headless status,
    hardware concurrency and any CPU throttling. Close unrelated workloads.
 2. Start the `midiseq-app` configuration in `.Codex/launch.json`:
-   `npm run dev --workspace app -- --host 0.0.0.0`. Open
+   `pnpm --dir app dev --host 0.0.0.0`. Open
    `http://localhost:3000/performance.html` (use the actual printed port).
    This is a Vite **development** baseline. Do not compare it to a release build.
    The page prints browser metadata automatically; annotate physical device and
@@ -27,6 +28,10 @@ not zero. The development harness is intentionally outside the production entry.
 
 The page is a separate developer tool, not part of the published app. Its three
 run buttons serialize UI-triggered runs; do not invoke overlapping console runs.
+
+The committed fixture-v1 results were captured before the pnpm migration. Their
+original provenance remains unchanged; rerun under the current lockfile for
+matched comparisons.
 
 ## Fixture contract
 
@@ -152,16 +157,16 @@ exceeds 10%; do not call a smaller change a gain.
 
 The existing envelope lookup benchmark remains a **microbenchmark**, useful to
 explain a hotspot, never a substitute for these browser scheduling measurements:
-`npm exec --workspace @midiseq/core -- vitest bench --run src/engine/envelopeLookup.bench.ts`.
+`pnpm --dir packages/core exec vitest bench --run src/engine/envelopeLookup.bench.ts`.
 Do not compare its Node clock to browser scheduler latency.
 
 ## Scoped verification
 
-From `app/`:
-`node ../node_modules/vitest/vitest.mjs run --project quick src/performance/fixtures.test.ts src/audio/renderAudio.test.ts`
-
 From repository root:
-`node node_modules/typescript/bin/tsc --noEmit -p app/tsconfig.json`
+`pnpm --dir app exec vitest run --project quick src/performance/fixtures.test.ts src/audio/renderAudio.test.ts`
+
+Typecheck the app from repository root:
+`pnpm --dir app typecheck`
 
 Only those explicit tests are needed for this harness and its audio profiling.
 The audio test uses a stand-in synth to verify profiling preserves encoded bytes;
