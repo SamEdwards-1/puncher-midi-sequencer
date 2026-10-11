@@ -55,8 +55,8 @@ pnpm start
 
 Each git worktree gets its own `node_modules`, so `@midiseq/core` resolves to
 that worktree's own `packages/core`, while pnpm hard-links every package from
-one store on the drive: a worktree's `pnpm install` takes seconds and almost
-no extra disk.
+one store on the drive: a worktree's `pnpm install` downloads nothing and takes
+almost no extra disk.
 
 Then open the address it prints — http://localhost:3000, or the next free
 port if something else already has it — and allow MIDI when the browser asks.
