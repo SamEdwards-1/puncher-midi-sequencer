@@ -341,7 +341,7 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — the Presets wand and Pattern, which never fold, Pace with its note, Rule, Gate as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Instrument grouped with its link (a broken link while unlinked) and the built-in synth's mute, one field, then Channel. Then the 36 px numbered dots, numbered under the reach band in the roll ruler's type, the cycles just before the first. With the column scrolled to its end, opening another voice keeps this one open. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) all but Channel is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the voice's settings fold behind ⋯ one after another, the least used first (Channel, Instrument, Velocity, Gate, Transpose, Rule), leaving Pace, and the dot's strip wraps, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
+      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — the Presets wand, which never folds, then three groups each joined into one bar as a button group is, every field under its own name: Pattern, which never folds, with Pace and its note, Rule and Velocity; Gate alone, a slider in a field's frame with its value in its name; Transpose with its Scale fit. At the far end Instrument grouped with its link (a broken link while unlinked) and the built-in synth's mute, one field, then Channel. Then the 36 px numbered dots, numbered under the reach band in the roll ruler's type, the cycles just before the first. With the column scrolled to its end, opening another voice keeps this one open. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) all of them are inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the voice's settings fold behind ⋯ one after another, the least used first (Channel, Instrument, Velocity, Gate, Transpose with its fit, Rule), the Pattern group losing its parts from its far end so what is left stays one bar, leaving Pattern, Pace and Rule, and the dot's strip wraps, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
@@ -370,12 +370,20 @@ export const OpenVoice: Story = {
       await expect(lane).toHaveAttribute("data-open", "true")
     }
     const more = { name: "More voice settings" }
-    // all of it but Channel inline at full width, the dot's edits too, once
-    // the card has unfolded and its controls dropped in
+    // all of it inline at full width, the dot's edits too, once the card
+    // has unfolded and its controls dropped in
     await waitFor(() =>
-      expect(within(full).getByLabelText("Instrument")).toBeVisible(),
+      expect(within(full).getByLabelText("Channel")).toBeVisible(),
     )
-    await expect(within(full).queryByLabelText("Channel")).toBeNull()
+    await expect(within(full).queryByRole("button", more)).toBeNull()
+    // Pattern, Pace, Rule and Velocity one joined bar
+    await expect(
+      [
+        ...(full
+          .querySelector("[data-fold-group]")
+          ?.querySelectorAll("input") ?? []),
+      ].map((input) => input.getAttribute("aria-label")),
+    ).toEqual(["Pattern", "Pace", "Rule", "Velocity"])
     const [fullDot] = canvas.getAllByRole("group", { name: "Voice 4 Dot 4" })
     await waitFor(() =>
       expect(
@@ -393,13 +401,15 @@ export const OpenVoice: Story = {
       ).toBeVisible(),
     )
     await userEvent.click(within(narrower).getByRole("button", more))
-    // narrow, all but Pace behind ⋯, still one row, the wand still there
+    // narrow, all but the Pattern group's Pace and Rule behind ⋯, still one
+    // row, the wand still there
     await expect(within(narrow).getByRole("button", more)).toBeVisible()
     await expect(within(narrow).getByLabelText("Pace")).toBeVisible()
+    await expect(within(narrow).getByLabelText("Rule")).toBeVisible()
     await expect(
       within(narrow).getByRole("button", { name: "Presets" }),
     ).toBeVisible()
-    await expect(within(narrow).queryByLabelText("Rule")).toBeNull()
+    await expect(within(narrow).queryByLabelText("Velocity")).toBeNull()
     await expect(within(narrow).queryByLabelText("Gate")).toBeNull()
     await expect(narrow.getBoundingClientRect().height).toBe(
       full.getBoundingClientRect().height,

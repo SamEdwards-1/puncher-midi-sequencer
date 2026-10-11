@@ -42,6 +42,11 @@ export const STRIP_SHEET_LABEL = ROW_LABEL
 // a control under its name, the scale's label step apart
 export const STRIP_NAMED = "flex flex-col gap-label"
 
+// Controls that belong together, joined into one bar as a button group is:
+// their fields side by side, each border shared with the next and square
+// where they meet, each still under its own name (see ds-joined)
+export const STRIP_JOINED = "ds-joined flex min-w-0 items-end"
+
 // A strip laid out as a phone's sheet: a column of rows, every control 44 px
 // tall, a bar's buttons sharing its width, a stepper's buttons as wide as
 // they are tall, a slider's thumb as big as a fingertip, and the switch
@@ -395,7 +400,9 @@ export const useStripFold = <T extends HTMLElement = HTMLFieldSetElement>(
  * How many of a strip's controls go behind ⋯, folding them one after
  * another as it narrows, the first in `order` first: as useStripFold does,
  * on the strip's own width. Each control that folds is a child of the strip
- * marked `data-fold` with its name in `order`, and the ⋯, while it shows, a
+ * marked `data-fold` with its name in `order` — or a part of a joined group,
+ * a child marked `data-fold-group`, which meets the parts beside it with no
+ * gap, the group's other parts staying — and the ⋯, while it shows, a
  * child marked `data-fold-more`; each is measured while it shows, and all
  * of them again in another language. What else the strip holds stays,
  * a child marked `data-strip-tail` at its far end, after ⋯, counted by its
@@ -410,6 +417,8 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
   const language = useCurrentLanguage()
   const strip = useRef<T>(null)
   const widths = useRef(new Map<string, number>())
+  // the parts of a joined group, which meet their neighbours with no gap
+  const joined = useRef(new Set<string>())
   // the ⋯ button's, h-7 w-7, until it has shown
   const moreWidth = useRef(28)
   const measuredIn = useRef(language)
@@ -448,6 +457,17 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
         const name = child.getAttribute("data-fold")
         if (name !== null) {
           widths.current.set(name, across(child))
+        } else if (child.hasAttribute("data-fold-group")) {
+          // what stays of the group, and each of its parts that folds
+          let rest = across(child)
+          for (const part of child.querySelectorAll(":scope > [data-fold]")) {
+            const partName = part.getAttribute("data-fold") ?? ""
+            const partWidth = across(part)
+            widths.current.set(partName, partWidth)
+            joined.current.add(partName)
+            rest -= partWidth
+          }
+          kept += rest + gap
         } else if (child.hasAttribute("data-fold-more")) {
           // not its margin, which may be an auto one taking up the rest
           // of the line
@@ -464,7 +484,10 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
         order
           .slice(count)
           .reduce(
-            (sum, name) => sum + (widths.current.get(name) ?? 0) + gap,
+            (sum, name) =>
+              sum +
+              (widths.current.get(name) ?? 0) +
+              (joined.current.has(name) ? 0 : gap),
             kept + (count > 0 ? moreWidth.current + gap : 0),
           )
       let count = 0
@@ -478,7 +501,9 @@ export const useStripFolds = <T extends HTMLElement = HTMLFieldSetElement>(
           .slice(folded, count)
           .some((name) =>
             element
-              .querySelector(`:scope > [data-fold='${name}']`)
+              .querySelector(
+                `:scope > [data-fold='${name}'], :scope > [data-fold-group] > [data-fold='${name}']`,
+              )
               ?.contains(focused),
           )
       setFolded(count)
