@@ -20,6 +20,9 @@ the issue. The brief wins where it says otherwise.
   work, else `main`). Never name a branch with a `claude/` prefix.
 - Run `pnpm install` in the worktree first. Without its own `node_modules`,
   the app resolves `@midiseq/core` from the main checkout, not your lane.
+- Then get the built-in synth's SoundFont: copy it from the main checkout
+  (`cp ../../../app/public/soundfonts/*.sf3 app/public/soundfonts/`) or run
+  `node scripts/fetch-soundfont.mjs` (see Landmines).
 
 **Checks** (all must pass before the PR)
 - `pnpm typecheck` (turbo; the cache is shared across worktrees, see below).
@@ -66,3 +69,8 @@ skills or tools used.
   checkout's `.turbo/cache` (no `cacheDir` in `turbo.json`, on purpose). A
   task whose `inputs` miss a file it reads gives stale hits in every lane;
   keep cached tasks on `$TURBO_DEFAULT$` and the `transit` dependency.
+- **No SoundFont in a fresh worktree.** `app/public/soundfonts/*.sf3` is
+  gitignored and fetched only by the app's `predev`/`prebuild` scripts (and
+  by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
+  preview config that skips `predev`) serves none, and the built-in synth
+  fails to load.
