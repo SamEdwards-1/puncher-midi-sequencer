@@ -13,7 +13,7 @@ export interface BundleBudget {
   // what crosses the wire.
   initial: { bytes: number; gzip: number }
   // The page itself, index.html, which comes before any of that code and
-  // carries the UI font inlined in its head (scripts/uiFont.ts).
+  // preloads the UI font from its head (scripts/uiFont.ts).
   page: { bytes: number; gzip: number }
   // Packages no initial chunk may hold. Each is loaded by something the user
   // has to ask for, and is large enough that one static import would pull it
