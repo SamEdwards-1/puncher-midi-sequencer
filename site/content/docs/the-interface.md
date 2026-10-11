@@ -19,7 +19,7 @@ The step editor sits under the grid. Its header shows the selected step's number
 
 ## Voice settings {#voice-settings}
 
-Open a voice — click one of its dots, or its number and instrument at the start of its lane — and its card holds its settings: **Mute** and **Solo** beside its name, then a strip across the top: the **Presets** wand, then its settings in joined groups — how many dots its pattern has with its pace, rule and velocity; its **Gate**, how long each note sounds; its transposition with its scale fit — and its instrument and MIDI channel. Where the card is too narrow for them all, the channel and instrument are behind the **⋯** button at the strip's end. On a phone, the open voice's settings button opens them in a sheet. See [Voices & patterns](/docs/voices).
+Open a voice — click one of its dots, or its number and instrument at the start of its lane — and its card holds its settings: **Mute** and **Solo** beside its name, then a strip across the top: the **Presets** wand, then its settings in joined groups — how many dots its pattern has with its pace, rule and velocity; its **Gate**, how long each note sounds; its transposition with its scale fit — and its instrument and MIDI channel. Where the card is too narrow for them all, the channel and instrument are behind the **⋯** button at the strip's end. The wand opens the voice's **Presets** panel under its card: named rhythms to choose from, Euclidean steppers, and edits such as Reverse and Double. See [Rhythm presets](/docs/voices#rhythm-presets). On a phone, the open voice's settings button opens them in a sheet. See [Voices & patterns](/docs/voices).
 
 ![Each voice has its own tab. The selected voice's settings fill the panel below the tabs.](/screenshots/voice-tabs.png)
 
@@ -53,6 +53,7 @@ Below 768 px, the tabs are **Grid** and **Step**. The top bar keeps one menu, wi
 - Tap a note in the piano roll to flash the dot that plays it.
 - Once a dot is selected, the bar at the bottom names it. **Options** opens all of the dot's options in a sheet.
 - The open voice's card sums up its settings beside its name. The settings button beside **Mute** and **Solo** opens them all in a sheet: pace, pattern, rule, velocity, gate, transposition and scale fit, MIDI channel, and instrument.
+- The wand beside it opens the voice's **Presets** in a sheet: **Preset** opens the list of named rhythms in a sheet of its own, and choosing one sets the dots at once. Under it are the Euclidean steppers, the voice's pace, and the edits. See [Rhythm presets](/docs/voices#rhythm-presets).
 
 ![A phone: the Grid tab, the Step tab with Voice 1 open as two rows of eight dots, and the options sheet for its seventh dot.](/screenshots/phone.png)
 

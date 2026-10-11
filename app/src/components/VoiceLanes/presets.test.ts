@@ -1,7 +1,6 @@
 import {
   createDefaultPatternStep,
   MAX_PATTERN_LENGTH,
-  RHYTHM_PRESET_GROUPS,
   RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
   rhythmPreset,
@@ -12,30 +11,13 @@ import fr from "../../localize/fr"
 import ja from "../../localize/ja"
 import sk from "../../localize/sk"
 import zh from "../../localize/zh-Hans"
-import {
-  presetGroupName,
-  presetName,
-  presetSectionName,
-  readPattern,
-} from "./presets"
+import { presetName, presetSectionName, readPattern } from "./presets"
 
 describe("preset names", () => {
   const languages = { en, fr, sk, ja, "zh-Hans": zh }
 
-  it("names every preset and group in every language", () => {
-    for (const strings of Object.values(languages)) {
-      for (const preset of RHYTHM_PRESETS) {
-        expect(
-          strings[`sequencer-preset-name-${preset.id}` as keyof typeof en],
-        ).toBeTruthy()
-      }
-      for (const group of RHYTHM_PRESET_GROUPS) {
-        expect(presetGroupName(strings, group)).toBeTruthy()
-      }
-      for (const section of RHYTHM_PRESET_SECTIONS) {
-        expect(presetSectionName(strings, section.id)).toBeTruthy()
-      }
-    }
+  // that every language has every name is the localization test's
+  it("says each name in English as the core table does", () => {
     expect(
       RHYTHM_PRESET_SECTIONS.map((section) =>
         presetSectionName(en, section.id),

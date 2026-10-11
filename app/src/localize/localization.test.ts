@@ -1,3 +1,8 @@
+import {
+  RHYTHM_PRESET_GROUPS,
+  RHYTHM_PRESET_SECTIONS,
+  RHYTHM_PRESETS,
+} from "@midiseq/core"
 import { beforeAll, describe, expect, it } from "vitest"
 import en from "./en"
 import { format, templateParts } from "./format"
@@ -110,6 +115,24 @@ describe("languages", () => {
           .map(([key]) => key),
       ).toEqual([])
     })
+  })
+
+  // A preset's name key is built from its core id and read with an English
+  // fallback (presetName), so the compiler can't catch a missing one: a new
+  // preset without its key would show in English in every language.
+  it.each(
+    LANGUAGES,
+  )("%s names every rhythm preset, group and section", async (language) => {
+    await loadLanguage(language)
+    const table: Record<string, string | undefined> = localization[language]
+    const keys = [
+      ...RHYTHM_PRESETS.map(({ id }) => `sequencer-preset-name-${id}`),
+      ...RHYTHM_PRESET_GROUPS.map((group) => `sequencer-preset-group-${group}`),
+      ...RHYTHM_PRESET_SECTIONS.map(
+        ({ id }) => `sequencer-preset-section-${id}`,
+      ),
+    ]
+    expect(keys.filter((key) => !table[key]?.trim())).toEqual([])
   })
 
   it("knows each language by the browser's tags for it", () => {
