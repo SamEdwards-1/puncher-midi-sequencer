@@ -97,7 +97,7 @@ family name, editable source and specimen.
 - 2 to 16 Bars, every even count: whole note then the bar count in roman
   numerals (II, IV, VI, VIII, X, XII, XIV, XVI), not multi-measure rests.
 - The bar glyphs are drawn larger than the other notes: 1.13 times in the
-  smooth edition, and a 13 × 9 whole note with 9-pixel numerals in the pixel
+  smooth edition, and a 12 × 8 whole note with 8-pixel numerals in the pixel
   edition.
 - The bars' whole note stands on its label's baseline, where an icon
   centred on its label's line puts it: 0.208 em above the smooth font's
