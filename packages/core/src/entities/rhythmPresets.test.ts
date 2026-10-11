@@ -6,6 +6,7 @@ import {
   GHOST_PROBABILITY,
   parseRhythm,
   RHYTHM_PRESET_GROUPS,
+  RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
   recognizePattern,
 } from "./rhythmPresets"
@@ -31,6 +32,15 @@ describe("rhythm presets", () => {
       expect(PACE_BEATS[preset.pace]).toBeDefined()
       expect(preset.dots.length).toBeLessThanOrEqual(MAX_PATTERN_LENGTH)
     }
+  })
+
+  it("puts every group in exactly one section", () => {
+    const placed = RHYTHM_PRESET_SECTIONS.flatMap((section) => section.groups)
+    expect([...placed].sort()).toEqual([...RHYTHM_PRESET_GROUPS].sort())
+    expect(RHYTHM_PRESET_SECTIONS.map((section) => section.id)).toEqual([
+      "percussion",
+      "melody",
+    ])
   })
 
   it("round-trips every preset through parse and format", () => {

@@ -2,6 +2,7 @@ import {
   euclidean,
   RhythmPreset,
   RhythmPresetGroup,
+  RhythmPresetSection,
   recognizePattern,
   rhythmPreset,
   VoiceJSON,
@@ -19,6 +20,12 @@ export const presetName = (localized: Strings, preset: RhythmPreset) =>
 /** A preset group's name in the language shown. */
 export const presetGroupName = (localized: Strings, group: RhythmPresetGroup) =>
   localized[`sequencer-preset-group-${group}`]
+
+/** A preset section's name, Percussion or Melody, in the language shown. */
+export const presetSectionName = (
+  localized: Strings,
+  section: RhythmPresetSection,
+) => localized[`sequencer-preset-section-${section}`]
 
 /** What the Presets panel reads off a voice's dots. */
 export interface PatternReading {

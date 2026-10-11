@@ -32,10 +32,6 @@ export const passesText = (passes: readonly boolean[]) =>
   passes.map((on) => (on ? "●" : "○")).join(" ")
 
 /**
- * A rule's cycle at a glance, as the docs draw it: a filled dot for each pass
- * it plays on, a hollow one for each it sits out.
- */
-/**
  * A rhythm's dots at a glance, drawn as PassDots draws passes: a filled dot
  * for each on, a hollow one for each off, a larger one for an accent, a
  * dashed one for a ghost note, and a short bar for a dot held on from the
@@ -62,6 +58,10 @@ export const RhythmDots: FC<{ dots: string }> = ({ dots }) => (
   </span>
 )
 
+/**
+ * A rule's cycle at a glance, as the docs draw it: a filled dot for each pass
+ * it plays on, a hollow one for each it sits out.
+ */
 export const PassDots: FC<{ passes: readonly boolean[] }> = ({ passes }) => (
   <span aria-hidden="true" className="flex items-center gap-[3px]">
     {passes.map((on, index) => (

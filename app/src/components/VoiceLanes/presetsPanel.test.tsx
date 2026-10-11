@@ -3,6 +3,7 @@ import {
   dotsPerStep,
   PACE_LABELS,
   parseRhythm,
+  RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
   setVoice,
   stepPace,
@@ -17,7 +18,7 @@ import {
 } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
-import { choose, comboOptions } from "../../test/combobox"
+import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 
@@ -68,6 +69,25 @@ const openPanel = () => {
 }
 const foot = () =>
   (dialog() as HTMLElement).querySelector("[data-presets-foot]")?.textContent
+// what the panel names the dots beside Preset: a preset, or Custom
+const current = () =>
+  (dialog() as HTMLElement).querySelector("[data-preset-current]")?.textContent
+const list = () =>
+  within(dialog() as HTMLElement).getByRole("listbox", { name: "Preset" })
+const options = () => within(list()).getAllByRole("option")
+// an option of the list by the preset's name
+const option = (name: string) => {
+  const found = options().find(
+    (each) => each.querySelector("[data-preset-name]")?.textContent === name,
+  )
+  if (found === undefined) throw new Error(`No preset "${name}"`)
+  return found
+}
+// the presets the list marks as the one the dots are
+const selectedPresets = () =>
+  options()
+    .filter((each) => each.getAttribute("aria-selected") === "true")
+    .map((each) => each.getAttribute("data-preset"))
 
 describe("the Presets panel", () => {
   it("opens from the wand that leads the strip, before Pattern", () => {
@@ -112,7 +132,8 @@ describe("the Presets panel", () => {
     expect(panel.getByRole("textbox", { name: "Hits" })).toHaveValue("4")
     expect(panel.getByRole("textbox", { name: "Length" })).toHaveValue("8")
     expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("0")
-    expect(panel.getByLabelText("Preset")).toHaveValue("Custom")
+    expect(current()).toBe("Custom")
+    expect(selectedPresets()).toEqual([])
     expect(foot()).toBe(
       "4 of 8 dots on · not a Euclidean rhythm. Stepping Hits, Length or Rotate redraws the dots.One step reaches 1 of 8 dots",
     )
@@ -125,7 +146,8 @@ describe("the Presets panel", () => {
     fireEvent.click(panel.getByRole("button", { name: "Hits down" }))
     // E(3, 8), the tresillo
     expect(shape()).toBe("x..x..x.")
-    expect(panel.getByLabelText("Preset")).toHaveValue("Tresillo")
+    expect(current()).toBe("Tresillo")
+    expect(selectedPresets()).toEqual(["tresillo"])
     expect(foot()).toMatch(/^E\(3, 8\) · Tresillo/)
 
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
@@ -182,10 +204,11 @@ describe("the Presets panel", () => {
 
   it("puts a preset on, and sets the voice's pace", () => {
     const panel = openPanel()
-    choose(panel.getByLabelText("Preset"), "Bossa nova")
+    fireEvent.click(option("Bossa nova"))
     expect(shape()).toBe("x..x..x...x..x..")
     expect(patch().voices[0].pace).toBe("16th")
-    expect(panel.getByLabelText("Preset")).toHaveValue("Bossa nova")
+    expect(current()).toBe("Bossa nova")
+    expect(selectedPresets()).toEqual(["bossa-nova"])
     expect(foot()).toMatch(/^E\(5, 16\) rotated 6 · Bossa nova/)
     undo()
     expect(shape()).toBe("x..xx.x.")
@@ -229,16 +252,6 @@ describe("the Presets panel", () => {
 })
 
 describe("the Presets list", () => {
-  const field = (panel: ReturnType<typeof openPanel>) =>
-    panel.getByRole("combobox", { name: "Preset" })
-  const option = (panel: ReturnType<typeof openPanel>, label: string) => {
-    const found = comboOptions(field(panel)).find(
-      (each) =>
-        each.querySelector("[data-option-label]")?.textContent === label,
-    )
-    if (found === undefined) throw new Error(`No option "${label}"`)
-    return found
-  }
   const dot = (index: number) =>
     lanes().getByRole("button", { name: `Voice 1 Dot ${index + 1}` })
   const cardShape = () =>
@@ -252,33 +265,51 @@ describe("the Presets list", () => {
     Array.from({ length: 16 }, (_, index) => index).filter(
       (index) => dot(index).getAttribute("data-previewed") === "true",
     )
+  const lit = () =>
+    document
+      .getElementById(list().getAttribute("aria-activedescendant") ?? "")
+      ?.getAttribute("data-preset")
+  const key = (name: string) => fireEvent.keyDown(list(), { key: name })
 
-  it("lists every preset under its group, with its dots and its pace", () => {
-    const panel = openPanel()
-    const options = comboOptions(field(panel))
-    const list = document.getElementById(
-      field(panel).getAttribute("aria-controls") ?? "",
-    ) as HTMLElement
+  it("shows every preset at the top of the panel, under Percussion and Melody and its group, with its dots and its pace", () => {
+    openPanel()
+    // first in the panel, before the steppers
     expect(
-      [...list.querySelectorAll("[data-combobox-group]")].map(
-        (heading) => heading.textContent,
-      ),
-    ).toEqual([
-      "Pulses",
-      "Drums",
-      "Clave & Latin",
+      list().compareDocumentPosition(
+        within(dialog() as HTMLElement).getByRole("textbox", { name: "Hits" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(list().style.maxHeight).toBe("384px")
+    const sections = [...list().querySelectorAll("[data-preset-section]")]
+    expect(sections.map((each) => each.firstChild?.textContent)).toEqual([
+      "Percussion",
       "Melody",
-      "Polymeters",
-      "Variations",
     ])
-    // Custom first, then every preset in the table's order
-    expect(options).toHaveLength(RHYTHM_PRESETS.length + 1)
+    // each group named with its section
+    const groups = [
+      "Percussion Drums",
+      "Percussion Clave & Latin",
+      "Percussion Polymeters",
+      "Percussion Variations",
+      "Melody Pulses",
+      "Melody Phrases",
+    ]
+    expect(within(list()).getAllByRole("group")).toEqual(
+      groups.map((name) => within(list()).getByRole("group", { name })),
+    )
+    // every preset once, section by section and group by group
+    const order = RHYTHM_PRESET_SECTIONS.flatMap((section) =>
+      section.groups.flatMap((group) =>
+        RHYTHM_PRESETS.filter((preset) => preset.group === group),
+      ),
+    )
+    expect(order).toHaveLength(RHYTHM_PRESETS.length)
+    expect(options().map((each) => each.getAttribute("data-preset"))).toEqual(
+      order.map((preset) => preset.id),
+    )
     const rules: Record<string, string> = { ends: "Ends", up: "Up" }
-    RHYTHM_PRESETS.forEach((preset, index) => {
-      const each = options[index + 1]
-      expect(each.querySelector("[data-option-label]")?.textContent).toBe(
-        preset.name,
-      )
+    for (const preset of RHYTHM_PRESETS) {
+      const each = option(preset.name)
       expect(
         [...each.querySelectorAll("[data-rhythm-dot]")]
           .map((mark) => mark.getAttribute("data-rhythm-dot"))
@@ -289,35 +320,26 @@ describe("the Presets list", () => {
           ? PACE_LABELS[preset.pace]
           : `${PACE_LABELS[preset.pace]} · ${rules[preset.rule]}`,
       )
-    })
-  })
-
-  it("narrows to the presets whose names hold what is typed", () => {
-    const panel = openPanel()
-    fireEvent.change(field(panel), { target: { value: "clave" } })
-    expect(
-      comboOptions(field(panel)).map(
-        (each) => each.querySelector("[data-option-label]")?.textContent,
-      ),
-    ).toEqual(["Son clave 3–2", "Rumba clave"])
+    }
   })
 
   it("previews the preset pointed at on the card, dashed, and restores it", () => {
-    const panel = openPanel()
+    openPanel()
     const before = patch()
     const undoable = rootStore.history.canUndo
     expect(cardShape()).toBe(OWN)
     const reach = () => Number(lane().getAttribute("data-reach"))
     const ownReach = reach()
 
-    fireEvent.mouseMove(option(panel, "Son clave 3–2"))
+    fireEvent.mouseMove(option("Son clave 3–2"))
     // the card's own dots show the preset, sixteen of them dashed, and the
     // band reaches as far as its 16th pace does against the step
     expect(cardShape()).toBe("x..x..x...x.x...")
     expect(previewed()).toHaveLength(16)
     expect(dot(0)).toHaveAttribute("data-accent", "+")
     expect(reach()).toBe(dotsPerStep(stepPace(patch(), 0), "16th", 16))
-    // but nothing is set: the patch, the strip's Pattern, the panel's reach
+    // but nothing is set: the patch, the strip's Pattern, the panel's
+    // reading of the dots and its reach
     expect(patch()).toBe(before)
     const settings = within(lane()).getByRole("group", {
       name: "Voice 1 settings",
@@ -325,10 +347,11 @@ describe("the Presets list", () => {
     expect(
       within(settings).getByRole("textbox", { name: "Pattern" }),
     ).toHaveValue("8")
+    expect(current()).toBe("Custom")
     expect(foot()).toMatch(/One step reaches 1 of 8 dots$/)
 
     // leaving the list puts the dots back, with nothing to undo
-    fireEvent.mouseLeave(screen.getByRole("listbox"))
+    fireEvent.mouseLeave(list())
     expect(cardShape()).toBe(OWN)
     expect(previewed()).toHaveLength(0)
     expect(reach()).toBe(ownReach)
@@ -336,24 +359,63 @@ describe("the Presets list", () => {
     expect(rootStore.history.canUndo).toBe(undoable)
   })
 
-  it("previews the option lit by the keys, and Escape restores the dots", () => {
-    const panel = openPanel()
-    fireEvent.keyDown(field(panel), { key: "ArrowDown" })
-    // opened on Custom, which shows nothing new
+  it("moves through the list on the keys, across the sections on Left and Right, previewing what it lights", () => {
+    openPanel()
+    act(() => list().focus())
+    // the focus lights the first preset, and shows nothing new yet
+    expect(lit()).toBe("four-on-the-floor")
     expect(previewed()).toHaveLength(0)
-    fireEvent.keyDown(field(panel), { key: "ArrowDown" })
-    // Every dot, eight of them
-    expect(cardShape().slice(0, 8)).toBe("xxxxxxxx")
-    expect(previewed()).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
-    fireEvent.keyDown(field(panel), { key: "Escape" })
+
+    key("ArrowDown")
+    expect(lit()).toBe("backbeat")
+    expect(cardShape()).toBe("....x.......x...")
+    expect(previewed()).toHaveLength(16)
+    // across to the same place under Melody, and back
+    key("ArrowRight")
+    expect(lit()).toBe("quarters")
+    expect(cardShape().slice(0, 4)).toBe("xxxx")
+    expect(previewed()).toEqual([0, 1, 2, 3])
+    key("ArrowRight")
+    expect(lit()).toBe("quarters")
+    key("ArrowLeft")
+    expect(lit()).toBe("backbeat")
+    key("End")
+    expect(lit()).toBe("call-and-rest")
+    key("Home")
+    expect(lit()).toBe("four-on-the-floor")
+    key("ArrowUp")
+    expect(lit()).toBe("four-on-the-floor")
+    // a letter finds the next preset whose name starts so
+    key("t")
+    expect(lit()).toBe("tresillo")
+    expect(patch().voices[0].patternLength).toBe(8)
+
+    // Escape ends the look, leaving the panel open; then closes it
+    key("Escape")
     expect(cardShape()).toBe(OWN)
+    expect(previewed()).toHaveLength(0)
+    expect(dialog()).not.toBeNull()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(dialog()).toBeNull()
+  })
+
+  it("lights the preset the dots are as the list takes the focus", () => {
+    const panel = openPanel()
+    fireEvent.click(panel.getByRole("button", { name: "Hits down" }))
+    expect(selectedPresets()).toEqual(["tresillo"])
+    act(() => list().focus())
+    expect(lit()).toBe("tresillo")
+    // and the focus leaving ends a look
+    key("ArrowDown")
+    expect(previewed()).not.toHaveLength(0)
+    act(() => list().blur())
     expect(previewed()).toHaveLength(0)
   })
 
   it("puts the preset chosen on, its dots, length, pace and rule one undo", () => {
-    const panel = openPanel()
-    fireEvent.mouseMove(option(panel, "Arpeggio run"))
-    fireEvent.click(option(panel, "Arpeggio run"))
+    openPanel()
+    fireEvent.mouseMove(option("Arpeggio run"))
+    fireEvent.click(option("Arpeggio run"))
     expect(previewed()).toHaveLength(0)
     expect(patch().voices[0]).toMatchObject({
       patternLength: 8,
@@ -361,15 +423,26 @@ describe("the Presets list", () => {
       rule: "up",
     })
     expect(cardShape().slice(0, 8)).toBe("xxxxxxxx")
-    expect(field(panel)).toHaveValue("Arpeggio run")
+    expect(current()).toBe("Arpeggio run")
+    expect(selectedPresets()).toEqual(["arpeggio-run"])
     undo()
     expect(shape()).toBe("x..xx.x.")
     expect(patch().voices[0].rule).not.toBe("up")
+
+    // and from the keys, Enter on the lit one
+    act(() => list().focus())
+    key("Home")
+    key("Enter")
+    expect(shape()).toBe("x...x...x...x...")
+    expect(current()).toBe("Four on the floor")
+    expect(previewed()).toHaveLength(0)
+    undo()
+    expect(shape()).toBe("x..xx.x.")
   })
 
   it("shows no preview once the panel has closed", () => {
-    const panel = openPanel()
-    fireEvent.mouseMove(option(panel, "Tresillo"))
+    openPanel()
+    fireEvent.mouseMove(option("Tresillo"))
     expect(previewed()).toHaveLength(8)
     fireEvent.pointerDown(document.body)
     expect(dialog()).toBeNull()

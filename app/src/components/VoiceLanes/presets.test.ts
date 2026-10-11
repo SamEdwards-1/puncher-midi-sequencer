@@ -2,6 +2,7 @@ import {
   createDefaultPatternStep,
   MAX_PATTERN_LENGTH,
   RHYTHM_PRESET_GROUPS,
+  RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
   rhythmPreset,
 } from "@midiseq/core"
@@ -11,7 +12,12 @@ import fr from "../../localize/fr"
 import ja from "../../localize/ja"
 import sk from "../../localize/sk"
 import zh from "../../localize/zh-Hans"
-import { presetGroupName, presetName, readPattern } from "./presets"
+import {
+  presetGroupName,
+  presetName,
+  presetSectionName,
+  readPattern,
+} from "./presets"
 
 describe("preset names", () => {
   const languages = { en, fr, sk, ja, "zh-Hans": zh }
@@ -26,7 +32,15 @@ describe("preset names", () => {
       for (const group of RHYTHM_PRESET_GROUPS) {
         expect(presetGroupName(strings, group)).toBeTruthy()
       }
+      for (const section of RHYTHM_PRESET_SECTIONS) {
+        expect(presetSectionName(strings, section.id)).toBeTruthy()
+      }
     }
+    expect(
+      RHYTHM_PRESET_SECTIONS.map((section) =>
+        presetSectionName(en, section.id),
+      ),
+    ).toEqual(["Percussion", "Melody"])
     // English says each as the table does
     for (const preset of RHYTHM_PRESETS) {
       expect(presetName(en, preset)).toBe(preset.name)

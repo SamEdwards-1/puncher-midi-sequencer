@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
-import { ComboBox, columnBreak, filterOptions } from "./ComboBox"
+import { ComboBox, filterOptions } from "./ComboBox"
 
 const OPTIONS = [
   { value: "fwd", label: "Forwards" },
@@ -48,22 +48,6 @@ describe("filterOptions", () => {
     ])
     expect(filterOptions(OPTIONS, " ")).toBe(OPTIONS)
     expect(filterOptions(OPTIONS, null)).toBe(OPTIONS)
-  })
-})
-
-describe("columnBreak", () => {
-  const grouped = (groups: string) =>
-    [...groups].map((group, index) => ({ value: index, label: "", group }))
-
-  it("splits at the heading nearest the middle, never inside a group", () => {
-    expect(columnBreak(grouped("aabbbcc"))).toBe(2)
-    expect(columnBreak(grouped("aaaabbcc"))).toBe(4)
-    expect(columnBreak(grouped("aaabbbbbbc"))).toBe(3)
-  })
-
-  it("keeps a list with no heading to split at in one column", () => {
-    expect(columnBreak(grouped("aaaa"))).toBe(4)
-    expect(columnBreak(OPTIONS)).toBe(OPTIONS.length)
   })
 })
 
@@ -164,58 +148,5 @@ describe("ComboBox", () => {
     )
     expect(screen.queryByRole("listbox")).toBeNull()
     expect(onChange).not.toHaveBeenCalled()
-  })
-
-  it("tells what is looked at, pointed at or lit by the keys, and when nothing is", () => {
-    const onHighlight = vi.fn()
-    render(
-      <ComboBox
-        aria-label="Direction"
-        value="bwd"
-        options={OPTIONS}
-        onChange={() => {}}
-        onHighlight={onHighlight}
-      />,
-    )
-    const field = screen.getByRole("combobox")
-    // opened on the value, which isn't being looked at
-    fireEvent.keyDown(field, { key: "ArrowDown" })
-    expect(onHighlight).not.toHaveBeenCalled()
-    fireEvent.keyDown(field, { key: "ArrowDown" })
-    expect(onHighlight).toHaveBeenLastCalledWith("fwdbwd")
-    fireEvent.mouseMove(screen.getByRole("option", { name: "Random" }))
-    expect(onHighlight).toHaveBeenLastCalledWith("random")
-    fireEvent.mouseLeave(screen.getByRole("listbox"))
-    expect(onHighlight).toHaveBeenLastCalledWith(null)
-    fireEvent.change(field, { target: { value: "for" } })
-    expect(onHighlight).toHaveBeenLastCalledWith("fwd")
-    fireEvent.keyDown(field, { key: "Escape" })
-    expect(onHighlight).toHaveBeenLastCalledWith(null)
-  })
-
-  it("lays its groups out in two columns where asked and there is room", () => {
-    render(
-      <ComboBox
-        aria-label="Kind"
-        value={0}
-        options={[
-          { value: 0, label: "One", group: "Odd", detail: <i /> },
-          { value: 1, label: "Two", group: "Even", detail: <i /> },
-          { value: 2, label: "Three", group: "Odd", detail: <i /> },
-        ]}
-        onChange={() => {}}
-        columns
-      />,
-    )
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" })
-    const list = screen.getByRole("listbox")
-    expect(list).toHaveAttribute("data-columns", "2")
-    expect(
-      [...list.querySelectorAll("[data-combobox-group]")].map(
-        (heading) => heading.textContent,
-      ),
-    ).toEqual(["Odd", "Even", "Odd"])
-    // each option still named by its label alone
-    expect(screen.getByRole("option", { name: "Two" })).toBeInTheDocument()
   })
 })

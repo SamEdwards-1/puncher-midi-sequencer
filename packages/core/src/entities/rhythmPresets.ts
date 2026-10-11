@@ -25,7 +25,7 @@ export type RhythmPresetGroup =
   | "pulses"
   | "drums"
   | "clave"
-  | "melody"
+  | "phrases"
   | "polymeters"
   | "variations"
 
@@ -33,9 +33,25 @@ export const RHYTHM_PRESET_GROUPS: RhythmPresetGroup[] = [
   "pulses",
   "drums",
   "clave",
-  "melody",
+  "phrases",
   "polymeters",
   "variations",
+]
+
+export type RhythmPresetSection = "percussion" | "melody"
+
+/**
+ * The presets' groups under the two kinds of voice they are for: the drum
+ * patterns, claves, polymeters and fills for a percussion voice; the plain
+ * pulses and the held and tied phrases for a melodic one. Each group is in
+ * exactly one section, in the order the presets are listed.
+ */
+export const RHYTHM_PRESET_SECTIONS: readonly {
+  id: RhythmPresetSection
+  groups: readonly RhythmPresetGroup[]
+}[] = [
+  { id: "percussion", groups: ["drums", "clave", "polymeters", "variations"] },
+  { id: "melody", groups: ["pulses", "phrases"] },
 ]
 
 export interface RhythmPreset {
@@ -162,46 +178,46 @@ export const RHYTHM_PRESETS: RhythmPreset[] = [
     pace: "16th",
     dots: "X.x.xx.x.x.xx.x.",
   },
-  // Melody
+  // Phrases
   {
     id: "sustained",
     name: "Sustained",
-    group: "melody",
+    group: "phrases",
     pace: "4th",
     dots: "x~~~",
   },
   {
     id: "quarters-legato",
     name: "Quarters legato",
-    group: "melody",
+    group: "phrases",
     pace: "8th",
     dots: "x~x~x~x~",
   },
   {
     id: "dotted-eighths",
     name: "Dotted eighths",
-    group: "melody",
+    group: "phrases",
     pace: "16th",
     dots: "x~~x~~x~~x~~x~~.",
   },
   {
     id: "charleston",
     name: "Charleston",
-    group: "melody",
+    group: "phrases",
     pace: "8th",
     dots: "x~~x~...",
   },
   {
     id: "habanera",
     name: "Habanera",
-    group: "melody",
+    group: "phrases",
     pace: "16th",
     dots: "x~~xx~x~",
   },
   {
     id: "pedal-and-answer",
     name: "Pedal and answer",
-    group: "melody",
+    group: "phrases",
     pace: "8th",
     rule: "ends",
     dots: "x~~~.xxx",
@@ -209,7 +225,7 @@ export const RHYTHM_PRESETS: RhythmPreset[] = [
   {
     id: "arpeggio-run",
     name: "Arpeggio run",
-    group: "melody",
+    group: "phrases",
     pace: "16th",
     rule: "up",
     dots: "xxxxxxx~",
@@ -217,7 +233,7 @@ export const RHYTHM_PRESETS: RhythmPreset[] = [
   {
     id: "call-and-rest",
     name: "Call and rest",
-    group: "melody",
+    group: "phrases",
     pace: "8th",
     dots: "xx.x~...",
   },
