@@ -3,6 +3,7 @@ import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
 import {
   FC,
   ReactNode,
+  RefObject,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -205,18 +206,14 @@ export const StripMore: FC<{
 )
 
 /**
- * The controls a strip folded away, in a small panel hung under its ⋯ at
- * the strip's right (`className` places it): a row each, its name then its
- * control, as a sheet has them, gears and all. A press outside it, or
- * Escape, closes it; Escape gives the focus back to ⋯.
+ * Closes a strip's panel on a press outside it, or on Escape — once a list
+ * or popover opened from it has closed — saying whether the focus goes back
+ * to what opened it: on Escape, not on a press elsewhere.
  */
-export const StripPanel: FC<{
-  label: string
-  onClose: (refocus: boolean) => void
-  className?: string
-  children: ReactNode
-}> = ({ label, onClose, className, children }) => {
-  const panel = useRef<HTMLDivElement>(null)
+export const useStripPanelDismiss = (
+  panel: RefObject<HTMLElement | null>,
+  onClose: (refocus: boolean) => void,
+) => {
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
@@ -243,7 +240,23 @@ export const StripPanel: FC<{
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [])
+  }, [panel])
+}
+
+/**
+ * The controls a strip folded away, in a small panel hung under its ⋯ at
+ * the strip's right (`className` places it): a row each, its name then its
+ * control, as a sheet has them, gears and all. A press outside it, or
+ * Escape, closes it; Escape gives the focus back to ⋯.
+ */
+export const StripPanel: FC<{
+  label: string
+  onClose: (refocus: boolean) => void
+  className?: string
+  children: ReactNode
+}> = ({ label, onClose, className, children }) => {
+  const panel = useRef<HTMLDivElement>(null)
+  useStripPanelDismiss(panel, onClose)
   return (
     <div
       ref={panel}

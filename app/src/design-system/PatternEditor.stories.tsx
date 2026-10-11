@@ -15,7 +15,11 @@ import { SequenceRow } from "../components/SequenceRow/SequenceRow"
 import { PhoneStep } from "../components/StepEditor/PhoneStep"
 import { StepEditor } from "../components/StepEditor/StepEditor"
 import { VoiceLanes } from "../components/VoiceLanes/VoiceLanes"
-import { usePhoneOpenVoice, useSetSelectedDot } from "../hooks/useSequencerView"
+import {
+  usePhoneOpenVoice,
+  usePresetsPanel,
+  useSetSelectedDot,
+} from "../hooks/useSequencerView"
 import {
   type DotCollision,
   type DotState,
@@ -337,7 +341,7 @@ export const OpenVoice: Story = {
   render: () => (
     <StoryLayout
       title="Select a dot, and its voice opens."
-      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — Pace with its note, Rule, Length as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Instrument grouped with its link (a broken link while unlinked) and the built-in synth's mute, one field, then Channel. Then the 36 px numbered dots, numbered under the reach band in the roll ruler's type, the cycles just before the first. With the column scrolled to its end, opening another voice keeps this one open. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) everything is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the voice's settings fold behind ⋯ one after another, the least used first (Channel, Instrument, Velocity, Length, Transpose), leaving Pace and Rule, and the dot's strip wraps, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
+      description="The voice grows into a bordered card, three rows on the lanes' own columns. At the top, the voice: its name, mute and solo in the name column, mute with Enable's gear, then the VoiceOptions strip from the dots' first column — the Presets wand and Pattern, which never fold, Pace with its note, Rule, Length as a slider with its value in its name, Transpose with its Scale fit, Velocity, and at the far end Instrument grouped with its link (a broken link while unlinked) and the built-in synth's mute, one field, then Channel. Then the 36 px numbered dots, numbered under the reach band in the roll ruler's type, the cycles just before the first. With the column scrolled to its end, opening another voice keeps this one open. Then the selected dot's options in the DotOptions strip, Dot n · of m and its switch leading. Every setting a CC can drive has its gear (voice 4's Rule is driven, so its gear stays lit). Close is a bare × at the card's corner. Measured on each strip's own width: at full width (1416 px, the editor as the window's one column) all but Channel is inline; narrower (1100 px) Channel and Instrument go behind ⋯, a panel of the same controls, and the dot's edits behind theirs; narrow (560 px) the voice's settings fold behind ⋯ one after another, the least used first (Channel, Instrument, Velocity, Length, Transpose, Rule), leaving Pace, and the dot's strip wraps, the name first. The arrow keys, Home and End move along the dots; the close button or Escape closes the voice."
     >
       <SequencerStoryScope patch={patterned}>
         <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
@@ -366,12 +370,12 @@ export const OpenVoice: Story = {
       await expect(lane).toHaveAttribute("data-open", "true")
     }
     const more = { name: "More voice settings" }
-    // all of it inline at full width, the dot's edits too, once the card
-    // has unfolded and its controls dropped in
+    // all of it but Channel inline at full width, the dot's edits too, once
+    // the card has unfolded and its controls dropped in
     await waitFor(() =>
       expect(within(full).getByLabelText("Instrument")).toBeVisible(),
     )
-    await expect(within(full).queryByRole("button", more)).toBeNull()
+    await expect(within(full).queryByLabelText("Channel")).toBeNull()
     const [fullDot] = canvas.getAllByRole("group", { name: "Voice 4 Dot 4" })
     await waitFor(() =>
       expect(
@@ -389,13 +393,64 @@ export const OpenVoice: Story = {
       ).toBeVisible(),
     )
     await userEvent.click(within(narrower).getByRole("button", more))
-    // narrow, all but Pace and Rule behind ⋯, still one row
+    // narrow, all but Pace behind ⋯, still one row, the wand still there
     await expect(within(narrow).getByRole("button", more)).toBeVisible()
-    await expect(within(narrow).getByLabelText("Rule")).toBeVisible()
+    await expect(within(narrow).getByLabelText("Pace")).toBeVisible()
+    await expect(
+      within(narrow).getByRole("button", { name: "Presets" }),
+    ).toBeVisible()
+    await expect(within(narrow).queryByLabelText("Rule")).toBeNull()
     await expect(within(narrow).queryByLabelText("Length")).toBeNull()
     await expect(narrow.getBoundingClientRect().height).toBe(
       full.getBoundingClientRect().height,
     )
+  },
+}
+
+/** Opens the Presets panel of `voice`, whose card is open. */
+const OpenPresets: FC<{ voice: VoiceIndex }> = ({ voice }) => {
+  const [, setPresets] = usePresetsPanel()
+  useEffect(() => {
+    setPresets(voice)
+  }, [voice, setPresets])
+  return null
+}
+
+export const PresetsPanel: Story = {
+  name: "Presets panel",
+  render: () => (
+    <StoryLayout
+      title="The wand before Pattern opens the voice's Presets."
+      description="PresetsPanel, from the wand that leads the open voice's strip under its Presets name, lit in the voice's colour while the panel is open; the wand never folds behind ⋯, staying with Pattern as the strip narrows. The panel hangs below the card in the top layer, its left edge on the wand, so the dots stay in view while it changes them. Two rows of the strip's controls under their names: Preset, which names the rhythm the dots are or says Custom (the grouped list with dot strips and the hover preview are the next child), and the Euclidean steppers Hits, Length and Rotate, read from the dots (how many are on, the pattern's length, how far they are E(hits, length) turned) and redrawing them as E(hits, length) at once; then the voice's own Pace, the strip's control, and the Edit bar, Reverse, Invert, Mirror, Double, Halve, Random, beside Clear and Fill. The footer says what the dots are — n of m on and not Euclidean, or E(h, l) and the rhythm it names — and how many dots one step reaches. Every change is one undo, a held stepper's run one too. Escape or a press outside closes it, Escape giving the wand the focus. At 1416, 1100 and 560 px."
+    >
+      <SequencerStoryScope patch={patterned}>
+        <div style={{ display: "grid", gap: PANEL, overflowX: "auto" }}>
+          {[1416, 1100, 560].map((width) => (
+            <Column key={width} width={width}>
+              <VoiceLanes />
+              {/* room for the panel under the card */}
+              <Ground height={width === 560 ? 260 : 150} />
+            </Column>
+          ))}
+        </div>
+        <SelectDot voice={1} dot={0} />
+        <OpenPresets voice={1} />
+      </SequencerStoryScope>
+    </StoryLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const panels = await canvas.findAllByRole("dialog", {
+      name: "Voice 2 · Presets",
+    })
+    await expect(panels).toHaveLength(3)
+    for (const wand of canvas.getAllByRole("button", { name: "Presets" })) {
+      await expect(wand).toHaveAttribute("aria-expanded", "true")
+    }
+    const [panel] = panels
+    await expect(within(panel).getByLabelText("Preset")).toHaveValue("Custom")
+    await expect(within(panel).getByLabelText("Hits")).toHaveValue("6")
+    await expect(within(panel).getByLabelText("Length")).toHaveValue("8")
   },
 }
 

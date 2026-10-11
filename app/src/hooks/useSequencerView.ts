@@ -283,6 +283,13 @@ export function useLinkedInstruments() {
   return useAtom(linkedInstrumentsAtom)
 }
 
+// The voice whose Presets panel hangs under its open card, if any.
+const presetsPanelAtom = atom<VoiceIndex | null>(null)
+
+export function usePresetsPanel() {
+  return useAtom(presetsPanelAtom)
+}
+
 export function useSelectedVoice() {
   return useAtom(selectedVoiceAtom)
 }

@@ -9,12 +9,15 @@ import LinkVariantIcon from "mdi-react/LinkVariantIcon"
 import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
-import { FC, Fragment, useState } from "react"
+import { FC, Fragment, useEffect, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
-import { useLinkedInstruments } from "../../hooks/useSequencerView"
+import {
+  useLinkedInstruments,
+  usePresetsPanel,
+} from "../../hooks/useSequencerView"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
@@ -36,6 +39,7 @@ import { cn } from "../ui/cn"
 import { PACE_OPTIONS } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
+import { PresetsPanel, PresetsWand } from "./PresetsPanel"
 
 const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
   value,
@@ -88,12 +92,15 @@ const FOLD_ORDER: readonly VoiceControl[] = [
  * control, 44 px tall, gears and all: how many dots the pattern runs to
  * after the pace, where a desktop card has it at the dots' head, and the
  * length a slider across the row with its value beside it. On a desktop
- * card, how many dots the pattern runs to comes first in the strip.
+ * card, the Presets wand comes first in the strip, then how many dots the
+ * pattern runs to; neither folds behind ⋯. The wand opens the Presets panel
+ * under the card, which tells how many dots one step reaches (`reach`).
  */
-export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
-  voiceIndex,
-  sheet = false,
-}) => {
+export const VoiceOptions: FC<{
+  voiceIndex: VoiceIndex
+  sheet?: boolean
+  reach?: number
+}> = ({ voiceIndex, sheet = false, reach = 0 }) => {
   const voice = usePatchSelector(
     (patch) => patch.voices[voiceIndex],
     [voiceIndex],
@@ -109,6 +116,15 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   if (folded === 0 && moreOpen) {
     setMoreOpen(false)
   }
+  const [presetsOf, setPresetsOf] = usePresetsPanel()
+  const presetsOpen = !sheet && presetsOf === voiceIndex
+  const wand = useRef<HTMLDivElement>(null)
+  // the panel shut as the card closes, not to open again with it
+  const closePresets = useRef(() => {})
+  closePresets.current = () => {
+    if (presetsOpen) setPresetsOf(null)
+  }
+  useEffect(() => () => closePresets.current(), [])
   // a setting of the voice's that a CC can drive
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
@@ -326,6 +342,32 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
         ))
       ) : (
         <>
+          {/* the wand and its panel, next in the tab order */}
+          <div ref={wand} className="flex-none" data-presets>
+            <StripRow label={localized["sequencer-presets"]}>
+              <PresetsWand
+                label={localized["sequencer-presets"]}
+                open={presetsOpen}
+                onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
+              />
+            </StripRow>
+            {presetsOpen && (
+              <PresetsPanel
+                voiceIndex={voiceIndex}
+                reach={reach}
+                pace={control("pace", false)}
+                anchor={wand}
+                onClose={(refocus) => {
+                  setPresetsOf(null)
+                  if (refocus) {
+                    wand.current
+                      ?.querySelector<HTMLElement>("[data-presets-wand]")
+                      ?.focus()
+                  }
+                }}
+              />
+            )}
+          </div>
           <PatternLength voiceIndex={voiceIndex} />
           {STRIP_ORDER.filter((name) => !foldedAway.has(name)).map((name) => (
             <div key={name} data-fold={name}>

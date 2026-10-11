@@ -558,11 +558,11 @@ describe("the voice's settings", () => {
   })
 
   it("puts its settings behind ⋯ one after another as the strip narrows", () => {
-    // every control and ⋯ 100 px, in a strip of 650 px: the pattern's
-    // length and four settings stay beside ⋯
+    // every control and ⋯ 100 px, in a strip of 750 px: the Presets wand,
+    // the pattern's length and four settings stay beside ⋯
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       function (this: HTMLElement) {
-        const width = this.matches("[data-voice-options]") ? 650 : 100
+        const width = this.matches("[data-voice-options]") ? 750 : 100
         return {
           left: 0,
           top: 0,
@@ -577,6 +577,8 @@ describe("the voice's settings", () => {
     for (const label of ["Pattern", "Pace", "Rule", "Length", "Transpose"]) {
       expect(voice.getByLabelText(label)).toBeInTheDocument()
     }
+    // the wand never folds away
+    expect(voice.getByRole("button", { name: "Presets" })).toBeInTheDocument()
     // the least used first: channel, instrument, then velocity
     expect(voice.queryByLabelText("Velocity")).toBeNull()
     expect(voice.queryByLabelText("Instrument")).toBeNull()
@@ -651,7 +653,7 @@ describe("the voice's settings", () => {
       const voice = open(1)
       const channel = voice.getByLabelText("Channel")
       channel.focus()
-      stripWidth = 650
+      stripWidth = 750
       act(() => {
         for (const callback of resized) {
           callback()
