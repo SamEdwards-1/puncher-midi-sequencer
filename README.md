@@ -113,7 +113,8 @@ recording, moves where the recording goes. Turn **Audition step** off if
 you'd rather click silently. The step playing lights up, and while recording,
 the step being recorded into has a red ring. With **Audition step** on, the
 step editor also follows the sequence as it plays, showing each step as it
-sounds; turn it off to keep one step open while you edit.
+sounds; turn it off to keep one step open while you edit. Following leaves
+your selection alone: **Stop** goes back to the step you had selected.
 
 <img src="screenshots/grid.png" width="600" alt="The grid's first two rows: jumps from 3 to 6, 8 to 1 and 12 to 14 as pairs of coloured markers, step 8 selected, step 11 a rest and step 15 a skip">
 

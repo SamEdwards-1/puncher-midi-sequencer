@@ -136,8 +136,9 @@ describe("the envelope editor's playhead", () => {
 
     act(() => rootStore.player.stop())
     expect(shownAt()).toBeNull()
-    // the step last played stays open
-    expect(step(3)).toHaveAttribute("data-selected", "true")
+    // the step selected before Play is open again, not the last played
+    expect(step(1)).toHaveAttribute("data-selected", "true")
+    expect(step(3)).toHaveAttribute("data-selected", "false")
   })
 
   it("follows the sequence whether or not Audition step is on", () => {
@@ -168,6 +169,57 @@ describe("the envelope editor's playhead", () => {
     runFor(500)
     expect(step(3)).toHaveAttribute("data-selected", "true")
     act(() => rootStore.player.stop())
+  })
+})
+
+describe("stopping the sequence", () => {
+  const press = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }))
+
+  it("leaves the step selected where it was, not on the first", () => {
+    setup({ audition: false })
+    // step 6 is empty, so Play starts the sequence on step 1
+    fireEvent.click(step(6))
+    press("Play")
+    runFor(100)
+    expect(rootStore.player.step).toBe(0)
+    expect(step(1)).toHaveAttribute("data-selected", "true")
+
+    press("Stop")
+    expect(rootStore.player.isPlaying).toBe(false)
+    expect(step(6)).toHaveAttribute("data-selected", "true")
+    expect(step(1)).toHaveAttribute("data-selected", "false")
+  })
+
+  it("keeps a step selected while playing", () => {
+    setup({ audition: false })
+    press("Play")
+    runFor(100)
+    // step 8 is empty, so it is selected without being queued
+    fireEvent.click(step(8))
+    expect(step(8)).toHaveAttribute("data-selected", "true")
+    // the editor goes on following the sequence
+    runFor(500)
+    expect(step(2)).toHaveAttribute("data-selected", "true")
+
+    press("Stop")
+    expect(step(8)).toHaveAttribute("data-selected", "true")
+  })
+
+  it("holds a paused sequence's step, and Stop goes back from it", () => {
+    setup({ audition: false })
+    fireEvent.click(step(5))
+    press("Play")
+    runFor(600)
+    expect(step(2)).toHaveAttribute("data-selected", "true")
+
+    press("Pause")
+    runFor(1000)
+    expect(rootStore.player.isPaused).toBe(true)
+    expect(step(2)).toHaveAttribute("data-selected", "true")
+
+    press("Stop")
+    expect(step(5)).toHaveAttribute("data-selected", "true")
   })
 })
 
