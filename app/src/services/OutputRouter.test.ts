@@ -20,6 +20,19 @@ const noteOff = (voice: 0 | 1 | 2 | 3, note = 60, channel = 1) => ({
 })
 
 describe("OutputRouter", () => {
+  it("releases a voice-only port explicitly when its route changes", () => {
+    const previous = new FakeSink()
+    const next = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ all: [], voices: [previous, null, null, null] }, 0)
+    router.route(noteOn(0), 5)
+    router.setAssignment({ all: [], voices: [next, null, null, null] }, 10)
+    expect(previous.ofType(0x80)).toContainEqual({
+      data: [0x80, 60, 0],
+      time: 10,
+    })
+    expect(next.ofType(0x90)).toHaveLength(0)
+  })
   it("sends a voice's notes to its own port and the All port", () => {
     const all = new FakeSink()
     const voice0 = new FakeSink()

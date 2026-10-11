@@ -40,6 +40,7 @@ const sameSinks = (a: MIDISink[], b: MIDISink[]) =>
 export class OutputRouter {
   private assignment = emptyAssignment()
   private readonly dedupe = new AllOutDedupe()
+  private readonly sounding = new Map<string, NoteOffEvent>()
 
   minimumLeadMs(now: number): number {
     return Math.max(
@@ -54,6 +55,10 @@ export class OutputRouter {
     for (const sink of sinksOf(previous)) {
       if (!nextSinks.includes(sink)) {
         this.silence(sink, now)
+        for (const off of this.sounding.values()) {
+          if (previous.voices[off.voice] === sink)
+            sink.send(noteOffBytes(off.channel, off.note), now)
+        }
       }
     }
     if (!sameSinks(previous.all, next.all)) {
@@ -70,6 +75,12 @@ export class OutputRouter {
   }
 
   route(event: EngineEvent, timestamp: number) {
+    if (event.type === "noteOn" || event.type === "noteOff") {
+      const key = `${event.voice}:${event.channel}:${event.note}`
+      if (event.type === "noteOn")
+        this.sounding.set(key, { ...event, type: "noteOff" })
+      else this.sounding.delete(key)
+    }
     const { all, voices } = this.assignment
     switch (event.type) {
       case "noteOn": {
@@ -157,6 +168,8 @@ export class OutputRouter {
   // MIDIOutput.clear), so the silencing is sent again at `horizon`, after the
   // last message that was scheduled.
   panic(now: number, horizon: number, sounding: NoteOffEvent[] = []) {
+    sounding = [...sounding, ...this.sounding.values()]
+    this.sounding.clear()
     const { all, voices } = this.assignment
     const sinks = sinksOf(this.assignment)
     for (const sink of sinks) {

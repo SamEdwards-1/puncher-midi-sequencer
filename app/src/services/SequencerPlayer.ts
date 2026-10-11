@@ -3,7 +3,6 @@ import {
   clockBytes,
   createActions,
   DEFAULT_ACCENT_AMOUNT,
-  Engine,
   EngineActions,
   EngineEvent,
   EngineSnapshot,
@@ -15,7 +14,6 @@ import {
   paceBeats,
   previewsAlike,
   RENDER_BUDGET,
-  StepAdvanceEvent,
   StepIndex,
   sameModulationValue,
   sameTarget,
@@ -23,8 +21,17 @@ import {
   stepPace,
   VoiceIndex,
 } from "@midiseq/core"
-import { action, makeObservable, observable } from "mobx"
+import { action, makeObservable, observable, runInAction } from "mobx"
 import { OutputAssignment, OutputRouter } from "./OutputRouter"
+import {
+  createPlaybackWorker,
+  type PlaybackWorkerMetrics,
+} from "./PlaybackWorker"
+import type {
+  PlaybackBatch,
+  PlaybackCommand,
+  PlaybackEngineClient,
+} from "./playbackProtocol"
 import type { PreparedNotes } from "./previewResult"
 import {
   CreateRoundPreviewer,
@@ -38,13 +45,14 @@ import { SchedulerStats } from "./SchedulerStats"
 import { createWorkerTicker, OwnedTicker, Ticker } from "./Ticker"
 
 export interface SequencerPlayerOptions {
+  playbackWorker?: typeof createPlaybackWorker
   now?: () => number
   ticker?: Ticker
   roundPreviewer?: CreateRoundPreviewer
   lookaheadMs?: number
   startDelayMs?: number
   seed?: number
-  // how much of the engine's work one tick does at most: see renderRounds
+  // how much of the worker engine's work one window does at most
   renderBudget?: number
   prepareStepEvents?: (
     patch: PatchJSON,
@@ -132,26 +140,14 @@ const LOOKAHEAD_MS = 100
 const START_DELAY_MS = 50
 // how late events may go out before a stall pauses the sequence instead
 const STALL_TOLERANCE_MS = 20
-// renders up to, but not including, a beat
-const BEAT_EPSILON = 1e-9
 // A tick's share of the engine's work: many times what the fastest steps
 // and voices at the fastest tempo ask of a tick's lookahead, but no more
 // than a small part of the tick.
 const TICK_RENDER_BUDGET = RENDER_BUDGET / 4
 
 /**
- * How far a tick's render got: everything before `beat`, or when `done`,
- * the whole lookahead up to and on it.
- */
-interface TickRender {
-  events: EngineEvent[]
-  done: boolean
-  beat: number
-}
-
-/**
- * Drives the engine in real time: on every tick it renders the next lookahead
- * window, converts beats to performance.now() timestamps, and hands the
+ * Requests bounded lookahead windows from the live engine's worker, converts
+ * returned beats to performance.now() timestamps, and hands the
  * events to the router so the browser can send them precisely on time.
  */
 export class SequencerPlayer {
@@ -184,7 +180,22 @@ export class SequencerPlayer {
   readonly stats = new SchedulerStats()
   readonly roundStats = new RoundStats()
 
-  private readonly engine: Engine
+  private engine: PlaybackEngineClient | null = null
+  readonly workerMetrics: PlaybackWorkerMetrics = {
+    backend: "initializing",
+    initializationMs: 0,
+    batches: 0,
+    workerMs: 0,
+    roundTripMs: 0,
+    maxRoundTripMs: 0,
+    dropped: 0,
+    failures: 0,
+  }
+  workerError: string | null = null
+  private rendering = false
+  private readonly seed: number
+  private readonly makePlaybackWorker: typeof createPlaybackWorker
+  private selectedVoice: VoiceIndex = 0
   private readonly now: () => number
   private readonly ticker: Ticker
   // the ticker it made itself, to end when it is disposed; one handed in
@@ -275,9 +286,8 @@ export class SequencerPlayer {
     this.startDelayMs = options.startDelayMs ?? START_DELAY_MS
     this.renderBudget = options.renderBudget ?? TICK_RENDER_BUDGET
     this.prepareStepEvents = options.prepareStepEvents
-    this.engine = new Engine(patch, {
-      seed: options.seed ?? Math.floor(Math.random() * 2 ** 32),
-    })
+    this.seed = options.seed ?? Math.floor(Math.random() * 2 ** 32)
+    this.makePlaybackWorker = options.playbackWorker ?? createPlaybackWorker
 
     makeObservable(this, {
       isPlaying: observable,
@@ -289,6 +299,7 @@ export class SequencerPlayer {
       modulated: observable.ref,
       roundNotes: observable.ref,
       actions: observable.ref,
+      workerError: observable,
       // each publishes what it changes at once, so whatever reads several
       // of them hears of them together
       play: action,
@@ -307,7 +318,7 @@ export class SequencerPlayer {
    */
   setPatch(patch: PatchJSON) {
     this.patch = patch
-    this.engine.setPatch(patch)
+    this.command({ kind: "patch", patch })
     const heard = !previewsAlike(this.roundPatch, patch)
     this.roundStats.edited(heard)
     if (heard) {
@@ -318,13 +329,14 @@ export class SequencerPlayer {
 
   setActions(actions: Partial<EngineActions>) {
     this.actions = { ...this.actions, ...actions }
-    this.engine.setActions(actions)
+    this.command({ kind: "actions", actions })
   }
 
   // The voice Sync keeps to the sequencer's pace: the one the UI has
   // selected.
   setSelectedVoice = (voice: VoiceIndex) => {
-    this.engine.selectedVoice = voice
+    this.selectedVoice = voice
+    this.command({ kind: "selectedVoice", voice })
   }
 
   // Hold, Sync, Flip and Transpose, held or latched from the UI.
@@ -338,7 +350,9 @@ export class SequencerPlayer {
 
   // The sequencer moves to this step the next time it advances.
   queueStep = (step: number) => {
-    this.engine.queueStep(step)
+    // Starting resets a queued step; only a running sequence can hear it.
+    if (!this.isPlaying) return
+    this.command({ kind: "queue", step })
   }
 
   /**
@@ -567,7 +581,7 @@ export class SequencerPlayer {
     }
     this.previewRequest++
     this.accentAmount = amount
-    this.engine.accentAmount = amount
+    this.command({ kind: "accent", amount })
     this.replayRounds()
   }
 
@@ -683,8 +697,10 @@ export class SequencerPlayer {
     this.round = null
     this.lastScheduledTime = now
     this.clockSent = -1
-    this.engine.start(0, from)
     this.isPlaying = true
+    this.ensureEngine()
+    if (!this.isPlaying) return
+    this.command({ kind: "start", from })
     if (this.sendClock) {
       this.router.clock(clockBytes("start"), now)
     }
@@ -729,6 +745,7 @@ export class SequencerPlayer {
       this.router.clock(clockBytes("stop"), now)
     }
     this.isPaused = true
+    this.command({ kind: "pause" })
   }
 
   /**
@@ -755,6 +772,7 @@ export class SequencerPlayer {
     this.lastScheduledTime = Math.max(this.lastScheduledTime, now)
     this.pausedAt = null
     this.isPaused = false
+    this.command({ kind: "resume" })
     if (this.sendClock) {
       this.router.clock(clockBytes("continue"), now)
     }
@@ -773,9 +791,12 @@ export class SequencerPlayer {
     this.ticker.stop()
     this.stats.idle()
     const now = this.now()
-    const sounding = this.engine
-      .stop(Math.max(0, this.beatAt(now)))
-      .filter((event): event is NoteOffEvent => event.type === "noteOff")
+    if (this.engine?.cancel() === true) this.engine = null
+    this.rendering = false
+    this.command({ kind: "stop", beat: Math.max(0, this.beatAt(now)) })
+    const sounding = this.pending.filter(
+      (event): event is NoteOffEvent => event.type === "noteOff",
+    )
     this.router.panic(now, this.horizon(now), sounding)
     // a paused sequence sent its stop when it paused
     if (this.sendClock && !this.isPaused) {
@@ -830,6 +851,8 @@ export class SequencerPlayer {
     }
     this.ownTicker?.dispose()
     this.previewer.dispose()
+    this.engine?.dispose()
+    this.engine = null
     this.disposed = true
   }
 
@@ -857,6 +880,10 @@ export class SequencerPlayer {
     const ahead = this.sent.findIndex((event) => this.timeAt(event.beat) > now)
     this.sent = ahead === -1 ? [] : this.sent.slice(ahead)
 
+    if (this.rendering) {
+      this.publish(now)
+      return
+    }
     this.recoverFromStall(now)
     // a tempo change keeps the current beat and bends time from here on
     if (this.patch.tempo !== this.tempo) {
@@ -866,11 +893,56 @@ export class SequencerPlayer {
     }
 
     const lookahead = this.lookahead(now)
-    const toBeat = this.beatAt(now + lookahead)
+    this.rendering = true
+    this.engine?.render(
+      {
+        now,
+        anchorTime: this.anchorTime,
+        anchorBeat: this.anchorBeat,
+        tempo: this.tempo,
+        lookaheadMs: lookahead,
+        budget: this.renderBudget,
+      },
+      (rendered) =>
+        runInAction(() => {
+          this.rendering = false
+          if (this.disposed || !this.isPlaying) return
+          this.receive(rendered, now)
+        }),
+    )
+  }
+
+  private receive(rendered: PlaybackBatch, requestedAt: number) {
+    const now = this.now()
+    const deliveryStall = now - Math.max(requestedAt, this.scheduledUntil)
+    if (
+      !this.isPaused &&
+      deliveryStall > (this.behindAt === null ? STALL_TOLERANCE_MS : 0)
+    ) {
+      this.anchorTime += deliveryStall
+      this.stats.stall(deliveryStall)
+    }
+    const toBeat = rendered.toBeat
     const queued = this.rounds.length
-    const rendered = this.renderRounds(toBeat, now)
+    for (const round of rendered.rounds) {
+      this.rounds.push({
+        id: this.roundCount++,
+        time: Math.max(this.timeAt(round.beat), now),
+        step: round.step,
+        from: round.from,
+        picture: null,
+        notesRevision: -1,
+        askedRevision: -1,
+      })
+    }
     this.pending.push(...rendered.events)
     this.pending.sort((a, b) => a.beat - b.beat)
+    // A pause may overtake this reply. Keep the rendered continuation for
+    // resume, but hand no notes or clock ticks to an output while paused.
+    if (this.isPaused) {
+      if (this.rounds.length > queued) this.previewer.wake()
+      return
+    }
     // What the render got through goes out: the whole lookahead, or where
     // the budget ran out, the rest waiting for the ticks after. Should they
     // fall behind, the sequence pauses for them, as for a stall.
@@ -905,13 +977,18 @@ export class SequencerPlayer {
     }
     this.pending = this.pending.slice(due)
     this.scheduledUntil = rendered.done
-      ? now + lookahead
+      ? this.timeAt(toBeat)
       : this.timeAt(rendered.beat)
 
     if (this.rounds.length > queued) {
       this.previewer.wake()
     }
 
+    this.publish(now)
+    this.stats.tick(requestedAt, this.now())
+  }
+
+  private publish(now: number) {
     let step = this.step
     let voiceDots = this.voiceDots
     while (this.stepMarks.length > 0 && this.stepMarks[0].time <= now) {
@@ -961,7 +1038,6 @@ export class SequencerPlayer {
     if (!sameSettings(modulated, this.modulated)) {
       this.modulated = modulated
     }
-    this.stats.tick(now, this.now())
   }
 
   /**
@@ -983,57 +1059,37 @@ export class SequencerPlayer {
     this.stats.stall(overdue)
   }
 
-  /**
-   * Renders on to `toBeat`, noting each round of the sequencer as it lands:
-   * the step it lands on, and the engine as it was just before, to play the
-   * round ahead from for its notes. As far as a tick's budget goes, so
-   * catching up on a lot at once — the longest steps with every voice at the
-   * fastest pace — never holds up a tick for long: what is left is picked up
-   * by the ticks after, from where this one got to.
-   */
-  private renderRounds(toBeat: number, now: number): TickRender {
-    const events: EngineEvent[] = []
-    let budget = this.renderBudget
-    const render = (beat: number) => {
-      const rendered = this.engine.render(beat, budget)
-      budget -= rendered.spent
-      events.push(...rendered.events)
-      return rendered
-    }
+  private command(command: PlaybackCommand) {
+    this.engine?.command(command)
+  }
 
-    while (this.engine.isStarted && this.engine.nextStepBeat <= toBeat) {
-      const beat = this.engine.nextStepBeat
-      const before = render(beat - BEAT_EPSILON)
-      if (!before.done) {
-        return { events, done: false, beat: before.beat }
-      }
-      // a round is noted from just before it lands, so one there is no
-      // budget left to land waits for the next tick
-      if (budget <= 0) {
-        return { events, done: false, beat }
-      }
-      const from = this.engine.snapshot()
-      // the sequencer goes first on its beat, so even a landing the budget
-      // cuts short has its step
-      const landing = render(beat)
-      const landed = landing.events.find(
-        (event): event is StepAdvanceEvent => event.type === "step",
-      )
-      this.rounds.push({
-        id: this.roundCount++,
-        time: Math.max(this.timeAt(beat), now),
-        step: landed?.step ?? null,
-        from,
-        picture: null,
-        notesRevision: -1,
-        askedRevision: -1,
-      })
-      if (!landing.done) {
-        return { events, done: false, beat: landing.beat }
-      }
+  private ensureEngine() {
+    if (this.engine !== null || this.disposed) return
+    this.workerError = null
+    const engine = this.makePlaybackWorker(
+      this.patch,
+      this.seed,
+      (message) =>
+        runInAction(() => {
+          this.workerError = message
+          // Fail closed: queued browser notes are cleared and released immediately.
+          // A subsequent explicit Play creates a fresh worker and fresh run.
+          this.stop()
+          this.router.panic(this.now(), this.horizon(this.now()))
+          this.engine?.dispose()
+          this.engine = null
+          this.rendering = false
+        }),
+      this.workerMetrics,
+    )
+    if (this.workerError !== null) {
+      engine.dispose()
+      return
     }
-    const rest = render(toBeat)
-    return { events, done: rest.done, beat: rest.beat }
+    this.engine = engine
+    this.command({ kind: "actions", actions: this.actions })
+    this.command({ kind: "selectedVoice", voice: this.selectedVoice })
+    this.command({ kind: "accent", amount: this.accentAmount })
   }
 
   // When an event due at `time` goes out: then, or at once if that has gone

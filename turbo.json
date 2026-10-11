@@ -30,7 +30,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**", "src/wasm/engine.wasm"],
-      "env": ["NEXT_PUBLIC_APP_URL", "VITE_BATCH_ENGINE"]
+      "env": ["NEXT_PUBLIC_APP_URL", "VITE_BATCH_ENGINE", "VITE_PLAYBACK_ENGINE"]
     },
     "test": {
       "dependsOn": ["transit"],

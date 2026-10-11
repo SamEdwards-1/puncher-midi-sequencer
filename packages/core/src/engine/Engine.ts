@@ -66,7 +66,7 @@ export interface EngineOptions {
   from?: EngineSnapshot
 }
 
-/** Public sequencing boundary shared by the live TS and batch WASM engines. */
+/** Public sequencing boundary shared by both live and batch engine backends. */
 export type EngineLike = Pick<
   Engine,
   | "position"
@@ -80,6 +80,9 @@ export type EngineLike = Pick<
   | "start"
   | "stop"
   | "render"
+  | "actions"
+  | "selectedVoice"
+  | "accentAmount"
 > & { dispose?: () => void }
 
 export type EngineFactory = (
