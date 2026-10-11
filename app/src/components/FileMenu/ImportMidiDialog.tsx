@@ -413,6 +413,12 @@ export const ImportMidiDialog: FC<{
   const [plannedPatch, setPlannedPatch] = useState<typeof patch | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [applying, setApplying] = useState(false)
+  const applyingRef = useRef(false)
+  // Fieldset disabling covers native inputs, but SVG controls and an already
+  // active drag still call these callbacks while the worker is applying.
+  const changeRange = useCallback((next: ImportRange) => {
+    if (!applyingRef.current) setRange(next)
+  }, [])
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -495,11 +501,10 @@ export const ImportMidiDialog: FC<{
     () => ({ low: filter.noteLow, high: filter.noteHigh }),
     [filter.noteLow, filter.noteHigh],
   )
-  const changeNotes = useCallback(
-    ({ low, high }: NoteRange) =>
-      setFilter((current) => ({ ...current, noteLow: low, noteHigh: high })),
-    [],
-  )
+  const changeNotes = useCallback(({ low, high }: NoteRange) => {
+    if (!applyingRef.current)
+      setFilter((current) => ({ ...current, noteLow: low, noteHigh: high }))
+  }, [])
   const labels = useMemo(
     () => ({
       start: localized["sequencer-import-start"],
@@ -576,6 +581,7 @@ export const ImportMidiDialog: FC<{
             primary
             disabled={!canImport}
             onClick={async () => {
+              applyingRef.current = true
               setApplying(true)
               setError(null)
               try {
@@ -590,6 +596,7 @@ export const ImportMidiDialog: FC<{
                 )
                   setError(String(failure))
               } finally {
+                applyingRef.current = false
                 if (mounted.current) setApplying(false)
               }
             }}
@@ -685,7 +692,7 @@ export const ImportMidiDialog: FC<{
               counts={counts}
               chosen={chosen}
               range={range}
-              onRange={setRange}
+              onRange={changeRange}
               totalBeats={totalBeats}
               beatsPerBar={beatsPerBar}
               snap={snap}

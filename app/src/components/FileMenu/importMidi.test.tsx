@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FileService } from "../../services/FileService"
+import { MidiImportSession } from "../../services/MidiImportSession"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { immediateMidiImportSession, ManualTicker } from "../../test/fakes"
@@ -134,6 +135,39 @@ beforeEach(() => {
 })
 
 describe("importing MIDI", () => {
+  it("keeps preview range and note filters fixed while a worker import is applying", async () => {
+    setup()
+    await openImport()
+    let finish!: (next: ReturnType<typeof patch>) => void
+    const apply = vi
+      .spyOn(MidiImportSession.prototype, "apply")
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          }),
+      )
+    const end = dialog().getByRole("slider", { name: "Import end" })
+    const low = document.querySelector("[data-note-handle=low]") as Element
+    const endBefore = end.getAttribute("aria-valuenow")
+    const lowBefore = low.getAttribute("aria-valuenow")
+    // A drag already in flight must also be frozen when applying starts.
+    await interact.mouseDown(end, { clientX: 300, clientY: 20, button: 0 })
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
+    try {
+      await interact.mouseMove(document, { clientX: 250, clientY: 20 })
+      await interact.mouseUp(document, { clientX: 250, clientY: 20 })
+      await interact.keyDown(end, { key: "ArrowLeft" })
+      await interact.keyDown(low, { key: "ArrowUp" })
+      expect(end).toHaveAttribute("aria-valuenow", endBefore)
+      expect(low).toHaveAttribute("aria-valuenow", lowBefore)
+    } finally {
+      await interact.mouseUp(document)
+      await act(async () => finish(patch()))
+      apply.mockRestore()
+    }
+  })
+
   it("offers the file's parts and CCs, drums and CCs left out to start", async () => {
     setup()
     await openImport()
