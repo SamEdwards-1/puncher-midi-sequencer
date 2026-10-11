@@ -1,4 +1,4 @@
-import { createDefaultPatch } from "@midiseq/core"
+import { createDefaultPatch, Engine } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
@@ -247,6 +247,7 @@ describe("preview on click", () => {
 
   it("is off while the sequence plays, a click queueing the step instead", () => {
     setup()
+    patch().steps[3].notes = [60]
     const preview = vi.spyOn(rootStore.player, "previewStep")
     const queue = vi.spyOn(rootStore.player, "queueStep")
     setPreview(true)
@@ -257,6 +258,11 @@ describe("preview on click", () => {
     click("Step 4")
     expect(preview).not.toHaveBeenCalled()
     expect(queue).toHaveBeenCalledWith(3)
+    // an empty step isn't queued, though the click still selects it
+    queue.mockClear()
+    click("Step 6")
+    expect(queue).not.toHaveBeenCalled()
+    expect(screen.getByRole("heading", { name: "Step 06" })).toBeInTheDocument()
 
     // stopped, it is back as it was
     act(() => rootStore.player.stop())
@@ -264,6 +270,62 @@ describe("preview on click", () => {
     expect(toggle).toBeChecked()
     click("Step 5")
     expect(preview).toHaveBeenCalledWith(4)
+  })
+
+  it("shows the pitch classes the sequence uses as a scale by the grid", async () => {
+    rootStore = new RootStore({
+      requestMIDIAccess: null,
+      ticker: new ManualTicker(),
+    })
+    const patch = createDefaultPatch()
+    patch.steps[0].notes = [60, 64]
+    patch.steps[1].notes = [79, 76]
+    rootStore.sequencerStore.patch = patch
+    render(<App rootStore={rootStore} />)
+
+    const scale = document.querySelector("[data-sequence-scale] svg")
+    expect(scale).toHaveAccessibleName("The notes the sequence uses: C E G")
+    // hovered, it says what it shows
+    fireEvent.mouseEnter(scale?.parentElement as HTMLElement)
+    expect(
+      await screen.findByText(/^Every note the steps use/),
+    ).toBeInTheDocument()
+
+    // with no scale nothing is outside; D major leaves out C, and only C
+    expect(
+      document.querySelectorAll("[data-sequence-scale] [data-outside]"),
+    ).toHaveLength(0)
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch,
+        scale: {
+          tonic: 2,
+          name: "major",
+          steps: [0, 2, 4, 5, 7, 9, 11],
+          fit: "up",
+        },
+      }
+    })
+    const outside = document.querySelectorAll(
+      "[data-sequence-scale] [data-outside]",
+    )
+    expect([...outside].map((key) => key.getAttribute("data-pitch"))).toEqual([
+      "0",
+    ])
+  })
+
+  it("has Play and Record start from the selected step", () => {
+    setup()
+    const start = vi.spyOn(Engine.prototype, "start")
+    click("Step 5")
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }))
+    expect(start).toHaveBeenCalledWith(0, 4)
+    act(() => rootStore.player.stop())
+
+    fireEvent.click(screen.getByRole("button", { name: "Record" }))
+    expect(rootStore.recorder.isRecording).toBe(true)
+    expect(rootStore.recorder.target).toBe(4)
   })
 
   it("puts a copy of the selected step at the sequence row's end while it is on", () => {

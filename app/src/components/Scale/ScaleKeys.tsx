@@ -6,6 +6,8 @@ import { scaleLabel, TONICS } from "../../theory/scales"
 // the black keys reach in from the left
 const WHITE_SIZE = 11
 const WHITE_LENGTH = 44
+// how wide the keyboard is, for laying out around it
+export const SCALE_KEYS_WIDTH = WHITE_LENGTH
 const BLACK_SIZE = 7
 const BLACK_LENGTH = 27
 
@@ -25,13 +27,22 @@ const HEIGHT = WHITES.length * WHITE_SIZE
 const WHITE_FILL = "var(--midiseq-piano-white)"
 const BLACK_FILL = "color-mix(in srgb, var(--midiseq-piano-white) 55%, black)"
 const IN_FILL = "var(--midiseq-theme)"
+const OUTSIDE_FILL = "var(--midiseq-record)"
 
 /**
  * An octave of the keyboard, C at the bottom to B at the top, with the keys
- * in the scale lit and its tonic marked with a dot.
+ * in the scale lit and its tonic marked with a dot. With `label`, the scale
+ * is one without a tonic, named by it, and no key is marked. With
+ * `declared`, the keys lit that it leaves out are lit in the error colour.
  */
-export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
+export const ScaleKeys: FC<{
+  scale: ScaleJSON
+  label?: string
+  declared?: ScaleJSON | null
+}> = ({ scale, label, declared = null }) => {
   const lit = (pitch: number) => inScale(scale, pitch)
+  const outside = (pitch: number) =>
+    lit(pitch) && declared !== null && !inScale(declared, pitch)
   const names = TONICS.filter((_, pitch) => lit(pitch)).join(" ")
 
   // `y` is the key's top edge
@@ -39,17 +50,30 @@ export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
     const size = black ? BLACK_SIZE : WHITE_SIZE
     const length = black ? BLACK_LENGTH : WHITE_LENGTH
     return (
-      <g key={pitch} data-pitch={pitch} data-in-scale={lit(pitch)}>
+      <g
+        key={pitch}
+        data-pitch={pitch}
+        data-in-scale={lit(pitch)}
+        data-outside={outside(pitch) || undefined}
+      >
         <rect
           x={0.5}
           y={y + 0.5}
           width={length - 1}
           height={size - 1}
           rx={1.5}
-          fill={lit(pitch) ? IN_FILL : black ? BLACK_FILL : WHITE_FILL}
+          fill={
+            outside(pitch)
+              ? OUTSIDE_FILL
+              : lit(pitch)
+                ? IN_FILL
+                : black
+                  ? BLACK_FILL
+                  : WHITE_FILL
+          }
           stroke="var(--midiseq-piano-edge)"
         />
-        {pitch === scale.tonic && (
+        {label === undefined && pitch === scale.tonic && (
           <circle
             data-tonic
             cx={length - 5}
@@ -69,7 +93,7 @@ export const ScaleKeys: FC<{ scale: ScaleJSON }> = ({ scale }) => {
     <svg
       data-scale-keys
       role="img"
-      aria-label={`${scaleLabel(scale)}: ${names}`}
+      aria-label={`${label ?? scaleLabel(scale)}: ${names}`}
       width={WHITE_LENGTH}
       height={HEIGHT}
       className="block flex-none select-none"

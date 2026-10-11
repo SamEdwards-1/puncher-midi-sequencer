@@ -11,6 +11,8 @@ Set the tonic and scale in the sequencer's row over the grid. The scale list sta
 
 The step editor marks notes outside the scale in red, but does not change notes entered by hand; each voice fits them as it plays. The envelope editor's keyboard also marks the scale's keys.
 
+On a desktop, a second keyboard under the sequence's name, left of the grid, lights every pitch class the steps use: the sequence's own scale. Any of those notes outside the scale that is set are lit in red.
+
 ## Fit notes to the scale {#scale-fit}
 
 Two fit settings decide what happens to notes outside the scale, at different times:

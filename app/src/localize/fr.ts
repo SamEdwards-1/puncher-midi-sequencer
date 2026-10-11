@@ -337,6 +337,9 @@ const fr: Translation = {
   "sequencer-action-latch": "Verrou",
   "sequencer-preview": "Pré-écoute",
   "sequencer-preview-step": "Pré-écouter le pas {step}",
+  "sequencer-sequence-scale": "Les notes utilisées par la séquence",
+  "sequencer-sequence-scale-hint":
+    "Chaque note utilisée par les pas, allumée sur une octave. Les notes hors de la gamme de la séquence sont allumées en rouge.",
   "sequencer-patch-name": "Nom du patch",
   "sequencer-patch-name-of": "Nom du patch : {name}",
   "sequencer-patch-rename": "Renommer le patch",

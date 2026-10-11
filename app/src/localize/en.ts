@@ -333,6 +333,9 @@ const en = {
   "sequencer-action-latch": "Latch",
   "sequencer-preview": "Audition step",
   "sequencer-preview-step": "Audition step {step}",
+  "sequencer-sequence-scale": "The notes the sequence uses",
+  "sequencer-sequence-scale-hint":
+    "Every note the steps use, lit on one octave. Notes outside the scale set for the sequence are lit in red.",
   "sequencer-patch-name": "Patch name",
   "sequencer-patch-name-of": "Patch name: {name}",
   "sequencer-patch-rename": "Rename the patch",
