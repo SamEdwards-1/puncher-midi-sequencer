@@ -32,6 +32,7 @@ const sk: Translation = {
   "sequencer-action-off": "Vypnuté",
   "sequencer-action-on": "Zapnuté",
   "sequencer-play": "Prehrať",
+  "sequencer-play-step": "Prehrať krok",
   "sequencer-pause": "Pauza",
   "sequencer-stop": "Stop",
   "sequencer-bpm-value": "{bpm} BPM",

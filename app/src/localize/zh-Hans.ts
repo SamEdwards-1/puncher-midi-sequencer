@@ -29,6 +29,7 @@ const zhHans: Translation = {
   "sequencer-action-off": "关",
   "sequencer-action-on": "开",
   "sequencer-play": "播放",
+  "sequencer-play-step": "播放步",
   "sequencer-pause": "暂停",
   "sequencer-stop": "停止",
   "sequencer-bpm-value": "{bpm} BPM",

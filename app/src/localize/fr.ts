@@ -32,6 +32,7 @@ const fr: Translation = {
   "sequencer-action-off": "Inactif",
   "sequencer-action-on": "Actif",
   "sequencer-play": "Lecture",
+  "sequencer-play-step": "Lire le pas",
   "sequencer-pause": "Pause",
   "sequencer-stop": "Arrêt",
   "sequencer-bpm-value": "{bpm} BPM",

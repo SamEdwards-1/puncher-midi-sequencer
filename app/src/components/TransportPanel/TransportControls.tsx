@@ -1,3 +1,4 @@
+import { stepCount } from "@midiseq/core"
 import PauseIcon from "mdi-react/PauseIcon"
 import PlayIcon from "mdi-react/PlayIcon"
 import RecordIcon from "mdi-react/RecordIcon"
@@ -7,11 +8,14 @@ import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
+import { useSelectedStep } from "../../hooks/useSequencerView"
+import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
+import { PlayStepIcon } from "./PlayStepIcon"
 
 /**
  * A transport button: its glyph and name, or with `compact` the glyph alone,
@@ -45,6 +49,11 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const localized = useLocalization()
   const format = useFormat()
   const tempo = usePatchSelector((patch) => patch.tempo)
+  const size = usePatchSelector((patch) => patch.size)
+  const { player, recorder } = useStores()
+  const [selected] = useSelectedStep()
+  // the step selected, as the grid shows it within the sequence's size
+  const step = Math.min(selected, stepCount(size) - 1)
   // Pause in Play's place while the sequence moves; Play then plays on
   const running = isPlaying && !isPaused
 
@@ -66,6 +75,21 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
         active={running}
         onClick={running ? pause : play}
       />
+      {/* sounds the step selected as Audition step's copy of it does; off
+          while the sequence plays, as auditioning is. A phone's bar drops
+          it then, Stop taking its room, so the bar is no wider playing */}
+      {!(phone && isPlaying) && (
+        <TransportButton
+          compact={compact}
+          icon={<PlayStepIcon size={16} />}
+          label={localized["sequencer-play-step"]}
+          disabled={isPlaying || step < 0}
+          onClick={() => {
+            player.previewStep(step)
+            recorder.setTarget(step)
+          }}
+        />
+      )}
       <TransportButton
         compact={compact}
         icon={<RecordIcon size={16} />}
