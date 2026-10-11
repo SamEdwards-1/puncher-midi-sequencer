@@ -32,6 +32,7 @@ const en = {
   "sequencer-action-off": "Off",
   "sequencer-action-on": "On",
   "sequencer-play": "Play",
+  "sequencer-play-step": "Play step",
   "sequencer-pause": "Pause",
   "sequencer-stop": "Stop",
   "sequencer-bpm-value": "{bpm} BPM",
