@@ -66,6 +66,22 @@ const firstMatch = <T,>(options: readonly ComboOption<T>[], query: string) => {
   )
 }
 
+/**
+ * Scrolls `container`, and nothing around it, the least it takes to show all
+ * of `item`, as scrollIntoView's "nearest" would.
+ */
+export const scrollWithin = (container: HTMLElement, item: HTMLElement) => {
+  const box = container.getBoundingClientRect()
+  const top = box.top + container.clientTop
+  const bottom = top + container.clientHeight
+  const edges = item.getBoundingClientRect()
+  if (edges.top < top) {
+    container.scrollTop -= top - edges.top
+  } else if (edges.bottom > bottom) {
+    container.scrollTop += Math.min(edges.bottom - bottom, edges.top - top)
+  }
+}
+
 export interface ComboBoxProps<T> {
   value: T
   options: readonly ComboOption<T>[]
@@ -176,12 +192,14 @@ export const ComboBox = <T,>({
     }
   }, [showing])
 
-  // the lit option stays in sight as it moves
+  // The lit option stays in sight as it moves, by scrolling the list alone:
+  // scrollIntoView would scroll every box around it too, and the page, which
+  // it does as the list opens, before it has been placed by the field.
   useEffect(() => {
-    if (showing) {
-      document.getElementById(optionId(active))?.scrollIntoView?.({
-        block: "nearest",
-      })
+    const container = list.current
+    const option = document.getElementById(optionId(active))
+    if (showing && container !== null && option !== null) {
+      scrollWithin(container, option)
     }
   })
 
@@ -232,7 +250,7 @@ export const ComboBox = <T,>({
         }
       },
       onClick: () => {
-        field.focus()
+        field.focus({ preventScroll: true })
         openList()
       },
     })
@@ -351,7 +369,7 @@ export const ComboBox = <T,>({
           if (open) {
             close()
           } else {
-            input.current?.focus()
+            input.current?.focus({ preventScroll: true })
             openList()
           }
         }}

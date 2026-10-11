@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
-import { ComboBox, filterOptions } from "./ComboBox"
+import { ComboBox, filterOptions, scrollWithin } from "./ComboBox"
 
 const OPTIONS = [
   { value: "fwd", label: "Forwards" },
@@ -48,6 +48,32 @@ describe("filterOptions", () => {
     ])
     expect(filterOptions(OPTIONS, " ")).toBe(OPTIONS)
     expect(filterOptions(OPTIONS, null)).toBe(OPTIONS)
+  })
+})
+
+describe("scrollWithin", () => {
+  // a list showing 100px from 0, scrolled down by `scrollTop`, and an item
+  // 20px tall at `at` in its content
+  const scrolled = (scrollTop: number, at: number) => {
+    const container = document.createElement("div")
+    const item = document.createElement("div")
+    Object.defineProperty(container, "clientHeight", { value: 100 })
+    // jsdom's own never moves
+    Object.defineProperty(container, "scrollTop", {
+      value: scrollTop,
+      writable: true,
+    })
+    container.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100)
+    item.getBoundingClientRect = () =>
+      new DOMRect(0, at - container.scrollTop, 100, 20)
+    scrollWithin(container, item)
+    return container.scrollTop
+  }
+
+  it("scrolls the list the least it takes to show the item", () => {
+    expect(scrolled(0, 40)).toBe(0)
+    expect(scrolled(0, 150)).toBe(70)
+    expect(scrolled(120, 50)).toBe(50)
   })
 })
 
@@ -135,6 +161,39 @@ describe("ComboBox", () => {
     fireEvent.mouseDown(arrow, { button: 0 })
     fireEvent.mouseDown(arrow, { button: 0 })
     expect(screen.queryByRole("listbox")).toBeNull()
+  })
+
+  // A field in a sticky toolbar, focused without preventScroll, scrolled the
+  // page under it back to where the toolbar would be unstuck; scrollIntoView
+  // on the lit option can scroll the page as well as the list.
+  it("opens, and moves through the list, without scrolling the page", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus")
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      const { field } = setup()
+      fireEvent.mouseDown(field, { button: 0, clientY: 100 })
+      fireEvent.mouseUp(document, { clientY: 101 })
+      fireEvent.keyDown(field, { key: "Escape" })
+      act(() => field.blur())
+      fireEvent.mouseDown(
+        document.querySelector("[data-combobox-arrow]") as HTMLElement,
+        { button: 0 },
+      )
+      fireEvent.keyDown(field, { key: "ArrowDown" })
+      fireEvent.keyDown(field, { key: "ArrowDown" })
+      expect(lit()).toBe("Bwd / Fwd")
+
+      expect(focus).toHaveBeenCalledTimes(2)
+      for (const [options] of focus.mock.calls) {
+        expect(options).toEqual({ preventScroll: true })
+      }
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    } finally {
+      focus.mockRestore()
+      // biome-ignore lint/performance/noDelete: jsdom has none of its own
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
   })
 
   it("neither drags nor opens while disabled", () => {
