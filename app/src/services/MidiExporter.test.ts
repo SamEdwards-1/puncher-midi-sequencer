@@ -208,6 +208,37 @@ describe("menu MIDI export worker", () => {
     expect(s.stream.write).not.toHaveBeenCalled()
   })
 
+  it("settles cancellation during failed-export cleanup instead of waiting for abort", async () => {
+    const s = setup()
+    const cleanup = deferred<void>()
+    vi.mocked(s.stream.write).mockRejectedValue(new Error("write failed"))
+    vi.mocked(s.stream.abort).mockReturnValue(cleanup.promise)
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    const outcome = saved.then(
+      () => "saved",
+      (error) =>
+        error instanceof MidiExportCancelled ? "cancelled" : "failed",
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    s.reply()
+    await vi.waitFor(() => expect(s.stream.abort).toHaveBeenCalledOnce())
+    s.exporter.cancel()
+    try {
+      expect(
+        await Promise.race([
+          outcome,
+          new Promise<string>((resolve) =>
+            setTimeout(() => resolve("cleanup blocked cancellation"), 30),
+          ),
+        ]),
+      ).toBe("cancelled")
+    } finally {
+      cleanup.resolve()
+      await outcome
+    }
+  })
+
   it.each([
     "runtime",
     "message",

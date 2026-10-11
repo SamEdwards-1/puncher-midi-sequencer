@@ -117,7 +117,7 @@ export class MidiExporter {
       // Opening a native writable can still be pending. Its eventual abort
       // must not delay settlement of a cancelled/disposed export request.
       if (error instanceof MidiExportCancelled) void cleanup
-      else await cleanup
+      else await Promise.race([cleanup, cancellation])
       throw error
     } finally {
       worker?.terminate()
