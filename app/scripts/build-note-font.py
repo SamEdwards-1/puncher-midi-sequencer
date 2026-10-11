@@ -35,10 +35,10 @@ DOT = "M 557 680 A 35 35 0 1 1 487 680 A 35 35 0 1 1 557 680 Z"
 # thick strokes with clear gaps, so II, IV and VIII count at a glance.
 ROMAN = {
     "I": ("M 0 0 H 36 V 200 H 0 Z", 36),
-    "V": ("M 0 0 H 38 L 65 136 L 92 0 H 130 L 85 200 H 45 Z", 130),
-    "X": ("M 0 0 H 40 L 65 64 L 90 0 H 130 L 86 100 L 130 200 H 90 L 65 136 L 40 200 H 0 L 44 100 Z", 130),
+    "V": ("M 0 0 H 36 L 50 128 L 64 0 H 100 L 69 200 H 31 Z", 100),
+    "X": ("M 0 0 H 37 L 50 56 L 63 0 H 100 L 70 100 L 100 200 H 63 L 50 144 L 37 200 H 0 L 30 100 Z", 100),
 }
-ROMAN_GAP = 26
+ROMAN_GAP = 18
 ROMAN_SCALE = 1.35
 # How far the bars' whole note (and its numeral) sits below where it was
 # drawn: raised so its foot is on the label's baseline beside it. A pace
@@ -47,8 +47,8 @@ ROMAN_SCALE = 1.35
 WHOLE_DROP = -120
 # The bars' glyphs are drawn larger than the other notes, grown from the
 # whole note's foot and moved left so XIV, the widest, still fits the em.
-BAR_SCALE = 1.13
-BAR_LEFT = 20
+BAR_SCALE = 1.3
+BAR_LEFT = 10
 
 
 def roman(count):
