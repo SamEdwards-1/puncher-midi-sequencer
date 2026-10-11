@@ -4,6 +4,7 @@ import {
   createDefaultVoice,
 } from "../entities/defaults"
 import { envelopeShape } from "../entities/envelope"
+import { euclidean } from "../entities/euclid"
 import {
   modulationCC,
   modulationForCC,
@@ -12,12 +13,14 @@ import {
   sameTarget,
   settingValue,
 } from "../entities/modulation"
+import { presetDots, rhythmPreset } from "../entities/rhythmPresets"
 import { ScaleJSON } from "../entities/scale"
 import {
   EnvelopeJSON,
   EnvelopeShape,
   JumpJSON,
   MAX_NOTES_PER_STEP,
+  MAX_PATTERN_LENGTH,
   ModOutJSON,
   ModSource,
   ModulationJSON,
@@ -30,6 +33,7 @@ import {
   VoiceJSON,
 } from "../entities/types"
 import { velocityToDot } from "../entities/velocity"
+import { PatternTransform, transformDots } from "./patternTransforms"
 
 const clampNote = (note: number) => Math.min(127, Math.max(0, Math.round(note)))
 
@@ -800,3 +804,67 @@ export const trimStepsToLimit = (patch: PatchJSON): PatchJSON => ({
       : step,
   ),
 })
+
+/**
+ * Puts a preset on a voice: its dots, their number as the pattern length,
+ * its pace and, where it has one, its rule. The preset's dots keep nothing
+ * of the ones they replace, and those past its length go back to defaults.
+ * An unknown id leaves the patch as it is.
+ */
+export const applyRhythmPreset = (
+  patch: PatchJSON,
+  voiceIndex: number,
+  id: string,
+): PatchJSON => {
+  const preset = rhythmPreset(id)
+  if (!preset) return patch
+  const dots = presetDots(preset)
+  const size = patch.voices[voiceIndex].pattern.length
+  return setVoice(patch, voiceIndex, {
+    pattern: Array.from(
+      { length: size },
+      (_, index) => dots[index] ?? createDefaultPatternStep(),
+    ),
+    patternLength: dots.length,
+    pace: preset.pace,
+    ...(preset.rule ? { rule: preset.rule } : {}),
+  })
+}
+
+/**
+ * Turns a voice's dots on and off as E(hits, length, rotate), with that
+ * length as its pattern's, keeping every dot's options.
+ */
+export const setEuclidean = (
+  patch: PatchJSON,
+  voiceIndex: number,
+  hits: number,
+  length: number,
+  rotate: number,
+): PatchJSON => {
+  const size = Math.min(MAX_PATTERN_LENGTH, Math.max(1, Math.round(length)))
+  const onsets = euclidean(hits, size, rotate)
+  return setVoice(patch, voiceIndex, {
+    pattern: patch.voices[voiceIndex].pattern.map((dot, index) =>
+      index < size ? { ...dot, on: onsets[index] } : dot,
+    ),
+    patternLength: size,
+  })
+}
+
+/** Reshapes a voice's played dots; see transformDots. */
+export const transformPattern = (
+  patch: PatchJSON,
+  voiceIndex: number,
+  kind: PatternTransform,
+  random: () => number = Math.random,
+): PatchJSON => {
+  const voice = patch.voices[voiceIndex]
+  const result = transformDots(voice.pattern, voice.patternLength, kind, random)
+  const pattern = [...voice.pattern]
+  pattern.splice(0, result.dots.length, ...result.dots)
+  return setVoice(patch, voiceIndex, {
+    pattern,
+    patternLength: result.length,
+  })
+}
