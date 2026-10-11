@@ -32,7 +32,7 @@ const makePatch = (): PatchJSON => {
     ...patch.voices[0],
     enabled: true,
     pace: "4th",
-    length: 0.5,
+    gate: 0.5,
   }
   return patch
 }
@@ -130,11 +130,70 @@ describe("SequencerPlayer", () => {
 
   it("moves the playhead when each step comes due", () => {
     player.play()
-    expect(player.position).toBeNull()
+    expect(player.step).toBeNull()
     runFor(75)
-    expect(player.position).toBe(0)
+    expect(player.step).toBe(0)
     runFor(500)
-    expect(player.position).toBe(1)
+    expect(player.step).toBe(1)
+  })
+
+  // The step the grid lights and the step editor follows is `step`; with
+  // Flip it must walk the order the notes sound in, down the columns (#260).
+  for (const flip of [false, true]) {
+    it(`shows the step whose notes sound${flip ? ", with Flip latched" : ""}`, () => {
+      const patch = makePatch()
+      patch.size = 16
+      patch.loop = { mode: "all", end: 15 }
+      patch.steps.forEach((step, index) => {
+        step.notes = [40 + index]
+      })
+      player.setPatch(patch)
+      player.setActions({ flip })
+      player.play()
+
+      const shown: (number | null)[] = []
+      const sounding: number[] = []
+      for (let landed = 0; landed < 8; landed++) {
+        // a quarter into each 500 ms step
+        runFor(landed === 0 ? 175 : 500)
+        shown.push(player.step)
+        const due = all
+          .ofType(0x90)
+          .filter((message) => (message.time ?? 0) <= clock.time)
+        sounding.push(due[due.length - 1].data[1] - 40)
+      }
+      expect(shown).toEqual(
+        flip ? [0, 4, 8, 12, 1, 5, 9, 13] : [0, 1, 2, 3, 4, 5, 6, 7],
+      )
+      expect(sounding).toEqual(shown)
+    })
+  }
+
+  // A loop of the 4 × 4 grid's first two rows: flipped, the playhead walks
+  // its columns and never leaves it for the rows below.
+  it("shows the loop's steps sounding down its columns, with Flip latched", () => {
+    const patch = makePatch()
+    patch.size = 16
+    patch.loop = { mode: "custom", end: 7 }
+    patch.steps.forEach((step, index) => {
+      step.notes = [40 + index]
+    })
+    player.setPatch(patch)
+    player.setActions({ flip: true })
+    player.play()
+
+    const shown: (number | null)[] = []
+    const sounding: number[] = []
+    for (let landed = 0; landed < 9; landed++) {
+      runFor(landed === 0 ? 175 : 500)
+      shown.push(player.step)
+      const due = all
+        .ofType(0x90)
+        .filter((message) => (message.time ?? 0) <= clock.time)
+      sounding.push(due[due.length - 1].data[1] - 40)
+    }
+    expect(shown).toEqual([0, 4, 1, 5, 2, 6, 3, 7, 0])
+    expect(sounding).toEqual(shown)
   })
 
   it("shows where each voice is when its step comes due, not before", () => {
@@ -236,7 +295,7 @@ describe("SequencerPlayer", () => {
 
     expect(ticker.isRunning).toBe(false)
     expect(player.isPlaying).toBe(false)
-    expect(player.position).toBeNull()
+    expect(player.step).toBeNull()
     expect(all.clearCount).toBe(1)
     // All Notes Off on 16 channels, now and after the last scheduled message
     expect(all.ofType(0xb0)).toHaveLength(32)
@@ -262,7 +321,7 @@ describe("SequencerPlayer", () => {
 
       clock.time += 5000
       ticker.tick()
-      expect(player.position).toBe(0)
+      expect(player.step).toBe(0)
       expect(player.playhead(0)).toBeCloseTo(0.4)
       // it still sounds, for the playhead to stay up
       expect(player.sounding()).toBe(true)
@@ -303,13 +362,13 @@ describe("SequencerPlayer", () => {
       player.stop()
       expect(player.isPaused).toBe(false)
       expect(player.isPlaying).toBe(false)
-      expect(player.position).toBeNull()
+      expect(player.step).toBeNull()
 
       clock.time += 1000
       const before = all.sent.length
       player.play()
       runFor(75)
-      expect(player.position).toBe(0)
+      expect(player.step).toBe(0)
       expect(all.sent.slice(before).find((m) => m.data[0] === 0x90)).toEqual(
         expect.objectContaining({ data: [0x90, 60, expect.any(Number)] }),
       )
@@ -444,7 +503,7 @@ describe("SequencerPlayer", () => {
         ...voice,
         enabled: true,
         pace: "32ndT",
-        length: 0.1,
+        gate: 0.1,
         pattern: voice.pattern.map((dot) => ({ ...dot, ratchet: 4 as const })),
       }))
       return patch

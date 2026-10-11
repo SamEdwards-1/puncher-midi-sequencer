@@ -153,6 +153,57 @@ describe("MIDIRecorder", () => {
     expect(recorder.target).toBe(0)
   })
 
+  it("moves on down the column with Flip, as the sequence plays", () => {
+    store.patch = { ...store.patch, size: 16, loop: { mode: "all", end: 15 } }
+    recorder.flipped = () => true
+    recorder.setTarget(1)
+    play(noteOn(60), noteOn(64), noteOn(67), noteOn(71))
+    expect(recorder.target).toBe(5)
+
+    // from the foot of a column, the top of the next
+    recorder.setTarget(13)
+    play(noteOn(60), noteOn(64), noteOn(67), noteOn(71))
+    expect(recorder.target).toBe(2)
+  })
+
+  it("moves on down the grid's columns with Flip, whatever the loop", () => {
+    // a loop of steps 1–8 plays 1 5 2 6 3 7 4 8 flipped; recording still
+    // goes on down the grid's column, from 5 to 9
+    store.patch = { ...store.patch, size: 16, loop: { mode: "custom", end: 7 } }
+    recorder.flipped = () => true
+    recorder.setTarget(4)
+    play(noteOn(60), noteOn(64), noteOn(67), noteOn(71))
+    expect(recorder.target).toBe(8)
+  })
+
+  // Followed through a Recorded loop, the loop's own flipped order moves as
+  // each note extends it, and from the first step of a second row went back
+  // and wrote over step 2.
+  it("fills a growing Recorded loop column by column with Flip", () => {
+    const empty = createDefaultPatch()
+    store.patch = {
+      ...empty,
+      size: 16,
+      maxNotesPerStep: 1,
+      loop: { mode: "recorded", end: 0 },
+      steps: empty.steps.map((step) => ({ ...step, notes: [] })),
+    }
+    recorder.flipped = () => true
+    play(noteOn(60), noteOn(61), noteOn(62), noteOn(63), noteOn(64))
+    expect(
+      store.patch.steps.flatMap((step, index) =>
+        step.notes.length > 0 ? [[index, ...step.notes]] : [],
+      ),
+    ).toEqual([
+      [0, 60],
+      [1, 64],
+      [4, 61],
+      [8, 62],
+      [12, 63],
+    ])
+    expect(recorder.target).toBe(5)
+  })
+
   it("keeps a chord that was still held when recording stopped", () => {
     play(noteOn(60), noteOn(64))
     recorder.setRecording(false)

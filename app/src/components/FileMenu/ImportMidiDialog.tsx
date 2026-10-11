@@ -65,10 +65,20 @@ import {
 const ccKey = ({ cc, channel }: { cc: number; channel: number }) =>
   `${channel}:${cc}`
 
-// The roll's height: all of it on a tall screen, less on a short one, so
-// the options under it keep room to scroll.
+// The roll's height: all of its usual height on most screens, less on a
+// short one so the options under it keep room to scroll, and more on a tall
+// one, where the dialog's 80vh leaves room to spare. Below 900px the
+// dialog's options are already tight (80vh of a 768px laptop leaves them
+// about 150px), so the roll only grows past that.
+const GROW_FROM = 900
 const rollHeightFor = (viewport: number) =>
-  Math.round(Math.min(PREVIEW_HEIGHT, Math.max(120, viewport * 0.28)))
+  Math.round(
+    Math.min(
+      2 * PREVIEW_HEIGHT,
+      Math.max(120, Math.min(PREVIEW_HEIGHT, viewport * 0.28)) +
+        Math.max(0, (viewport - GROW_FROM) / 2),
+    ),
+  )
 
 const useRollHeight = () => {
   const [height, setHeight] = useState(() => rollHeightFor(window.innerHeight))
@@ -157,7 +167,7 @@ const Parts: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-import-parts"]}
-          className="m-0 flex max-h-44 min-w-0 flex-col overflow-y-auto border-0 p-0"
+          className="m-0 flex max-h-44 min-w-0 sm:max-h-[max(11rem,22dvh)] flex-col overflow-y-auto border-0 p-0"
         >
           {sources.map((source, index) => (
             <div
@@ -223,7 +233,7 @@ const Controllers: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-export-ccs"]}
-          className="m-0 flex max-h-36 min-w-0 flex-col overflow-y-auto border-0 p-0"
+          className="m-0 flex max-h-36 min-w-0 sm:max-h-[max(9rem,16dvh)] flex-col overflow-y-auto border-0 p-0"
         >
           {ccs.map((each) => (
             <Checkbox
@@ -571,6 +581,7 @@ export const ImportMidiDialog: FC<{
       title={format("sequencer-import-midi", { name })}
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={onClose}
+      large
       footer={
         <>
           <Button type="button" onClick={onClose}>

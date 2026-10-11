@@ -120,9 +120,11 @@ Clicking one selects it, sounds it, and shows it in the step editor. While
 the sequence plays, a click also queues that step to come next — or, while
 recording, moves where the recording goes. Turn **Audition step** off if
 you'd rather click silently. The step playing lights up, and while recording,
-the step being recorded into has a red ring. With **Audition step** on, the
-step editor also follows the sequence as it plays, showing each step as it
-sounds; turn it off to keep one step open while you edit.
+the step being recorded into has a red ring. The step editor follows the
+sequence as it plays, showing each step as it sounds, and a pause holds it
+on the step it paused on. Following leaves your selection alone: **Stop**
+goes back to the step you had selected, or the last one you clicked while
+it played.
 
 <img src="screenshots/grid.png" width="600" alt="The grid's first two rows: jumps from 3 to 6, 8 to 1 and 12 to 14 as pairs of coloured markers, step 8 selected, step 11 a rest and step 15 a skip">
 
@@ -303,7 +305,7 @@ and again each time round while Hold keeps it.
 
 ### Voices
 
-Each of the four voices has its own pace, gate length, note-picking rule (up,
+Each of the four voices has its own pace, gate, note-picking rule (up,
 down, random, highest, and so on), transpose of up to 24 semitones either way,
 scale fit (see [Scales](#scales)), velocity, channel and rhythm pattern — and,
 played through the built-in synth, an instrument. Because voices run at their
@@ -336,7 +338,7 @@ Every voice's pattern shows at once, a lane each under the step editor, 1 to
 Click a dot to turn it on or off and open its voice on it; right-click it (or
 long-press it on a touch screen) to open its voice without switching it. The
 lane grows into a card in the voice's colour, with numbered dots, its pace,
-length and rule under its name, and the dot's options in a strip under the
+gate and rule under its name, and the dot's options in a strip under the
 dots — on or off, articulation, accent, velocity, ratchet, probability and
 condition — and its copy, paste, shift, swap, insert and reset as buttons at
 the strip's right end, or behind the **⋯** button where the strip is too
@@ -391,12 +393,12 @@ is held — or, with **Latch** on, from one press until the next:
 |---|---|
 | **Hold** | the step stops advancing while the voices keep playing |
 | **Sync** | the selected voice plays at the sequencer's pace, a note each step; let go, it picks its own pace up again |
-| **Flip** | swaps the grid's rows and columns, from the next step on |
+| **Flip** | plays the loop down its columns instead of along its rows, from the next step on: the same steps, in another order |
 | **Transpose** | transposes new notes by the sequencer's Transpose setting |
 
 ### Modulation
 
-A CC can drive a setting from the steps: a voice's pace, length, rule,
+A CC can drive a setting from the steps: a voice's pace, gate, rule,
 transpose, transpose fit and pattern, and the sequencer's size, pace,
 direction, loop mode, transpose amount, recording fit, step notes and scale.
 Hover a setting's label and a gear appears beside it. Click
@@ -646,6 +648,8 @@ browser has no WebMCP, nothing is offered.
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the transport, the selection |
 | `set_steps` | notes, rests and skips, jumps and CC envelopes, on any number of steps at once |
 | `set_voices` | a voice's settings, its pattern and its dots' options |
+| `list_rhythm_presets` | the named rhythms of the Presets panel, with their dots as notation |
+| `apply_rhythm_preset`, `set_euclidean`, `transform_pattern` | the Presets panel: a named rhythm, E(hits, length) turned, or the Edit bar's reverse, invert, mirror, double, halve, random, clear and fill |
 | `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings |
 | `set_modulations` | binds a setting to a CC, as its gear does, so the steps' envelopes drive it |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete |

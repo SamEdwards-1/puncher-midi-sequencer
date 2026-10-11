@@ -45,7 +45,7 @@ export const modulationValueLabel = (
   switch (target.setting) {
     case "pace":
       return PACE_LABELS[value as PaceId]
-    case "length":
+    case "gate":
       return `${Math.round((value as number) * 100)}%`
     case "rule":
       return localized[`sequencer-rule-${value as VoiceRule}`]
@@ -102,7 +102,7 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   enabled: "sequencer-voice-enable",
   syncVoices: "sequencer-sync-voices",
   pace: "sequencer-pace",
-  length: "sequencer-voice-length",
+  gate: "sequencer-voice-gate",
   rule: "sequencer-voice-rule",
   patternLength: "sequencer-voice-pattern-length",
   channel: "sequencer-voice-channel",

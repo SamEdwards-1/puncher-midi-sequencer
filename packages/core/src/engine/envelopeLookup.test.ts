@@ -304,7 +304,7 @@ describe("dormant envelope sampling", () => {
 
   it("never resumes before the reached beat of a budget-limited render", () => {
     const patch = heldPatch()
-    patch.voices[0] = { ...patch.voices[0], pace: "8th", length: 0.4 }
+    patch.voices[0] = { ...patch.voices[0], pace: "8th", gate: 0.4 }
     const engine = started(patch)
     const first = engine.render(0.51, 5)
     expect(first.done).toBe(false)
@@ -317,7 +317,7 @@ describe("dormant envelope sampling", () => {
 
   it("can resume on the reached beat when that boundary is still unrendered", () => {
     const patch = heldPatch()
-    patch.voices[0] = { ...patch.voices[0], pace: "8th", length: 1 }
+    patch.voices[0] = { ...patch.voices[0], pace: "8th", gate: 1 }
     const engine = started(patch)
     const first = engine.render(0.75, 5)
     expect(first.done).toBe(false)

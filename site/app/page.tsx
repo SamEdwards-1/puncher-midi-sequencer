@@ -178,7 +178,7 @@ export default function Home() {
               <div className="feature-image envelope-crop">
                 <Image
                   src={screenshots["control-movement.png"]}
-                  alt="A MIDI CC envelope modulating Voice 1's note length"
+                  alt="A MIDI CC envelope modulating Voice 1's gate"
                   loading="lazy"
                   sizes="(max-width: 767px) 80vw, 550px"
                 />

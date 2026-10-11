@@ -11,7 +11,7 @@ import {
 import { DEFAULT_ACCENT_AMOUNT } from "../entities/velocity"
 import { Engine, renderThrough } from "./Engine"
 import { EngineEvent, StepAdvanceEvent } from "./events"
-import { hasContent, playableSteps, stepCount, viewIndex } from "./loopRange"
+import { hasContent, playableSteps, stepCount } from "./loopRange"
 
 const BEAT_EPSILON = 1e-9
 
@@ -154,9 +154,8 @@ const landing = (
   { seed = 1, accentAmount }: StepNotesOptions,
 ): StepWindow => {
   const options = { seed, accentAmount }
-  const reachable = playableSteps(patch, false).some(
-    (position) => viewIndex(position, patch.size, false) === step,
-  )
+  // unflipped, a position is its stored step
+  const reachable = playableSteps(patch, false).includes(step)
   const changingRange = patch.modulations.some(
     ({ target }) =>
       target.kind === "sequencer" &&

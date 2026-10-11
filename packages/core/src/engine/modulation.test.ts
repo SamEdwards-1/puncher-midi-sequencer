@@ -36,7 +36,7 @@ describe("modulation as the sequence plays", () => {
     patch.pace = "1bar"
     patch.steps[0].notes = [60]
     patch.steps[1].notes = [64]
-    patch.voices[0] = { ...patch.voices[0], pace: "4th", length: 0.5 }
+    patch.voices[0] = { ...patch.voices[0], pace: "4th", gate: 0.5 }
   })
 
   const modulate = (
@@ -87,6 +87,33 @@ describe("modulation as the sequence plays", () => {
         .map((event) => event.step),
     ).toEqual([0, 3])
     expect(patch.size).toBe(4)
+  })
+
+  it("flips within the loop the modulated loop mode makes", () => {
+    patch.size = 16
+    patch.loop = { mode: "all", end: 3 }
+    // each step of the first row narrows the loop to that row as it leaves
+    modulate(
+      {
+        target: { kind: "sequencer", setting: "loop" },
+        cc: 3,
+        from: "recorded",
+        to: "custom",
+      },
+      [0, at(127)],
+      [1, at(127)],
+      [2, at(127)],
+      [3, at(127)],
+    )
+    const engine = new Engine(patch)
+    engine.setActions({ flip: true })
+    engine.start()
+    expect(
+      engine
+        .render(12)
+        .events.filter((event) => event.type === "step")
+        .map((event) => event.step),
+    ).toEqual([0, 1, 2, 3])
   })
 
   it("shrinks the navigation range on leaving a step and restores the base size elsewhere", () => {
@@ -251,10 +278,10 @@ describe("modulation as the sequence plays", () => {
     )
   })
 
-  it("holds each note for its modulated length", () => {
+  it("holds each note for its modulated gate", () => {
     modulate(
       {
-        target: { kind: "voice", voice: 0, setting: "length" },
+        target: { kind: "voice", voice: 0, setting: "gate" },
         cc: 3,
         from: 0.1,
         to: 1,
@@ -522,7 +549,7 @@ describe("a step's length where the sequencer's pace is modulated", () => {
     patch.syncVoices = true
     patch.steps[0].notes = [60]
     patch.steps[1].notes = [64]
-    patch.voices[0] = { ...patch.voices[0], pace: "4th", length: 1 }
+    patch.voices[0] = { ...patch.voices[0], pace: "4th", gate: 1 }
     patch = addEnvelope(
       {
         ...patch,
@@ -572,7 +599,7 @@ describe("actions a step's envelope drives", () => {
       patch.steps[step].notes = [note]
     }
     patch.steps[8].notes = [67]
-    patch.voices[0] = { ...patch.voices[0], pace: "4th", length: 0.5 }
+    patch.voices[0] = { ...patch.voices[0], pace: "4th", gate: 0.5 }
   })
 
   const modulate = (
@@ -624,6 +651,8 @@ describe("actions a step's envelope drives", () => {
   })
 
   it("moves on flipped from a step whose envelope has Flip on, and plays the step it lands on", () => {
+    // two rows of the 8-wide grid, so the loop has columns to go down
+    patch.loop = { mode: "custom", end: 15 }
     modulate({ kind: "action", setting: "flip" }, [0, at(127)])
     const events = play(patch, 2.9)
     // from the first step, position 1 is stored step 8; back unflipped from

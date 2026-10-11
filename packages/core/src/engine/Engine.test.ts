@@ -9,7 +9,7 @@ const soloVoice = (patch: PatchJSON, overrides: Partial<VoiceJSON> = {}) => {
   patch.voices.forEach((voice, index) => {
     voice.enabled = index === 0
   })
-  Object.assign(patch.voices[0], { pace: "4th", length: 0.5 }, overrides)
+  Object.assign(patch.voices[0], { pace: "4th", gate: 0.5 }, overrides)
   return patch
 }
 
@@ -554,6 +554,152 @@ describe("Engine", () => {
       expect(notesOn(events)).toEqual([60, 67])
     })
 
+    describe("one step order, flipped or not (#260)", () => {
+      // 16 steps, 4 × 4, each holding its own note so what sounds names it
+      const grid = () => {
+        const flipped = createDefaultPatch()
+        flipped.pace = "4th"
+        soloVoice(flipped)
+        flipped.size = 16
+        flipped.loop = { mode: "all", end: 15 }
+        flipped.steps.forEach((step, index) => {
+          step.notes = [40 + index]
+        })
+        return flipped
+      }
+      const stepsOf = (events: EngineEvent[]) =>
+        events.flatMap((e) => (e.type === "step" ? [e.step] : []))
+
+      for (const flip of [false, true]) {
+        it(`plays the steps it shows${flip ? ", down the columns with Flip" : ""}`, () => {
+          const engine = new Engine(grid())
+          engine.setActions({ flip })
+          engine.start(0)
+          const events = engine.render(15.9).events
+          const order = flip
+            ? [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15]
+            : Array.from({ length: 16 }, (_, index) => index)
+          expect(stepsOf(events)).toEqual(order)
+          // the step each event names is the one whose note sounds
+          expect(notesOn(events)).toEqual(order.map((step) => 40 + step))
+        })
+      }
+
+      it("starts from the stored step selected, with Flip", () => {
+        const engine = new Engine(grid())
+        engine.setActions({ flip: true })
+        engine.start(0, 1)
+        expect(stepsOf(engine.render(2.1).events)).toEqual([1, 5, 9])
+      })
+
+      it("lands a queued step where the grid shows it, with Flip", () => {
+        const engine = new Engine(grid())
+        engine.setActions({ flip: true })
+        engine.start(0)
+        engine.render(0.1)
+        engine.queueStep(6)
+        expect(stepsOf(engine.render(2.1).events)).toEqual([6, 10])
+      })
+
+      it("jumps to the stored step a jump names, with Flip", () => {
+        const flipped = grid()
+        flipped.steps[0].jump = {
+          rule: { kind: "times", n: 1 },
+          probability: 100,
+          dest: 2,
+          normal: null,
+        }
+        const engine = new Engine(flipped)
+        engine.setActions({ flip: true })
+        engine.start(0)
+        expect(stepsOf(engine.render(2.1).events)).toEqual([0, 2, 6])
+      })
+
+      // Flip reorders the loop and never changes which steps it holds.
+      describe("within a loop shorter than the grid", () => {
+        const looped = (end: number) => {
+          const patch = grid()
+          patch.loop = { mode: "custom", end }
+          return patch
+        }
+        const played = (patch: PatchJSON, toBeat: number, from?: number) => {
+          const engine = new Engine(patch)
+          engine.setActions({ flip: true })
+          engine.start(0, from ?? null)
+          return stepsOf(engine.render(toBeat).events)
+        }
+
+        // The default patch loops its recorded steps: with the first row of
+        // a 4 × 4 grid recorded, Flip played steps 1, 5, 9 and 13, and the
+        // loop's 2, 3 and 4 never sounded.
+        it("plays only the loop's steps when a short loop is flipped", () => {
+          const recorded = grid()
+          recorded.loop = { mode: "recorded", end: 0 }
+          recorded.steps.forEach((step, index) => {
+            if (index > 3) {
+              step.notes = []
+            }
+          })
+          expect(played(recorded, 7.9)).toEqual([0, 1, 2, 3, 0, 1, 2, 3])
+        })
+
+        for (const [end, order] of [
+          [7, [0, 4, 1, 5, 2, 6, 3, 7]],
+          // a row and a half: the columns past the half row are one deep
+          [5, [0, 4, 1, 5, 2, 3]],
+          [9, [0, 4, 8, 1, 5, 9, 2, 6, 3, 7]],
+        ] as const) {
+          it(`reads steps 1–${end + 1} column by column, then loops`, () => {
+            const events = played(looped(end), order.length + 0.9)
+            expect(events).toEqual([...order, order[0]])
+          })
+        }
+
+        for (const direction of [
+          "fwd",
+          "bwd",
+          "fwdbwd",
+          "bwdfwd",
+          "random",
+          "random+",
+        ] as const) {
+          it(`stays in the loop going ${direction}`, () => {
+            const patch = looped(5)
+            patch.direction = direction
+            const steps = played(patch, 47.9)
+            expect(steps.every((step) => step <= 5)).toBe(true)
+            if (!direction.startsWith("random")) {
+              expect(new Set(steps)).toEqual(new Set([0, 1, 2, 3, 4, 5]))
+            }
+          })
+        }
+
+        it("goes down the columns from where it is when Flip comes on", () => {
+          const engine = new Engine(looped(7))
+          engine.start(0)
+          expect(stepsOf(engine.render(2.1).events)).toEqual([0, 1, 2])
+          // position 3 onward, flipped: 1–8 read 1 5 2 6 3 7 4 8
+          engine.setActions({ flip: true })
+          expect(stepsOf(engine.render(8.1).events)).toEqual([5, 2, 6, 3, 7, 0])
+          engine.setActions({ flip: false })
+          expect(stepsOf(engine.render(10.1).events)).toEqual([1, 2])
+        })
+
+        it("starts from and queues the stored steps named, with Flip", () => {
+          expect(played(looped(7), 2.1, 5)).toEqual([5, 2, 6])
+          // a step outside the loop starts the loop from its first
+          expect(played(looped(7), 1.1, 12)).toEqual([0, 4])
+
+          const engine = new Engine(looped(7))
+          engine.setActions({ flip: true })
+          engine.start(0)
+          engine.render(0.1)
+          engine.queueStep(6)
+          expect(stepsOf(engine.render(2.1).events)).toEqual([6, 3])
+        })
+      })
+    })
+
     it("Transpose transposes notes that start while it is held", () => {
       const engine = new Engine(patch)
       engine.start(0)
@@ -664,7 +810,7 @@ describe("Engine", () => {
         const events = engine.render(3.9).events
         expect(notesOn(events)).toEqual([60, 64])
         expect(beatsOf(events, "noteOn")).toEqual([0, 2])
-        // the gate is the voice's length of the sequencer's step
+        // the gate is the voice's gate of the sequencer's step
         expect(beatsOf(events, "noteOff")).toEqual([1, 3])
       })
 
@@ -730,7 +876,7 @@ describe("Engine", () => {
         beats.map((beat) => Math.round(beat * 1e6) / 1e6)
 
       expect(round(beatsOf(events, "noteOn"))).toEqual([0, 0.333333, 0.666667])
-      // each hit keeps its own gate length
+      // each hit keeps its own gate
       expect(round(beatsOf(events, "noteOff"))).toEqual([
         0.166667, 0.5, 0.833333,
       ])
@@ -767,8 +913,8 @@ describe("Engine", () => {
       expect(velocities).toEqual([74, 94, 127, 1])
     })
 
-    it("a hold on a dot fills its step, whatever the voice's length", () => {
-      patch.voices[0].length = 0.5
+    it("a hold on a dot fills its step, whatever the voice's gate", () => {
+      patch.voices[0].gate = 0.5
       patch.voices[0].patternLength = 2
       patch.voices[0].pattern[0].articulation = "hold"
 
@@ -776,7 +922,7 @@ describe("Engine", () => {
       engine.start(0)
       const events = engine.render(1.9).events
 
-      // the next dot strikes again, its own note keeping the voice's length
+      // the next dot strikes again, its own note keeping the voice's gate
       expect(beatsOf(events, "noteOn")).toEqual([0, 1])
       expect(beatsOf(events, "noteOff")).toEqual([1, 1.5])
       // released right at the step's end, before the next note-on
@@ -787,7 +933,7 @@ describe("Engine", () => {
     })
 
     it("a hold fills each of a ratchet's hits", () => {
-      patch.voices[0].length = 0.5
+      patch.voices[0].gate = 0.5
       patch.voices[0].patternLength = 1
       patch.voices[0].pattern[0].articulation = "hold"
       patch.voices[0].pattern[0].ratchet = 2
@@ -802,7 +948,7 @@ describe("Engine", () => {
 
     it("a tie on a dot keeps its note sounding until the next note starts", () => {
       // a short gate, which the tie overrides
-      patch.voices[0].length = 0.5
+      patch.voices[0].gate = 0.5
       patch.voices[0].patternLength = 2
       patch.voices[0].pattern[0].articulation = "tie"
       patch.pace = "2nd"
@@ -951,7 +1097,7 @@ describe("Engine", () => {
   })
 
   it("releases sounding notes on stop", () => {
-    patch.voices[0].length = 1
+    patch.voices[0].gate = 1
     const engine = new Engine(patch)
     engine.start(0)
     engine.render(0.1)

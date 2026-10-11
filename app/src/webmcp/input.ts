@@ -439,7 +439,7 @@ export const readInstrument = (value: unknown, what = "instrument"): number => {
 const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "enabled", names: ["enabled"] },
   { value: "pace", names: ["pace"] },
-  { value: "length", names: ["length"] },
+  { value: "gate", names: ["gate"] },
   { value: "rule", names: ["rule"] },
   { value: "transposeAmt", names: ["transpose_amt"] },
   { value: "transposeFit", names: ["transpose_fit"] },
@@ -481,7 +481,7 @@ const readSwitch = (value: unknown, what: string): boolean =>
     : readBoolean(value, what)
 
 /**
- * One of a setting's values, as the field for it takes it: a pace, a length
+ * One of a setting's values, as the field for it takes it: a pace, a gate
  * in percent, a rule, semitones, a fit, a pattern length, a scale or none,
  * or an action on or off.
  */
@@ -493,7 +493,7 @@ export const readModulationValue = (
   switch (target.setting) {
     case "pace":
       return readPace(value, what)
-    case "length": {
+    case "gate": {
       const percent = readNumber(
         typeof value === "string" ? value.replace(/%\s*$/, "") : value,
         what,
@@ -501,7 +501,7 @@ export const readModulationValue = (
         100,
         false,
       )
-      // on the slider's steps, as a voice's length is
+      // on the slider's steps, as a voice's gate is
       return (Math.round(percent / 5) * 5) / 100
     }
     case "rule":

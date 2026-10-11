@@ -54,15 +54,14 @@ export interface SequencerPlayerOptions {
 }
 
 /**
- * Where a step landed. `step` is the stored step it plays, which differs
- * from `position` while Flip is held; `beat` and `lengthBeats` are what the
- * engine measures that step's envelopes against.
+ * Where a step landed. `step` is the stored step it plays, the one the grid
+ * shows playing, Flip or not; `beat` and `lengthBeats` are what the engine
+ * measures that step's envelopes against.
  */
 interface StepMark {
   time: number
   beat: number
   lengthBeats: number
-  position: StepIndex
   step: StepIndex
   voiceDots: number[]
 }
@@ -160,9 +159,9 @@ export class SequencerPlayer {
   isPlaying = false
   // held where it was by Pause, until Play picks it up again
   isPaused = false
-  position: StepIndex | null = null
-  // the stored step sounding, which differs from `position` while Flip is
-  // held; null when stopped
+  // the stored step sounding, null when stopped: the one the grid lights and
+  // the step editor follows. Flip changes the order steps come in, never
+  // which step is shown for the one sounding.
   step: StepIndex | null = null
   // the clicked step sounding on its own, until another is clicked or the
   // sound is stopped; it may have finished
@@ -283,7 +282,6 @@ export class SequencerPlayer {
     makeObservable(this, {
       isPlaying: observable,
       isPaused: observable,
-      position: observable,
       step: observable,
       preview: observable.ref,
       voiceDots: observable.ref,
@@ -793,7 +791,6 @@ export class SequencerPlayer {
     this.rounds = []
     this.round = null
     this.isPlaying = false
-    this.position = null
     this.step = null
     // the panic above silenced it
     this.dropPreview()
@@ -895,7 +892,6 @@ export class SequencerPlayer {
           time,
           beat: event.beat,
           lengthBeats: paceBeats(stepPace(this.patch, event.step)),
-          position: event.position,
           step: event.step,
           voiceDots: event.voiceDots,
         })
@@ -916,18 +912,13 @@ export class SequencerPlayer {
       this.previewer.wake()
     }
 
-    let position = this.position
     let step = this.step
     let voiceDots = this.voiceDots
     while (this.stepMarks.length > 0 && this.stepMarks[0].time <= now) {
-      position = this.stepMarks[0].position
       step = this.stepMarks[0].step
       voiceDots = this.stepMarks[0].voiceDots
       this.landed = this.stepMarks[0]
       this.stepMarks.shift()
-    }
-    if (position !== this.position) {
-      this.position = position
     }
     if (step !== this.step) {
       this.step = step
