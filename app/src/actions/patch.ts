@@ -1,6 +1,7 @@
 import {
   addEnvelope,
   addStepNote,
+  applyRhythmPreset,
   clearStep,
   deleteSteps,
   EnvelopeJSON,
@@ -16,6 +17,7 @@ import {
   PatchJSON,
   PatternEdit,
   PatternStepJSON,
+  PatternTransform,
   PreparedMidi,
   pasteEnvelopeValues,
   pasteStep,
@@ -28,6 +30,7 @@ import {
   StepClip,
   StepJSON,
   StepState,
+  setEuclidean,
   setJump,
   setModulation,
   setPatternStep,
@@ -39,6 +42,7 @@ import {
   setVoice,
   stepCount,
   togglePatternStep,
+  transformPattern,
   transposeStep,
   trimStepsToLimit,
   updateEnvelope,
@@ -164,6 +168,36 @@ export function usePatchEditor() {
         const next = editPattern(patch, voiceIndex, dotIndex, action)
         if (next !== patch) apply(next)
       },
+      [apply, sequencerStore],
+    ),
+    // a named rhythm on a voice: its dots, their number and its pace
+    applyRhythmPreset: useCallback(
+      (voiceIndex: number, id: string) => {
+        const patch = sequencerStore.patch
+        const next = applyRhythmPreset(patch, voiceIndex, id)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    // a voice's dots redrawn as E(hits, length, rotate); a key makes a held
+    // stepper's run one edit
+    setEuclidean: useCallback(
+      (
+        voiceIndex: number,
+        hits: number,
+        length: number,
+        rotate: number,
+        key?: string,
+      ) =>
+        apply(
+          setEuclidean(sequencerStore.patch, voiceIndex, hits, length, rotate),
+          key,
+        ),
+      [apply, sequencerStore],
+    ),
+    transformPattern: useCallback(
+      (voiceIndex: number, kind: PatternTransform) =>
+        apply(transformPattern(sequencerStore.patch, voiceIndex, kind)),
       [apply, sequencerStore],
     ),
     editStepState: useCallback(

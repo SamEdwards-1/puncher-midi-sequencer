@@ -926,7 +926,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
               opened === null
                 ? null
                 : {
-                    settings: <VoiceOptions voiceIndex={voiceIndex} />,
+                    settings: (
+                      <VoiceOptions voiceIndex={voiceIndex} reach={reach} />
+                    ),
                     options: (
                       <DotOptions
                         voiceIndex={voiceIndex}
