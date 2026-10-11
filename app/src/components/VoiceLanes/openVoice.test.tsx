@@ -93,9 +93,9 @@ describe("opening a voice", () => {
     expect(selected(1)).toEqual([5])
     expect(strip(1, 5)).toBeInTheDocument()
 
-    // and in another voice, opens that one instead
+    // and in another voice, opens that one too
     fireEvent.click(dot(3, 2))
-    expect(isOpen(1)).toBe("false")
+    expect(isOpen(1)).toBe("true")
     expect(isOpen(3)).toBe("true")
     expect(selected(3)).toEqual([2])
   })
@@ -147,10 +147,11 @@ describe("opening a voice", () => {
     expect(selected(1)).toEqual([7])
     expect(strip(1, 7)).toBeInTheDocument()
 
+    // the voice before stays open alongside, on the dot it had
     fireEvent.contextMenu(dot(3, 2))
-    expect(isOpen(1)).toBe("false")
+    expect(isOpen(1)).toBe("true")
     expect(isOpen(3)).toBe("true")
-    expect(selected(1)).toEqual([])
+    expect(selected(1)).toEqual([7])
     expect(selected(3)).toEqual([2])
   })
 
@@ -161,6 +162,7 @@ describe("opening a voice", () => {
 
     fireEvent.contextMenu(dot(2, 6))
     fireEvent.click(lanes().getByRole("button", { name: "Select voice 1" }))
+    fireEvent.click(lanes().getByRole("button", { name: "Close voice 2" }))
     expect(isOpen(2)).toBe("false")
     fireEvent.click(lanes().getByRole("button", { name: "Select voice 2" }))
     expect(selected(2)).toEqual([6])
@@ -184,77 +186,7 @@ describe("opening a voice", () => {
     expect(isOpen(2)).toBe("true")
   })
 
-  it("keeps the others open when opened with the column scrolled to its end", () => {
-    const column = document.querySelector("[data-grid-scroller]") as HTMLElement
-    const scrollTo = (top: number) => {
-      Object.defineProperty(column, "scrollHeight", {
-        value: 1000,
-        configurable: true,
-      })
-      Object.defineProperty(column, "clientHeight", {
-        value: 400,
-        configurable: true,
-      })
-      column.scrollTop = top
-    }
-    scrollTo(600)
-    fireEvent.contextMenu(dot(1, 3))
-    fireEvent.contextMenu(dot(3, 2))
-    expect([isOpen(1), isOpen(3)]).toEqual(["true", "true"])
-    // each its own dot's options
-    expect(strip(1, 3)).toBeInTheDocument()
-    expect(strip(3, 2)).toBeInTheDocument()
-    // a dot of a voice kept open switches, as the open voice's do
-    const on = patch().voices[0].pattern[4].on
-    fireEvent.click(dot(1, 5))
-    expect(patch().voices[0].pattern[4].on).toBe(!on)
-    expect([isOpen(1), isOpen(3)]).toEqual(["true", "true"])
-
-    // scrolled back, they stay open, until one is closed
-    scrollTo(0)
-    fireEvent.click(
-      within(lane(3)).getByRole("button", { name: "Close voice 3" }),
-    )
-    expect([isOpen(1), isOpen(3)]).toEqual(["true", "false"])
-    scrollTo(600)
-    fireEvent.contextMenu(dot(3, 2))
-    scrollTo(0)
-    expect([isOpen(1), isOpen(3)]).toEqual(["true", "true"])
-    // or another is opened
-    fireEvent.contextMenu(dot(2, 1))
-    expect([isOpen(1), isOpen(2), isOpen(3)]).toEqual([
-      "false",
-      "true",
-      "false",
-    ])
-  })
-
-  it("keeps the others open when opened with the lanes scrolled to the top", () => {
-    const column = document.querySelector("[data-grid-scroller]") as HTMLElement
-    Object.defineProperty(column, "scrollHeight", {
-      value: 2000,
-      configurable: true,
-    })
-    Object.defineProperty(column, "clientHeight", {
-      value: 400,
-      configurable: true,
-    })
-    // well short of its end, the lanes' header against the sequence bar
-    column.scrollTop = 300
-    const rects = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(function (this: HTMLElement) {
-        const top = this.matches("[data-lanes-header]") ? 60 : 0
-        const bottom = this.matches("[data-sticky-row]") ? 60 : top
-        return {
-          top,
-          bottom,
-          left: 0,
-          right: 0,
-          width: 0,
-          height: 0,
-        } as DOMRect
-      })
+  it("keeps the others open as another opens, however far it is scrolled", () => {
     fireEvent.contextMenu(dot(1, 3))
     fireEvent.contextMenu(dot(2, 1))
     fireEvent.contextMenu(dot(3, 2))
@@ -265,7 +197,24 @@ describe("opening a voice", () => {
       "true",
       "true",
     ])
-    rects.mockRestore()
+    // each its own dot's options
+    expect(strip(1, 3)).toBeInTheDocument()
+    expect(strip(3, 2)).toBeInTheDocument()
+    // a dot of a voice kept open switches, as the open voice's do
+    const on = patch().voices[0].pattern[4].on
+    fireEvent.click(dot(1, 5))
+    expect(patch().voices[0].pattern[4].on).toBe(!on)
+
+    // they stay open until each is closed
+    fireEvent.click(
+      within(lane(3)).getByRole("button", { name: "Close voice 3" }),
+    )
+    expect([isOpen(1), isOpen(2), isOpen(3), isOpen(4)]).toEqual([
+      "true",
+      "true",
+      "false",
+      "true",
+    ])
   })
 
   it("closes again from its header, as its expanded state says", () => {

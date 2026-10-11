@@ -856,3 +856,21 @@
   );
   background-size: 12px 12px;
 }
+
+/* A dark theme's sequence toolbar sits on its darkest colour's edge, which
+   ThemeProvider finds among the theme's surfaces; a light theme's keeps its
+   divider. Unlayered, to win over the toolbar's own border utility. */
+:root[data-theme-kind="dark"] [data-sequence-row] {
+  border-bottom-color: var(--midiseq-darkest, var(--midiseq-divider));
+}
+
+/* A light theme's secondary background is its background, or close to it,
+   which leaves a toggle's track all but invisible: it takes a tint of the
+   text instead. */
+:root[data-theme-kind="light"] {
+  --midiseq-toggle-track: color-mix(
+    in srgb,
+    var(--midiseq-fg) 22%,
+    var(--midiseq-background)
+  );
+}

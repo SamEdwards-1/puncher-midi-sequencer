@@ -248,86 +248,100 @@ export const StepEditor: FC<{
               )}
               data-step-editor-header
             >
-              <button
-                type="button"
-                aria-label={
-                  localized[
-                    open
-                      ? "sequencer-step-editor-collapse"
-                      : "sequencer-step-editor-expand"
-                  ]
-                }
-                title={
-                  localized[
-                    open
-                      ? "sequencer-step-editor-collapse"
-                      : "sequencer-step-editor-expand"
-                  ]
-                }
-                aria-expanded={open}
-                // the body is only there to point to while it is open
-                aria-controls={open ? body : undefined}
-                className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center rounded-control bg-background-secondary text-fg-secondary hover:bg-highlight"
-                onClick={() => setOpen(!open)}
+              {/* The chevron, the title, the scale and the chips are one
+                  ground to click, which opens and closes the editor: the
+                  chevron's button reaches over them all, so it is still the
+                  one control, while the heading and the chips keep what
+                  they are. It starts at the pane's edge, as the Patterns
+                  pane under it does, the chevron where it was. */}
+              <div
+                className="relative -my-label -ml-panel flex min-w-0 items-center gap-x-strip self-stretch rounded-r-control py-label pr-strip pl-panel hover:bg-highlight has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-[var(--midiseq-focus,var(--midiseq-theme))] has-[button:focus-visible]:outline-solid"
+                data-step-editor-toggle
               >
-                <ChevronDownIcon
-                  size={16}
-                  className={cn(
-                    "transition-transform duration-150 motion-reduce:transition-none",
-                    !open && "-rotate-90",
-                  )}
-                />
-              </button>
-              <h2 className="m-0 flex-none text-[1rem] font-bold text-fg">
-                {/* two digits, as the pads number the steps */}
-                {format("sequencer-step-number", {
-                  step: String(selected + 1).padStart(2, "0"),
-                })}
-              </h2>
-              {/* the scale the patch is in, and how long the step lasts; in a
-              narrow column the gutter below has the scale */}
-              <span
-                className={cn(
-                  "min-w-0 truncate text-small text-fg-tertiary",
-                  // a phone's header has the room, without the step's actions
-                  !phone && "hidden @min-[30rem]:block",
-                )}
-                data-step-scale
-              >
-                {[scale === null ? null : scaleLabel(scale), PACE_LABELS[pace]]
-                  .filter((part) => part !== null)
-                  .join(" · ")}
-              </span>
-              {/* the notes, at a glance, folded or not; in a narrow column the
-              rows below have them */}
-              {notes.length > 0 && (
-                <ul
-                  aria-label={localized["sequencer-step-notes"]}
-                  className="m-0 hidden min-w-0 list-none gap-group overflow-hidden p-0 @min-[44rem]:flex"
-                  data-note-chips
+                <button
+                  type="button"
+                  aria-label={
+                    localized[
+                      open
+                        ? "sequencer-step-editor-collapse"
+                        : "sequencer-step-editor-expand"
+                    ]
+                  }
+                  title={
+                    localized[
+                      open
+                        ? "sequencer-step-editor-collapse"
+                        : "sequencer-step-editor-expand"
+                    ]
+                  }
+                  aria-expanded={open}
+                  // the body is only there to point to while it is open
+                  aria-controls={open ? body : undefined}
+                  className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center text-fg-secondary outline-none after:absolute after:inset-0 after:content-['']"
+                  onClick={() => setOpen(!open)}
                 >
-                  {notes.map(({ note, beyond, voices, outside }) => (
-                    <li
-                      key={note}
-                      className={cn(
-                        "flex h-[1.4rem] flex-none items-center gap-label rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
-                        outside ? "text-error" : "text-fg-secondary",
-                        beyond && "opacity-45",
-                      )}
-                    >
-                      {voices.map((voice) => (
-                        <span
-                          key={voice}
-                          aria-hidden
-                          className="h-[0.4rem] w-[0.4rem] rounded-full bg-voice"
-                          style={voiceStyle(voice)}
-                        />
-                      ))}
-                      {noteNumberToName(note)}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                  <ChevronDownIcon
+                    size={16}
+                    className={cn(
+                      "transition-transform duration-150 motion-reduce:transition-none",
+                      !open && "-rotate-90",
+                    )}
+                  />
+                </button>
+                <h2 className="m-0 flex-none text-[1rem] font-bold text-fg">
+                  {/* two digits, as the pads number the steps */}
+                  {format("sequencer-step-number", {
+                    step: String(selected + 1).padStart(2, "0"),
+                  })}
+                </h2>
+                {/* the scale the patch is in, and how long the step lasts; in a
+              narrow column the gutter below has the scale */}
+                <span
+                  className={cn(
+                    "min-w-0 truncate text-small text-fg-tertiary",
+                    // a phone's header has the room, without the step's actions
+                    !phone && "hidden @min-[30rem]:block",
+                  )}
+                  data-step-scale
+                >
+                  {[
+                    scale === null ? null : scaleLabel(scale),
+                    PACE_LABELS[pace],
+                  ]
+                    .filter((part) => part !== null)
+                    .join(" · ")}
+                </span>
+                {/* the notes, at a glance, folded or not; in a narrow column the
+              rows below have them */}
+                {notes.length > 0 && (
+                  <ul
+                    aria-label={localized["sequencer-step-notes"]}
+                    className="m-0 hidden min-w-0 list-none gap-group overflow-hidden p-0 @min-[44rem]:flex"
+                    data-note-chips
+                  >
+                    {notes.map(({ note, beyond, voices, outside }) => (
+                      <li
+                        key={note}
+                        className={cn(
+                          "flex h-[1.4rem] flex-none items-center gap-label rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
+                          outside ? "text-error" : "text-fg-secondary",
+                          beyond && "opacity-45",
+                        )}
+                      >
+                        {voices.map((voice) => (
+                          <span
+                            key={voice}
+                            aria-hidden
+                            className="h-[0.4rem] w-[0.4rem] rounded-full bg-voice"
+                            style={voiceStyle(voice)}
+                          />
+                        ))}
+                        {noteNumberToName(note)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
               <div
                 className={cn(
                   "ml-auto flex flex-none items-center justify-end gap-strip",

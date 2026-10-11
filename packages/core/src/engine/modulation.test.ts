@@ -399,7 +399,7 @@ describe("modulation as the sequence plays", () => {
     expect(notes.filter((note) => note.beat >= 4)).toHaveLength(4)
   })
 
-  it("holds a dot through the next where an envelope makes that a hold", () => {
+  it("fills a dot's step where an envelope makes it a hold", () => {
     modulate(
       {
         target: { kind: "dot", voice: 0, dot: 0, setting: "articulation" },
@@ -410,9 +410,9 @@ describe("modulation as the sequence plays", () => {
       [0, at(127)],
     )
     const events = play(patch, 3.9)
-    expect(noteOns(events).map((note) => note.beat)).toEqual([0, 2, 3])
-    // the first note lasts its own half beat and the held dot's whole one
-    expect(noteOffs(events)[0].beat).toBe(1.5)
+    expect(noteOns(events).map((note) => note.beat)).toEqual([0, 1, 2, 3])
+    // the held note lasts its whole step, not the voice's half beat
+    expect(noteOffs(events)[0].beat).toBe(1)
   })
 
   it("moves the scale's tonic and name apart", () => {

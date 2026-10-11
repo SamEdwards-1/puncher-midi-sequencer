@@ -18,6 +18,7 @@ import {
   previewsAlike,
   StepNote,
   StepPreviews,
+  stepEvents,
   stepNotes,
   VoiceDot,
 } from "./stepPreview"
@@ -797,5 +798,36 @@ describe("the sequencer's next round", () => {
     }
     // and what it does tell apart plays apart
     expect(heardApart).toBeGreaterThan(0)
+  })
+})
+
+describe("a tied step auditioned alone", () => {
+  it("has its tied note released at the end of the preview", () => {
+    const patch = createDefaultPatch()
+    patch.pace = "4th"
+    patch.steps[0].notes = [60]
+    patch.voices[0] = {
+      ...patch.voices[0],
+      enabled: true,
+      pace: "4th",
+      length: 0.5,
+      patternLength: 1,
+      // the tie reaches into the next step, which the preview never plays
+      pattern: patch.voices[0].pattern.map((dot) => ({
+        ...dot,
+        articulation: "tie",
+      })),
+    }
+    patch.voices = patch.voices.map((voice, index) =>
+      index === 0 ? voice : { ...voice, enabled: false },
+    )
+
+    const notes = stepEvents(patch, 0).filter(
+      (event) => event.type === "noteOn" || event.type === "noteOff",
+    )
+    expect(notes).toEqual([
+      { type: "noteOn", beat: 0, voice: 0, note: 60, velocity: 64, channel: 1 },
+      { type: "noteOff", beat: 1, voice: 0, note: 60, channel: 1 },
+    ])
   })
 })

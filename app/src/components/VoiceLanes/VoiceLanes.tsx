@@ -276,10 +276,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const openVoice = phone ? phoneOpen : (selectedDot?.voice ?? null)
   const lastDots = useRef<Partial<Record<VoiceIndex, number>>>({})
   const lanes = useRef<HTMLElement>(null)
-  // With the column scrolled to the lanes — the grid gone, the lanes'
-  // header against the sequence bar — opening a voice leaves the others
-  // open: these, each on the dot it last had. They stay open, scrolled back
-  // or not, until they are closed, or a voice is opened from further up.
+  // Opening a voice leaves the others open, however far the column is
+  // scrolled: these, each on the dot it last had. They stay open until they
+  // are closed.
   const [kept, setKept] = useState<VoiceIndex[]>([])
   const openVoices = phone
     ? phoneOpen === null
@@ -297,25 +296,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       setKept((was) => was.filter((each) => each !== selectedVoice))
     }
   }, [selectedVoice, kept])
-  // scrolled until the lanes' header is against the sequence bar, the grid
-  // gone, or as far as the column goes
-  const fullyScrolled = () => {
-    const column = lanes.current?.closest("[data-grid-scroller]")
-    if (column == null || column.scrollHeight <= column.clientHeight) {
-      return false
-    }
-    const bar = column.querySelector("[data-sticky-row]")
-    const header = lanes.current?.querySelector("[data-lanes-header]")
-    const atTop =
-      column.scrollTop > 0 &&
-      bar != null &&
-      header != null &&
-      header.getBoundingClientRect().top <=
-        bar.getBoundingClientRect().bottom + 2
-    return (
-      atTop || column.scrollTop >= column.scrollHeight - column.clientHeight - 2
-    )
-  }
   const dotButton = (voice: VoiceIndex, dot: number) =>
     lanes.current?.querySelector<HTMLElement>(`[data-dot-of="${voice}:${dot}"]`)
   // the dot to give the keyboard back to once the lanes are drawn again
@@ -328,17 +308,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const openDot = (voice: VoiceIndex, dot: number) => {
     const from = selectedDot?.voice
     if (!phone && from !== undefined && from !== voice) {
-      // one already open keeps the rest open; one opened anew keeps them
-      // only at the column's end
-      setKept((was) =>
-        was.includes(voice) || fullyScrolled()
-          ? [...was.filter((each) => each !== voice), from]
-          : [],
-      )
-    } else if (!phone && from === undefined && !kept.includes(voice)) {
-      if (!fullyScrolled()) {
-        setKept([])
-      }
+      // opening another keeps the one open before it open too
+      setKept((was) => [...was.filter((each) => each !== voice), from])
     } else if (!phone && kept.includes(voice)) {
       setKept((was) => was.filter((each) => each !== voice))
     }
