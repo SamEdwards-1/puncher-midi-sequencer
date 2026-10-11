@@ -9,7 +9,16 @@ import LinkVariantIcon from "mdi-react/LinkVariantIcon"
 import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
 import VolumeHighIcon from "mdi-react/VolumeHighIcon"
 import VolumeOffIcon from "mdi-react/VolumeOffIcon"
-import { FC, Fragment, useEffect, useId, useRef, useState } from "react"
+import {
+  FC,
+  Fragment,
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
@@ -40,7 +49,14 @@ import { cn } from "../ui/cn"
 import { PACE_OPTIONS } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
-import { PresetsPanel, PresetsWand } from "./PresetsPanel"
+import { PresetsWand } from "./PresetsWand"
+
+// The desktop panel loads when its wand is opened; the phone sheet stays eager.
+const PresetsPanel = lazy(() =>
+  import("./PresetsPanel").then(({ PresetsPanel }) => ({
+    default: PresetsPanel,
+  })),
+)
 
 const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
   value,
@@ -355,21 +371,23 @@ export const VoiceOptions: FC<{
               onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
             />
             {presetsOpen && (
-              <PresetsPanel
-                id={presetsId}
-                voiceIndex={voiceIndex}
-                reach={reach}
-                pace={control("pace", false)}
-                anchor={wand}
-                onClose={(refocus) => {
-                  setPresetsOf(null)
-                  if (refocus) {
-                    wand.current
-                      ?.querySelector<HTMLElement>("[data-presets-wand]")
-                      ?.focus()
-                  }
-                }}
-              />
+              <Suspense fallback={null}>
+                <PresetsPanel
+                  id={presetsId}
+                  voiceIndex={voiceIndex}
+                  reach={reach}
+                  pace={control("pace", false)}
+                  anchor={wand}
+                  onClose={(refocus) => {
+                    setPresetsOf(null)
+                    if (refocus) {
+                      wand.current
+                        ?.querySelector<HTMLElement>("[data-presets-wand]")
+                        ?.focus()
+                    }
+                  }}
+                />
+              </Suspense>
             )}
           </div>
           {/* how many dots the pattern runs to, joined to what it plays and

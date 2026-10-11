@@ -62,10 +62,12 @@ const wand = () =>
 const dialog = () => screen.queryByRole("dialog", { name: "Voice 1 · Presets" })
 
 // opens voice 1, then its Presets panel
-const openPanel = () => {
+const openPanel = async () => {
   fireEvent.contextMenu(lanes().getByRole("button", { name: "Voice 1 Dot 1" }))
   fireEvent.click(wand())
-  return within(dialog() as HTMLElement)
+  return within(
+    await screen.findByRole("dialog", { name: "Voice 1 · Presets" }),
+  )
 }
 const foot = () =>
   (dialog() as HTMLElement).querySelector("[data-presets-foot]")?.textContent
@@ -90,7 +92,7 @@ const selectedPresets = () =>
     .map((each) => each.getAttribute("data-preset"))
 
 describe("the Presets panel", () => {
-  it("opens from the wand that leads the strip, before Pattern", () => {
+  it("opens from the wand that leads the strip, before Pattern", async () => {
     fireEvent.contextMenu(
       lanes().getByRole("button", { name: "Voice 1 Dot 1" }),
     )
@@ -110,6 +112,7 @@ describe("the Presets panel", () => {
     expect(within(settings).queryByText("Presets")).toBeNull()
 
     fireEvent.click(wand())
+    await screen.findByRole("dialog", { name: "Voice 1 · Presets" })
     expect(wand()).toHaveAttribute("aria-expanded", "true")
     expect(wand()).toHaveAttribute("data-active", "true")
     // the wand names the panel it opened, and the panel reads out what
@@ -127,8 +130,8 @@ describe("the Presets panel", () => {
     expect(dialog()?.contains(after)).toBe(true)
   })
 
-  it("reads the dots: hits, length, a turn of 0, and Custom", () => {
-    const panel = openPanel()
+  it("reads the dots: hits, length, a turn of 0, and Custom", async () => {
+    const panel = await openPanel()
     expect(panel.getByRole("textbox", { name: "Hits" })).toHaveValue("4")
     expect(panel.getByRole("textbox", { name: "Length" })).toHaveValue("8")
     expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("0")
@@ -139,10 +142,10 @@ describe("the Presets panel", () => {
     )
   })
 
-  it("redraws the dots as each stepper changes, a held run one undo", () => {
+  it("redraws the dots as each stepper changes, a held run one undo", async () => {
     // the clock still, so a slow run can't part the steps of one stepper
     vi.spyOn(Date, "now").mockReturnValue(1_000_000)
-    const panel = openPanel()
+    const panel = await openPanel()
     fireEvent.click(panel.getByRole("button", { name: "Hits down" }))
     // E(3, 8), the tresillo
     expect(shape()).toBe("x..x..x.")
@@ -167,8 +170,8 @@ describe("the Presets panel", () => {
     expect(shape()).toBe("x..xx.x.")
   })
 
-  it("keeps counting a turn on where the rhythm repeats", () => {
-    const panel = openPanel()
+  it("keeps counting a turn on where the rhythm repeats", async () => {
+    const panel = await openPanel()
     // x.x.x.x. turned 2 is itself; stepping on from 2 reaches 3
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
@@ -179,8 +182,8 @@ describe("the Presets panel", () => {
     expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("3")
   })
 
-  it("reshapes the dots from the Edit buttons, each one undo", () => {
-    const panel = openPanel()
+  it("reshapes the dots from the Edit buttons, each one undo", async () => {
+    const panel = await openPanel()
     fireEvent.click(panel.getByRole("button", { name: "Reverse" }))
     expect(shape()).toBe(".x.xx..x")
     fireEvent.click(panel.getByRole("button", { name: "Invert" }))
@@ -202,8 +205,8 @@ describe("the Presets panel", () => {
     }
   })
 
-  it("puts a preset on, and sets the voice's pace", () => {
-    const panel = openPanel()
+  it("puts a preset on, and sets the voice's pace", async () => {
+    const panel = await openPanel()
     fireEvent.click(option("Bossa nova"))
     expect(shape()).toBe("x..x..x...x..x..")
     expect(patch().voices[0].pace).toBe("16th")
@@ -217,8 +220,8 @@ describe("the Presets panel", () => {
     expect(patch().voices[0].pace).toBe("4th")
   })
 
-  it("closes on Escape, giving the wand the focus, and then the voice", () => {
-    openPanel()
+  it("closes on Escape, giving the wand the focus, and then the voice", async () => {
+    await openPanel()
     fireEvent.keyDown(window, { key: "Escape" })
     expect(dialog()).toBeNull()
     expect(wand()).toHaveFocus()
@@ -227,11 +230,12 @@ describe("the Presets panel", () => {
     expect(lane()).toHaveAttribute("data-open", "false")
   })
 
-  it("closes on a press outside it, and on the wand", () => {
-    openPanel()
+  it("closes on a press outside it, and on the wand", async () => {
+    await openPanel()
     fireEvent.pointerDown(document.body)
     expect(dialog()).toBeNull()
     fireEvent.click(wand())
+    await screen.findByRole("dialog", { name: "Voice 1 · Presets" })
     expect(dialog()).not.toBeNull()
     // the wand's press is the panel's to close, not to reopen
     fireEvent.pointerDown(wand())
@@ -239,8 +243,8 @@ describe("the Presets panel", () => {
     expect(dialog()).toBeNull()
   })
 
-  it("stays shut as its voice closes and opens again", () => {
-    openPanel()
+  it("stays shut as its voice closes and opens again", async () => {
+    await openPanel()
     fireEvent.click(
       within(lane()).getByRole("button", { name: "Close voice 1" }),
     )
@@ -271,8 +275,8 @@ describe("the Presets list", () => {
       ?.getAttribute("data-preset")
   const key = (name: string) => fireEvent.keyDown(list(), { key: name })
 
-  it("shows every preset at the top of the panel, under Percussion and Melody and its group, with its dots and its pace", () => {
-    openPanel()
+  it("shows every preset at the top of the panel, under Percussion and Melody and its group, with its dots and its pace", async () => {
+    await openPanel()
     // first in the panel, before the steppers
     expect(
       list().compareDocumentPosition(
@@ -323,8 +327,8 @@ describe("the Presets list", () => {
     }
   })
 
-  it("previews the preset pointed at on the card, dashed, and restores it", () => {
-    openPanel()
+  it("previews the preset pointed at on the card, dashed, and restores it", async () => {
+    await openPanel()
     const before = patch()
     const undoable = rootStore.history.canUndo
     expect(cardShape()).toBe(OWN)
@@ -359,8 +363,8 @@ describe("the Presets list", () => {
     expect(rootStore.history.canUndo).toBe(undoable)
   })
 
-  it("moves through the list on the keys, across the sections on Left and Right, previewing what it lights", () => {
-    openPanel()
+  it("moves through the list on the keys, across the sections on Left and Right, previewing what it lights", async () => {
+    await openPanel()
     act(() => list().focus())
     // the focus lights the first preset, and shows nothing new yet
     expect(lit()).toBe("four-on-the-floor")
@@ -399,8 +403,8 @@ describe("the Presets list", () => {
     expect(dialog()).toBeNull()
   })
 
-  it("lights the preset the dots are as the list takes the focus", () => {
-    const panel = openPanel()
+  it("lights the preset the dots are as the list takes the focus", async () => {
+    const panel = await openPanel()
     fireEvent.click(panel.getByRole("button", { name: "Hits down" }))
     expect(selectedPresets()).toEqual(["tresillo"])
     act(() => list().focus())
@@ -412,8 +416,8 @@ describe("the Presets list", () => {
     expect(previewed()).toHaveLength(0)
   })
 
-  it("puts the preset chosen on, its dots, length, pace and rule one undo", () => {
-    openPanel()
+  it("puts the preset chosen on, its dots, length, pace and rule one undo", async () => {
+    await openPanel()
     fireEvent.mouseMove(option("Arpeggio run"))
     fireEvent.click(option("Arpeggio run"))
     expect(previewed()).toHaveLength(0)
@@ -440,8 +444,8 @@ describe("the Presets list", () => {
     expect(shape()).toBe("x..xx.x.")
   })
 
-  it("shows no preview once the panel has closed", () => {
-    openPanel()
+  it("shows no preview once the panel has closed", async () => {
+    await openPanel()
     fireEvent.mouseMove(option("Tresillo"))
     expect(previewed()).toHaveLength(8)
     fireEvent.pointerDown(document.body)
