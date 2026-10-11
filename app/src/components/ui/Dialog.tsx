@@ -17,6 +17,11 @@ export const Dialog: FC<{
   narrow?: boolean
   // between narrow and the full width: a few rows of wide controls
   medium?: boolean
+  // most of the screen, for a dialog with a preview and long lists: four
+  // fifths of the window's width and up to four fifths of its height past a
+  // phone's width (sm), and on a phone the whole width and the height every
+  // other dialog has
+  large?: boolean
   // as tall as it may be whatever it holds, so moving between pages of
   // settings doesn't resize it
   fixedHeight?: boolean
@@ -28,6 +33,7 @@ export const Dialog: FC<{
   footer,
   narrow = false,
   medium = false,
+  large = false,
   fixedHeight = false,
 }) => {
   const panel = useRef<HTMLDivElement>(null)
@@ -62,10 +68,13 @@ export const Dialog: FC<{
         className={cn(
           // of the height a phone's browser bars leave, so the footer is never
           // under them
-          "ds-dialog flex max-h-[min(44rem,90dvh)] flex-col border focus:outline-none",
+          "ds-dialog flex flex-col border focus:outline-none",
+          large
+            ? "max-h-[min(44rem,90dvh)] w-full sm:max-h-[80dvh] sm:w-[80vw]"
+            : "max-h-[min(44rem,90dvh)]",
           narrow && "w-[min(26rem,100%)]",
           medium && "w-[min(36rem,100%)]",
-          !narrow && !medium && "w-[min(46rem,100%)]",
+          !narrow && !medium && !large && "w-[min(46rem,100%)]",
           fixedHeight && "h-[min(44rem,90dvh)]",
         )}
       >

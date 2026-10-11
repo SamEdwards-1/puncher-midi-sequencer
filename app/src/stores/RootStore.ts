@@ -103,6 +103,8 @@ export default class RootStore {
           this.stepWork.prepareEvents(patch, step, accentAmount),
       },
     )
+    // step entry moves on in the order the sequence plays the steps
+    this.recorder.flipped = () => this.player.actions.flip
     this.clockFollower = new ClockFollower(options.now)
     this.ownsSynthStore = options.synthStore === undefined
     this.synthStore = options.synthStore ?? new SynthStore()

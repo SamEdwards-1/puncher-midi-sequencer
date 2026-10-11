@@ -387,7 +387,8 @@ export const SequenceGrid: FC<{
     }
   }
 
-  const position = useMobxGetter(player, "position")
+  // the stored step sounding: in Flip's column order as much as the rows'
+  const sounding = useMobxGetter(player, "step")
   const target = useMobxGetter(recorder, "target")
   const isRecording = useMobxGetter(recorder, "isRecording")
   // Audition step is off while the sequence plays, paused or not, until it
@@ -396,7 +397,7 @@ export const SequenceGrid: FC<{
   const isPlaying = useMobxGetter(player, "isPlaying")
   // an auditioned step shows as the sequence's playing step does
   const auditioned = useAuditioned()
-  const playing = isPlaying ? position : auditioned
+  const playing = isPlaying ? sounding : auditioned
   const [selected, setSelected] = useSelectedStep()
   const selectThrough = useSelectThrough()
   const selectGroup = useSelectGroup()

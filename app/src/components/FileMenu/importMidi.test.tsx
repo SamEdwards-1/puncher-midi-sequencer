@@ -386,6 +386,28 @@ describe("importing MIDI", () => {
     }
   })
 
+  it("grows the roll on a tall screen, but not on a laptop's", async () => {
+    const tall = window.innerHeight
+    const resize = (height: number) =>
+      Object.defineProperty(window, "innerHeight", {
+        value: height,
+        configurable: true,
+      })
+    try {
+      resize(1080)
+      setup()
+      await openImport()
+      const canvas = () =>
+        document.querySelector("[data-preview]") as HTMLElement
+      expect(canvas().style.height).toBe("290px")
+      resize(768)
+      fireEvent(window, new Event("resize"))
+      expect(canvas().style.height).toBe("200px")
+    } finally {
+      resize(tall)
+    }
+  })
+
   it("leaves the patch alone on Cancel", async () => {
     setup()
     await openImport()

@@ -554,6 +554,68 @@ describe("Engine", () => {
       expect(notesOn(events)).toEqual([60, 67])
     })
 
+    describe("one step order, flipped or not (#260)", () => {
+      // 16 steps, 4 × 4, each holding its own note so what sounds names it
+      const grid = () => {
+        const flipped = createDefaultPatch()
+        flipped.pace = "4th"
+        soloVoice(flipped)
+        flipped.size = 16
+        flipped.loop = { mode: "all", end: 15 }
+        flipped.steps.forEach((step, index) => {
+          step.notes = [40 + index]
+        })
+        return flipped
+      }
+      const stepsOf = (events: EngineEvent[]) =>
+        events.flatMap((e) => (e.type === "step" ? [e.step] : []))
+
+      for (const flip of [false, true]) {
+        it(`plays the steps it shows${flip ? ", down the columns with Flip" : ""}`, () => {
+          const engine = new Engine(grid())
+          engine.setActions({ flip })
+          engine.start(0)
+          const events = engine.render(15.9).events
+          const order = flip
+            ? [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15]
+            : Array.from({ length: 16 }, (_, index) => index)
+          expect(stepsOf(events)).toEqual(order)
+          // the step each event names is the one whose note sounds
+          expect(notesOn(events)).toEqual(order.map((step) => 40 + step))
+        })
+      }
+
+      it("starts from the stored step selected, with Flip", () => {
+        const engine = new Engine(grid())
+        engine.setActions({ flip: true })
+        engine.start(0, 1)
+        expect(stepsOf(engine.render(2.1).events)).toEqual([1, 5, 9])
+      })
+
+      it("lands a queued step where the grid shows it, with Flip", () => {
+        const engine = new Engine(grid())
+        engine.setActions({ flip: true })
+        engine.start(0)
+        engine.render(0.1)
+        engine.queueStep(6)
+        expect(stepsOf(engine.render(2.1).events)).toEqual([6, 10])
+      })
+
+      it("jumps to the stored step a jump names, with Flip", () => {
+        const flipped = grid()
+        flipped.steps[0].jump = {
+          rule: { kind: "times", n: 1 },
+          probability: 100,
+          dest: 2,
+          normal: null,
+        }
+        const engine = new Engine(flipped)
+        engine.setActions({ flip: true })
+        engine.start(0)
+        expect(stepsOf(engine.render(2.1).events)).toEqual([0, 2, 6])
+      })
+    })
+
     it("Transpose transposes notes that start while it is held", () => {
       const engine = new Engine(patch)
       engine.start(0)
