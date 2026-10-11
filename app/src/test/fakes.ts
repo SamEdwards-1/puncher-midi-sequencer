@@ -1,5 +1,11 @@
 import { MIDISink } from "../services/MIDISink"
+import { MidiExporter } from "../services/MidiExporter"
 import { MidiImportSession } from "../services/MidiImportSession"
+import type {
+  MidiExportReply,
+  MidiExportRequest,
+} from "../services/midiExportProtocol"
+import { runMidiExport } from "../services/midiExportRunner"
 import type {
   MidiImportReply,
   MidiImportRequest,
@@ -26,6 +32,28 @@ export const immediateStepWork = () =>
         this.onmessage?.({
           data: runStepWork(job),
         } as MessageEvent<StepWorkResult>)
+      },
+      terminate() {},
+    }
+    return worker as unknown as Worker
+  })
+
+export const immediateMidiExporter = (
+  schedule: (run: () => void) => void = (run) => run(),
+) =>
+  new MidiExporter(() => {
+    const worker = {
+      onmessage: null as
+        | ((event: MessageEvent<MidiExportReply>) => void)
+        | null,
+      onerror: null,
+      onmessageerror: null,
+      postMessage(request: MidiExportRequest) {
+        schedule(() =>
+          this.onmessage?.({
+            data: runMidiExport(request),
+          } as MessageEvent<MidiExportReply>),
+        )
       },
       terminate() {},
     }

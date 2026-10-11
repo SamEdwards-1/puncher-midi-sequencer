@@ -1,0 +1,250 @@
+import { exportMidi, exportStepMidi, sequenceCCs } from "@midiseq/core"
+import { describe, expect, it, vi } from "vitest"
+import { playbackFixture, SEED } from "../performance/fixtures"
+import { FileService, FileStream } from "./FileService"
+import { MidiExportCancelled, MidiExporter } from "./MidiExporter"
+import type { MidiExportReply, MidiExportRequest } from "./midiExportProtocol"
+import { runMidiExport } from "./midiExportRunner"
+
+const request = (): MidiExportRequest => {
+  const patch = playbackFixture("fast", 32)
+  return {
+    patch,
+    options: {
+      voices: [0, 2],
+      ccs: sequenceCCs(patch),
+      layout: "perVoice",
+      modulationCCs: false,
+      passes: 2,
+      seed: SEED,
+      accentAmount: 13,
+    },
+  }
+}
+const deferred = <T>() => {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+const setup = () => {
+  const jobs: MidiExportRequest[] = []
+  const worker = {
+    onmessage: null as ((event: MessageEvent<MidiExportReply>) => void) | null,
+    onerror: null as ((event: ErrorEvent) => void) | null,
+    onmessageerror: null as (() => void) | null,
+    postMessage: vi.fn((job: MidiExportRequest) => {
+      jobs.push(job)
+    }),
+    terminate: vi.fn(),
+  }
+  const exporter = new MidiExporter(() => worker as unknown as Worker)
+  const stream: FileStream = {
+    write: vi.fn(async () => {}),
+    close: vi.fn(async () => "kept.mid"),
+    abort: vi.fn(async () => {}),
+  }
+  const fileService = new FileService({})
+  const pick = vi
+    .spyOn(fileService, "streamCopyLater")
+    .mockResolvedValue(stream)
+  const reply = () =>
+    worker.onmessage?.({
+      data: runMidiExport(jobs[0]),
+    } as MessageEvent<MidiExportReply>)
+  return { exporter, worker, stream, fileService, pick, jobs, reply }
+}
+
+describe("menu MIDI export worker", () => {
+  it("preserves seeded sequence and step bytes across layouts and modulation selection", () => {
+    for (const layout of ["perVoice", "combined"] as const) {
+      for (const modulationCCs of [false, true]) {
+        for (const step of [undefined, 0] as const) {
+          const job = request()
+          job.options = { ...job.options, layout, modulationCCs }
+          job.step = step
+          const result = runMidiExport(job)
+          expect(result.kind).toBe("done")
+          if (result.kind !== "done") throw new Error(result.message)
+          const bytes =
+            step === undefined
+              ? exportMidi(job.patch, job.options)
+              : exportStepMidi(job.patch, step, job.options)
+          expect(new Uint8Array(result.buffer)).toEqual(bytes)
+          const cloned = structuredClone(result, { transfer: [result.buffer] })
+          expect(result.buffer.byteLength).toBe(0)
+          expect(new Uint8Array(cloned.buffer)).toEqual(bytes)
+        }
+      }
+    }
+  })
+
+  it("snapshots patch and settings while acquiring the picker before worker dispatch", async () => {
+    const s = setup()
+    const picker = deferred<FileStream>()
+    s.pick.mockReturnValue(picker.promise)
+    const job = request()
+    const original = structuredClone(job)
+    const saved = s.exporter.save(s.fileService, "start.mid", job)
+    expect(s.pick).toHaveBeenCalledOnce()
+    expect(s.jobs).toHaveLength(0)
+    job.patch.name = "changed while choosing"
+    job.options.passes = 99
+    picker.resolve(s.stream)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(s.jobs[0]).toEqual(original)
+    s.reply()
+    expect(await saved).toBe("kept.mid")
+  })
+
+  it("cancels active rendering without writing stale worker bytes", async () => {
+    const s = setup()
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    const rejected = expect(saved).rejects.toBeInstanceOf(MidiExportCancelled)
+    await Promise.resolve()
+    await Promise.resolve()
+    s.exporter.cancel()
+    s.reply()
+    await rejected
+    expect(s.worker.terminate).toHaveBeenCalled()
+    expect(s.stream.abort).toHaveBeenCalledOnce()
+    expect(s.stream.write).not.toHaveBeenCalled()
+    expect(s.exporter.snapshot()).toBeNull()
+  })
+
+  it("disposes while a picker is pending and aborts its late destination", async () => {
+    const s = setup()
+    const picker = deferred<FileStream>()
+    s.pick.mockReturnValue(picker.promise)
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    const rejected = expect(saved).rejects.toBeInstanceOf(MidiExportCancelled)
+    s.exporter.dispose()
+    await rejected
+    picker.resolve(s.stream)
+    await Promise.resolve()
+    expect(s.stream.abort).toHaveBeenCalledOnce()
+    expect(s.jobs).toHaveLength(0)
+    await expect(
+      s.exporter.save(s.fileService, "again.mid", request()),
+    ).rejects.toBeInstanceOf(MidiExportCancelled)
+  })
+
+  it("aborts a picked destination after a snapshot failure instead of leaking it", async () => {
+    const s = setup()
+    const job = request()
+    Object.assign(job, { uncloneable: () => {} })
+    await expect(
+      s.exporter.save(s.fileService, "song.mid", job),
+    ).rejects.toThrow()
+    expect(s.stream.abort).toHaveBeenCalledOnce()
+  })
+
+  it("downloads transferred bytes only after asynchronous rendering with no native picker", async () => {
+    const s = setup()
+    const files = new FileService({})
+    const url = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:midi")
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {})
+    const saved = s.exporter.save(files, "download.mid", request())
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(click).not.toHaveBeenCalled()
+    s.reply()
+    expect(await saved).toBe("download.mid")
+    expect(click).toHaveBeenCalledOnce()
+    const blob = url.mock.calls[0][0] as Blob
+    expect(blob.type).toBe("audio/midi")
+    expect(blob.size).toBeGreaterThan(20)
+    vi.restoreAllMocks()
+  })
+
+  it("settles dismissed pickers quietly without starting a worker", async () => {
+    const s = setup()
+    s.pick.mockResolvedValue(null)
+    expect(
+      await s.exporter.save(s.fileService, "dismissed.mid", request()),
+    ).toBeNull()
+    expect(s.worker.postMessage).not.toHaveBeenCalled()
+    expect(s.exporter.snapshot()).toBeNull()
+  })
+
+  it("rejects malformed success replies instead of saving an empty MIDI file", async () => {
+    const s = setup()
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    const rejected = expect(saved).rejects.toThrow("Invalid MIDI export reply")
+    await Promise.resolve()
+    await Promise.resolve()
+    s.worker.onmessage?.({
+      data: { kind: "done" },
+    } as MessageEvent<MidiExportReply>)
+    await rejected
+    expect(s.stream.write).not.toHaveBeenCalled()
+    expect(s.stream.abort).toHaveBeenCalledOnce()
+  })
+
+  it("settles cancellation even while the file adapter is still opening its writable", async () => {
+    const s = setup()
+    const cleanup = deferred<void>()
+    vi.mocked(s.stream.abort).mockReturnValue(cleanup.promise)
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    await Promise.resolve()
+    await Promise.resolve()
+    s.exporter.cancel()
+    const result = await Promise.race([
+      saved.then(
+        () => "saved",
+        () => "cancelled",
+      ),
+      new Promise<string>((resolve) =>
+        setTimeout(() => resolve("cleanup blocked cancellation"), 30),
+      ),
+    ])
+    cleanup.resolve()
+    expect(result).toBe("cancelled")
+    expect(s.stream.write).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    "runtime",
+    "message",
+    "post",
+    "start",
+    "render",
+    "write",
+  ] as const)("settles %s failures and aborts without a synchronous fallback", async (failure) => {
+    const s = setup()
+    if (failure === "start")
+      s.exporter = new MidiExporter(() => {
+        throw new Error("start failure")
+      })
+    if (failure === "post")
+      s.worker.postMessage.mockImplementation(() => {
+        throw new Error("post failure")
+      })
+    if (failure === "write")
+      vi.mocked(s.stream.write).mockRejectedValue(new Error("write failure"))
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    const rejected = expect(saved).rejects.toThrow()
+    await Promise.resolve()
+    await Promise.resolve()
+    if (failure === "runtime")
+      s.worker.onerror?.({
+        preventDefault() {},
+        message: "runtime failure",
+      } as ErrorEvent)
+    if (failure === "message") s.worker.onmessageerror?.()
+    if (failure === "render")
+      s.worker.onmessage?.({
+        data: { kind: "error", message: "render failure" },
+      } as MessageEvent<MidiExportReply>)
+    if (failure === "write") s.reply()
+    await rejected
+    expect(s.stream.abort).toHaveBeenCalledOnce()
+    expect(s.stream.close).not.toHaveBeenCalled()
+    expect(s.exporter.snapshot()).toBeNull()
+  })
+})
