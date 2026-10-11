@@ -375,6 +375,8 @@ const sk: Translation = {
   "sequencer-presets": "Predvoľby",
   "sequencer-presets-of": "Hlas {voice} · Predvoľby",
   "sequencer-preset": "Predvoľba",
+  "sequencer-presets-close": "Zavrieť predvoľby",
+  "sequencer-preset-list-close": "Zavrieť zoznam",
   "sequencer-preset-custom": "Vlastný",
   "sequencer-preset-section-percussion": "Perkusie",
   "sequencer-preset-section-melody": "Melódia",

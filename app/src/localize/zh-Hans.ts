@@ -350,6 +350,8 @@ const zhHans: Translation = {
   "sequencer-presets": "预设",
   "sequencer-presets-of": "声部 {voice} · 预设",
   "sequencer-preset": "预设",
+  "sequencer-presets-close": "关闭预设",
+  "sequencer-preset-list-close": "关闭列表",
   "sequencer-preset-custom": "自定义",
   "sequencer-preset-section-percussion": "打击乐",
   "sequencer-preset-section-melody": "旋律",

@@ -79,6 +79,7 @@ import {
   PhonePipRow,
   PIP_TARGET,
 } from "./PhoneLanes"
+import { PresetsSheet } from "./PresetsSheet"
 import { bands, cyclesPerStep } from "./reach"
 import { COLUMNS, LANE_COLUMNS, LANES_WIDTH, VoiceLane } from "./VoiceLane"
 import { VoiceOptions } from "./VoiceOptions"
@@ -410,6 +411,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     setSettingsOf(null)
     lanes.current
       ?.querySelector<HTMLElement>(`[data-voice-settings="${settingsOf}"]`)
+      ?.focus({ preventScroll: true })
+  }
+  // and its Presets in another, from the wand beside that button
+  const [presetsOf, setPresetsOf] = useState<VoiceIndex | null>(null)
+  const closePresets = () => {
+    setPresetsOf(null)
+    lanes.current
+      ?.querySelector<HTMLElement>(`[data-voice-presets="${presetsOf}"]`)
       ?.focus({ preventScroll: true })
   }
   // In the open voice the arrows move the selection from dot to dot, round
@@ -827,8 +836,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 summary={summaryOf(voiceIndex)}
                 soloed={soloed(voiceIndex)}
                 settingsOpen={settingsOf === voiceIndex}
+                presetsOpen={presetsOf === voiceIndex}
                 onSelect={onSelect}
                 onSettings={setSettingsOf}
+                onPresets={setPresetsOf}
                 onMute={mute}
                 onSolo={solo}
                 onClose={() => close()}
@@ -868,6 +879,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           >
             <VoiceOptions voiceIndex={settingsOf} sheet />
           </Sheet>
+        )}
+        {presetsOf !== null && (
+          <PresetsSheet
+            voiceIndex={presetsOf}
+            summary={summaryOf(presetsOf)}
+            reach={landings[presetsOf].kept}
+            onClose={closePresets}
+          />
         )}
       </>
     )

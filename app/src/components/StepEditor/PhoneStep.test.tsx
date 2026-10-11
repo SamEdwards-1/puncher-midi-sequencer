@@ -420,6 +420,7 @@ describe("a phone's voice sheet", () => {
         .map((each) => each.getAttribute("aria-label")),
     ).toEqual([
       "Select voice 1",
+      "Voice 1 · Presets",
       "Voice 1 settings",
       "Mute Voice 1",
       // Mute is the voice's Enable, which a CC can drive
@@ -562,5 +563,144 @@ describe("a phone's voice sheet", () => {
         name: "Dot 2 on",
       }),
     ).toBeNull()
+  })
+})
+
+describe("a phone's Presets sheet", () => {
+  beforeEach(() => {
+    fireEvent.click(tab("Step"))
+    openVoice(1)
+  })
+
+  const head = () =>
+    within(lane(1).querySelector("[data-lane-head]") as HTMLElement)
+  const wand = () => head().getByRole("button", { name: "Voice 1 · Presets" })
+  const presetsSheet = () =>
+    screen.queryByRole("dialog", { name: "Voice 1 · Presets" })
+  const listSheet = () => screen.queryByRole("dialog", { name: "Preset" })
+  const openSheet = () => {
+    fireEvent.click(wand())
+    return within(presetsSheet() as HTMLElement)
+  }
+  const field = () =>
+    within(presetsSheet() as HTMLElement).getByRole("button", {
+      name: /^Preset /,
+    })
+  const shape = () =>
+    patch()
+      .voices[0].pattern.slice(0, patch().voices[0].patternLength)
+      .map((each) => (each.on ? "x" : "."))
+      .join("")
+  const undo = () => act(() => rootStore.history.undo())
+
+  it("opens from the wand beside the settings button, as a modal sheet", () => {
+    expect(wand()).toHaveAttribute("aria-haspopup", "dialog")
+    expect(wand()).toHaveAttribute("aria-expanded", "false")
+    const opened = openSheet()
+    expect(presetsSheet()).toHaveAttribute("aria-modal", "true")
+    expect(presetsSheet()).toHaveAttribute("data-sheet", "presets")
+    expect(wand()).toHaveAttribute("aria-expanded", "true")
+    // the rows in order: Preset, Hits, Length, Rotate, Pace, then Edit
+    const order = [
+      field(),
+      opened.getByRole("textbox", { name: "Hits" }),
+      opened.getByRole("textbox", { name: "Length" }),
+      opened.getByRole("textbox", { name: "Rotate" }),
+      opened.getByLabelText("Pace"),
+      opened.getByRole("group", { name: "Edit" }),
+    ]
+    for (let index = 1; index < order.length; index++) {
+      expect(
+        order[index - 1].compareDocumentPosition(order[index]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
+    expect(
+      within(opened.getByRole("group", { name: "Edit" }))
+        .getAllByRole("button")
+        .map((each) => each.textContent),
+    ).toEqual([
+      "Reverse",
+      "Invert",
+      "Mirror",
+      "Double",
+      "Halve",
+      "Random",
+      "Clear",
+      "Fill",
+    ])
+  })
+
+  it("redraws the dots from its steppers and edits, staying open, each one undo", () => {
+    const opened = openSheet()
+    const before = shape()
+    fireEvent.click(opened.getByRole("button", { name: "Length down" }))
+    expect(patch().voices[0].patternLength).toBe(15)
+    fireEvent.click(opened.getByRole("button", { name: "Clear" }))
+    expect(shape()).toBe(".".repeat(15))
+    expect(presetsSheet()).not.toBeNull()
+    undo()
+    undo()
+    expect(shape()).toBe(before)
+  })
+
+  it("chooses a preset from the list's own sheet, which closes on it", () => {
+    openSheet()
+    expect(field()).toHaveAttribute("aria-haspopup", "dialog")
+    fireEvent.click(field())
+    expect(field()).toHaveAttribute("aria-expanded", "true")
+    const list = within(listSheet() as HTMLElement)
+    // grouped as on the desktop
+    const listbox = list.getByRole("listbox", { name: "Preset" })
+    expect(
+      [...listbox.querySelectorAll("[data-preset-section]")].map((each) =>
+        each.getAttribute("data-preset-section"),
+      ),
+    ).toEqual(["percussion", "melody"])
+    expect(list.getByRole("group", { name: "Percussion Drums" })).toBeVisible()
+
+    fireEvent.click(list.getByRole("option", { name: /^Bossa nova/ }))
+    expect(shape()).toBe("x..x..x...x..x..")
+    expect(listSheet()).toBeNull()
+    // the Presets sheet stays, naming the rhythm, its field focused again
+    expect(presetsSheet()).not.toBeNull()
+    expect(field()).toHaveAccessibleName(/^Preset Bossa nova/)
+    expect(field()).toHaveFocus()
+    expect(
+      presetsSheet()?.querySelector("[data-presets-foot]"),
+    ).toHaveTextContent(/Bossa nova/)
+  })
+
+  it("closes the list first on Escape, then the sheet, the wand focused", () => {
+    openSheet()
+    fireEvent.click(field())
+    expect(listSheet()).not.toBeNull()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(listSheet()).toBeNull()
+    expect(presetsSheet()).not.toBeNull()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(presetsSheet()).toBeNull()
+    expect(wand()).toHaveFocus()
+    expect(size(1)).toBe("big")
+  })
+
+  it("keeps Tab in the list's sheet while it is over the Presets sheet", () => {
+    openSheet()
+    fireEvent.click(field())
+    const top = listSheet() as HTMLElement
+    const close = within(top).getByRole("button", { name: "Close the list" })
+    const done = within(top).getByRole("button", { name: "Done" })
+    act(() => done.focus())
+    fireEvent.keyDown(window, { key: "Tab" })
+    expect(close).toHaveFocus()
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true })
+    expect(done).toHaveFocus()
+  })
+
+  it("closes on its close button, giving the wand the focus", () => {
+    const opened = openSheet()
+    fireEvent.click(opened.getByRole("button", { name: "Close the presets" }))
+    expect(presetsSheet()).toBeNull()
+    expect(wand()).toHaveFocus()
   })
 })

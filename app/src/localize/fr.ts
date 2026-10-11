@@ -375,6 +375,8 @@ const fr: Translation = {
   "sequencer-presets": "Préréglages",
   "sequencer-presets-of": "Voix {voice} · Préréglages",
   "sequencer-preset": "Préréglage",
+  "sequencer-presets-close": "Fermer les préréglages",
+  "sequencer-preset-list-close": "Fermer la liste",
   "sequencer-preset-custom": "Personnalisé",
   "sequencer-preset-section-percussion": "Percussions",
   "sequencer-preset-section-melody": "Mélodie",

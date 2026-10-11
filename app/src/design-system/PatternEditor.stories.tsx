@@ -611,7 +611,7 @@ const Phone: FC<{ children: ReactNode }> = ({ children }) => (
 )
 
 const phoneDescription =
-  "Below 768 px the window is one column with Grid · Step tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, its summary and its settings button beside its name, the other voices as pip rows in sixteen columns, the roll taking the height left, and once a dot is selected, a bar naming it. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows; the settings button opens the voice's, VoiceOptions laid out as rows. A tap switches a dot and opens its voice on it; a press held on one opens its voice without switching it; a finger drawn across a voice's dots paints them, opening nothing."
+  "Below 768 px the window is one column with Grid · Step tabs. The Step tab is PhoneStep: the step editor folded to its header, with its menu in place of Copy · Paste · Clear, the open voice as two rows of eight 36 px dots with 44 px targets, its summary and its settings button beside its name, the other voices as pip rows in sixteen columns, the roll taking the height left, and once a dot is selected, a bar naming it. Options opens the dot's options as a bottom sheet, DotOptions laid out as rows; the settings button opens the voice's, VoiceOptions laid out as rows; the wand beside it opens the Presets sheet, the Presets panel as rows — Preset, a field whose list is a sheet of its own grouped under Percussion and Melody, Hits, Length and Rotate with 44 px steppers, Pace, and the edits as a bar that wraps — which stays open as each change lands on the card behind it. A tap switches a dot and opens its voice on it; a press held on one opens its voice without switching it; a finger drawn across a voice's dots paints them, opening nothing."
 
 export const PhoneStepTab: Story = {
   name: "Phone / Step tab",
@@ -656,6 +656,42 @@ export const PhoneVoiceSheet: Story = {
     )
     await expect(
       canvas.getByRole("dialog", { name: "Voice 1 settings" }),
+    ).toBeVisible()
+  },
+}
+
+const openPresetsSheet = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+  await userEvent.click(
+    await canvas.findByRole("button", { name: "Voice 1 · Presets" }),
+  )
+  const sheet = canvas.getByRole("dialog", { name: "Voice 1 · Presets" })
+  await expect(sheet).toBeVisible()
+  return { canvas, sheet }
+}
+
+export const PhonePresetsSheet: Story = {
+  name: "Phone / Presets sheet",
+  render: PhoneStepTab.render,
+  play: async ({ canvasElement }) => {
+    const { sheet } = await openPresetsSheet(canvasElement)
+    await expect(
+      within(sheet).getByRole("button", { name: "Hits up" }),
+    ).toBeVisible()
+  },
+}
+
+export const PhonePresetListSheet: Story = {
+  name: "Phone / Preset list sheet",
+  render: PhoneStepTab.render,
+  play: async ({ canvasElement }) => {
+    const { canvas, sheet } = await openPresetsSheet(canvasElement)
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: /^Preset / }),
+    )
+    const list = canvas.getByRole("dialog", { name: "Preset" })
+    await expect(
+      within(list).getByRole("listbox", { name: "Preset" }),
     ).toBeVisible()
   },
 }
