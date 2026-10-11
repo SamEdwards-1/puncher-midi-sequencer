@@ -39,3 +39,20 @@ describe("transformDots", () => {
     expect(result.notation).toContain("X")
   })
 })
+
+describe("transformDots with held notes", () => {
+  it("keeps notes joined where their dots stay side by side", () => {
+    expect(run("x~..", "reverse").notation).toBe("..x~")
+    expect(run("x~x~", "halve").notation).toBe("xx")
+    expect(run("x~..", "double").notation).toBe("x~~~....")
+    expect(run("x~...", "mirror").notation).toBe("x~.x~")
+  })
+
+  it("ends a note on the last dot left of it", () => {
+    const result = transformDots(parseRhythm("x~.."), 4, "fill")
+    expect(formatRhythm(result.dots)).toBe("x~xx")
+    expect(result.dots[1].articulation).toBe("hold")
+    const cleared = transformDots(parseRhythm("x~.."), 4, "reverse")
+    expect(cleared.dots[3].articulation).toBe("hold")
+  })
+})
