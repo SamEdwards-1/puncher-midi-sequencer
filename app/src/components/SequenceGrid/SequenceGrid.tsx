@@ -19,6 +19,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import {
   GridEdit,
+  useCollapseSelection,
   useGridEdit,
   useGridLanding,
   useGridMode,
@@ -400,6 +401,7 @@ export const SequenceGrid: FC<{
   const [selected, setSelected] = useSelectedStep()
   const selectThrough = useSelectThrough()
   const selectGroup = useSelectGroup()
+  const collapseSelection = useCollapseSelection()
   const group = useStepSelection(size)
   const grouped = useMemo(() => new Set(group), [group])
   const landing = useLanding(stepCount(size))
@@ -458,7 +460,7 @@ export const SequenceGrid: FC<{
    * A block dragged around steps, from the space between and around them.
    * The steps it touches are selected as it grows, the first of them shown
    * in the editor. A press there that goes nowhere takes the selection back
-   * to the step shown. A step itself can't start one: dragging a step out of
+   * to its one step. A step itself can't start one: dragging a step out of
    * the browser exports it as MIDI.
    */
   const grid = useRef<HTMLDivElement>(null)
@@ -523,8 +525,10 @@ export const SequenceGrid: FC<{
   }
 
   const onFramePointerUp = () => {
+    // while playing, the step selected stays as it was rather than becoming
+    // the one sounding, so Stop still goes back to it
     if (dragging.current !== null && block === null) {
-      setSelected(selected)
+      collapseSelection()
     }
     dragging.current = null
     setBlock(null)

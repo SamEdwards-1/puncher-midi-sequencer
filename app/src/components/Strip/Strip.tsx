@@ -224,11 +224,12 @@ export const useStripPanelDismiss = (
     }
     const onKeyDown = (event: KeyboardEvent) => {
       // a list or a popover opened from the panel, a gear's, closes first
+      // (a list that is always there, as the Presets panel's, isn't one)
       if (
         event.key === "Escape" &&
         !event.defaultPrevented &&
         panel.current?.querySelector(
-          "[role='dialog'], [role='listbox'], [data-modulation-popover]",
+          "[role='dialog'], [role='listbox']:not([data-presets-list]), [data-modulation-popover]",
         ) === null
       ) {
         close.current(true)

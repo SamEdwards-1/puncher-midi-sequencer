@@ -24,6 +24,8 @@ export interface DotState {
   beyond: boolean
   /** the dot that played the note pointed at in the piano roll */
   pointed: boolean
+  /** a dot of a preset looked at, before it is chosen, drawn dashed */
+  previewed: boolean
 }
 
 export const dotState = (state: Partial<DotState> = {}): DotState => ({
@@ -36,6 +38,7 @@ export const dotState = (state: Partial<DotState> = {}): DotState => ({
   selected: false,
   beyond: false,
   pointed: false,
+  previewed: false,
   ...state,
 })
 
@@ -66,6 +69,7 @@ export const dotAttributes = (state: DotState, size: DotSize = "big") => ({
   "data-selected": state.selected,
   "data-beyond": state.beyond,
   "data-pointed": state.pointed,
+  "data-previewed": state.previewed,
   // past the pattern's end, though a step lengthening it may play it:
   // whole while its note is pointed at
   "data-dimmed": state.beyond && !state.pointed,
@@ -111,7 +115,8 @@ const NOTE_SIZE = { fontSize: "85cqmin" }
  * on and a small grey pip for off, a wedge of the chance below 100%, size
  * for an accent, that many hits for a ratchet, a corner pip for a condition,
  * an underline and a glow while playing, a ring when its options are open,
- * a quarter of its opacity past the pattern's length, and its voice's pace
+ * a quarter of its opacity past the pattern's length, a dashed ring while
+ * it shows a preset not yet chosen, and its voice's pace
  * as a note, with a pulse, while a note it played is pointed at in the roll.
  * A hold or a tie is the lane's to draw, between the dots.
  */

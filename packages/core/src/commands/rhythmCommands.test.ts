@@ -7,6 +7,7 @@ import {
   setPatternStep,
   setVoice,
   transformPattern,
+  withRhythmPreset,
 } from "./patchCommands"
 
 const played = (patch: ReturnType<typeof createDefaultPatch>, voice = 0) =>
@@ -38,6 +39,18 @@ describe("rhythm commands", () => {
     expect(patch.voices[0].pattern[12].condition).toBe("always")
     expect(patch.voices[0].pattern[13].condition).toBe("4:4")
     expect(applyRhythmPreset(ruled, 0, "nope")).toBe(ruled)
+  })
+
+  it("gives the voice a preset leaves, the voice itself untouched", () => {
+    const voice = createDefaultPatch().voices[2]
+    const before = structuredClone(voice)
+    const next = withRhythmPreset(voice, "tresillo")
+    expect(formatRhythm(next.pattern.slice(0, next.patternLength))).toBe(
+      "X..x..x.",
+    )
+    expect(next.pace).toBe("16th")
+    expect(voice).toEqual(before)
+    expect(withRhythmPreset(voice, "nope")).toBe(voice)
   })
 
   it("sets a Euclidean rhythm, keeping each dot's options", () => {
