@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest"
 import { prepareMidi, readMidiFile } from "@midiseq/core"
+import { describe, expect, it } from "vitest"
 import {
   importOptions,
   midiFixture,
-  playbackFixture,
   POINT_COUNTS,
+  playbackFixture,
 } from "./fixtures"
 
 describe("baseline fixture contract v1", () => {

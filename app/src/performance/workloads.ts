@@ -8,8 +8,8 @@ import {
 } from "@midiseq/core"
 import { MIDIInput } from "../services/MIDIInput"
 import { MIDIRecorder } from "../services/MIDIRecorder"
-import { SequencerStore } from "../stores/SequencerStore"
 import { Samples } from "../services/Samples"
+import { SequencerStore } from "../stores/SequencerStore"
 import { importOptions, midiFixture, playbackFixture, SEED } from "./fixtures"
 
 export interface Measurement {
