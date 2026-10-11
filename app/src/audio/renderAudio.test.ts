@@ -387,3 +387,62 @@ describe("rendering a file", () => {
     expect(bytes.length).toBe(44 + 40 * 44100 * 2)
   })
 })
+
+describe("opt-in audio profiling", () => {
+  it.each([
+    "wav",
+    "mp3",
+  ] as const)("preserves %s bytes and reports normalized two-pass stages", async (format) => {
+    const patch = twoSteps()
+    patch.loop = { mode: "custom", end: 1 }
+    const request: AudioRenderRequest = {
+      patch,
+      soundFont: new ArrayBuffer(0),
+      seed: 17,
+      accentAmount: 0,
+      modulationCCs: true,
+      settings: {
+        format,
+        normalize: true,
+        passes: 1,
+        tail: 0,
+        sampleRate: 8000,
+        channels: 1,
+        wavBitDepth: 16,
+        mp3Bitrate: 128,
+      },
+    }
+    const plain: Uint8Array[] = []
+    const measured: Uint8Array[] = []
+    const stages: Record<string, number[]> = {}
+    await renderAudio(request, async (piece) => {
+      plain.push(piece)
+    })
+    await renderAudio(
+      request,
+      async (piece) => {
+        measured.push(piece)
+      },
+      undefined,
+      (stage, ms) => {
+        stages[stage] ??= []
+        stages[stage].push(ms)
+      },
+    )
+    expect(joined(measured)).toEqual(joined(plain))
+    expect(stages.synthInitialization).toHaveLength(2)
+    for (const stage of [
+      "synthesisAndTimeline",
+      "normalizationPeak",
+      "normalizationScale",
+      "sampleConversion",
+      "encoderFinish",
+      "writeWait",
+    ]) {
+      expect(stages[stage].every((ms) => Number.isFinite(ms) && ms >= 0)).toBe(
+        true,
+      )
+    }
+    if (format === "mp3") expect(stages.mp3Encoding.length).toBeGreaterThan(0)
+  })
+})

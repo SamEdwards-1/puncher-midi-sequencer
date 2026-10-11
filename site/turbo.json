@@ -1,7 +1,10 @@
 {
   "extends": ["//"],
   "tasks": {
-    "test": { "inputs": ["$TURBO_DEFAULT$"] },
-    "typecheck": { "inputs": ["$TURBO_DEFAULT$"] }
+    // next-env.d.ts is rewritten by next dev/build/typegen (its import path
+    // flips between dev and build), so hashing it would miss the cache after
+    // every dev run; typegen regenerates it before tsc reads it anyway.
+    "test": { "inputs": ["$TURBO_DEFAULT$", "!next-env.d.ts"] },
+    "typecheck": { "inputs": ["$TURBO_DEFAULT$", "!next-env.d.ts"] }
   }
 }
