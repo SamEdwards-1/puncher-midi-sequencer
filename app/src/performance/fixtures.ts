@@ -1,7 +1,7 @@
 import {
   createDefaultPatch,
-  type PatchJSON,
   type MidiImportOptions,
+  type PatchJSON,
 } from "@midiseq/core"
 import { writeMidiFile } from "../../../packages/core/src/file/midiFile"
 

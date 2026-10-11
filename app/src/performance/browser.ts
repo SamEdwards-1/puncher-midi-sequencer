@@ -2,10 +2,10 @@ import type { AudioRenderRequest } from "../audio/audioExport"
 import { OutputRouter } from "../services/OutputRouter"
 import { SequencerPlayer } from "../services/SequencerPlayer"
 import {
-  playbackFixture,
-  POINT_COUNTS,
-  SEED,
   type PlaybackKind,
+  POINT_COUNTS,
+  playbackFixture,
+  SEED,
 } from "./fixtures"
 import { throughput } from "./workloads"
 
