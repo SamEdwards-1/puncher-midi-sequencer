@@ -9,7 +9,7 @@ const codepoints: Record<PaceId, number> = glyphs
 
 // Every glyph is 1 em wide, its note set to the left so the dots and the
 // triplets' 3 have room to its right, and a bar's whole note on its
-// label's baseline with its roman numeral after it; this is
+// label's baseline, drawn larger, with its roman numeral after it; this is
 // how far its ink's middle sits from the em's, in em, as measured in the
 // font. Remeasure if the font changes.
 const PLAIN: readonly [number, number] = [-0.242, -0.014]
@@ -17,15 +17,15 @@ const FLAGGED: readonly [number, number] = [-0.18, -0.014]
 const DOTTED: readonly [number, number] = [-0.141, -0.014]
 const TRIPLET: readonly [number, number] = [-0.117, -0.045]
 const INK_CENTRES: Record<PaceId, readonly [number, number]> = {
-  "16bar": [0.04, 0.007],
-  "14bar": [0.04, 0.007],
-  "12bar": [-0.024, 0.007],
-  "10bar": [-0.107, 0.007],
-  "8bar": [0.018, 0.007],
-  "6bar": [-0.066, 0.007],
-  "4bar": [-0.066, 0.007],
-  "2bar": [-0.129, 0.007],
-  "1bar": [-0.215, 0.04],
+  "16bar": [0.006, -0.011],
+  "14bar": [0.006, -0.011],
+  "12bar": [-0.066, -0.011],
+  "10bar": [-0.161, -0.011],
+  "8bar": [-0.018, -0.011],
+  "6bar": [-0.113, -0.011],
+  "4bar": [-0.113, -0.011],
+  "2bar": [-0.185, -0.011],
+  "1bar": [-0.282, 0.026],
   "2ndD": DOTTED,
   "2nd": PLAIN,
   "2ndT": TRIPLET,

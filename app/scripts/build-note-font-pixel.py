@@ -28,14 +28,15 @@ ASCENT = 28 * PIXEL
 DESCENT = -4 * PIXEL
 HEAD = ["....#####", "..#######", "#########", "#######..", "#####...."]
 HALF = ["....#####", "..###..##", "###....##", "##....###", "##..###..", "#####...."]
-WHOLE = ["..#######..", ".###...###.", "###.....###", "##.......##", "###.....###", ".###...###.", "..#######.."]
+# The bars' whole note and numerals are drawn larger than the other notes.
+WHOLE = ["...#######...", ".####...####.", "###.......###", "##.........##", "##.........##", "##.........##", "###.......###", ".####...####.", "...#######..."]
 FLAG = ["##.....", "####...", "..####.", "....###", ".....##", ".....##", "....##.", "...##..", "..##..."]
 # Roman numerals for the bar counts, as tall as the whole note, a pixel
 # apart; the I is two pixels wide, like the stems.
 ROMAN = {
-    "I": ["##"] * 7,
-    "V": ["##.##", "##.##", "##.##", ".###.", ".###.", "..#..", "..#.."],
-    "X": ["##.##", "##.##", ".###.", "..#..", ".###.", "##.##", "##.##"],
+    "I": ["##"] * 9,
+    "V": ["##.##", "##.##", "##.##", "##.##", "##.##", "##.##", ".###.", ".###.", "..#.."],
+    "X": ["##.##", "##.##", ".###.", ".###.", "..#..", ".###.", ".###.", "##.##", "##.##"],
 }
 # How many pixels the bars' whole note (and its numeral) sits below where
 # it was drawn: raised so its foot is on the label's baseline beside it,
@@ -70,13 +71,13 @@ def bitmap(pace):
                     pixels.add((x + col, y + row))
 
     if pace.endswith("bar"):
-        stamp(WHOLE, 1, 20 + WHOLE_DROP)
+        stamp(WHOLE, 0, 18 + WHOLE_DROP)
         count = int(pace[:-3])
         if count != 1:
             # The whole note then the bar count, not a multi-measure REST.
-            x = 14
+            x = 15
             for letter in roman(count):
-                stamp(ROMAN[letter], x, 20 + WHOLE_DROP)
+                stamp(ROMAN[letter], x, 18 + WHOLE_DROP)
                 x += len(ROMAN[letter][0]) + 1
     else:
         stamp(HALF if pace.startswith("2nd") else HEAD, 3, 22)

@@ -45,6 +45,10 @@ ROMAN_SCALE = 1.35
 # icon is centred on its label's line, which puts that baseline 0.208 em
 # above the font's, at 15.4 of the icon's 24 px.
 WHOLE_DROP = -120
+# The bars' glyphs are drawn larger than the other notes, grown from the
+# whole note's foot and moved left so XIV, the widest, still fits the em.
+BAR_SCALE = 1.13
+BAR_LEFT = 20
 
 
 def roman(count):
@@ -68,7 +72,14 @@ def outlines(pace):
     """Return (SVG path, affine transform) pairs for a complete pace."""
     identity = (1, 0, 0, 1, 0, 0)
     if pace.endswith("bar"):
-        yield WHOLE, (1, 0, 0, 1, 0, WHOLE_DROP)
+        foot = 762 + WHOLE_DROP
+
+        def grown(a, b, c, d, e, f):
+            # (a..f) then the bar scale about the whole note's left foot
+            return (a * BAR_SCALE, b * BAR_SCALE, c * BAR_SCALE, d * BAR_SCALE,
+                    BAR_LEFT + (e - 110) * BAR_SCALE, foot + (f - foot) * BAR_SCALE)
+
+        yield WHOLE, grown(1, 0, 0, 1, 0, WHOLE_DROP)
         count = int(pace[:-3])
         if count != 1:
             # The whole note then the bar count, standing on its foot; not
@@ -76,7 +87,7 @@ def outlines(pace):
             x = 500
             for letter in roman(count):
                 path, width = ROMAN[letter]
-                yield path, (ROMAN_SCALE, 0, 0, ROMAN_SCALE, x, 762 + WHOLE_DROP - 200 * ROMAN_SCALE)
+                yield path, grown(ROMAN_SCALE, 0, 0, ROMAN_SCALE, x, foot - 200 * ROMAN_SCALE)
                 x += (width + ROMAN_GAP) * ROMAN_SCALE
         return
     yield HEAD, identity
