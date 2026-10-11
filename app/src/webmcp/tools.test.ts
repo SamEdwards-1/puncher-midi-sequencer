@@ -1,16 +1,19 @@
 import {
   createDefaultPatch,
   createDemoPatch,
+  euclidean,
   nextModulationCC,
   PatchJSON,
+  RHYTHM_PRESETS,
   StepJSON,
   VoiceIndex,
 } from "@midiseq/core"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import localization, { loadLanguage } from "../localize/localization"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import RootStore from "../stores/RootStore"
 import { ManualTicker, noOutputsChosen } from "../test/fakes"
-import { soundStatus } from "./describe"
+import { describeVoice, soundStatus } from "./describe"
 import {
   ModelContext,
   ModelContextTool,
@@ -78,6 +81,10 @@ describe("the tools", () => {
       "get_sequence",
       "set_steps",
       "set_voices",
+      "list_rhythm_presets",
+      "apply_rhythm_preset",
+      "set_euclidean",
+      "transform_pattern",
       "set_sequencer",
       "set_modulations",
       "step_menu",
@@ -184,6 +191,8 @@ describe("get_sequence", () => {
       channel: 2,
       instrument: "Acoustic Grand Piano",
       pattern: "x..xx.x.",
+      // neither a preset's dots nor a Euclidean rhythm's
+      rhythm: null,
       dots: [],
     })
     // a dot's options only where it has any
@@ -675,6 +684,110 @@ describe("set_voices", () => {
   it("takes a General MIDI number from 1", async () => {
     await call("set_voices", { voices: [{ voice: 1, instrument: 33 }] })
     expect(patch().voices[0].program).toBe(32)
+  })
+})
+
+describe("rhythm presets, Euclidean rhythms and transforms", () => {
+  it("lists every preset with its notation, and names it in the page's language", async () => {
+    await loadLanguage("fr")
+    document.documentElement.lang = "fr"
+    try {
+      const { presets } = await call("list_rhythm_presets")
+      expect(presets).toHaveLength(RHYTHM_PRESETS.length)
+      expect(presets).toContainEqual({
+        id: "fill-every-fourth",
+        name: localization.fr["sequencer-preset-name-fill-every-fourth"],
+        group: "variations",
+        pace: "16th",
+        dots: "X...x...X...xxxx",
+        // counted from 1, as every dot the tools name
+        condition: { from_dot: 14, condition: "4:4" },
+      })
+      expect(
+        presets.find((each: { id: string }) => each.id === "arpeggio-run"),
+      ).toMatchObject({ rule: "up", dots: "xxxxxxx~" })
+    } finally {
+      document.documentElement.lang = "en"
+    }
+  })
+
+  it("puts a preset on a voice as the panel does, as one undo", async () => {
+    const before = patch()
+    const result = await call("apply_rhythm_preset", {
+      voice: 2,
+      preset: "son-clave-3-2",
+    })
+
+    expect(patch().voices[1]).toMatchObject({ pace: "16th", patternLength: 16 })
+    expect(result.voice).toMatchObject({
+      voice: 2,
+      pattern: "x..x..x...x.x...",
+      rhythm: { preset: "son-clave-3-2", name: "Son clave 3–2" },
+    })
+    expect(view.voice).toBe(1)
+    rootStore.history.undo()
+    expect(patch()).toEqual(before)
+    expect(rootStore.history.canUndo).toBe(false)
+  })
+
+  it("draws E(hits, length) turned by rotate, and reads it back beside the dots", async () => {
+    const result = await call("set_euclidean", {
+      voice: 1,
+      hits: 5,
+      length: 12,
+      rotate: 1,
+    })
+
+    expect(patch().voices[0].patternLength).toBe(12)
+    expect(result.voice.pattern).toBe(
+      euclidean(5, 12, 1)
+        .map((on) => (on ? "x" : "."))
+        .join(""),
+    )
+    expect(result.voice.rhythm).toEqual({
+      euclidean: { hits: 5, length: 12, rotate: 1 },
+    })
+    rootStore.history.undo()
+    expect(rootStore.history.canUndo).toBe(false)
+  })
+
+  it("transforms a voice's dots as one undo", async () => {
+    await call("set_voices", { voices: [{ voice: 3, pattern: "xx..x..." }] })
+    const result = await call("transform_pattern", {
+      voice: 3,
+      kind: "reverse",
+    })
+
+    expect(result.voice.pattern).toBe("...x..xx")
+    rootStore.history.undo()
+    expect(describeVoice(patch(), 2, 0).pattern).toBe("xx..x...")
+  })
+
+  it("refuses values out of range, changing nothing", async () => {
+    const before = patch()
+    const error = async (name: string, input: unknown) =>
+      (await call(name, input)).error
+
+    expect(await error("set_euclidean", { voice: 1, hits: 9, length: 8 })).toBe(
+      "hits must be a whole number from 0 to 8, not 9",
+    )
+    expect(
+      await error("set_euclidean", { voice: 1, hits: 3, length: 8, rotate: 8 }),
+    ).toBe("rotate must be a whole number from 0 to 7, not 8")
+    expect(
+      await error("set_euclidean", { voice: 1, hits: 3, length: 17 }),
+    ).toBe("length must be a whole number from 1 to 16, not 17")
+    expect(
+      await error("apply_rhythm_preset", { voice: 1, preset: "polka" }),
+    ).toMatch(/^preset can't be "polka"; it is one of every-dot, quarters/)
+    expect(
+      await error("transform_pattern", { voice: 5, kind: "reverse" }),
+    ).toBe("voice must be a whole number from 1 to 4, not 5")
+    expect(
+      await error("transform_pattern", { voice: 1, kind: "shuffle" }),
+    ).toMatch(/^kind can't be "shuffle"; it is one of reverse, invert/)
+    expect(patch()).toBe(before)
+    expect(rootStore.history.canUndo).toBe(false)
   })
 })
 

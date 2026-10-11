@@ -67,7 +67,7 @@ offers nothing and nothing changes.
 2. Install **Model Context Tool Inspector**
    ([Chrome Web Store](https://chromewebstore.google.com/detail/gbpdfapgefenggkahomfgkhfehlcenpd),
    [source](https://github.com/beaufortfrancois/model-context-tool-inspector)).
-   Click its icon to open the side panel. It lists Puncher's fifteen tools
+   Click its icon to open the side panel. It lists Puncher's nineteen tools
    with their schemas, and runs any of them with JSON you type. Its README
    says it can also hand them to Gemini to call.
 3. Run `get_sequence` with `{}`. Then try the edits under
@@ -100,6 +100,10 @@ await call("set_sequencer", { tempo: 96 })
 | `get_sequence` | reads it all: settings, voices and patterns, every step holding anything, the scales the notes suggest, modulations, the transport, the selection, whether there's anything to undo | read-only |
 | `set_steps` | notes, transposing, rests and skips, jumps and CC envelopes, on any number of steps | one entry a call |
 | `set_voices` | voice settings, patterns and dot options, on any number of voices | one entry a call |
+| `list_rhythm_presets` | the Presets panel's named rhythms: id, name, group, pace, rule, dots as notation | read-only |
+| `apply_rhythm_preset` | a named rhythm on a voice, as the Presets panel puts it on | one entry a call |
+| `set_euclidean` | a voice's dots as E(hits, length) turned by rotate, as the panel's steppers draw them | one entry a call |
+| `transform_pattern` | the panel's Edit bar: reverse, invert, mirror, double, halve, random, clear, fill | one entry a call |
 | `set_sequencer` | tempo, size, pace, direction, loop, scale and the rest of the sequencer's settings | one entry a call |
 | `set_modulations` | binds settings to CCs, as a setting's gear does, so the steps' envelopes drive them | one entry a call |
 | `step_menu` | what right-clicking a step offers: copy, paste, insert before or after, clear, delete | one entry a change |
@@ -170,8 +174,11 @@ No input. Returns:
   loop_end, sync_voices, transpose, transpose_fit, step_notes, scale
 - `detected_scales`: the scales the notes suggest, most likely first
 - `voices`: voice, enabled, pace, gate (%), rule, transpose, transpose_fit,
-  velocity, channel, instrument, pattern (`"x..x"`), and `dots` with the
-  options of the dots that have any
+  velocity, channel, instrument, pattern (`"x..x"`), `rhythm` (what the
+  played dots are, as the Presets panel reads them: `{ preset, name }`,
+  `{ euclidean: { hits, length, rotate } }`, or null for neither; accents
+  and other options don't count), and `dots` with the options of the dots
+  that have any
 - `steps`: only those holding something, each with its notes, state, jump
   and envelopes. Also `unplayed_notes`, `outside_scale`, and `beats` where
   a modulation changes the step's length. An envelope on a modulated CC
@@ -249,6 +256,30 @@ No input. Returns:
   - `condition`: `always`, `2:2` to `8:8`, `1x` to `7x`, `last` or
     `not last`
   - `reset: true`: back to a plain dot, keeping on or off
+
+### Rhythm presets, Euclidean rhythms and transforms
+
+The voice's Presets panel, a call a click. Each runs the same core command
+the panel does (`applyRhythmPreset`, `setEuclidean`, `transformPattern`), is
+one undo entry, opens the voice's card (which makes it the voice Sync
+plays), and returns `{ voice, can_undo }`, the voice as `get_sequence`
+describes it, `rhythm` included. Anything out of range is refused with what
+it can be, and nothing changes.
+
+- **`list_rhythm_presets`:** no input. Each preset's `id`, `name` (in the
+  language the app is shown in), `group`, `pace`, `rule` where it sets one,
+  `dots` and, for one that plays some dots only on a condition,
+  `condition: { from_dot, condition }`. The notation is a character a dot:
+  `x` plays, `X` with an accent +, `o` a ghost note (50% probability), `.`
+  rests, and `~` carries the dot before through it.
+- **`apply_rhythm_preset`:** `{ voice, preset }`, the preset by id. The
+  voice takes its dots (their options from the notation, the rest reset),
+  their number as its pattern length, its pace and any rule.
+- **`set_euclidean`:** `{ voice, hits, length, rotate }`. `length` 1 to 16,
+  `hits` 0 to length, `rotate` 0 to length − 1 (0 unless given). Only which
+  dots play changes; each keeps its options.
+- **`transform_pattern`:** `{ voice, kind }`, `kind` one of `reverse`,
+  `invert`, `mirror`, `double`, `halve`, `random`, `clear`, `fill`.
 
 ### set_sequencer
 
@@ -442,9 +473,10 @@ at a time.
 | `app/src/webmcp/tools.ts` | `createTools(stores, view)`: `edit()`, which makes an undo entry and skips no-ops; `get_sequence`, `play`, `pause`, `stop`, `set_actions`, `select_step`, `undo`, `redo` and `clear_sequence` |
 | `app/src/webmcp/steps.ts`, `voices.ts`, `sequencer.ts` | `set_steps`, `set_voices` and `set_sequencer` |
 | `app/src/webmcp/modulations.ts`, `stepMenu.ts`, `recording.ts` | `set_modulations`, `step_menu` and `set_recording` |
+| `app/src/webmcp/rhythms.ts` | `list_rhythm_presets`, `apply_rhythm_preset`, `set_euclidean` and `transform_pattern` |
 | `app/src/webmcp/tool.ts` | the `tool()` wrapper, which parses input, refuses unknown fields and turns errors into `{ error }`; the JSON Schema builders; `ToolView` and `ToolContext` |
 | `app/src/webmcp/input.ts` | reads and checks every kind of input, with the messages agents see |
-| `app/src/webmcp/describe.ts` | the patch as agents read it, and `soundStatus` |
+| `app/src/webmcp/describe.ts` | the patch as agents read it, a voice's recognized `rhythm` among it, and `soundStatus` |
 | `app/src/hooks/useWebMCP.ts` | registers the tools while the editor is mounted |
 | `app/src/hooks/useSequencerView.ts` | `useSelectionAccess()`, which reads and sets the selected step and voice, and the copied step, through the jotai store without re-rendering |
 | `app/src/components/RootView/RootView.tsx` | calls `useWebMCP()` |

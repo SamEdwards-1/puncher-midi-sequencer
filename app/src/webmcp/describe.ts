@@ -20,6 +20,9 @@ import {
   PatternStepJSON,
   paceBeats,
   playedVelocity,
+  RhythmPreset,
+  recognizePattern,
+  rhythmPreset,
   StepIndex,
   stepPace,
   VoiceIndex,
@@ -30,7 +33,8 @@ import {
   modulationValueLabel,
 } from "../components/Modulation/labels"
 import { hasJump } from "../components/StepEditor/JumpPatcher"
-import localization from "../localize/localization"
+import { presetName } from "../components/VoiceLanes/presets"
+import localization, { LANGUAGES, Language } from "../localize/localization"
 import type { MIDIDeviceStore } from "../stores/MIDIDeviceStore"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import type { SynthStore } from "../stores/SynthStore"
@@ -160,6 +164,36 @@ const describeDot = (
   return Object.keys(options).length === 0 ? null : options
 }
 
+// the language the page is shown in, which the app sets on <html>
+const pageLanguage = (): Language => {
+  const language = document.documentElement.lang as Language
+  return LANGUAGES.includes(language) ? language : "en"
+}
+
+// as the panel names it, in the language the person sees it in
+export const presetShownName = (preset: RhythmPreset) =>
+  presetName(localization[pageLanguage()], preset)
+
+/**
+ * What a voice's played dots are, as the Presets panel reads them: a preset
+ * by id and name, or E(hits, length) turned by rotate; null for neither.
+ */
+export const describeRhythm = (
+  voice: Pick<VoiceJSON, "pattern" | "patternLength">,
+) => {
+  const recognized = recognizePattern(voice)
+  if (recognized === null) return null
+  if (recognized.kind === "euclidean") {
+    const { hits, length, rotate } = recognized
+    return { euclidean: { hits, length, rotate } }
+  }
+  const preset = rhythmPreset(recognized.id)
+  return {
+    preset: recognized.id,
+    ...(preset !== undefined && { name: presetShownName(preset) }),
+  }
+}
+
 export const describeVoice = (
   patch: PatchJSON,
   index: VoiceIndex,
@@ -180,6 +214,8 @@ export const describeVoice = (
     channel: voice.channel,
     instrument: gmProgramName(voice.program),
     pattern: dots.map((dot) => (dot.on ? "x" : ".")).join(""),
+    // the preset or Euclidean rhythm the played dots are, as the panel reads it
+    rhythm: describeRhythm(voice),
     dots: dots.flatMap((dot, dotIndex) => {
       const options = describeDot(voice, dot, accentAmount)
       return options === null ? [] : [{ dot: dotIndex + 1, ...options }]
