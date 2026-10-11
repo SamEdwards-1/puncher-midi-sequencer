@@ -63,9 +63,10 @@ Any result with `hidden: true` is invalid for the foreground comparison.
 
 * `scheduler`: tick duration p50/p95/p99/max, maximum gap, late count/maxLate,
   stall count/total stalled ms and `behind` (render-budget exhaustion).
-  SchedulerStats percentiles retain only the most recent 2400 samples, while
-  counts/extrema span the reset period. A 30-second case normally fits that
-  window. A longer case must report this distinction.
+  SchedulerStats tick-duration percentiles and `max` retain only the most recent
+  2400 samples. Tick counts, `maxGap`, late-event/stall counts and their extrema,
+  and `behind` span the reset period. A 30-second case normally fits that window.
+  A longer case must report this distinction.
 * `rounds`: posting/worker play/remaining wait/end-to-end latency distributions,
   requested/patchesSent/replay/stale/drop/failure/lost counts. The cold report
   includes startup and initial patch clone. `post` is synchronous structured
