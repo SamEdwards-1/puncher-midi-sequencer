@@ -28,10 +28,10 @@ pnpm --dir app dev
 For a production opt-in, set the same environment variable before
 `pnpm --dir app build` or `pnpm build`. Vite replaces the flag at build time;
 Turbo hashes it for build caching. Unset it to build the TypeScript default.
-Both production variants passed locally before rebasing onto `c43ebf3` and are
-built in the new WASM CI job. On that base both variants hit the same existing
-first-download budget: 782.6 kB raw / 236.4 kB gzip versus 780 / 236 kB. The
-budget remains unchanged; this integration failure is tracked in the PR review.
+Both production variants pass on base `e72d788`, which includes the independently
+reviewed main bundle-budget repair (#289), and are built in the new WASM CI job.
+The final first-download code is 777.4 kB raw / 232.5 kB gzip, within the unchanged
+780 / 236 kB budget. Rust numerical sources are unchanged by that rebase.
 
 Validation commands:
 
