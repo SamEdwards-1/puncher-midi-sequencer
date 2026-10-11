@@ -448,7 +448,7 @@ describe("a phone's voice sheet", () => {
       "Pace",
       "Pattern",
       "Rule",
-      "Length",
+      "Gate",
       "Transpose",
       "Scale fit",
       "Velocity",
@@ -463,7 +463,7 @@ describe("a phone's voice sheet", () => {
     ]) {
       expect(opened.getByRole("button", { name })).toBeInTheDocument()
     }
-    // the length's value beside its slider, not in its name
+    // the gate's value beside its slider, not in its name
     expect(opened.getByText("50%")).toBeInTheDocument()
     expect(
       opened
@@ -474,7 +474,7 @@ describe("a phone's voice sheet", () => {
         "Pace",
         "Pattern",
         "Rule",
-        "Length",
+        "Gate",
         "Transpose",
         "Transpose fit",
         "Instrument",
@@ -492,7 +492,7 @@ describe("a phone's voice sheet", () => {
     choose(opened.getByLabelText("Pace"), "16th")
     fireEvent.click(opened.getByRole("button", { name: "Pattern down" }))
     choose(opened.getByLabelText("Rule"), "Rise")
-    fireEvent.change(opened.getByLabelText("Length"), {
+    fireEvent.change(opened.getByLabelText("Gate"), {
       target: { value: "80" },
     })
     fireEvent.click(opened.getByRole("button", { name: "Transpose up" }))
@@ -504,7 +504,7 @@ describe("a phone's voice sheet", () => {
       pace: "16th",
       patternLength: 15,
       rule: "rise",
-      length: 0.8,
+      gate: 0.8,
       transposeAmt: 1,
       transposeFit: "down",
       channel: 5,

@@ -31,7 +31,7 @@ const makePatch = (): PatchJSON => {
     ...patch.voices[0],
     enabled: true,
     pace: "4th",
-    length: 0.5,
+    gate: 0.5,
   }
   return patch
 }

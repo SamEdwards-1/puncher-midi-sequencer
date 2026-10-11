@@ -471,7 +471,7 @@ describe("the voice's settings", () => {
     for (const label of [
       "Pace",
       "Rule",
-      "Length",
+      "Gate",
       "Transpose",
       "Scale fit",
       "Velocity",
@@ -480,8 +480,8 @@ describe("the voice's settings", () => {
     ]) {
       expect(voice.getByLabelText(label)).toBeInTheDocument()
     }
-    // the length's value in its name
-    expect(voice.getByText(/^Length/).textContent).toBe("Length · 50%")
+    // the gate's value in its name
+    expect(voice.getByText(/^Gate/).textContent).toBe("Gate · 50%")
     // the pattern's length the strip's first control
     expect(voice.getAllByRole("textbox")[0]).toHaveAccessibleName("Pattern")
     expect(voice.getByRole("textbox", { name: "Pattern" })).toHaveValue("16")
@@ -500,7 +500,7 @@ describe("the voice's settings", () => {
     const voice = open(2)
     choose(voice.getByLabelText("Pace"), "16th")
     choose(voice.getByLabelText("Rule"), "Rise")
-    fireEvent.change(voice.getByLabelText("Length"), {
+    fireEvent.change(voice.getByLabelText("Gate"), {
       target: { value: "80" },
     })
     fireEvent.click(voice.getByRole("button", { name: "Transpose up" }))
@@ -512,14 +512,14 @@ describe("the voice's settings", () => {
     expect(patch().voices[1]).toMatchObject({
       pace: "16th",
       rule: "rise",
-      length: 0.8,
+      gate: 0.8,
       transposeAmt: 1,
       transposeFit: "down",
       velocity: 65,
       channel: 5,
       patternLength: 15,
     })
-    expect(voice.getByText(/^Length/).textContent).toBe("Length · 80%")
+    expect(voice.getByText(/^Gate/).textContent).toBe("Gate · 80%")
     expect(patch().voices[0]).toMatchObject({ pace: "8th", rule: "nth" })
   })
 
@@ -532,7 +532,7 @@ describe("the voice's settings", () => {
         "Pattern",
         "Pace",
         "Rule",
-        "Length",
+        "Gate",
         "Transpose",
         "Transpose fit",
         "Instrument",
@@ -574,7 +574,7 @@ describe("the voice's settings", () => {
       },
     )
     const voice = open(1)
-    for (const label of ["Pattern", "Pace", "Rule", "Length", "Transpose"]) {
+    for (const label of ["Pattern", "Pace", "Rule", "Gate", "Transpose"]) {
       expect(voice.getByLabelText(label)).toBeInTheDocument()
     }
     // the wand never folds away

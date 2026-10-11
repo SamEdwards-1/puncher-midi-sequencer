@@ -237,7 +237,7 @@ const zhHans: Translation = {
   "sequencer-sequence-close": "关闭音序器设置",
   "sequencer-voice": "声部",
   "sequencer-voice-enable": "启用",
-  "sequencer-voice-length": "时值",
+  "sequencer-voice-gate": "门控",
   "sequencer-voice-rule": "规则",
   "sequencer-rule-nth": "第 N 个",
   "sequencer-rule-lowest": "最低",

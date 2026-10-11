@@ -57,7 +57,7 @@ const SHEET_STEPPER = "w-44"
 const STRIP_ORDER = [
   "pace",
   "rule",
-  "length",
+  "gate",
   "transpose",
   "velocity",
   "instrument",
@@ -66,13 +66,13 @@ const STRIP_ORDER = [
 type VoiceControl = (typeof STRIP_ORDER)[number]
 
 // The order they go behind ⋯ as the strip narrows, the least used first:
-// the two set once, then velocity, length and transpose, and last the rule
+// the two set once, then velocity, gate and transpose, and last the rule
 // and pace that shape the pattern most. How many dots it runs to stays.
 const FOLD_ORDER: readonly VoiceControl[] = [
   "channel",
   "instrument",
   "velocity",
-  "length",
+  "gate",
   "transpose",
   "rule",
   "pace",
@@ -83,7 +83,7 @@ const FOLD_ORDER: readonly VoiceControl[] = [
  * as the strip of the selected dot's options under them is: each under its
  * name, in the voice's colour, each but its velocity with the gear that
  * lets a CC drive it. In the order they shape the sound — pace, rule,
- * length, transpose with its scale fit, velocity — and at the far end the
+ * gate, transpose with its scale fit, velocity — and at the far end the
  * two set once, instrument and channel. Where the strip hasn't the room,
  * they go behind ⋯ one after another in FOLD_ORDER, its panel holding them
  * in the strip's order, gears and all.
@@ -91,7 +91,7 @@ const FOLD_ORDER: readonly VoiceControl[] = [
  * In a phone's `sheet` they are a column of rows, each its name then its
  * control, 44 px tall, gears and all: how many dots the pattern runs to
  * after the pace, where a desktop card has it at the dots' head, and the
- * length a slider across the row with its value beside it. On a desktop
+ * gate a slider across the row with its value beside it. On a desktop
  * card, the Presets wand comes first in the strip, then how many dots the
  * pattern runs to; neither folds behind ⋯. The wand opens the Presets panel
  * under the card, which tells how many dots one step reaches (`reach`).
@@ -129,7 +129,7 @@ export const VoiceOptions: FC<{
   // a setting of the voice's that a CC can drive
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
-  const lengthOf = (length: number) => Math.round(length * 100)
+  const gatePercent = (gate: number) => Math.round(gate * 100)
 
   // One of the controls: under its name in the strip, or a row, its name
   // beside it, in ⋯'s panel (`rows`) or a sheet.
@@ -182,22 +182,22 @@ export const VoiceOptions: FC<{
             )}
           </StripControl>
         )
-      case "length":
+      case "gate":
         // a slider with its value in its name, as compact as a select; in a
         // row, across it with its value after it
         return (
           <StripControl
             label={(shown) =>
               rows ? (
-                localized["sequencer-voice-length"]
+                localized["sequencer-voice-gate"]
               ) : (
                 <Named
-                  name={localized["sequencer-voice-length"]}
-                  value={`${lengthOf(shown(voice.length))}%`}
+                  name={localized["sequencer-voice-gate"]}
+                  value={`${gatePercent(shown(voice.gate))}%`}
                 />
               )
             }
-            target={target("length")}
+            target={target("gate")}
             sheet={rows}
             // in ⋯'s panel, room for the slider beside its value
             className={sheet ? undefined : rows ? "w-40" : "w-24"}
@@ -208,13 +208,13 @@ export const VoiceOptions: FC<{
                   min={10}
                   max={100}
                   step={5}
-                  value={lengthOf(shown(voice.length))}
-                  aria-label={localized["sequencer-voice-length"]}
+                  value={gatePercent(shown(voice.gate))}
+                  aria-label={localized["sequencer-voice-gate"]}
                   onChange={(event) =>
                     editVoice(
                       voiceIndex,
-                      { length: Number(event.target.value) / 100 },
-                      `length-${voiceIndex}`,
+                      { gate: Number(event.target.value) / 100 },
+                      `gate-${voiceIndex}`,
                     )
                   }
                 />
@@ -226,7 +226,7 @@ export const VoiceOptions: FC<{
                       sheet ? "w-12 text-title" : "w-10",
                     )}
                   >
-                    {lengthOf(shown(voice.length))}%
+                    {gatePercent(shown(voice.gate))}%
                   </span>
                 )}
               </div>

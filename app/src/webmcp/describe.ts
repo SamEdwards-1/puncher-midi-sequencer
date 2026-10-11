@@ -172,7 +172,7 @@ export const describeVoice = (
     voice: index + 1,
     enabled: voice.enabled,
     pace: voice.pace,
-    length: Math.round(voice.length * 100),
+    gate: Math.round(voice.gate * 100),
     rule: voice.rule,
     transpose: voice.transposeAmt,
     transpose_fit: voice.transposeFit,
@@ -215,7 +215,7 @@ export const modulationValueName = (
   value: ModulationValue,
 ): string | number | boolean => {
   switch (target.setting) {
-    case "length":
+    case "gate":
       return Math.round((value as number) * 100)
     case "tonic":
       return TONICS[value as number]

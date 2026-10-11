@@ -12,23 +12,24 @@ import {
   validate,
 } from "../entities/validate"
 import { withJoinsAhead } from "./joins"
-import { renamedVoice, savedBefore } from "./renames"
+import { renamedVoice, savedBefore, withGate } from "./renames"
 
 export const PATTERNS_FORMAT = "midiseq-patterns"
-export const PATTERNS_VERSION = 3
+export const PATTERNS_VERSION = 4
 // Chrome's file pickers take an extension only if it is at most 16
 // characters of letters, digits, "+" and "." — no hyphen.
 export const PATTERNS_EXTENSION = ".midiseqpat.json"
 
 // A voice whole: its dots and every setting that shapes how it plays them —
-// pace, length, rule, transpose and its fit, velocity, channel, instrument.
+// pace, gate, rule, transpose and its fit, velocity, channel, instrument.
 // The sequencer and its steps stay with the patch, so a set of voices can be
 // tried against another sequence. Files from before the settings came along
 // hold only the dots and their length; those still open, and change only
 // that — a setting missing from the file isn't given its default, but kept
 // as the voice has it. Version 2 renamed a voice's Offset to its Transpose;
 // see renames.ts. Version 3 moved each Hold and Tie back a dot, as they now
-// join their dot to the one after; see joins.ts.
+// join their dot to the one after; see joins.ts. Version 4 renamed a voice's
+// Length to its Gate; see renames.ts.
 export type VoicePattern = Partial<VoiceJSON> &
   Pick<VoiceJSON, "patternLength" | "pattern">
 
@@ -82,8 +83,13 @@ export const parsePatternsFile = (text: string): PatternsParseResult => {
 
   const checked = validate(
     PatternsFileSchema,
-    savedBefore(json, 2) && Array.isArray(json.voices)
-      ? { ...json, voices: json.voices.map(renamedVoice) }
+    savedBefore(json, 4) && Array.isArray(json.voices)
+      ? {
+          ...json,
+          voices: json.voices.map((voice) =>
+            withGate(savedBefore(json, 2) ? renamedVoice(voice) : voice),
+          ),
+        }
       : json,
   )
   if (!checked.ok) {

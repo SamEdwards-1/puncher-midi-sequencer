@@ -245,7 +245,7 @@ const ja: Translation = {
   "sequencer-sequence-close": "シーケンサー設定を閉じる",
   "sequencer-voice": "ボイス",
   "sequencer-voice-enable": "有効",
-  "sequencer-voice-length": "長さ",
+  "sequencer-voice-gate": "ゲート",
   "sequencer-voice-rule": "ルール",
   "sequencer-rule-nth": "N 番目",
   "sequencer-rule-lowest": "最低音",

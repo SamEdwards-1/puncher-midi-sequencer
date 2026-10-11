@@ -125,7 +125,7 @@ describe("modulating a setting", () => {
     setup()
     for (const setting of [
       "Pace",
-      "Length",
+      "Gate",
       "Rule",
       "Transpose",
       "Transpose fit",
@@ -300,9 +300,9 @@ describe("modulating a setting", () => {
   it("won't drive two settings from one CC", () => {
     setup()
     modulatePace()
-    fireEvent.click(gear("Voice 1 · Length"))
-    typeInto("Voice 1 · Length CC", "3")
-    const shown = popover("Voice 1 · Length")
+    fireEvent.click(gear("Voice 1 · Gate"))
+    typeInto("Voice 1 · Gate CC", "3")
+    const shown = popover("Voice 1 · Gate")
     expect(shown.getByRole("alert")).toHaveTextContent(
       "CC 3: Already modulates Voice 1 · Pace",
     )

@@ -169,7 +169,7 @@ No input. Returns:
 - `sequencer`: tempo, size, columns, pace, step_beats, direction, loop,
   loop_end, sync_voices, transpose, transpose_fit, step_notes, scale
 - `detected_scales`: the scales the notes suggest, most likely first
-- `voices`: voice, enabled, pace, length (%), rule, transpose, transpose_fit,
+- `voices`: voice, enabled, pace, gate (%), rule, transpose, transpose_fit,
   velocity, channel, instrument, pattern (`"x..x"`), and `dots` with the
   options of the dots that have any
 - `steps`: only those holding something, each with its notes, state, jump
@@ -230,7 +230,7 @@ No input. Returns:
 | `voice` | 1 to 4 |
 | `enabled` | true or false. The voice's mute and solo buttons switch this too (PR #55) |
 | `pace` | how often it plays a dot. See paces below |
-| `length` | note length, 10 to 100 % of its pace, rounded to 5 |
+| `gate` | how long each note sounds, 10 to 100 % of its pace, rounded to 5 |
 | `rule` | `nth`, `lowest`, `highest`, `random`, `up`, `down`, `updown`, `downup`, `updown+`, `downup+`, `rise`, `fall`, `outsidein`, `insideout`, `ends`, `shuffle`, `walk`, `norepeat` (or labels such as "Outside In") |
 | `transpose`, `transpose_fit` | −24 to 24 semitones; `up`, `down`, `exclude` or `ignore` for the notes it plays outside the scale, transposed or not |
 | `velocity` | 1 to 127 |
@@ -283,11 +283,11 @@ the setting keeps its own value.
 
 | Field | Takes |
 |---|---|
-| `setting` | a voice's `enabled`, `pace`, `length`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length`, `channel`, `instrument` or `sync`; a dot's `articulation`, `ratchet`, `probability` or `condition` (its accent and velocity are set on the dot with `set_voices`, and no CC drives them); the sequencer's `pace`, `tonic`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
+| `setting` | a voice's `enabled`, `pace`, `gate`, `rule`, `transpose_amt`, `transpose_fit`, `pattern_length`, `channel`, `instrument` or `sync`; a dot's `articulation`, `ratchet`, `probability` or `condition` (its accent and velocity are set on the dot with `set_voices`, and no CC drives them); the sequencer's `pace`, `tonic`, `scale`, `transpose_amt`, `transpose_fit`, `size`, `direction`, `loop` or `max_notes_per_step` (also `step_notes`) or `sync_voices`; or the `hold`, `flip` or `transpose` action |
 | `voice` | 1 to 4, for a voice's settings, its dots' and `sync`. Without it, `pace`, `transpose_amt` and `transpose_fit` are the sequencer's |
 | `dot` | 1 to 16, the dot of the voice's pattern, for a dot's settings only. Each dot of each voice has its own |
 | `cc` | 0 to 119, one no other modulation has. A new modulation takes the first undefined controller nothing uses, unless given |
-| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a length in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none` |
+| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a gate in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none` |
 | `remove` | `true` stops the CC driving the setting. Its envelopes stay, as plain CCs |
 
 - The values from `from` to `to` spread evenly over CC 0 to 127, in the

@@ -783,7 +783,7 @@ export class Engine {
     for (let hit = 0; hit < hits; hit++) {
       const onBeat = beat + hit * hitPace
       const isLastHit = hit === hits - 1
-      // Hold fills each hit whatever the voice's length, released right at
+      // Hold fills each hit whatever the voice's gate, released right at
       // its end so the next dot strikes again. Tie gives the last hit no
       // release of its own: it sounds to the dot after, whose note-on comes
       // before it is let go, and only ends there if nothing takes it over.
@@ -791,7 +791,7 @@ export class Engine {
         patternStep.articulation === "hold" ||
         (isLastHit && patternStep.articulation === "tie")
           ? onBeat + hitPace
-          : onBeat + hitPace * voice.length
+          : onBeat + hitPace * voice.gate
       const tie = hit === 0 && joining === "tie"
       const previous = runtime.activeNote
 

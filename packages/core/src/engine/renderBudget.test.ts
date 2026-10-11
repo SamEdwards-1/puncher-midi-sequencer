@@ -30,7 +30,7 @@ const busiest = (): PatchJSON => {
     ...voice,
     enabled: true,
     pace: "32ndT",
-    length: 0.1,
+    gate: 0.1,
     pattern: voice.pattern.map((dot) => ({ ...dot, ratchet: HITS })),
   }))
   return addEnvelope(

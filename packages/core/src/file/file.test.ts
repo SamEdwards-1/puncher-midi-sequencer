@@ -60,7 +60,7 @@ const everySettingChanged = (): PatchJSON => {
     voices: patch.voices.map((voice, index) => ({
       enabled: !voice.enabled,
       pace: pick(["32ndT", "2ndD", "8thD", "16bar"] as const, index),
-      length: 0.35,
+      gate: 0.35,
       rule: pick(["fall", "updown+", "random", "highest"] as const, index),
       transposeAmt: index * 5 - 12,
       transposeFit: pick(
@@ -89,7 +89,7 @@ const everySettingChanged = (): PatchJSON => {
         to: "32nd",
       },
       {
-        target: { kind: "voice", voice: 0, setting: "length" },
+        target: { kind: "voice", voice: 0, setting: "gate" },
         cc: 9,
         from: 0.85,
         to: 0.2,
@@ -284,6 +284,52 @@ describe("the file format", () => {
       dest: 0,
       normal: null,
     })
+  })
+
+  // A file as version 6 saved it, when a voice's Gate was its Length: voice
+  // 2's at 30%, and a CC driving voice 1's
+  const beforeGate = () => {
+    const file = JSON.parse(serializeFile(createFile(createDemoPatch())))
+    file.version = 6
+    file.patch.voices = file.patch.voices.map(
+      ({ gate, ...voice }: VoiceJSON, index: number) => ({
+        ...voice,
+        length: index === 1 ? 0.3 : gate,
+      }),
+    )
+    file.patch.modulations = [
+      {
+        target: { kind: "voice", voice: 0, setting: "length" },
+        cc: 21,
+        from: 0.2,
+        to: 0.9,
+      },
+    ]
+    return file
+  }
+
+  it("reads a voice's Length, in a file from before it was the Gate, as its Gate", () => {
+    const result = parseFile(JSON.stringify(beforeGate()))
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.file.version).toBe(FILE_VERSION)
+      expect(result.patch.voices[1].gate).toBe(0.3)
+      expect(result.patch.voices[1]).not.toHaveProperty("length")
+      expect(result.patch.modulations).toEqual([
+        {
+          target: { kind: "voice", voice: 0, setting: "gate" },
+          cc: 21,
+          from: 0.2,
+          to: 0.9,
+        },
+      ])
+    }
+  })
+
+  it("refuses a voice's Length in a file saved since it became the Gate", () => {
+    const file = beforeGate()
+    file.version = FILE_VERSION
+    expect(parseFile(JSON.stringify(file)).ok).toBe(false)
   })
 
   it("refuses a chance rule in a file saved since jumps had probabilities", () => {

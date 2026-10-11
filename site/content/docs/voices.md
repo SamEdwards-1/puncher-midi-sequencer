@@ -7,7 +7,7 @@ order: 6
 
 ## Four independent voices {#independent-voices}
 
-Each voice has its own pace, gate length, note rule, transposition, [scale fit](/docs/scales#scale-fit), velocity, MIDI channel, and rhythm pattern. With the built-in synth enabled, it also has an instrument. The link button beside **Instrument** syncs the voices: turned on, every voice takes the selected voice's instrument, and changing one changes them all.
+Each voice has its own pace, **Gate** (how long each note sounds, as a share of its pace), note rule, transposition, [scale fit](/docs/scales#scale-fit), velocity, MIDI channel, and rhythm pattern. With the built-in synth enabled, it also has an instrument. The link button beside **Instrument** syncs the voices: turned on, every voice takes the selected voice's instrument, and changing one changes them all.
 
 The sequencer chooses the current chord. At each active pattern dot, a voice chooses one note from that chord using its **Rule**. With no notes, it is silent. With one note, every rule chooses that note.
 
@@ -38,7 +38,7 @@ While a voice is open, click or right-click another of its dots, or use the arro
 
 On a phone, tap a dot to toggle it and open its voice on it, or long-press it to open its voice without toggling it. **Options** in the bar at the bottom opens the dot's options in a sheet. See [On a phone](/docs/the-interface#phone).
 
-Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot after. A **hold** fills the dot's whole step, ignoring the voice's Length, and lets go right at its end, so the next dot strikes again. A **tie** holds back the note-off: into the same note it sounds as one continuous note, and into a different one the next note starts before the first lets go, so a synth with glide slides between them. In the envelope editor's piano roll a held note ends in a hard stop and a tied note has a slur on into the note it joins. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
+Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot after. A **hold** fills the dot's whole step, ignoring the voice's Gate, and lets go right at its end, so the next dot strikes again. A **tie** holds back the note-off: into the same note it sounds as one continuous note, and into a different one the next note starts before the first lets go, so a synth with glide slides between them. In the envelope editor's piano roll a held note ends in a hard stop and a tied note has a slur on into the note it joins. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
 ## Dot conditions {#dot-conditions}
 

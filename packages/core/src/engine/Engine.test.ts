@@ -9,7 +9,7 @@ const soloVoice = (patch: PatchJSON, overrides: Partial<VoiceJSON> = {}) => {
   patch.voices.forEach((voice, index) => {
     voice.enabled = index === 0
   })
-  Object.assign(patch.voices[0], { pace: "4th", length: 0.5 }, overrides)
+  Object.assign(patch.voices[0], { pace: "4th", gate: 0.5 }, overrides)
   return patch
 }
 
@@ -664,7 +664,7 @@ describe("Engine", () => {
         const events = engine.render(3.9).events
         expect(notesOn(events)).toEqual([60, 64])
         expect(beatsOf(events, "noteOn")).toEqual([0, 2])
-        // the gate is the voice's length of the sequencer's step
+        // the gate is the voice's gate of the sequencer's step
         expect(beatsOf(events, "noteOff")).toEqual([1, 3])
       })
 
@@ -730,7 +730,7 @@ describe("Engine", () => {
         beats.map((beat) => Math.round(beat * 1e6) / 1e6)
 
       expect(round(beatsOf(events, "noteOn"))).toEqual([0, 0.333333, 0.666667])
-      // each hit keeps its own gate length
+      // each hit keeps its own gate
       expect(round(beatsOf(events, "noteOff"))).toEqual([
         0.166667, 0.5, 0.833333,
       ])
@@ -767,8 +767,8 @@ describe("Engine", () => {
       expect(velocities).toEqual([74, 94, 127, 1])
     })
 
-    it("a hold on a dot fills its step, whatever the voice's length", () => {
-      patch.voices[0].length = 0.5
+    it("a hold on a dot fills its step, whatever the voice's gate", () => {
+      patch.voices[0].gate = 0.5
       patch.voices[0].patternLength = 2
       patch.voices[0].pattern[0].articulation = "hold"
 
@@ -776,7 +776,7 @@ describe("Engine", () => {
       engine.start(0)
       const events = engine.render(1.9).events
 
-      // the next dot strikes again, its own note keeping the voice's length
+      // the next dot strikes again, its own note keeping the voice's gate
       expect(beatsOf(events, "noteOn")).toEqual([0, 1])
       expect(beatsOf(events, "noteOff")).toEqual([1, 1.5])
       // released right at the step's end, before the next note-on
@@ -787,7 +787,7 @@ describe("Engine", () => {
     })
 
     it("a hold fills each of a ratchet's hits", () => {
-      patch.voices[0].length = 0.5
+      patch.voices[0].gate = 0.5
       patch.voices[0].patternLength = 1
       patch.voices[0].pattern[0].articulation = "hold"
       patch.voices[0].pattern[0].ratchet = 2
@@ -802,7 +802,7 @@ describe("Engine", () => {
 
     it("a tie on a dot keeps its note sounding until the next note starts", () => {
       // a short gate, which the tie overrides
-      patch.voices[0].length = 0.5
+      patch.voices[0].gate = 0.5
       patch.voices[0].patternLength = 2
       patch.voices[0].pattern[0].articulation = "tie"
       patch.pace = "2nd"
@@ -951,7 +951,7 @@ describe("Engine", () => {
   })
 
   it("releases sounding notes on stop", () => {
-    patch.voices[0].length = 1
+    patch.voices[0].gate = 1
     const engine = new Engine(patch)
     engine.start(0)
     engine.render(0.1)

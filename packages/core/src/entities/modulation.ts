@@ -85,7 +85,7 @@ export const sequencerScale = (
 }
 
 // what each field can be set to, in the order it lists them
-const LENGTHS = Array.from({ length: 19 }, (_, index) => (10 + index * 5) / 100)
+const GATES = Array.from({ length: 19 }, (_, index) => (10 + index * 5) / 100)
 const TRANSPOSE_AMOUNTS = Array.from({ length: 49 }, (_, index) => index - 24)
 const SIZES = Array.from({ length: MAX_STEPS }, (_, index) => index + 1)
 const NOTE_COUNTS = Array.from(
@@ -142,8 +142,8 @@ export const modulationChoices = (
   switch (target.setting) {
     case "pace":
       return PACES
-    case "length":
-      return LENGTHS
+    case "gate":
+      return GATES
     case "rule":
       return VOICE_RULES
     case "transposeAmt":

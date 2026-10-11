@@ -305,7 +305,7 @@ and again each time round while Hold keeps it.
 
 ### Voices
 
-Each of the four voices has its own pace, gate length, note-picking rule (up,
+Each of the four voices has its own pace, gate, note-picking rule (up,
 down, random, highest, and so on), transpose of up to 24 semitones either way,
 scale fit (see [Scales](#scales)), velocity, channel and rhythm pattern — and,
 played through the built-in synth, an instrument. Because voices run at their
@@ -338,7 +338,7 @@ Every voice's pattern shows at once, a lane each under the step editor, 1 to
 Click a dot to turn it on or off and open its voice on it; right-click it (or
 long-press it on a touch screen) to open its voice without switching it. The
 lane grows into a card in the voice's colour, with numbered dots, its pace,
-length and rule under its name, and the dot's options in a strip under the
+gate and rule under its name, and the dot's options in a strip under the
 dots — on or off, articulation, accent, velocity, ratchet, probability and
 condition — and its copy, paste, shift, swap, insert and reset as buttons at
 the strip's right end, or behind the **⋯** button where the strip is too
@@ -398,7 +398,7 @@ is held — or, with **Latch** on, from one press until the next:
 
 ### Modulation
 
-A CC can drive a setting from the steps: a voice's pace, length, rule,
+A CC can drive a setting from the steps: a voice's pace, gate, rule,
 transpose, transpose fit and pattern, and the sequencer's size, pace,
 direction, loop mode, transpose amount, recording fit, step notes and scale.
 Hover a setting's label and a gear appears beside it. Click

@@ -72,7 +72,7 @@ describe("PatchSchema", () => {
       expect(
         read([
           {
-            target: { kind: "voice", voice: 1, setting: "length" },
+            target: { kind: "voice", voice: 1, setting: "gate" },
             cc: 3,
             from: 0.52,
             to: "long",
@@ -86,7 +86,7 @@ describe("PatchSchema", () => {
         ]),
       ).toEqual([
         {
-          target: { kind: "voice", voice: 1, setting: "length" },
+          target: { kind: "voice", voice: 1, setting: "gate" },
           cc: 3,
           from: 0.5,
           to: 1,

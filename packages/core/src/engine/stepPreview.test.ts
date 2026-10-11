@@ -27,7 +27,7 @@ describe("a step's notes", () => {
   let patch: PatchJSON
 
   // A quarter-note step on step 5, played by voice 1 in 8ths at half
-  // length. Sync Voices starts the voices from their first dots on every
+  // gate. Sync Voices starts the voices from their first dots on every
   // step, so the step reads the same wherever the sequence leads to it;
   // where they come in without it is tested below.
   beforeEach(() => {
@@ -35,10 +35,10 @@ describe("a step's notes", () => {
     patch.pace = "4th"
     patch.syncVoices = true
     patch.steps[5].notes = [60, 64]
-    patch.voices[0] = { ...patch.voices[0], pace: "8th", length: 0.5 }
+    patch.voices[0] = { ...patch.voices[0], pace: "8th", gate: 0.5 }
   })
 
-  it("places each voice's notes at its pace and length, across the step", () => {
+  it("places each voice's notes at its pace and gate, across the step", () => {
     expect(stepNotes(patch, 5)).toEqual([
       { voice: 0, note: 60, velocity: 64, dot: 0, start: 0, end: 0.25 },
       { voice: 0, note: 60, velocity: 64, dot: 1, start: 0.5, end: 0.75 },
@@ -95,7 +95,7 @@ describe("a step's notes", () => {
   })
 
   it("cuts a note still sounding at the step's end", () => {
-    patch.voices[0] = { ...patch.voices[0], pace: "2nd", length: 1 }
+    patch.voices[0] = { ...patch.voices[0], pace: "2nd", gate: 1 }
     expect(stepNotes(patch, 5)).toEqual([
       { voice: 0, note: 60, velocity: 64, dot: 0, start: 0, end: 1 },
     ])
@@ -493,7 +493,7 @@ describe("collisions between voices", () => {
     patch.steps[0].notes = [60]
     // two voices in step, on different channels, playing the one note
     patch.voices[1] = { ...patch.voices[1], enabled: true }
-    // 8ths at half length on a quarter-note step: two notes each, a rest
+    // 8ths at half gate on a quarter-note step: two notes each, a rest
     // between, so two collisions
     expect(noteCollisions(stepNotes(patch, 0))).toEqual([
       {
@@ -810,7 +810,7 @@ describe("a tied step auditioned alone", () => {
       ...patch.voices[0],
       enabled: true,
       pace: "4th",
-      length: 0.5,
+      gate: 0.5,
       patternLength: 1,
       // the tie reaches into the next step, which the preview never plays
       pattern: patch.voices[0].pattern.map((dot) => ({
