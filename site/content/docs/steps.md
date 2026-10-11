@@ -44,7 +44,7 @@ Use **+ Add note**, then type or step a note name. `G#5` sets pitch and octave; 
 | Control | Behavior |
 | --- | --- |
 | Size | 1–64 steps. Steps beyond the current size are kept. |
-| Pace | Duration of each step, from 16 bars to a 32nd-note triplet. |
+| Pace | Duration of each step, from 16 bars to a 32nd-note triplet. Above 1 Bar, every even number of bars up to 16 is a pace, its note marked with the count in roman numerals: 2 Bars is II, 16 Bars XVI. |
 | Direction | Forwards, Backwards, alternating directions, Random, or Random+. |
 | Random+ | Chooses a different step from the one just played. |
 | Loop: Recorded | Ends at the last step holding notes, CCs, or a rest. |

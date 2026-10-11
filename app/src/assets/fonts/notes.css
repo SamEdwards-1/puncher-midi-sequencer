@@ -4,7 +4,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  unicode-range: U+E000-E013;
+  unicode-range: U+E000-E017;
 }
 
 @font-face {
@@ -13,7 +13,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  unicode-range: U+E000-E013;
+  unicode-range: U+E000-E017;
 }
 
 .puncher-note {

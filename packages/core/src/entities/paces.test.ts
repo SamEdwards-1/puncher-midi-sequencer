@@ -23,7 +23,7 @@ describe("paces", () => {
   it("offers straight, dotted and triplet notes, slowest first", () => {
     const durations = PACES.map(paceBeats)
     expect(durations).toEqual([...durations].sort((a, b) => b - a))
-    expect(PACES).toHaveLength(20)
+    expect(PACES).toHaveLength(24)
     expect(PACES.some((id) => id.startsWith("g"))).toBe(false)
   })
 

@@ -8,20 +8,24 @@ import "../../assets/fonts/notes.css"
 const codepoints: Record<PaceId, number> = glyphs
 
 // Every glyph is 1 em wide, its note set to the left so the dots and the
-// triplets' 3 have room to its right, and a bar's whole note low; this is
+// triplets' 3 have room to its right, and a bar's whole note on its
+// label's baseline, drawn larger, with its roman numeral after it; this is
 // how far its ink's middle sits from the em's, in em, as measured in the
 // font. Remeasure if the font changes.
-const BARS: readonly [number, number] = [-0.055, 0.15]
 const PLAIN: readonly [number, number] = [-0.242, -0.014]
 const FLAGGED: readonly [number, number] = [-0.18, -0.014]
 const DOTTED: readonly [number, number] = [-0.141, -0.014]
 const TRIPLET: readonly [number, number] = [-0.117, -0.045]
 const INK_CENTRES: Record<PaceId, readonly [number, number]> = {
-  "16bar": [0.008, 0.142],
-  "8bar": BARS,
-  "4bar": BARS,
-  "2bar": BARS,
-  "1bar": [-0.211, 0.15],
+  "16bar": [0.002, -0.034],
+  "14bar": [0.002, -0.034],
+  "12bar": [-0.054, -0.034],
+  "10bar": [-0.148, -0.034],
+  "8bar": [-0.006, -0.034],
+  "6bar": [-0.102, -0.034],
+  "4bar": [-0.102, -0.034],
+  "2bar": [-0.158, -0.034],
+  "1bar": [-0.263, 0.009],
   "2ndD": DOTTED,
   "2nd": PLAIN,
   "2ndT": TRIPLET,

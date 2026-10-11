@@ -74,8 +74,8 @@ set `font-feature-settings: normal`, so the mono font looks as it did.
 
 ## PUNCHER Notes
 
-Two original WOFF2 fonts cover the same 20 pace options. Both use the
-private-use range U+E000–U+E013 in `pace-glyphs.json`.
+Two original WOFF2 fonts cover the same 24 pace options. Both use the
+private-use range U+E000–U+E017 in `pace-glyphs.json`.
 
 | Edition | Font family | Asset | Specimen |
 | --- | --- | --- | --- |
@@ -94,7 +94,14 @@ family name, editable source and specimen.
 ### Notation
 
 - 1 Bar: whole note (four quarter-note beats, matching the engine).
-- 2, 4, 8 and 16 Bars: whole note × the bar count, not multi-measure rests.
+- 2 to 16 Bars, every even count: whole note then the bar count in roman
+  numerals (II, IV, VI, VIII, X, XII, XIV, XVI), not multi-measure rests.
+- The bar glyphs are drawn larger than the other notes: 1.3 times in the
+  smooth edition, and a 13 × 9 whole note with 9-pixel numerals in the pixel
+  edition.
+- The bars' whole note stands on its label's baseline, where an icon
+  centred on its label's line puts it: 0.208 em above the smooth font's
+  baseline, 8 pixels above the pixel font's.
 - Half, quarter, eighth, sixteenth and thirty-second: ordinary note shapes.
 - D: augmentation dot, 1.5 times the ordinary duration.
 - T: numeral 3, two-thirds of the ordinary duration; one triplet unit.
@@ -116,7 +123,7 @@ To explicitly use the pixel edition elsewhere, combine the classes:
 <span class="puncher-note puncher-note--pixel" data-glyph="&#xE00F;" aria-hidden="true"></span>
 ```
 
-Pixel glyphs use a 32 × 32 grid, 5 × 7 triplet numerals, 4 × 4 dots and
+Pixel glyphs use a 32 × 32 grid, 5 × 7 triplet numerals and roman numerals, 4 × 4 dots and
 2-pixel stems. Their bitmaps become square TrueType outlines for browser
 compatibility. The optional class uses 32 CSS px with a 28px line box.
 Prefer 32px multiples; fractional positioning or browser zoom can still

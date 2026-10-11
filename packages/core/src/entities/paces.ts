@@ -1,7 +1,11 @@
 // Durations in beats, where one beat is a quarter note in 4/4.
 export const PACE_BEATS = {
   "16bar": 64,
+  "14bar": 56,
+  "12bar": 48,
+  "10bar": 40,
   "8bar": 32,
+  "6bar": 24,
   "4bar": 16,
   "2bar": 8,
   "1bar": 4,
@@ -26,7 +30,11 @@ export type PaceId = keyof typeof PACE_BEATS
 
 export const PACE_LABELS: Record<PaceId, string> = {
   "16bar": "16 Bars",
+  "14bar": "14 Bars",
+  "12bar": "12 Bars",
+  "10bar": "10 Bars",
   "8bar": "8 Bars",
+  "6bar": "6 Bars",
   "4bar": "4 Bars",
   "2bar": "2 Bars",
   "1bar": "1 Bar",
