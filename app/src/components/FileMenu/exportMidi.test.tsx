@@ -11,7 +11,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FileService } from "../../services/FileService"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
-import { immediateStepWork, ManualTicker } from "../../test/fakes"
+import {
+  immediateMidiExporter,
+  immediateStepWork,
+  ManualTicker,
+} from "../../test/fakes"
 import { fileItem } from "../../test/menus"
 import { App } from "../App/App"
 
@@ -42,6 +46,7 @@ const fakeSaving = () => {
 
 let rootStore: RootStore
 let saving: ReturnType<typeof fakeSaving>
+let scheduleExport: (run: () => void) => void
 
 const dialog = () => within(screen.getByRole("dialog", { name: "Export MIDI" }))
 const box = (name: string) => dialog().getByRole("checkbox", { name })
@@ -49,12 +54,14 @@ const box = (name: string) => dialog().getByRole("checkbox", { name })
 beforeEach(async () => {
   vi.spyOn(window, "alert").mockImplementation(() => {})
   saving = fakeSaving()
+  scheduleExport = (run) => run()
   rootStore = new RootStore({
     requestMIDIAccess: null,
     ticker: new ManualTicker(),
     fileService: saving.service,
     storage: null,
     stepWork: immediateStepWork(),
+    midiExporter: immediateMidiExporter((run) => scheduleExport(run)),
   })
   let patch = createDefaultPatch()
   patch.pace = "4th"
@@ -85,6 +92,30 @@ beforeEach(async () => {
 })
 
 describe("exporting MIDI", () => {
+  it("keeps a cancellable status after the export dialog closes and ignores late bytes", async () => {
+    let reply: (() => void) | null = null
+    scheduleExport = (run) => {
+      reply = run
+    }
+    fireEvent.click(dialog().getByRole("button", { name: "Export" }))
+    await waitFor(() => expect(reply).not.toBeNull())
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByText("Export MIDI: Bassline.mid")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await act(async () => {
+      ;(reply as (() => void) | null)?.()
+    })
+    expect(screen.queryByText("Export MIDI: Bassline.mid")).toBeNull()
+    expect(saving.written).toHaveLength(0)
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+  it("acquires the picker during the click before menu worker preparation", async () => {
+    const save = vi.spyOn(rootStore.midiExporter, "save")
+    fireEvent.click(dialog().getByRole("button", { name: "Export" }))
+    expect(saving.asked).toHaveLength(1)
+    expect(save).toHaveBeenCalledOnce()
+    await waitFor(() => expect(saving.written).toHaveLength(1))
+  })
   it("offers each voice, the voices that play already ticked", () => {
     expect(box("Voice 1")).toBeChecked()
     expect(box("Voice 3")).toBeChecked()

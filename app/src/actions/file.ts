@@ -2,8 +2,6 @@ import {
   createDefaultPatch,
   createFile,
   createPatternsFile,
-  exportMidi,
-  exportStepMidi,
   FILE_EXTENSION,
   MIDI_EXTENSION,
   MidiExportOptions,
@@ -39,6 +37,7 @@ import {
   PickedFile,
   WAV_FILE,
 } from "../services/FileService"
+import { MidiExportCancelled } from "../services/MidiExporter"
 import {
   MidiImportCancelled,
   MidiImportSession,
@@ -393,68 +392,55 @@ const freshSeed = () => Math.floor(Math.random() * 2 ** 32)
  * worked out at once and in silence, as a performance would go — chance and
  * the random rules rolled afresh, accents moving velocities by this
  * machine's amount. Written as a copy, leaving the patch's own file alone.
- * `stepFile` makes a step's file for the File menu's explicit export action.
+ * Destinations are acquired in the gesture; rendering and encoding run off-thread.
  */
 export function useMidiExport() {
-  const { sequencerStore, fileService, exportSettings } = useStores()
+  const { sequencerStore, fileService, exportSettings, midiExporter } =
+    useStores()
   const { accentAmount } = useAccentAmount()
 
-  const stepFile = useCallback(
-    (step: StepIndex) => {
+  const save = useCallback(
+    async (step?: StepIndex) => {
       const patch = sequencerStore.patch
       const options = exportOptionsFor(
         exportSettings,
         patch,
-        sequenceCCs(patch, [step]),
+        sequenceCCs(patch, step === undefined ? undefined : [step]),
       )
-      return {
-        bytes: exportStepMidi(patch, step, {
-          ...options,
-          accentAmount,
-          seed: freshSeed(),
-        }),
-        name: stepMidiNameFor(sequencerStore.fileName, patch.name, step),
+      try {
+        const name = await midiExporter.save(
+          fileService,
+          step === undefined
+            ? midiNameFor(sequencerStore.fileName, patch.name)
+            : stepMidiNameFor(sequencerStore.fileName, patch.name, step),
+          {
+            patch,
+            step,
+            options: { ...options, accentAmount, seed: freshSeed() },
+          },
+        )
+        if (name !== null)
+          track("midi_export", {
+            scope: step === undefined ? "sequence" : "step",
+            method: "file",
+          })
+        return name
+      } catch (error) {
+        if (!(error instanceof MidiExportCancelled)) {
+          const what =
+            step === undefined ? "export MIDI" : "export the step as MIDI"
+          trackFailure(what, error)
+          complain(what, error)
+        }
+        return null
       }
     },
-    [sequencerStore, exportSettings, accentAmount],
+    [sequencerStore, exportSettings, accentAmount, midiExporter, fileService],
   )
 
   return {
-    stepFile,
-
-    exportSequence: useCallback(async () => {
-      const patch = sequencerStore.patch
-      const bytes = exportMidi(patch, {
-        ...exportOptionsFor(exportSettings, patch, sequenceCCs(patch)),
-        accentAmount,
-        seed: freshSeed(),
-      })
-      const name = await attempt("export MIDI", () =>
-        fileService.saveCopy(
-          bytes,
-          midiNameFor(sequencerStore.fileName, patch.name),
-          MIDI_FILE,
-        ),
-      )
-      if (name !== null) {
-        track("midi_export", { scope: "sequence", method: "file" })
-      }
-      return name
-    }, [sequencerStore, fileService, exportSettings, accentAmount]),
-
-    exportStep: useCallback(
-      async (step: StepIndex) => {
-        const { bytes, name } = stepFile(step)
-        const written = await attempt("export the step as MIDI", () =>
-          fileService.saveCopy(bytes, name, MIDI_FILE),
-        )
-        if (written !== null) {
-          track("midi_export", { scope: "step", method: "file" })
-        }
-        return written
-      },
-      [stepFile, fileService],
-    ),
+    exportSequence: useCallback(() => save(), [save]),
+    exportStep: useCallback((step: StepIndex) => save(step), [save]),
   }
 }
 

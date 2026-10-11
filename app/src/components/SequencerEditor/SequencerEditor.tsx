@@ -7,6 +7,7 @@ import {
   useSidePane,
 } from "../../hooks/useSequencerView"
 import { useLocalization } from "../../localize/useLocalization"
+import { MidiExportStatus } from "../FileMenu/MidiExportStatus"
 import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
 import { PhoneStep } from "../StepEditor/PhoneStep"
@@ -32,6 +33,7 @@ export const SequencerEditor: FC = () => {
         )}
       </div>
       <OutputStatus />
+      <MidiExportStatus />
     </div>
   )
 }
