@@ -51,6 +51,9 @@ export interface StepperProps {
   invalid?: boolean
   // shown over the value's left end
   marker?: ReactNode
+  // a name for the value inside the field, just before it, where there is
+  // no room for one above
+  inlineLabel?: string
   onChange: (value: number) => void
 }
 
@@ -65,6 +68,7 @@ export const Stepper: FC<StepperProps> = ({
   sanitize,
   invalid = false,
   marker,
+  inlineLabel,
   onChange,
 }) => {
   const parse = given ?? (format === undefined ? parseWhole : undefined)
@@ -169,6 +173,14 @@ export const Stepper: FC<StepperProps> = ({
     // around the stepper names its first control, which would otherwise be
     // the down button, pressed by a click on the label.
     <div className="ds-stepper relative box-border flex items-stretch border">
+      {inlineLabel !== undefined && (
+        <span
+          aria-hidden
+          className="pointer-events-none order-2 flex flex-none items-center pl-1 text-small text-fg-tertiary"
+        >
+          {inlineLabel}
+        </span>
+      )}
       {parse === undefined ? (
         <span
           className={cn(VALUE, tone, "cursor-ns-resize select-none")}

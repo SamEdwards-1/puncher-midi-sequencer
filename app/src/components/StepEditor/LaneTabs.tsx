@@ -20,8 +20,9 @@ export interface LaneTab {
   remove?: { label: string; title: string; onRemove: () => void }
 }
 
+// a tab has a ground of its own, over the dots behind the row
 const TAB =
-  "flex h-7 flex-none items-center gap-group whitespace-nowrap border-b-[0.15rem] pl-2 text-small"
+  "flex h-7 flex-none items-center gap-group whitespace-nowrap rounded-t-control border-b-[0.15rem] bg-background-secondary pl-2 text-small"
 // a little room on the right, more where the × sits
 const TAB_RIGHT = "pr-3"
 const TAB_RIGHT_REMOVE = "pr-7"
@@ -183,7 +184,8 @@ export const LaneTabs: FC<{
                   aria-label={tab.remove.label}
                   title={tab.remove.title}
                   className={cn(
-                    "absolute top-1/2 right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg focus-visible:opacity-100",
+                    // centred on the label, above the tab's underline
+                    "absolute top-[calc(50%-0.075rem)] right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg focus-visible:opacity-100",
                     // unseen, it lets a click through to its tab, so a
                     // touch, with no hover to show it first, selects the tab
                     selected

@@ -6,13 +6,13 @@ import {
   nextFreeCC,
   VoiceIndex,
 } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
 import CursorDefaultOutlineIcon from "mdi-react/CursorDefaultOutlineIcon"
 import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import EraserIcon from "mdi-react/EraserIcon"
 import PencilIcon from "mdi-react/PencilIcon"
 import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
 import SquareWaveIcon from "mdi-react/SquareWaveIcon"
+import TrashCanOutlineIcon from "mdi-react/TrashCanOutlineIcon"
 import { comparer } from "mobx"
 import { FC, ReactNode, RefObject, useEffect, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
@@ -333,13 +333,15 @@ export const EnvelopeEditor: FC<{
         {/* the lane's own settings and the tools, over the roll's ruler */}
         <div
           className={cn(
-            "flex flex-col gap-strip border-b border-divider py-strip pl-panel",
+            // one row where the column is wide enough, wrapping only when
+            // it must
+            "flex flex-wrap items-end gap-strip border-b border-divider py-strip pl-panel",
             GUTTER_RIGHT,
           )}
           data-lane-tools
         >
           {lane.kind === "velocity" && (
-            <div className="flex items-end gap-strip">
+            <div className="flex min-w-0 flex-[1_1_24rem] items-end gap-strip">
               {/* a note's velocity goes out with the note, on its voice's
               channel, so the lane has no channel of its own: just the
               voice's velocity, shared with its settings */}
@@ -383,7 +385,7 @@ export const EnvelopeEditor: FC<{
           )}
 
           {lane.kind === "cc" && (
-            <div className="flex items-end gap-strip">
+            <div className="flex min-w-0 flex-[1_1_32rem] items-end gap-strip">
               <Labelled label={localized["sequencer-step-cc"]}>
                 <Stepper
                   label={localized["sequencer-envelope-cc-number"]}
@@ -418,16 +420,18 @@ export const EnvelopeEditor: FC<{
                   </span>
                 )}
               </div>
-              <Labelled label={channelLabel}>
+              {/* named inside the field, beside its number */}
+              <div className="w-36 flex-none">
                 <Stepper
                   label={localized["sequencer-envelope-cc-channel"]}
+                  inlineLabel={channelLabel}
                   value={lane.channel}
                   min={1}
                   max={16}
                   parse={parseNumber}
                   onChange={(channel) => setLane(lane.cc, channel)}
                 />
-              </Labelled>
+              </div>
               {/* the CC's values copied, pasted from any CC on any step, or
                 cleared from this one, leaving the CC to draw into */}
               <IconButton
@@ -518,14 +522,14 @@ export const EnvelopeEditor: FC<{
                     setSelected({ kind: "velocity", voice: selectedVoice })
                   }}
                 >
-                  <CloseIcon size={16} />
+                  <TrashCanOutlineIcon size={16} />
                 </IconButton>
               )}
             </div>
           )}
 
           {(lane.kind === "velocity" || lane.kind === "cc") && (
-            <div className="flex items-center gap-strip">
+            <div className="flex flex-[1_1_auto] items-center gap-strip">
               <ButtonGroup>
                 <Button
                   type="button"
