@@ -6,6 +6,8 @@ import {
   gridWidth,
   loopEndIndex,
   playableSteps,
+  positionOf,
+  stepAfter,
   viewIndex,
 } from "./loopRange"
 
@@ -94,6 +96,33 @@ describe("viewIndex", () => {
     // 8 9
     expect(read(10)).toEqual([0, 4, 8, 1, 5, 9, 2, 6, 3, 7])
     expect(read(1)).toEqual([0])
+  })
+
+  it("is undone by positionOf at any size, flipped or not", () => {
+    for (let size = 1; size <= 64; size++) {
+      for (const flip of [false, true]) {
+        for (let position = 0; position < size; position++) {
+          const step = viewIndex(position, size, flip)
+          expect(positionOf(step, size, flip), `size ${size}`).toBe(position)
+        }
+      }
+    }
+  })
+
+  it("steps on in the order the sequence plays them", () => {
+    const walk = (size: number, flip: boolean) => {
+      const steps = [0]
+      while (steps.length < size) {
+        steps.push(stepAfter(steps[steps.length - 1], size, flip))
+      }
+      return steps
+    }
+    expect(walk(16, false)).toEqual(Array.from({ length: 16 }, (_, i) => i))
+    expect(walk(16, true)).toEqual([
+      0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15,
+    ])
+    expect(walk(10, true)).toEqual([0, 4, 8, 1, 5, 9, 2, 6, 3, 7])
+    expect(stepAfter(15, 16, true)).toBe(0)
   })
 
   it("visits every step once, flipped or not, at any size", () => {

@@ -37,6 +37,42 @@ export const viewIndex = (
   return (past % (rows - 1)) * width + tall + Math.floor(past / (rows - 1))
 }
 
+/**
+ * Where in the sequence's order a stored step comes: the inverse of
+ * `viewIndex`. Positions are what the sequencer counts through; steps are
+ * what the grid shows, selects and jumps to. Anything the UI names (a step
+ * to start from, to queue, a jump target) goes through here to become a
+ * position, so Flip changes one order that playback and the grid share.
+ */
+export const positionOf = (
+  step: StepIndex,
+  size: GridSize,
+  flip: boolean,
+): StepIndex => {
+  if (!flip || step >= size) {
+    return step
+  }
+  const width = gridWidth(size)
+  const rows = gridRows(size)
+  const tall = size - (rows - 1) * width
+  const row = Math.floor(step / width)
+  const col = step % width
+  if (col < tall) {
+    return col * rows + row
+  }
+  return tall * rows + (col - tall) * (rows - 1) + row
+}
+
+/**
+ * The stored step after `step` in the order the sequencer reads the grid,
+ * row by row or, flipped, column by column; from the last, the first.
+ */
+export const stepAfter = (
+  step: StepIndex,
+  size: GridSize,
+  flip: boolean,
+): StepIndex => viewIndex((positionOf(step, size, flip) + 1) % size, size, flip)
+
 // An envelope with no points sends nothing, so it is not content.
 export const hasContent = (step: StepJSON): boolean =>
   step.notes.length > 0 ||

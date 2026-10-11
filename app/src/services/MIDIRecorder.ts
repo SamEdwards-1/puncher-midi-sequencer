@@ -14,7 +14,7 @@ import {
   StepIndex,
   simplifyPoints,
   snapToModulation,
-  stepCount,
+  stepAfter,
   stepPace,
   toBeatTimes,
   toStepTimes,
@@ -135,6 +135,9 @@ export class MIDIRecorder {
   private takeSamples = 0
   private readonly offInput: () => void
   private disposed = false
+  // whether Flip is on, so a full step moves on down the column as the
+  // sequence would play it rather than along the row
+  flipped: () => boolean = () => false
 
   constructor(
     private readonly sequencerStore: SequencerStore,
@@ -234,7 +237,7 @@ export class MIDIRecorder {
   private advance() {
     this.flushPending(true)
     const size = this.sequencerStore.patch.size
-    this.target = (this.target + 1) % stepCount(size)
+    this.target = stepAfter(this.target, size, this.flipped())
     this.written = null
   }
 

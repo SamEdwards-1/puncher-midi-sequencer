@@ -153,6 +153,19 @@ describe("MIDIRecorder", () => {
     expect(recorder.target).toBe(0)
   })
 
+  it("moves on down the column with Flip, as the sequence plays", () => {
+    store.patch = { ...store.patch, size: 16 }
+    recorder.flipped = () => true
+    recorder.setTarget(1)
+    play(noteOn(60), noteOn(64), noteOn(67), noteOn(71))
+    expect(recorder.target).toBe(5)
+
+    // from the foot of a column, the top of the next
+    recorder.setTarget(13)
+    play(noteOn(60), noteOn(64), noteOn(67), noteOn(71))
+    expect(recorder.target).toBe(2)
+  })
+
   it("keeps a chord that was still held when recording stopped", () => {
     play(noteOn(60), noteOn(64))
     recorder.setRecording(false)
