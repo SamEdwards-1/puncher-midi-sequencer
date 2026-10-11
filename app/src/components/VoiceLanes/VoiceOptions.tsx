@@ -311,6 +311,9 @@ export const VoiceOptions: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       className={cn(
         "relative z-[6] m-0 flex min-w-0 border-0 [--midiseq-toggle-active:var(--midiseq-voice)]",
         sheet ? STRIP_SHEET : "flex-wrap items-end gap-strip p-0",
+        // over the card's ring and its close button while the ⋯ panel is
+        // open, which reaches past them
+        moreOpen && "z-[8]",
       )}
       style={voiceStyle(voiceIndex)}
     >

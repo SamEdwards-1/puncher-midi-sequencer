@@ -229,6 +229,45 @@ describe("opening a voice", () => {
     ])
   })
 
+  it("keeps the others open when opened with the lanes scrolled to the top", () => {
+    const column = document.querySelector("[data-grid-scroller]") as HTMLElement
+    Object.defineProperty(column, "scrollHeight", {
+      value: 2000,
+      configurable: true,
+    })
+    Object.defineProperty(column, "clientHeight", {
+      value: 400,
+      configurable: true,
+    })
+    // well short of its end, the lanes' header against the sequence bar
+    column.scrollTop = 300
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const top = this.matches("[data-lanes-header]") ? 60 : 0
+        const bottom = this.matches("[data-sticky-row]") ? 60 : top
+        return {
+          top,
+          bottom,
+          left: 0,
+          right: 0,
+          width: 0,
+          height: 0,
+        } as DOMRect
+      })
+    fireEvent.contextMenu(dot(1, 3))
+    fireEvent.contextMenu(dot(2, 1))
+    fireEvent.contextMenu(dot(3, 2))
+    fireEvent.contextMenu(dot(4, 4))
+    expect([isOpen(1), isOpen(2), isOpen(3), isOpen(4)]).toEqual([
+      "true",
+      "true",
+      "true",
+      "true",
+    ])
+    rects.mockRestore()
+  })
+
   it("closes again from its header, as its expanded state says", () => {
     const header = lanes().getByRole("button", { name: "Select voice 3" })
     fireEvent.click(header)

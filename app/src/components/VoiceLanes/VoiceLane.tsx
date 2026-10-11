@@ -38,6 +38,11 @@ export const openOnLaneClick =
 export const LANE_COLUMNS =
   "grid-cols-[auto_minmax(0,1fr)_2.25rem] @min-[36rem]:grid-cols-[184px_minmax(0,1fr)_36px]"
 
+// The lanes, and the step editor over them, no wider than 1340 px, in the
+// middle of a wider column, so the dots don't spread apart and the step's
+// gutter stays over the lanes' headers.
+export const LANES_WIDTH = "mx-auto w-full max-w-[1340px]"
+
 // The marks behind a lane's dots at each size: a pip row, and an open voice's
 // 36 px dots. The band reaches 5 px above and below the dots it wraps; a
 // hold's bridge sits low and solid between two dots, and a tie's slur arches
@@ -273,7 +278,11 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       data-frame={open === null ? undefined : "ground"}
       className={cn(
         "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
-        open === null ? "cursor-pointer" : "bg-background-dark",
+        // closed, a lane lights under the mouse, as it opens on a click,
+        // over the dots behind the lanes
+        open === null
+          ? "cursor-pointer bg-background hover:bg-[linear-gradient(var(--midiseq-highlight),var(--midiseq-highlight))]"
+          : "bg-background-dark",
       )}
       style={voiceStyle(voiceIndex)}
       onClick={

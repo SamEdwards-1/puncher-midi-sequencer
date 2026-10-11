@@ -1,7 +1,7 @@
 import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import { FC, lazy, Suspense } from "react"
 import { usePatternFileActions } from "../../actions/file"
-import mark from "../../assets/puncher-mark-mono.svg?raw"
+import mark from "../../assets/puncher-mark-colour.svg?raw"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
@@ -87,8 +87,9 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
 }
 
 /**
- * The punch-card mark, named Puncher for a screen reader. Inline rather
- * than an <img>, so its currentColor is ours.
+ * The punch-card mark, a row in each voice's colour, named Puncher for a
+ * screen reader. Inline rather than an <img>, so the theme's voice colours
+ * reach it.
  */
 const Logo: FC<{ spaced?: boolean }> = ({ spaced }) => (
   <a
