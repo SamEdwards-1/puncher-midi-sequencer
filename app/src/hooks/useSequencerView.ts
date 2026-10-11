@@ -19,21 +19,32 @@ const selectedVoiceAtom = atom<VoiceIndex>(0)
 // sets the step sets them again, to it alone.
 const anchorStepAtom = atom(0)
 const stepGroupAtom = atom<readonly number[] | null>(null)
+// The step sounding while the sequence plays, which the editor follows in
+// the selection's place; null when stopped. It is the playhead's, not the
+// selection: Stop clears it and the step selected is shown again, as it was
+// before Play or as it was clicked while playing.
+const followedStepAtom = atom<number | null>(null)
 const selectedStepAtom = atom(
-  (get) => get(anchorStepAtom),
+  (get) => get(followedStepAtom) ?? get(anchorStepAtom),
   (_get, set, step: number) => {
+    set(followedStepAtom, null)
     set(anchorStepAtom, step)
     set(stepGroupAtom, null)
   },
 )
-// in order, always holding at least the anchor
-const selectedStepsAtom = atom(
-  (get) => get(stepGroupAtom) ?? [get(anchorStepAtom)],
-)
-// the steps from the anchor to another, the anchor staying the step shown
+// in order, always holding at least the step shown
+const selectedStepsAtom = atom((get) => {
+  const followed = get(followedStepAtom)
+  return followed !== null
+    ? [followed]
+    : (get(stepGroupAtom) ?? [get(anchorStepAtom)])
+})
+// the steps from the one shown to another, it staying the step shown
 const selectThroughAtom = atom(null, (get, set, to: number) => {
-  const from = get(anchorStepAtom)
+  const from = get(selectedStepAtom)
   const first = Math.min(from, to)
+  set(followedStepAtom, null)
+  set(anchorStepAtom, from)
   set(
     stepGroupAtom,
     Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => first + i),
@@ -42,9 +53,15 @@ const selectThroughAtom = atom(null, (get, set, to: number) => {
 // these steps, the first of them the one shown
 const selectGroupAtom = atom(null, (_get, set, steps: readonly number[]) => {
   const sorted = [...new Set(steps)].sort((a, b) => a - b)
+  set(followedStepAtom, null)
   set(anchorStepAtom, sorted[0] ?? 0)
   set(stepGroupAtom, sorted.length > 1 ? sorted : null)
 })
+// back to the one step selected, the group around it let go; a step the
+// editor is following stays shown, and is not made the one selected
+const collapseSelectionAtom = atom(null, (_get, set) =>
+  set(stepGroupAtom, null),
+)
 // an in-app clipboard, so copying steps needs no clipboard permission
 const copiedStepsAtom = atom<StepClip | null>(null)
 const copiedDotAtom = atom<PatternStepJSON | null>(null)
@@ -316,6 +333,11 @@ export function useSetSelectedStep() {
   return useSetAtom(selectedStepAtom)
 }
 
+// Sets the step the editor follows as the sequence plays, null once stopped.
+export function useSetFollowedStep() {
+  return useSetAtom(followedStepAtom)
+}
+
 /**
  * The steps selected, in order: the one shown, and any shift-clicked or
  * dragged around with it. The grid's size is what they are within, so steps
@@ -338,6 +360,10 @@ export function useSelectThrough() {
 
 export function useSelectGroup() {
   return useSetAtom(selectGroupAtom)
+}
+
+export function useCollapseSelection() {
+  return useSetAtom(collapseSelectionAtom)
 }
 
 // What copy and paste work with: one step, or a run of them.

@@ -1,6 +1,6 @@
 // The bright colours of every VS Code theme in themes/, round the hues:
 // what the jumps and collisions of every theme are drawn from. Written by
-// `npm run theme -- --all`; don't edit it by hand.
+// `pnpm theme --all`; don't edit it by hand.
 
 export type Bright = { colour: string; source: string }
 

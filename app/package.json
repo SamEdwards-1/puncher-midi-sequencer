@@ -8,7 +8,7 @@
     "predev": "node ../scripts/fetch-soundfont.mjs",
     "storybook": "storybook dev -p 6006 --no-open --disable-telemetry",
     "build:storybook": "storybook build --disable-telemetry",
-    "dev": "node --max-semi-space-size=4 ../node_modules/vite/bin/vite.js",
+    "dev": "node --max-semi-space-size=4 node_modules/vite/bin/vite.js",
     "prebuild": "node ../scripts/fetch-soundfont.mjs",
     "build": "vite build",
     "preview": "vite preview",
@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
-    "@midiseq/core": "*",
+    "@midiseq/core": "workspace:*",
     "jotai": "^2.18.0",
     "jotai-optics": "^0.4.0",
     "mdi-react": "^9.4.0",

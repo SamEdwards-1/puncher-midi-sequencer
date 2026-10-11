@@ -3,22 +3,22 @@
   "configurations": [
     {
       "name": "midiseq-app",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "app"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "app", "dev"],
       "port": 3000,
       "autoPort": true
     },
     {
       "name": "midiseq-site",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "-w", "site"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "site", "dev"],
       "port": 3001,
       "autoPort": true
     },
     {
       "name": "midiseq-storybook",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "storybook"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["storybook"],
       "port": 6006
     }
   ]

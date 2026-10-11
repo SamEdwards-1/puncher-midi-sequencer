@@ -3,83 +3,93 @@
 //
 //   node scripts/generate-notices.mjs
 //
-// It reads package-lock.json, so run it after an install changes the lockfile.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, join, resolve } from "node:path"
+// It walks the installed packages from the app's and site's production
+// dependencies, so run it after a `ppnpm install` that changes the lockfile.
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs"
+import { dirname, join, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const output = join(root, "app", "public", "THIRD-PARTY-NOTICES.txt")
-const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"))
-  .packages
 
-// Optional native binaries Next.js lists for image optimisation. The docs site
-// is a static export, so none of them reaches a visitor.
-const NOT_SHIPPED = /^node_modules\/@img\/sharp/
+// Optional native binaries Next.js lists for image optimisation, and what only
+// they depend on. The docs site is a static export, so none of them reaches a
+// visitor.
+const NOT_SHIPPED = /^@img\/sharp/
 
+const manifestOf = (dir) =>
+  JSON.parse(readFileSync(join(dir, "package.json"), "utf8"))
+
+// Node's own lookup: the nearest node_modules/<name> from a package's real
+// directory up. In pnpm's layout that finds a package's dependencies beside
+// it, in node_modules/.pnpm/<package>@<version>/node_modules.
 const find = (from, name) => {
   let dir = from
   for (;;) {
-    const key = `${dir ? `${dir}/` : ""}node_modules/${name}`
-    if (lock[key]) {
-      return key
+    const candidate = join(dir, "node_modules", name)
+    if (existsSync(join(candidate, "package.json"))) {
+      return realpathSync(candidate)
     }
-    const at = dir.lastIndexOf("/node_modules/")
-    if (at >= 0) {
-      dir = dir.slice(0, at)
-    } else if (dir) {
-      dir = ""
-    } else {
+    const parent = dirname(dir)
+    if (parent === dir) {
       return null
     }
+    dir = parent
   }
 }
 
 const shipped = new Set()
-const visit = (key) => {
-  if (shipped.has(key)) {
+const visit = (dir) => {
+  const { name, dependencies, optionalDependencies } = manifestOf(dir)
+  if (shipped.has(dir) || NOT_SHIPPED.test(name)) {
     return
   }
-  shipped.add(key)
-  const { dependencies, optionalDependencies } = lock[key]
+  shipped.add(dir)
   for (const name of Object.keys({ ...dependencies, ...optionalDependencies })) {
-    const next = find(key, name)
+    const next = find(dir, name)
     if (next) {
       visit(next)
     }
   }
 }
 for (const workspace of ["app", "site"]) {
-  for (const name of Object.keys(lock[workspace].dependencies ?? {})) {
-    const key = find(workspace, name)
-    if (key && !lock[key].link) {
-      visit(key)
+  const from = join(root, workspace)
+  for (const name of Object.keys(manifestOf(from).dependencies ?? {})) {
+    const dir = find(from, name)
+    // Workspace packages, such as @midiseq/core, are this repository's own.
+    if (dir?.includes(`${sep}node_modules${sep}`)) {
+      visit(dir)
     }
   }
 }
 
 const LICENCE_FILE = /^(licen[sc]e|copying|notice)(\.|$)/i
 
-const entry = (key) => {
-  const dir = join(root, key)
-  const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"))
+const entry = (dir) => {
+  const manifest = manifestOf(dir)
   const repo = manifest.repository
   const url = typeof repo === "string" ? repo : repo?.url
   const texts = readdirSync(dir)
     .filter((file) => LICENCE_FILE.test(file))
     .sort()
     .map((file) => readFileSync(join(dir, file), "utf8").trim())
+  const licence = manifest.license?.type ?? manifest.license ?? "UNKNOWN"
   return {
     name: manifest.name,
     version: manifest.version,
-    licence: lock[key].license ?? manifest.license ?? "UNKNOWN",
+    licence,
     url: url?.replace(/^git\+/, "").replace(/\.git$/, ""),
     text: texts.join("\n\n"),
   }
 }
 
 const packages = [...shipped]
-  .filter((key) => !NOT_SHIPPED.test(key) && existsSync(join(root, key)))
   .map(entry)
   .sort((a, b) => a.name.localeCompare(b.name))
 
