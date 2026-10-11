@@ -7,7 +7,7 @@ order: 5
 
 ## Select a step {#select-a-step}
 
-Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, while Audition step is on, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
+Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
 
 Audition step also makes the editor follow playback. Turn it off to keep a particular step open while the sequence runs.
 

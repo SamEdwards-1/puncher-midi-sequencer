@@ -687,48 +687,43 @@ export const SequenceGrid: FC<{
     </>
   )
 
-  // While Audition step is on, the step selected, drawn as in the grid and
-  // shrunk to the sequence row's height, at the row's far right: a press
-  // sounds it as a click on it in the grid would, with the grid scrolled
-  // out of view. Not on a phone, which has no row. While the sequence
-  // plays it waits, as the switch does.
+  // The step selected, drawn as in the grid and shrunk to the sequence row's
+  // height, at the row's far right: a press sounds it, whether or not
+  // Audition step is on, with the grid scrolled out of view. Not on a phone,
+  // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
-  const toolbarStep = preview
-    ? (() => {
-        const { source, dests, autoRest, state, hasNotes } = drawn(
-          marks[shownStep],
-        )
-        return (
-          <StepPad
-            step={shownStep + 1}
-            state={state}
-            hasNotes={hasNotes}
-            playing={!isPlaying && auditioned === shownStep}
-            recordingTarget={isRecording && target === shownStep}
-            playbackIndicator={<StepArc />}
-            jumpSource={source}
-            jumpDestination={dests.length > 0 ? dests : undefined}
-            autoRest={autoRest}
-            aria-label={format("sequencer-preview-step", {
-              step: shownStep + 1,
-            })}
-            title={format("sequencer-preview-step", { step: shownStep + 1 })}
-            // with no `selected`, a button that sounds the step, not one
-            // pressed or not: always the step selected, it has no ring to
-            // tell it from the rest
-            data-toolbar-step
-            disabled={isPlaying}
-            // the row's controls are 1.7rem tall under their names
-            style={{ width: "3.6rem", fontSize: "0.6rem" }}
-            // as a click on the step in the grid does, the sequence stopped
-            onClick={() => {
-              player.previewStep(shownStep)
-              recorder.setTarget(shownStep)
-            }}
-          />
-        )
-      })()
-    : undefined
+  const toolbarStep = (() => {
+    const { source, dests, autoRest, state, hasNotes } = drawn(marks[shownStep])
+    return (
+      <StepPad
+        step={shownStep + 1}
+        state={state}
+        hasNotes={hasNotes}
+        playing={!isPlaying && auditioned === shownStep}
+        recordingTarget={isRecording && target === shownStep}
+        playbackIndicator={<StepArc />}
+        jumpSource={source}
+        jumpDestination={dests.length > 0 ? dests : undefined}
+        autoRest={autoRest}
+        aria-label={format("sequencer-preview-step", {
+          step: shownStep + 1,
+        })}
+        title={format("sequencer-preview-step", { step: shownStep + 1 })}
+        // with no `selected`, a button that sounds the step, not one
+        // pressed or not: always the step selected, it has no ring to
+        // tell it from the rest
+        data-toolbar-step
+        disabled={isPlaying}
+        // the row's controls are 1.7rem tall under their names
+        style={{ width: "3.6rem", fontSize: "0.6rem" }}
+        // as a click on the step in the grid does, the sequence stopped
+        onClick={() => {
+          player.previewStep(shownStep)
+          recorder.setTarget(shownStep)
+        }}
+      />
+    )
+  })()
 
   // golden-ratio pads, as many as a row holds, and the gaps between
   const gridSpan = `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`

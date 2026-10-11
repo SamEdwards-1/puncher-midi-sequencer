@@ -328,15 +328,12 @@ describe("preview on click", () => {
     expect(rootStore.recorder.target).toBe(4)
   })
 
-  it("puts a copy of the selected step at the sequence row's end while it is on", () => {
+  it("puts a copy of the selected step at the sequence row's end, on or off", () => {
     setup()
     const preview = vi.spyOn(rootStore.player, "previewStep")
     const row = () =>
       within(document.querySelector("[data-sequence-row]") as HTMLElement)
     setPreview(false)
-    expect(row().queryByRole("button", { name: /^Audition step/ })).toBeNull()
-
-    setPreview(true)
     click("Step 4")
     preview.mockClear()
     const copy = row().getByRole("button", { name: "Audition step 4" })
