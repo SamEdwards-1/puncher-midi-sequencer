@@ -139,7 +139,7 @@ pub struct JumpRule {
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Envelope {
-    pub id: usize,
+    pub id: String,
     pub cc: usize,
     pub channel: usize,
     pub shape: Option<String>,
@@ -278,27 +278,7 @@ pub struct EnvelopeRuntime {
     pub length_beats: f64,
     #[serde(with = "beat")]
     pub next_beat: f64,
-    #[serde(with = "sent")]
-    pub sent: BTreeMap<usize, f64>,
-}
-
-mod sent {
-    use super::*;
-    pub fn serialize<S: serde::Serializer>(
-        values: &BTreeMap<usize, f64>,
-        s: S,
-    ) -> Result<S::Ok, S::Error> {
-        values.serialize(s)
-    }
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-        d: D,
-    ) -> Result<BTreeMap<usize, f64>, D::Error> {
-        let values = BTreeMap::<String, f64>::deserialize(d)?;
-        values
-            .into_iter()
-            .map(|(k, v)| k.parse().map(|k| (k, v)).map_err(serde::de::Error::custom))
-            .collect()
-    }
+    pub sent: BTreeMap<String, f64>,
 }
 
 impl Runtime {

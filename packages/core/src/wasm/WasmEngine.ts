@@ -24,15 +24,18 @@ interface Status {
 
 /** Lossless runtime sentinels; undefined fields retain JSON's omission semantics. */
 export const encodeEngineJSON = (value: unknown): string =>
-  JSON.stringify(value, (_key, value) =>
-    typeof value === "number" && Number.isNaN(value)
+  JSON.stringify(value, function (key, value) {
+    // Envelope identity uses JS object keys in snapshots. Keep String(id)
+    // exactly, including negative and large schema-valid integers.
+    if (key === "id" && Array.isArray(this.points)) return String(value)
+    return typeof value === "number" && Number.isNaN(value)
       ? "#NaN"
       : value === Infinity
         ? "#Infinity"
         : value === -Infinity
           ? "#-Infinity"
-          : value,
-  )
+          : value
+  })
 export const decodeEngineJSON = (text: string): unknown => {
   // Finite event batches need no recursive JS reviver per event/property.
   // Snapshots containing runtime sentinels use the lossless slow path.

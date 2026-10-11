@@ -381,7 +381,7 @@ impl Engine {
             if e.sent.get(&each.id) == Some(&value) {
                 continue;
             }
-            e.sent.insert(each.id, value);
+            e.sent.insert(each.id.clone(), value);
             events.push(Event::Cc {
                 beat,
                 cc: each.cc,

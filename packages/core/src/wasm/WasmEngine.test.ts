@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { Engine, renderThrough } from "../engine/Engine"
 import { playRound, previewStep, stepEvents } from "../engine/stepPreview"
 import { createDefaultPatch } from "../entities/defaults"
+import { PatchSchema } from "../entities/schema"
 import { exportMidi, exportStepMidi, sequenceEvents } from "../file/midiExport"
 import { denseFixture, parityFixtures } from "./parityFixtures"
 import { WasmRuntime } from "./WasmEngine"
@@ -19,6 +20,44 @@ const midiOptions = {
 }
 
 describe("Rust/WASM differential contract", () => {
+  for (const id of [-1, 2 ** 32, 1e20, 1e100]) {
+    it(`preserves schema-valid envelope ID ${id} through rendering, restore and live edits`, () => {
+      const patch = createDefaultPatch()
+      patch.steps[0].envelopes = [
+        { id, cc: 20, channel: 1, points: [{ time: 0, value: 64 }] },
+      ]
+      const checked = PatchSchema(patch)
+      const ts = new Engine(checked)
+      const rust = wasm.createEngine(checked)
+      try {
+        ts.start()
+        rust.start()
+        expect(rust.render(0)).toEqual(ts.render(0))
+        const snapshot = ts.snapshot()
+        expect(rust.snapshot()).toEqual(snapshot)
+        expect(snapshot.runtime.envelope?.sent[id]).toBe(64)
+        expect(
+          Object.keys(rust.snapshot().runtime.envelope?.sent ?? {}),
+        ).toEqual([String(id)])
+        rust.restore(snapshot)
+        expect(rust.render(0.1)).toEqual(ts.render(0.1))
+        const fork = wasm.createEngine(checked, { from: snapshot })
+        try {
+          expect(fork.render(0.1).events).toEqual([])
+        } finally {
+          fork.dispose()
+        }
+        const edited = structuredClone(checked)
+        edited.steps[0].envelopes[0].points[0].value = 80
+        ts.setPatch(edited)
+        rust.setPatch(edited)
+        expect(rust.render(0.2)).toEqual(ts.render(0.2))
+        expect(rust.snapshot()).toEqual(ts.snapshot())
+      } finally {
+        rust.dispose()
+      }
+    })
+  }
   for (const budget of [NaN, -Infinity, -1, 0, 0.25, 1.5, Infinity]) {
     it(`preserves TypeScript comparison semantics for budget ${budget}`, () => {
       const patch = denseFixture()

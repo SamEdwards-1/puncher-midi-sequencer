@@ -14,7 +14,7 @@ Install Rust through rustup, then run `pnpm install` in the checkout. The crate'
 committed Cargo.lock pins dependencies. `pnpm build:wasm` compiles a locked release
 build into a fixed crate-local target directory and copies its generated asset to
 `packages/core/src/wasm/engine.wasm`. The binary is ignored, not checked in.
-App dev/build, core test/build and the screenshot helper build it automatically.
+App dev/build/test, core test/build and the screenshot helper build it automatically.
 The first build requires access to rustup and crates.io; missing tooling or a
 failed build exits with an error rather than using a stale asset.
 
@@ -43,7 +43,7 @@ pnpm --dir app exec vitest run src/services/wasmWorkers.test.ts src/services/Ste
 ```
 
 `test:wasm` runs 225 established engine/MIDI tests with the compiled Rust engine
-substituted, then 90 direct differential/initialization cases. Fixtures cover all
+substituted, then 94 direct differential/initialization cases. Fixtures cover all
 directions, voice rules, pace choices and modulation targets; exact ordered events,
 RNG states, equal-beat budget continuation, dormant empty envelopes, queued steps,
 live patch/action changes, snapshot restore, ties/ratchets, duplicate notes/CCs and
@@ -51,6 +51,9 @@ envelope timestamps. Budget fixtures include NaN, negative infinity, negative,
 zero, fractional and positive infinity using TypeScript's accepted comparison
 semantics. Snapshot tests preserve nonfinite runtime values and absent optional
 fields. Two native tests pin JS rounding boundaries and u32 Mulberry32 vectors.
+Imported envelope IDs preserve JavaScript string-key identity, including negative
+integers, values beyond u32 and exponential notation, through rendering, snapshots,
+restore and live edits. These four regressions failed before the review repair.
 The explicit Infinity budget, rounding boundary and default-rollout regressions
 were observed failing before their fixes. The 69 focused app tests cover prepared
 preview results, exact MIDI bytes and deduplicated synth input, round residency and
@@ -74,6 +77,8 @@ generation. Existing file codecs, synth rendering, audio chunk backpressure and
 worker protocols remain in place. Short-lived generators dispose their handles
 even on early iteration exit. The round handle dies with its worker.
 
+Envelope IDs are marshaled as `String(id)`, matching the TypeScript runtime's
+snapshot keys without restricting the file schema's integer range.
 Undefined object fields retain JSON omission semantics. Runtime Infinity,
 -Infinity and NaN use explicit sentinels at the boundary rather than JSON null;
 finite event batches avoid a recursive JS reviver. Input patch objects remain the
@@ -89,6 +94,9 @@ failure. The default factory does not initialize or fetch WASM.
 ## Bounded end-to-end measurement
 
 Raw final samples: [engine-wasm-v1-windows-edge.json](engine-wasm-v1-windows-edge.json).
+These samples were captured at implementation head `b1abe08`, before the review
+repair to envelope-ID transport. They remain the rollout baseline; timing and
+memory were not remeasured after that correctness repair.
 The harness is `app/src/performance/rustEngine.ts` and its dedicated worker.
 With this lane's dev server running, the reproducible local command is:
 
@@ -141,7 +149,9 @@ they are not evidence of a snapshot speedup. Long cold snapshot jobs are
 patch posting and development loading/GC can stall the page even for a resident
 API. The non-snapshot jobs' maximum observed page timer gap is 27.50 ms.
 
-Final WASM is 464,683 bytes (about 164.51 kB gzip). Both production builds keep the
+The measured baseline WASM was 464,683 bytes (about 164.51 kB gzip); the reviewed
+envelope-ID repair builds to 443,396 bytes (156,679 bytes gzip). Both baseline
+production builds keep the
 existing first-download budget at 755.9 kB raw / 228.1 kB gzip; WASM is an emitted
 lazy asset, fetched only when selected. Rust linear memory peaks at 1.125 MiB for
 Demo, 5.625 MiB for long preview, 6.688 MiB for long round and 8.063 MiB for long
