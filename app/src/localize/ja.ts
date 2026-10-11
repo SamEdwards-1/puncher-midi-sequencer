@@ -331,6 +331,8 @@ const ja: Translation = {
   "sequencer-preview": "ステップを試聴",
   "sequencer-preview-step": "ステップ {step} を試聴",
   "sequencer-sequence-scale": "シーケンスで使われている音",
+  "sequencer-sequence-scale-hint":
+    "ステップで使われているすべての音を1オクターブ上に表示します。シーケンスのスケール外の音は赤で表示されます。",
   "sequencer-patch-name": "パッチ名",
   "sequencer-patch-name-of": "パッチ名: {name}",
   "sequencer-patch-rename": "パッチ名を変更",

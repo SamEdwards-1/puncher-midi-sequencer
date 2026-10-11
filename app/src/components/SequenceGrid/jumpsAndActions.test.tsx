@@ -272,7 +272,7 @@ describe("preview on click", () => {
     expect(preview).toHaveBeenCalledWith(4)
   })
 
-  it("shows the pitch classes the sequence uses as a scale by the grid", () => {
+  it("shows the pitch classes the sequence uses as a scale by the grid", async () => {
     rootStore = new RootStore({
       requestMIDIAccess: null,
       ticker: new ManualTicker(),
@@ -285,6 +285,11 @@ describe("preview on click", () => {
 
     const scale = document.querySelector("[data-sequence-scale] svg")
     expect(scale).toHaveAccessibleName("The notes the sequence uses: C E G")
+    // hovered, it says what it shows
+    fireEvent.mouseEnter(scale?.parentElement as HTMLElement)
+    expect(
+      await screen.findByText(/^Every note the steps use/),
+    ).toBeInTheDocument()
 
     // with no scale nothing is outside; D major leaves out C, and only C
     expect(

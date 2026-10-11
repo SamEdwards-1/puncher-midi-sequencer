@@ -315,6 +315,8 @@ const zhHans: Translation = {
   "sequencer-preview": "试听步",
   "sequencer-preview-step": "试听第 {step} 步",
   "sequencer-sequence-scale": "序列使用的音",
+  "sequencer-sequence-scale-hint":
+    "步骤使用的每个音都在一个八度上点亮。序列音阶之外的音以红色点亮。",
   "sequencer-patch-name": "工程名称",
   "sequencer-patch-name-of": "工程名称：{name}",
   "sequencer-patch-rename": "重命名工程",

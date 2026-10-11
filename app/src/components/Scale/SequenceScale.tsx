@@ -2,6 +2,7 @@ import { ScaleJSON, stepCount } from "@midiseq/core"
 import { FC } from "react"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useLocalization } from "../../localize/useLocalization"
+import { Tooltip } from "../ui/Tooltip"
 import { ScaleKeys } from "./ScaleKeys"
 
 /**
@@ -32,12 +33,14 @@ export const SequenceScale: FC = () => {
     fit: "ignore",
   }
   return (
-    <div data-sequence-scale>
-      <ScaleKeys
-        scale={scale}
-        label={localized["sequencer-sequence-scale"]}
-        declared={declared}
-      />
-    </div>
+    <Tooltip content={localized["sequencer-sequence-scale-hint"]}>
+      <div data-sequence-scale>
+        <ScaleKeys
+          scale={scale}
+          label={localized["sequencer-sequence-scale"]}
+          declared={declared}
+        />
+      </div>
+    </Tooltip>
   )
 }

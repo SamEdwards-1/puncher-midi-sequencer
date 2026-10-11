@@ -338,6 +338,8 @@ const sk: Translation = {
   "sequencer-preview": "Odposluch kroku",
   "sequencer-preview-step": "Odpočuť krok {step}",
   "sequencer-sequence-scale": "Tóny, ktoré sekvencia používa",
+  "sequencer-sequence-scale-hint":
+    "Každý tón, ktorý kroky používajú, rozsvietený na jednej oktáve. Tóny mimo stupnice sekvencie svietia načerveno.",
   "sequencer-patch-name": "Názov patchu",
   "sequencer-patch-name-of": "Názov patchu: {name}",
   "sequencer-patch-rename": "Premenovať patch",
