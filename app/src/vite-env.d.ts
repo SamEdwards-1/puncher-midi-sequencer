@@ -8,5 +8,6 @@ declare module "virtual:puncher-themes" {
     type: "dark" | "light"
     source: "project"
   }[]
-  export const savedThemesCSS: string
+  /** Each saved theme's stylesheet, by id. */
+  export const savedThemesCSS: Record<string, string>
 }

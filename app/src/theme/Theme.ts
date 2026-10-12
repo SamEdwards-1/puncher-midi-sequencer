@@ -6,13 +6,26 @@ import generated from "./themes/themes.json"
 // the defaults), each one made from a VS Code theme (pnpm theme) in a
 // stylesheet of its own under themes/, and each project saved from the
 // studio into themes/ (*.puncher.json), which the build turns into CSS
-// (scripts/savedThemes.ts). All of them load here.
+// (scripts/savedThemes.ts). The VS Code ones load here; a saved one is put
+// in the page only while it is worn (wearSavedTheme).
 import.meta.glob("./themes/*.css", { eager: true })
-if (typeof document !== "undefined" && savedThemesCSS) {
-  const style = document.createElement("style")
-  style.dataset.puncherThemes = ""
-  style.textContent = savedThemesCSS
-  document.head.append(style)
+
+let savedStyle: HTMLStyleElement | undefined
+
+/**
+ * Puts the saved theme `id` in the page, and takes out the one worn before;
+ * any other id takes it out. One at a time, as every rule in the page is one
+ * more for each style lookup to pass over.
+ */
+export const wearSavedTheme = (id: string) => {
+  const css = savedThemesCSS[id] ?? ""
+  if (!savedStyle) {
+    if (!css) return
+    savedStyle = document.createElement("style")
+    savedStyle.dataset.puncherThemes = ""
+    document.head.append(savedStyle)
+  }
+  if (savedStyle.textContent !== css) savedStyle.textContent = css
 }
 
 export type ThemeKind = "dark" | "light"

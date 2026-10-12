@@ -70,7 +70,7 @@ describe("the theme projects saved from the studio", () => {
   it.each(
     savedThemes.map(({ id }) => id),
   )("%s has every colour the built-in themes have", (id) => {
-    const palette = paletteOf(savedThemesCSS, `:root[data-theme="${id}"]`)
+    const palette = paletteOf(savedThemesCSS[id], `:root[data-theme="${id}"]`)
     expect(Object.keys(palette)).toEqual(expect.arrayContaining(colourNames))
   })
 })

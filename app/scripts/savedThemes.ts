@@ -1,7 +1,9 @@
 // The theme projects saved from the studio (src/theme/themes/*.puncher.json)
 // become themes the app can wear, at build time and in the dev server, with
 // no export step: `virtual:puncher-themes` gives Theme.ts each one's entry
-// for Settings and the CSS for all of them.
+// for Settings and each one's CSS, by id. Only the theme being worn is put
+// in the page (wearSavedTheme): every rule in it is one more for each style
+// lookup, which slowed the whole-app tests until it was one theme, not ten.
 //
 // Built here rather than in the page so the projects (~20 kB of JSON each)
 // stay out of the first download: only their resolved tokens ship. The
@@ -28,7 +30,7 @@ export type SavedThemeEntry = {
   source: "project"
 }
 
-/** The projects in `dir` as Settings entries and one stylesheet; a file that doesn't parse is left out, with a warning. */
+/** The projects in `dir` as Settings entries and a stylesheet each, by id; a file that doesn't parse is left out, with a warning. */
 export function savedThemes(
   dir: string,
   warn: (message: string) => void = console.warn,
@@ -54,9 +56,12 @@ export function savedThemes(
     type: project.type,
     source: "project",
   }))
-  const css = projects
-    .map(({ file, project }) => exportCSS(project, `custom-${file}`))
-    .join("\n")
+  const css: Record<string, string> = Object.fromEntries(
+    projects.map(({ file, project }) => [
+      `custom-${file}`,
+      exportCSS(project, `custom-${file}`),
+    ]),
+  )
   return { themes, css }
 }
 
