@@ -123,13 +123,24 @@ const useAction = (action: Action) => {
 }
 
 /**
+ * An action's hint. Each locale's hint ends with its key, "(H)" or "（H）";
+ * with the single-key shortcuts off in Settings that key does nothing, so
+ * the suffix is dropped rather than advertise a dead key.
+ */
+const useActionHint = (action: Action) => {
+  const hint = useLocalization()[`sequencer-action-${action}-hint`]
+  const { actionKeys } = useSettings()
+  return actionKeys ? hint : hint.replace(/\s*[(（][A-Z][)）]$/, "")
+}
+
+/**
  * An action's button in the row under the grid, with the gear that opens
  * its modulation at its corner, showing while the button is hovered. The
  * button is its own label.
  */
 const ActionButton: FC<{ action: Action }> = ({ action }) => {
   const { target, held, live, className, handlers } = useAction(action)
-  const hint = useLocalization()[`sequencer-action-${action}-hint`]
+  const hint = useActionHint(action)
   return (
     <span className="group/field relative flex">
       {/* a tooltip, not a title, so the keyboard sees the hint and its key
@@ -258,9 +269,10 @@ const ActionIcon: FC<{
 }> = ({ action, icon: Icon }) => {
   const { target, held, live, className, handlers } = useAction(action)
   const localized = useLocalization()
+  const hint = useActionHint(action)
   return (
     <span className="group/field relative flex">
-      <Tooltip content={localized[`sequencer-action-${action}-hint`]}>
+      <Tooltip content={hint}>
         <button
           type="button"
           aria-label={localized[`sequencer-action-${action}`]}
