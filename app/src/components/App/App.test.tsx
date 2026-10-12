@@ -162,7 +162,8 @@ describe("App", () => {
     expect(screen.queryByRole("menu", { name: "File" })).toBeNull()
 
     fireEvent.click(file)
-    fireEvent.keyDown(window, { key: "Escape" })
+    // from the item the menu focuses as it opens, where a key press lands
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" })
     expect(screen.queryByRole("menu", { name: "File" })).toBeNull()
   })
 
