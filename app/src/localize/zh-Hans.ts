@@ -513,6 +513,9 @@ const zhHans: Translation = {
   "sequencer-settings-close": "关闭",
   "sequencer-language": "语言",
   "sequencer-accent-amount": "重音幅度",
+  "sequencer-action-keys": "单键动作快捷键",
+  "sequencer-action-keys-note":
+    "按住 H、Y、F、T 时分别保持、同步、翻转和移调。如果妨碍屏幕阅读器或语音输入，请关闭。",
   "sequencer-accent-amount-hint": "重音使音符力度升高或降低的幅度。",
   "sequencer-theme-mode": "模式",
   "sequencer-theme-mode-light": "浅色",

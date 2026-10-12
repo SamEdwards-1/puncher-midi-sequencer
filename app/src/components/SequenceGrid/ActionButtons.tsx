@@ -2,15 +2,23 @@ import { ActionTarget, EngineActions } from "@midiseq/core"
 import type { MdiReactIconComponentType } from "mdi-react"
 import HandBackRightIcon from "mdi-react/HandBackRightIcon"
 import SwapVerticalIcon from "mdi-react/SwapVerticalIcon"
-import { FC, memo, PointerEvent, useEffect } from "react"
+import {
+  FC,
+  KeyboardEvent as KeyEvent,
+  memo,
+  PointerEvent,
+  useEffect,
+} from "react"
 import { useActions, useLatchActions } from "../../hooks/useActions"
 import { useSelectedVoice } from "../../hooks/useSequencerView"
+import { useSettings } from "../../hooks/useSettings"
 import { Localized, useLocalization } from "../../localize/useLocalization"
 import { targetKey, useShownModulation } from "../Modulation/ModulatedField"
 import { ModulationButton } from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
+import { Tooltip } from "../ui/Tooltip"
 import { FlipIcon } from "./FlipIcon"
 import { SyncIcon } from "./SyncIcon"
 
@@ -48,17 +56,29 @@ const lit = (on: boolean, live: boolean) =>
       ? "bg-theme text-on-surface"
       : "bg-background-secondary text-fg hover:bg-highlight"
 
+// Enter and Space, which press a focused button (WCAG 2.1.1)
+const isPress = (event: KeyEvent<HTMLButtonElement>) =>
+  event.key === " " || event.key === "Enter"
+
+// "KeyH" → "H", as aria-keyshortcuts spells a key
+const keyName = (code: string) => code.replace(/^Key/, "")
+
 /**
  * An action as its button shows it, and what a press does: holds it while
- * the button is down, or with Latch on, turns it on or off. While the
- * sequence plays a step whose envelope has the action — Sync, the selected
- * voice's — the button shows it as the step has it, until it is pointed at
- * or pressed, when it shows the button's own again. Not while it has the
- * focus, which a button keeps after a click.
+ * the button is down — by pointer, or by Enter or Space while it has the
+ * focus — or with Latch on, turns it on or off with a click. The latch is on
+ * click, not on pointer-down, so a press slid off the button is let go of
+ * (2.5.2), and Enter and Space, which click a button, latch it too. While
+ * the sequence plays a step whose envelope has the action — Sync, the
+ * selected voice's — the button shows it as the step has it, until it is
+ * pointed at or pressed, when it shows the button's own again. Not while it
+ * has the focus, which a button keeps after a click. `aria-pressed` is the
+ * button's own state, held or latched, whatever it shows.
  */
 const useAction = (action: Action) => {
   const { actions, setAction, toggleAction } = useActions()
   const [latch] = useLatchActions()
+  const { actionKeys } = useSettings()
   const [voice] = useSelectedVoice()
   const target: ActionTarget =
     action === "sync"
@@ -66,6 +86,7 @@ const useAction = (action: Action) => {
       : { kind: "action", setting: action }
   const { showing, control } = useShownModulation(target)
   const held = actions[action]
+  const key = ACTIONS.find((each) => each.action === action)?.key ?? ""
   return {
     target,
     held,
@@ -75,16 +96,25 @@ const useAction = (action: Action) => {
       showing !== undefined,
     ),
     handlers: {
+      "aria-pressed": held,
+      // only while the window's single-key shortcuts are on
+      "aria-keyshortcuts": actionKeys ? keyName(key) : undefined,
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
         control.onPointerDown?.(event)
-        if (latch) {
-          toggleAction(action)
-        } else {
+        if (!latch) {
           setAction(action, true)
         }
       },
       onPointerUp: () => !latch && setAction(action, false),
       onPointerLeave: () => !latch && setAction(action, false),
+      onClick: () => latch && toggleAction(action),
+      onKeyDown: (event: KeyEvent<HTMLButtonElement>) => {
+        if (!latch && isPress(event) && !event.repeat) {
+          setAction(action, true)
+        }
+      },
+      onKeyUp: (event: KeyEvent<HTMLButtonElement>) =>
+        !latch && isPress(event) && setAction(action, false),
       onBlur: () => !latch && setAction(action, false),
       onMouseEnter: control.onMouseEnter,
       onMouseLeave: control.onMouseLeave,
@@ -102,17 +132,20 @@ const ActionButton: FC<{ action: Action }> = ({ action }) => {
   const hint = useLocalization()[`sequencer-action-${action}-hint`]
   return (
     <span className="group/field relative flex">
-      <button
-        type="button"
-        title={hint}
-        data-field-label
-        data-held={held}
-        data-live={live}
-        className={cn(ACTION_BUTTON, className)}
-        {...handlers}
-      >
-        <Localized name={`sequencer-action-${action}`} />
-      </button>
+      {/* a tooltip, not a title, so the keyboard sees the hint and its key
+          too (1.4.13, 3.3.2) */}
+      <Tooltip content={hint}>
+        <button
+          type="button"
+          data-field-label
+          data-held={held}
+          data-live={live}
+          className={cn(ACTION_BUTTON, className)}
+          {...handlers}
+        >
+          <Localized name={`sequencer-action-${action}`} />
+        </button>
+      </Tooltip>
       {/* Sync's is the selected voice's, and another voice's is another
           gear, so one left open doesn't carry over */}
       <ModulationButton
@@ -128,9 +161,14 @@ const ActionButton: FC<{ action: Action }> = ({ action }) => {
 export const ActionButtons: FC = memo(() => {
   const { setAction, toggleAction } = useActions()
   const [latch] = useLatchActions()
+  const { actionKeys } = useSettings()
 
-  // H, Y, F and S hold an action for as long as the key is down
+  // H, Y, F and T hold an action for as long as the key is down, from
+  // anywhere but a text field, unless turned off in Settings (WCAG 2.1.4)
   useEffect(() => {
+    if (!actionKeys) {
+      return
+    }
     const match = (event: KeyboardEvent) =>
       event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)
         ? undefined
@@ -162,7 +200,7 @@ export const ActionButtons: FC = memo(() => {
       window.removeEventListener("keydown", onKeyDown)
       window.removeEventListener("keyup", onKeyUp)
     }
-  }, [latch, setAction, toggleAction])
+  }, [actionKeys, latch, setAction, toggleAction])
 
   return (
     // on a phone, two rows rather than out of sight at both ends; on the
@@ -190,26 +228,25 @@ const Latch: FC = () => {
 
   return (
     // a div, not a label: a label wrapping the switch would double-fire
-    // clicks
-    <div
-      className="ml-group flex items-center gap-group text-small font-normal text-fg-secondary"
-      title={localized["sequencer-action-latch-hint"]}
-    >
-      <Toggle
-        label={localized["sequencer-action-latch"]}
-        checked={latch}
-        onChange={(next) => {
-          setLatch(next)
-          // leaving latch drops anything still on
-          if (!next) {
-            for (const { action } of ACTIONS) {
-              setAction(action, false)
+    // clicks. Its hint a tooltip, shown as the switch takes the focus.
+    <Tooltip content={localized["sequencer-action-latch-hint"]}>
+      <div className="ml-group flex items-center gap-group text-small font-normal text-fg-secondary">
+        <Toggle
+          label={localized["sequencer-action-latch"]}
+          checked={latch}
+          onChange={(next) => {
+            setLatch(next)
+            // leaving latch drops anything still on
+            if (!next) {
+              for (const { action } of ACTIONS) {
+                setAction(action, false)
+              }
             }
-          }
-        }}
-      />
-      <Localized name="sequencer-action-latch" />
-    </div>
+          }}
+        />
+        <Localized name="sequencer-action-latch" />
+      </div>
+    </Tooltip>
   )
 }
 
@@ -223,18 +260,19 @@ const ActionIcon: FC<{
   const localized = useLocalization()
   return (
     <span className="group/field relative flex">
-      <button
-        type="button"
-        aria-label={localized[`sequencer-action-${action}`]}
-        title={localized[`sequencer-action-${action}-hint`]}
-        data-field-label
-        data-held={held}
-        data-live={live}
-        className={cn(ACTION_ICON, className)}
-        {...handlers}
-      >
-        <Icon size={16} />
-      </button>
+      <Tooltip content={localized[`sequencer-action-${action}-hint`]}>
+        <button
+          type="button"
+          aria-label={localized[`sequencer-action-${action}`]}
+          data-field-label
+          data-held={held}
+          data-live={live}
+          className={cn(ACTION_ICON, className)}
+          {...handlers}
+        >
+          <Icon size={16} />
+        </button>
+      </Tooltip>
       <ModulationButton
         key={targetKey(target)}
         target={target}

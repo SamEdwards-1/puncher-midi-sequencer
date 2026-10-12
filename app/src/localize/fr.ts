@@ -547,6 +547,9 @@ const fr: Translation = {
   "sequencer-settings-close": "Fermer",
   "sequencer-language": "Langue",
   "sequencer-accent-amount": "Intensité d’accent",
+  "sequencer-action-keys": "Raccourcis d’action à une touche",
+  "sequencer-action-keys-note":
+    "H, Y, F et T maintiennent Maintenir, Sync, Retourner et Transposer tant qu’elles sont enfoncées. Désactivez-les s’ils gênent un lecteur d’écran ou la saisie vocale.",
   "sequencer-accent-amount-hint":
     "De combien un accent modifie la vélocité d’une note, vers le haut ou vers le bas.",
   "sequencer-theme-mode": "Mode",

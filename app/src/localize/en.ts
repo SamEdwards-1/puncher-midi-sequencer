@@ -540,6 +540,9 @@ const en = {
   "sequencer-settings-close": "Close",
   "sequencer-language": "Language",
   "sequencer-accent-amount": "Accent amount",
+  "sequencer-action-keys": "Single-key action shortcuts",
+  "sequencer-action-keys-note":
+    "H, Y, F and T hold Hold, Sync, Flip and Transpose while pressed. Turn them off if they get in the way of a screen reader or speech input.",
   "sequencer-accent-amount-hint":
     "How far an accent moves a note's velocity, up or down.",
   "sequencer-theme-mode": "Mode",

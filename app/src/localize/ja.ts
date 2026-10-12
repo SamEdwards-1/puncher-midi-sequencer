@@ -534,6 +534,9 @@ const ja: Translation = {
   "sequencer-settings-close": "閉じる",
   "sequencer-language": "言語",
   "sequencer-accent-amount": "アクセント量",
+  "sequencer-action-keys": "1キーのアクションショートカット",
+  "sequencer-action-keys-note":
+    "H・Y・F・T を押している間、ホールド・同期・フリップ・移調が効きます。スクリーンリーダーや音声入力の妨げになる場合はオフにしてください。",
   "sequencer-accent-amount-hint":
     "アクセントでノートのベロシティを上げ下げする量です。",
   "sequencer-theme-mode": "モード",

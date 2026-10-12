@@ -54,6 +54,7 @@ import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
 import { conditionPasses, PassDots } from "../ui/PassDots"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
+import { Tooltip } from "../ui/Tooltip"
 
 // digits are all a typed velocity means; the stepper clamps it to 1-127
 const parseNumber = (text: string) => {
@@ -379,28 +380,29 @@ export const DotOptions: FC<DotOptionsProps> = ({
         {(shown) => {
           const condition = shown(dot.condition)
           return (
-            <div
-              className="grid min-w-0"
-              title={conditionHint(condition, format)}
-            >
-              <ComboBox
-                aria-label={localized["sequencer-dot-condition"]}
-                className={COMPACT}
-                value={condition}
-                options={PATTERN_CONDITIONS.map((value) => {
-                  const passes = conditionPasses(value)
-                  return {
-                    value,
-                    label: conditionLabel(value, localized),
-                    hint:
-                      passes === null ? undefined : (
-                        <PassDots passes={passes} />
-                      ),
-                  }
-                })}
-                onChange={(next) => change({ condition: next })}
-              />
-            </div>
+            // the hint shown as the field takes the keyboard's focus too,
+            // not only in a title the mouse alone can find (3.3.2)
+            <Tooltip content={conditionHint(condition, format)}>
+              <div className="grid w-full min-w-0">
+                <ComboBox
+                  aria-label={localized["sequencer-dot-condition"]}
+                  className={COMPACT}
+                  value={condition}
+                  options={PATTERN_CONDITIONS.map((value) => {
+                    const passes = conditionPasses(value)
+                    return {
+                      value,
+                      label: conditionLabel(value, localized),
+                      hint:
+                        passes === null ? undefined : (
+                          <PassDots passes={passes} />
+                        ),
+                    }
+                  })}
+                  onChange={(next) => change({ condition: next })}
+                />
+              </div>
+            </Tooltip>
           )
         }}
       </StripControl>

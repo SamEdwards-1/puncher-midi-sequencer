@@ -34,5 +34,5 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | B | Toggle Draw / Edit while the envelope graph has focus |
 | Alt | Temporarily disable grid snapping while drawing or dragging |
 
-The performance actions stay active while held. With **Latch** on, each press toggles the action instead.
+The performance actions stay active while held. With **Latch** on, each press toggles the action instead. Turn H, Y, F and T off in **Settings → General → Single-key action shortcuts**.
 

@@ -550,6 +550,7 @@ export const EnvelopeEditor: FC<{
                   active={activeTool === "draw"}
                   aria-pressed={activeTool === "draw"}
                   title={`${localized["sequencer-envelope-draw"]} (B)`}
+                  aria-keyshortcuts="B"
                   onClick={() => setTool("draw")}
                 >
                   <PencilIcon size={14} />
