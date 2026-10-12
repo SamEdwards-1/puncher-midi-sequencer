@@ -171,6 +171,20 @@ describe("importing MIDI", () => {
     }
   })
 
+  it("gives the range and note handles targets of at least 24 px (2.5.8)", async () => {
+    setup()
+    await openImport()
+    const handles = document.querySelectorAll(
+      "[data-handle], [data-note-handle]",
+    )
+    expect(handles).toHaveLength(4)
+    for (const handle of handles) {
+      const target = handle.querySelector("rect") as SVGRectElement
+      expect(Number(target.getAttribute("width"))).toBeGreaterThanOrEqual(24)
+      expect(Number(target.getAttribute("height"))).toBeGreaterThanOrEqual(24)
+    }
+  })
+
   it("offers the file's parts and CCs, drums and CCs left out to start", async () => {
     setup()
     await openImport()

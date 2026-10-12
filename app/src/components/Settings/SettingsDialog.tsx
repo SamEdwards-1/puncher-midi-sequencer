@@ -37,7 +37,9 @@ import { SoundFontSettings } from "./SoundFontSettings"
 // built (scripts/generate-notices.mjs) and served beside it.
 const NOTICES_URL = `${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.txt`
 
-const ROW = "grid grid-cols-[6rem_1fr] items-center gap-3"
+// a name beside its control, or over it on a phone, where the control
+// needs the whole width (WCAG 1.4.10)
+const ROW = "grid gap-1 sm:grid-cols-[6rem_1fr] sm:items-center sm:gap-3"
 
 // Typed like the tempo: "25", "±25" and "+25" all mean the same thing.
 const parseAmount = (text: string) => {
@@ -70,7 +72,7 @@ const GeneralSettings: FC = () => {
       </label>
       <div className={ROW}>
         <span>{localized["sequencer-accent-amount"]}</span>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="w-32 flex-none">
             <Stepper
               label={localized["sequencer-accent-amount"]}
@@ -135,7 +137,7 @@ const ThemeSettings: FC = () => {
     <div className="flex flex-col gap-3 text-body text-fg-secondary">
       <div className={ROW}>
         <span>{localized["sequencer-theme-mode"]}</span>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {THEME_MODES.map((option) => (
             <Button
               key={option}
@@ -151,7 +153,7 @@ const ThemeSettings: FC = () => {
         </div>
       </div>
       {mode === "system" && (
-        <p className="m-0 -mt-1 pl-[calc(6rem+0.75rem)] text-small text-fg-tertiary">
+        <p className="m-0 -mt-1 text-small text-fg-tertiary sm:pl-[calc(6rem+0.75rem)]">
           <Localized name="sequencer-theme-system-hint" />
         </p>
       )}
@@ -205,7 +207,7 @@ const ImportSettings: FC = () => {
         checked={settings.fileTempo}
         onChange={(on) => settings.set("fileTempo", on)}
       />
-      <div className="mt-2 flex items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-small">
           <Localized name="sequencer-import-min-velocity" />
         </span>
@@ -222,11 +224,11 @@ const ImportSettings: FC = () => {
           <Localized name="sequencer-import-min-velocity-note" />
         </span>
       </div>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-small">
           <Localized name="sequencer-import-snap-setting" />
         </span>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {IMPORT_SNAPS.map((snap) => (
             <Button
               key={snap}
@@ -278,10 +280,12 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
       closeLabel={localized["sequencer-settings-close"]}
       onClose={onClose}
       fixedHeight
+      stacked
     >
       {/* scrolled on its own in a window too short for it, its room the
-          focus rings' */}
-      <nav className="-m-1.5 flex w-28 flex-none flex-col gap-1 overflow-y-auto p-1.5">
+          focus rings'; on a phone a row over the page, scrolled sideways,
+          which leaves the page the dialog's whole width (1.4.10) */}
+      <nav className="-m-1.5 flex flex-none gap-1 overflow-x-auto p-1.5 sm:w-28 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto">
         {SETTINGS_TABS.map((name) => (
           <button
             key={name}
@@ -289,7 +293,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
             className={cn(
-              "rounded-control px-3 py-2 text-left text-body",
+              "flex-none whitespace-nowrap rounded-control px-3 py-2 text-left text-body sm:whitespace-normal",
               tab === name
                 ? "bg-background-secondary text-fg"
                 : "text-fg-secondary hover:bg-highlight",

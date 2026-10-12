@@ -640,8 +640,11 @@ export const ImportMidiDialog: FC<{
       }
     >
       {/* No aria-busy here: a screen reader holds back what changes in a
-          busy container, the status below with it (#303). */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 text-body text-fg-secondary">
+          busy container, the status below with it (#303).
+          On a phone the scale and the preview's header wrap to so many
+          lines that the options under them had 4 px to scroll in: there
+          the whole body scrolls instead, the preview with it (1.4.10). */}
+      <div className="-mr-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 pr-2 text-body text-fg-secondary max-sm:overflow-y-auto sm:mr-0 sm:pr-0">
         {error !== null && <p role="alert">{error}</p>}
         {/* mounted while idle, empty and out of the flow (no gap of its
             own), so it is listening before its first message (#303) */}
@@ -698,7 +701,7 @@ export const ImportMidiDialog: FC<{
 
           {/* the preview stays in view; the options under it scroll */}
           <div className="flex flex-none flex-col gap-1" data-import-preview>
-            <div className="flex items-center justify-between gap-3 text-small">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-small">
               <span
                 data-import-summary
                 className={plan.cut ? "text-yellow" : ""}
@@ -763,7 +766,7 @@ export const ImportMidiDialog: FC<{
 
           <div
             data-import-options
-            className="-mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 pb-1"
+            className="flex min-h-0 flex-1 flex-col pb-1 max-sm:flex-none sm:-mr-2 sm:overflow-y-auto sm:pr-2"
           >
             <Accordion
               label={localized["sequencer-import-options"]}

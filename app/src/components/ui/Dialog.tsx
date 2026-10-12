@@ -3,6 +3,12 @@ import { Button } from "./Button"
 import { cn } from "./cn"
 import { modalOver, popupIn, wrapTab } from "./modal"
 
+// A window under 30rem tall: the panel scrolls as a whole, its body not
+// held to what is left between the title and the buttons. Written out whole,
+// as Tailwind finds a class only as a whole string.
+const SHORT_SCROLLS = "[@media(max-height:30rem)]:overflow-y-auto"
+const SHORT_GROWS = "[@media(max-height:30rem)]:flex-none"
+
 /**
  * A modal panel over the app. It closes on Escape or on a click outside it,
  * so it never traps anyone, and takes the focus on opening so Escape reaches
@@ -31,6 +37,9 @@ export const Dialog: FC<{
   // as tall as it may be whatever it holds, so moving between pages of
   // settings doesn't resize it
   fixedHeight?: boolean
+  // its children side by side past a phone's width (sm), one over the
+  // other on a phone, where side by side would squeeze them (1.4.10)
+  stacked?: boolean
 }> = ({
   title,
   closeLabel,
@@ -41,6 +50,7 @@ export const Dialog: FC<{
   medium = false,
   large = false,
   fixedHeight = false,
+  stacked = false,
 }) => {
   const panel = useRef<HTMLDivElement>(null)
   // the latest, so a parent's new function each render doesn't re-run the
@@ -105,6 +115,11 @@ export const Dialog: FC<{
           // of the height a phone's browser bars leave, so the footer is never
           // under them
           "ds-dialog flex flex-col border focus:outline-none",
+          // In a window too short for the parts that scroll on their own to
+          // have room (a phone on its side, 256 px), the whole panel scrolls
+          // instead, title, body and buttons, the body as tall as it is
+          // (WCAG 1.4.10): no part squeezed to nothing.
+          SHORT_SCROLLS,
           large
             ? "max-h-[min(44rem,90dvh)] w-full sm:max-h-[80dvh] sm:w-[80vw]"
             : "max-h-[min(44rem,90dvh)]",
@@ -117,7 +132,15 @@ export const Dialog: FC<{
         <h2 className="m-0 px-6 pt-5 pb-3 text-title font-semibold text-fg">
           {title}
         </h2>
-        <div className="flex min-h-0 flex-1 gap-6 px-6">{children}</div>
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 px-6",
+            stacked ? "flex-col gap-3 sm:flex-row sm:gap-6" : "gap-6",
+            SHORT_GROWS,
+          )}
+        >
+          {children}
+        </div>
         <div className="flex justify-end gap-2 px-6 pt-4 pb-5">
           {footer ?? (
             <Button type="button" onClick={onClose}>
