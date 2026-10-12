@@ -305,11 +305,12 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
     </IconToggleButton>
   )
   return (
-    // Open, a card: a darker ground, and a rounded border in the voice's
-    // colour drawn a group step inside its edges, over everything and in the
-    // way of nothing, what is in it a strip step further in, so it starts a
-    // panel step in, where a closed lane's name does. Either way the lane
-    // keeps the shared columns, so its dots stay over the other voices'.
+    // Open, a card: a darker ground, rounded as its border is, so nothing
+    // outside the border is painted, and a rounded border in the voice's
+    // colour drawn at the lane's edges, flush with the closed lanes' sides,
+    // over everything and in the way of nothing; what is in it starts a panel
+    // step in, where a closed lane's name does. Either way the lane keeps the
+    // shared columns, so its dots stay over the other voices'.
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
       aria-current={selected}
@@ -321,7 +322,9 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       // the card's pieces, which stand-ins draw while it moves
       data-frame={open === null ? undefined : "ground"}
       className={cn(
-        "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
+        "relative m-0 min-w-0 border-x-0 border-t-0 p-0",
+        // the ring is the card's bottom edge, so it has no divider of its own
+        open === null ? "border-b border-divider" : "rounded-[10px] border-b-0",
         // closed, a lane lights under the mouse, as it opens on a click,
         // over the dots behind the lanes
         open === null
@@ -349,7 +352,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             // lanes' motion moves it up into the card. Open, it and the
             // pattern's length are placed in the card's rows themselves.
             open === null
-              ? "flex min-w-0 flex-col justify-center border-r border-divider pr-group pl-panel"
+              ? "flex min-w-0 flex-col justify-center pr-group pl-panel"
               : "contents"
           }
         >
@@ -486,7 +489,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           <span
             aria-hidden
             data-frame="ring"
-            className="pointer-events-none absolute inset-group z-[6] rounded-[10px] border border-voice"
+            className="pointer-events-none absolute inset-0 z-[6] rounded-[10px] border border-voice"
           />
         </>
       )}

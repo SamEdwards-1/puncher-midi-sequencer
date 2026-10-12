@@ -997,12 +997,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           the lanes */}
       <div
         data-lanes-header
-        className={cn(
-          "grid h-section items-center border-b border-divider",
-          LANE_COLUMNS,
-        )}
+        className={cn("grid h-section items-center", LANE_COLUMNS)}
       >
-        <span className="truncate pl-panel text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
+        <span className="ml-[calc(var(--midiseq-space-panel)-var(--midiseq-space-label))] min-w-0 justify-self-start truncate bg-background px-label text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
           <Localized name="sequencer-voice-patterns" />
         </span>
         <div className="col-span-2 flex min-w-0 items-center gap-label pr-group pl-strip">

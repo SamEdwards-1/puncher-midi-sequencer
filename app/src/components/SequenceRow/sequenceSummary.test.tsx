@@ -164,7 +164,7 @@ describe("a phone's Sequence sheet", () => {
   })
 
   it("edits the two set once: step notes and sync voices", () => {
-    fireEvent.click(bar("Step notes").getByRole("button", { name: "2" }))
+    fireEvent.click(bar("Notes per step").getByRole("button", { name: "2" }))
     expect(patch().maxNotesPerStep).toBe(2)
     const sync = patch().syncVoices
     fireEvent.click(opened().getByRole("switch", { name: "Sync voices" }))
@@ -181,7 +181,7 @@ describe("a phone's Sequence sheet", () => {
       "Scale",
       "Transpose",
       "Recording fit",
-      "Step notes",
+      "Notes per step",
       "Sync voices",
     ]) {
       expect(

@@ -79,14 +79,14 @@ spaced by the one scale under [Spacing](#spacing).
   (`Strip/Strip`): a small name over each control, what is lit in the theme
   colour. Its steps (Size, Pace with its note, Direction as six glyphs with
   the chosen one named over them, Loop with a custom loop's end beside it),
-  a hairline, its pitch (the scale's tonic and name with the detect wand,
-  Transpose, Recording fit), a hairline, then Step notes and Sync voices.
+  Sync voices, Notes per step, then its pitch (the scale's tonic and name
+  joined with the detect wand, Transpose joined with Recording fit), with no
+  hairlines.
   Where the strip itself hasn't the room they go behind ⋯ one after
-  another, the least used first (Sync voices, Step notes, Recording fit,
-  Transpose, Loop, Direction, Pace, Scale, Size; `useStripFolds`, as the
+  another, the least used first (Sync voices, Notes per step, Transpose with
+  Recording fit, Loop, Direction, Pace, Scale, Size; `useStripFolds`, as the
   voice strip does), so the row never wraps; ⋯ opens a small panel of the
-  same controls in the row's order, gears and all, and a hairline with all
-  of a group on one side of it behind ⋯ goes unseen. While Audition step is
+  same controls in the row's order, gears and all. While Audition step is
   on, a copy of the selected step closes the row at its far right, after ⋯
   (`data-strip-tail`): a press sounds it, as a click on it in the grid does,
   and it waits while the sequence plays. The
@@ -127,7 +127,7 @@ spaced by the one scale under [Spacing](#spacing).
   the direction's glyph, the loop, the scale, the transpose — that opens the
   Sequence sheet, the sequence row's controls as rows in its order and
   groups (a custom loop's end in a row under it, the scales found in the
-  notes as chips under the scale, recording fit and step notes as segmented
+  notes as chips under the scale, recording fit and notes per step as segmented
   bars), gears and all. The Step tab is `StepEditor/PhoneStep`: the step editor folded,
   with its menu in place of Copy · Paste · Clear, `VoiceLanes` with `phone`
   (the open voice as 2 × 8 with 44 px targets, pip rows for the others), the
