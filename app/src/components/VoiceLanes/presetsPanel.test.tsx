@@ -61,13 +61,20 @@ const wand = () =>
   within(lane()).getByRole("button", { name: "Presets" }) as HTMLButtonElement
 const dialog = () => screen.queryByRole("dialog", { name: "Voice 1 · Presets" })
 
+const openWand = async () => {
+  await act(async () => {
+    fireEvent.click(wand())
+    // The cold React.lazy import can outlast findByRole's DOM retry window
+    // under suite contention. Settle that work and its React commit first.
+    await vi.dynamicImportSettled()
+  })
+  return screen.findByRole("dialog", { name: "Voice 1 · Presets" })
+}
+
 // opens voice 1, then its Presets panel
 const openPanel = async () => {
   fireEvent.contextMenu(lanes().getByRole("button", { name: "Voice 1 Dot 1" }))
-  fireEvent.click(wand())
-  return within(
-    await screen.findByRole("dialog", { name: "Voice 1 · Presets" }),
-  )
+  return within(await openWand())
 }
 const foot = () =>
   (dialog() as HTMLElement).querySelector("[data-presets-foot]")?.textContent
@@ -111,8 +118,7 @@ describe("the Presets panel", () => {
     expect(wand()).toHaveAttribute("title", "Presets")
     expect(within(settings).queryByText("Presets")).toBeNull()
 
-    fireEvent.click(wand())
-    await screen.findByRole("dialog", { name: "Voice 1 · Presets" })
+    await openWand()
     expect(wand()).toHaveAttribute("aria-expanded", "true")
     expect(wand()).toHaveAttribute("data-active", "true")
     // the wand names the panel it opened, and the panel reads out what
@@ -234,8 +240,7 @@ describe("the Presets panel", () => {
     await openPanel()
     fireEvent.pointerDown(document.body)
     expect(dialog()).toBeNull()
-    fireEvent.click(wand())
-    await screen.findByRole("dialog", { name: "Voice 1 · Presets" })
+    await openWand()
     expect(dialog()).not.toBeNull()
     // the wand's press is the panel's to close, not to reopen
     fireEvent.pointerDown(wand())
