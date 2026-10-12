@@ -43,6 +43,7 @@ import { ScaleKeys } from "../Scale/ScaleKeys"
 import { StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 import { Point } from "../ui/Menu"
 import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
 import { GUTTER_RIGHT } from "../ui/Panel"
@@ -170,6 +171,9 @@ export const StepEditor: FC<{
   // a whole 12 px tile (bg-dots' size, in styles.css), so no row of them
   // is cut off against the lanes' header.
   const dotted = useRef<HTMLDivElement>(null)
+  // the step's notes, Add note and the jump, where the focus goes once a
+  // note's or the jump's × has taken its own control away
+  const noteList = useRef<HTMLDivElement>(null)
   const [dotsRest, setDotsRest] = useState(0)
   useLayoutEffect(() => {
     const element = dotted.current
@@ -450,6 +454,7 @@ export const StepEditor: FC<{
                   </div>
 
                   <div
+                    ref={noteList}
                     className={cn(
                       "flex min-w-0 flex-col gap-label pl-panel",
                       GUTTER_RIGHT,
@@ -521,7 +526,25 @@ export const StepEditor: FC<{
                               },
                             )}
                             title={localized["sequencer-step-remove-note"]}
-                            onClick={() => removeNote(selected, position)}
+                            data-note-remove
+                            onClick={() => {
+                              removeNote(selected, position)
+                              // to the note that took its place, else the
+                              // one before, else Add note
+                              focusAfter(() => {
+                                const removes =
+                                  noteList.current?.querySelectorAll(
+                                    "[data-note-remove]",
+                                  )
+                                return (
+                                  removes?.[position] ??
+                                  removes?.[position - 1] ??
+                                  noteList.current?.querySelector(
+                                    "[data-add-note]",
+                                  )
+                                )
+                              })
+                            }}
                           >
                             <CloseIcon size={16} />
                           </IconButton>
@@ -545,6 +568,7 @@ export const StepEditor: FC<{
                       <Button
                         type="button"
                         size="sm"
+                        data-add-note
                         onClick={() =>
                           addNote(
                             selected,
@@ -559,6 +583,7 @@ export const StepEditor: FC<{
                         <Button
                           type="button"
                           size="sm"
+                          data-add-jump
                           onClick={() => setOpenedJump(selected)}
                         >
                           <PlusIcon size={14} />
@@ -583,7 +608,15 @@ export const StepEditor: FC<{
                     </Row>
 
                     {jumpShown && (
-                      <JumpPatcher onRemove={() => setOpenedJump(null)} />
+                      <JumpPatcher
+                        onRemove={() => {
+                          setOpenedJump(null)
+                          // to Add jump, back in the jump's place
+                          focusAfter(() =>
+                            noteList.current?.querySelector("[data-add-jump]"),
+                          )
+                        }}
+                      />
                     )}
                   </div>
                 </div>

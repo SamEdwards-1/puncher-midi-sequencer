@@ -67,6 +67,7 @@ import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 import { conditionPasses, passesText } from "../ui/PassDots"
 import { DotOptions } from "./DotOptions"
 import { LaneMotion } from "./laneMotion"
@@ -377,6 +378,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       setSelectedDot(null)
     }
     setPhoneOpen(null)
+    // with no dot to go back to, to the voice's own button, not the page
+    const closed = openVoice
+    focusAfter(() =>
+      lanes.current?.querySelector(`[data-voice-button="${closed}"]`),
+    )
   }
   // Escape closes the open voice — unless it is closing something of its
   // own first, or leaving a field it was typing in.

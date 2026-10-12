@@ -1,12 +1,18 @@
 import { FC, ReactNode, useEffect, useRef } from "react"
 import { Button } from "./Button"
 import { cn } from "./cn"
+import { modalOver, popupIn, wrapTab } from "./modal"
 
 /**
  * A modal panel over the app. It closes on Escape or on a click outside it,
  * so it never traps anyone, and takes the focus on opening so Escape reaches
- * it without a click first. Its footer is a close button, or the buttons
- * given in its place; a narrow one suits a handful of options.
+ * it without a click first. Tab goes round it rather than out to what it
+ * covers, and on closing the focus goes back to what had it before, the
+ * menu title or button that opened it (WCAG 2.4.3). Escape a control inside
+ * has used (a typed value undone, a list closed — it calls preventDefault),
+ * or that closes one of its popups, leaves the dialog open. Its footer is a
+ * close button, or the buttons given in its place; a narrow one suits a
+ * handful of options.
  */
 export const Dialog: FC<{
   title: string
@@ -37,17 +43,45 @@ export const Dialog: FC<{
   fixedHeight = false,
 }) => {
   const panel = useRef<HTMLDivElement>(null)
+  // the latest, so a parent's new function each render doesn't re-run the
+  // effect, which would take the focus back to the panel
+  const close = useRef(onClose)
+  close.current = onClose
 
   useEffect(() => {
-    panel.current?.focus()
+    const before = document.activeElement
+    panel.current?.focus({ preventScroll: true })
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose()
+      // a dialog opened over this one has the keys
+      if (modalOver(panel.current)) {
+        return
+      }
+      // modal: Tab goes round the dialog rather than out to what it covers
+      if (panel.current !== null) {
+        wrapTab(event, panel.current)
+      }
+      // a list, a menu or a popover open in it closes first
+      if (popupIn(panel.current)) {
+        return
+      }
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        close.current()
       }
     }
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [onClose])
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      // unless the focus has already gone somewhere on purpose
+      const now = document.activeElement
+      if (
+        before instanceof HTMLElement &&
+        before.isConnected &&
+        (now === null || now === document.body || !now.isConnected)
+      ) {
+        before.focus({ preventScroll: true })
+      }
+    }
+  }, [])
 
   return (
     <div
@@ -63,8 +97,8 @@ export const Dialog: FC<{
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the panel takes focus so Escape reaches it
-        tabIndex={0}
+        // focusable from script only, so Escape reaches it, never a Tab stop
+        tabIndex={-1}
         className={cn(
           // of the height a phone's browser bars leave, so the footer is never
           // under them

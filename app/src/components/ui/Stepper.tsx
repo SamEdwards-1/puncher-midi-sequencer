@@ -148,13 +148,42 @@ export const Stepper: FC<StepperProps> = ({
     })
   }
 
-  // A focused value given over to a drag: the typing is committed as the
-  // field lets go of focus, and the drag starts from what it came to.
+  // A focused value given over to a drag: the typing is committed, the
+  // field shows the value live as it is dragged, and the drag starts from
+  // what the typing came to. The field keeps the focus (never blur(): the
+  // focus would fall to the page, WCAG 2.4.3), and takes typing again,
+  // all selected, once the drag ends.
   const takeOver = (input: HTMLElement) => {
     const typed = draft === null ? null : (parse?.(draft) ?? null)
+    const from = typed === null ? value : clamp(typed)
+    if (typed !== null && from !== value) {
+      onChange(from)
+    }
+    setDraft(null)
     window.getSelection()?.removeAllRanges()
-    input.blur()
-    return dragFrom(typed === null ? value : clamp(typed))
+    const drag = dragFrom(from)
+    return {
+      move: drag.move,
+      end: () => {
+        drag.end()
+        setDraft(String(dragged.current))
+        if (input instanceof HTMLInputElement) {
+          requestAnimationFrame(() => input.select())
+        }
+      },
+    }
+  }
+
+  // Settles what was typed, the field keeping the focus with the value it
+  // came to all selected, so more typing replaces it.
+  const settle = (input: HTMLInputElement) => {
+    const parsed = draft === null ? null : (parse?.(draft) ?? null)
+    const next = parsed === null ? value : clamp(parsed)
+    if (next !== value) {
+      onChange(next)
+    }
+    setDraft(String(next))
+    requestAnimationFrame(() => input.select())
   }
 
   const commit = () => {
@@ -221,11 +250,15 @@ export const Stepper: FC<StepperProps> = ({
           onBlur={commit}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
-              commit()
-              event.currentTarget.blur()
-            } else if (event.key === "Escape") {
-              setDraft(null)
-              event.currentTarget.blur()
+              settle(event.currentTarget)
+            } else if (event.key === "Escape" && draft !== String(value)) {
+              // undoes the typing, and only that: preventDefault tells the
+              // dialog or sheet around it to stay open. With nothing typed
+              // to undo, Escape is the dialog's.
+              event.preventDefault()
+              setDraft(String(value))
+              const input = event.currentTarget
+              requestAnimationFrame(() => input.select())
             }
           }}
         />

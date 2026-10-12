@@ -16,42 +16,83 @@ const TITLE = "flex h-8 items-center gap-1 rounded-control text-body"
 const TITLE_OPEN = "bg-background-secondary text-fg"
 const TITLE_SHUT = "text-fg-secondary hover:bg-highlight hover:text-fg"
 
+// the items that can be chosen, in order
+const enabledItems = (menu: HTMLElement | null) =>
+  Array.from(
+    menu?.querySelectorAll<HTMLElement>(
+      "[role='menuitem']:not(:disabled):not([aria-disabled='true'])",
+    ) ?? [],
+  )
+
 /**
- * A menu-bar title and the list it opens. A click anywhere else, or Escape,
- * closes it. `children` gets a way to close the list, for items that act.
- * With an `icon`, as on a phone, the title is the icon alone, named for
- * screen readers, and a list taller than the window scrolls.
+ * The arrow keys, Home and End move the focus between a menu's items, round
+ * from the last to the first (the WAI-ARIA menu pattern).
+ */
+const moveInMenu = (
+  event: ReactKeyboardEvent<HTMLElement>,
+  menu: HTMLElement | null,
+) => {
+  const all = enabledItems(menu)
+  const current = all.indexOf(document.activeElement as HTMLElement)
+  const next =
+    event.key === "ArrowDown"
+      ? (current + 1) % all.length
+      : event.key === "ArrowUp"
+        ? (current - 1 + all.length) % all.length
+        : event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? all.length - 1
+            : null
+  if (next !== null) {
+    event.preventDefault()
+    all[next]?.focus()
+  }
+}
+
+/**
+ * A menu-bar title and the menu it opens, a WAI-ARIA menu button. Opened,
+ * the focus goes to its first item (Up arrow on the title: its last), the
+ * arrow keys, Home and End move between them, and Escape or choosing an item
+ * gives the focus back to the title (WCAG 2.4.3, 4.1.2). Tab, a click
+ * anywhere else, or the focus leaving it closes it where the focus went.
+ * `children` gets a way to close it, for items that act. With an `icon`, as
+ * on a phone, the title is the icon alone, named for screen readers, and a
+ * menu taller than the window scrolls.
  */
 export const MenuBarMenu: FC<{
   label: string
   icon?: ReactNode
   children: (close: () => void) => ReactNode
 }> = ({ label, icon, children }) => {
-  const [open, setOpen] = useState(false)
-  const close = () => setOpen(false)
+  // where the focus goes as it opens: its first item or its last
+  const [open, setOpen] = useState<"first" | "last" | null>(null)
   const menu = useRef<HTMLDivElement>(null)
+  const title = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  // Closes it with the focus back on the title. It goes there before an
+  // item acts, so a dialog the item opens gives the focus back to the title
+  // in turn as it closes.
+  const close = () => {
+    setOpen(null)
+    title.current?.focus({ preventScroll: true })
+  }
 
   useEffect(() => {
-    if (!open) {
+    if (open === null) {
       return
     }
+    const items = enabledItems(list.current)
+    const first = open === "first" ? items[0] : items[items.length - 1]
+    first?.focus({ preventScroll: true })
     // the title is inside too, so its own click still toggles
     const onPointerDown = (event: PointerEvent) => {
       if (!menu.current?.contains(event.target as Node)) {
-        setOpen(false)
-      }
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false)
+        setOpen(null)
       }
     }
     window.addEventListener("pointerdown", onPointerDown)
-    window.addEventListener("keydown", onKeyDown)
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown)
-      window.removeEventListener("keydown", onKeyDown)
-    }
+    return () => window.removeEventListener("pointerdown", onPointerDown)
   }, [open])
 
   return (
@@ -59,23 +100,41 @@ export const MenuBarMenu: FC<{
       ref={menu}
       className="relative flex items-center"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
+        if (
+          event.relatedTarget instanceof Node &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setOpen(null)
+        }
+      }}
+      onKeyDown={(event) => {
+        if (open !== null && event.key === "Escape") {
+          event.preventDefault()
           close()
+        } else if (open !== null && event.key === "Tab") {
+          setOpen(null)
         }
       }}
     >
       <button
+        ref={title}
         type="button"
-        aria-expanded={open}
+        aria-expanded={open !== null}
         aria-haspopup="menu"
         aria-label={icon === undefined ? undefined : label}
         title={icon === undefined ? undefined : label}
         className={cn(
           TITLE,
           icon === undefined ? "pr-2 pl-3" : "w-8 justify-center",
-          open ? TITLE_OPEN : TITLE_SHUT,
+          open !== null ? TITLE_OPEN : TITLE_SHUT,
         )}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(open === null ? "first" : null)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault()
+            setOpen(event.key === "ArrowDown" ? "first" : "last")
+          }
+        }}
       >
         {icon ?? (
           <>
@@ -84,11 +143,12 @@ export const MenuBarMenu: FC<{
           </>
         )}
       </button>
-      {open && (
+      {open !== null && (
         // as wide as its longest item, not the title it hangs from, so a
         // longer language's items don't wrap. Above the sticky toolbar,
         // without trapping the header's dialogs in a stacking context.
         <div
+          ref={list}
           role="menu"
           aria-label={label}
           className={cn(
@@ -97,6 +157,7 @@ export const MenuBarMenu: FC<{
               "max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-y-auto",
             LIST,
           )}
+          onKeyDown={(event) => moveInMenu(event, list.current)}
         >
           {children(close)}
         </div>
@@ -145,8 +206,11 @@ export const MenuItem: FC<{
   disabled?: boolean
   children: ReactNode
 }> = ({ onSelect, close, shortcut, disabled = false, children }) => (
+  // focused by the menu's arrow keys, not by Tab, which leaves the menu
   <button
     type="button"
+    role="menuitem"
+    tabIndex={-1}
     disabled={disabled}
     className="ds-menu-item flex items-center gap-6 px-4 py-2 text-left text-body"
     onClick={() => {
@@ -173,6 +237,8 @@ export const MenuLinkItem: FC<{
     href={href}
     target="_blank"
     rel="noopener"
+    role="menuitem"
+    tabIndex={-1}
     className="ds-menu-item flex items-center px-4 py-2 text-body no-underline hover:bg-highlight"
     onClick={close}
   >
@@ -201,15 +267,12 @@ export const menuPoint = (event: ReactMouseEvent<HTMLElement>): Point => {
 
 const MARGIN = 8
 
-// the items that can be chosen, in order
-const enabledItems = (menu: HTMLElement | null) =>
-  Array.from(menu?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [])
-
 /**
  * A list of items opened at a point, by a right-click. It is nudged back
  * inside the window once its size is known, and takes the focus, which the
  * arrow keys move between its items. A click anywhere else, Escape, or
- * scrolling closes it, and the focus goes back where it was.
+ * scrolling closes it, and the focus goes back where it was; Tab out of it
+ * closes it too, the focus staying where Tab took it.
  */
 // in jsdom, which has no top layer, a popover is only ever hidden
 const POPOVER =
@@ -228,6 +291,9 @@ export const ContextMenu: FC<{
   // the latest, so a parent's new function doesn't reopen the listeners
   const close = useRef(onClose)
   close.current = onClose
+  // whether the focus goes back where it was as the menu closes: not once
+  // it has gone somewhere else on purpose
+  const restore = useRef(true)
 
   useLayoutEffect(() => {
     const element = menu.current
@@ -281,30 +347,11 @@ export const ContextMenu: FC<{
       window.removeEventListener("scroll", onScroll, true)
       window.removeEventListener("resize", onBlur)
       window.removeEventListener("blur", onBlur)
-      if (before instanceof HTMLElement) {
+      if (before instanceof HTMLElement && restore.current) {
         before.focus({ preventScroll: true })
       }
     }
   }, [])
-
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const all = enabledItems(menu.current)
-    const current = all.indexOf(document.activeElement as HTMLButtonElement)
-    const next =
-      event.key === "ArrowDown"
-        ? (current + 1) % all.length
-        : event.key === "ArrowUp"
-          ? (current - 1 + all.length) % all.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? all.length - 1
-              : null
-    if (next !== null) {
-      event.preventDefault()
-      all[next]?.focus()
-    }
-  }
 
   // Fixed to the window, but kept within the app, whose styles it needs:
   // render it outside anything transformed, which would move it. It goes in
@@ -317,7 +364,27 @@ export const ContextMenu: FC<{
       popover={POPOVER}
       className={cn("fixed inset-auto z-30 m-0 px-0", LIST)}
       style={{ left: at.x, top: at.y }}
-      onKeyDown={onKeyDown}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          // the menu's alone, not the dialog's or sheet's around it
+          event.preventDefault()
+          close.current()
+        } else {
+          moveInMenu(event, menu.current)
+        }
+      }}
+      // Tab, or a click on something focusable, takes the focus out: the
+      // menu closes rather than stay open over the page, and the focus is
+      // left where it went (WCAG 2.4.11)
+      onBlur={(event) => {
+        if (
+          event.relatedTarget instanceof Node &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          restore.current = false
+          close.current()
+        }
+      }}
       // a right-click on the menu is not another page's menu
       onContextMenu={(event) => event.preventDefault()}
     >

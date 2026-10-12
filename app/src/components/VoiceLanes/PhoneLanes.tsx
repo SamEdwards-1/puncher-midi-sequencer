@@ -13,6 +13,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 import { openOnLaneClick, RowMarks } from "./VoiceLane"
 
 // The open voice's dots on a phone: two rows of eight.
@@ -40,7 +41,11 @@ interface PhoneVoiceProps {
   children: ReactNode[]
 }
 
-/** Its number and name, a button that opens or closes the voice. */
+/**
+ * Its number and name, a button that opens or closes the voice. Opening or
+ * closing swaps the lane for the card or back, this button with it, so the
+ * focus goes on to the voice's button in its new place (WCAG 2.4.3).
+ */
 const VoiceButton: FC<{
   voiceIndex: VoiceIndex
   voice: VoiceJSON
@@ -66,7 +71,13 @@ const VoiceButton: FC<{
         selected ? "text-fg" : "text-fg-secondary",
         !voice.enabled && "opacity-55",
       )}
-      onClick={() => onSelect(voiceIndex)}
+      data-voice-button={voiceIndex}
+      onClick={() => {
+        onSelect(voiceIndex)
+        focusAfter(() =>
+          document.querySelector(`[data-voice-button="${voiceIndex}"]`),
+        )
+      }}
     >
       <VoiceNumber voice={voiceIndex} aria-hidden="true" />
       <span className="flex min-w-0 flex-col">
