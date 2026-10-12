@@ -1,5 +1,10 @@
 # Baseline v1: 2026-10-11 developer run
 
+Follow-up: [envelope finalization and bulk transform profiling (#268)](ENVELOPE_FINALIZATION.md)
+separates bounded live recording from dense stopped ramp collections and records
+the decision to retain synchronous canonical finalization pending a shared edit
+transaction boundary.
+
 Source revision: `79da7870390841dc6daf8605b2d6c46eecfaf085` on
 `codex/performance-baselines-262`, based on `ad40a62a9f1387f782df565a124ebd996c74a2ef`.
 Raw evidence: `baseline-v1-windows-chromium.json` in this directory.
