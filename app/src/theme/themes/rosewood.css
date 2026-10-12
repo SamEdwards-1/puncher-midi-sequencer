@@ -8,13 +8,13 @@
   --midiseq-theme: #d7827e;                 /* button.background, chosen */
   --midiseq-on-surface: #000000;            /* derived */
   --midiseq-fg: #faf4ed;                    /* editor.background, set */
-  --midiseq-fg-secondary: #9893a5;          /* breadcrumb.foreground, set */
-  --midiseq-fg-tertiary: #69576a;           /* derived */
-  --midiseq-divider: #592423;               /* derived */
+  --midiseq-fg-secondary: #c2bdd0;          /* breadcrumb.foreground, set, lifted for contrast */
+  --midiseq-fg-tertiary: #cebacf;           /* derived, lifted for contrast */
+  --midiseq-divider: #985c58;               /* derived, lifted for contrast */
   --midiseq-popup-border: #370b0c;          /* derived */
   --midiseq-background: #401313;            /* chosen, deepened */
   --midiseq-background-secondary: #11556d;  /* set */
-  --midiseq-background-dark: #360105;       /* derived, dramatised */
+  --midiseq-background-dark: #350105;       /* derived, dramatised, lifted for contrast */
   --midiseq-editor-background: #360105;     /* derived, dramatised */
   --midiseq-ruler-background: #160001;      /* derived, dramatised */
   --midiseq-ruler-label: #9893a5;           /* fg-secondary */
@@ -60,6 +60,6 @@
   --midiseq-voice-1: #f19a00;               /* terminal.ansiYellow, chosen, made vivid */
   --midiseq-voice-2: #188fff;               /* charts.green, chosen, made vivid in another hue */
   --midiseq-voice-3: #ad67ee;               /* charts.purple, chosen, made vivid */
-  --midiseq-envelope: #d7827e;              /* button.background, chosen */
+  --midiseq-envelope: #ffa9a5;              /* button.background, chosen, lifted for contrast */
   --midiseq-logo: #fbbbd1;                  /* built-in */
 }

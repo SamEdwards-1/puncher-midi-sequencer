@@ -5,19 +5,19 @@
    utility replaces this file, so a lasting change belongs in the utility or
    the VS Code theme it reads. */
 :root[data-theme="sea-glass"] {
-  --midiseq-theme: #6a1faf;                 /* editorOverviewRuler.infoForeground, chosen */
+  --midiseq-theme: #6313a7;                 /* editorOverviewRuler.infoForeground, chosen, lifted for contrast */
   --midiseq-on-surface: #ffffff;            /* button.foreground */
-  --midiseq-fg: #3b3b3b;                    /* editor.foreground, darkened */
-  --midiseq-fg-secondary: #444444;          /* foreground */
-  --midiseq-fg-tertiary: #4e6963;           /* derived */
-  --midiseq-divider: #1f6f64;               /* set */
+  --midiseq-fg: #1a1a1a;                    /* editor.foreground, darkened, lifted for contrast */
+  --midiseq-fg-secondary: #2a2a2a;          /* foreground, lifted for contrast */
+  --midiseq-fg-tertiary: #152e29;           /* derived, lifted for contrast */
+  --midiseq-divider: #004e45;               /* set, lifted for contrast */
   --midiseq-popup-border: #1f6f64;          /* set */
   --midiseq-background: #54b4a4;            /* activityBarBadge.background, chosen, deepened */
   --midiseq-background-secondary: #5ea1b4;  /* derived, dramatised, lightened */
-  --midiseq-background-dark: #07a290;       /* derived, dramatised */
+  --midiseq-background-dark: #0ba290;       /* derived, dramatised, lifted for contrast */
   --midiseq-editor-background: #3fb7a4;     /* derived, dramatised */
   --midiseq-ruler-background: #007b6c;      /* derived, dramatised */
-  --midiseq-ruler-label: #f7b83d;           /* set */
+  --midiseq-ruler-label: #ffedd0;           /* set, lifted for contrast */
   --midiseq-roll-white: #54b4a4;            /* derived */
   --midiseq-roll-black: #4aae9d;            /* derived */
   --midiseq-roll-band: #00000209;           /* derived */
@@ -33,12 +33,12 @@
   --midiseq-highlight: #41ac9b;             /* derived */
   --midiseq-green: #306000;                 /* gitDecoration.untrackedResourceForeground, darkened */
   --midiseq-red: #a30e29;                   /* gitDecoration.deletedResourceForeground */
-  --midiseq-yellow: #744c00;                /* gitDecoration.modifiedResourceForeground, darkened */
+  --midiseq-yellow: #523400;                /* gitDecoration.modifiedResourceForeground, darkened, lifted for contrast */
   --midiseq-step: #478d90;                  /* derived, dramatised, lightened */
   --midiseq-step-rest: #e3d4ff;             /* derived from editorOverviewRuler.infoForeground, chosen, dramatised */
   --midiseq-step-skip: #189f8d;             /* derived, dramatised */
   --midiseq-grid-dot: #028d7d;              /* derived */
-  --midiseq-step-ring: #6a1faf;             /* theme */
+  --midiseq-step-ring: #6313a7;             /* theme */
   --midiseq-step-progress: #000002;         /* darkest, piano-label, darkened */
   --midiseq-scrollbar: #44444440;           /* scrollbarSlider.background, more opaque */
   --midiseq-scrollbar-hover: #6ab0a373;     /* scrollbarSlider.hoverBackground, more opaque */
@@ -60,6 +60,6 @@
   --midiseq-voice-1: #ba5e00;               /* built-in, made vivid */
   --midiseq-voice-2: #008a02;               /* charts.green (commented out), made vivid */
   --midiseq-voice-3: #b4339e;               /* built-in, made vivid in another hue */
-  --midiseq-envelope: #610da4;              /* editorOverviewRuler.infoForeground, chosen, darkened */
+  --midiseq-envelope: #490080;              /* editorOverviewRuler.infoForeground, chosen, darkened, lifted for contrast */
   --midiseq-logo: #8a004a;                  /* built-in, darkened */
 }

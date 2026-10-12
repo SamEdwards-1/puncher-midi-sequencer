@@ -8,13 +8,13 @@
   --midiseq-theme: #7cd827;                 /* statusBar.background, chosen */
   --midiseq-on-surface: #1d1a26;            /* list.activeSelectionForeground */
   --midiseq-fg: #c5bedd;                    /* editor.foreground */
-  --midiseq-fg-secondary: #7b6f9d;          /* tab.inactiveForeground */
-  --midiseq-fg-tertiary: #595172;           /* editorLineNumber.foreground, lightened */
-  --midiseq-divider: #4b4363;               /* panel.border */
+  --midiseq-fg-secondary: #a094c5;          /* tab.inactiveForeground, lifted for contrast */
+  --midiseq-fg-tertiary: #9e96bb;           /* editorLineNumber.foreground, lightened, lifted for contrast */
+  --midiseq-divider: #6a6284;               /* panel.border, lifted for contrast */
   --midiseq-popup-border: #181620;          /* dropdown.border */
   --midiseq-background: #1e182e;            /* editor.background, deepened */
   --midiseq-background-secondary: #402562;  /* derived, dramatised */
-  --midiseq-background-dark: #100b1a;       /* titleBar.activeBackground, dramatised */
+  --midiseq-background-dark: #0f0a19;       /* titleBar.activeBackground, dramatised, lifted for contrast */
   --midiseq-editor-background: #0b0816;     /* terminal.background, dramatised */
   --midiseq-ruler-background: #010004;      /* derived, dramatised */
   --midiseq-ruler-label: #7b6f9d;           /* fg-secondary */

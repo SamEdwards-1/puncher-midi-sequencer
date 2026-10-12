@@ -7,10 +7,10 @@
 :root[data-theme="lichen"] {
   --midiseq-theme: #e7f98b;                 /* editorCursor.foreground, chosen */
   --midiseq-on-surface: #000000;            /* derived */
-  --midiseq-fg: #a9bca9;                    /* editor.foreground */
-  --midiseq-fg-secondary: #82907e;          /* derived */
-  --midiseq-fg-tertiary: #5e655e;           /* syntax comment, lightened */
-  --midiseq-divider: #3e422e;               /* derived */
+  --midiseq-fg: #b1c4b1;                    /* editor.foreground, lifted for contrast */
+  --midiseq-fg-secondary: #acbaa8;          /* derived, lifted for contrast */
+  --midiseq-fg-tertiary: #b0b9b0;           /* syntax comment, lightened, lifted for contrast */
+  --midiseq-divider: #737762;               /* derived, lifted for contrast */
   --midiseq-popup-border: #242618;          /* derived */
   --midiseq-background: #2b2e1f;            /* editor.background, deepened */
   --midiseq-background-secondary: #454c13;  /* derived, dramatised */

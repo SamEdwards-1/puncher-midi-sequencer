@@ -8,9 +8,9 @@
   --midiseq-theme: #005fb8;                 /* activityBar.activeBorder */
   --midiseq-on-surface: #ffffff;            /* button.foreground */
   --midiseq-fg: #3b3b3b;                    /* editor.foreground */
-  --midiseq-fg-secondary: #868686;          /* tab.inactiveForeground */
-  --midiseq-fg-tertiary: #a7a7a7;           /* derived */
-  --midiseq-divider: #e5e5e5;               /* editorGroup.border */
+  --midiseq-fg-secondary: #6e6e6e;          /* tab.inactiveForeground, lifted for contrast */
+  --midiseq-fg-tertiary: #6e6e6e;           /* derived, lifted for contrast */
+  --midiseq-divider: #909090;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #e5e5e5;          /* widget.border */
   --midiseq-background: #ffffff;            /* editor.background */
   --midiseq-background-secondary: #eff1f5;  /* derived */
