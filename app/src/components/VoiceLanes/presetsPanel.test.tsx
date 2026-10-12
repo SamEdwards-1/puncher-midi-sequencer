@@ -614,6 +614,88 @@ describe("pattern automation and dots selected together (#310)", () => {
     expect(patch().voices[0]).toMatchObject({ patternLength: 8, pace: "8th" })
   })
 
+  // jsdom lays nothing out: each voice's row 28 px tall, 30 px apart, its
+  // dots 12 px wide every 20 px across it
+  const layOut = () =>
+    vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const box = (x: number, y: number, width: number, height: number) =>
+          ({
+            x,
+            y,
+            left: x,
+            top: y,
+            width,
+            height,
+            right: x + width,
+            bottom: y + height,
+            toJSON: () => ({}),
+          }) as DOMRect
+        const [voice, dot] = (this.getAttribute("data-dot-of") ?? "")
+          .split(":")
+          .map(Number)
+        if (dot !== undefined && !Number.isNaN(dot)) {
+          return box(dot * 20, voice * 30 + 8, 12, 12)
+        }
+        const row = this.getAttribute("data-dot-row")
+        return row === null
+          ? box(0, 0, 0, 0)
+          : box(0, Number(row) * 30, 320, 28)
+      })
+  const mouse = { pointerId: 1, pointerType: "mouse", button: 0 }
+  const dotOf = (voice: number, index: number) =>
+    lanes().getByRole("button", {
+      name: `Voice ${voice + 1} Dot ${index + 1}`,
+    })
+  const framed = (voice: number) =>
+    lanes()
+      .getByRole("group", { name: `Voice ${voice + 1} pattern` })
+      .querySelector("[data-selected-dots]")
+      ?.getAttribute("data-selected-dots")
+
+  it("selects the dots a plain drag crosses in a closed voice, opening it on the first once let go", () => {
+    layOut()
+    const voice2 = () => lanes().getByRole("group", { name: "Voice 2 pattern" })
+    expect(voice2()).toHaveAttribute("data-open", "false")
+    const before = patch().voices[1].pattern.map((dot) => dot.on)
+    // from dot 2 across to dot 5, along the row
+    fireEvent.pointerDown(dotOf(1, 1), { ...mouse, clientX: 25, clientY: 44 })
+    fireEvent.pointerMove(dotOf(1, 1), { ...mouse, clientX: 85, clientY: 46 })
+    // the pips framed while the box is held, the voice not yet open
+    expect(framed(1)).toBe("1-4")
+    expect(voice2()).toHaveAttribute("data-open", "false")
+    fireEvent.pointerUp(dotOf(1, 4), mouse)
+    fireEvent.click(dotOf(1, 4))
+    expect(voice2()).toHaveAttribute("data-open", "true")
+    expect(framed(1)).toBe("1-4")
+    // the click the box ended with switched nothing
+    expect(patch().voices[1].pattern.map((dot) => dot.on)).toEqual(before)
+  })
+
+  it("keeps a click that wobbles within its dot a click, switching that dot", async () => {
+    layOut()
+    await openPanel()
+    fireEvent.pointerDown(dot(4), { ...mouse, clientX: 82, clientY: 14 })
+    fireEvent.pointerMove(dot(4), { ...mouse, clientX: 88, clientY: 16 })
+    fireEvent.pointerUp(dot(4), mouse)
+    fireEvent.click(dot(4))
+    expect(shape()).toBe("x..x..x.")
+    expect(framed(0)).toBeUndefined()
+  })
+
+  it("lets go of the dots selected together as any dot is selected, a right-click too", async () => {
+    await openPanel()
+    fireEvent.pointerDown(dot(3), { ...mouse, shiftKey: true })
+    fireEvent.click(dot(3), { shiftKey: true })
+    expect(framed(0)).toBe("0-3")
+    fireEvent.contextMenu(dot(6))
+    expect(framed(0)).toBeUndefined()
+    expect(
+      (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
+    ).toBeNull()
+  })
+
   it("lets the next click through after a box drag is cancelled", async () => {
     // a box dragged from dot 6, then cancelled: no click follows it
     await openPanel()

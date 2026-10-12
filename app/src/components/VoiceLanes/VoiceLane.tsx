@@ -428,14 +428,15 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
         )}
 
         {/* a muted voice's dots, with their marks, dimmed as its name is;
-            open, where a box dragged selects some of them */}
+            where a box dragged selects some of them, open or not (a closed
+            voice's pips framed until the box, let go, opens it) */}
         <div
           className={cn(
             "relative grid min-w-0 grid-cols-[repeat(16,minmax(0,1fr))] items-center",
             open !== null && "col-start-2 row-start-2",
             !voice.enabled && "opacity-55",
           )}
-          data-dot-row={open === null ? undefined : voiceIndex}
+          data-dot-row={voiceIndex}
         >
           {/* the reach band, and the holds and ties between the dots */}
           <RowMarks
@@ -443,7 +444,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             runs={runs}
             size={size}
             pointedDot={pointedDot}
-            selected={open === null ? undefined : selectedDots}
+            selected={selectedDots}
           />
           {children}
         </div>

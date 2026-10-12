@@ -44,6 +44,7 @@ import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
+  useDotSelection,
   useFlashedDot,
   useHoveredDot,
   usePhoneOpenVoice,
@@ -330,9 +331,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     lanes.current?.querySelector<HTMLElement>(`[data-dot-of="${voice}:${dot}"]`)
   // the dot to give the keyboard back to once the lanes are drawn again
   const refocus = useRef<VoiceDot | null>(null)
+  // Selecting a dot for its options, however it is done — a click, the
+  // arrows, a right-click, a long press — lets go of the dots selected
+  // together (#310), their frame with them.
+  const [, setDotSelection] = useDotSelection()
   const selectDot = (voice: VoiceIndex, dot: number) => {
     lastDots.current[voice] = dot
     setSelectedDot({ voice, dot })
+    setDotSelection(null)
     focusVoice(voice)
   }
   const openDot = (voice: VoiceIndex, dot: number) => {
@@ -347,8 +353,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     setPhoneOpen(voice)
   }
   // Dots selected together in the open voice (#310), and the gestures that
-  // select them (dotSelection.tsx). While there are some, its Presets act on
-  // them alone; a plain click on a dot, or Escape, lets go of them.
+  // select them (dotSelection.tsx), a box in a closed voice opening it.
+  // While there are some, its Presets act on them alone; selecting a dot
+  // (selectDot), or Escape, lets go of them.
   const {
     selection: dotSelection,
     clearSelection,
@@ -366,6 +373,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       selectedDot?.voice === voice
         ? selectedDot.dot
         : (lastDots.current[voice] ?? 0),
+    onOpen: (voice, dot) => openDot(voice, dot),
   })
 
   // a press held still opens the voice, and is no stroke to paint with
