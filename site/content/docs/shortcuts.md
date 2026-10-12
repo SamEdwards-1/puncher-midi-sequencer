@@ -36,5 +36,5 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | ← / →, + / − / 0 | Scroll or zoom the envelope view while its ruler has focus |
 | Alt | Temporarily disable grid snapping while drawing or dragging |
 
-The performance actions stay active while held. With **Latch** on, each press toggles the action instead.
+The performance actions stay active while held. With **Latch** on, each press toggles the action instead. Turn H, Y, F and T off in **Settings → General → Single-key action shortcuts**.
 

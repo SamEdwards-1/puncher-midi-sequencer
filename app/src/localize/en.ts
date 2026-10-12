@@ -566,6 +566,9 @@ const en = {
   "sequencer-settings-close": "Close",
   "sequencer-language": "Language",
   "sequencer-accent-amount": "Accent amount",
+  "sequencer-action-keys": "Single-key action shortcuts",
+  "sequencer-action-keys-note":
+    "H, Y, F and T hold Hold, Sync, Flip and Transpose while pressed. Turn them off if they get in the way of a screen reader or speech input.",
   "sequencer-accent-amount-hint":
     "How far an accent moves a note's velocity, up or down.",
   "sequencer-theme-mode": "Mode",
@@ -630,6 +633,11 @@ const en = {
   "sequencer-status-open-settings": "Open settings",
   "sequencer-synth-loading": "Starting the built-in sound…",
   "sequencer-status-dismiss": "Dismiss",
+  "sequencer-transport-playing": "Playing",
+  "sequencer-transport-paused": "Paused",
+  "sequencer-transport-stopped": "Stopped",
+  "sequencer-transport-recording": "Recording armed on step {step}",
+  "sequencer-transport-recording-off": "Recording off",
   "sequencer-synth-error": "The built-in sound didn't start:",
   "sequencer-synth-mute": "Mute the built-in synth",
   "sequencer-synth-mute-hint": "Toggle built-in synth MIDI output setting",

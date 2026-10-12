@@ -574,6 +574,9 @@ const sk: Translation = {
   "sequencer-settings-close": "Zavrieť",
   "sequencer-language": "Jazyk",
   "sequencer-accent-amount": "Sila akcentu",
+  "sequencer-action-keys": "Jednoklávesové skratky akcií",
+  "sequencer-action-keys-note":
+    "H, Y, F a T držia akcie, kým sú stlačené. Vypnite ich, ak prekážajú čítačke obrazovky alebo hlasovému vstupu.",
   "sequencer-accent-amount-hint":
     "O koľko akcent posunie velocity noty nahor alebo nadol.",
   "sequencer-theme-mode": "Režim",
@@ -638,6 +641,11 @@ const sk: Translation = {
   "sequencer-status-open-settings": "Otvoriť nastavenia",
   "sequencer-synth-loading": "Spúšťa sa vstavaný zvuk…",
   "sequencer-status-dismiss": "Zavrieť",
+  "sequencer-transport-playing": "Prehráva sa",
+  "sequencer-transport-paused": "Pozastavené",
+  "sequencer-transport-stopped": "Zastavené",
+  "sequencer-transport-recording": "Nahrávanie pripravené na kroku {step}",
+  "sequencer-transport-recording-off": "Nahrávanie vypnuté",
   "sequencer-synth-error": "Vstavaný zvuk sa nespustil:",
   "sequencer-synth-mute": "Stlmiť vstavaný syntetizátor",
   "sequencer-synth-mute-hint":

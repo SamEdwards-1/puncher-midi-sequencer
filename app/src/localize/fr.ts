@@ -573,6 +573,9 @@ const fr: Translation = {
   "sequencer-settings-close": "Fermer",
   "sequencer-language": "Langue",
   "sequencer-accent-amount": "Intensité d’accent",
+  "sequencer-action-keys": "Raccourcis d’action à une touche",
+  "sequencer-action-keys-note":
+    "H, Y, F et T maintiennent Maintenir, Sync, Retourner et Transposer tant qu’elles sont enfoncées. Désactivez-les s’ils gênent un lecteur d’écran ou la saisie vocale.",
   "sequencer-accent-amount-hint":
     "De combien un accent modifie la vélocité d’une note, vers le haut ou vers le bas.",
   "sequencer-theme-mode": "Mode",
@@ -637,6 +640,11 @@ const fr: Translation = {
   "sequencer-status-open-settings": "Ouvrir les réglages",
   "sequencer-synth-loading": "Démarrage du son intégré…",
   "sequencer-status-dismiss": "Fermer",
+  "sequencer-transport-playing": "Lecture",
+  "sequencer-transport-paused": "En pause",
+  "sequencer-transport-stopped": "Arrêté",
+  "sequencer-transport-recording": "Enregistrement armé au pas {step}",
+  "sequencer-transport-recording-off": "Enregistrement désactivé",
   "sequencer-synth-error": "Le son intégré n’a pas démarré :",
   "sequencer-synth-mute": "Couper le synthé intégré",
   "sequencer-synth-mute-hint":
