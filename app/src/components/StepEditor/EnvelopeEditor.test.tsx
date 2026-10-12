@@ -86,12 +86,12 @@ describe("the envelope editor", () => {
 
     it("removes the open CC", () => {
       setup()
-      // a bare glyph, as every remove is
-      expect(screen.getByRole("button", { name: "Remove CC" })).toHaveAttribute(
-        "data-bare",
-        "true",
+      // a toolbar button, its title saying what it removes
+      expect(screen.getByRole("button", { name: "Clear all" })).toHaveAttribute(
+        "title",
+        "Remove CC",
       )
-      click("Remove CC")
+      click("Clear all")
       expect(envelopes()).toEqual([])
       expect(tab("CC 74")).toBeNull()
     })
@@ -252,7 +252,7 @@ describe("the envelope editor", () => {
     it("opens the working voice's velocity when a CC tab goes", () => {
       setup()
       selectVoice(3)
-      click("Remove CC")
+      click("Clear all")
       expect(tab("Velocity 3")).toHaveAttribute("aria-selected", "true")
     })
   })

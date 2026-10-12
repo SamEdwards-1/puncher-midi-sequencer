@@ -296,6 +296,7 @@ const ja: Translation = {
   "sequencer-step-add-cc": "CC を追加",
   "sequencer-step-more-lanes": "その他のレーン",
   "sequencer-step-remove-cc": "CC を削除",
+  "sequencer-step-clear-all": "すべてクリア",
   "sequencer-step-remove-cc-modulation":
     "CC と {target} のモジュレーションを削除",
   "sequencer-step-cc-values": "CC の値",

@@ -302,6 +302,7 @@ const fr: Translation = {
   "sequencer-step-add-cc": "Ajouter un CC",
   "sequencer-step-more-lanes": "Autres couloirs",
   "sequencer-step-remove-cc": "Supprimer le CC",
+  "sequencer-step-clear-all": "Tout effacer",
   "sequencer-step-remove-cc-modulation":
     "Supprimer le CC, et la modulation de {target}",
   "sequencer-step-cc-values": "Valeurs du CC",

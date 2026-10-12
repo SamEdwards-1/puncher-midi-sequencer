@@ -286,6 +286,7 @@ const zhHans: Translation = {
   "sequencer-step-add-cc": "添加 CC",
   "sequencer-step-more-lanes": "更多栏",
   "sequencer-step-remove-cc": "移除 CC",
+  "sequencer-step-clear-all": "全部清除",
   "sequencer-step-remove-cc-modulation": "移除 CC 及其对 {target} 的调制",
   "sequencer-step-cc-values": "CC 值",
   "sequencer-step-cc-copy": "复制值",
