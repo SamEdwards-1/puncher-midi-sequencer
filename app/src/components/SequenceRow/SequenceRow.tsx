@@ -280,7 +280,17 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                       target={target(part)}
                       live={shown.showing !== undefined}
                       control={shown.control}
-                      className={part === "tonic" ? "flex-none" : "w-[6rem]"}
+                      className={
+                        part === "tonic"
+                          ? "flex-none"
+                          : rows
+                            ? "w-[7.625rem]"
+                            : "w-[6rem]"
+                      }
+                      // in a row its gear left of it would sit on the
+                      // tonic's (2.5.8), so it goes after it, its 26 px
+                      // added to the select's 6rem
+                      beside={rows && part !== "tonic"}
                     >
                       {select}
                     </ModulatedControl>

@@ -36,14 +36,18 @@ const clock = (seconds: number) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
 
-// A setting's label, and its control beside it.
+// A setting's label, and its control beside it; on a phone the label over
+// it, and a note that has no room after the control under it, so neither
+// is squeezed to a word, or a letter, a line (WCAG 1.4.10).
 const Row: FC<{ label: ReactNode; children: ReactNode }> = ({
   label,
   children,
 }) => (
-  <div className="flex items-center gap-3">
-    <span className="w-24 flex-none text-small">{label}</span>
-    <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
+  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+    <span className="text-small sm:w-24 sm:flex-none">{label}</span>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      {children}
+    </div>
   </div>
 )
 
@@ -63,8 +67,15 @@ const Choice = <T extends string | number>({
   onChange: (choice: T) => void
 }) => {
   const group = useId()
+  // One bar while it fits; past that its choices go on to a second line,
+  // each whole, rather than one cut off at the dialog's edge (1.4.10). The
+  // bar's own fixed height gives way (important: both classes are on it).
   return (
-    <ButtonGroup role="radiogroup" aria-label={label}>
+    <ButtonGroup
+      role="radiogroup"
+      aria-label={label}
+      className="h-auto! min-h-[1.7rem] flex-wrap *:min-h-[calc(1.7rem-2px)]"
+    >
       {choices.map((choice) => {
         const chosen = choice === value
         return (

@@ -246,10 +246,10 @@ export const VoiceOptions: FC<{
         )
       case "transpose":
         // the transpose and the scale it fits to, a pair under one name,
-        // joined in the strip; in a row, ⋯'s panel or a sheet, a pair apart
-        // as before, the gears at their corners (a joined bar's go up into
-        // a name row a row hasn't); in a sheet too narrow for them side by
-        // side, one over the other
+        // joined in the strip; in a row, ⋯'s panel or a sheet, a pair apart,
+        // the first's gear at the row's name, the second's after it, as the
+        // gear left of it would sit on the first (2.5.8); in a sheet too
+        // narrow for them side by side, one over the other
         return (
           <StripRow label={localized["sequencer-transpose-amt"]} sheet={rows}>
             <div
@@ -286,6 +286,7 @@ export const VoiceOptions: FC<{
               <StripPart
                 target={target("transposeFit")}
                 className={sheet ? "min-w-[5.5rem] flex-1" : "w-[5.5rem]"}
+                beside={rows}
               >
                 {(shown) => (
                   <FitSelect

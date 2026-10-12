@@ -26,6 +26,16 @@ export const PHONE_ROW = 8
 export const BIG_TARGET =
   "before:absolute before:-inset-y-1 before:left-[calc(-1*clamp(0px,6.25cqw-18px,4px))] before:right-[calc(-1*clamp(0px,6.25cqw-18px,4px))] before:content-['']"
 // A pip's: the height of its row, and the width of its column.
+//
+// Kept under 24 px on purpose (WCAG 2.5.8, decided in #302): a closed
+// voice's sixteen pips share a row of a phone's width, a 16 px pitch at
+// 320 px, so no pip can be 24 px wide, and axe's target-size flags them.
+// They pass by the criterion's Equivalent exception: a pip only opens its
+// voice on that dot, never switches it, and the same is done with targets
+// that meet the criterion, the voice's button beside the pips (96 x 30 px
+// at 320 px), then the open voice's 36 px dots, 44 px targets. Give the
+// pips a function the voice's button and the open voice don't have, and
+// this no longer holds.
 export const PIP_TARGET =
   "before:absolute before:-inset-y-[9px] before:left-[calc(-1*clamp(0px,3.125cqw-6px,8px))] before:right-[calc(-1*clamp(0px,3.125cqw-6px,8px))] before:content-['']"
 
@@ -216,12 +226,13 @@ export const PhoneOpenVoice: FC<
           <TuneVariantIcon size={16} aria-hidden="true" />
         </IconButton>
         {/* Mute is the voice's Enable, switched off, with the gear that
-            lets a CC drive it at its corner, always there on a touch
-            screen: solo is as far off as the gear reaches past mute, so
-            the gear takes none of solo's presses. */}
+            lets a CC drive it after it, always there on a touch screen:
+            in the row, not at mute's corner, where it covered mute and
+            solo (2.5.8), nor over it, where the card has no room. */}
         <StripPart
           target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
           className="mr-label flex-none"
+          beside
         >
           {(shown) => (
             <IconToggleButton
