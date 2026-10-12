@@ -6,17 +6,34 @@ import type {
   EngineSnapshot,
 } from "../engine/Engine"
 import type { EngineEvent } from "../engine/events"
-import { rhythmVoice } from "../entities/modulation"
-import { isRhythmSetting } from "../entities/rhythmModulation"
+import { modulationLookup } from "../entities/lookup"
+import {
+  modulatedVoice,
+  modulationRange,
+  rhythmVoice,
+} from "../entities/modulation"
+import {
+  isRhythmSetting,
+  presetDot,
+  presetLoopBeats,
+} from "../entities/rhythmModulation"
 import type { PatchJSON, StepIndex, VoiceIndex } from "../entities/types"
 
 /**
  * The patch as the Rust engine takes it. That engine has no presets and no
- * Euclidean code: the dots each step's rhythm modulations draw for each
- * voice are worked out here, by the one rule (rhythmVoice), and handed over
- * as `rhythms`, by voice then step, null where the step plays the voice as
- * drawn (model.rs Patch::rhythms). A patch with no rhythm modulation goes
- * as it is.
+ * Euclidean code, so what a voice's rhythm modulations draw is worked out
+ * here, by the rules in rhythmModulation.ts, and handed over beside the
+ * patch (model.rs Patch::rhythms and Patch::presets):
+ * - `rhythms`, by voice then step: the dots and length the step's Euclidean
+ *   values draw (rhythmVoice), null where it plays the voice as drawn.
+ * - `presets`, by voice, null for a voice whose Preset isn't modulated: its
+ *   CC; `dots`, by place in the modulation's range — the place a CC value
+ *   stands for, as the engine reads any modulation — the voice's dots as
+ *   that value draws them (presetDot), null for one that plays them as
+ *   drawn; and `loops`, by step, how many beats from the step's start its
+ *   envelope counts for (presetLoopBeats). The Rust engine reads the
+ *   envelope where each dot starts, or at 0 past the loop, as presetTime.
+ * A patch with no rhythm modulation goes as it is.
  */
 export const enginePatch = (patch: PatchJSON): PatchJSON => {
   if (
@@ -27,20 +44,33 @@ export const enginePatch = (patch: PatchJSON): PatchJSON => {
   ) {
     return patch
   }
+  const lookup = modulationLookup(patch.modulations)
   const rhythms = patch.voices.map((own, voice) =>
     patch.steps.map((_, step) => {
       const drawn = rhythmVoice(patch, voice as VoiceIndex, step)
       return drawn === own
         ? null
-        : {
-            pattern: drawn.pattern,
-            patternLength: drawn.patternLength,
-            pace: drawn.pace,
-            rule: drawn.rule,
-          }
+        : { pattern: drawn.pattern, patternLength: drawn.patternLength }
     }),
   )
-  return { ...patch, rhythms } as PatchJSON
+  const presets = patch.voices.map((own, voice) => {
+    const modulation = lookup.presets[voice]
+    if (modulation === undefined) {
+      return null
+    }
+    return {
+      cc: modulation.cc,
+      dots: modulationRange(modulation).map((value) =>
+        presetDot(own, value, 0) === null
+          ? null
+          : own.pattern.map((_, dot) => presetDot(own, value, dot)),
+      ),
+      loops: patch.steps.map((_, step) =>
+        presetLoopBeats(modulatedVoice(patch, voice as VoiceIndex, step, 0)),
+      ),
+    }
+  })
+  return { ...patch, rhythms, presets } as PatchJSON
 }
 
 interface EngineExports extends WebAssembly.Exports {

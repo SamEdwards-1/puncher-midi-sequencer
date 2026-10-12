@@ -8,6 +8,7 @@ import {
   setVoice,
   transformPattern,
 } from "./patchCommands"
+import { PatternTransform } from "./patternTransforms"
 
 const played = (patch: ReturnType<typeof createDefaultPatch>, voice = 0) =>
   formatRhythm(
@@ -29,6 +30,31 @@ describe("rhythm commands", () => {
       createDefaultPatch().voices[1].pattern[12],
     )
     expect(patch.voices[0]).toBe(before.voices[0])
+  })
+
+  it("puts a preset on the selected dots only, at their places, keeping the length, pace and rule", () => {
+    const before = setVoice(createDefaultPatch(), 0, { rule: "down" })
+    // Tresillo, X..x..x., on dots 9 to 12 of the 16 all on
+    const patch = applyRhythmPreset(before, 0, "tresillo", [8, 9, 10, 11])
+    expect(played(patch)).toBe("xxxxxxxxX..xxxxx")
+    expect(patch.voices[0]).toMatchObject({
+      patternLength: 16,
+      pace: "8th",
+      rule: "down",
+    })
+  })
+
+  it("transforms the selected dots among themselves", () => {
+    const patch = setEuclidean(createDefaultPatch(), 0, 3, 8, 0)
+    // x..x..x. with some of its dots selected
+    const on = (kind: PatternTransform, dots: number[]) =>
+      transformPattern(patch, 0, kind, Math.random, dots)
+    expect(played(on("reverse", [0, 1, 2]))).toBe("..xx..x.")
+    expect(played(on("invert", [1, 2]))).toBe("xxxx..x.")
+    // as long as the selection, which keeps the pattern's length
+    const doubled = on("double", [0, 1, 2, 3])
+    expect(played(doubled)).toBe("xx....x.")
+    expect(doubled.voices[0].patternLength).toBe(8)
   })
 
   it("keeps the rule when the preset has none, and applies conditions", () => {

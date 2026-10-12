@@ -105,21 +105,36 @@ pub struct Patch {
     pub voices: Vec<Voice>,
     pub mod_outs: Vec<ModOut>,
     pub modulations: Vec<Modulation>,
-    // Not part of a saved patch: WasmEngine.ts adds it, by voice then step,
-    // the dots each step's rhythm modulations (preset, Euclidean hits,
-    // length, rotate) draw, or null where the step plays the voice as drawn.
-    // Presets and the hand-edit rule live in the core's rhythmModulation.ts
-    // only; working them out there keeps the two engines from drifting.
+    // Not part of a saved patch: WasmEngine.ts (enginePatch) adds these two.
+    // Presets, the Euclidean generator and the hand-edit rule live in the
+    // core's rhythmModulation.ts only; working them out there keeps the two
+    // engines from drifting.
+    // By voice then step, the dots and length each step's Euclidean
+    // modulations (hits, length, rotate) draw, as the step lands, or null
+    // where the step plays the voice as drawn.
     #[serde(default)]
     pub rhythms: Vec<Vec<Option<Rhythm>>>,
+    // By voice, its modulated Preset, read dot by dot (Index::dot), or null.
+    #[serde(default)]
+    pub presets: Vec<Option<PresetRhythm>>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Rhythm {
     pub pattern: Vec<Dot>,
     pub pattern_length: usize,
-    pub pace: String,
-    pub rule: String,
+}
+// A voice's Preset modulation as the core draws it. A dot starting `time`
+// beats into a step with an envelope for `cc` reads that envelope at
+// `time`, or at 0 once `time` reaches `loops[step]` (one loop of the
+// pattern: past it the automation is back at its starting value); the CC
+// value there picks a place in `dots` as any modulation picks a value in
+// its range, and that place's dots, if not null, give the dot.
+#[derive(Clone, Deserialize, Serialize)]
+pub struct PresetRhythm {
+    pub cc: usize,
+    pub dots: Vec<Option<Vec<Dot>>>,
+    pub loops: Vec<f64>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Loop {

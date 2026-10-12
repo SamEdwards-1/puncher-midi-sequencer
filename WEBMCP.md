@@ -331,12 +331,19 @@ the setting keeps its own value.
   stands for it: what an envelope point sends to set the setting there.
   Draw the envelopes with `set_steps`.
 - A setting has at most one modulation, and a CC drives one setting.
-- A voice's `preset` and `euclidean_*` settings redraw its dots on a step
-  whose value differs from what the dots it has read as, and only there: a
-  preset puts its dots, length, pace and rule on, the Euclidean values turn
-  the dots on and off as E(hits, length, rotate) keeping their options. A
-  step without an envelope, or with one at the dots' own value, plays them as
-  drawn. They are read as the step lands.
+- A voice's `preset` and `euclidean_*` settings change its dots only where
+  a step's value differs from what the dots it has read as. A step without
+  an envelope, or with one at the dots' own value, plays them as drawn.
+  - `preset` is read at each dot, where it starts: a dot starting while the
+    envelope holds another preset becomes that preset's dot at its place
+    (the preset's dots repeated over the voice's), and the voice's length,
+    pace and rule stay its own. The envelope counts for one loop of the
+    pattern from the step's start (pattern length × pace, as the step
+    lands); a dot after that reads the envelope's value at the step's start.
+  - `euclidean_*` are read as the step lands and turn the whole step's dots
+    on and off as E(hits, length, rotate), keeping their options.
+  - A voice's `preset` and its `euclidean_*` settings can't both be
+    modulated: binding one while the other is bound is refused.
 - The first voice whose setting is modulated is shown, its card opened in
   the lanes where its gear is, as `set_voices` shows the voice it changes.
 - Changing a modulation's CC or range takes its envelopes along, so each

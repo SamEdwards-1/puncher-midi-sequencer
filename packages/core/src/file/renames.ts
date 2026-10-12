@@ -177,6 +177,44 @@ export const withGates = (patch: unknown): unknown => {
   }
 }
 
+// Version 9 of a patch file made a voice's Preset modulation and its
+// Euclidean Hits, Length and Rotate ones exclude each other
+// (rhythmModulation.ts). A voice that had both keeps its Preset's; the
+// Euclidean ones go, and their CCs' envelopes stay as plain CC envelopes.
+const EUCLID_SETTINGS = new Set(["euclidHits", "euclidLength", "euclidRotate"])
+
+const voiceSetting = (modulation: unknown) =>
+  isObject(modulation) &&
+  isObject(modulation.target) &&
+  modulation.target.kind === "voice"
+    ? { voice: modulation.target.voice, setting: modulation.target.setting }
+    : null
+
+/** A patch from a file before version 9, a voice's Euclidean modulations gone where its Preset is modulated. */
+export const withoutEuclidBesidePreset = (patch: unknown): unknown => {
+  if (!isObject(patch) || !Array.isArray(patch.modulations)) {
+    return patch
+  }
+  const presets = new Set(
+    patch.modulations.flatMap((modulation) => {
+      const target = voiceSetting(modulation)
+      return target?.setting === "preset" ? [target.voice] : []
+    }),
+  )
+  return {
+    ...patch,
+    modulations: patch.modulations.filter((modulation) => {
+      const target = voiceSetting(modulation)
+      return !(
+        target !== null &&
+        typeof target.setting === "string" &&
+        EUCLID_SETTINGS.has(target.setting) &&
+        presets.has(target.voice)
+      )
+    }),
+  }
+}
+
 /** Whether `json` is a file saved before `version`, as far as it says. */
 export const savedBefore = (
   json: unknown,

@@ -154,5 +154,21 @@ export const parityFixtures = (): { name: string; patch: PatchJSON }[] => {
       patch,
     })
   }
+  // Bar-long steps, past one loop of voice 1's five 16th triplets: its
+  // Preset envelope (CC 21's ramp) counts for the loop, the start value
+  // after it (rhythmModulation.ts).
+  const pastLoop = denseFixture()
+  pastLoop.pace = "1bar"
+  pastLoop.modulations = [
+    defaultModulation(
+      pastLoop,
+      { kind: "voice", voice: 0, setting: "preset" },
+      21,
+    ),
+  ]
+  fixtures.push({
+    name: "modulation voice.preset past one loop",
+    patch: pastLoop,
+  })
   return fixtures
 }

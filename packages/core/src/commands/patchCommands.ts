@@ -13,6 +13,7 @@ import {
   sameTarget,
   settingValue,
 } from "../entities/modulation"
+import { rhythmConflict, withPresetOnDots } from "../entities/rhythmModulation"
 import { withRhythmPreset } from "../entities/rhythmPresets"
 import { ScaleJSON } from "../entities/scale"
 import {
@@ -703,12 +704,17 @@ export const setModOut = (
  * already drives go with it: on to its new CC, if that changes, and to the
  * CC values that stand for the same settings in its new range — the nearer
  * end, for one the range no longer reaches — so each step plays as it did
- * wherever it can.
+ * wherever it can. A voice's Preset and its Euclidean settings exclude each
+ * other (rhythmConflict): one can't be given a modulation while the other
+ * has one, and the patch stays as it is.
  */
 export const setModulation = (
   patch: PatchJSON,
   modulation: ModulationJSON,
 ): PatchJSON => {
+  if (rhythmConflict(patch.modulations, modulation.target) !== undefined) {
+    return patch
+  }
   const existing = modulationOf(patch, modulation.target)
   if (existing === undefined) {
     return { ...patch, modulations: [...patch.modulations, modulation] }
@@ -808,15 +814,21 @@ export const trimStepsToLimit = (patch: PatchJSON): PatchJSON => ({
  * Puts a preset on a voice: its dots, their number as the pattern length,
  * its pace and, where it has one, its rule. The preset's dots keep nothing
  * of the ones they replace, and those past its length go back to defaults.
- * An unknown id leaves the patch as it is.
+ * With `dots` — a selection — it goes on those dots alone, each the preset's
+ * dot at its place, and the length, pace and rule stay the voice's
+ * (withPresetOnDots). An unknown id leaves the patch as it is.
  */
 export const applyRhythmPreset = (
   patch: PatchJSON,
   voiceIndex: number,
   id: string,
+  dots?: readonly number[],
 ): PatchJSON => {
   const voice = patch.voices[voiceIndex]
-  const next = withRhythmPreset(voice, id)
+  const next =
+    dots === undefined
+      ? withRhythmPreset(voice, id)
+      : withPresetOnDots(voice, id, dots)
   return next === voice ? patch : setVoice(patch, voiceIndex, next)
 }
 
@@ -837,14 +849,35 @@ export const setEuclidean = (
     withEuclidean(patch.voices[voiceIndex], hits, length, rotate),
   )
 
-/** Reshapes a voice's played dots; see transformDots. */
+/**
+ * Reshapes a voice's played dots; see transformDots. With `dots` — a
+ * selection — only those, in order, as if they were the whole pattern, each
+ * result going back to a selected place: as many as were selected, so the
+ * pattern's length stays (Double fills them from their first half; Halve
+ * packs every other into the first half and switches the rest off).
+ */
 export const transformPattern = (
   patch: PatchJSON,
   voiceIndex: number,
   kind: PatternTransform,
   random: () => number = Math.random,
+  dots?: readonly number[],
 ): PatchJSON => {
   const voice = patch.voices[voiceIndex]
+  if (dots !== undefined) {
+    const places = [...new Set(dots)].sort((a, b) => a - b)
+    const result = transformDots(
+      places.map((place) => voice.pattern[place]),
+      places.length,
+      kind,
+      random,
+    )
+    const pattern = [...voice.pattern]
+    places.forEach((place, index) => {
+      pattern[place] = result.dots[index] ?? { ...pattern[place], on: false }
+    })
+    return setVoice(patch, voiceIndex, { pattern })
+  }
   const result = transformDots(voice.pattern, voice.patternLength, kind, random)
   const pattern = [...voice.pattern]
   pattern.splice(0, result.dots.length, ...result.dots)

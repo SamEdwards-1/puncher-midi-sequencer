@@ -608,6 +608,31 @@ describe("modulation commands", () => {
       ],
     })
 
+  it("refuse a voice's Euclidean modulation beside its Preset's, and the other way round", () => {
+    const preset: ModulationJSON = {
+      target: { kind: "voice", voice: 1, setting: "preset" },
+      cc: 20,
+      from: null,
+      to: "tresillo",
+    }
+    const hits: ModulationJSON = {
+      target: { kind: "voice", voice: 1, setting: "euclidHits" },
+      cc: 21,
+      from: 1,
+      to: 8,
+    }
+    const withPreset = setModulation(createDefaultPatch(), preset)
+    expect(setModulation(withPreset, hits)).toBe(withPreset)
+    const withHits = setModulation(createDefaultPatch(), hits)
+    expect(setModulation(withHits, preset)).toBe(withHits)
+    // another voice's are its own
+    const other = { ...hits, target: { ...hits.target, voice: 2 as const } }
+    expect(setModulation(withPreset, other).modulations).toEqual([
+      preset,
+      other,
+    ])
+  })
+
   it("give a setting one modulation, changed in place", () => {
     const patch = setModulation(modulated(), { ...paces, to: "32nd" })
     expect(patch.modulations).toEqual([{ ...paces, to: "32nd" }])
