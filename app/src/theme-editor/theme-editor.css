@@ -10,15 +10,89 @@ body:has(.theme-studio) { margin: 0; overflow: hidden; background: #10151f; }
 .theme-studio button:disabled:not(.te-preview *) { opacity: .35; cursor: default; }
 .theme-studio :is(button,input,select,textarea,[tabindex]):focus-visible:not(.te-preview *) { outline: 2px solid #91b4ff; outline-offset: 2px; }
 .theme-studio :is(.te-header,.te-editor) .te-primary { color: white; background: #426bd0; }
+.theme-studio .te-header .te-claude { color: #f6e9ff; background: linear-gradient(135deg, #7b4bd6, #d0577f); border-color: #9d6ae8; }
+.theme-studio .te-header .te-claude[aria-busy="true"] { opacity: .75; cursor: progress; }
+/* Claude's direction panel and its takes (FixWithClaude.tsx, ClaudeDirection.tsx): popovers in the top layer, placed under the button by script, so the UA's centring is undone here. */
+.theme-studio .te-claude-popover { position: fixed; inset: auto; margin: 0; width: min(460px, calc(100vw - 16px)); max-height: calc(100vh - 96px); overflow: auto; padding: 16px 18px; border: 1px solid #9d6ae8; border-radius: 8px; background: var(--te-panel); color: #c8d2e6; box-shadow: 0 16px 40px #0009; font-size: 12.5px; line-height: 1.55; }
+/* focused on opening so Escape and a screen reader reach it; it is not a control, so no focus ring ([tabindex] to outweigh the studio-wide focus rule above) */
+.theme-studio .te-claude-popover[tabindex]:focus-visible { outline: none; }
+.theme-studio .te-claude-popover h2 { margin: 0; font-size: 14px; color: #f6e9ff; }
+.theme-studio .te-claude-report:popover-open, .theme-studio .te-direction { display: flex; flex-direction: column; gap: 12px; }
+.theme-studio .te-direction fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.theme-studio .te-direction legend { float: left; margin-right: 6px; color: #92a2bf; font-size: 11px; }
+.theme-studio .te-direction-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.theme-studio .te-direction-head button { border: 1px solid var(--te-border); border-radius: 5px; padding: 3px 9px; background: #222c3d; color: #c8d2e6; font: inherit; font-size: 11.5px; cursor: pointer; }
+.theme-studio .te-direction-sliders { display: grid; gap: 8px; }
+.theme-studio .te-direction-sliders label { display: grid; grid-template-columns: 84px 1fr 86px; align-items: center; gap: 10px; color: #92a2bf; }
+.theme-studio .te-direction-sliders output { color: #e6ecf7; font-weight: 600; }
+.theme-studio .te-direction button[aria-pressed] { border: 1px solid var(--te-border); border-radius: 999px; padding: 3px 10px; background: none; color: #c8d2e6; font: inherit; font-size: 11.5px; cursor: pointer; }
+.theme-studio .te-direction button[aria-pressed="true"] { background: #3b2a63; border-color: #9d6ae8; color: #f6e9ff; }
+.theme-studio .te-direction-brief { display: grid; gap: 5px; color: #92a2bf; font-size: 11px; }
+.theme-studio .te-direction :is(input:not([type]), input[type="text"]) { background: #101722; color: #d2def1; padding: 7px 8px; border: 1px solid var(--te-border); border-radius: 4px; font: inherit; }
+.theme-studio .te-direction-image { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px dashed var(--te-border); border-radius: 6px; color: #92a2bf; }
+.theme-studio .te-direction-image[data-dropping] { border-color: #9d6ae8; background: #9d6ae81a; }
+.theme-studio .te-direction-image label { cursor: pointer; }
+.theme-studio .te-direction-image img { width: 56px; height: 40px; object-fit: cover; border-radius: 4px; }
+.theme-studio .te-direction-image span[role="alert"] { color: #ffb3b3; }
+/* Dark | Light: one segmented toggle, not two chips */
+.theme-studio .te-direction-kind { gap: 0; }
+.theme-studio .te-direction-kind button[aria-pressed] { border-radius: 0; padding: 3px 14px; }
+.theme-studio .te-direction-kind button[aria-pressed]:first-of-type { border-radius: 999px 0 0 999px; }
+.theme-studio .te-direction-kind button[aria-pressed]:last-of-type { border-radius: 0 999px 999px 0; margin-left: -1px; }
+.theme-studio .te-direction-keep label { display: inline-flex; gap: 5px; align-items: center; margin-right: 8px; }
+.theme-studio .te-direction-run { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--te-border); }
+.theme-studio .te-direction-run > button { margin-left: auto; }
+.theme-studio .te-claude-report-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.theme-studio .te-claude-report-head .te-claude-close { border: 0; background: none; color: #92a2bf; font-size: 20px; line-height: 1; padding: 0 4px; cursor: pointer; }
+.theme-studio .te-claude-report-head .te-claude-close:hover { color: #f6e9ff; }
+.theme-studio .te-claude-takes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+/* Save sits over its card's top right, beside the card's own button rather than in it */
+.theme-studio .te-claude-takes > li { position: relative; }
+.theme-studio .te-claude-takes .te-claude-save { position: absolute; top: 8px; right: 8px; padding: 2px 9px; font-size: 11px; }
+.theme-studio .te-claude-take-head { padding-right: 56px; }
+.theme-studio .te-claude-actions .te-claude-save-all { margin-right: auto; }
+.theme-studio .te-claude-take { width: 100%; display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--te-border); border-radius: 6px; background: #141a25; color: #c8d2e6; font: inherit; text-align: left; }
+.theme-studio button.te-claude-take { cursor: pointer; }
+.theme-studio button.te-claude-take:hover { border-color: #6a5a92; }
+.theme-studio .te-claude-take[aria-pressed="true"] { border-color: #9d6ae8; box-shadow: inset 0 0 0 1px #9d6ae8; }
+.theme-studio .te-claude-take[data-state] { color: #92a2bf; }
+.theme-studio .te-claude-take[data-state="failed"] { color: #ffb3b3; }
+.theme-studio .te-claude-take-head { display: flex; justify-content: space-between; gap: 8px; color: #f6e9ff; }
+.theme-studio .te-claude-take-head em { font-style: normal; font-size: 11px; color: #c9a8ff; }
+.theme-studio .te-claude-swatches { display: flex; height: 14px; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px #ffffff1a; }
+.theme-studio .te-claude-swatches > span { flex: 1; }
+.theme-studio .te-claude-verdict { color: #92a2bf; font-size: 11.5px; }
+.theme-studio .te-claude-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .theme-studio .te-project { flex: none; display: flex; gap: 24px; align-items: end; flex-wrap: wrap; padding: 14px 28px; border-bottom: 1px solid var(--te-border); }
 .theme-studio :is(.te-project,.te-editor) label { display: grid; gap: 5px; color: #92a2bf; font-size: 11px; }
 .theme-studio :where(.te-project,.te-editor) :where(input:not([type=checkbox]):not([type=range]),select,textarea) { background: #101722; color: #d2def1; padding: 8px; border: 1px solid var(--te-border); border-radius: 4px; font: 12px/1.5 inherit; min-width: 0; width: 100%; }
 .theme-studio :where(.te-project,.te-editor) :where(input:not([type=checkbox]):not([type=range]),select):hover { background: #202d43; }
+/* The From VS Code dialog (VSCodeImport.tsx). It sits in the header for the header's button styles, but showModal puts it in the top layer, so it lays itself out. */
+.theme-studio .te-vscode { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 22px 24px; border: 1px solid var(--te-border); border-radius: 8px; background: var(--te-panel); color: #c8d2e6; display: none; flex-direction: column; gap: 14px; }
+.theme-studio .te-vscode[open] { display: flex; }
+.theme-studio .te-vscode::backdrop { background: #05080d80; }
+.theme-studio .te-vscode h2 { margin: 0; font-size: 16px; color: #e6ecf7; }
+.theme-studio .te-vscode p { margin: 0; }
+.theme-studio .te-vscode p code { font: 12px var(--te-mono); color: #c8d2e6; }
+.theme-studio .te-vscode p, .theme-studio .te-vscode label { color: #92a2bf; font-size: 12px; }
+.theme-studio .te-vscode label { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.theme-studio .te-vscode :is(textarea,select) { background: #101722; color: #d2def1; padding: 8px; border: 1px solid var(--te-border); border-radius: 4px; font: 12px/1.5 var(--te-mono); }
+.theme-studio .te-vscode select { font-family: inherit; }
+.theme-studio .te-vscode textarea { height: min(46vh, 420px); resize: vertical; white-space: pre; }
+.theme-studio .te-vscode .te-vscode-error { color: #ff9d9d; }
+.theme-studio .te-vscode-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .theme-studio .te-status { margin: 0 0 8px auto; max-width: 360px; color: #7f94b9; font-size: 11px; }
 
 /* The editor and the preview scroll on their own; the editor is as wide as
-   its splitter makes it, and always leaves the preview some room. */
-.theme-studio .te-workspace { --te-pane-shown: clamp(300px, var(--te-pane), calc(100vw - 360px)); position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--te-pane-shown) minmax(0, 1fr); }
+   its splitter makes it, and always leaves the preview some room.
+   The width is registered as not inherited, and the workspace and the
+   splitter each work it out from their own --te-pane: dragging the splitter
+   changes it on every move, and an inherited custom property would restyle
+   everything under the workspace each time (~25 ms a move, the preview). */
+@property --te-pane { syntax: "<length>"; inherits: false; initial-value: 410px; }
+@property --te-pane-shown { syntax: "<length>"; inherits: false; initial-value: 410px; }
+.theme-studio :is(.te-workspace, .te-splitter) { --te-pane-shown: clamp(300px, var(--te-pane), calc(100vw - 360px)); }
+.theme-studio .te-workspace { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: var(--te-pane-shown) minmax(0, 1fr); }
 .theme-studio .te-editor { padding: 0 22px 22px; border-right: 1px solid var(--te-border); overflow: auto; min-height: 0; }
 .theme-studio .te-splitter { position: absolute; top: 0; bottom: 0; left: calc(var(--te-pane-shown) - 4px); width: 8px; z-index: 5; cursor: col-resize; touch-action: none; }
 .theme-studio .te-splitter::after { content: ""; position: absolute; inset: 0 3px; transition: background .15s; }
@@ -86,6 +160,9 @@ body:has(.theme-studio) { margin: 0; overflow: hidden; background: #10151f; }
 .theme-studio .te-picker-plane { position: relative; aspect-ratio: 240 / 150; border-radius: 6px; background: repeating-linear-gradient(135deg, #1b2231 0 4px, #141a25 4px 8px); box-shadow: inset 0 0 0 1px #ffffff14; cursor: crosshair; touch-action: none; }
 .theme-studio .te-picker-plane canvas { display: block; width: 100%; height: 100%; border-radius: 6px; }
 .theme-studio .te-picker-hue { position: relative; height: 12px; border-radius: 6px; cursor: pointer; touch-action: none; }
+.theme-studio .te-picker-modes { margin: 0; border: 0; min-width: 0; display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: #0b0f17; justify-self: start; }
+.theme-studio .te-picker-modes button { border: 0; border-radius: 4px; padding: 3px 9px; background: none; color: #8291af; font: 11px/1.4 var(--te-mono); cursor: pointer; }
+.theme-studio .te-picker-modes button[aria-pressed="true"] { background: #2a3650; color: #e6ecf7; }
 .theme-studio .te-picker-mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0009, 0 1px 4px #0008; pointer-events: none; }
 .theme-studio .te-picker-plane .te-picker-mark { top: auto; }
 .theme-studio .te-picker-row { display: flex; align-items: center; gap: 8px; }
@@ -149,13 +226,26 @@ body:has(.theme-studio) { margin: 0; overflow: hidden; background: #10151f; }
 .theme-studio .te-preview-heading label { display: flex; align-items: center; gap: 6px; color: #9bacca; font-size: 12px; cursor: pointer; }
 .theme-studio .te-preview-note { font-size: 11px; margin: 10px 0 20px; }
 .theme-studio .te-preview-frame { position: relative; }
-.theme-studio .te-preview { padding: 22px; border: 1px solid var(--midiseq-divider); border-radius: 10px; background: var(--midiseq-background); color: var(--midiseq-fg); font: 12px/1.5 var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); box-shadow: 0 14px 60px #0003; }
+.theme-studio .te-preview { overflow: hidden; border: 1px solid var(--midiseq-divider); border-radius: 10px; background: var(--midiseq-background); color: var(--midiseq-fg); font: 12px/1.5 var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); box-shadow: 0 14px 60px #0003; }
 
-/* Picking colors: the preview's contents ignore the mouse, so nothing in it
-   lights up as hovered, and a press can't work its controls. */
-.theme-studio .te-preview[data-inspect] { cursor: crosshair; }
-.theme-studio .te-preview[data-inspect] * { pointer-events: none !important; }
-.theme-studio .te-preview[data-probing], .theme-studio .te-preview[data-probing] * { transition: none !important; }
+/* The app's editor, as a desktop window lays it out, in a box like a
+   window. It needs a definite height: the roll grows to fill its column's
+   view (EnvelopeEditor), so with height: auto it grows without end, and at
+   any height the column scrolls on past the grid to the envelope editor. */
+.theme-studio .te-preview-app { display: flex; flex-direction: column; height: 1000px; }
+/* The editor's MIDI and synth status toast (ui/Toast, the only [data-tone]):
+   the preview has no MIDI or sound, so it would always complain, fixed over
+   the studio. Its colours are fixed, not theme tokens, so nothing is lost. */
+.theme-studio .te-preview [data-tone] { display: none; }
+
+/* Picking colors: a layer over the preview takes the mouse, so nothing in
+   the preview lights up as hovered and a press can't work its controls; it
+   hands the wheel on to the preview's scrolling boxes (ThemeEditor). The
+   preview is its own stacking context then, so nothing in it rises above. */
+.theme-studio .te-preview-frame[data-inspect] .te-preview { isolation: isolate; }
+/* set while a drag moves colors (ThemeEditor's beginGesture) */
+.theme-studio .te-preview[data-moving], .theme-studio .te-preview[data-moving] * { transition: none !important; }
+.theme-studio .te-inspect-layer { position: absolute; inset: 0; z-index: 3; cursor: crosshair; }
 .theme-studio .te-inspect-box { position: absolute; z-index: 4; border-radius: 3px; outline: 1px dashed #fff; outline-offset: 1px; box-shadow: 0 0 0 2px #0009; pointer-events: none; }
 .theme-studio .te-inspect-box span { position: absolute; left: -2px; bottom: calc(100% + 4px); padding: 1px 6px; border-radius: 3px; background: #10151f; color: #e3e9f5; font: 600 10px/1.5 Inter, system-ui, sans-serif; white-space: nowrap; }
 .theme-studio .te-inspect-card { position: absolute; z-index: 6; width: 290px; min-width: 0; margin: 0; padding: 6px; display: grid; gap: 2px; border: 1px solid var(--te-border); border-radius: 8px; background: #10151f; box-shadow: 0 12px 32px #000a; }

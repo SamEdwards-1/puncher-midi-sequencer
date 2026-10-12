@@ -49,7 +49,7 @@ Below 768 px, the tabs are **Grid** and **Step**. The top bar keeps one menu, wi
 
 - **Grid** shows the grid and its action buttons. Long-press a step for its menu. Over the grid, one line sums up the sequencer's settings: size, pace, direction, loop, scale, and transpose. Tap it for the **Sequence** sheet, which has every setting the sequencer's row has, the scales found in the notes as chips under the scale.
 - **Step** shows the step editor folded to its header, the open voice as two rows of eight dots, the other voices as small dots, and the piano roll.
-- Tap a dot to toggle it and open its voice on it. Long-press a dot to open its voice without toggling it. Draw a finger across a voice's dots to paint them all the way the first one went; that opens nothing.
+- Tap a dot to toggle it and open its voice on it. Long-press a dot to open its voice without toggling it. Draw a finger across a voice's dots to paint them all the way the first one went; that opens nothing. In the open voice, hold a dot and then draw along the row to [select dots](/docs/voices#select-dots) instead.
 - Tap a note in the piano roll to flash the dot that plays it.
 - Once a dot is selected, the bar at the bottom names it. **Options** opens all of the dot's options in a sheet.
 - The open voice's card sums up its settings beside its name. The settings button beside **Mute** and **Solo** opens them all in a sheet: pace, pattern, rule, velocity, gate, transposition and scale fit, MIDI channel, and instrument.

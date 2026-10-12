@@ -97,6 +97,7 @@ const describeEnvelope = (patch: PatchJSON, envelope: EnvelopeJSON) => {
           modulation.target,
           modulationValueAt(modulation, point.value),
           localized,
+          patch.customPresets,
         ),
       }),
     })),

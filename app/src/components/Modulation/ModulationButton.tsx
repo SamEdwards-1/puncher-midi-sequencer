@@ -1,18 +1,24 @@
 import {
   CC_NAMES,
+  CustomPresetJSON,
   choiceIndex,
   defaultModulation,
+  heldPresetChoices,
   ModulationJSON,
   ModulationTarget,
+  ModulationValue,
   modulationChoices,
   modulationCount,
   modulationOf,
   nextModulationCC,
+  rhythmConflict,
   sameTarget,
 } from "@midiseq/core"
 import {
+  createContext,
   FC,
   RefObject,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -75,17 +81,46 @@ const parseNumber = (text: string) => {
 }
 
 /**
+ * Gears a part of the page turns off, and why (#310): the Presets panel
+ * turns off its Pace's while the voice's Preset is modulated, Pace keeping
+ * its own modulation in the strip. `describedBy` names the element that
+ * says so where everyone can read it. A voice's Preset and its Hits, Length
+ * and Rotate turn each other's off wherever their gears are, from the patch
+ * (rhythmConflict), with or without this.
+ */
+export interface GearBlocks {
+  reason: (target: ModulationTarget) => string | undefined
+  describedBy?: string
+}
+export const GearBlocksContext = createContext<GearBlocks | null>(null)
+
+/**
  * The gear beside a setting's label, which opens its modulation: a CC that
  * drives the setting from the steps' envelopes. It shows while the label is
  * hovered, and stays, in the envelopes' colour, while the setting is
- * modulated. `className` places it.
+ * modulated. `className` places it. Blocked (GearBlocks), it stays in the
+ * tab order, dimmed and aria-disabled, its tooltip saying why, and opens
+ * nothing.
  */
 export const ModulationButton: FC<{
   target: ModulationTarget
   className?: string
   // shown while its own control is hovered, in a group/control
   ofControl?: boolean
-}> = ({ target, className, ofControl = false }) => {
+  // always drawn: what it is in shows and hides it (the Presets list's rows)
+  always?: boolean
+  // 44 px, for a finger, as a phone's sheet's rows are
+  big?: boolean
+  // told as its popover opens and closes
+  onOpenChange?: (open: boolean) => void
+}> = ({
+  target,
+  className,
+  ofControl = false,
+  always = false,
+  big = false,
+  onOpenChange,
+}) => {
   const localized = useLocalization()
   const format = useFormat()
   // the setting's own modulation, which most edits leave as it was; a
@@ -94,8 +129,32 @@ export const ModulationButton: FC<{
     (patch) => modulationOf(patch, target),
     [JSON.stringify(target)],
   )
+  // the rhythm setting whose modulation keeps this one from having one
+  const conflict = usePatchSelector(
+    (patch) => rhythmConflict(patch.modulations, target)?.setting,
+    [JSON.stringify(target)],
+  )
+  const blocks = useContext(GearBlocksContext)
+  const blocked =
+    conflict === undefined
+      ? blocks?.reason(target)
+      : localized[
+          conflict === "preset"
+            ? "sequencer-modulation-blocked-euclid"
+            : "sequencer-modulation-blocked-preset"
+        ]
   const button = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
+  // Gone while open — the Presets list's gear moving to another row as an
+  // undo takes its custom preset away — it is told closed too, or a list
+  // holding its rows for the popover would hold them for good.
+  const closing = useRef<(() => void) | undefined>(undefined)
+  closing.current = open ? () => onOpenChange?.(false) : undefined
+  useEffect(() => () => closing.current?.(), [])
   // a modulated setting's gear says so in its name, not only in its filled
   // icon and its title (4.1.2)
   const name =
@@ -114,27 +173,46 @@ export const ModulationButton: FC<{
         ref={button}
         type="button"
         aria-label={name}
-        aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-haspopup={blocked === undefined ? "dialog" : undefined}
+        aria-expanded={blocked === undefined ? open : undefined}
+        aria-disabled={blocked !== undefined || undefined}
+        aria-describedby={
+          blocked === undefined ? undefined : blocks?.describedBy
+        }
         title={
-          modulation === undefined
+          blocked ??
+          (modulation === undefined
             ? name
-            : format("sequencer-modulation-by", { cc: modulation.cc })
+            : format("sequencer-modulation-by", { cc: modulation.cc }))
         }
         data-modulated={modulation !== undefined}
+        data-blocked={blocked !== undefined}
         className={cn(
-          GEAR,
+          // blocked, it is the gear without its hover, faded; big, in a
+          // sheet's row (the Presets list on a phone), 44 px, not 24
+          (blocked === undefined
+            ? GEAR
+            : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
+          ).replace("size-6", big ? "size-11" : "size-6"),
           modulation !== undefined
-            ? "text-envelope"
-            : "text-fg-tertiary hover:text-fg",
-          modulation !== undefined || open
+            ? blocked === undefined
+              ? "text-envelope"
+              : "text-envelope/50"
+            : blocked === undefined
+              ? "text-fg-tertiary hover:text-fg"
+              : "text-fg-tertiary/50",
+          always || modulation !== undefined || open
             ? "opacity-100"
             : ofControl
               ? UNTIL_CONTROL_HOVERED
               : UNTIL_HOVERED,
           className,
         )}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (blocked === undefined) {
+            setOpen(!open)
+          }
+        }}
       >
         {modulation === undefined ? (
           <CogOutlineIcon size={14} />
@@ -142,7 +220,7 @@ export const ModulationButton: FC<{
           <CogIcon size={14} />
         )}
       </button>
-      {open && (
+      {open && blocked === undefined && (
         <ModulationPopover
           target={target}
           anchor={button}
@@ -365,12 +443,14 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-from"]}
           target={target}
           value={shown.from}
+          custom={patch.customPresets}
           onChange={(from) => change({ ...shown, from })}
         />
         <RangeSelect
           label={localized["sequencer-modulation-to"]}
           target={target}
           value={shown.to}
+          custom={patch.customPresets}
           onChange={(to) => change({ ...shown, to })}
         />
       </div>
@@ -462,19 +542,30 @@ const ModulationPopover: FC<{
   )
 }
 
-/** One end of a modulation's range, from every value its setting has. */
+/**
+ * One end of a modulation's range, from every value its setting has — but
+ * for a Preset, only the custom slots the patch holds (and the end itself,
+ * should its slot be empty): an empty one is a choice too, playing the dots
+ * as drawn, but not one to offer (customPresets.ts).
+ */
 const RangeSelect: FC<{
   label: string
   target: ModulationTarget
   value: ModulationJSON["from"]
+  custom: readonly CustomPresetJSON[] | undefined
   onChange: (value: ModulationJSON["from"]) => void
-}> = ({ label, target, value, onChange }) => {
+}> = ({ label, target, value, custom, onChange }) => {
   const localized = useLocalization()
   const format = useFormat()
   const choices = modulationChoices(target)
+  const at = Math.max(0, choiceIndex(choices, value))
+  const offered: readonly ModulationValue[] =
+    target.kind === "voice" && target.setting === "preset"
+      ? heldPresetChoices(custom)
+      : choices
   const option = (index: number) => (
     <option key={index} value={index}>
-      {modulationValueLabel(target, choices[index], localized, format)}
+      {modulationValueLabel(target, choices[index], localized, custom, format)}
     </option>
   )
   return (
@@ -483,10 +574,12 @@ const RangeSelect: FC<{
       <Select
         aria-label={`${modulationTargetLabel(target, localized)} ${label}`}
         className="min-w-0"
-        value={String(Math.max(0, choiceIndex(choices, value)))}
+        value={String(at)}
         onChange={(event) => onChange(choices[Number(event.target.value)])}
       >
-        {choices.map((_, index) => option(index))}
+        {choices.map((choice, index) =>
+          index === at || offered.includes(choice) ? option(index) : null,
+        )}
       </Select>
     </>
   )

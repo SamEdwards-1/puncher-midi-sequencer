@@ -8,7 +8,7 @@ order: 12
 ## Record notes {#record-notes}
 
 1. Enable your keyboard in **Settings → MIDI → Inputs**.
-2. Set **Step notes** to the number of notes each step should hold.
+2. Set **Notes per step** to the number of notes each step should hold.
 3. Select the starting step, then arm **Record**. The take starts on the selected step; select another step to move it.
 4. Play a chord or enter notes one at a time.
 

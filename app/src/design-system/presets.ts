@@ -11,13 +11,13 @@ export const themePresets: {
 }[] = [
   {
     id: "dark",
-    name: "Default dark · Deep Harbor",
+    name: "Default dark · Graphite Ink",
     type: "dark",
     tokens: paletteOf(css, ":root"),
   },
   {
     id: "light",
-    name: "Default light · Overcast",
+    name: "Default light · Inked Vellum",
     type: "light",
     tokens: paletteOf(css, ':root[data-theme="light"]'),
   },

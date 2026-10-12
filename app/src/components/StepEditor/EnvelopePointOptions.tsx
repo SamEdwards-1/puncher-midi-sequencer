@@ -7,6 +7,7 @@ import {
 } from "@midiseq/core"
 import { FC, useEffect, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { usePatchSelector } from "../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
@@ -51,6 +52,7 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
   useEffect(() => {
     popup.current?.querySelector<HTMLElement>("input")?.focus()
   }, [])
+  const customPresets = usePatchSelector((patch) => patch.customPresets)
   const options = useMemo(
     () =>
       modulation === undefined
@@ -61,10 +63,11 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
               modulation.target,
               value,
               localized,
+              customPresets,
               format,
             ),
           })),
-    [modulation, localized, format],
+    [modulation, localized, customPresets, format],
   )
 
   // a run of steps, or a drag, is one undo entry

@@ -44,7 +44,7 @@ describe("editing the sequencer", () => {
     choose(sequencerPanel().getByLabelText("Pace"), "16th")
     expect(patch().pace).toBe("16th")
 
-    pick(sequencerPanel(), "Step notes", "2")
+    pick(sequencerPanel(), "Notes per step", "2")
     expect(patch().maxNotesPerStep).toBe(2)
 
     fireEvent.click(

@@ -1,0 +1,1067 @@
+{
+  "format": "puncher-theme-project",
+  "version": 1,
+  "name": "Concrete Fern",
+  "type": "light",
+  "palette": [
+    {
+      "id": "theme",
+      "name": "theme",
+      "group": "Accent",
+      "l": 0.52,
+      "c": 0.16,
+      "h": 138,
+      "start": {
+        "l": 0.5817087670231453,
+        "c": 0.12736024968052945,
+        "h": 68.34557905405012
+      }
+    },
+    {
+      "id": "on-surface",
+      "name": "on-surface",
+      "group": "",
+      "l": 1,
+      "c": 0,
+      "h": 224,
+      "start": {
+        "l": 0.9999999934735462,
+        "c": 3.7273995535192846e-8,
+        "h": 0
+      }
+    },
+    {
+      "id": "fg",
+      "name": "fg",
+      "group": "Text",
+      "l": 0.575,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.7334779529592257,
+        "c": 0.13743286255669934,
+        "h": 272.10377318068583
+      }
+    },
+    {
+      "id": "fg-secondary",
+      "name": "fg-secondary",
+      "group": "Text",
+      "l": 0.38,
+      "c": 0.012,
+      "h": 224,
+      "start": {
+        "l": 0.578127741898898,
+        "c": 0.23105499328764972,
+        "h": 271.91575774465804
+      },
+      "unlinked": true
+    },
+    {
+      "id": "fg-tertiary",
+      "name": "fg-tertiary",
+      "group": "Text",
+      "l": 0.49,
+      "c": 0.012,
+      "h": 224,
+      "start": {
+        "l": 0.49420416040447074,
+        "c": 0.28570874306501076,
+        "h": 271.82136534082184
+      },
+      "unlinked": true
+    },
+    {
+      "id": "divider",
+      "name": "divider",
+      "group": "Surfaces",
+      "l": 0.28,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.18991508265323223,
+        "c": 0.1173834942379044,
+        "h": 277.1292914163024
+      }
+    },
+    {
+      "id": "popup-border",
+      "name": "popup-border",
+      "group": "Surfaces",
+      "l": 0.16,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.23474944350579105,
+        "c": 0.14925828388975426,
+        "h": 273.56160495953753
+      }
+    },
+    {
+      "id": "background",
+      "name": "background",
+      "group": "Surfaces",
+      "l": 0.9,
+      "c": 0.007,
+      "h": 224,
+      "start": {
+        "l": 0.26436455652010754,
+        "c": 0.16819690760611816,
+        "h": 273.4828548012679
+      }
+    },
+    {
+      "id": "background-secondary",
+      "name": "background-secondary",
+      "group": "Surfaces",
+      "l": 0.965,
+      "c": 0.005,
+      "h": 224,
+      "start": {
+        "l": 0.3574924475600471,
+        "c": 0.2249986070450192,
+        "h": 274.81722857239754
+      }
+    },
+    {
+      "id": "background-dark",
+      "name": "background-dark",
+      "group": "Surfaces",
+      "l": 0.82,
+      "c": 0.008,
+      "h": 224,
+      "start": {
+        "l": 0.23429284484544763,
+        "c": 0.15721520866515554,
+        "h": 267.39226394691786
+      }
+    },
+    {
+      "id": "editor-background",
+      "name": "editor-background",
+      "group": "Surfaces",
+      "l": 0.955,
+      "c": 0.005,
+      "h": 224,
+      "start": {
+        "l": 0.23429284484544763,
+        "c": 0.15721520866515554,
+        "h": 267.39226394691786
+      }
+    },
+    {
+      "id": "ruler-background",
+      "name": "ruler-background",
+      "group": "Surfaces",
+      "l": 0.85,
+      "c": 0.008,
+      "h": 224,
+      "start": {
+        "l": 0.18243940685310714,
+        "c": 0.122773934112106,
+        "h": 267.08299254409917
+      }
+    },
+    {
+      "id": "ruler-label",
+      "name": "ruler-label",
+      "group": "Text",
+      "l": 0.7749999999999999,
+      "c": 0.012,
+      "h": 224,
+      "start": {
+        "l": 0.5969587235293565,
+        "c": 0.21914856928569237,
+        "h": 271.8596005877315
+      }
+    },
+    {
+      "id": "roll-white",
+      "name": "roll-white",
+      "group": "Piano roll",
+      "l": 0.955,
+      "c": 0.005,
+      "h": 224,
+      "start": {
+        "l": 0.2602109114279349,
+        "c": 0.15916402196457405,
+        "h": 267.4239226592233
+      }
+    },
+    {
+      "id": "roll-black",
+      "name": "roll-black",
+      "group": "Piano roll",
+      "l": 0.9,
+      "c": 0.007,
+      "h": 224,
+      "start": {
+        "l": 0.23969225356598864,
+        "c": 0.15790446185832857,
+        "h": 267.2548840463504
+      }
+    },
+    {
+      "id": "roll-band",
+      "name": "roll-band",
+      "group": "",
+      "l": 0,
+      "c": 0,
+      "h": 224,
+      "start": {
+        "l": 0.03827313607535347,
+        "c": 0.026520647006682378,
+        "h": 264.052020638055
+      }
+    },
+    {
+      "id": "piano-octave",
+      "name": "piano-octave",
+      "group": "Piano roll",
+      "l": 0.72,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.29589619576022186,
+        "c": 0.15863906180843626,
+        "h": 267.4934512850034
+      }
+    },
+    {
+      "id": "piano-white",
+      "name": "piano-white",
+      "group": "Piano roll",
+      "l": 0.99,
+      "c": 0.003,
+      "h": 224,
+      "start": {
+        "l": 0.40068758859524456,
+        "c": 0.16321035326025912,
+        "h": 267.3517010718799
+      }
+    },
+    {
+      "id": "piano-black",
+      "name": "piano-black",
+      "group": "Piano roll",
+      "l": 0.24,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.3544606319528042,
+        "c": 0.1612488937636475,
+        "h": 267.27999956455676
+      }
+    },
+    {
+      "id": "piano-edge",
+      "name": "piano-edge",
+      "group": "Piano roll",
+      "l": 0.65,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.3165119969199069,
+        "c": 0.15956280994145156,
+        "h": 267.34617062374787
+      }
+    },
+    {
+      "id": "piano-label",
+      "name": "piano-label",
+      "group": "Piano roll",
+      "l": 0.3,
+      "c": 0.012,
+      "h": 224,
+      "start": {
+        "l": 0.7318769868179659,
+        "c": 0.1378507287268625,
+        "h": 267.4305418564577
+      }
+    },
+    {
+      "id": "editor-grid",
+      "name": "editor-grid",
+      "group": "Piano roll",
+      "l": 0.76,
+      "c": 0.009,
+      "h": 224,
+      "start": {
+        "l": 0.3596156852810457,
+        "c": 0.16788713916558412,
+        "h": 267.27786706557043
+      }
+    },
+    {
+      "id": "editor-grid-secondary",
+      "name": "editor-grid-secondary",
+      "group": "Piano roll",
+      "l": 0.86,
+      "c": 0.007,
+      "h": 224,
+      "start": {
+        "l": 0.29376176996903264,
+        "c": 0.16212108961184624,
+        "h": 267.3577443332009
+      }
+    },
+    {
+      "id": "record",
+      "name": "record",
+      "group": "Status",
+      "l": 0.57,
+      "c": 0.22,
+      "h": 27,
+      "start": {
+        "l": 0.6874103253044925,
+        "c": 0.1564773595028726,
+        "h": 12.292061266417136
+      }
+    },
+    {
+      "id": "shadow",
+      "name": "shadow",
+      "group": "",
+      "l": 0,
+      "c": 0,
+      "h": 224,
+      "start": {
+        "l": 0,
+        "c": 0,
+        "h": 0
+      }
+    },
+    {
+      "id": "highlight",
+      "name": "highlight",
+      "group": "Surfaces",
+      "l": 0.5,
+      "c": 0.06,
+      "h": 224,
+      "start": {
+        "l": 0.578127741898898,
+        "c": 0.23105499328764972,
+        "h": 271.91575774465804
+      }
+    },
+    {
+      "id": "green",
+      "name": "green",
+      "group": "Status",
+      "l": 0.58,
+      "c": 0.16,
+      "h": 152,
+      "start": {
+        "l": 0.6940506014314378,
+        "c": 0.17210773509117955,
+        "h": 123.90401319348325
+      }
+    },
+    {
+      "id": "red",
+      "name": "red",
+      "group": "Status",
+      "l": 0.57,
+      "c": 0.21,
+      "h": 25,
+      "start": {
+        "l": 0.7233298275401675,
+        "c": 0.15725400962004363,
+        "h": 12.097549674926256
+      }
+    },
+    {
+      "id": "yellow",
+      "name": "yellow",
+      "group": "Status",
+      "l": 0.78,
+      "c": 0.16,
+      "h": 78,
+      "start": {
+        "l": 0.5817087670231453,
+        "c": 0.12736024968052945,
+        "h": 68.34557905405012
+      }
+    },
+    {
+      "id": "step",
+      "name": "step",
+      "group": "Surfaces",
+      "l": 0.22,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.39719311750138137,
+        "c": 0.17833108963677952,
+        "h": 273.60640115173294
+      },
+      "unlinked": true
+    },
+    {
+      "id": "step-rest",
+      "name": "step-rest",
+      "group": "Surfaces",
+      "l": 0.78,
+      "c": 0.008,
+      "h": 224,
+      "start": {
+        "l": 0.5419062993949574,
+        "c": 0.0662844984883937,
+        "h": 68.1015611669842
+      }
+    },
+    {
+      "id": "step-skip",
+      "name": "step-skip",
+      "group": "Surfaces",
+      "l": 0.87,
+      "c": 0.006,
+      "h": 224,
+      "start": {
+        "l": 0.30436676137930296,
+        "c": 0.17076624617404101,
+        "h": 273.4297416773236
+      }
+    },
+    {
+      "id": "grid-dot",
+      "name": "grid-dot",
+      "group": "",
+      "l": 0.7,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.3417830611512418,
+        "c": 0.1747264857771543,
+        "h": 273.618805366336
+      }
+    },
+    {
+      "id": "step-ring",
+      "name": "step-ring",
+      "group": "Accent",
+      "l": 0.48,
+      "c": 0.15,
+      "h": 140,
+      "start": {
+        "l": 0.5817087670231453,
+        "c": 0.12736024968052945,
+        "h": 68.34557905405012
+      },
+      "unlinked": true
+    },
+    {
+      "id": "step-progress",
+      "name": "step-progress",
+      "group": "",
+      "l": 0.76,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.18243940685310714,
+        "c": 0.122773934112106,
+        "h": 267.08299254409917
+      }
+    },
+    {
+      "id": "scrollbar",
+      "name": "scrollbar",
+      "group": "",
+      "l": 0.35,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.4700708068715326,
+        "c": 0.29644069665676687,
+        "h": 271.90796907998026
+      }
+    },
+    {
+      "id": "scrollbar-hover",
+      "name": "scrollbar-hover",
+      "group": "",
+      "l": 0.3,
+      "c": 0.01,
+      "h": 224,
+      "start": {
+        "l": 0.4700708068715326,
+        "c": 0.29644069665676687,
+        "h": 271.90796907998026
+      }
+    },
+    {
+      "id": "jump-0",
+      "name": "jump-0",
+      "group": "Markers",
+      "l": 0.7,
+      "c": 0.15,
+      "h": 44,
+      "start": {
+        "l": 0.8691362562275913,
+        "c": 0.17735132499584422,
+        "h": 91.26743614415875
+      }
+    },
+    {
+      "id": "jump-1",
+      "name": "jump-1",
+      "group": "Markers",
+      "l": 0.68,
+      "c": 0.15,
+      "h": 141,
+      "start": {
+        "l": 0.8924762143207592,
+        "c": 0.13495685692724177,
+        "h": 188.59897576425115
+      }
+    },
+    {
+      "id": "jump-2",
+      "name": "jump-2",
+      "group": "Markers",
+      "l": 0.66,
+      "c": 0.15,
+      "h": 293,
+      "start": {
+        "l": 0.7762340722285785,
+        "c": 0.17492057690098065,
+        "h": 340.4939074146125
+      }
+    },
+    {
+      "id": "jump-3",
+      "name": "jump-3",
+      "group": "Markers",
+      "l": 0.74,
+      "c": 0.15,
+      "h": 80,
+      "start": {
+        "l": 0.8414134688147329,
+        "c": 0.20444062732037713,
+        "h": 127.28621403333051
+      }
+    },
+    {
+      "id": "jump-4",
+      "name": "jump-4",
+      "group": "Markers",
+      "l": 0.64,
+      "c": 0.18,
+      "h": 7,
+      "start": {
+        "l": 0.7319341065427132,
+        "c": 0.17522288863144928,
+        "h": 53.99434860688302
+      }
+    },
+    {
+      "id": "jump-5",
+      "name": "jump-5",
+      "group": "Markers",
+      "l": 0.6,
+      "c": 0.16,
+      "h": 249,
+      "start": {
+        "l": 0.6216944052702582,
+        "c": 0.2338227199778745,
+        "h": 296.7074806424979
+      }
+    },
+    {
+      "id": "jump-6",
+      "name": "jump-6",
+      "group": "Markers",
+      "l": 0.68,
+      "c": 0.15,
+      "h": 110,
+      "start": {
+        "l": 0.6854174906178,
+        "c": 0.15670377992420637,
+        "h": 157.7826369521349
+      }
+    },
+    {
+      "id": "jump-7",
+      "name": "jump-7",
+      "group": "Markers",
+      "l": 0.68,
+      "c": 0.11,
+      "h": 190,
+      "start": {
+        "l": 0.7671672626309557,
+        "c": 0.13609448705979743,
+        "h": 237.5028606242548
+      }
+    },
+    {
+      "id": "collision-0",
+      "name": "collision-0",
+      "group": "Markers",
+      "l": 0.62,
+      "c": 0.2,
+      "h": 350,
+      "start": {
+        "l": 0.698906076846425,
+        "c": 0.19186548178125953,
+        "h": 23.470472657889673
+      }
+    },
+    {
+      "id": "collision-1",
+      "name": "collision-1",
+      "group": "Markers",
+      "l": 0.7,
+      "c": 0.15,
+      "h": 44,
+      "start": {
+        "l": 0.8691362562275913,
+        "c": 0.17735132499584422,
+        "h": 91.26743614415875
+      }
+    },
+    {
+      "id": "collision-2",
+      "name": "collision-2",
+      "group": "Markers",
+      "l": 0.68,
+      "c": 0.15,
+      "h": 141,
+      "start": {
+        "l": 0.8924762143207592,
+        "c": 0.13495685692724177,
+        "h": 188.59897576425115
+      }
+    },
+    {
+      "id": "collision-3",
+      "name": "collision-3",
+      "group": "Markers",
+      "l": 0.74,
+      "c": 0.15,
+      "h": 87,
+      "start": {
+        "l": 0.7941133969576107,
+        "c": 0.2165483640534379,
+        "h": 134.26062125143727
+      }
+    },
+    {
+      "id": "collision-4",
+      "name": "collision-4",
+      "group": "Markers",
+      "l": 0.68,
+      "c": 0.11,
+      "h": 190,
+      "start": {
+        "l": 0.7671672626309557,
+        "c": 0.13609448705979743,
+        "h": 237.5028606242548
+      }
+    },
+    {
+      "id": "collision-5",
+      "name": "collision-5",
+      "group": "Markers",
+      "l": 0.66,
+      "c": 0.15,
+      "h": 293,
+      "start": {
+        "l": 0.7762340722285785,
+        "c": 0.17492057690098065,
+        "h": 340.4939074146125
+      }
+    },
+    {
+      "id": "voice-0",
+      "name": "voice-0",
+      "group": "Voices",
+      "l": 0.68,
+      "c": 0.17,
+      "h": 55,
+      "start": {
+        "l": 0.6651811044771943,
+        "c": 0.13863719776890607,
+        "h": 100.73950376202191
+      },
+      "unlinked": true
+    },
+    {
+      "id": "voice-1",
+      "name": "voice-1",
+      "group": "Voices",
+      "l": 0.66,
+      "c": 0.11,
+      "h": 188,
+      "start": {
+        "l": 0.6656009704036804,
+        "c": 0.18234304636293155,
+        "h": 248.72042613942938
+      },
+      "unlinked": true
+    },
+    {
+      "id": "voice-2",
+      "name": "voice-2",
+      "group": "Voices",
+      "l": 0.62,
+      "c": 0.16,
+      "h": 265,
+      "start": {
+        "l": 0.6809063887591519,
+        "c": 0.19698532617502126,
+        "h": 298.93494082813726
+      }
+    },
+    {
+      "id": "voice-3",
+      "name": "voice-3",
+      "group": "Voices",
+      "l": 0.64,
+      "c": 0.2,
+      "h": 340,
+      "start": {
+        "l": 0.6468558972725584,
+        "c": 0.19934399390636878,
+        "h": 143.92732113208933
+      },
+      "unlinked": true
+    },
+    {
+      "id": "envelope",
+      "name": "envelope",
+      "group": "Accent",
+      "l": 0.55,
+      "c": 0.16,
+      "h": 132,
+      "start": {
+        "l": 0.5849079320787279,
+        "c": 0.12763144846130045,
+        "h": 68.5212830502955
+      }
+    },
+    {
+      "id": "logo",
+      "name": "logo",
+      "group": "Accent",
+      "l": 0.5,
+      "c": 0.16,
+      "h": 138,
+      "start": {
+        "l": 0.8565969122454569,
+        "c": 0.07855728594388488,
+        "h": 356.46760920995115
+      }
+    }
+  ],
+  "roles": {
+    "theme": {
+      "source": "theme",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "on-surface": {
+      "source": "on-surface",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "fg": {
+      "source": "fg",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "fg-secondary": {
+      "source": "fg-secondary",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "fg-tertiary": {
+      "source": "fg-tertiary",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "divider": {
+      "source": "divider",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "popup-border": {
+      "source": "popup-border",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "background": {
+      "source": "background",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "background-secondary": {
+      "source": "background-secondary",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "background-dark": {
+      "source": "background-dark",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "editor-background": {
+      "source": "editor-background",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "ruler-background": {
+      "source": "ruler-background",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "ruler-label": {
+      "source": "ruler-label",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "roll-white": {
+      "source": "roll-white",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "roll-black": {
+      "source": "roll-black",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "roll-band": {
+      "source": "roll-band",
+      "lightness": 0,
+      "alpha": 0.05
+    },
+    "piano-octave": {
+      "source": "piano-octave",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "piano-white": {
+      "source": "piano-white",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "piano-black": {
+      "source": "piano-black",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "piano-edge": {
+      "source": "piano-edge",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "piano-label": {
+      "source": "piano-label",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "editor-grid": {
+      "source": "editor-grid",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "editor-grid-secondary": {
+      "source": "editor-grid-secondary",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "record": {
+      "source": "record",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "shadow": {
+      "source": "shadow",
+      "lightness": 0,
+      "alpha": 0.22
+    },
+    "highlight": {
+      "source": "highlight",
+      "lightness": 0,
+      "alpha": 0.12
+    },
+    "green": {
+      "source": "green",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "red": {
+      "source": "red",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "yellow": {
+      "source": "yellow",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "step": {
+      "source": "step",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "step-rest": {
+      "source": "step-rest",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "step-skip": {
+      "source": "step-skip",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "grid-dot": {
+      "source": "grid-dot",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "step-ring": {
+      "source": "step-ring",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "step-progress": {
+      "source": "step-progress",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "scrollbar": {
+      "source": "scrollbar",
+      "lightness": 0,
+      "alpha": 0.3
+    },
+    "scrollbar-hover": {
+      "source": "scrollbar-hover",
+      "lightness": 0,
+      "alpha": 0.5
+    },
+    "jump-0": {
+      "source": "jump-0",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-1": {
+      "source": "jump-1",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-2": {
+      "source": "jump-2",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-3": {
+      "source": "jump-3",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-4": {
+      "source": "jump-4",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-5": {
+      "source": "jump-5",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-6": {
+      "source": "jump-6",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "jump-7": {
+      "source": "jump-7",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "collision-0": {
+      "source": "collision-0",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "collision-1": {
+      "source": "collision-1",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "collision-2": {
+      "source": "collision-2",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "collision-3": {
+      "source": "collision-3",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "collision-4": {
+      "source": "collision-4",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "collision-5": {
+      "source": "collision-5",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-0": {
+      "source": "voice-0",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-1": {
+      "source": "voice-1",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-2": {
+      "source": "voice-2",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-3": {
+      "source": "voice-3",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "envelope": {
+      "source": "envelope",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "logo": {
+      "source": "logo",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-on-0": {
+      "source": "fg",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-on-1": {
+      "source": "fg",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-on-2": {
+      "source": "fg",
+      "lightness": 0,
+      "alpha": 1
+    },
+    "voice-on-3": {
+      "source": "fg",
+      "lightness": 0,
+      "alpha": 1
+    }
+  },
+  "overrides": {
+    "font": "\"booksss\", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato",
+    "mono-font": "\"Roboto Mono\", monospace"
+  }
+}

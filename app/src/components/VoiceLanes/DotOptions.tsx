@@ -270,7 +270,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
           ? STRIP_SHEET
           : // placed, and padded, by the card it is in
             "flex-wrap items-end gap-strip p-0",
-        "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-toggle-active:var(--midiseq-voice)]",
+        "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-button-active-fg:var(--midiseq-voice-on)] [--midiseq-toggle-active:var(--midiseq-voice)]",
         // a control showing a step's value is in the envelopes' colour
         "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",
       )}

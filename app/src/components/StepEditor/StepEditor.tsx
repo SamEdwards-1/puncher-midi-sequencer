@@ -73,6 +73,10 @@ const TRANSPOSES: [number, LocalizationKey][] = [
   [12, "sequencer-step-transpose-octave-up"],
 ]
 
+// the most notes the "Notes per step" setting offers, whose rows the editor
+// always has room for
+const MAX_NOTES = 4
+
 // the dot pattern's tile, as bg-dots draws it
 const DOT_TILE = 12
 
@@ -191,17 +195,18 @@ export const StepEditor: FC<{
     if (phone || element == null) {
       return
     }
-    const fit = () => {
+    // not `fit`: Biome reads a bare fit() call as a focused test
+    const fitDots = () => {
       const height = element.getBoundingClientRect().height
       const rest = (DOT_TILE - (height % DOT_TILE)) % DOT_TILE
       // a hair past a whole tile is a whole tile, not another row of dots
       setDotsRest(rest > DOT_TILE - 0.5 ? 0 : Math.round(rest * 100) / 100)
     }
-    fit()
+    fitDots()
     if (typeof ResizeObserver === "undefined") {
       return
     }
-    const observer = new ResizeObserver(fit)
+    const observer = new ResizeObserver(fitDots)
     observer.observe(element)
     return () => observer.disconnect()
   }, [phone])
@@ -292,7 +297,10 @@ export const StepEditor: FC<{
                   aria-expanded={open}
                   // the body is only there to point to while it is open
                   aria-controls={open ? body : undefined}
-                  className="flex h-[1.4rem] w-[1.4rem] flex-none items-center justify-center text-fg-secondary outline-none after:absolute after:inset-0 after:content-['']"
+                  // The glyph's left edge is the Patterns label's: the button is as wide as
+                  // the glyph and pulled in by its own padding, and the margin
+                  // keeps the title where it was.
+                  className="-ml-1 mr-[0.65rem] flex h-[1.4rem] w-4 flex-none items-center justify-center text-fg-secondary outline-none after:absolute after:inset-0 after:content-['']"
                   onClick={() => setOpen(!open)}
                 >
                   <ChevronDownIcon
@@ -484,12 +492,6 @@ export const StepEditor: FC<{
                       "py-strip text-fg-secondary",
                     )}
                   >
-                    {notes.length === 0 && (
-                      <div className="text-fg-tertiary">
-                        <Localized name="sequencer-step-no-notes" />
-                      </div>
-                    )}
-
                     {notes.map(
                       ({ note, beyond, voices, outside }, position) => (
                         <Row
@@ -571,6 +573,42 @@ export const StepEditor: FC<{
                           >
                             <CloseIcon size={16} />
                           </IconButton>
+                        </Row>
+                      ),
+                    )}
+
+                    {/* Room for every note a step can have, so the editor holds
+                        its height as playback moves between steps with fewer
+                        or more. Each empty slot is a hidden copy of a note's
+                        row, so it is exactly as tall as one however the
+                        stepper is styled. */}
+                    {Array.from(
+                      { length: Math.max(0, MAX_NOTES - notes.length) },
+                      (_, slot) => (
+                        <Row
+                          // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have no identity
+                          key={`empty-${slot}`}
+                          aria-hidden
+                          data-empty-note
+                          className="relative"
+                        >
+                          <div
+                            className="grow"
+                            style={{ visibility: "hidden" }}
+                          >
+                            <Stepper
+                              label=""
+                              value={60}
+                              min={0}
+                              max={127}
+                              onChange={() => {}}
+                            />
+                          </div>
+                          {notes.length === 0 && slot === 0 && (
+                            <div className="absolute inset-0 flex items-center text-fg-tertiary">
+                              <Localized name="sequencer-step-no-notes" />
+                            </div>
+                          )}
                         </Row>
                       ),
                     )}

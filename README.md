@@ -157,13 +157,13 @@ Down the left are the sequencer's own settings:
   **Loop end** you give it.
 - **Sync voices** — every step starts each voice from the first dot of its
   pattern (see [Voices](#voices)).
-- **Step notes** — how many notes a step holds, 1 to 4; recording fills a
+- **Notes per step** — how many notes a step holds, 1 to 4; recording fills a
   step to it.
 - **Scale** and the detected scales under it — see [Scales](#scales).
 - **Transpose** — how far the **Transpose** action moves new notes, up to 24
   semitones either way — and its **Scale fit** (see [Scales](#scales)).
 
-<img src="screenshots/sequencer.png" width="380" alt="The sequencer's settings: Size, Pace, Direction, Loop, Sync voices, Step notes, Scale, the detected scales, Transpose and Recording fit">
+<img src="screenshots/sequencer.png" width="380" alt="The sequencer's settings: Size, Pace, Direction, Loop, Sync voices, Notes per step, Scale, the detected scales, Transpose and Recording fit">
 
 ### Scales
 
@@ -197,7 +197,7 @@ open from one visit to the next. Open, it lists the step's notes by name, so
 you can add, remove, retune or transpose them by hand — a note at a time, or
 all of them by a semitone or an octave — beside the scale's keys and how many
 notes the voices can play. A note can be typed as well as stepped — `G#5`, or
-just `D` to stay in the octave it is already on. Lower **Step notes** below
+just `D` to stay in the octave it is already on. Lower **Notes per step** below
 what a step holds and the notes past it are dimmed and silent, with **Trim to
 limit** to drop them.
 
@@ -400,7 +400,7 @@ is held — or, with **Latch** on, from one press until the next:
 
 A CC can drive a setting from the steps: a voice's pace, gate, rule,
 transpose, transpose fit and pattern, and the sequencer's size, pace,
-direction, loop mode, transpose amount, recording fit, step notes and scale.
+direction, loop mode, transpose amount, recording fit, notes per step and scale.
 Hover a setting's label and a gear appears beside it. Click
 it to choose the CC — it offers the next one MIDI leaves undefined that
 nothing in the patch uses yet — and the range the CC's 0 to 127 runs across,
@@ -414,7 +414,7 @@ snap to them, and a dashed line marks the field's own value. A step lasts as
 long as the sequencer's pace as it lands; the voices follow their envelopes as
 they play. Size, Direction and Loop are read from the outgoing step at each
 transition; the first step starts from the saved settings. The Transpose
-setting and Step notes follow the envelope as notes play, the Transpose
+setting and Notes per step follow the envelope as notes play, the Transpose
 setting applying while the Transpose action is on. Modulating Size or Step
 notes keeps the stored steps and notes; Loop changes the mode while keeping
 the custom loop end.
@@ -449,7 +449,7 @@ envelopes' colour, until it is pointed at or pressed.
 ### Recording
 
 Arm **Record**, click the step you want to start from, and play. A step fills
-to **Step notes** — four by default, one for each voice — and only then does
+to **Notes per step** — four by default, one for each voice — and only then does
 the target move on, so it fills whether you play a chord or one note at a
 time; a key the step already holds adds nothing. With a scale set, what you
 play is fitted to it (see [Scales](#scales)). Turn a knob and it records too,
@@ -506,7 +506,7 @@ The scale starts as the patch's own, with the scales that best fit the file's
 notes beside it to pick from. Notes outside it move **Up** or **Down** into
 it, are left out (**Exclude**), or are let be (**Ignore**), and the dialog
 counts them. The CCs become stepped envelopes over each step's notes. The
-steps filled lose what they held, the notes a step becomes **Step notes**, the
+steps filled lose what they held, the notes a step becomes **Notes per step**, the
 scale becomes the patch's, the pace is left alone, and one undo takes the
 import back; the grid's steps bounce in as it lands. Where it starts — leaving
 out the drum channel, bringing in CCs, looping, taking the tempo, the softest
@@ -581,9 +581,8 @@ ignored, so playing and stopping stay yours.
 
 **Settings → Theme** goes **Light**, **Dark**, or **System**, which follows
 your computer's light or dark setting. Under it you pick the dark theme and
-the light theme to wear, each from the themes of its kind: thirteen dark and
-nine light, the two defaults and twenty made from VS Code themes (see
-[Development](#themes-1)).
+the light theme to wear, each from the themes of its kind: the two defaults
+and those made in the theme studio (see [Development](#themes-1)).
 
 <img src="screenshots/settings-theme.png" width="738" alt="Settings → Theme: the mode set to System, which follows the computer's setting, with a dark theme and a light theme to choose">
 
@@ -745,9 +744,15 @@ roll back, run the Release workflow from the Actions tab with an older tag.
 ### Themes
 
 Every colour is a CSS variable, and a theme is a set of them selected by
-`data-theme` on the page. The defaults, Deep Harbor for dark and Overcast for
-light, live in `app/src/styles.css`. More can be made from any VS Code colour
-theme:
+`data-theme` on the page. The defaults, Graphite Ink for dark and Inked Vellum
+for light, live in `app/src/styles.css`, made in the theme studio (`/theme`
+in development) from the projects beside the other themes.
+
+Each project saved from the studio into `app/src/theme/themes/`
+(`<name>.puncher.json`) is a theme in Settings with nothing more to do: the
+build turns it into CSS (`app/scripts/savedThemes.ts`).
+
+More can be made from any VS Code colour theme:
 
 ```bash
 pnpm theme path/to/theme.json --name "Midnight"

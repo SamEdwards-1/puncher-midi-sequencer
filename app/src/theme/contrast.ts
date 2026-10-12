@@ -18,12 +18,12 @@ export const NON_TEXT = 3
 export type Floor = [string, string, number]
 
 export const FLOORS: Floor[] = [
-  // primary text, on every surface it is set on; a step with notes is the
-  // `step` fill under its number
+  // primary text, on every surface it is set on. Not on `step`: a step with
+  // notes sets its number in --step-on-fill (components.css), dark or light
+  // by the fill's own lightness, so a theme's fg never stands on it.
   ["fg", "editor-background", TEXT],
   ["fg", "background-dark", TEXT],
   ["fg", "background", TEXT],
-  ["fg", "step", TEXT],
   ["fg", "background-secondary", TEXT],
   // secondary text: step numbers, dialog bodies, unselected lane tabs (on
   // background-secondary)

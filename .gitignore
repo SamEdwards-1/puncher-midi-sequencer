@@ -14,5 +14,11 @@ packages/core/src/wasm/engine.wasm
 *.tsbuildinfo
 site/.env.local
 
+# secrets, such as the theme studio's ANTHROPIC_API_KEY (app/.env.local),
+# anywhere in the repo
+.env
+.env.local
+.env.*.local
+
 # MuseScore_General SoundFont, fetched at build time rather than kept in git
 app/public/soundfonts/

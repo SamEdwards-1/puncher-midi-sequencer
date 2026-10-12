@@ -103,11 +103,12 @@ describe("a VS Code theme made into one of ours", () => {
     })
     expect(colourOf(theme, "on-surface").value).toBe("#ffffff")
     // taken, then lifted to the contrast floors (contrast.ts) only as far as
-    // they fall short of them: this navy's text is under 4.5:1 on its
-    // steps, and white on its accent under 4.5:1
+    // they fall short of them: this navy's text clears them as it is (a
+    // step's number is in its own on-fill colour, not fg), but white on its
+    // accent is under 4.5:1
     expect(colourOf(theme, "fg")).toMatchObject({
-      value: "#a9b9db",
-      source: "editor.foreground, lifted for contrast",
+      value: "#97a7c8",
+      source: "editor.foreground",
     })
     expect(colourOf(theme, "fg-secondary").source).toBe(
       "foreground, lifted for contrast",
@@ -689,7 +690,9 @@ describe("a VS Code theme made into one of ours", () => {
     expect(css).toMatch(
       /--midiseq-background: #212836; +\/\* editor\.background \*\//,
     )
-    expect(css.match(/--midiseq-/g)).toHaveLength(colourNames.length)
+    expect(css.match(/^ {2}--midiseq-/gm)).toHaveLength(colourNames.length + 4)
+    // the voices' text is on-surface's, never the default dark's near-black
+    expect(css).toContain("--midiseq-voice-on-3: var(--midiseq-on-surface);")
   })
 })
 
