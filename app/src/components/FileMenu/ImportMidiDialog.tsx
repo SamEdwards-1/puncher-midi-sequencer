@@ -54,6 +54,7 @@ import { Checkbox } from "../ui/Checkbox"
 import { Dialog } from "../ui/Dialog"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { Tooltip } from "../ui/Tooltip"
 import {
   ImportRange,
   MidiPreview,
@@ -678,14 +679,20 @@ export const ImportMidiDialog: FC<{
               )}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span title={localized["sequencer-import-scale-hint"]}>
+              <span>
                 <Localized name="sequencer-scale-detected" />
               </span>
-              <ScaleGuesses
-                guesses={guesses}
-                scale={scale}
-                onScale={setScale}
-              />
+              {/* the hint as a guess takes the keyboard's focus, not only
+                  a label's title the mouse alone can find (3.3.2) */}
+              <Tooltip content={localized["sequencer-import-scale-hint"]}>
+                <div className="min-w-0">
+                  <ScaleGuesses
+                    guesses={guesses}
+                    scale={scale}
+                    onScale={setScale}
+                  />
+                </div>
+              </Tooltip>
             </div>
           </section>
 
@@ -812,20 +819,23 @@ export const ImportMidiDialog: FC<{
                             setFromStep((from) => Math.min(from, value - 1))
                           }}
                         />
-                        <Button
-                          type="button"
-                          size="sm"
-                          title={localized["sequencer-import-size-fit-hint"]}
-                          disabled={
-                            dealt === 0 ||
-                            size === Math.min(MAX_STEPS, fromStep + dealt)
-                          }
-                          onClick={() =>
-                            setSize(Math.min(MAX_STEPS, fromStep + dealt))
-                          }
+                        <Tooltip
+                          content={localized["sequencer-import-size-fit-hint"]}
                         >
-                          <Localized name="sequencer-import-size-fit" />
-                        </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={
+                              dealt === 0 ||
+                              size === Math.min(MAX_STEPS, fromStep + dealt)
+                            }
+                            onClick={() =>
+                              setSize(Math.min(MAX_STEPS, fromStep + dealt))
+                            }
+                          >
+                            <Localized name="sequencer-import-size-fit" />
+                          </Button>
+                        </Tooltip>
                       </div>
                     </div>
                     <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">

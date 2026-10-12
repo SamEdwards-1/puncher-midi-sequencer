@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
+import { opened } from "../../test/dialogs"
 import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
@@ -326,6 +327,11 @@ describe("preview on click", () => {
     fireEvent.click(screen.getByRole("button", { name: "Record" }))
     expect(rootStore.recorder.isRecording).toBe(true)
     expect(rootStore.recorder.target).toBe(4)
+    // a screen reader hears that Record is on, not only sees it red
+    expect(screen.getByRole("button", { name: "Record" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
   })
 
   it("puts a copy of the selected step at the sequence row's end, on or off", () => {
@@ -427,16 +433,63 @@ describe("action buttons", () => {
     expect(rootStore.player.actions.sync).toBe(false)
   })
 
-  it("says what each action does, and its key, when pointed at", () => {
+  // a title shows only to a mouse; the tooltip shows to the keyboard too
+  it("says what each action does, and its key, to the keyboard as well as the mouse", () => {
     setup()
-    expect(grid().getByRole("button", { name: "Sync" })).toHaveAttribute(
-      "title",
+    const sync = grid().getByRole("button", { name: "Sync" })
+    expect(sync).not.toHaveAttribute("title")
+    act(() => sync.focus())
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
       "Plays the selected voice at the sequencer's pace, a note each step (Y)",
     )
-    for (const action of ["Hold", "Flip", "Transpose"]) {
-      expect(
-        grid().getByRole("button", { name: action }).getAttribute("title"),
-      ).toMatch(/\([HFT]\)$/)
+    expect(sync).toHaveAccessibleDescription(/\(Y\)$/)
+    act(() => sync.blur())
+  })
+
+  it("holds an action while Space or Enter is down on its button", () => {
+    setup()
+    const hold = grid().getByRole("button", { name: "Hold" })
+    for (const key of [" ", "Enter"]) {
+      fireEvent.keyDown(hold, { key })
+      expect(rootStore.player.actions.hold).toBe(true)
+      fireEvent.keyUp(hold, { key })
+      expect(rootStore.player.actions.hold).toBe(false)
+    }
+  })
+
+  it("tells screen readers whether an action is on, and its key", () => {
+    setup()
+    const flip = grid().getByRole("button", { name: "Flip" })
+    expect(flip).toHaveAttribute("aria-keyshortcuts", "F")
+    expect(flip).toHaveAttribute("aria-pressed", "false")
+    fireEvent.pointerDown(flip)
+    expect(flip).toHaveAttribute("aria-pressed", "true")
+    fireEvent.pointerUp(flip)
+    expect(flip).toHaveAttribute("aria-pressed", "false")
+  })
+
+  // 2.1.4: a single-key shortcut can be turned off
+  it("lets the single-key action shortcuts be turned off in Settings", async () => {
+    setup()
+    const toggleKeys = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+      const dialog = within(await opened("Settings"))
+      fireEvent.click(
+        dialog.getByRole("checkbox", { name: /single-key action shortcuts/i }),
+      )
+      fireEvent.click(dialog.getByRole("button", { name: "Close" }))
+    }
+    await toggleKeys()
+    try {
+      fireEvent.keyDown(window, { code: "KeyF" })
+      expect(rootStore.player.actions.flip).toBe(false)
+      expect(grid().getByRole("button", { name: "Flip" })).not.toHaveAttribute(
+        "aria-keyshortcuts",
+      )
+    } finally {
+      fireEvent.keyUp(window, { code: "KeyF" })
+      // the setting is kept between tests, so it goes back on
+      await toggleKeys()
     }
   })
 
@@ -451,17 +504,21 @@ describe("action buttons", () => {
     return latch
   }
 
-  it("latches an action on and off", () => {
+  // on a click, so a press slid off the button is let go of (2.5.2), and
+  // Enter and Space, which click a button, latch it too
+  it("latches an action on and off with a click, not on the press", () => {
     setup()
     setLatch(true)
 
     const sync = grid().getByRole("button", { name: "Sync" })
     fireEvent.pointerDown(sync)
+    expect(rootStore.player.actions.sync).toBe(false)
     fireEvent.pointerUp(sync)
+    fireEvent.click(sync)
     expect(rootStore.player.actions.sync).toBe(true)
+    expect(sync).toHaveAttribute("aria-pressed", "true")
 
-    fireEvent.pointerDown(sync)
-    fireEvent.pointerUp(sync)
+    fireEvent.click(sync)
     expect(rootStore.player.actions.sync).toBe(false)
   })
 
@@ -469,7 +526,7 @@ describe("action buttons", () => {
     setup()
     setLatch(true)
 
-    fireEvent.pointerDown(grid().getByRole("button", { name: "Transpose" }))
+    fireEvent.click(grid().getByRole("button", { name: "Transpose" }))
     expect(rootStore.player.actions.transpose).toBe(true)
 
     setLatch(false)

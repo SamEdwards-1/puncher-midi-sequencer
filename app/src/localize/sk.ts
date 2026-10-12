@@ -558,6 +558,9 @@ const sk: Translation = {
   "sequencer-settings-close": "Zavrieť",
   "sequencer-language": "Jazyk",
   "sequencer-accent-amount": "Sila akcentu",
+  "sequencer-action-keys": "Jednoklávesové skratky akcií",
+  "sequencer-action-keys-note":
+    "H, Y, F a T držia akcie, kým sú stlačené. Vypnite ich, ak prekážajú čítačke obrazovky alebo hlasovému vstupu.",
   "sequencer-accent-amount-hint":
     "O koľko akcent posunie velocity noty nahor alebo nadol.",
   "sequencer-theme-mode": "Režim",

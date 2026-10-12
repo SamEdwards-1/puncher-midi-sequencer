@@ -76,6 +76,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
         icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
         label={localized[running ? "sequencer-pause" : "sequencer-play"]}
         active={running}
+        stateInLabel
         onClick={running ? pause : () => play(step)}
       />
       {/* sounds the step selected as Audition step's copy of it does; off
