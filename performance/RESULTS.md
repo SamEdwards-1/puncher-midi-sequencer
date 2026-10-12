@@ -1,5 +1,9 @@
 # Baseline v1: 2026-10-11 developer run
 
+Follow-up: [audio sample-kernel profiling (#269)](AUDIO_KERNELS.md) covers the
+supported option matrix and a longer production transfer run. The measured
+sample-processing fractions do not justify a Rust port; the pipeline stays as is.
+
 Follow-up: [envelope finalization and bulk transform profiling (#268)](ENVELOPE_FINALIZATION.md)
 separates bounded live recording from dense stopped ramp collections and records
 the decision to retain synchronous canonical finalization pending a shared edit
