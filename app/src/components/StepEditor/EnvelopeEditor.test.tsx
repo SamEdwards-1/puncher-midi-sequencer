@@ -99,7 +99,8 @@ describe("the envelope editor", () => {
 
     it("removes a CC from its tab's × as well", () => {
       setup()
-      click("Remove CC · CC 74")
+      // the × is the mouse's alone, hidden from the tablist
+      fireEvent.click(screen.getByLabelText("Remove CC · CC 74"))
       expect(envelopes()).toEqual([])
       expect(tab("CC 74")).toBeNull()
     })
@@ -121,14 +122,12 @@ describe("the envelope editor", () => {
           ],
         }
       })
-      const [modulated, plain] = screen.getAllByRole("button", {
-        name: /^Remove CC · /,
-      })
+      const [modulated, plain] = screen.getAllByLabelText(/^Remove CC · /)
       expect(modulated).toHaveAttribute(
         "title",
         expect.stringMatching(/^Remove CC, and the modulation of /),
       )
-      expect(plain).toHaveAccessibleName("Remove CC · CC 75")
+      expect(plain).toHaveAttribute("aria-label", "Remove CC · CC 75")
       expect(plain).toHaveAttribute("title", "Remove CC")
     })
 
@@ -136,7 +135,7 @@ describe("the envelope editor", () => {
       if (screen.queryByRole("menu", { name: "CC values" }) === null) {
         click("CC values")
       }
-      return screen.getByRole("button", { name })
+      return screen.getByRole("menuitem", { name })
     }
 
     it("copies a CC's values into another CC, on this step or another", () => {

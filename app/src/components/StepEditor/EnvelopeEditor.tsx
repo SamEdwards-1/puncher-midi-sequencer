@@ -14,7 +14,15 @@ import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
 import SquareWaveIcon from "mdi-react/SquareWaveIcon"
 import TrashCanOutlineIcon from "mdi-react/TrashCanOutlineIcon"
 import { comparer } from "mobx"
-import { FC, ReactNode, RefObject, useEffect, useRef, useState } from "react"
+import {
+  FC,
+  ReactNode,
+  RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
@@ -38,6 +46,7 @@ import {
 import { modulationTabLabel, modulationTargetLabel } from "../Modulation/labels"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
@@ -143,6 +152,8 @@ export const EnvelopeEditor: FC<{
   // A lane opened from elsewhere — a setting's modulation — is brought into
   // view, if it isn't already, once it is showing.
   const editor = useRef<HTMLDivElement>(null)
+  // the open lane's own settings, which its tab controls
+  const laneToolsId = useId()
   const [reveal, setReveal] = useRevealEnvelope()
   useEffect(() => {
     if (reveal) {
@@ -326,6 +337,7 @@ export const EnvelopeEditor: FC<{
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}
           addLabel={localized["sequencer-step-add-cc"]}
+          controls={laneToolsId}
           // on the dots that run down from the lanes, which show through it
           className={cn("bg-dots bg-top pl-panel", GUTTER_RIGHT)}
         />
@@ -338,6 +350,7 @@ export const EnvelopeEditor: FC<{
             "flex flex-wrap items-end gap-strip border-b border-divider py-strip pl-panel",
             GUTTER_RIGHT,
           )}
+          id={laneToolsId}
           data-lane-tools
         >
           {lane.kind === "velocity" && (
@@ -520,6 +533,12 @@ export const EnvelopeEditor: FC<{
                   onClick={() => {
                     removeEnvelope(stepIndex, envelope.id)
                     setSelected({ kind: "velocity", voice: selectedVoice })
+                    // gone with its lane: the focus to the tab now open
+                    focusAfter(() =>
+                      editor.current?.querySelector(
+                        "[role='tab'][aria-selected='true']",
+                      ),
+                    )
                   }}
                 >
                   <TrashCanOutlineIcon size={16} />

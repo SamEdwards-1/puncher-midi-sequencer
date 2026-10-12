@@ -356,7 +356,7 @@ describe("exporting a step", () => {
   it("exports a step from its menu, a track for each voice", async () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const menu = within(screen.getByRole("menu", { name: "Step 2" }))
-    fireEvent.click(menu.getByRole("button", { name: "Export step as MIDI" }))
+    fireEvent.click(menu.getByRole("menuitem", { name: "Export step as MIDI" }))
 
     expect(screen.queryByRole("dialog")).toBeNull()
     await waitFor(() => expect(saving.written).toHaveLength(1))
@@ -375,7 +375,7 @@ describe("exporting a step", () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const menu = within(screen.getByRole("menu", { name: "3 steps" }))
     expect(
-      menu.getByRole("button", { name: "Export step as MIDI" }),
+      menu.getByRole("menuitem", { name: "Export step as MIDI" }),
     ).toBeDisabled()
   })
 
@@ -388,7 +388,7 @@ describe("exporting a step", () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: stepName(3) }))
     const step3 = within(screen.getByRole("menu", { name: "Step 3" }))
     expect(
-      step3.getByRole("button", { name: "Export step as MIDI" }),
+      step3.getByRole("menuitem", { name: "Export step as MIDI" }),
     ).toBeDisabled()
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: "Escape",
@@ -399,7 +399,7 @@ describe("exporting a step", () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const step2 = within(screen.getByRole("menu", { name: "Step 2" }))
     expect(
-      step2.getByRole("button", { name: "Export step as MIDI" }),
+      step2.getByRole("menuitem", { name: "Export step as MIDI" }),
     ).toBeEnabled()
   })
 

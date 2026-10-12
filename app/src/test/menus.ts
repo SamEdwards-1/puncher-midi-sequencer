@@ -7,7 +7,7 @@ const menuItem =
     if (screen.queryByRole("menu", { name: menu }) === null) {
       fireEvent.click(screen.getByRole("button", { name: menu }))
     }
-    return screen.getByRole("button", { name })
+    return screen.getByRole("menuitem", { name })
   }
 
 export const editItem = menuItem("Edit")

@@ -1,6 +1,6 @@
 import DeleteOutlineIcon from "mdi-react/DeleteOutlineIcon"
 import InformationOutlineIcon from "mdi-react/InformationOutlineIcon"
-import { ChangeEvent, FC, useId, useState } from "react"
+import { ChangeEvent, FC, useId, useRef, useState } from "react"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
@@ -18,6 +18,7 @@ import {
 } from "../../stores/SoundFontStore"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 
 const MESSAGE = "m-0 text-small text-fg-tertiary"
 
@@ -37,6 +38,7 @@ export const SoundFontSettings: FC = () => {
   const format = useFormat()
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState<unknown>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   const inUse = [...outputNames.all, ...outputNames.voices].includes(
     BUILTIN_OUTPUT,
@@ -69,6 +71,7 @@ export const SoundFontSettings: FC = () => {
       </p>
 
       <div
+        ref={list}
         role="radiogroup"
         aria-label={localized["sequencer-soundfont-list"]}
         className="flex flex-col"
@@ -82,7 +85,14 @@ export const SoundFontSettings: FC = () => {
               inUse && file.id === selectedId && synthState === "loading"
             }
             onSelect={() => soundFonts.select(file.id)}
-            onRemove={() => void soundFonts.remove(file.id)}
+            onRemove={() =>
+              void soundFonts.remove(file.id).then(() =>
+                // gone with its row: the focus to the SoundFont chosen
+                focusAfter(() =>
+                  list.current?.querySelector("input[type='radio']:checked"),
+                ),
+              )
+            }
           />
         ))}
       </div>

@@ -115,7 +115,7 @@ describe("a phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }))
     const menu = within(screen.getByRole("menu", { name: "Menu" }))
     for (const item of ["New", "Undo", "Import patterns", "Settings"]) {
-      expect(menu.getByRole("button", { name: item })).toBeInTheDocument()
+      expect(menu.getByRole("menuitem", { name: item })).toBeInTheDocument()
     }
   })
 })

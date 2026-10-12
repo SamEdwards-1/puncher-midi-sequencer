@@ -288,7 +288,7 @@ describe("closing a voice", () => {
       }),
     )
     const menu = screen.getByRole("menu")
-    fireEvent.keyDown(within(menu).getAllByRole("button")[0], {
+    fireEvent.keyDown(within(menu).getAllByRole("menuitem")[0], {
       key: "Escape",
     })
     expect(screen.queryByRole("menu")).toBeNull()

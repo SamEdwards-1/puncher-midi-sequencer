@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { LaneTab, LaneTabs } from "./LaneTabs"
@@ -87,7 +87,7 @@ describe("lane tabs", () => {
     expect(screen.queryByRole("menu")).toBeNull()
 
     fireEvent.click(more)
-    fireEvent.mouseDown(document.body)
+    fireEvent.pointerDown(document.body)
     expect(screen.queryByRole("menu")).toBeNull()
   })
 
@@ -120,7 +120,8 @@ describe("lane tabs", () => {
         addLabel="Add CC"
       />,
     )
-    const removes = screen.getAllByRole("button", { name: "Remove CC" })
+    // the mouse's alone, hidden from the tablist: Delete is the keyboard's
+    const removes = screen.getAllByLabelText("Remove CC")
     expect(removes).toHaveLength(1)
     fireEvent.click(removes[0])
     expect(onRemove).toHaveBeenCalledTimes(1)
@@ -154,11 +155,85 @@ describe("lane tabs", () => {
       )
     }
     render(<Tabs />)
-    const remove = screen.getByRole("button", { name: "Remove CC · CC 75" })
+    const remove = screen.getByLabelText("Remove CC · CC 75")
     remove.focus()
     fireEvent.click(remove)
     expect(shownTabs()).toEqual(["Velocity 1", "CC 74"])
     expect(screen.getByRole("tab", { name: "Velocity 1" })).toHaveFocus()
+  })
+
+  it("is one Tab stop, the arrows choosing among the tabs shown", () => {
+    restore()
+    restore = widths(80, 2000)
+    const Tabs = () => {
+      const [open, setOpen] = useState(0)
+      return (
+        <LaneTabs
+          label="Lanes"
+          tabs={tabs}
+          open={open}
+          onSelect={setOpen}
+          onAdd={vi.fn()}
+          addLabel="Add CC"
+        />
+      )
+    }
+    render(<Tabs />)
+    const first = screen.getByRole("tab", { name: "Velocity 1" })
+    expect(
+      screen.getAllByRole("tab").map((tab) => tab.getAttribute("tabindex")),
+    ).toEqual(["0", "-1", "-1", "-1", "-1", "-1"])
+
+    act(() => first.focus())
+    fireEvent.keyDown(first, { key: "ArrowRight" })
+    const second = screen.getByRole("tab", { name: "Velocity 2" })
+    expect(second).toHaveAttribute("aria-selected", "true")
+    expect(second).toHaveFocus()
+    fireEvent.keyDown(second, { key: "ArrowLeft" })
+    fireEvent.keyDown(first, { key: "ArrowLeft" })
+    expect(screen.getByRole("tab", { name: "CC 75" })).toHaveFocus()
+  })
+
+  it("removes the focused tab with Delete, where it can be removed", () => {
+    restore()
+    restore = widths(80, 2000)
+    const onRemove = vi.fn()
+    render(
+      <LaneTabs
+        label="Lanes"
+        tabs={[
+          { key: "v1", label: "Velocity 1", voice: 0 },
+          {
+            key: "cc1",
+            label: "CC 74",
+            remove: { label: "Remove CC", title: "Remove CC", onRemove },
+          },
+        ]}
+        open={1}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+        addLabel="Add CC"
+      />,
+    )
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Velocity 1" }), {
+      key: "Delete",
+    })
+    expect(onRemove).not.toHaveBeenCalled()
+    fireEvent.keyDown(screen.getByRole("tab", { name: "CC 74" }), {
+      key: "Delete",
+    })
+    expect(onRemove).toHaveBeenCalledTimes(1)
+  })
+
+  it("takes the focus into the overflow menu, and Escape gives it back", () => {
+    renderTabs()
+    const more = screen.getByRole("button", { name: "More lanes" })
+    act(() => more.focus())
+    fireEvent.click(more)
+    expect(screen.getByRole("menuitem", { name: "Velocity 3" })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" })
+    expect(screen.queryByRole("menu")).toBeNull()
+    expect(more).toHaveFocus()
   })
 
   it("says a dimmed tab is off, not by its shade alone", () => {

@@ -279,11 +279,24 @@ const ModulationPopover: FC<{
         onClose()
       }
     }
+    // and once Tab takes the focus out of it and its gear, rather than stay
+    // open over the controls it went to (WCAG 2.4.11, 1.4.13)
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node
+      if (
+        !popup.current?.contains(target) &&
+        !anchor.current?.contains(target)
+      ) {
+        onClose()
+      }
+    }
     window.addEventListener("pointerdown", onPointerDown)
     window.addEventListener("keydown", onKeyDown)
+    document.addEventListener("focusin", onFocusIn)
     return () => {
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("focusin", onFocusIn)
     }
   }, [anchor, onClose])
 

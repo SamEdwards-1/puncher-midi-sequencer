@@ -126,6 +126,8 @@ describe("ComboBox", () => {
     expect(onChange).toHaveBeenCalledWith("fwdbwd")
     expect(field).toHaveValue("Fwd / Bwd")
     expect(screen.queryByRole("listbox")).toBeNull()
+    // not dropped to the page, which would send the keyboard back to the top
+    expect(field).toHaveFocus()
   })
 
   it("takes the lit option when left after typing", () => {
