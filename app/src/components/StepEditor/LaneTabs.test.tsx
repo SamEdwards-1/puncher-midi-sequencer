@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { LaneTab, LaneTabs } from "./LaneTabs"
@@ -240,5 +234,20 @@ describe("lane tabs", () => {
     fireEvent.keyDown(document.activeElement as Element, { key: "Escape" })
     expect(screen.queryByRole("menu")).toBeNull()
     expect(more).toHaveFocus()
+  })
+
+  it("says a dimmed tab is off, not by its shade alone", () => {
+    render(
+      <LaneTabs
+        label="Lanes"
+        tabs={[{ key: "v1", label: "Velocity 1", voice: 0, off: true }]}
+        open={0}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+        addLabel="Add CC"
+      />,
+    )
+    expect(screen.getByRole("tab")).toHaveAccessibleName("Velocity 1")
+    expect(screen.getByRole("tab")).toHaveAccessibleDescription("(off)")
   })
 })

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { openVoice } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -35,7 +36,7 @@ const setup = () => {
   rootStore.sequencerStore.patch = { ...createDefaultPatch(), pace: "1bar" }
   render(<App rootStore={rootStore} />)
   openVoice(1)
-  fireEvent.click(screen.getByRole("button", { name: "Step 5" }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(5) }))
   return () => rootStore.sequencerStore.patch
 }
 

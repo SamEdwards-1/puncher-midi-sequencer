@@ -10,8 +10,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { App } from "../components/App/App"
 import RootStore from "../stores/RootStore"
-import { dragFrom, ramp, X, Y } from "../test/envelopeEditor"
+import { dragFrom, frame, ramp, X, Y } from "../test/envelopeEditor"
 import { FakeClock, immediateStepWork, ManualTicker } from "../test/fakes"
+import { stepName } from "../test/names"
 import { makeScale } from "../theory/scales"
 
 let rootStore: RootStore
@@ -26,16 +27,14 @@ const edit = (change: (patch: PatchJSON) => PatchJSON) =>
   act(() => {
     rootStore.sequencerStore.patch = change(patch())
   })
-const button = (name: string) => screen.getByRole("button", { name })
-const selectStep = (number: number) => fireEvent.click(button(`Step ${number}`))
+const button = (name: string | RegExp) => screen.getByRole("button", { name })
+const selectStep = (number: number) => fireEvent.click(button(stepName(number)))
 // what each panel shows of the step: the Velocity lane's lollipops, and the
 // collisions marked on a pattern dot
 const velocities = () =>
-  [
-    ...screen
-      .getByRole("application", { name: "Envelope" })
-      .querySelectorAll("[data-point]"),
-  ].map((point) => Number(point.getAttribute("data-velocity")))
+  [...frame().querySelectorAll("[data-point]")].map((point) =>
+    Number(point.getAttribute("data-velocity")),
+  )
 const marks = (voice: number, number: number) =>
   [
     ...button(`Voice ${voice} Dot ${number}`).querySelectorAll(
@@ -105,7 +104,7 @@ describe("a step's preview, shared by the panels showing it", () => {
   })
   it("is made once for both", () => {
     expect(screen.getByRole("region", { name: "Patterns" })).toBeTruthy()
-    expect(screen.getByRole("application", { name: "Envelope" })).toBeTruthy()
+    expect(frame()).toBeTruthy()
     expect(velocities()).toEqual([64, 64])
     expect(marks(1, 1)).toEqual([0])
     expect(made()).toBe(1)

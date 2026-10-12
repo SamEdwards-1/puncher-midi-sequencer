@@ -9,8 +9,8 @@
   --midiseq-on-surface: #0f1415;            /* activityBarBadge.foreground */
   --midiseq-fg: #b2cacd;                    /* editor.foreground */
   --midiseq-fg-secondary: #929ea0;          /* descriptionForeground */
-  --midiseq-fg-tertiary: #4e6b6e;           /* editorLineNumber.foreground */
-  --midiseq-divider: #0f1415;               /* editorGroup.border */
+  --midiseq-fg-tertiary: #7e9c9f;           /* editorLineNumber.foreground, lifted for contrast */
+  --midiseq-divider: #656c6d;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #011d21;          /* derived */
   --midiseq-background: #052529;            /* editor.background */
   --midiseq-background-secondary: #07353b;  /* list.inactiveSelectionBackground */

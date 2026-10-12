@@ -5,12 +5,12 @@
    utility replaces this file, so a lasting change belongs in the utility or
    the VS Code theme it reads. */
 :root[data-theme="lavender-field"] {
-  --midiseq-theme: #8839ef;                 /* tab.activeBorderTop */
+  --midiseq-theme: #822fe7;                 /* tab.activeBorderTop, lifted for contrast */
   --midiseq-on-surface: #dce0e8;            /* button.foreground */
   --midiseq-fg: #4c4f69;                    /* editor.foreground */
-  --midiseq-fg-secondary: #7b7f8e;          /* tab.inactiveForeground, darkened */
-  --midiseq-fg-tertiary: #9e9eb2;           /* input.placeholderForeground, darkened */
-  --midiseq-divider: #acb0be;               /* editorGroup.border */
+  --midiseq-fg-secondary: #595c6b;          /* tab.inactiveForeground, darkened, lifted for contrast */
+  --midiseq-fg-tertiary: #5c5b6d;           /* input.placeholderForeground, darkened, lifted for contrast */
+  --midiseq-divider: #747885;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #d4d0e0;          /* derived */
   --midiseq-background: #f2eeff;            /* editor.background, deepened */
   --midiseq-background-secondary: #e5ddff;  /* dropdown.background, dramatised */
@@ -33,13 +33,13 @@
   --midiseq-highlight: #e9e4f9;             /* derived */
   --midiseq-green: #3e9e28;                 /* gitDecoration.untrackedResourceForeground, darkened */
   --midiseq-red: #d20f39;                   /* gitDecoration.deletedResourceForeground */
-  --midiseq-yellow: #c47a00;                /* gitDecoration.modifiedResourceForeground, darkened */
+  --midiseq-yellow: #9c6000;                /* gitDecoration.modifiedResourceForeground, darkened, lifted for contrast */
   --midiseq-step: #d3c4fa;                  /* derived, dramatised, lightened */
   --midiseq-step-rest: #baa8ea;             /* derived from tab.activeBorderTop, dramatised */
   --midiseq-step-skip: #dad3ef;             /* derived, dramatised */
   --midiseq-grid-dot: #c8c3da;              /* derived */
-  --midiseq-step-ring: #8839ef;             /* theme */
-  --midiseq-step-progress: #1c1e34;         /* darkest, fg, darkened */
+  --midiseq-step-ring: #822fe7;             /* theme */
+  --midiseq-step-progress: #13142a;         /* darkest, fg, darkened */
   --midiseq-scrollbar: #acb0be80;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #9ca0b0;       /* scrollbarSlider.hoverBackground */
   --midiseq-jump-0: #a88700;                /* bright, from plum-dusk syntax variable.parameter, darkened */
@@ -60,6 +60,6 @@
   --midiseq-voice-1: #c96200;               /* charts.orange, made vivid, darkened */
   --midiseq-voice-2: #279300;               /* charts.green, made vivid */
   --midiseq-voice-3: #ce49ae;               /* terminal.ansiMagenta, made vivid */
-  --midiseq-envelope: #8839ef;              /* tab.activeBorderTop */
+  --midiseq-envelope: #8331e8;              /* tab.activeBorderTop, lifted for contrast */
   --midiseq-logo: #ce447f;                  /* built-in, darkened */
 }

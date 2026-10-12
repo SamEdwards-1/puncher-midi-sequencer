@@ -21,6 +21,7 @@ import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { immediateMidiImportSession, ManualTicker } from "../../test/fakes"
 import { editItem, fileItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 const interact = Object.fromEntries(
@@ -126,7 +127,9 @@ const openImport = async () => {
   await interact.click(fileItem("Import MIDI…"))
   await opened(/Import MIDI/)
   await waitFor(() =>
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
+    expect(
+      document.querySelector("[data-import-status]:not(:empty)"),
+    ).toBeNull(),
   )
 }
 
@@ -218,7 +221,9 @@ describe("importing MIDI", () => {
     release()
     await opened(/Import MIDI/)
     await waitFor(() =>
-      expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
+      expect(
+        document.querySelector("[data-import-status]:not(:empty)"),
+      ).toBeNull(),
     )
     expect(reading()).toBeUndefined()
   })
@@ -342,6 +347,20 @@ describe("importing MIDI", () => {
     expect(summary()).toBe("Fills steps 1–3 of 64 · 3 steps of 4 notes")
   })
 
+  it("sets the stretch with steppers, for a pointer that can't drag", async () => {
+    setup()
+    await openImport()
+    await interact.click(dialog().getByRole("button", { name: "Start bar up" }))
+    await interact.click(dialog().getByRole("button", { name: "End bar down" }))
+    expect(
+      dialog().getByRole("slider", { name: "Import start" }),
+    ).toHaveAttribute("aria-valuetext", "bar 2")
+    expect(
+      dialog().getByRole("slider", { name: "Import end" }),
+    ).toHaveAttribute("aria-valuetext", "bar 4")
+    expect(summary()).toBe("Fills steps 1–3 of 64 · 3 steps of 4 notes")
+  })
+
   it("goes round until the grid is full, from the step chosen", async () => {
     setup()
     await openImport()
@@ -376,7 +395,7 @@ describe("importing MIDI", () => {
   it("bounces the grid's steps in, in order, within 0.6s", async () => {
     setup()
     const step = (number: number) =>
-      screen.getByRole("button", { name: `Step ${number}` })
+      screen.getByRole("button", { name: stepName(number) })
     expect(step(1).className).not.toContain("step-land")
 
     await openImport()

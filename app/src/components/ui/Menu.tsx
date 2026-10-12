@@ -204,13 +204,23 @@ export const MenuItem: FC<{
   close: () => void
   shortcut?: string
   disabled?: boolean
+  // the id of what describes it, such as a lane's "(off)"
+  describedBy?: string
   children: ReactNode
-}> = ({ onSelect, close, shortcut, disabled = false, children }) => (
+}> = ({
+  onSelect,
+  close,
+  shortcut,
+  disabled = false,
+  describedBy,
+  children,
+}) => (
   // focused by the menu's arrow keys, not by Tab, which leaves the menu
   <button
     type="button"
     role="menuitem"
     tabIndex={-1}
+    aria-describedby={describedBy}
     disabled={disabled}
     className="ds-menu-item flex items-center gap-6 px-4 py-2 text-left text-body"
     onClick={() => {

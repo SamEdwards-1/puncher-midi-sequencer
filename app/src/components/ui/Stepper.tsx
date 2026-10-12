@@ -166,7 +166,6 @@ export const Stepper: FC<StepperProps> = ({
       move: drag.move,
       end: () => {
         drag.end()
-        setDraft(String(dragged.current))
         if (input instanceof HTMLInputElement) {
           requestAnimationFrame(() => input.select())
         }
@@ -175,14 +174,15 @@ export const Stepper: FC<StepperProps> = ({
   }
 
   // Settles what was typed, the field keeping the focus with the value it
-  // came to all selected, so more typing replaces it.
+  // came to shown as itself (formatted, draft null) and all selected, so
+  // more typing replaces it.
   const settle = (input: HTMLInputElement) => {
     const parsed = draft === null ? null : (parse?.(draft) ?? null)
     const next = parsed === null ? value : clamp(parsed)
     if (next !== value) {
       onChange(next)
     }
-    setDraft(String(next))
+    setDraft(null)
     requestAnimationFrame(() => input.select())
   }
 
@@ -251,12 +251,16 @@ export const Stepper: FC<StepperProps> = ({
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               settle(event.currentTarget)
-            } else if (event.key === "Escape" && draft !== String(value)) {
+            } else if (
+              event.key === "Escape" &&
+              draft !== null &&
+              draft !== String(value)
+            ) {
               // undoes the typing, and only that: preventDefault tells the
               // dialog or sheet around it to stay open. With nothing typed
               // to undo, Escape is the dialog's.
               event.preventDefault()
-              setDraft(String(value))
+              setDraft(null)
               const input = event.currentTarget
               requestAnimationFrame(() => input.select())
             }

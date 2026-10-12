@@ -1,5 +1,6 @@
 import { inScale, ScaleJSON } from "@midiseq/core"
 import { FC } from "react"
+import { useFormat } from "../../localize/useLocalization"
 import { scaleLabel, TONICS } from "../../theory/scales"
 
 // a keyboard on its side, as beside a piano roll: the notes rise up it and
@@ -44,6 +45,9 @@ export const ScaleKeys: FC<{
   const outside = (pitch: number) =>
     lit(pitch) && declared !== null && !inScale(declared, pitch)
   const names = TONICS.filter((_, pitch) => lit(pitch)).join(" ")
+  const outsideNames = TONICS.filter((_, pitch) => outside(pitch)).join(" ")
+  const format = useFormat()
+  const keys = `${label ?? scaleLabel(scale)}: ${names}`
 
   // `y` is the key's top edge
   const key = (pitch: number, y: number, black: boolean) => {
@@ -73,6 +77,20 @@ export const ScaleKeys: FC<{
           }
           stroke="var(--midiseq-piano-edge)"
         />
+        {/* a key lit outside the scale is struck across too, so it isn't
+            told from the rest by its colour alone (1.4.1) */}
+        {outside(pitch) && (
+          <line
+            data-outside-mark
+            x1={length - size}
+            y1={y + size - 1.5}
+            x2={length - 1.5}
+            y2={y + 1.5}
+            stroke="var(--midiseq-on-surface)"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          />
+        )}
         {label === undefined && pitch === scale.tonic && (
           <circle
             data-tonic
@@ -93,7 +111,14 @@ export const ScaleKeys: FC<{
     <svg
       data-scale-keys
       role="img"
-      aria-label={`${label ?? scaleLabel(scale)}: ${names}`}
+      aria-label={
+        outsideNames === ""
+          ? keys
+          : format("sequencer-scale-keys-outside", {
+              keys,
+              outside: outsideNames,
+            })
+      }
       width={WHITE_LENGTH}
       height={HEIGHT}
       className="block flex-none select-none"

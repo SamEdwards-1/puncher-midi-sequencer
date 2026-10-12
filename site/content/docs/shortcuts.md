@@ -32,7 +32,9 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | F | Flip |
 | T | Transpose |
 | B | Toggle Draw / Edit while the envelope graph has focus |
+| ← / →, Shift + ← / →, ↑ / ↓, Insert, Delete, Enter | Choose, move, change, add, delete, or open a CC envelope's point while its graph has focus ([all keys](/docs/envelopes#keyboard)) |
+| ← / →, + / − / 0 | Scroll or zoom the envelope view while its ruler has focus |
 | Alt | Temporarily disable grid snapping while drawing or dragging |
 
-The performance actions stay active while held. With **Latch** on, each press toggles the action instead.
+The performance actions stay active while held. With **Latch** on, each press toggles the action instead. Turn H, Y, F and T off in **Settings → General → Single-key action shortcuts**.
 

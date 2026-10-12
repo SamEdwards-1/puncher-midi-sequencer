@@ -80,6 +80,13 @@ export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const MAX_DESTINATIONS = 4
 
+// One letter per colour of the jump palette (0–7), drawn beside a jump's
+// crosshairs and said in a step's name, so a source and its destination pair
+// up without telling their colours apart (WCAG 1.4.1).
+const JUMP_LETTERS = "ABCDEFGH"
+export const jumpLetter = (color: number) =>
+  JUMP_LETTERS[color % JUMP_LETTERS.length]
+
 /** Presentational pad: sequencing, keyboard shortcuts and playback stay with the caller. */
 export function StepPad({
   step,
@@ -169,21 +176,27 @@ export function StepPad({
         ) : null}
       </span>
       {jumpSource !== undefined && (
-        <CrosshairsGpsIcon
-          className="ds-step-jump ds-step-jump-source"
+        <span
+          className="ds-step-jump-source"
           aria-hidden="true"
           style={{ color: `var(--midiseq-jump-${jumpSource})` }}
-        />
+        >
+          <span className="ds-step-jump-letter">{jumpLetter(jumpSource)}</span>
+          <CrosshairsGpsIcon className="ds-step-jump" />
+        </span>
       )}
       {destinations.length > 0 && (
         <span className="ds-step-jump-destinations" aria-hidden="true">
           {destinations.map((color, place) => (
-            <CrosshairsGpsIcon
+            <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a place in the row is its identity
               key={place}
-              className="ds-step-jump ds-step-jump-destination"
+              className="ds-step-jump-tag"
               style={{ color: `var(--midiseq-jump-${color})` }}
-            />
+            >
+              <span className="ds-step-jump-letter">{jumpLetter(color)}</span>
+              <CrosshairsGpsIcon className="ds-step-jump ds-step-jump-destination" />
+            </span>
           ))}
         </span>
       )}

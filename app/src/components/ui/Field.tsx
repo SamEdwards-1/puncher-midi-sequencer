@@ -1,3 +1,4 @@
+import SineWaveIcon from "mdi-react/SineWaveIcon"
 import { FC, HTMLAttributes, ReactNode } from "react"
 import { cn } from "./cn"
 import { GUTTER_RIGHT } from "./Panel"
@@ -19,11 +20,30 @@ export const Fields: FC<{ children: ReactNode }> = ({ children }) => (
   </div>
 )
 
+/**
+ * While a field shows its step's envelope value, an envelope mark after its
+ * label and words for it, so the value isn't told only by its colour (1.4.1).
+ */
+const LiveMark: FC<{ live: boolean; label?: string }> = ({ live, label }) =>
+  live ? (
+    <>
+      <SineWaveIcon
+        aria-hidden
+        size={12}
+        data-live-mark
+        className="ml-1 inline align-[-0.1em] text-envelope"
+      />
+      {label !== undefined && <span className="sr-only"> {label}</span>}
+    </>
+  ) : null
+
 interface FieldProps {
   label: string
   aside?: ReactNode
   // the control shows a value a step's envelope has the setting at
   live?: boolean
+  // said after the label while `live`, as "from the step's envelope"
+  liveLabel?: string
   // what the control's box takes, such as handlers for what is done to it
   control?: HTMLAttributes<HTMLDivElement>
   children: ReactNode
@@ -38,6 +58,7 @@ export const Field: FC<FieldProps> = ({
   label,
   aside,
   live = false,
+  liveLabel,
   control,
   children,
 }) => (
@@ -46,6 +67,7 @@ export const Field: FC<FieldProps> = ({
     <label className="contents">
       <span data-field-label className={LABEL}>
         {label}
+        <LiveMark live={live} label={liveLabel} />
       </span>
       <div {...control} className={CONTROL} data-live={live}>
         {children}
@@ -61,12 +83,14 @@ export const ButtonField: FC<FieldProps> = ({
   label,
   aside,
   live = false,
+  liveLabel,
   control,
   children,
 }) => (
   <div className={ROW}>
     <span data-field-label className={LABEL}>
       {label}
+      <LiveMark live={live} label={liveLabel} />
     </span>
     {aside !== undefined && <span className={ASIDE}>{aside}</span>}
     <div {...control} className={CONTROL} data-live={live}>

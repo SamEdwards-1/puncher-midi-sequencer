@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { FakeClock, immediateStepWork, ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -10,7 +11,7 @@ let clock: FakeClock
 let ticker: ManualTicker
 
 const step = (number: number) =>
-  screen.getByRole("button", { name: `Step ${number}` })
+  screen.getByRole("button", { name: stepName(number) })
 // the grid's own: the toolbar's copy of the selected step draws one as well
 const arcs = () =>
   document.querySelectorAll<SVGElement>('[aria-label^="Step "] [data-step-arc]')

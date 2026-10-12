@@ -47,7 +47,7 @@ const parseAmount = (text: string) => {
 
 const GeneralSettings: FC = () => {
   const { accentAmount, setAccentAmount } = useAccentAmount()
-  const { setLanguage } = useSettings()
+  const { setLanguage, actionKeys, setActionKeys } = useSettings()
   // the browser's until one is chosen here
   const language = useCurrentLanguage()
   const localized = useLocalization()
@@ -86,6 +86,19 @@ const GeneralSettings: FC = () => {
             <Localized name="sequencer-accent-amount-hint" />
           </span>
         </div>
+      </div>
+      {/* WCAG 2.1.4: the action buttons' single-key shortcuts can be
+          turned off. Its note on a line of its own, too long for the
+          checkbox's own, which cuts it short */}
+      <div className="flex flex-col gap-1">
+        <Checkbox
+          label={localized["sequencer-action-keys"]}
+          checked={actionKeys}
+          onChange={setActionKeys}
+        />
+        <p className="m-0 text-small text-fg-tertiary">
+          <Localized name="sequencer-action-keys-note" />
+        </p>
       </div>
     </div>
   )

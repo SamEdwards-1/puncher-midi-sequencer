@@ -6,6 +6,7 @@ import { choose } from "../../test/combobox"
 import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { stepName, voiceHead } from "../../test/names"
 import { openVoice, selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -18,7 +19,7 @@ const sequencerPanel = () =>
 // whether a voice is the one selected, as its lane's name says
 const isSelected = (number: number) =>
   screen
-    .getByRole("button", { name: `Select voice ${number}` })
+    .getByRole("button", { name: voiceHead(number) })
     .getAttribute("aria-pressed")
 
 beforeEach(() => {
@@ -66,7 +67,7 @@ describe("editing the sequencer", () => {
   describe("the grid's size", () => {
     const steps = () =>
       within(screen.getByRole("region", { name: "Grid" }))
-        .getAllByRole("button", { name: /^Step \d+$/ })
+        .getAllByRole("button", { name: /^Step \d+(,|$)/ })
         .map((step) => step.textContent)
     const typeSize = (text: string) => {
       const field = sequencerPanel().getByRole("textbox", { name: "Size" })
@@ -104,7 +105,7 @@ describe("editing the sequencer", () => {
 
       typeSize("41")
       expect(
-        screen.getByRole("button", { name: "Step 41" }).dataset.hasNotes,
+        screen.getByRole("button", { name: stepName(41) }).dataset.hasNotes,
       ).toBe("true")
     })
   })
@@ -192,15 +193,15 @@ describe("editing the sequencer", () => {
 
     it("selects a voice from its row's number, leaving its dots alone", () => {
       const before = patch()
-      fireEvent.click(screen.getByRole("button", { name: "Select voice 3" }))
+      fireEvent.click(screen.getByRole("button", { name: voiceHead(3) }))
 
       expect(patch()).toBe(before)
       expect(row(3)).toHaveAttribute("aria-current", "true")
       expect(
-        screen.getByRole("button", { name: "Select voice 3" }),
+        screen.getByRole("button", { name: voiceHead(3) }),
       ).toHaveAttribute("aria-pressed", "true")
       expect(
-        screen.getByRole("button", { name: "Select voice 1" }),
+        screen.getByRole("button", { name: voiceHead(1) }),
       ).toHaveAttribute("aria-pressed", "false")
     })
 
@@ -312,7 +313,7 @@ describe("editing the sequencer", () => {
     it("heads each lane with its voice's number and instrument, the selected one's pressed", () => {
       const select = (voice: number) =>
         within(row(voice)).getByRole("button", {
-          name: `Select voice ${voice}`,
+          name: voiceHead(voice),
         })
       expect(select(1)).toHaveTextContent("1Acoustic Grand Piano")
       expect(select(1)).toHaveAttribute("aria-pressed", "true")

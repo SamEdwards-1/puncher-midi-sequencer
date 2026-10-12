@@ -2,6 +2,7 @@ import { gridWidth, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
+  KeyboardEvent,
   MouseEvent,
   PointerEvent,
   RefObject,
@@ -13,7 +14,7 @@ import {
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
-import { StepPad } from "../../design-system/SequencerPrimitives"
+import { jumpLetter, StepPad } from "../../design-system/SequencerPrimitives"
 import { useAuditioned } from "../../hooks/useAuditioned"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
@@ -53,6 +54,25 @@ import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
 
 const JUMP_COLOURS = 8
+
+/** A jump that lands on a step: its colour, and the step it leaves. */
+interface JumpIn {
+  colour: number
+  from: number
+}
+
+/** What a step pad draws, and says in its name. */
+interface StepMark {
+  notes: number
+  autoRest: boolean
+  state: "normal" | "rest" | "skip"
+  // its own jump: the colour, and the step it goes to
+  source: { colour: number; to: number } | null
+  dests: JumpIn[]
+}
+
+// a step's index as its pad shows it: "03"
+const padStep = (index: number) => String(index + 1).padStart(2, "0")
 
 // A landing wave is over in 0.6s: each step's bounce takes 360ms, and the
 // steps start one after another across the 240ms left, so on a big grid
@@ -338,10 +358,11 @@ export const SequenceGrid: FC<{
    * jumps to a step outside those copied leaves it. An empty step between
    * two with notes is shown as a rest.
    */
-  const marks = useMobxSelector(() => {
+  // A JSON string, so the selector compares by value; parsed once per change.
+  const marksJson = useMobxSelector(() => {
     const { steps, size } = sequencerStore.patch
     const source: (number | null)[] = steps.map(() => null)
-    const dest: number[][] = steps.map(() => [])
+    const dest: JumpIn[][] = steps.map(() => [])
     const taken = new Set<number>()
     // only the steps in the grid, so a hidden one's jump holds no colour
     steps.slice(0, stepCount(size)).forEach((step, index) => {
@@ -354,37 +375,79 @@ export const SequenceGrid: FC<{
       }
       taken.add(colour)
       source[index] = colour
-      dest[step.jump.dest].push(colour)
+      dest[step.jump.dest].push({ colour, from: index })
     })
-    return steps
-      .map((step, index) => {
-        const between = isAutoRest(steps, index, stepCount(size))
-        return `${step.notes.length > 0 ? "n" : "-"}${between ? "a" : step.state[0]}${
-          source[index] ?? "-"
-        }${dest[index].join("") || "-"}`
-      })
-      .join(",")
-  }, [sequencerStore]).split(",")
+    return JSON.stringify(
+      steps.map((step, index): StepMark => {
+        const autoRest = isAutoRest(steps, index, stepCount(size))
+        return {
+          notes: step.notes.length,
+          autoRest,
+          state:
+            step.state === "rest" || autoRest
+              ? "rest"
+              : step.state === "skip"
+                ? "skip"
+                : "normal",
+          source:
+            source[index] === null || step.jump.dest === null
+              ? null
+              : { colour: source[index], to: step.jump.dest },
+          dests: dest[index],
+        }
+      }),
+    )
+  }, [sequencerStore])
+  const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
 
-  // which of the palette's colours the mark stands for, if any
-  const jumpColour = (mark: string) => (mark === "-" ? undefined : Number(mark))
   // what a step's mark says it draws
-  const drawn = (mark: string) => {
-    const autoRest = mark[1] === "a"
+  const drawn = (mark: StepMark) => ({
+    source: mark.source?.colour,
     // every jump's colour that leads here, in the order they go
-    const dests = mark[3] === "-" ? [] : Array.from(mark.slice(3), Number)
-    return {
-      source: jumpColour(mark[2]),
-      dests,
-      autoRest,
-      hasNotes: mark[0] === "n",
-      state:
-        mark[1] === "r" || autoRest
-          ? ("rest" as const)
-          : mark[1] === "s"
-            ? ("skip" as const)
-            : ("normal" as const),
-    }
+    dests: mark.dests.map((jump) => jump.colour),
+    autoRest: mark.autoRest,
+    hasNotes: mark.notes > 0,
+    state: mark.state,
+  })
+
+  /**
+   * A step's accessible name: what the pad draws, in words, so a screen
+   * reader hears what sighted users see (WCAG 1.3.1, 4.1.2) — "Step 03, 4
+   * notes, jump A to step 08". The number is the pad's own two digits, so
+   * the name holds the visible label (2.5.3). Playing is left out: it moves
+   * every step, and the name would be announced again at each.
+   */
+  const stepName = (lead: string, mark: StepMark, recordingTarget: boolean) => {
+    const parts = [
+      mark.state === "skip"
+        ? localized["sequencer-step-state-skip"]
+        : mark.state === "rest"
+          ? localized["sequencer-step-state-rest"]
+          : mark.notes === 0
+            ? localized["sequencer-step-empty"]
+            : format("sequencer-step-note-count", { count: mark.notes }),
+      ...(mark.source === null
+        ? []
+        : [
+            format("sequencer-step-jump-to", {
+              jump: jumpLetter(mark.source.colour),
+              step: padStep(mark.source.to),
+            }),
+          ]),
+      ...mark.dests.map((jump) =>
+        format("sequencer-step-jump-from", {
+          jump: jumpLetter(jump.colour),
+          step: padStep(jump.from),
+        }),
+      ),
+      ...(recordingTarget
+        ? [localized["sequencer-step-recording-target"]]
+        : []),
+    ]
+    return parts.reduce(
+      (name, part) => format("sequencer-step-part", { name, part }),
+      lead,
+    )
   }
 
   // the stored step sounding: in Flip's column order as much as the rows'
@@ -438,6 +501,45 @@ export const SequenceGrid: FC<{
       return
     }
     recorder.setTarget(index)
+  }
+
+  /**
+   * The grid is one Tab stop (a roving tabindex, WCAG 2.4.1 / 2.1.1): the
+   * arrows select the step beside, above or below, Home and End the first
+   * and last, and with Shift they extend the selection there instead, as a
+   * shift-click does. Enter and Space click the step, as they always did.
+   */
+  const onStepKey = (index: number, event: KeyboardEvent<HTMLElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return
+    }
+    const next =
+      event.key === "ArrowRight"
+        ? index + 1
+        : event.key === "ArrowLeft"
+          ? index - 1
+          : event.key === "ArrowDown"
+            ? index + columns
+            : event.key === "ArrowUp"
+              ? index - columns
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? last
+                  : null
+    if (next === null) {
+      return
+    }
+    event.preventDefault()
+    const to = Math.max(0, Math.min(last, next))
+    if (event.shiftKey) {
+      selectThrough(to)
+    } else {
+      setSelected(to)
+    }
+    grid.current
+      ?.querySelector<HTMLElement>(`[data-step-index="${to}"]`)
+      ?.focus()
   }
 
   // where a right-click opened the menu of the steps selected
@@ -682,10 +784,12 @@ export const SequenceGrid: FC<{
         jumpSource={source}
         jumpDestination={dests.length > 0 ? dests : undefined}
         autoRest={autoRest}
-        aria-label={format("sequencer-preview-step", {
-          step: shownStep + 1,
-        })}
-        title={format("sequencer-preview-step", { step: shownStep + 1 })}
+        aria-label={stepName(
+          format("sequencer-preview-step", { step: padStep(shownStep) }),
+          marks[shownStep],
+          isRecording && target === shownStep,
+        )}
+        title={format("sequencer-preview-step", { step: padStep(shownStep) })}
         // with no `selected`, a button that sounds the step, not one
         // pressed or not: always the step selected, it has no ring to
         // tell it from the rest
@@ -715,13 +819,22 @@ export const SequenceGrid: FC<{
       aria-label={localized["sequencer-grid"]}
       className={cn("overflow-hidden", className)}
     >
+      {/* with the name pinned in the grid's pane, no bar to head it */}
+      {sequenceRow && (
+        <h2 className="sr-only">{localized["sequencer-grid"]}</h2>
+      )}
       {/* three columns, the outer two equal, so the action icons sit in the
           middle of the bar */}
+      {/* A bar, not a heading: only the patch's name is the panel's heading,
+          so the Audition step switch beside it keeps its own name (1.3.1). */}
       {!sequenceRow && (
-        <PanelHeader className="grid grid-cols-[1fr_auto_1fr] items-center gap-strip overflow-hidden">
-          <span className="min-w-0">
+        <PanelHeader
+          as="div"
+          className="grid grid-cols-[1fr_auto_1fr] items-center gap-strip overflow-hidden"
+        >
+          <h2 className="m-0 min-w-0" style={{ font: "inherit" }}>
             <PatchName />
-          </span>
+          </h2>
           {/* on a phone the buttons are never far, nothing under them to
               scroll the grid over them, and the bar has no room to spare */}
           {stepEditor ? <ActionIcons shown={actionsAway} /> : <span />}
@@ -838,9 +951,17 @@ export const SequenceGrid: FC<{
                     recordingTarget={isRecording && target === index}
                     playbackIndicator={<StepArc />}
                     fluid
-                    aria-label={format("sequencer-step-number", {
-                      step: index + 1,
-                    })}
+                    aria-label={stepName(
+                      format("sequencer-step-number", {
+                        step: padStep(index),
+                      }),
+                      marks[index],
+                      isRecording && target === index,
+                    )}
+                    // one Tab stop for the grid, on the step selected; the
+                    // arrows move between the rest
+                    tabIndex={index === shownStep ? 0 : -1}
+                    onKeyDown={(event) => onStepKey(index, event)}
                     data-has-notes={hasNotes}
                     data-state={state}
                     data-jump-source={source}

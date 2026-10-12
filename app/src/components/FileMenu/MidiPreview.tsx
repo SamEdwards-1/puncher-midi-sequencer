@@ -25,7 +25,7 @@ import type {
   ImportPreviewPlan,
   MidiImportPreview,
 } from "../../services/midiImportProtocol"
-import { EnvelopeRuler } from "../StepEditor/EnvelopeRuler"
+import { EnvelopeRuler, RulerZoom } from "../StepEditor/EnvelopeRuler"
 import { Plot, toX, View, WHOLE_STEP } from "../StepEditor/envelopeGeometry"
 import { observeDrag } from "../StepEditor/observeDrag"
 import { PianoKeys } from "../StepEditor/PianoKeys"
@@ -448,11 +448,12 @@ export const MidiPreview: FC<{
           aria-valuenow={beat}
           aria-valuetext={labels.bar(barLabel(beat))}
           data-handle={part}
-          className="cursor-ew-resize outline-none focus-visible:[&>path]:stroke-fg"
+          className="cursor-ew-resize outline-none focus-visible:[&>path]:stroke-fg focus-visible:[&>rect]:stroke-fg focus-visible:[&>rect]:[stroke-width:2px]"
           onMouseDown={drag(part)}
           onKeyDown={nudge(part)}
         >
-          {/* wider than the arrow, to be easy to catch */}
+          {/* wider than the arrow, to be easy to catch; with keyboard focus
+              its edge is the focus ring, 2 px round the handle (2.4.7) */}
           <rect
             x={x(beat) - (part === "start" ? 3 : ARROW + 3)}
             y={HANDLE_TOP}
@@ -566,12 +567,13 @@ export const MidiPreview: FC<{
           aria-valuenow={note}
           aria-valuetext={noteNumberToName(note)}
           data-note-handle={part}
-          className="cursor-ns-resize outline-none focus-visible:[&>path]:stroke-fg"
+          className="cursor-ns-resize outline-none focus-visible:[&>path]:stroke-fg focus-visible:[&>rect]:stroke-fg focus-visible:[&>rect]:[stroke-width:2px]"
           onMouseDown={dragNotes(part)}
           onKeyDown={nudgeNotes(part)}
         >
           <title>{`${labels[part]}: ${noteNumberToName(note)}`}</title>
-          {/* taller than the arrow, to be easy to catch */}
+          {/* taller than the arrow, to be easy to catch; its edge is the
+              focus ring, as the range handles' is */}
           <rect
             x={0}
             y={part === "high" ? y - 3 : y - ARROW - 3}
@@ -597,33 +599,47 @@ export const MidiPreview: FC<{
 
     return (
       <div className="flex gap-1">
-        <div style={{ marginTop: RULER_HEIGHT }}>
-          <PianoKeys rows={rows} collapsed={false} height={height} pad={PAD} />
-        </div>
-        <svg
-          data-note-range
-          width={NOTE_RANGE_WIDTH}
-          height={height}
-          className="block flex-none select-none"
-          style={{ marginTop: RULER_HEIGHT }}
-        >
-          <title>{`${labels.low} – ${labels.high}`}</title>
-          {/* the keys let through, which slide as a whole */}
-          <rect
-            data-note-band
-            x={NOTE_RANGE_WIDTH / 2 - 2}
-            y={highY}
-            width={4}
-            height={Math.max(0, lowY - highY)}
-            rx={2}
-            fill="var(--midiseq-theme)"
-            fillOpacity={0.45}
-            className="cursor-grab"
-            onMouseDown={dragNotes("both")}
+        {/* The ruler's zoom buttons sit in the corner over the keys, clear
+            of the range's handles, which can be at either end of it. */}
+        <div className="flex flex-none flex-col">
+          <RulerZoom
+            view={view}
+            stepBeats={totalBeats}
+            onView={setView}
+            className="justify-end"
           />
-          {noteHandle("high")}
-          {noteHandle("low")}
-        </svg>
+          <div className="flex gap-1">
+            <PianoKeys
+              rows={rows}
+              collapsed={false}
+              height={height}
+              pad={PAD}
+            />
+            <svg
+              data-note-range
+              width={NOTE_RANGE_WIDTH}
+              height={height}
+              className="block flex-none select-none"
+            >
+              <title>{`${labels.low} – ${labels.high}`}</title>
+              {/* the keys let through, which slide as a whole */}
+              <rect
+                data-note-band
+                x={NOTE_RANGE_WIDTH / 2 - 2}
+                y={highY}
+                width={4}
+                height={Math.max(0, lowY - highY)}
+                rx={2}
+                fill="var(--midiseq-theme)"
+                fillOpacity={0.45}
+                className="cursor-grab"
+                onMouseDown={dragNotes("both")}
+              />
+              {noteHandle("high")}
+              {noteHandle("low")}
+            </svg>
+          </div>
+        </div>
         <div ref={frame} className="min-w-0 flex-1">
           <EnvelopeRuler
             plot={plot}

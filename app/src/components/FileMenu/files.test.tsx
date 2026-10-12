@@ -22,6 +22,7 @@ import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -546,7 +547,7 @@ describe("ending a take", () => {
     setup()
     arm()
 
-    click("Step 5")
+    click(stepName(5))
     expect(rootStore.recorder.isRecording).toBe(true)
     expect(rootStore.recorder.target).toBe(4)
   })

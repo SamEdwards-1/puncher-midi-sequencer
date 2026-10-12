@@ -41,6 +41,22 @@ const sk: Translation = {
   "sequencer-stop": "Stop",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Krok {step}",
+  "sequencer-step-part": "{name}, {part}",
+  "sequencer-step-note-count":
+    "{count, plural, one {# nota} few {# noty} other {# nôt}}",
+  "sequencer-step-empty": "prázdny",
+  "sequencer-step-jump-to": "skok {jump} na krok {step}",
+  "sequencer-step-jump-from": "skok {jump} z kroku {step}",
+  "sequencer-step-recording-target": "cieľ nahrávania",
+  "sequencer-voice-dot-beyond": "Za koncom vzoru.",
+  "sequencer-voice-dot-opens-on": "Zapnutá. Otvorí hlas.",
+  "sequencer-voice-dot-opens-off": "Vypnutá. Otvorí hlas.",
+  "sequencer-modulation-settings-by":
+    "Nastavenia modulácie: {target}, modulované cez CC {cc}",
+  "sequencer-field-live": "z obálky kroku",
+  "sequencer-lane-off": "(vypnuté)",
+  "sequencer-scale-keys-outside": "{keys}; mimo stupnice: {outside}",
+  "sequencer-app-title": "Puncher",
   "sequencer-steps-selected": "Kroky: {count}",
   "sequencer-steps-count":
     "{count, plural, one {# krok} few {# kroky} other {# krokov}}",
@@ -109,6 +125,8 @@ const sk: Translation = {
   "sequencer-import-start": "Začiatok importu",
   "sequencer-import-end": "Koniec importu",
   "sequencer-import-bar": "takt {bar}",
+  "sequencer-import-start-bar": "Začiatočný takt",
+  "sequencer-import-end-bar": "Koncový takt",
   "sequencer-import-parts": "Stopy",
   "sequencer-import-no-notes": "Tento súbor neobsahuje žiadne noty.",
   "sequencer-import-track": "Stopa {track}",
@@ -336,8 +354,17 @@ const sk: Translation = {
   "sequencer-collapse-scale":
     "Zbaliť stupnicu — zobraziť iba klávesy, ktoré sekvencia hrá",
   "sequencer-roll-dot-tag": "Bodka {dot} · {note} · {velocity}",
-  "sequencer-envelope-ruler":
-    "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate",
+  "sequencer-envelope-ruler": "Pravítko",
+  "sequencer-envelope-ruler-hint":
+    "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate, kliknutím vycentrujete",
+  "sequencer-envelope-ruler-view": "{from} až {to}",
+  "sequencer-zoom-in": "Priblížiť",
+  "sequencer-zoom-out": "Oddialiť",
+  "sequencer-zoom-fit": "Zobraziť všetko",
+  "sequencer-envelope-point-at": "Bod {point} na {position}: {value}",
+  "sequencer-envelope-no-points": "Žiadne body",
+  "sequencer-envelope-keys-hint":
+    "Šípky doľava a doprava vyberajú bod, so Shift ho posúvajú po mriežke, šípky hore a dole menia hodnotu, Insert pridá bod, Delete ho odstráni, Enter otvorí jeho možnosti.",
   "sequencer-action-latch": "Aretácia",
   "sequencer-preview": "Odposluch kroku",
   "sequencer-preview-step": "Odpočuť krok {step}",
@@ -363,7 +390,7 @@ const sk: Translation = {
     "Rovnaká nota ako iný hlas: {note} · {count, plural, one {Hlas {voices}} few {Hlasy {voices}} other {Hlasy {voices}}}",
   "sequencer-voice-patterns": "Vzory",
   "sequencer-voice-pattern": "Vzor hlasu {voice}",
-  "sequencer-voice-select": "Vybrať hlas {voice}",
+  "sequencer-voice-select": "{voice} {instrument}, vybrať hlas",
   "sequencer-voice-mute": "Stlmiť",
   "sequencer-voice-mute-of": "Stlmiť hlas {voice}",
   "sequencer-voice-solo": "Sólo",
@@ -547,6 +574,9 @@ const sk: Translation = {
   "sequencer-settings-close": "Zavrieť",
   "sequencer-language": "Jazyk",
   "sequencer-accent-amount": "Sila akcentu",
+  "sequencer-action-keys": "Jednoklávesové skratky akcií",
+  "sequencer-action-keys-note":
+    "H, Y, F a T držia akcie, kým sú stlačené. Vypnite ich, ak prekážajú čítačke obrazovky alebo hlasovému vstupu.",
   "sequencer-accent-amount-hint":
     "O koľko akcent posunie velocity noty nahor alebo nadol.",
   "sequencer-theme-mode": "Režim",
@@ -611,6 +641,11 @@ const sk: Translation = {
   "sequencer-status-open-settings": "Otvoriť nastavenia",
   "sequencer-synth-loading": "Spúšťa sa vstavaný zvuk…",
   "sequencer-status-dismiss": "Zavrieť",
+  "sequencer-transport-playing": "Prehráva sa",
+  "sequencer-transport-paused": "Pozastavené",
+  "sequencer-transport-stopped": "Zastavené",
+  "sequencer-transport-recording": "Nahrávanie pripravené na kroku {step}",
+  "sequencer-transport-recording-off": "Nahrávanie vypnuté",
   "sequencer-synth-error": "Vstavaný zvuk sa nespustil:",
   "sequencer-synth-mute": "Stlmiť vstavaný syntetizátor",
   "sequencer-synth-mute-hint":

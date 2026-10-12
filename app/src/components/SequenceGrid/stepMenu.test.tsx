@@ -10,6 +10,7 @@ import {
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 import { LONG_PRESS_MS } from "../VoiceLanes/longPress"
 
@@ -24,13 +25,13 @@ const notes = () =>
 
 const grid = () => within(screen.getByRole("region", { name: "Grid" }))
 const step = (number: number) =>
-  grid().getByRole("button", { name: `Step ${number}` })
+  grid().getByRole("button", { name: stepName(number) })
 
 // Right-clicks a step and chooses from its menu.
 const choose = (number: number, item: string) => {
   fireEvent.contextMenu(step(number))
   const menu = screen.getByRole("menu", { name: `Step ${number}` })
-  fireEvent.click(within(menu).getByRole("button", { name: item }))
+  fireEvent.click(within(menu).getByRole("menuitem", { name: item }))
 }
 
 // steps 1 to 4 hold 60 to 63
@@ -55,7 +56,7 @@ describe("a step's menu", () => {
     const menu = screen.getByRole("menu", { name: "Step 3" })
     expect(step(3)).toHaveAttribute("data-selected", "true")
     // the first item has the focus, for the keyboard
-    expect(within(menu).getByRole("button", { name: "Copy" })).toHaveFocus()
+    expect(within(menu).getByRole("menuitem", { name: "Copy" })).toHaveFocus()
 
     fireEvent.keyDown(window, { key: "Escape" })
     expect(screen.queryByRole("menu")).toBeNull()
@@ -101,8 +102,8 @@ describe("a step's menu", () => {
     fireEvent.contextMenu(step(1))
     const menu = screen.getByRole("menu", { name: "Step 1" })
     // there is nothing to paste until something is copied
-    expect(within(menu).getByRole("button", { name: "Paste" })).toBeDisabled()
-    fireEvent.click(within(menu).getByRole("button", { name: "Copy" }))
+    expect(within(menu).getByRole("menuitem", { name: "Paste" })).toBeDisabled()
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Copy" }))
 
     choose(5, "Paste")
     expect(patch().steps[4].notes).toEqual([60])
@@ -112,10 +113,10 @@ describe("a step's menu", () => {
     setup()
     fireEvent.contextMenu(step(1))
     const menu = within(screen.getByRole("menu", { name: "Step 1" }))
-    expect(menu.getByRole("button", { name: "Copy" })).toHaveTextContent(
+    expect(menu.getByRole("menuitem", { name: "Copy" })).toHaveTextContent(
       /Ctrl\+C|⌘C/,
     )
-    expect(menu.getByRole("button", { name: "Paste" })).toHaveTextContent(
+    expect(menu.getByRole("menuitem", { name: "Paste" })).toHaveTextContent(
       /Ctrl\+V|⌘V/,
     )
   })
@@ -177,10 +178,10 @@ describe("a step's menu", () => {
     fireEvent.contextMenu(step(16))
     const menu = screen.getByRole("menu", { name: "Step 16" })
     expect(
-      within(menu).getByRole("button", { name: "Insert after" }),
+      within(menu).getByRole("menuitem", { name: "Insert after" }),
     ).toBeDisabled()
     expect(
-      within(menu).getByRole("button", { name: "Insert before" }),
+      within(menu).getByRole("menuitem", { name: "Insert before" }),
     ).toBeEnabled()
   })
 

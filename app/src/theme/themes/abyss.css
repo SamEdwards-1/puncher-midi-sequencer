@@ -9,8 +9,8 @@
   --midiseq-on-surface: #0f1415;            /* activityBarBadge.foreground */
   --midiseq-fg: #b2cacd;                    /* editor.foreground */
   --midiseq-fg-secondary: #929ea0;          /* descriptionForeground */
-  --midiseq-fg-tertiary: #4e6b6e;           /* editorLineNumber.foreground */
-  --midiseq-divider: #000000;               /* editorGroup.border */
+  --midiseq-fg-tertiary: #6f8d90;           /* editorLineNumber.foreground, lifted for contrast */
+  --midiseq-divider: #616161;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #010d10;          /* derived */
   --midiseq-background: #031417;            /* editor.background */
   --midiseq-background-secondary: #052529;  /* input.background */
@@ -39,7 +39,7 @@
   --midiseq-step-skip: #081d21;             /* derived */
   --midiseq-grid-dot: #0d272b;              /* derived */
   --midiseq-step-ring: #40d4e7;             /* theme */
-  --midiseq-step-progress: #000000;         /* darkest, divider */
+  --midiseq-step-progress: #000507;         /* darkest, ruler-background */
   --midiseq-scrollbar: #6a90955b;           /* scrollbarSlider.background */
   --midiseq-scrollbar-hover: #169fb166;     /* scrollbarSlider.hoverBackground, more opaque */
   --midiseq-jump-0: #ffce03;                /* bright, from plum-dusk syntax variable.parameter */

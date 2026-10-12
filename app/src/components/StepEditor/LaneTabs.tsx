@@ -6,6 +6,7 @@ import {
   FC,
   KeyboardEvent,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -82,6 +83,9 @@ export const LaneTabs: FC<{
   className,
 }) => {
   const localized = useLocalization()
+  // An off tab says so in its description, as well as being drawn dimmed
+  // and slanted (1.4.1); its name stays the lane's own.
+  const offId = useId()
   const row = useRef<HTMLDivElement>(null)
   const measurer = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState({ widths: [] as number[], available: 0 })
@@ -172,7 +176,8 @@ export const LaneTabs: FC<{
           ? "border-voice text-fg"
           : "border-envelope text-fg"
         : "border-transparent text-fg-secondary hover:text-fg",
-      tab.off && "opacity-55",
+      // dimmed, and slanted so it isn't told by its shade alone (1.4.1)
+      tab.off && "italic opacity-55",
     )
 
   return (
@@ -183,6 +188,9 @@ export const LaneTabs: FC<{
         className,
       )}
     >
+      <span id={offId} hidden>
+        {localized["sequencer-lane-off"]}
+      </span>
       <div
         role="tablist"
         aria-label={label}
@@ -202,6 +210,7 @@ export const LaneTabs: FC<{
                   tab.remove !== undefined ? "Delete" : undefined
                 }
                 tabIndex={selected ? 0 : -1}
+                aria-describedby={tab.off ? offId : undefined}
                 className={tabClass(tab, selected)}
                 style={tabColor(tab)}
                 onClick={() => onSelect(index)}
@@ -291,6 +300,7 @@ export const LaneTabs: FC<{
                     <MenuItem
                       key={tab.key}
                       close={close}
+                      describedBy={tab.off ? offId : undefined}
                       onSelect={() => {
                         // to the tab chosen, now on the row
                         refocus.current = true
@@ -300,7 +310,7 @@ export const LaneTabs: FC<{
                       <span
                         className={cn(
                           "flex items-center gap-2 text-small",
-                          tab.off && "opacity-55",
+                          tab.off && "italic opacity-55",
                         )}
                         style={tabColor(tab)}
                       >
