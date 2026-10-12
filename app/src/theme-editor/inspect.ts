@@ -124,18 +124,79 @@ const nearEdge = (element: Element, x: number, y: number, width: number) => {
 }
 
 /**
- * The fill, text and border colors at a point of the preview, and which of
- * them a press there most likely meant. While inspected, the preview's
- * contents ignore the mouse, so nothing in it lights up as hovered; they
- * take it back only for the moment it takes to find what is at the point.
- * Pieces that always let the mouse through are found under what was hit.
+ * What in the preview is under a point, and the glyph of text there, seen
+ * through the layer that takes the mouse while colors are picked.
+ *
+ * The layer, not pointer-events: none on the preview's contents, keeps
+ * the preview from lighting up as hovered: the layer steps aside for the
+ * moment of the hit test, which restyles one element. Turning the
+ * contents' pointer-events off and on again instead restyled all of the
+ * preview's ~1,400 elements twice per mouse move (~30 ms a frame).
  */
-export function pickAt(scope: HTMLElement, x: number, y: number): Pick | null {
-  delete scope.dataset.inspect
+function hitThrough(
+  scope: HTMLElement,
+  layer: HTMLElement,
+  x: number,
+  y: number,
+) {
+  layer.style.pointerEvents = "none"
   const hit = document.elementFromPoint(x, y)
   const target = hit && scope.contains(hit) ? hit : null
   const glyph = target ? glyphAt(scope, x, y) : null
-  scope.dataset.inspect = ""
+  layer.style.pointerEvents = ""
+  return { target, glyph }
+}
+
+/**
+ * The preview's box under a point that would scroll with the wheel (by
+ * dy down or dx across) were the layer not over it, or null to leave the
+ * wheel to the page.
+ */
+export function scrollerAt(
+  scope: HTMLElement,
+  layer: HTMLElement,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+): Element | null {
+  const { target } = hitThrough(scope, layer, x, y)
+  for (let at = target; at && at !== scope; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    const room = (overflow: string, by: number, start: number, end: number) =>
+      /auto|scroll/.test(overflow) && (by < 0 ? start > 0 : start < end - 1)
+    if (
+      (dy &&
+        room(
+          style.overflowY,
+          dy,
+          at.scrollTop,
+          at.scrollHeight - at.clientHeight,
+        )) ||
+      (dx &&
+        room(
+          style.overflowX,
+          dx,
+          at.scrollLeft,
+          at.scrollWidth - at.clientWidth,
+        ))
+    )
+      return at
+  }
+  return null
+}
+
+/**
+ * The fill, text and border colors at a point of the preview, and which of
+ * them a press there most likely meant.
+ */
+export function pickAt(
+  scope: HTMLElement,
+  layer: HTMLElement,
+  x: number,
+  y: number,
+): Pick | null {
+  const { target, glyph } = hitThrough(scope, layer, x, y)
   if (!target) return null
   const under = [...target.querySelectorAll("*")]
     .filter((element) => inside(element.getBoundingClientRect(), x, y))
@@ -231,8 +292,18 @@ export function tokensOf(
     samples.map(({ element, property }) =>
       getComputedStyle(element).getPropertyValue(property),
     )
-  // a transition would hold the old color for the moment it is read
-  scope.dataset.probing = ""
+  // Hidden, the preview is restyled per read only along each sample's
+  // ancestors (a display: none element's style is computed on demand), not
+  // all ~1,400 elements per token: ~30 ms in all instead of ~5 s. It also
+  // runs no transitions, which would hold the old color as it is read.
+  // Nothing paints in between, so it never shows, but hiding drops scroll
+  // positions, so they are put back.
+  const scrolled = [scope, ...scope.querySelectorAll("*")]
+    .filter((element) => element.scrollTop || element.scrollLeft)
+    .map((element) => [element, element.scrollTop, element.scrollLeft] as const)
+  const display = scope.style.getPropertyValue("display")
+  const displayPriority = scope.style.getPropertyPriority("display")
+  scope.style.setProperty("display", "none", "important")
   const before = read()
   const found = samples.map(() => [] as { key: string; change: number }[])
   const inherited = getComputedStyle(scope)
@@ -250,7 +321,12 @@ export function tokensOf(
         found[i].push({ key, change: distance(color, before[i]) })
     })
   }
-  delete scope.dataset.probing
+  if (display) scope.style.setProperty("display", display, displayPriority)
+  else scope.style.removeProperty("display")
+  for (const [element, top, left] of scrolled) {
+    element.scrollTop = top
+    element.scrollLeft = left
+  }
   return found.map((list) =>
     list.sort((a, b) => b.change - a.change).map(({ key }) => key),
   )

@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef } from "react"
+import { memo, type PointerEvent, useRef } from "react"
 import { fromOKLCH, toHex } from "../theme/colour"
 import type { PaletteColor } from "./model"
 import type { DragHandlers } from "./PaletteWheel"
@@ -19,7 +19,8 @@ interface LightnessRailProps extends DragHandlers {
  * change its lightness and its followers' with it; press the rail to move
  * the anchor there.
  */
-export function LightnessRail({
+// memoised: hovering the wheel or the preview re-renders the editor alone
+export const LightnessRail = memo(function LightnessRail({
   height,
   palette,
   anchorId,
@@ -31,19 +32,24 @@ export function LightnessRail({
   onHover,
 }: LightnessRailProps) {
   const dragging = useRef<string | null>(null)
+  const pressed = useRef<DOMRect | null>(null)
   const anchor = palette.find(({ id }) => id === anchorId)
   // dots go across lanes by lightness, so near-equal ones stay apart
   const lane = new Map(
     [...palette].sort((a, b) => a.l - b.l).map(({ id }, i) => [id, i % LANES]),
   )
   const lightnessAt = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
+    // measured at the press, not per move: a drag restyles the preview, and
+    // reading layout mid-drag forces that (~25 ms) to run inside the move
+    pressed.current ??= event.currentTarget.getBoundingClientRect()
+    const box = pressed.current
     const y = (event.clientY - box.top - PAD) / (box.height - PAD * 2)
     return 1 - Math.min(1, Math.max(0, y))
   }
   const end = () => {
     if (dragging.current) onDragEnd()
     dragging.current = null
+    pressed.current = null
   }
   const nudge = (by: number) => {
     if (!anchor) return
@@ -81,6 +87,7 @@ export function LightnessRail({
         event.preventDefault()
         event.currentTarget.focus()
         event.currentTarget.setPointerCapture(event.pointerId)
+        pressed.current = event.currentTarget.getBoundingClientRect()
         dragging.current = id
         onSelect(id)
         onDragStart(id)
@@ -124,4 +131,4 @@ export function LightnessRail({
       ))}
     </div>
   )
-}
+})

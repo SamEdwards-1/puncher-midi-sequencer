@@ -2,7 +2,7 @@ import { ReactNode, useEffect } from "react"
 import { useMediaQuery } from "../hooks/useMediaQuery"
 import { useSettings } from "../hooks/useSettings"
 import { luminance, parseColour } from "./colour"
-import { activeTheme, kindOfTheme } from "./Theme"
+import { activeTheme, kindOfTheme, wearSavedTheme } from "./Theme"
 
 // The theme's surfaces and edges, among which its darkest colour is found
 const DARKEST_CANDIDATES = [
@@ -32,6 +32,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const root = document.documentElement
+    wearSavedTheme(theme)
     root.dataset.theme = theme
     root.dataset.themeKind = kindOfTheme(theme)
     root.style.removeProperty("--midiseq-darkest")

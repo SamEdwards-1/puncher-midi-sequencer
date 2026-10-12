@@ -3,7 +3,7 @@ import {
   type DesignToken,
   type TokenOverrides,
   tokenGroups,
-} from "../design-system/tokens"
+} from "../design-system/tokens.ts"
 import {
   contrast,
   fromOKLCH,
@@ -13,7 +13,7 @@ import {
   parseColour,
   toHex,
   toOKLCH,
-} from "../theme/colour"
+} from "../theme/colour.ts"
 
 export type PaletteColor = OKLCH & {
   id: string
@@ -38,6 +38,17 @@ export const knownTokens = new Set<string>([
   ...Object.values(tokenGroups).flat(),
   ...componentTokens,
 ])
+// Text on each voice's colour. A theme without them falls back to on-surface
+// (voiceStyle), so the studio starts them as on-surface's role, on its
+// color: pointing one at a dark color gives a bright voice dark text.
+const voiceTextTokens = tokenGroups.Voices.filter((key) =>
+  key.startsWith("voice-on-"),
+)
+// An empty step's outline falls back to `step` (components.css), and no
+// built-in theme sets one (styles.css gives var(--midiseq-step)), so the
+// studio starts it as a color of its own at step's value, linked with the
+// surfaces so it moves with step until it is moved apart.
+const stepBorder = "step-border"
 const bounded = (value: number, min = 0, max = 1) =>
   Math.max(min, Math.min(max, value))
 export const slug = (name: string) =>
@@ -51,7 +62,9 @@ export const slug = (name: string) =>
 // What moves together by default: the colors that do one job. Overlays at
 // the ends of the scale (shadows, scrollbars, white on the accent) stay
 // unlinked, or a rigid move of their group could go neither lighter nor
-// darker.
+// darker. The grid's dot pattern stays unlinked too: it sits a hair off the
+// background, and a surfaces move would carry it into the pads. The selected
+// step's ring starts as the accent (fromVSCode.ts), so it moves with it.
 const roleGroups = new Map(
   Object.entries({
     Surfaces: [
@@ -64,6 +77,7 @@ const roleGroups = new Map(
       "popup-border",
       "highlight",
       "step",
+      "step-border",
       "step-rest",
       "step-skip",
     ],
@@ -79,7 +93,7 @@ const roleGroups = new Map(
       "editor-grid",
       "editor-grid-secondary",
     ],
-    Accent: ["theme", "envelope", "logo"],
+    Accent: ["theme", "step-ring", "envelope", "logo"],
     Status: ["record", "green", "red", "yellow"],
     Voices: ["voice-0", "voice-1", "voice-2", "voice-3"],
     Markers: [...tokenGroups.Jumps, ...tokenGroups.Collisions],
@@ -114,7 +128,11 @@ export function createProject(
     if (!knownTokens.has(key) || !value) continue
     const color = parseColour(value)
     if (!color) {
-      overrides[key as DesignToken] = value
+      // the default voice-on-N is var(--midiseq-on-surface), and
+      // step-border var(--midiseq-step): each becomes editable below,
+      // rather than raw CSS
+      if (!key.startsWith("voice-on-") && key !== stepBorder)
+        overrides[key as DesignToken] = value
       continue
     }
     const lch = toOKLCH(color)
@@ -127,6 +145,21 @@ export function createProject(
     })
     roles[key as DesignToken] = { source: key, lightness: 0, alpha: color.a }
   }
+  for (const key of voiceTextTokens)
+    if (!roles[key] && roles["on-surface"])
+      roles[key] = { ...roles["on-surface"] }
+  const step = parseColour(tokens.step ?? "")
+  if (!roles[stepBorder] && step) {
+    const lch = toOKLCH(step)
+    palette.push({
+      id: stepBorder,
+      name: stepBorder,
+      group: roleGroup(stepBorder),
+      ...lch,
+      start: lch,
+    })
+    roles[stepBorder] = { source: stepBorder, lightness: 0, alpha: step.a }
+  }
   return {
     format: "puncher-theme-project",
     version: 1,
@@ -136,6 +169,58 @@ export function createProject(
     roles,
     overrides,
   }
+}
+
+/**
+ * Gives a draft saved before a palette token existed (grid-dot, step-ring)
+ * a color for it, so its export doesn't fall back to the default theme's.
+ * The ring takes the accent's resolved color, in the accent's group, and the
+ * step border step's, with the surfaces; any other token takes `defaults`'
+ * value, unlinked unless its role has a group.
+ * Run on drafts as they open, not in parseProject, so a project round trips.
+ */
+export function addMissingTokens(
+  project: Project,
+  defaults: TokenOverrides,
+): Project {
+  const resolved = resolveTokens(project)
+  const ids = new Set(project.palette.map(({ id }) => id))
+  const palette = [...project.palette]
+  const roles = { ...project.roles }
+  for (const key of Object.values(tokenGroups).flat()) {
+    // a draft from the day step-border shared step's color gets its own too
+    const sharedStep =
+      key === stepBorder &&
+      !ids.has(stepBorder) &&
+      roles[key]?.source === roles.step?.source
+    if ((roles[key] && !sharedStep) || project.overrides[key]) continue
+    if (key.startsWith("voice-on-")) {
+      if (roles["on-surface"]) roles[key] = { ...roles["on-surface"] }
+      continue
+    }
+    const accent = key === "step-ring" && resolved.theme
+    const color = parseColour(
+      accent || (key === stepBorder ? resolved.step : defaults[key]) || "",
+    )
+    if (!color) continue
+    if (!ids.has(key)) {
+      const lch = toOKLCH(color)
+      const theme = palette.find(({ id }) => id === roles.theme?.source)
+      palette.push({
+        id: key,
+        name: key,
+        group: accent && theme ? theme.group : roleGroup(key),
+        ...lch,
+        start: lch,
+      })
+      ids.add(key)
+    }
+    roles[key] = { source: key, lightness: 0, alpha: color.a }
+  }
+  return palette.length === project.palette.length &&
+    Object.keys(roles).length === Object.keys(project.roles).length
+    ? project
+    : { ...project, palette, roles }
 }
 
 export function resolveTokens(project: Project): TokenOverrides {
@@ -261,8 +346,13 @@ export function usage(project: Project) {
   return counts
 }
 
-export function exportCSS(project: Project) {
-  return `/* Puncher theme: ${project.name.replaceAll("*/", "").replace(/[\r\n]/g, " ")} */\n:root[data-theme="${slug(project.name)}"] {\n  color-scheme: ${project.type};\n${Object.entries(
+/**
+ * The theme as the app wears it. `id` is its data-theme: the name's slug for
+ * a download, the file's for the saved projects the build loads
+ * (scripts/savedThemes.ts), where several files can share a name.
+ */
+export function exportCSS(project: Project, id = slug(project.name)) {
+  return `/* Puncher theme: ${project.name.replaceAll("*/", "").replace(/[\r\n]/g, " ")} */\n:root[data-theme="${id}"] {\n  color-scheme: ${project.type};\n${Object.entries(
     resolveTokens(project),
   )
     .map(([key, value]) => `  --midiseq-${key}: ${value};`)
@@ -358,10 +448,24 @@ export function contrastChecks(tokens: TokenOverrides) {
     ["Secondary text", "fg-secondary", "background", 4.5],
     ["Button label", "on-surface", "theme", 4.5],
     ["Selected step", "step-selected", "step", 3],
+    // a non-text indicator (WCAG 2.2 SC 1.4.11), drawn over the grid's surface
+    ["Selected step ring", "step-ring", "background", 3],
     ["Piano labels", "piano-label", "piano-white", 4.5],
+    // counts and marks on filled dots, at the 3:1 the VS Code converter
+    // keeps voices to against on-surface (theme/fromVSCode.ts)
+    ...[0, 1, 2, 3].map((voice) => [
+      `Voice ${voice + 1} text`,
+      `voice-on-${voice}`,
+      `voice-${voice}`,
+      3,
+    ]),
   ].map(([label, fg, bg, minimum]) => {
     const foreground = parseColour(
-      tokens[fg as DesignToken] ?? tokens.fg ?? "#ffffff",
+      tokens[fg as DesignToken] ??
+        // as voiceStyle falls back
+        (String(fg).startsWith("voice-on-") ? tokens["on-surface"] : null) ??
+        tokens.fg ??
+        "#ffffff",
     )
     const background = parseColour(tokens[bg as DesignToken] ?? "#000000")
     return {

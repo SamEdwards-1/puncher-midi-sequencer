@@ -234,11 +234,12 @@ inside it; a future portal must mount inside the same scope or copy its tokens.
 | `toggle-track`, `toggle-thumb`, `toggle-active` | Switch states |
 | `panel-bg` | Panel |
 | `slider-track`, `slider-thumb` | Slider; live modulation sets both track and thumb to the envelope accent. Live fields also set `field-fg` and `field-border` to that accent for numeric values, text and selects. Stopped or unmodulated controls use their normal tokens; pointing at or editing a live control shows its own value and normal color. |
-| `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`, number to `fg` |
-| `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (the theme's darkest color, darkened to 3:1 against the accent where needed), and default number |
+| `step-border` | An empty step's outline; a theme without one outlines it in `step`, and the studio starts it as a palette color of its own at step's value, linked with the surfaces |
+| `step-selected`, `step-selected-label` | StepPad selection border and bold number; border defaults to `theme`. Unset, the number follows the fill (below), or `fg` on an empty step |
+| `step-playing`, `step-progress`, `step-label` | Playing fill, progress arc (the theme's darkest color, darkened to 3:1 against the accent where needed), and default number. Unset, every number on a fill is near-black or near-white by the fill's lightness, tinted with its hue, so no fill can hide it (`.ds-step` in components.css) |
 | `grid-dot` | The dot pattern behind the sequence grid |
 | `roll-note-opacity` | The Piano roll specimen's background notes; defaults to 0.25. The app's roll draws every note in full colour |
-| `voice-0` … `voice-3`, `voice-on` | VoiceBadge and piano-roll notes; `voice` is the locally resolved identity |
+| `voice-0` … `voice-3`, `voice-on-0` … `voice-on-3` | Each voice's colour (dots, VoiceBadge, piano-roll notes) and the text drawn on it (ratchet counts, note marks, voice numbers, voice-coloured buttons). A theme without `voice-on-N` keeps `on-surface` there. `voice` and `voice-on` are the locally resolved pair, set by `voiceStyle` |
 | `focus`, `radius`, `control-height`, `disabled-opacity` | Focus and supported component dimensions/states |
 | `font`, `mono-font` | Interface and musical-value typography. `font` leads with booksss, the variable UI font inlined in the page's head (`assets/fonts/README.md`), with kern, case, lnum, tnum, zero and ss01 on wherever it is set; the `font-dnom` and `font-ordn` utilities add its denominators and ordinals to a run of text. `mono-font` keeps its own features |
 
@@ -303,11 +304,11 @@ independent indicators, so several can be present at once.
 | State | Behavior and appearance |
 | --- | --- |
 | Normal, with notes (`state="note"`) | Visited in sequence; filled with `step`, two-digit number at the upper left. |
-| Normal, empty (`hasNotes={false}`) | Still visited; `background` fill, so the grid's dots stay behind it, with a `step` border. |
+| Normal, empty (`hasNotes={false}`) | Still visited; `background` fill, so the grid's dots stay behind it, with a `step-border` outline (`step` where a theme has none). |
 | Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon at the lower left, the height of the number's digits. The accessible name retains the step number. |
 | Skip | Bypassed; `step-skip` fill and tertiary number, no playing arc. |
 | Selected | Open in the editor; high-contrast 3px outline and bold number. Does not imply playback. |
-| Playing / auditioning | Accent fill (rest retains its own fill), on-surface number, unchanged pad size and a 15-degree spinner around the number. No border while playing. |
+| Playing / auditioning | Accent fill (rest retains its own fill), a number that follows the fill, unchanged pad size and a 15-degree spinner around the number. No border while playing. |
 | Selected + playing | Bold number and 3px focus outline retain selection while playing or paused. |
 | Recording target | Incoming MIDI writes here; the record-colored border takes precedence over selection while stopped. Playback hides the recording border; a selected playing step retains its focus outline. |
 | Disabled | Unavailable UI control; dimmed, not clickable or keyboard-focusable. Not a sequencer mode. |

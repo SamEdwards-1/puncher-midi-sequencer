@@ -283,7 +283,7 @@ describe("pointing at a note in the piano roll", () => {
     pointAt(middle(first))
     const filled = dot(1, 1).querySelector("[data-note-mark]")
     // on the voice's colour, as a ratchet count is
-    expect(filled).toHaveClass("text-on-surface")
+    expect(filled).toHaveClass("text-voice-on")
     expect(filled?.querySelector(".puncher-note")).not.toBeNull()
 
     pointAt(middle(second))

@@ -1,12 +1,4 @@
-import {
-  createDefaultPatternStep,
-  defaultModulation,
-  type PaceId,
-  type PatchJSON,
-  type PatternStepJSON,
-  setVoice,
-  type VoiceIndex,
-} from "@midiseq/core"
+import type { PaceId, PatchJSON, VoiceIndex } from "@midiseq/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type FC, type ReactNode, useEffect } from "react"
 import { expect, userEvent, waitFor, within } from "storybook/test"
@@ -15,11 +7,8 @@ import { SequenceRow } from "../components/SequenceRow/SequenceRow"
 import { PhoneStep } from "../components/StepEditor/PhoneStep"
 import { StepEditor } from "../components/StepEditor/StepEditor"
 import { VoiceLanes } from "../components/VoiceLanes/VoiceLanes"
-import {
-  usePhoneOpenVoice,
-  usePresetsPanel,
-  useSetSelectedDot,
-} from "../hooks/useSequencerView"
+import { usePresetsPanel } from "../hooks/useSequencerView"
+import { patterned, SelectDot } from "./demoPattern"
 import {
   type DotCollision,
   type DotState,
@@ -48,98 +37,6 @@ const meta = {
 } satisfies Meta
 export default meta
 type Story = StoryObj<typeof meta>
-
-/**
- * The stories' voices: all four on, at four paces and lengths, their dots
- * carrying every option the lanes draw, so a step plays through a band, a
- * wrap, holds and ties, chances, ratchets, accents and conditions.
- */
-const patterned = (patch: PatchJSON): PatchJSON => {
-  const pattern = (
-    length: number,
-    changes: Record<number, Partial<PatternStepJSON>>,
-  ) => ({
-    patternLength: length,
-    pattern: Array.from({ length: 16 }, (_, index) => ({
-      ...createDefaultPatternStep(),
-      ...(index < length ? changes[index] : undefined),
-    })),
-  })
-  let next = setVoice(patch, 0, {
-    enabled: true,
-    pace: "16th",
-    rule: "updown",
-    velocity: 80,
-    program: 4,
-    ...pattern(16, {
-      0: { accent: "+" },
-      3: { accent: "-" },
-      5: { on: false },
-      6: { ratchet: 2 },
-      8: { accent: "+" },
-      10: { probability: 50 },
-      12: { condition: "2:2" },
-      14: { ratchet: 3 },
-    }),
-  })
-  next = setVoice(next, 1, {
-    enabled: true,
-    pace: "8th",
-    rule: "lowest",
-    velocity: 100,
-    transposeAmt: -12,
-    program: 38,
-    ...pattern(8, {
-      0: { accent: "+", articulation: "hold" },
-      2: { on: false, articulation: "tie" },
-      5: { on: false },
-      6: { ratchet: 2 },
-    }),
-  })
-  next = setVoice(next, 2, {
-    enabled: true,
-    pace: "8thD",
-    rule: "random",
-    velocity: 70,
-    transposeAmt: 12,
-    program: 81,
-    ...pattern(5, {
-      2: { probability: 50 },
-      3: { condition: "notLast" },
-      4: { on: false },
-    }),
-  })
-  next = setVoice(next, 3, {
-    enabled: true,
-    pace: "2nd",
-    rule: "highest",
-    velocity: 56,
-    program: 89,
-    ...pattern(4, {
-      1: { probability: 75 },
-      2: { accent: "-", articulation: "tie" },
-      3: { condition: "3:3" },
-    }),
-  })
-  // voice 4's rule driven by a CC, its gear lit in the envelopes' colour
-  return {
-    ...next,
-    modulations: [
-      defaultModulation(next, { kind: "voice", voice: 3, setting: "rule" }, 21),
-    ],
-  }
-}
-
-/** Selects a dot, as a right-click on it does, opening its voice. */
-const SelectDot: FC<{ voice: VoiceIndex; dot: number }> = ({ voice, dot }) => {
-  const select = useSetSelectedDot()
-  const [, setPhoneOpen] = usePhoneOpenVoice()
-  useEffect(() => {
-    select({ voice, dot })
-    setPhoneOpen(voice)
-  }, [voice, dot, select, setPhoneOpen])
-  return null
-}
 
 /**
  * The editor's column, at a 1100 px window's, or exactly `width`,

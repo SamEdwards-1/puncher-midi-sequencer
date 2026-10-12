@@ -92,7 +92,8 @@
   .midiseq .ds-menu-item:disabled { color: var(--midiseq-fg-tertiary); }
   .midiseq .ds-dialog { border-radius: var(--midiseq-radius, 0.5rem); border-color: var(--midiseq-popover-border, var(--midiseq-popup-border)); background: var(--midiseq-dialog-bg, var(--midiseq-background)); box-shadow: 0 1rem 3rem var(--midiseq-shadow); }
   .midiseq .ds-dialog-backdrop { background: var(--midiseq-dialog-backdrop, #0008); }
-  .midiseq .ds-step { --step-fill: var(--midiseq-step); --step-edge: transparent; --step-edge-width: 2px; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 6.4rem; aspect-ratio: 1.618034; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--midiseq-step-label, var(--midiseq-fg)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; --step-number-size: clamp(0.9rem, 0.42rem + 0.8em, 1.1rem); }
+  /* The number is read off whatever fill the step has, so no theme can hide it: near-black on a fill lighter than OKLab L 0.56 (where black and white text tie for WCAG contrast, luminance ~0.18), near-white below, tinted with the fill's hue. The x1000 makes the clamp a switch: CSS can't compare the fill with a theme's own text colour, so step-label and step-selected-label still win when a theme sets them. */
+  .midiseq .ds-step { --step-fill: var(--midiseq-step); --step-edge: transparent; --step-edge-width: 2px; --step-on-fill: oklch(from var(--step-fill) clamp(0.2, (0.56 - l) * 1000, 0.97) min(c, 0.03) h); --step-text: var(--step-on-fill); box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 6.4rem; aspect-ratio: 1.618034; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--midiseq-step-label, var(--step-text)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; --step-number-size: clamp(0.9rem, 0.42rem + 0.8em, 1.1rem); }
   .ds-step-surface { position: absolute; inset: 0; box-sizing: border-box; border-radius: 4px; pointer-events: none; background: var(--step-fill); border: var(--step-edge-width) solid var(--step-edge); outline: 0 solid transparent; outline-offset: 2px; transition: outline-color 150ms ease, outline-width 150ms ease, outline-offset 150ms ease; }
   /* The digits' cap height, inset 1/phi of the number size; the spinner centers on it. */
   .ds-step-label { position: absolute; top: calc(1em / 1.618034); left: calc(1em / 1.618034); width: 2ch; height: 1cap; font-size: var(--step-number-size); }
@@ -108,11 +109,12 @@
   /* --step-number-size tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
-  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: var(--midiseq-background); --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
+  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: var(--midiseq-background); --step-edge: var(--midiseq-step-border, var(--midiseq-step)); --step-text: var(--midiseq-fg); color: var(--midiseq-fg-secondary); }
   .midiseq .ds-step[data-state="rest"] { --step-fill: var(--midiseq-step-rest); }
   .midiseq .ds-step[data-state="skip"] { --step-fill: var(--midiseq-step-skip); color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-step[aria-pressed="true"] { --step-edge: var(--midiseq-step-selected, var(--midiseq-theme)); --step-edge-width: 1px; color: var(--midiseq-step-selected-label, var(--midiseq-fg)); font-weight: bold; }
-  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { --step-fill: var(--midiseq-step-playing, var(--midiseq-theme)); color: var(--midiseq-on-surface); }
+  .midiseq .ds-step[aria-pressed="true"] { --step-edge: var(--midiseq-step-selected, var(--midiseq-theme)); --step-edge-width: 1px; color: var(--midiseq-step-selected-label, var(--step-text)); font-weight: bold; }
+  /* An empty step that plays takes the playing fill, so its number follows that fill again. */
+  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { --step-fill: var(--midiseq-step-playing, var(--midiseq-theme)); --step-text: var(--step-on-fill); color: var(--step-text); }
   .midiseq .ds-step[data-state="rest"][data-playing="true"] { --step-fill: var(--midiseq-step-rest); }
   .midiseq .ds-step[data-recording-target="true"] { --step-edge: var(--midiseq-record); --step-edge-width: 3px; }
   .midiseq .ds-step:focus-visible { outline: none; }

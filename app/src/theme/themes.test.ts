@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
+import { savedThemes, savedThemesCSS } from "virtual:puncher-themes"
 import { describe, expect, it } from "vitest"
 import { parseColour } from "./colour.ts"
 import { builtInPalettes, paletteOf } from "./fromVSCode.ts"
@@ -24,17 +25,19 @@ const colourNames = Object.keys(dark).filter(
   (name) => parseColour(dark[name]) !== null,
 )
 
+const fromVSCode = generatedThemes.filter(({ source }) => source !== "project")
+
 describe("the themes made from VS Code themes", () => {
   it("are each listed, with a stylesheet", () => {
     expect(Object.keys(sheets).sort()).toEqual(
-      generatedThemes.map(({ id }) => `./themes/${id}.css`).sort(),
+      fromVSCode.map(({ id }) => `./themes/${id}.css`).sort(),
     )
   })
 
   // A colour added to the built-in themes and not to these would show the
   // dark one's in them: pnpm theme --all makes them again.
   it.each(
-    generatedThemes.map(({ id }) => id),
+    fromVSCode.map(({ id }) => id),
   )("%s has every colour the built-in themes have", (id) => {
     const palette = paletteOf(
       sheets[`./themes/${id}.css`],
@@ -44,8 +47,31 @@ describe("the themes made from VS Code themes", () => {
       // Native themes can also override component tokens and typography.
       expect(Object.keys(palette)).toEqual(expect.arrayContaining(colourNames))
     } else {
-      expect(Object.keys(palette).sort()).toEqual([...colourNames].sort())
+      // colours only: voice-on-N is var(--midiseq-on-surface) (themeCSS)
+      expect(
+        Object.keys(palette)
+          .filter((name) => parseColour(palette[name]) !== null)
+          .sort(),
+      ).toEqual([...colourNames].sort())
     }
+  })
+})
+
+describe("the theme projects saved from the studio", () => {
+  it("are each offered in Settings, under an id of their own", () => {
+    const ids = savedThemes.map(({ id }) => id)
+    expect(ids.length).toBeGreaterThan(0)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(generatedThemes).toEqual(expect.arrayContaining(savedThemes))
+  })
+
+  // A light project missing one would wear the default dark's value of it
+  // (styles.css's :root), and any project the default's on its own kind.
+  it.each(
+    savedThemes.map(({ id }) => id),
+  )("%s has every colour the built-in themes have", (id) => {
+    const palette = paletteOf(savedThemesCSS[id], `:root[data-theme="${id}"]`)
+    expect(Object.keys(palette)).toEqual(expect.arrayContaining(colourNames))
   })
 })
 
