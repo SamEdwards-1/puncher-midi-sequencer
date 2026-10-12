@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { FakeClock, immediateStepWork, ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -18,7 +19,7 @@ let ticker: ManualTicker
 const X = (time: number) => 6 + time * 468
 
 const step = (number: number) =>
-  screen.getByRole("button", { name: `Step ${number}` })
+  screen.getByRole("button", { name: stepName(number) })
 const playhead = () =>
   document.querySelector("[data-envelope-playhead]") as SVGGElement
 const shownAt = () =>

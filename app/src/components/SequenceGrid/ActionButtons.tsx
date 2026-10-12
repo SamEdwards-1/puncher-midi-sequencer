@@ -1,6 +1,7 @@
 import { ActionTarget, EngineActions } from "@midiseq/core"
 import type { MdiReactIconComponentType } from "mdi-react"
 import HandBackRightIcon from "mdi-react/HandBackRightIcon"
+import SineWaveIcon from "mdi-react/SineWaveIcon"
 import SwapVerticalIcon from "mdi-react/SwapVerticalIcon"
 import {
   FC,
@@ -25,7 +26,7 @@ import { SyncIcon } from "./SyncIcon"
 const ACTION_BUTTON = "h-8 min-w-20 touch-none rounded-2xl text-body"
 
 const ACTION_ICON =
-  "flex h-7 w-7 touch-none items-center justify-center rounded-full"
+  "relative flex h-7 w-7 touch-none items-center justify-center rounded-full"
 
 type Action = keyof EngineActions
 
@@ -55,6 +56,26 @@ const lit = (on: boolean, live: boolean) =>
     : on
       ? "bg-theme text-on-surface"
       : "bg-background-secondary text-fg hover:bg-highlight"
+
+/**
+ * While a step's envelope has the action, an envelope mark and words for
+ * it, so that isn't told only by the button's colour (WCAG 1.4.1), as a
+ * field's LiveMark does.
+ */
+const LiveMark: FC<{ live: boolean }> = ({ live }) => {
+  const localized = useLocalization()
+  return live ? (
+    <>
+      <SineWaveIcon
+        aria-hidden
+        size={12}
+        data-live-mark
+        className="ml-1 inline align-[-0.1em]"
+      />
+      <span className="sr-only"> {localized["sequencer-field-live"]}</span>
+    </>
+  ) : null
+}
 
 // Enter and Space, which press a focused button (WCAG 2.1.1)
 const isPress = (event: KeyEvent<HTMLButtonElement>) =>
@@ -155,6 +176,7 @@ const ActionButton: FC<{ action: Action }> = ({ action }) => {
           {...handlers}
         >
           <Localized name={`sequencer-action-${action}`} />
+          <LiveMark live={live} />
         </button>
       </Tooltip>
       {/* Sync's is the selected voice's, and another voice's is another
@@ -275,7 +297,11 @@ const ActionIcon: FC<{
       <Tooltip content={hint}>
         <button
           type="button"
-          aria-label={localized[`sequencer-action-${action}`]}
+          aria-label={
+            live
+              ? `${localized[`sequencer-action-${action}`]}, ${localized["sequencer-field-live"]}`
+              : localized[`sequencer-action-${action}`]
+          }
           data-field-label
           data-held={held}
           data-live={live}
@@ -283,6 +309,14 @@ const ActionIcon: FC<{
           {...handlers}
         >
           <Icon size={16} />
+          {live && (
+            <SineWaveIcon
+              aria-hidden
+              size={9}
+              data-live-mark
+              className="absolute right-0 bottom-0"
+            />
+          )}
         </button>
       </Tooltip>
       <ModulationButton

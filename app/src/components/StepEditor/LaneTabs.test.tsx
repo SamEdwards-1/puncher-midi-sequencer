@@ -160,4 +160,19 @@ describe("lane tabs", () => {
     expect(shownTabs()).toEqual(["Velocity 1", "CC 74"])
     expect(screen.getByRole("tab", { name: "Velocity 1" })).toHaveFocus()
   })
+
+  it("says a dimmed tab is off, not by its shade alone", () => {
+    render(
+      <LaneTabs
+        label="Lanes"
+        tabs={[{ key: "v1", label: "Velocity 1", voice: 0, off: true }]}
+        open={0}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+        addLabel="Add CC"
+      />,
+    )
+    expect(screen.getByRole("tab")).toHaveAccessibleName("Velocity 1")
+    expect(screen.getByRole("tab")).toHaveAccessibleDescription("(off)")
+  })
 })

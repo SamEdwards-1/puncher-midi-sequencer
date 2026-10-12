@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { frame } from "../../test/envelopeEditor"
 import { FakeClock, immediateStepWork, ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -70,7 +71,7 @@ const setup = (
     setStepNotes({ ...createDefaultPatch(), pace: "4th" }, 0, [60, 64]),
   )
   render(<App rootStore={rootStore} />)
-  fireEvent.click(screen.getByRole("button", { name: "Step 1" }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(1) }))
   fireEvent.click(screen.getByRole("tab", { name: tab }))
   fireEvent.click(screen.getByRole("button", { name: "Edit points" }))
 }

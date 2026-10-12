@@ -12,6 +12,7 @@ import { App } from "../components/App/App"
 import RootStore from "../stores/RootStore"
 import { dragFrom, frame, ramp, X, Y } from "../test/envelopeEditor"
 import { FakeClock, immediateStepWork, ManualTicker } from "../test/fakes"
+import { stepName } from "../test/names"
 import { makeScale } from "../theory/scales"
 
 let rootStore: RootStore
@@ -26,8 +27,8 @@ const edit = (change: (patch: PatchJSON) => PatchJSON) =>
   act(() => {
     rootStore.sequencerStore.patch = change(patch())
   })
-const button = (name: string) => screen.getByRole("button", { name })
-const selectStep = (number: number) => fireEvent.click(button(`Step ${number}`))
+const button = (name: string | RegExp) => screen.getByRole("button", { name })
+const selectStep = (number: number) => fireEvent.click(button(stepName(number)))
 // what each panel shows of the step: the Velocity lane's lollipops, and the
 // collisions marked on a pattern dot
 const velocities = () =>

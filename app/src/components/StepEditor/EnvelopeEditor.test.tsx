@@ -23,6 +23,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -162,7 +163,7 @@ describe("the envelope editor", () => {
       })
 
       // onto a step without the CC, which gets it
-      fireEvent.click(screen.getByRole("button", { name: "Step 2" }))
+      fireEvent.click(screen.getByRole("button", { name: stepName(2) }))
       fireEvent.click(valuesItem("Paste values"))
       expect(patch().steps[1].envelopes).toMatchObject([
         { cc: 10, channel: 1, shape: "ramps", points: ramp },

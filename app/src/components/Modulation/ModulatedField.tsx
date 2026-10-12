@@ -12,6 +12,7 @@ import {
   useState,
 } from "react"
 import { useLiveModulation } from "../../hooks/useLiveModulation"
+import { useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 import { ButtonField, Field } from "../ui/Field"
 import { ModulationButton } from "./ModulationButton"
@@ -101,6 +102,7 @@ export const ModulatedField: FC<{
   children: (shown: Shown) => ReactNode
 }> = ({ label, target, buttons = false, children }) => {
   const { showing, control } = useShownModulation(target)
+  const localized = useLocalization()
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
   const Row = buttons ? ButtonField : Field
@@ -112,6 +114,7 @@ export const ModulatedField: FC<{
       // carry over
       aside={<ModulationButton key={targetKey(target)} target={target} />}
       live={showing !== undefined}
+      liveLabel={localized["sequencer-field-live"]}
       control={control}
     >
       {children(shown)}

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { frame as envelopeFrame } from "../../test/envelopeEditor"
 import { ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 import { GRID_BREATHING, GRID_BREATHING_BELOW, GRID_GAP } from "./SequenceGrid"
 
@@ -63,7 +64,9 @@ describe("the centre column", () => {
 
   it("scrolls the grid, the actions and the step editor as one", () => {
     const column = within(scroller())
-    expect(column.getByRole("button", { name: "Step 1" })).toBeInTheDocument()
+    expect(
+      column.getByRole("button", { name: stepName(1) }),
+    ).toBeInTheDocument()
     expect(column.getByRole("button", { name: "Hold" })).toBeInTheDocument()
     expect(
       column.getByRole("region", { name: "Step Editor" }),
@@ -81,7 +84,7 @@ describe("the centre column", () => {
   it("keeps the grid in a layer stuck under the row, over the editors", () => {
     expect(frame().parentElement).toHaveClass("sticky", "z-10")
     expect(frame()).toContainElement(
-      screen.getByRole("button", { name: "Step 1" }),
+      screen.getByRole("button", { name: stepName(1) }),
     )
   })
 
@@ -101,7 +104,7 @@ describe("the centre column", () => {
 describe("the room round the grid", () => {
   it("preserves eight columns for 64 steps even in a narrow panel", () => {
     show({ ...createDefaultPatch(), size: 64 }, 400)
-    const grid = screen.getByRole("button", { name: "Step 1" })
+    const grid = screen.getByRole("button", { name: stepName(1) })
       .parentElement as HTMLElement
     expect(grid.style.gridTemplateColumns).toBe("repeat(8, minmax(0, 1fr))")
     expect(grid.style.gridTemplateRows).toBe("repeat(8, auto)")

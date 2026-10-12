@@ -329,8 +329,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 number at the lane's inset, its hover reaching round it */}
             <button
               type="button"
+              // its visible "1 Violin" first, so a voice user can say it (2.5.3)
               aria-label={format("sequencer-voice-select", {
                 voice: voiceIndex + 1,
+                instrument,
               })}
               aria-pressed={selected}
               aria-expanded={open !== null}

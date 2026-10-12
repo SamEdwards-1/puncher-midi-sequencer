@@ -19,6 +19,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -65,10 +66,10 @@ describe("the envelope editor", () => {
       // the grid's lowest key at the bottom, its highest at the top
       expect(keys()).toBe("60-76")
 
-      fireEvent.click(screen.getByRole("button", { name: "Step 6" }))
+      fireEvent.click(screen.getByRole("button", { name: stepName(6) }))
       expect(keys()).toBe("60-76")
       // and a step with nothing on it doesn't close them up either
-      fireEvent.click(screen.getByRole("button", { name: "Step 9" }))
+      fireEvent.click(screen.getByRole("button", { name: stepName(9) }))
       expect(keys()).toBe("60-76")
     })
 

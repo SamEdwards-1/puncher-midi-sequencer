@@ -19,12 +19,16 @@ import { Columns, STEP_UNDER_GRID } from "./layout"
 export const SequencerEditor: FC = () => {
   const stepUnderGrid = useMediaQuery(STEP_UNDER_GRID)
   const columns: Columns = stepUnderGrid ? "one" : "phone"
+  const localized = useLocalization()
   useFollowPlayback()
 
   return (
     <div className="flex min-h-0 grow flex-col bg-background">
       <TopBar columns={columns} />
-      <div className="flex min-h-0 grow flex-col">
+      {/* the page's main landmark and its one h1, under the top bar's
+          transport and file controls (1.3.1, 2.4.1) */}
+      <main className="flex min-h-0 grow flex-col">
+        <h1 className="sr-only">{localized["sequencer-app-title"]}</h1>
         {columns === "one" ? (
           // the grid, the sequencer's settings in a row over it and a
           // voice's in its card among the lanes
@@ -32,7 +36,7 @@ export const SequencerEditor: FC = () => {
         ) : (
           <PhonePanes className="min-h-0 flex-1" />
         )}
-      </div>
+      </main>
       <OutputStatus />
       <MidiExportStatus />
       <TransportStatus />

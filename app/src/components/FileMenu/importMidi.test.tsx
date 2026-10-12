@@ -21,6 +21,7 @@ import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { immediateMidiImportSession, ManualTicker } from "../../test/fakes"
 import { editItem, fileItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 const interact = Object.fromEntries(
@@ -394,7 +395,7 @@ describe("importing MIDI", () => {
   it("bounces the grid's steps in, in order, within 0.6s", async () => {
     setup()
     const step = (number: number) =>
-      screen.getByRole("button", { name: `Step ${number}` })
+      screen.getByRole("button", { name: stepName(number) })
     expect(step(1).className).not.toContain("step-land")
 
     await openImport()

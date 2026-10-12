@@ -1,8 +1,14 @@
-import { createDefaultPatch, setJump, setStepNotes } from "@midiseq/core"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  createDefaultPatch,
+  setJump,
+  setStepNotes,
+  setStepState,
+} from "@midiseq/core"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -16,7 +22,7 @@ const notes = () =>
 
 const grid = () => within(screen.getByRole("region", { name: "Grid" }))
 const step = (number: number) =>
-  grid().getByRole("button", { name: `Step ${number}` })
+  grid().getByRole("button", { name: stepName(number) })
 const selected = () =>
   Array.from({ length: 12 }, (_, index) => index + 1).filter(
     (number) => step(number).getAttribute("data-selected") === "true",
@@ -406,5 +412,63 @@ describe("dragging a block around steps", () => {
     pointer("pointerdown", 20, 20)
     pointer("pointerup", 20, 20)
     expect(selected()).toEqual([2])
+  })
+})
+
+describe("a step's name", () => {
+  it("says what the pad draws, not just its number", () => {
+    setup()
+    let next = setStepState(patch(), 2, "skip")
+    next = setJump(next, 0, { dest: 5 })
+    act(() => {
+      rootStore.sequencerStore.patch = setStepNotes(next, 1, [60, 64, 67])
+    })
+
+    expect(step(1)).toHaveAccessibleName("Step 01, 1 note, jump A to step 06")
+    expect(step(2)).toHaveAccessibleName("Step 02, 3 notes")
+    expect(step(3)).toHaveAccessibleName("Step 03, Skip")
+    expect(step(6)).toHaveAccessibleName("Step 06, 1 note, jump A from step 01")
+    expect(step(12)).toHaveAccessibleName("Step 12, empty")
+  })
+
+  it("letters a jump's crosshairs, pairing source and destination without colour", () => {
+    setup()
+    act(() => {
+      rootStore.sequencerStore.patch = setJump(patch(), 0, { dest: 5 })
+    })
+    const letters = (number: number) =>
+      Array.from(
+        step(number).querySelectorAll(".ds-step-jump-letter"),
+        (letter) => letter.textContent,
+      )
+    expect(letters(1)).toEqual(["A"])
+    expect(letters(6)).toEqual(["A"])
+  })
+})
+
+describe("the grid from the keyboard", () => {
+  it("is one Tab stop, on the step selected", () => {
+    setup()
+    fireEvent.click(step(3))
+    const stops = grid()
+      .getAllByRole("button", { name: /^Step \d+/ })
+      .filter((button) => button.tabIndex === 0)
+    expect(stops).toEqual([step(3)])
+  })
+
+  it("selects the next step with an arrow, and extends with Shift", () => {
+    setup()
+    fireEvent.click(step(2))
+    fireEvent.keyDown(step(2), { key: "ArrowRight" })
+    expect(selected()).toEqual([3])
+    expect(document.activeElement).toBe(step(3))
+
+    fireEvent.keyDown(step(3), { key: "ArrowRight", shiftKey: true })
+    fireEvent.keyDown(step(4), { key: "ArrowRight", shiftKey: true })
+    expect(selected()).toEqual([3, 4, 5])
+    expect(document.activeElement).toBe(step(5))
+
+    fireEvent.keyDown(step(5), { key: "Home" })
+    expect(selected()).toEqual([1])
   })
 })
