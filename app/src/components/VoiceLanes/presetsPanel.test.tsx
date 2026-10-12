@@ -804,6 +804,16 @@ describe("Preset's gear on the list's rows, and custom presets", () => {
     expect(option("Groove")).toBeInTheDocument()
   })
 
+  it("lets the gear follow the pointer again after an undo takes away the row its open popover was on", async () => {
+    await openPanel()
+    save("Groove")
+    expect(rowOf(presetGear())).toBe("custom-1")
+    fireEvent.click(presetGear())
+    undo()
+    fireEvent.mouseMove(option("Tresillo"))
+    expect(rowOf(presetGear())).toBe("tresillo")
+  })
+
   it("leaves the name on Escape, not the panel, and saves nothing", async () => {
     await openPanel()
     fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))

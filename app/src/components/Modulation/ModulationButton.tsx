@@ -135,6 +135,12 @@ export const ModulationButton: FC<{
     setOpenState(next)
     onOpenChange?.(next)
   }
+  // Gone while open — the Presets list's gear moving to another row as an
+  // undo takes its custom preset away — it is told closed too, or a list
+  // holding its rows for the popover would hold them for good.
+  const closing = useRef<(() => void) | undefined>(undefined)
+  closing.current = open ? () => onOpenChange?.(false) : undefined
+  useEffect(() => () => closing.current?.(), [])
   const name = format("sequencer-modulation-settings", {
     target: modulationTargetLabel(target, localized),
   })
