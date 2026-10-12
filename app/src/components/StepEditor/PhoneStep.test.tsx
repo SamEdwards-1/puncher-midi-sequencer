@@ -319,7 +319,7 @@ describe("a phone's Step tab", () => {
     const strip = dotOptions(1, 2)
     fireEvent.click(strip.getByRole("switch", { name: "Dot 2 on" }))
     pick(strip, "Articulation", "Hold")
-    pick(strip, "Ratchet", "3")
+    pick(strip, "Ratchet", "Played 3 times")
     expect(patch().voices[0].pattern[1]).toMatchObject({
       articulation: "hold",
       ratchet: 3,
@@ -602,9 +602,9 @@ describe("a phone's Presets sheet", () => {
     // the rows in order: Preset, Hits, Length, Rotate, Pace, then Edit
     const order = [
       field(),
-      opened.getByRole("textbox", { name: "Hits" }),
-      opened.getByRole("textbox", { name: "Length" }),
-      opened.getByRole("textbox", { name: "Rotate" }),
+      opened.getByRole("spinbutton", { name: "Hits" }),
+      opened.getByRole("spinbutton", { name: "Length" }),
+      opened.getByRole("spinbutton", { name: "Rotate" }),
       opened.getByLabelText("Pace"),
       opened.getByRole("group", { name: "Edit" }),
     ]

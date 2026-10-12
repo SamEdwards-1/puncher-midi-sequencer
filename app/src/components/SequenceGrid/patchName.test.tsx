@@ -82,6 +82,14 @@ describe("the patch's name", () => {
     expect(title()).toHaveTextContent("Tidal Wren")
   })
 
+  it("comes before the pads under it in the Tab order (2.4.3)", () => {
+    setup()
+    const pad = grid().getByRole("button", { name: stepName(1) })
+    expect(
+      title().compareDocumentPosition(pad) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
   it("is renamed with a click, as one undoable edit", () => {
     setup()
     fireEvent.click(title())

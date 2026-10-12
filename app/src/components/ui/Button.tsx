@@ -42,10 +42,20 @@ export const Button: FC<ButtonProps> = ({
   />
 )
 
-export interface ButtonGroupProps
-  extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
-  size?: Exclude<ButtonSize, "field" | "pill" | "icon">
-}
+// A group is read out by its name before its buttons, so it must have one:
+// an unnamed fieldset of "-12 | -1 | +1 | +12" tells a screen reader nothing
+// of what they do (WCAG 1.3.1). The type holds every bar to it.
+type GroupName =
+  | { "aria-label": string; "aria-labelledby"?: never }
+  | { "aria-labelledby": string; "aria-label"?: never }
+
+export type ButtonGroupProps = Omit<
+  FieldsetHTMLAttributes<HTMLFieldSetElement>,
+  "aria-label" | "aria-labelledby"
+> &
+  GroupName & {
+    size?: Exclude<ButtonSize, "field" | "pill" | "icon">
+  }
 
 const GROUP_HEIGHTS: Record<NonNullable<ButtonGroupProps["size"]>, string> = {
   md: "h-8",

@@ -1,16 +1,17 @@
-import MinusIcon from "mdi-react/MinusIcon"
-import PlusIcon from "mdi-react/PlusIcon"
 import {
   FC,
+  KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
   ReactNode,
   useRef,
   useState,
 } from "react"
 import { useStores } from "../../hooks/useStores"
+import { useFormat } from "../../localize/useLocalization"
 import { observeDrag } from "../StepEditor/observeDrag"
 import { cn } from "./cn"
 import { dragTravel } from "./dragSpeed"
+import { MinusIcon, PlusIcon } from "./mdi"
 
 // The buttons and the value are one bordered field, the buttons inside it at
 // either end: bare glyphs, lit only while hovered.
@@ -22,7 +23,7 @@ const STEP =
 // border takes the focus colour. A label around the stepper passes its hover
 // on to the value, so a hovered button doesn't light the field too.
 const VALUE =
-  "ds-stepper-value order-2 box-border flex min-w-0 grow items-center justify-center bg-transparent text-center font-mono text-body outline-none"
+  "ds-stepper-value box-border flex min-w-0 grow items-center justify-center bg-transparent text-center font-mono text-body outline-none"
 
 // A marker drawn over the value's left end, just past the down button. It
 // lets the mouse through to the value.
@@ -75,6 +76,7 @@ export const Stepper: FC<StepperProps> = ({
   const tone = invalid ? "text-error" : undefined
   const clamp = (next: number) => Math.min(max, Math.max(min, next))
   const [draft, setDraft] = useState<string | null>(null)
+  const say = useFormat()
   // outside the app's stores, as in a lone test, a drag just isn't one edit
   const history = useStores()?.history
   // the value a drag last set, so a move that lands on it again stays quiet
@@ -197,23 +199,73 @@ export const Stepper: FC<StepperProps> = ({
     }
   }
 
+  // Up and Down step the value as its buttons do (the spinbutton's keys,
+  // WAI-ARIA APG), from what has been typed if anything has.
+  const onStepKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const by =
+      event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0
+    if (by === 0) {
+      return
+    }
+    event.preventDefault()
+    const typed = draft === null ? null : (parse?.(draft) ?? null)
+    const next = clamp((typed === null ? value : clamp(typed)) + by)
+    if (next !== value) {
+      onChange(next)
+    }
+    const input = event.currentTarget
+    if (input instanceof HTMLInputElement) {
+      setDraft(String(next))
+      requestAnimationFrame(() => input.select())
+    }
+  }
+
+  // A spinbutton either way (4.1.2): the value, its range, and in words
+  // what is shown where that isn't the bare number.
+  // (the role is written out on each, where the linter can see it)
+  const spin = {
+    "aria-label": label,
+    "aria-valuenow": value,
+    "aria-valuemin": min,
+    "aria-valuemax": max,
+    "aria-valuetext": format === undefined ? undefined : format(value),
+    "aria-invalid": invalid || undefined,
+  } as const
+
   return (
-    // The value comes first, the buttons placed either side of it: a label
-    // around the stepper names its first control, which would otherwise be
-    // the down button, pressed by a click on the label.
+    // Down, the value, up: the DOM in the order they are drawn (1.3.2). The
+    // buttons are no Tab stops, as Up and Down step the value, so a stepper
+    // is one stop. A <Field> label around it would press the down button,
+    // its first labelable control, so Field sends a click on its text to
+    // the spinbutton instead; see Field.
     <div className="ds-stepper relative box-border flex items-stretch border">
+      <button
+        type="button"
+        tabIndex={-1}
+        className={STEP}
+        aria-label={say("sequencer-stepper-down", { label })}
+        disabled={value <= min}
+        onClick={() => onChange(clamp(value - step))}
+      >
+        <MinusIcon size={14} />
+      </button>
       {inlineLabel !== undefined && (
         <span
           aria-hidden
-          className="pointer-events-none order-2 flex flex-none items-center pl-1 text-small text-fg-tertiary"
+          className="pointer-events-none flex flex-none items-center pl-1 text-small text-fg-tertiary"
         >
           {inlineLabel}
         </span>
       )}
       {parse === undefined ? (
+        // Can't be typed in, but takes the focus and the keys all the same.
         <span
+          role="spinbutton"
+          {...spin}
+          tabIndex={0}
           className={cn(VALUE, tone, "cursor-ns-resize select-none")}
           onMouseDown={onMouseDown}
+          onKeyDown={onStepKey}
         >
           {format === undefined ? value : format(value)}
         </span>
@@ -221,8 +273,8 @@ export const Stepper: FC<StepperProps> = ({
         // Looks exactly like the plain value until it is focused, when it
         // becomes an ordinary text field.
         <input
-          aria-label={label}
-          aria-invalid={invalid || undefined}
+          role="spinbutton"
+          {...spin}
           className={cn(
             VALUE,
             "w-full cursor-ns-resize focus:cursor-text",
@@ -263,23 +315,17 @@ export const Stepper: FC<StepperProps> = ({
               setDraft(null)
               const input = event.currentTarget
               requestAnimationFrame(() => input.select())
+            } else {
+              onStepKey(event)
             }
           }}
         />
       )}
       <button
         type="button"
-        className={cn(STEP, "order-1")}
-        aria-label={`${label} down`}
-        disabled={value <= min}
-        onClick={() => onChange(clamp(value - step))}
-      >
-        <MinusIcon size={14} />
-      </button>
-      <button
-        type="button"
-        className={cn(STEP, "order-3")}
-        aria-label={`${label} up`}
+        tabIndex={-1}
+        className={STEP}
+        aria-label={say("sequencer-stepper-up", { label })}
         disabled={value >= max}
         onClick={() => onChange(clamp(value + step))}
       >

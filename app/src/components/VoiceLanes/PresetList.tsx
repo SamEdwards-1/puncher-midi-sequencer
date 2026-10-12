@@ -1,10 +1,8 @@
 import {
-  PACE_LABELS,
   RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
   RhythmPreset,
 } from "@midiseq/core"
-import CheckIcon from "mdi-react/CheckIcon"
 import {
   FC,
   KeyboardEvent,
@@ -14,9 +12,10 @@ import {
   useRef,
   useState,
 } from "react"
-import { useLocalization } from "../../localize/useLocalization"
+import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
-import { PaceIcon } from "../ui/PaceIcon"
+import { CheckIcon } from "../ui/mdi"
+import { PaceIcon, paceLabel } from "../ui/PaceIcon"
 import { RhythmDots } from "../ui/PassDots"
 import { presetGroupName, presetName, presetSectionName } from "./presets"
 
@@ -77,6 +76,7 @@ export const PresetList: FC<{
   onChoose,
 }) => {
   const localized = useLocalization()
+  const format = useFormat()
   const base = useId()
   const optionId = (index: number) => `${base}-${ORDER[index].preset.id}`
   const selectedAt = ORDER.findIndex((entry) => entry.preset.id === selected)
@@ -320,7 +320,7 @@ export const PresetList: FC<{
                           )}
                         >
                           <PaceIcon pace={preset.pace} />
-                          {PACE_LABELS[preset.pace]}
+                          {paceLabel(format, preset.pace)}
                           {preset.rule && (
                             <> · {localized[`sequencer-rule-${preset.rule}`]}</>
                           )}

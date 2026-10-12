@@ -1,7 +1,3 @@
-import AlertOutlineIcon from "mdi-react/AlertOutlineIcon"
-import LinkVariantIcon from "mdi-react/LinkVariantIcon"
-import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
-import RestoreIcon from "mdi-react/RestoreIcon"
 import {
   type CSSProperties,
   useEffect,
@@ -10,6 +6,12 @@ import {
   useRef,
   useState,
 } from "react"
+import {
+  AlertOutlineIcon,
+  LinkVariantIcon,
+  LinkVariantOffIcon,
+  RestoreIcon,
+} from "../components/ui/mdi"
 import { themePresets } from "../design-system/presets"
 import { SequencerDemo } from "../design-system/SequencerDemo"
 import { SequencerStoryScope } from "../design-system/SequencerStoryScope"

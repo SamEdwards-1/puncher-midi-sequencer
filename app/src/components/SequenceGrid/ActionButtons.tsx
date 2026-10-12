@@ -1,8 +1,5 @@
 import { ActionTarget, EngineActions } from "@midiseq/core"
 import type { MdiReactIconComponentType } from "mdi-react"
-import HandBackRightIcon from "mdi-react/HandBackRightIcon"
-import SineWaveIcon from "mdi-react/SineWaveIcon"
-import SwapVerticalIcon from "mdi-react/SwapVerticalIcon"
 import {
   FC,
   KeyboardEvent as KeyEvent,
@@ -20,6 +17,7 @@ import {
   ModulationButton,
 } from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
+import { HandBackRightIcon, SineWaveIcon, SwapVerticalIcon } from "../ui/mdi"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { Tooltip } from "../ui/Tooltip"

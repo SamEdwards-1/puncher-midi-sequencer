@@ -1,7 +1,7 @@
-import CrosshairsGpsIcon from "mdi-react/CrosshairsGpsIcon"
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react"
 import { StepArcGraphic } from "../components/SequenceGrid/StepArcGraphic"
 import { cn } from "../components/ui/cn"
+import { CrosshairsGpsIcon } from "../components/ui/mdi"
 import { RestIcon } from "../components/ui/RestIcon"
 import type { TokenStyle } from "./tokens"
 

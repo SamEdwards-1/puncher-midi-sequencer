@@ -1,5 +1,4 @@
 import { VoiceIndex } from "@midiseq/core"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import { FC, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
@@ -7,6 +6,7 @@ import { ModulatedControl } from "../Modulation/ModulatedField"
 import { Sheet } from "../Sheet/Sheet"
 import { STRIP_SHEET, STRIP_SHEET_LABEL, STRIP_SHEET_ROW } from "../Strip/Strip"
 import { cn } from "../ui/cn"
+import { ChevronDownIcon } from "../ui/mdi"
 import { PresetList } from "./PresetList"
 import {
   EuclidSteppers,

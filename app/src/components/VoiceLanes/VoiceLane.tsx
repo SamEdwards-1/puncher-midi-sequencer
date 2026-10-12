@@ -1,7 +1,4 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, MouseEvent, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
@@ -12,6 +9,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { CloseIcon, HeadphonesIcon, VolumeOffIcon } from "../ui/mdi"
 import { patternJoins } from "./joins"
 import { Cycles } from "./reach"
 

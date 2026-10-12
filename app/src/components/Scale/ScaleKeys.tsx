@@ -47,7 +47,7 @@ export const ScaleKeys: FC<{
   const names = TONICS.filter((_, pitch) => lit(pitch)).join(" ")
   const outsideNames = TONICS.filter((_, pitch) => outside(pitch)).join(" ")
   const format = useFormat()
-  const keys = `${label ?? scaleLabel(scale)}: ${names}`
+  const keys = `${label ?? scaleLabel(scale, format)}: ${names}`
 
   // `y` is the key's top edge
   const key = (pitch: number, y: number, black: boolean) => {

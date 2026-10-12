@@ -1,4 +1,3 @@
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import {
   FC,
   KeyboardEvent as ReactKeyboardEvent,
@@ -10,6 +9,7 @@ import {
   useState,
 } from "react"
 import { cn } from "./cn"
+import { ChevronDownIcon } from "./mdi"
 
 // a menu-bar title: flat rather than a pill, lit while it is open
 const TITLE = "flex h-8 items-center gap-1 rounded-control text-body"
@@ -171,12 +171,15 @@ const LIST = "ds-popover flex min-w-[10rem] flex-col border py-1"
 /** A menu-bar title that acts rather than opening a list. */
 export const MenuBarButton: FC<{
   active?: boolean
+  // what it opens, said before it is pressed (4.1.2)
+  popup?: "dialog"
   onClick: () => void
   children: ReactNode
-}> = ({ active = false, onClick, children }) => (
+}> = ({ active = false, popup, onClick, children }) => (
   <button
     type="button"
     className={cn(TITLE, "px-3", active ? TITLE_OPEN : TITLE_SHUT)}
+    aria-haspopup={popup}
     onClick={onClick}
   >
     {children}

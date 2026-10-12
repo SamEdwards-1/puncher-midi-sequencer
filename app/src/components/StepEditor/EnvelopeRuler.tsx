@@ -1,6 +1,3 @@
-import ArrowExpandHorizontalIcon from "mdi-react/ArrowExpandHorizontalIcon"
-import MagnifyMinusOutlineIcon from "mdi-react/MagnifyMinusOutlineIcon"
-import MagnifyPlusOutlineIcon from "mdi-react/MagnifyPlusOutlineIcon"
 import {
   FC,
   KeyboardEvent,
@@ -12,6 +9,11 @@ import { createPortal } from "react-dom"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import {
+  ArrowExpandHorizontalIcon,
+  MagnifyMinusOutlineIcon,
+  MagnifyPlusOutlineIcon,
+} from "../ui/mdi"
 import { Plot, toX, View, WHOLE_STEP } from "./envelopeGeometry"
 import { observeDrag } from "./observeDrag"
 import {

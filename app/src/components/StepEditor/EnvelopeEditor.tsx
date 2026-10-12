@@ -6,13 +6,6 @@ import {
   nextFreeCC,
   VoiceIndex,
 } from "@midiseq/core"
-import CursorDefaultOutlineIcon from "mdi-react/CursorDefaultOutlineIcon"
-import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
-import EraserIcon from "mdi-react/EraserIcon"
-import PencilIcon from "mdi-react/PencilIcon"
-import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
-import SquareWaveIcon from "mdi-react/SquareWaveIcon"
-import TrashCanOutlineIcon from "mdi-react/TrashCanOutlineIcon"
 import { comparer } from "mobx"
 import {
   FC,
@@ -48,6 +41,15 @@ import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
+import {
+  CursorDefaultOutlineIcon,
+  DotsVerticalIcon,
+  EraserIcon,
+  PencilIcon,
+  SlopeUphillIcon,
+  SquareWaveIcon,
+  TrashCanOutlineIcon,
+} from "../ui/mdi"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
@@ -271,7 +273,7 @@ export const EnvelopeEditor: FC<{
   })[] = [
     ...VOICES.map((voice) => ({
       key: `velocity-${voice}`,
-      label: `${localized["sequencer-voice-velocity"]} ${voice + 1}`,
+      label: format("sequencer-velocity-lane", { voice: voice + 1 }),
       lane: { kind: "velocity", voice } as const,
       voice,
       dot: voice,
@@ -549,7 +551,7 @@ export const EnvelopeEditor: FC<{
 
           {(lane.kind === "velocity" || lane.kind === "cc") && (
             <div className="flex flex-[1_1_auto] items-center gap-strip">
-              <ButtonGroup>
+              <ButtonGroup aria-label={localized["sequencer-envelope-tools"]}>
                 <Button
                   type="button"
                   size="sm"
@@ -592,7 +594,7 @@ export const EnvelopeEditor: FC<{
                 )}
               </ButtonGroup>
               {lane.kind === "cc" && envelope !== null && (
-                <ButtonGroup>
+                <ButtonGroup aria-label={localized["sequencer-envelope-shape"]}>
                   <Button
                     type="button"
                     size="sm"

@@ -50,7 +50,7 @@ it("keeps Tab inside the dialog rather than escaping to the toolbar", () => {
   const cancel = screen.getByRole("button", { name: "Cancel" })
   act(() => cancel.focus())
   fireEvent.keyDown(cancel, { key: "Tab" })
-  expect(screen.getByRole("textbox", { name: "Bars" })).toHaveFocus()
+  expect(screen.getByRole("spinbutton", { name: "Bars" })).toHaveFocus()
 
   fireEvent.keyDown(document.activeElement as Element, {
     key: "Tab",
@@ -75,7 +75,7 @@ it("leaves the dialog open when Escape only undoes a stepper's typing", () => {
   const onClose = vi.fn()
   render(<App onClose={onClose} />)
   open()
-  const bars = screen.getByRole("textbox", { name: "Bars" })
+  const bars = screen.getByRole("spinbutton", { name: "Bars" })
   act(() => bars.focus())
   fireEvent.change(bars, { target: { value: "9" } })
   fireEvent.keyDown(bars, { key: "Escape" })

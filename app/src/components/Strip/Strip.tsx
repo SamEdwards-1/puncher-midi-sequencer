@@ -1,5 +1,4 @@
 import { ModulationTarget } from "@midiseq/core"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
 import {
   FC,
   ReactNode,
@@ -17,6 +16,7 @@ import {
 } from "../Modulation/ModulatedField"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { DotsHorizontalIcon } from "../ui/mdi"
 
 // The strips of controls under a name each: the open voice's settings over
 // its dots and the selected dot's options under them, and the sequencer's
@@ -151,7 +151,9 @@ export const StripControl: FC<{
 
 /**
  * Buttons in a bar, one of them lit: the value shown. An option with an
- * `icon` is drawn as it, its text its name and its tooltip.
+ * `icon` is drawn as it, its text its name and its tooltip. One drawn as a
+ * symbol or a bare number ("+", "3") gives a `name` in words, read out and
+ * its tooltip (1.3.1).
  */
 export const Choices = <T extends string | number>({
   label,
@@ -161,7 +163,12 @@ export const Choices = <T extends string | number>({
 }: {
   label: string
   value: T
-  options: readonly { value: T; text: string; icon?: ReactNode }[]
+  options: readonly {
+    value: T
+    text: string
+    icon?: ReactNode
+    name?: string
+  }[]
   onPick: (value: T) => void
 }) => (
   <ButtonGroup aria-label={label}>
@@ -171,8 +178,12 @@ export const Choices = <T extends string | number>({
         size={option.icon === undefined ? "sm" : "icon"}
         active={option.value === value}
         aria-pressed={option.value === value}
-        aria-label={option.icon === undefined ? undefined : option.text}
-        title={option.icon === undefined ? undefined : option.text}
+        aria-label={
+          option.name ?? (option.icon === undefined ? undefined : option.text)
+        }
+        title={
+          option.name ?? (option.icon === undefined ? undefined : option.text)
+        }
         className="justify-center"
         onClick={() => {
           if (option.value !== value) onPick(option.value)

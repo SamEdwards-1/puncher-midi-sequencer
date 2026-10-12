@@ -1,4 +1,3 @@
-import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
 import { FC, lazy, Suspense } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import mark from "../../assets/puncher-mark-colour.svg?raw"
@@ -19,6 +18,7 @@ import {
   MenuItem,
   MenuLinkItem,
 } from "../ui/Menu"
+import { DotsVerticalIcon } from "../ui/mdi"
 
 // loaded the first time it opens rather than with the page
 const SettingsDialog = lazy(() =>
@@ -43,7 +43,11 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       <Logo spaced />
       <FileMenu />
       <EditMenu />
-      <MenuBarButton active={settingsOpen} onClick={() => settingsTab.show()}>
+      <MenuBarButton
+        active={settingsOpen}
+        popup="dialog"
+        onClick={() => settingsTab.show()}
+      >
         <Localized name="sequencer-settings" />
       </MenuBarButton>
       <MenuBarLink href={HELP_URL}>

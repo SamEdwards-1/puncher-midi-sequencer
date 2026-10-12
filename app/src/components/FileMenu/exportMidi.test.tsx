@@ -143,11 +143,10 @@ describe("exporting MIDI", () => {
 
   it("offers each CC the sequence sends, all ticked, in an area of their own", () => {
     const area = within(dialog().getByRole("group", { name: "CCs" }))
-    expect(
-      area
-        .getAllByRole("checkbox")
-        .map((each) => each.getAttribute("aria-label")),
-    ).toEqual(["CC 1 · ch 1", "CC 74 · ch 2"])
+    expect(area.getAllByRole("checkbox")).toEqual([
+      area.getByRole("checkbox", { name: "CC 1 · ch 1" }),
+      area.getByRole("checkbox", { name: "CC 74 · ch 2" }),
+    ])
     expect(box("CC 1 · ch 1")).toBeChecked()
     expect(box("CC 74 · ch 2")).toBeChecked()
     // named, and with the steps that send it
@@ -312,11 +311,10 @@ describe("exporting a step", () => {
       screen.getByRole("dialog", { name: "Export MIDI: Step 1" }),
     )
     // step 1 has only the brightness envelope
-    expect(
-      within(stepDialog.getByRole("group", { name: "CCs" }))
-        .getAllByRole("checkbox")
-        .map((each) => each.getAttribute("aria-label")),
-    ).toEqual(["CC 74 · ch 2"])
+    const ccs = within(stepDialog.getByRole("group", { name: "CCs" }))
+    expect(ccs.getAllByRole("checkbox")).toEqual([
+      ccs.getByRole("checkbox", { name: "CC 74 · ch 2" }),
+    ])
     expect(stepDialog.queryByRole("button", { name: "Passes up" })).toBeNull()
 
     fireEvent.click(stepDialog.getByRole("button", { name: "Export" }))

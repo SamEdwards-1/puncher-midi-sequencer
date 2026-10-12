@@ -4,8 +4,6 @@ import {
   JumpRule,
   Probability,
 } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
-import CrosshairsGpsIcon from "mdi-react/CrosshairsGpsIcon"
 import { FC } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
@@ -18,6 +16,7 @@ import {
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
+import { CloseIcon, CrosshairsGpsIcon } from "../ui/mdi"
 import { BLEED_RIGHT, GUTTER_RIGHT } from "../ui/Panel"
 import { jumpRulePasses, PassDots } from "../ui/PassDots"
 import { Select } from "../ui/Select"

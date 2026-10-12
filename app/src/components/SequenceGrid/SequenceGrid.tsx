@@ -909,6 +909,55 @@ export const SequenceGrid: FC<{
             onPointerUp={onFramePointerUp}
             onPointerCancel={onFramePointerUp}
           >
+            {/* With no title bar over the column, the patch's name at the
+                pane's top left and Audition step at its right, a panel step
+                in from its sides, in its breathing over the steps; the
+                action icons, once the buttons are under the grid, in the
+                middle. Before the pads in the DOM, as it is drawn above
+                them, so Tab reaches the name first (2.4.3); placed
+                absolutely it takes no part in the frame's layout, and
+                z-[1] keeps it painted over the pads as it was when it came
+                after them. */}
+            {sequenceRow && (
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 z-[1] box-border grid grid-cols-[1fr_auto_1fr] items-center gap-strip px-panel"
+                style={{ height: BREATHING }}
+              >
+                <span className="flex min-w-0">
+                  {/* the name's own inset is the chip's, and while it is
+                      edited the chip takes all the room there is */}
+                  <span
+                    className={cn(
+                      CHIP,
+                      "min-w-0 px-label has-[input]:w-full [&>button]:mx-0",
+                    )}
+                    data-grid-chip
+                  >
+                    <PatchName />
+                  </span>
+                </span>
+                <span
+                  className={cn(
+                    CHIP,
+                    "px-strip transition-opacity duration-200",
+                    !actionsAway && "pointer-events-none opacity-0",
+                  )}
+                >
+                  <ActionIcons shown={actionsAway} />
+                </span>
+                <span className="flex min-w-0 justify-end">
+                  <span
+                    className={cn(
+                      CHIP,
+                      "gap-group px-strip text-small text-fg-secondary",
+                    )}
+                    data-grid-chip
+                  >
+                    {audition}
+                  </span>
+                </span>
+              </div>
+            )}
             {/* Keep each pad at the golden ratio as the frame shrinks. Incomplete rows
                 remain centered in the grid. */}
             <div
@@ -1036,51 +1085,6 @@ export const SequenceGrid: FC<{
                 />
               )}
             </div>
-            {/* With no title bar over the column, the patch's name at the
-                pane's top left and Audition step at its right, a panel step
-                in from its sides, in its breathing over the steps; the
-                action icons, once
-                the buttons are under the grid, in the middle. */}
-            {sequenceRow && (
-              <div
-                className="pointer-events-none absolute inset-x-0 top-0 box-border grid grid-cols-[1fr_auto_1fr] items-center gap-strip px-panel"
-                style={{ height: BREATHING }}
-              >
-                <span className="flex min-w-0">
-                  {/* the name's own inset is the chip's, and while it is
-                      edited the chip takes all the room there is */}
-                  <span
-                    className={cn(
-                      CHIP,
-                      "min-w-0 px-label has-[input]:w-full [&>button]:mx-0",
-                    )}
-                    data-grid-chip
-                  >
-                    <PatchName />
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    CHIP,
-                    "px-strip transition-opacity duration-200",
-                    !actionsAway && "pointer-events-none opacity-0",
-                  )}
-                >
-                  <ActionIcons shown={actionsAway} />
-                </span>
-                <span className="flex min-w-0 justify-end">
-                  <span
-                    className={cn(
-                      CHIP,
-                      "gap-group px-strip text-small text-fg-secondary",
-                    )}
-                    data-grid-chip
-                  >
-                    {audition}
-                  </span>
-                </span>
-              </div>
-            )}
             {/* the notes the sequence uses, under its name, its top level
                 with the grid's; in from the side as far as the name's text
                 (the chip's inset, then the name button's padding and

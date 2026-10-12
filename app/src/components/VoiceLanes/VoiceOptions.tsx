@@ -5,10 +5,6 @@ import {
   VoiceIndex,
   VoiceSetting,
 } from "@midiseq/core"
-import LinkVariantIcon from "mdi-react/LinkVariantIcon"
-import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
-import VolumeHighIcon from "mdi-react/VolumeHighIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import {
   FC,
   Fragment,
@@ -46,7 +42,13 @@ import {
 import { Button } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
-import { PACE_OPTIONS } from "../ui/PaceIcon"
+import {
+  LinkVariantIcon,
+  LinkVariantOffIcon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from "../ui/mdi"
+import { paceOptions } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
 import { PresetsWand } from "./PresetsWand"
@@ -460,6 +462,7 @@ export const VoicePace: FC<{
   )
   const { editVoice } = usePatchEditor()
   const localized = useLocalization()
+  const format = useFormat()
   return (
     <StripControl
       label={localized["sequencer-pace"]}
@@ -477,7 +480,7 @@ export const VoicePace: FC<{
           )}
           withIcon
           value={shown(pace)}
-          options={PACE_OPTIONS}
+          options={paceOptions(format)}
           onChange={(next) => editVoice(voiceIndex, { pace: next })}
         />
       )}

@@ -1,8 +1,4 @@
 import { stepCount } from "@midiseq/core"
-import PauseIcon from "mdi-react/PauseIcon"
-import PlayIcon from "mdi-react/PlayIcon"
-import RecordIcon from "mdi-react/RecordIcon"
-import StopIcon from "mdi-react/StopIcon"
 import { FC, ReactNode } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useAuditioned } from "../../hooks/useAuditioned"
@@ -14,6 +10,7 @@ import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { PauseIcon, PlayIcon, RecordIcon, StopIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
 import { PlayStepIcon } from "./PlayStepIcon"
@@ -92,7 +89,14 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
               <StopStepIcon size={16} />
             )
           }
-          label={localized["sequencer-play-step"]}
+          // named for what a press does: Stop step while the step sounds
+          label={
+            localized[
+              auditioned === null
+                ? "sequencer-play-step"
+                : "sequencer-play-step-stop"
+            ]
+          }
           disabled={isPlaying || step < 0}
           // while a step sounds from a click, it stops it
           onClick={() => {

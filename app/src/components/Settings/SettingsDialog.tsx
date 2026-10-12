@@ -137,7 +137,11 @@ const ThemeSettings: FC = () => {
     <div className="flex flex-col gap-3 text-body text-fg-secondary">
       <div className={ROW}>
         <span>{localized["sequencer-theme-mode"]}</span>
-        <div className="flex flex-wrap gap-1">
+        {/* a named group, its fieldset's own frame taken off (1.3.1) */}
+        <fieldset
+          aria-label={localized["sequencer-theme-mode"]}
+          className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
+        >
           {THEME_MODES.map((option) => (
             <Button
               key={option}
@@ -150,7 +154,7 @@ const ThemeSettings: FC = () => {
               <Localized name={`sequencer-theme-mode-${option}`} />
             </Button>
           ))}
-        </div>
+        </fieldset>
       </div>
       {mode === "system" && (
         <p className="m-0 -mt-1 text-small text-fg-tertiary sm:pl-[calc(6rem+0.75rem)]">
@@ -228,7 +232,10 @@ const ImportSettings: FC = () => {
         <span className="text-small">
           <Localized name="sequencer-import-snap-setting" />
         </span>
-        <div className="flex flex-wrap gap-1">
+        <fieldset
+          aria-label={localized["sequencer-import-snap-setting"]}
+          className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
+        >
           {IMPORT_SNAPS.map((snap) => (
             <Button
               key={snap}
@@ -241,7 +248,7 @@ const ImportSettings: FC = () => {
               <Localized name={`sequencer-import-snap-${snap}`} />
             </Button>
           ))}
-        </div>
+        </fieldset>
       </div>
     </div>
   )

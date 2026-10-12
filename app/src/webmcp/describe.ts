@@ -311,7 +311,7 @@ export const describePatch = (patch: PatchJSON, accentAmount: number) => {
     detected_scales: guessScales(
       weightsOfNotes(patch.steps.flatMap((step) => step.notes)),
       SEQUENCER_SCALE_CHOICES,
-    ).map(scaleLabel),
+    ).map((guess) => scaleLabel(guess)),
     voices: patch.voices.map((_, index) =>
       describeVoice(patch, index as VoiceIndex, accentAmount),
     ),
