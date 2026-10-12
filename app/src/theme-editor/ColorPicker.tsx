@@ -28,6 +28,29 @@ type EyeDropper = new () => { open: () => Promise<{ sRGBHex: string }> }
 const Dropper = (globalThis as { EyeDropper?: EyeDropper }).EyeDropper
 
 const unit = (value: number) => Math.min(1, Math.max(0, value))
+
+// Which plane the picker shows: lightness against chroma at the color's hue,
+// with a hue strip; or hue against chroma at its lightness, with a lightness
+// strip, as Tristen's HCL picker (https://tristen.ca/hcl-picker/) lays them
+// out, for choosing hues at an even lightness. Kept for the next picker.
+type Plane = "lc" | "hc"
+const planeKey = "puncher.theme-studio.picker-plane"
+const savedPlane = (): Plane => {
+  try {
+    return localStorage.getItem(planeKey) === "hc" ? "hc" : "lc"
+  } catch {
+    return "lc"
+  }
+}
+
+// black to white through the color's hue and chroma, each stop pulled into
+// sRGB, for the lightness strip
+const lightnesses = ({ c, h }: OKLCH) =>
+  `linear-gradient(to right, ${Array.from({ length: 11 }, (_, i) => {
+    let at = { l: i / 10, c, h }
+    while (at.c > 0.001 && !isInGamut(at)) at = { ...at, c: at.c * 0.9 }
+    return toHex(fromOKLCH(at))
+  }).join(", ")})`
 const hues = `linear-gradient(to right, ${Array.from({ length: 13 }, (_, i) =>
   toHex(fromOKLCH({ l: 0.72, c: 0.17, h: i * 30 })),
 ).join(", ")})`
@@ -65,9 +88,21 @@ export function ColorPicker({
 }: ColorPickerProps) {
   const panel = useRef<HTMLDivElement>(null)
   const plane = useRef<HTMLCanvasElement>(null)
+  // the plane's or the strip's box, from the press to the release
+  const pressed = useRef<DOMRect | null>(null)
   const closing = useRef(onClose)
   closing.current = onClose
   const [place, setPlace] = useState({ left: -9999, top: 0 })
+  const [mode, setMode] = useState(savedPlane)
+  const choose = (next: Plane) => {
+    setMode(next)
+    try {
+      localStorage.setItem(planeKey, next)
+    } catch {
+      // kept for this picker only
+    }
+  }
+  const hc = mode === "hc"
   const hex = toHex(fromOKLCH(color))
   const once = (next: Partial<OKLCH>) => {
     onStart()
@@ -117,17 +152,26 @@ export function ColorPicker({
     }
   }, [anchor])
 
+  // the plane's fixed axis: the hue, or in HCL the lightness, so a move
+  // along the other one doesn't redraw it
+  const fixed = hc ? color.l : color.h
   useEffect(() => {
     const context = plane.current?.getContext("2d")
     if (!context) return
     const image = context.createImageData(WIDTH, HEIGHT)
     for (let y = 0; y < HEIGHT; y++) {
       for (let x = 0; x < WIDTH; x++) {
-        const at = {
-          l: 1 - y / (HEIGHT - 1),
-          c: (x / (WIDTH - 1)) * CHROMA,
-          h: color.h,
-        }
+        const at = hc
+          ? {
+              l: fixed,
+              c: (1 - y / (HEIGHT - 1)) * CHROMA,
+              h: (x / (WIDTH - 1)) * 360,
+            }
+          : {
+              l: 1 - y / (HEIGHT - 1),
+              c: (x / (WIDTH - 1)) * CHROMA,
+              h: fixed,
+            }
         if (!isInGamut(at)) continue
         const { r, g, b } = fromOKLCH(at)
         const i = (y * WIDTH + x) * 4
@@ -138,12 +182,15 @@ export function ColorPicker({
       }
     }
     context.putImageData(image, 0, 0)
-  }, [color.h])
+  }, [hc, fixed])
 
   // a drag on the plane or the strip is one edit, from press to release
   const dragging = (read: (x: number, y: number) => Partial<OKLCH>) => {
     const at = (event: PointerEvent<HTMLDivElement>) => {
-      const box = event.currentTarget.getBoundingClientRect()
+      // measured at the press, not per move: a drag restyles the preview, and
+      // reading layout mid-drag forces that (~25 ms) to run inside the move
+      pressed.current ??= event.currentTarget.getBoundingClientRect()
+      const box = pressed.current
       return read(
         unit((event.clientX - box.left) / box.width),
         unit((event.clientY - box.top) / box.height),
@@ -155,6 +202,7 @@ export function ColorPicker({
         event.preventDefault()
         event.currentTarget.focus({ preventScroll: true })
         event.currentTarget.setPointerCapture(event.pointerId)
+        pressed.current = event.currentTarget.getBoundingClientRect()
         onStart()
         onChange(at(event))
       },
@@ -162,7 +210,10 @@ export function ColorPicker({
         if (event.currentTarget.hasPointerCapture(event.pointerId))
           onChange(at(event))
       },
-      onLostPointerCapture: onEnd,
+      onLostPointerCapture: () => {
+        pressed.current = null
+        onEnd()
+      },
     }
   }
   const keys =
@@ -188,23 +239,55 @@ export function ColorPicker({
         }
       }}
     >
+      <fieldset className="te-picker-modes" aria-label="Plane">
+        {(
+          [
+            ["lc", "L × C", "Lightness and chroma at this hue"],
+            ["hc", "H × C", "Hue and chroma at this lightness (HCL)"],
+          ] as const
+        ).map(([value, label, title]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            title={title}
+            onClick={() => choose(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </fieldset>
       <div
         className="te-picker-plane"
         role="slider"
         tabIndex={0}
-        aria-label="Lightness and chroma"
+        aria-label={hc ? "Hue and chroma" : "Lightness and chroma"}
         aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(color.l * 100)}
-        aria-valuetext={`Lightness ${Math.round(color.l * 100)}%, chroma ${color.c.toFixed(3)}`}
-        {...dragging((x, y) => ({ l: 1 - y, c: x * CHROMA }))}
+        aria-valuemax={hc ? 360 : 100}
+        aria-valuenow={hc ? Math.round(color.h) : Math.round(color.l * 100)}
+        aria-valuetext={
+          hc
+            ? `Hue ${Math.round(color.h)}°, chroma ${color.c.toFixed(3)}`
+            : `Lightness ${Math.round(color.l * 100)}%, chroma ${color.c.toFixed(3)}`
+        }
+        {...dragging((x, y) =>
+          hc
+            ? { h: x * 360, c: (1 - y) * CHROMA }
+            : { l: 1 - y, c: x * CHROMA },
+        )}
         onKeyDown={keys((by, key) => {
-          if (key === "ArrowUp") return { l: unit(color.l + 0.01 * by) }
-          if (key === "ArrowDown") return { l: unit(color.l - 0.01 * by) }
-          if (key === "ArrowRight")
-            return { c: Math.min(CHROMA, color.c + 0.002 * by) }
-          if (key === "ArrowLeft")
-            return { c: Math.max(0, color.c - 0.002 * by) }
+          const chroma = (sign: number) => ({
+            c: Math.min(CHROMA, Math.max(0, color.c + sign * 0.002 * by)),
+          })
+          const hue = (sign: number) => ({
+            h: (color.h + sign * by + 360) % 360,
+          })
+          if (key === "ArrowUp")
+            return hc ? chroma(1) : { l: unit(color.l + 0.01 * by) }
+          if (key === "ArrowDown")
+            return hc ? chroma(-1) : { l: unit(color.l - 0.01 * by) }
+          if (key === "ArrowRight") return hc ? hue(1) : chroma(1)
+          if (key === "ArrowLeft") return hc ? hue(-1) : chroma(-1)
           return null
         })}
       >
@@ -212,35 +295,61 @@ export function ColorPicker({
         <span
           className="te-picker-mark"
           style={{
-            left: `${unit(color.c / CHROMA) * 100}%`,
-            top: `${(1 - color.l) * 100}%`,
+            left: `${(hc ? color.h / 360 : unit(color.c / CHROMA)) * 100}%`,
+            top: `${(hc ? 1 - unit(color.c / CHROMA) : 1 - color.l) * 100}%`,
             background: hex,
           }}
         />
       </div>
-      <div
-        className="te-picker-hue"
-        role="slider"
-        tabIndex={0}
-        aria-label="Hue"
-        aria-valuemin={0}
-        aria-valuemax={360}
-        aria-valuenow={Math.round(color.h)}
-        style={{ background: hues }}
-        {...dragging((x) => ({ h: x * 360 }))}
-        onKeyDown={keys((by, key) => {
-          if (key === "ArrowRight" || key === "ArrowUp")
-            return { h: (color.h + by + 360) % 360 }
-          if (key === "ArrowLeft" || key === "ArrowDown")
-            return { h: (color.h - by + 360) % 360 }
-          return null
-        })}
-      >
-        <span
-          className="te-picker-mark"
-          style={{ left: `${(color.h / 360) * 100}%`, background: hex }}
-        />
-      </div>
+      {hc ? (
+        <div
+          className="te-picker-hue"
+          role="slider"
+          tabIndex={0}
+          aria-label="Lightness"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(color.l * 100)}
+          style={{ background: lightnesses(color) }}
+          {...dragging((x) => ({ l: x }))}
+          onKeyDown={keys((by, key) => {
+            if (key === "ArrowRight" || key === "ArrowUp")
+              return { l: unit(color.l + 0.01 * by) }
+            if (key === "ArrowLeft" || key === "ArrowDown")
+              return { l: unit(color.l - 0.01 * by) }
+            return null
+          })}
+        >
+          <span
+            className="te-picker-mark"
+            style={{ left: `${color.l * 100}%`, background: hex }}
+          />
+        </div>
+      ) : (
+        <div
+          className="te-picker-hue"
+          role="slider"
+          tabIndex={0}
+          aria-label="Hue"
+          aria-valuemin={0}
+          aria-valuemax={360}
+          aria-valuenow={Math.round(color.h)}
+          style={{ background: hues }}
+          {...dragging((x) => ({ h: x * 360 }))}
+          onKeyDown={keys((by, key) => {
+            if (key === "ArrowRight" || key === "ArrowUp")
+              return { h: (color.h + by + 360) % 360 }
+            if (key === "ArrowLeft" || key === "ArrowDown")
+              return { h: (color.h - by + 360) % 360 }
+            return null
+          })}
+        >
+          <span
+            className="te-picker-mark"
+            style={{ left: `${(color.h / 360) * 100}%`, background: hex }}
+          />
+        </div>
+      )}
       <div className="te-picker-row">
         <div className="te-picker-compare">
           <button

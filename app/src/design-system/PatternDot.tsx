@@ -149,15 +149,13 @@ export const PatternDot: FC<PatternDotProps> = ({
       {state.condition && <span className="ds-dot-condition" />}
       {state.pointed && (
         // over any ratchet's hits while it shows, in a colour that stands
-        // out on the dot: the on-surface colour on a filled one, otherwise
+        // out on the dot: the voice's text colour on a filled one, otherwise
         // the text's, the panel showing through round a wedge or a pip
         <span
           data-note-mark
           className={cn(
             "ds-dot-note",
-            state.on && state.probability >= 100
-              ? "text-on-surface"
-              : "text-fg",
+            state.on && state.probability >= 100 ? "text-voice-on" : "text-fg",
           )}
         >
           {pace === undefined ? (

@@ -6,8 +6,14 @@ import { RestIcon } from "../components/ui/RestIcon"
 import type { TokenStyle } from "./tokens"
 
 export type VoiceIndex = 0 | 1 | 2 | 3
+/**
+ * A voice's colour, and the text drawn on it, as --midiseq-voice and
+ * --midiseq-voice-on for everything inside. A theme without voice-on-N
+ * (every one made before them) keeps on-surface text, as it had.
+ */
 export const voiceStyle = (voice: VoiceIndex): TokenStyle => ({
   "--midiseq-voice": `var(--midiseq-voice-${voice})`,
+  "--midiseq-voice-on": `var(--midiseq-voice-on-${voice}, var(--midiseq-on-surface))`,
 })
 
 export function VoiceNumber({

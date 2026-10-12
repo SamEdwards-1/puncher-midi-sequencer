@@ -570,9 +570,8 @@ ignored, so playing and stopping stay yours.
 
 **Settings → Theme** goes **Light**, **Dark**, or **System**, which follows
 your computer's light or dark setting. Under it you pick the dark theme and
-the light theme to wear, each from the themes of its kind: thirteen dark and
-nine light, the two defaults and twenty made from VS Code themes (see
-[Development](#themes-1)).
+the light theme to wear, each from the themes of its kind: the two defaults
+and those made in the theme studio (see [Development](#themes-1)).
 
 <img src="screenshots/settings-theme.png" width="738" alt="Settings → Theme: the mode set to System, which follows the computer's setting, with a dark theme and a light theme to choose">
 
@@ -731,9 +730,15 @@ roll back, run the Release workflow from the Actions tab with an older tag.
 ### Themes
 
 Every colour is a CSS variable, and a theme is a set of them selected by
-`data-theme` on the page. The defaults, Deep Harbor for dark and Overcast for
-light, live in `app/src/styles.css`. More can be made from any VS Code colour
-theme:
+`data-theme` on the page. The defaults, Graphite Ink for dark and Inked Vellum
+for light, live in `app/src/styles.css`, made in the theme studio (`/theme`
+in development) from the projects beside the other themes.
+
+Each project saved from the studio into `app/src/theme/themes/`
+(`<name>.puncher.json`) is a theme in Settings with nothing more to do: the
+build turns it into CSS (`app/scripts/savedThemes.ts`).
+
+More can be made from any VS Code colour theme:
 
 ```bash
 npm run theme -- path/to/theme.json --name "Midnight"

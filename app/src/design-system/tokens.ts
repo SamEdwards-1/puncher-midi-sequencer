@@ -17,6 +17,8 @@ export const tokenGroups = {
   Actions: ["theme", "record", "green", "red", "yellow", "logo"],
   Steps: [
     "step",
+    // an empty step's outline; a theme without one outlines it in `step`
+    "step-border",
     "step-rest",
     "step-skip",
     "step-progress",
@@ -36,7 +38,18 @@ export const tokenGroups = {
     "editor-grid",
     "editor-grid-secondary",
   ],
-  Voices: ["voice-0", "voice-1", "voice-2", "voice-3"],
+  // voice-on-N is the text drawn on voice-N (ratchet counts, note marks,
+  // voice numbers, voice-coloured buttons); on-surface where a theme has none
+  Voices: [
+    "voice-0",
+    "voice-1",
+    "voice-2",
+    "voice-3",
+    "voice-on-0",
+    "voice-on-1",
+    "voice-on-2",
+    "voice-on-3",
+  ],
   Jumps: [
     "jump-0",
     "jump-1",

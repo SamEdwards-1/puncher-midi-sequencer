@@ -664,7 +664,9 @@ describe("a VS Code theme made into one of ours", () => {
     expect(css).toMatch(
       /--midiseq-background: #212836; +\/\* editor\.background \*\//,
     )
-    expect(css.match(/--midiseq-/g)).toHaveLength(colourNames.length)
+    expect(css.match(/^ {2}--midiseq-/gm)).toHaveLength(colourNames.length + 4)
+    // the voices' text is on-surface's, never the default dark's near-black
+    expect(css).toContain("--midiseq-voice-on-3: var(--midiseq-on-surface);")
   })
 })
 

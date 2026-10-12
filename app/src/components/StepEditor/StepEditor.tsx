@@ -176,17 +176,18 @@ export const StepEditor: FC<{
     if (phone || element == null) {
       return
     }
-    const fit = () => {
+    // not `fit`: Biome reads a bare fit() call as a focused test
+    const fitDots = () => {
       const height = element.getBoundingClientRect().height
       const rest = (DOT_TILE - (height % DOT_TILE)) % DOT_TILE
       // a hair past a whole tile is a whole tile, not another row of dots
       setDotsRest(rest > DOT_TILE - 0.5 ? 0 : Math.round(rest * 100) / 100)
     }
-    fit()
+    fitDots()
     if (typeof ResizeObserver === "undefined") {
       return
     }
-    const observer = new ResizeObserver(fit)
+    const observer = new ResizeObserver(fitDots)
     observer.observe(element)
     return () => observer.disconnect()
   }, [phone])

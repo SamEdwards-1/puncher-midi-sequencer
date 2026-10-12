@@ -1403,10 +1403,18 @@ export const themeCSS = (
       ({ name, value }) => `  --midiseq-${name}: ${value};`.length,
     ),
   )
-  const lines = converted.colours.map(
-    ({ name, value, source }) =>
-      `  --midiseq-${name}: ${value};`.padEnd(width + 1) + `/* ${source} */`,
-  )
+  const lines = [
+    ...converted.colours.map(
+      ({ name, value, source }) =>
+        `  --midiseq-${name}: ${value};`.padEnd(width + 1) + `/* ${source} */`,
+    ),
+    // The voices are kept 3:1 against on-surface, so their text is
+    // on-surface. Written out because styles.css's default dark sets its
+    // own near-black voice-on-N on :root, which every theme would inherit.
+    ...[0, 1, 2, 3].map(
+      (voice) => `  --midiseq-voice-on-${voice}: var(--midiseq-on-surface);`,
+    ),
+  ]
   return `/* ${name}, a ${converted.type} theme made from a VS Code theme by
    \`npm run theme\`. Beside each colour is where it came from: a VS Code
    colour, a syntax colour, or "derived" from the theme's background, text

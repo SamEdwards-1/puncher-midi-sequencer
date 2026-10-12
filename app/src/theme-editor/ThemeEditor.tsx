@@ -1,17 +1,21 @@
+import { SEQUENCER_SCALES, setStepNotes } from "@midiseq/core"
 import AlertOutlineIcon from "mdi-react/AlertOutlineIcon"
 import LinkVariantIcon from "mdi-react/LinkVariantIcon"
 import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
 import RestoreIcon from "mdi-react/RestoreIcon"
 import {
   type CSSProperties,
+  memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react"
+import { SequencerEditor } from "../components/SequencerEditor/SequencerEditor"
+import { patterned, SelectDot } from "../design-system/demoPattern"
 import { themePresets } from "../design-system/presets"
-import { SequencerDemo } from "../design-system/SequencerDemo"
 import { SequencerStoryScope } from "../design-system/SequencerStoryScope"
 import { ThemeScope } from "../design-system/ThemeScope"
 import {
@@ -20,6 +24,7 @@ import {
   tokenGroups,
 } from "../design-system/tokens"
 import { useScrollingMark } from "../hooks/useScrollingMark"
+import { useSelectedLane } from "../hooks/useSequencerView"
 import {
   fromOKLCH,
   type OKLCH,
@@ -28,10 +33,14 @@ import {
   toOKLCH,
 } from "../theme/colour"
 import { ColorPicker } from "./ColorPicker"
-import { type Part, pickAt, tokensOf } from "./inspect"
+import { download, saveProject } from "./download"
+import { FixWithClaude } from "./FixWithClaude"
+import { UNNAMED } from "./fromVSCodeProject"
+import { type Part, pickAt, scrollerAt, tokensOf } from "./inspect"
 import { LightnessRail } from "./LightnessRail"
 import {
   type Assignment,
+  addMissingTokens,
   changed,
   contrastChecks,
   createProject,
@@ -50,8 +59,11 @@ import {
   slug,
   usage,
 } from "./model"
+import { shelveOffscreen } from "./offscreen"
 import { PaletteWheel } from "./PaletteWheel"
 import { ScrubNumber } from "./ScrubNumber"
+import { savedThemes } from "./savedThemes"
+import { VSCodeImport } from "./VSCodeImport"
 
 const storageKey = "puncher.theme-studio.project.v1"
 const paneKey = "puncher.theme-studio.pane"
@@ -62,19 +74,20 @@ const WHEEL_HEIGHT = 0.55
 const RAIL = 54
 const initial = () =>
   createProject("Untitled harbor", "dark", themePresets[0].tokens)
-const download = (
-  name: string,
-  contents: string,
-  type = "application/json",
-) => {
-  const url = URL.createObjectURL(new Blob([contents], { type }))
-  const link = document.createElement("a")
-  link.href = url
-  link.download = name
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+// a saved draft, given colors for tokens added since it was saved
+const open = (text: string) => {
+  const project = parseProject(text)
+  const preset = themePresets.find(({ type }) => type === project.type)
+  return addMissingTokens(project, preset?.tokens ?? themePresets[0].tokens)
+}
+const MAJOR = SEQUENCER_SCALES.find(({ name }) => name === "major")?.steps ?? []
+/** Opens the demo patch's CC 74 lane (SequencerStoryScope's ramps envelope). */
+const OpenLane = () => {
+  const [, setLane] = useSelectedLane()
+  useEffect(() => {
+    setLane({ kind: "cc", cc: 74, channel: 1 })
+  }, [setLane])
+  return null
 }
 
 // Each link group has its own tint, on the wheel's lines and the list's rows.
@@ -153,6 +166,131 @@ const withRole = (
     : project
 }
 
+/**
+ * A callback with one identity for good that always runs the latest render's
+ * closure, so memoised children don't render again just because the editor
+ * did. Only for event handlers: it is updated after a render commits.
+ */
+function useStable<A extends unknown[], R>(fn: (...args: A) => R) {
+  const latest = useRef(fn)
+  useLayoutEffect(() => {
+    latest.current = fn
+  })
+  return useCallback((...args: A) => latest.current(...args), [])
+}
+
+interface PaletteRowProps {
+  color: PaletteColor
+  anchor: boolean
+  follower: boolean
+  tint: string
+  count: number
+  picking: boolean
+  onPick: (color: PaletteColor, element: HTMLElement) => void
+  onSelect: (id: string) => void
+  onReset: (id: string) => void
+  onLink: (id: string, linked: boolean) => void
+}
+
+// Memoised, with stable handlers: a move of one color renders only the rows
+// it moves, not all of them (dev React spent ~5 ms a move on the list).
+const PaletteRow = memo(function PaletteRow({
+  color,
+  anchor,
+  follower,
+  tint,
+  count,
+  picking,
+  onPick,
+  onSelect,
+  onReset,
+  onLink,
+}: PaletteRowProps) {
+  const hex = toHex(fromOKLCH(color))
+  const group = color.group || "the whole palette"
+  return (
+    <li
+      data-palette-id={color.id}
+      className="te-palette-row"
+      data-anchor={anchor || undefined}
+      data-follower={follower || undefined}
+      style={{ "--te-link": tint } as CSSProperties}
+    >
+      <button
+        type="button"
+        className="te-palette-swatch"
+        aria-label={`Pick ${color.name}'s color`}
+        aria-expanded={picking}
+        aria-haspopup="dialog"
+        style={{ background: hex }}
+        onClick={(event) => onPick(color, event.currentTarget)}
+      />
+      <button
+        type="button"
+        className="te-palette-select"
+        aria-pressed={anchor}
+        onClick={() => onSelect(color.id)}
+      >
+        <span className="te-palette-text">
+          <span className="te-palette-name">{color.name}</span>
+          <code>
+            {hex}
+            {outOfGamut(color) && (
+              <span
+                className="te-gamut"
+                title="Outside sRGB: chroma is reduced for display and export."
+              >
+                {" "}
+                ⚠
+              </span>
+            )}
+          </code>
+        </span>
+      </button>
+      <span
+        className="te-palette-uses"
+        title={`Used by ${count} role${count === 1 ? "" : "s"}`}
+      >
+        {count || ""}
+      </span>
+      {changed(color) && color.start ? (
+        <button
+          type="button"
+          className="te-icon"
+          aria-label={`Reset ${color.name}`}
+          title={`Reset to ${toHex(fromOKLCH(color.start))}, where it started`}
+          onClick={() => onReset(color.id)}
+        >
+          <RestoreIcon size={16} aria-hidden="true" />
+        </button>
+      ) : (
+        <span />
+      )}
+      <button
+        type="button"
+        className="te-icon te-link"
+        aria-label={`Link ${color.name}`}
+        aria-pressed={!color.unlinked}
+        title={
+          color.unlinked
+            ? `Unlinked: moves on its own. Link it back to ${group}.`
+            : `Follows ${group}. Unlink it to move it on its own.`
+        }
+        onClick={() => onLink(color.id, !!color.unlinked)}
+      >
+        {color.unlinked ? (
+          <LinkVariantOffIcon size={16} aria-hidden="true" />
+        ) : (
+          <LinkVariantIcon size={16} aria-hidden="true" />
+        )}
+      </button>
+    </li>
+  )
+})
+
+const previewOf = (frame: HTMLElement | null) =>
+  frame?.querySelector<HTMLElement>(".te-preview") ?? null
+
 type Box = { left: number; top: number; width: number; height: number }
 type Picked = {
   x: number
@@ -165,7 +303,7 @@ export function ThemeEditor() {
   const [project, setProject] = useState<Project>(() => {
     try {
       const saved = localStorage.getItem(storageKey)
-      return saved ? parseProject(saved) : initial()
+      return saved ? open(saved) : initial()
     } catch {
       return initial()
     }
@@ -178,10 +316,15 @@ export function ThemeEditor() {
   const [rigid, setRigid] = useState(true)
   const [tab, setTab] = useState("Palette")
   const [search, setSearch] = useState("")
+  // the Roles tab's groups the reader has open
+  const [opened, setOpened] = useState(() => new Set(["Actions"]))
   const [notice, setNotice] = useState(
     "Drafts save automatically in this browser.",
   )
   const [inspect, setInspect] = useState(true)
+  const [vscode, setVSCode] = useState(false)
+  // more about one notice, shown on hovering it while it is the notice
+  const [noticeDetail, setNoticeDetail] = useState({ notice: "", text: "" })
   const [hovered, setHovered] = useState<string | null>(null)
   const [hoverBox, setHoverBox] = useState<(Box & { part: Part }) | null>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -205,8 +348,25 @@ export function ThemeEditor() {
   // render again for every move of a color
   const demo = useMemo(
     () => (
-      <SequencerStoryScope>
-        <SequencerDemo />
+      // the app's own editor at a desktop window's layout, at full height:
+      // voice 1 open on a dot so its card shows, then the step editor and the
+      // envelope editor, its CC 74 lane open so its curve and the roll show.
+      // 16 steps, not the default 64, so the grid doesn't dwarf the rest.
+      // The patch is in C major and the first step's E4 is an F#4, so the
+      // step editor shows a note out of key (its error state); with no scale
+      // set it would only guess one from the notes, and nothing is ever out
+      <SequencerStoryScope
+        patch={(patch) => ({
+          ...setStepNotes(patterned(patch), 0, [48, 60, 66, 67]),
+          size: 16,
+          scale: { tonic: 0, name: "major", steps: MAJOR, fit: "up" },
+        })}
+      >
+        <div className="te-preview-app">
+          <SequencerEditor />
+        </div>
+        <SelectDot voice={0} dot={6} />
+        <OpenLane />
       </SequencerStoryScope>
     ),
     [],
@@ -215,22 +375,40 @@ export function ThemeEditor() {
   const editor = useRef<HTMLElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLFieldSetElement>(null)
+  const layer = useRef<HTMLDivElement>(null)
   const hovering = useRef(0)
   const resizing = useRef<{ x: number; width: number } | null>(null)
-  const gesture = useRef<{ snapshot: Project; recorded: boolean } | null>(null)
+  const gesture = useRef<{
+    snapshot: Project
+    recorded: boolean
+    // puts back what shelveOffscreen hid; set on the gesture's first move
+    unshelve?: () => void
+  } | null>(null)
   const shortcuts = useRef<(event: KeyboardEvent) => void>(() => {})
   useScrollingMark()
-  const tokens = resolveTokens(project)
+  // Hovering the wheel or the preview renders the editor too, without a
+  // change to the project; these keep their identities then, so the
+  // memoised wheel, rail, rows and preview skip that render.
+  const tokens = useMemo(() => resolveTokens(project), [project])
   const anchor =
     project.palette.find(({ id }) => id === selected) ?? project.palette[0]
-  const following = followers(project, anchor.id, linked, all)
-  const tintOf = groupTints(project.palette)
-  const tint = (color: PaletteColor) =>
-    (!color.unlinked && tintOf.get(color.group)) || "#8291af"
-  const uses = usage(project)
-  const takers = new Map<string, string[]>()
-  for (const [key, { source }] of Object.entries(project.roles))
-    takers.set(source, [...(takers.get(source) ?? []), key])
+  const following = useMemo(
+    () => followers(project, anchor.id, linked, all),
+    [project, anchor.id, linked, all],
+  )
+  const tintOf = useMemo(() => groupTints(project.palette), [project.palette])
+  const tint = useCallback(
+    (color: PaletteColor) =>
+      (!color.unlinked && tintOf.get(color.group)) || "#8291af",
+    [tintOf],
+  )
+  const uses = useMemo(() => usage(project), [project])
+  const takers = useMemo(() => {
+    const found = new Map<string, string[]>()
+    for (const [key, { source }] of Object.entries(project.roles))
+      found.set(source, [...(found.get(source) ?? []), key])
+    return found
+  }, [project.roles])
   const wheel = Math.round(
     Math.max(
       180,
@@ -245,15 +423,31 @@ export function ThemeEditor() {
   }
   // A drag is one undo step: every move in it starts again from the project
   // as it was when the drag began.
-  const beginGesture = () => {
+  // While a drag moves colors the preview's own transitions are off: each
+  // move would restart them on ~100 elements, nearly doubling the preview's
+  // restyle (~20 → ~38 ms a move), and its colors would trail the drag.
+  const beginGesture = useStable(() => {
+    // a press that never saw its release mustn't leave parts shelved
+    gesture.current?.unshelve?.()
     gesture.current = { snapshot: project, recorded: false }
-  }
-  const endGesture = () => {
+    previewOf(frame.current)?.setAttribute("data-moving", "")
+  })
+  const endGesture = useStable(() => {
+    gesture.current?.unshelve?.()
     gesture.current = null
-  }
+    previewOf(frame.current)?.removeAttribute("data-moving")
+  })
   const apply = (edit: (base: Project) => Project) => {
     const current = gesture.current
     const base = current?.snapshot ?? project
+    // Per-frame path: every move of a drag restyles the whole preview, so
+    // its out-of-sight parts are shelved for the drag (offscreen.ts). Done on
+    // the first move, not the press: a click that moves nothing shouldn't pay
+    // for the measuring or the catch-up restyle.
+    if (current && !current.unshelve) {
+      const scope = previewOf(frame.current)
+      current.unshelve = scope ? shelveOffscreen(scope) : () => {}
+    }
     if (!current || !current.recorded) {
       setHistory((past) => [...past.slice(-99), base])
       setFuture([])
@@ -261,20 +455,24 @@ export function ThemeEditor() {
     }
     setProject(edit(base))
   }
-  const moveColor = (id: string, next: Partial<OKLCH>) =>
+  const moveColor = useStable((id: string, next: Partial<OKLCH>) =>
     apply((base) => {
       const color = base.palette.find((each) => each.id === id)
       return color
         ? movePalette(base, id, { ...color, ...next }, linked, all, rigid)
         : base
-    })
-  const dragHandlers = {
-    onSelect: setSelected,
-    onDragStart: beginGesture,
-    onDrag: moveColor,
-    onDragEnd: endGesture,
-    onHover: setHovered,
-  }
+    }),
+  )
+  const dragHandlers = useMemo(
+    () => ({
+      onSelect: setSelected,
+      onDragStart: beginGesture,
+      onDrag: moveColor,
+      onDragEnd: endGesture,
+      onHover: setHovered,
+    }),
+    [beginGesture, moveColor, endGesture],
+  )
 
   useEffect(() => {
     try {
@@ -343,15 +541,35 @@ export function ThemeEditor() {
     if (!picked) return
     const close = (event: PointerEvent) => {
       const target = event.target as Node
-      if (
-        !card.current?.contains(target) &&
-        !frame.current?.querySelector(".te-preview")?.contains(target)
-      )
-        setPicked(null)
+      // the frame holds the preview, the picking layer and the card
+      if (!frame.current?.contains(target)) setPicked(null)
     }
     document.addEventListener("pointerdown", close)
     return () => document.removeEventListener("pointerdown", close)
   }, [picked])
+  // The picking layer hands the wheel on to the scrolling box under it in
+  // the preview, as if it weren't there; with none, the page scrolls.
+  // Native and not passive, so it can keep the page still while it does.
+  useEffect(() => {
+    const element = layer.current
+    if (!inspect || !element) return
+    const onWheel = (event: WheelEvent) => {
+      const scope = previewOf(frame.current)
+      // deltaMode 1 counts lines, 2 pages
+      const unit =
+        event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1
+      const dx = event.deltaX * unit
+      const dy = event.deltaY * unit
+      const box =
+        scope &&
+        scrollerAt(scope, element, event.clientX, event.clientY, dx, dy)
+      if (!box) return
+      event.preventDefault()
+      box.scrollBy({ left: dx, top: dy })
+    }
+    element.addEventListener("wheel", onWheel, { passive: false })
+    return () => element.removeEventListener("wheel", onWheel)
+  }, [inspect])
 
   const undo = () => {
     const previous = history.at(-1)
@@ -402,7 +620,7 @@ export function ThemeEditor() {
   }
   // A swatch opens the picker for its color, which becomes the anchor; the
   // same swatch closes it again.
-  const openPicker = (color: PaletteColor, element: HTMLElement) => {
+  const openPicker = useStable((color: PaletteColor, element: HTMLElement) => {
     setSelected(color.id)
     setPicking((open) =>
       open?.anchor === element
@@ -414,7 +632,11 @@ export function ThemeEditor() {
             palette: project.palette,
           },
     )
-  }
+  })
+  const resetOne = useStable((id: string) => change(resetColor(project, id)))
+  const linkOne = useStable((id: string, link: boolean) =>
+    change(setLinked(project, id, link)),
+  )
   const pickingColor =
     picking && project.palette.find(({ id }) => id === picking.id)
   // the picker is for the anchor; choosing another color closes it
@@ -475,15 +697,26 @@ export function ThemeEditor() {
           <button type="button" onClick={() => file.current?.click()}>
             Import project
           </button>
-          <button
-            type="button"
-            onClick={() =>
-              download(
-                `${slug(project.name)}.puncher.json`,
-                JSON.stringify(project, null, 2),
+          <button type="button" onClick={() => setVSCode(true)}>
+            From VS Code…
+          </button>
+          <FixWithClaude
+            project={project}
+            onNotice={setNotice}
+            onApply={(next, replace) => {
+              // trying another of Claude's takes swaps it in for the last
+              // one, so Undo still goes back to the draft before Claude
+              if (replace) setProject(next)
+              else change(next)
+              // Claude's own account is in the button's popover, too long
+              // for this line
+              setNotice(
+                `Claude reworked the theme as ${next.name}. Undo restores your draft.`,
               )
-            }
-          >
+            }}
+            onUndo={undo}
+          />
+          <button type="button" onClick={() => saveProject(project)}>
             Save project
           </button>
           <button
@@ -510,7 +743,7 @@ export function ThemeEditor() {
             try {
               if (imported.size > 1_000_000)
                 throw new Error("Choose a project smaller than 1 MB.")
-              const next = parseProject(await imported.text())
+              const next = open(await imported.text())
               change(next)
               setSelected(next.palette[0].id)
               setNotice(`Imported ${next.name}.`)
@@ -522,6 +755,33 @@ export function ThemeEditor() {
               )
             }
             input.value = ""
+          }}
+        />
+        <VSCodeImport
+          open={vscode}
+          onClose={() => setVSCode(false)}
+          onNamed={(name) => {
+            // only while the draft still has the placeholder: a name typed,
+            // or another theme opened, in the meantime stays
+            setProject((current) =>
+              current.name === UNNAMED ? { ...current, name } : current,
+            )
+            setNotice((notice) =>
+              notice.startsWith(`Converted ${UNNAMED}.`)
+                ? notice.replace(UNNAMED, `it, and Claude named it ${name}`)
+                : notice,
+            )
+          }}
+          onConvert={(next, notes) => {
+            change(next)
+            setSelected("theme")
+            const message = `Converted ${next.name}.${
+              notes.length
+                ? ` ${notes.length} things it left out were filled in (hover to see them).`
+                : ""
+            } Undo restores your previous draft.`
+            setNotice(message)
+            setNoticeDetail({ notice: message, text: notes.join("\n") })
           }}
         />
       </header>
@@ -555,6 +815,18 @@ export function ThemeEditor() {
           <select
             value=""
             onChange={(event) => {
+              // a saved theme opens as its project, groups and links intact
+              const saved = savedThemes.find(
+                ({ id }) => `saved:${id}` === event.target.value,
+              )
+              if (saved) {
+                change(open(JSON.stringify(saved.project)))
+                setSelected("theme")
+                setNotice(
+                  `Started from ${saved.label}. Undo restores your previous draft.`,
+                )
+                return
+              }
               const preset = themePresets.find(
                 ({ id }) => id === event.target.value,
               )
@@ -574,16 +846,32 @@ export function ThemeEditor() {
             }}
           >
             <option value="" disabled>
-              Choose a default…
+              Choose a theme…
             </option>
-            {themePresets.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.name}
-              </option>
-            ))}
+            <optgroup label="Defaults">
+              {themePresets.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name}
+                </option>
+              ))}
+            </optgroup>
+            {savedThemes.length > 0 && (
+              <optgroup label="Saved themes">
+                {savedThemes.map(({ id, label, project: { type } }) => (
+                  <option key={id} value={`saved:${id}`}>
+                    {label} · {type}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
-        <output className="te-status">{notice}</output>
+        <output
+          className="te-status"
+          title={noticeDetail.notice === notice ? noticeDetail.text : undefined}
+        >
+          {notice}
+        </output>
       </div>
       <main
         className="te-workspace"
@@ -844,94 +1132,21 @@ export function ThemeEditor() {
                 </button>
               </h2>
               <ul className="te-palette-list" aria-label="Palette colors">
-                {project.palette.map((color) => {
-                  const hex = toHex(fromOKLCH(color))
-                  const count = uses.get(color.id) ?? 0
-                  const group = color.group || "the whole palette"
-                  return (
-                    <li
-                      key={color.id}
-                      data-palette-id={color.id}
-                      className="te-palette-row"
-                      data-anchor={color.id === anchor.id || undefined}
-                      data-follower={following.has(color.id) || undefined}
-                      style={{ "--te-link": tint(color) } as CSSProperties}
-                    >
-                      <button
-                        type="button"
-                        className="te-palette-swatch"
-                        aria-label={`Pick ${color.name}'s color`}
-                        aria-expanded={picking?.id === color.id}
-                        aria-haspopup="dialog"
-                        style={{ background: hex }}
-                        onClick={(event) =>
-                          openPicker(color, event.currentTarget)
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="te-palette-select"
-                        aria-pressed={color.id === anchor.id}
-                        onClick={() => setSelected(color.id)}
-                      >
-                        <span className="te-palette-text">
-                          <span className="te-palette-name">{color.name}</span>
-                          <code>
-                            {hex}
-                            {outOfGamut(color) && (
-                              <span
-                                className="te-gamut"
-                                title="Outside sRGB: chroma is reduced for display and export."
-                              >
-                                {" "}
-                                ⚠
-                              </span>
-                            )}
-                          </code>
-                        </span>
-                      </button>
-                      <span
-                        className="te-palette-uses"
-                        title={`Used by ${count} role${count === 1 ? "" : "s"}`}
-                      >
-                        {count || ""}
-                      </span>
-                      {changed(color) && color.start ? (
-                        <button
-                          type="button"
-                          className="te-icon"
-                          aria-label={`Reset ${color.name}`}
-                          title={`Reset to ${toHex(fromOKLCH(color.start))}, where it started`}
-                          onClick={() => change(resetColor(project, color.id))}
-                        >
-                          <RestoreIcon size={16} aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                      <button
-                        type="button"
-                        className="te-icon te-link"
-                        aria-label={`Link ${color.name}`}
-                        aria-pressed={!color.unlinked}
-                        title={
-                          color.unlinked
-                            ? `Unlinked: moves on its own. Link it back to ${group}.`
-                            : `Follows ${group}. Unlink it to move it on its own.`
-                        }
-                        onClick={() =>
-                          change(setLinked(project, color.id, !!color.unlinked))
-                        }
-                      >
-                        {color.unlinked ? (
-                          <LinkVariantOffIcon size={16} aria-hidden="true" />
-                        ) : (
-                          <LinkVariantIcon size={16} aria-hidden="true" />
-                        )}
-                      </button>
-                    </li>
-                  )
-                })}
+                {project.palette.map((color) => (
+                  <PaletteRow
+                    key={color.id}
+                    color={color}
+                    anchor={color.id === anchor.id}
+                    follower={following.has(color.id)}
+                    tint={tint(color)}
+                    count={uses.get(color.id) ?? 0}
+                    picking={picking?.id === color.id}
+                    onPick={openPicker}
+                    onSelect={setSelected}
+                    onReset={resetOne}
+                    onLink={linkOne}
+                  />
+                ))}
               </ul>
               <div className="te-legend">
                 {[...tintOf].map(([group, color]) => (
@@ -976,113 +1191,132 @@ export function ThemeEditor() {
                 const matches = keys.filter((key) =>
                   key.includes(search.toLowerCase()),
                 )
+                const shown = Boolean(search) || opened.has(group)
                 return (
                   matches.length > 0 && (
                     <details
                       key={group}
-                      open={Boolean(search) || group === "Actions"}
+                      open={shown}
+                      onToggle={(event) => {
+                        // a search opens every group for itself; only the
+                        // reader's own opening and closing is remembered
+                        if (search) return
+                        const isOpen = event.currentTarget.open
+                        setOpened((was) => {
+                          const next = new Set(was)
+                          if (isOpen) next.add(group)
+                          else next.delete(group)
+                          return next
+                        })
+                      }}
                     >
                       <summary>
                         {group}
                         <span>{matches.length}</span>
                       </summary>
-                      {matches.map((key) => {
-                        const role = project.roles[key]
-                        return (
-                          <div className="te-role" key={key}>
-                            <label>
-                              {key}
-                              <select
-                                value={role?.source ?? ""}
-                                onChange={(event) => {
-                                  const roles = { ...project.roles }
-                                  const overrides = { ...project.overrides }
-                                  delete overrides[key]
-                                  if (event.target.value)
-                                    roles[key] = {
-                                      source: event.target.value,
-                                      lightness: role?.lightness ?? 0,
-                                      alpha: role?.alpha ?? 1,
-                                    }
-                                  else delete roles[key]
-                                  change({ ...project, roles, overrides })
-                                }}
-                              >
-                                <option value="">Inherit / custom value</option>
-                                {project.palette.map((color) => (
-                                  <option key={color.id} value={color.id}>
-                                    {color.name}
+                      {/* A closed group's roles aren't rendered: all of them
+                          at once, each with a select of every palette color,
+                          made the Roles tab take ~300 ms to open. */}
+                      {shown &&
+                        matches.map((key) => {
+                          const role = project.roles[key]
+                          return (
+                            <div className="te-role" key={key}>
+                              <label>
+                                {key}
+                                <select
+                                  value={role?.source ?? ""}
+                                  onChange={(event) => {
+                                    const roles = { ...project.roles }
+                                    const overrides = { ...project.overrides }
+                                    delete overrides[key]
+                                    if (event.target.value)
+                                      roles[key] = {
+                                        source: event.target.value,
+                                        lightness: role?.lightness ?? 0,
+                                        alpha: role?.alpha ?? 1,
+                                      }
+                                    else delete roles[key]
+                                    change({ ...project, roles, overrides })
+                                  }}
+                                >
+                                  <option value="">
+                                    Inherit / custom value
                                   </option>
-                                ))}
-                              </select>
-                            </label>
-                            {role && (
-                              <div className="te-role-offsets">
-                                {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the ScrubNumber */}
-                                <label>
-                                  Lightness offset
-                                  <ScrubNumber
-                                    label={`${key} lightness offset`}
-                                    value={role.lightness}
-                                    min={-1}
-                                    max={1}
-                                    step={0.01}
-                                    format={(value) =>
-                                      `${value > 0 ? "+" : ""}${value.toFixed(2)}`
-                                    }
-                                    onStart={beginGesture}
-                                    onEnd={endGesture}
-                                    onChange={(lightness) =>
-                                      apply((base) =>
-                                        withRole(base, key, { lightness }),
+                                  {project.palette.map((color) => (
+                                    <option key={color.id} value={color.id}>
+                                      {color.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                              {role && (
+                                <div className="te-role-offsets">
+                                  {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the ScrubNumber */}
+                                  <label>
+                                    Lightness offset
+                                    <ScrubNumber
+                                      label={`${key} lightness offset`}
+                                      value={role.lightness}
+                                      min={-1}
+                                      max={1}
+                                      step={0.01}
+                                      format={(value) =>
+                                        `${value > 0 ? "+" : ""}${value.toFixed(2)}`
+                                      }
+                                      onStart={beginGesture}
+                                      onEnd={endGesture}
+                                      onChange={(lightness) =>
+                                        apply((base) =>
+                                          withRole(base, key, { lightness }),
+                                        )
+                                      }
+                                    />
+                                  </label>
+                                  {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the ScrubNumber */}
+                                  <label>
+                                    Opacity
+                                    <ScrubNumber
+                                      label={`${key} opacity`}
+                                      value={role.alpha}
+                                      min={0}
+                                      max={1}
+                                      step={0.01}
+                                      format={(value) => value.toFixed(2)}
+                                      onStart={beginGesture}
+                                      onEnd={endGesture}
+                                      onChange={(alpha) =>
+                                        apply((base) =>
+                                          withRole(base, key, { alpha }),
+                                        )
+                                      }
+                                    />
+                                  </label>
+                                </div>
+                              )}
+                              <label>
+                                CSS override
+                                <input
+                                  value={project.overrides[key] ?? ""}
+                                  placeholder={tokens[key] ?? "Inherit"}
+                                  onChange={(event) => {
+                                    const value = event.target.value
+                                    if (/[;{}<>]|\/\*|url\s*\(/i.test(value)) {
+                                      setNotice(
+                                        "Use a CSS value without declarations or URLs.",
                                       )
+                                      return
                                     }
-                                  />
-                                </label>
-                                {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the ScrubNumber */}
-                                <label>
-                                  Opacity
-                                  <ScrubNumber
-                                    label={`${key} opacity`}
-                                    value={role.alpha}
-                                    min={0}
-                                    max={1}
-                                    step={0.01}
-                                    format={(value) => value.toFixed(2)}
-                                    onStart={beginGesture}
-                                    onEnd={endGesture}
-                                    onChange={(alpha) =>
-                                      apply((base) =>
-                                        withRole(base, key, { alpha }),
-                                      )
-                                    }
-                                  />
-                                </label>
-                              </div>
-                            )}
-                            <label>
-                              CSS override
-                              <input
-                                value={project.overrides[key] ?? ""}
-                                placeholder={tokens[key] ?? "Inherit"}
-                                onChange={(event) => {
-                                  const value = event.target.value
-                                  if (/[;{}<>]|\/\*|url\s*\(/i.test(value)) {
-                                    setNotice(
-                                      "Use a CSS value without declarations or URLs.",
-                                    )
-                                    return
-                                  }
-                                  const overrides = { ...project.overrides }
-                                  if (value.trim()) overrides[key] = value
-                                  else delete overrides[key]
-                                  change({ ...project, overrides })
-                                }}
-                              />
-                            </label>
-                          </div>
-                        )
-                      })}
+                                    const overrides = { ...project.overrides }
+                                    if (value.trim()) overrides[key] = value
+                                    else delete overrides[key]
+                                    change({ ...project, overrides })
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          )
+                        })}
                     </details>
                   )
                 )
@@ -1134,6 +1368,12 @@ export function ThemeEditor() {
                 <button
                   type="button"
                   className="te-primary"
+                  onClick={() => saveProject(project)}
+                >
+                  Save project
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     download(
                       `${slug(project.name)}.css`,
@@ -1144,53 +1384,16 @@ export function ThemeEditor() {
                 >
                   Download theme CSS
                 </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    download(
-                      `${slug(project.name)}.manifest.json`,
-                      JSON.stringify(
-                        {
-                          id: slug(project.name),
-                          name: project.name,
-                          type: project.type,
-                          source: "native",
-                        },
-                        null,
-                        2,
-                      ),
-                    )
-                  }
-                >
-                  Download manifest entry
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    download(
-                      `${slug(project.name)}.puncher.json`,
-                      JSON.stringify(project, null, 2),
-                    )
-                  }
-                >
-                  Save editable project
-                </button>
               </div>
               <ol>
                 <li>
-                  Place the CSS in <code>app/src/theme/themes/</code>.
+                  Put the saved project in <code>app/src/theme/themes/</code>.
                 </li>
                 <li>
-                  Add the manifest object to the array in{" "}
-                  <code>app/src/theme/themes/themes.json</code>.
+                  Choose your theme under Settings in Puncher. The build makes
+                  each project there a theme, so there is nothing else to add.
                 </li>
-                <li>Choose your theme under Settings in Puncher.</li>
               </ol>
-              <p>
-                The manifest marks this as a native theme, so{" "}
-                <code>npm run theme -- --all</code> preserves it when
-                regenerating themes from VS Code sources.
-              </p>
               <textarea
                 aria-label="Exported Puncher theme CSS"
                 readOnly
@@ -1207,6 +1410,7 @@ export function ThemeEditor() {
         {/* biome-ignore lint/a11y/useSemanticElements: an <hr> can't be dragged or focused as a splitter */}
         <div
           className="te-splitter"
+          style={{ "--te-pane": `${pane}px` } as CSSProperties}
           role="separator"
           tabIndex={0}
           aria-label="Resize the editor"
@@ -1266,57 +1470,74 @@ export function ThemeEditor() {
               ? "Click any part to select its palette color: on text for its text color, on an edge for its border, anywhere else for its fill."
               : "Real Puncher controls · independent demo state · no audio or MIDI"}
           </p>
-          <div className="te-preview-frame" ref={frame}>
+          <div
+            className="te-preview-frame"
+            ref={frame}
+            data-inspect={inspect ? "" : undefined}
+          >
             <ThemeScope
               tokens={tokens}
               colorScheme={project.type}
               density="compact"
               className="te-preview"
-              data-inspect={inspect ? "" : undefined}
-              onPointerMove={(event) => {
-                if (!inspect) return
-                const scope = event.currentTarget
-                const { clientX, clientY } = event
-                cancelAnimationFrame(hovering.current)
-                hovering.current = requestAnimationFrame(() => {
-                  const pick = pickAt(scope, clientX, clientY)
-                  setHoverBox(
-                    pick && { ...relative(pick.box), part: pick.guess },
-                  )
-                })
-              }}
-              onPointerLeave={() => {
-                cancelAnimationFrame(hovering.current)
-                setHoverBox(null)
-              }}
-              onClick={(event) => {
-                if (!inspect) return
-                event.preventDefault()
-                const scope = event.currentTarget
-                const pick = pickAt(scope, event.clientX, event.clientY)
-                if (!pick) return
-                const found = tokensOf(scope, pick.samples, knownTokens)
-                const colors = pick.samples
-                  .map(({ part, element, property }, i) => ({
-                    part,
-                    color: getComputedStyle(element).getPropertyValue(property),
-                    tokens: found[i],
-                  }))
-                  .filter(({ tokens }) => tokens.length > 0)
-                const chosen =
-                  colors.find(({ part }) => part === pick.guess) ?? colors[0]
-                const origin = frame.current?.getBoundingClientRect()
-                setPicked({
-                  x: event.clientX - (origin?.left ?? 0),
-                  y: event.clientY - (origin?.top ?? 0),
-                  colors,
-                  part: chosen?.part ?? null,
-                })
-                if (chosen) goTo(chosen.tokens[0], chosen.part)
-              }}
             >
               {demo}
             </ThemeScope>
+            {inspect && (
+              <div
+                ref={layer}
+                className="te-inspect-layer"
+                aria-hidden="true"
+                onPointerMove={(event) => {
+                  const { clientX, clientY, currentTarget } = event
+                  cancelAnimationFrame(hovering.current)
+                  hovering.current = requestAnimationFrame(() => {
+                    const scope = previewOf(frame.current)
+                    const pick =
+                      scope && pickAt(scope, currentTarget, clientX, clientY)
+                    setHoverBox(
+                      pick ? { ...relative(pick.box), part: pick.guess } : null,
+                    )
+                  })
+                }}
+                onPointerLeave={() => {
+                  cancelAnimationFrame(hovering.current)
+                  setHoverBox(null)
+                }}
+                onClick={(event) => {
+                  event.preventDefault()
+                  const scope = previewOf(frame.current)
+                  const pick =
+                    scope &&
+                    pickAt(
+                      scope,
+                      event.currentTarget,
+                      event.clientX,
+                      event.clientY,
+                    )
+                  if (!scope || !pick) return
+                  const found = tokensOf(scope, pick.samples, knownTokens)
+                  const colors = pick.samples
+                    .map(({ part, element, property }, i) => ({
+                      part,
+                      color:
+                        getComputedStyle(element).getPropertyValue(property),
+                      tokens: found[i],
+                    }))
+                    .filter(({ tokens }) => tokens.length > 0)
+                  const chosen =
+                    colors.find(({ part }) => part === pick.guess) ?? colors[0]
+                  const origin = frame.current?.getBoundingClientRect()
+                  setPicked({
+                    x: event.clientX - (origin?.left ?? 0),
+                    y: event.clientY - (origin?.top ?? 0),
+                    colors,
+                    part: chosen?.part ?? null,
+                  })
+                  if (chosen) goTo(chosen.tokens[0], chosen.part)
+                }}
+              />
+            )}
             {inspect && hoverBox && (
               <div
                 className="te-inspect-box"
@@ -1395,6 +1616,8 @@ export function ThemeEditor() {
               "background",
               "theme",
               "step",
+              "step-ring",
+              "grid-dot",
               "voice-0",
               "roll-white",
               "slider-track",

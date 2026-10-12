@@ -1,10 +1,19 @@
+import { savedThemes, savedThemesCSS } from "virtual:puncher-themes"
 import generated from "./themes/themes.json"
 
 // The themes themselves are CSS variables selected by data-theme on the
-// root: the built-in two in styles.css (Deep Harbor and Overcast, the
-// defaults), and each one made from a VS Code theme (npm run theme) in a
-// stylesheet of its own under themes/, all of which load here.
+// root: the built-in two in styles.css (Graphite Ink and Inked Vellum,
+// the defaults), each one made from a VS Code theme (npm run theme) in a
+// stylesheet of its own under themes/, and each project saved from the
+// studio into themes/ (*.puncher.json), which the build turns into CSS
+// (scripts/savedThemes.ts). All of them load here.
 import.meta.glob("./themes/*.css", { eager: true })
+if (typeof document !== "undefined" && savedThemesCSS) {
+  const style = document.createElement("style")
+  style.dataset.puncherThemes = ""
+  style.textContent = savedThemesCSS
+  document.head.append(style)
+}
 
 export type ThemeKind = "dark" | "light"
 
@@ -19,8 +28,11 @@ export const generatedThemes: readonly {
   id: string
   name: string
   type: ThemeKind
-  source?: "native"
-}[] = generated as { id: string; name: string; type: ThemeKind }[]
+  source?: "native" | "project"
+}[] = [
+  ...(generated as { id: string; name: string; type: ThemeKind }[]),
+  ...savedThemes,
+]
 
 export const themesOfKind = (kind: ThemeKind) =>
   [...builtInThemes, ...generatedThemes].filter(({ type }) => type === kind)
