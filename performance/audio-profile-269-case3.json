@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "index": 3,
+  "production": false,
+  "settings": {
+    "format": "mp3",
+    "normalize": false,
+    "sampleRate": 44100,
+    "channels": 2,
+    "wavBitDepth": 24,
+    "mp3Bitrate": 128,
+    "passes": 4,
+    "tail": 2
+  },
+  "seconds": 5.199999999999999,
+  "captured": "2026-10-12T00:13:49.313Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+  "fetchMs": 319.30000000074506,
+  "roundtripMs": 3827,
+  "result": {
+    "type": "done",
+    "ms": 3649.199999999255,
+    "stages": {
+      "encoderInitialization": 64.30000000074506,
+      "synthInitialization": 49.899999998509884,
+      "synthesisAndTimeline": 3042.2000000029802,
+      "sampleConversion": 0,
+      "mp3SampleConversion": 6.699999999254942,
+      "mp3Encoding": 480.29999999701977,
+      "mp3ConversionAndEncoding": 487.19999999552965,
+      "writeWait": 0.10000000149011612,
+      "encoderFinish": 3.899999998509884
+    },
+    "bytes": 84009,
+    "readyMs": 169.40000000223517,
+    "postMs": 2.399999998509884
+  },
+  "sink": "profile worker discard; excludes output transfer/disk/Blob",
+  "engine": "default TypeScript; no backend substitution"
+}
