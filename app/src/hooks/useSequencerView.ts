@@ -324,10 +324,42 @@ export function usePresetsPanel() {
   return useAtom(presetsPanelAtom)
 }
 
-/** A rhythm preset shown on a voice's dots before it is chosen. */
+/**
+ * Dots selected together in an open voice (#310): shift-clicked through from
+ * the dot whose options are open, dragged round with the mouse, or drawn
+ * across with a finger after a long press. While there are some, a preset
+ * chosen in the voice's Presets, or an edit there, changes those dots alone
+ * (applyRhythmPreset, transformPattern); the dot whose options are open
+ * stays the one it was. Sorted, one or more (a box can hold a single dot,
+ * a Shift range two or more); null while there is none.
+ */
+export interface DotSelection {
+  voice: VoiceIndex
+  dots: readonly number[]
+}
+const dotSelectionAtom = atom<DotSelection | null>(null)
+
+export function useDotSelection() {
+  return useAtom(dotSelectionAtom)
+}
+
+/**
+ * A voice's selected dots, or undefined for it to act on all of them: what
+ * its Presets panel hands a preset or an edit.
+ */
+export function useSelectedDotsOf(voice: VoiceIndex) {
+  const selection = useAtomValue(dotSelectionAtom)
+  return selection?.voice === voice ? selection.dots : undefined
+}
+
+/**
+ * A rhythm preset shown on a voice's dots before it is chosen; with `dots`,
+ * on those alone, as choosing it with them selected would put it.
+ */
 export interface PresetPreview {
   voice: VoiceIndex
   id: string
+  dots?: readonly number[]
 }
 
 // The preset being looked at in the Presets list, if any: the voice's card

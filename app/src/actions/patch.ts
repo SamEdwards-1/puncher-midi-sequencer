@@ -3,6 +3,7 @@ import {
   addStepNote,
   applyRhythmPreset,
   clearStep,
+  deleteCustomPreset,
   deleteSteps,
   EnvelopeJSON,
   EnvelopeValues,
@@ -28,6 +29,7 @@ import {
   StepClip,
   StepJSON,
   StepState,
+  saveCustomPreset,
   setEuclidean,
   setJump,
   setModulation,
@@ -175,11 +177,30 @@ export function usePatchEditor() {
       },
       [apply, sequencerStore],
     ),
-    // a named rhythm on a voice: its dots, their number and its pace
+    // a named rhythm on a voice: its dots, their number and its pace; or,
+    // given the dots selected, on those alone (applyRhythmPreset)
     applyRhythmPreset: useCallback(
-      (voiceIndex: number, id: string) => {
+      (voiceIndex: number, id: string, dots?: readonly number[]) => {
         const patch = sequencerStore.patch
-        const next = applyRhythmPreset(patch, voiceIndex, id)
+        const next = applyRhythmPreset(patch, voiceIndex, id, dots)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    // a voice's rhythm saved as a custom preset of the patch's, and one
+    // deleted, each one undo (customPresets.ts)
+    saveCustomPreset: useCallback(
+      (voiceIndex: number, name: string) => {
+        const patch = sequencerStore.patch
+        const next = saveCustomPreset(patch, voiceIndex, name)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    deleteCustomPreset: useCallback(
+      (id: string) => {
+        const patch = sequencerStore.patch
+        const next = deleteCustomPreset(patch, id)
         if (next !== patch) apply(next)
       },
       [apply, sequencerStore],
@@ -200,9 +221,18 @@ export function usePatchEditor() {
         ),
       [apply, sequencerStore],
     ),
+    // an edit of a voice's played dots, or of the dots selected
     transformPattern: useCallback(
-      (voiceIndex: number, kind: PatternTransform) =>
-        apply(transformPattern(sequencerStore.patch, voiceIndex, kind)),
+      (voiceIndex: number, kind: PatternTransform, dots?: readonly number[]) =>
+        apply(
+          transformPattern(
+            sequencerStore.patch,
+            voiceIndex,
+            kind,
+            Math.random,
+            dots,
+          ),
+        ),
       [apply, sequencerStore],
     ),
     editStepState: useCallback(

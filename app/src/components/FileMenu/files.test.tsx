@@ -112,7 +112,7 @@ describe("files", () => {
     await waitFor(() => expect(files.written).toHaveLength(1))
     expect(JSON.parse(files.written[0])).toMatchObject({
       format: "midiseq",
-      version: 8,
+      version: 10,
       patch: { tempo: 121 },
     })
     expect(rootStore.sequencerStore.isSaved).toBe(true)

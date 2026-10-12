@@ -12,10 +12,12 @@ import {
 } from "react"
 import { flushSync } from "react-dom"
 import { usePatchEditor } from "../../actions/patch"
-import { usePresetPreview } from "../../hooks/useSequencerView"
+import {
+  usePresetPreview,
+  useSelectedDotsOf,
+} from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import { targetKey } from "../Modulation/ModulatedField"
-import { ModulationButton } from "../Modulation/ModulationButton"
+import { GearBlocksContext } from "../Modulation/ModulationButton"
 import { STRIP_LABEL, StripRow, useStripPanelDismiss } from "../Strip/Strip"
 import { cn } from "../ui/cn"
 import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
@@ -23,7 +25,10 @@ import {
   EuclidSteppers,
   PatternEdits,
   PresetsFoot,
+  PresetsNotes,
+  SavePreset,
   useEuclid,
+  usePatternAutomation,
   useShownPreset,
 } from "./PresetsControls"
 import { placePanel } from "./presetsPlacement"
@@ -43,18 +48,25 @@ const POPOVER =
  * wand (`anchor`), so the card's dots stay in view while it changes them;
  * standing on the card's top instead where it doesn't fit below and there
  * is more room above (see placePanel), its list scrolling where it fits on
- * neither side. At the top, the named rhythms under Percussion and Melody
- * (PresetList), the one the dots are checked and named beside Preset, or
- * Custom; the one looked at is drawn on the card's dots until it is chosen.
- * Preset, Hits, Length, Rotate and Pace each have a gear, so a CC can drive
- * them per step (rhythmModulation.ts says how a step plays them).
+ * neither side. At the top, the named rhythms under Percussion and Melody,
+ * and the patch's own under Custom (PresetList), the one the dots are
+ * checked and named beside Preset, or Custom; the one looked at is drawn on
+ * the card's dots until it is chosen. Under the list, the button that saves
+ * the dots as a custom preset (SavePreset). Preset, Hits, Length, Rotate
+ * and Pace each have a gear, so a CC can drive them per step
+ * (rhythmModulation.ts says how a step plays them): Preset's on the list's
+ * row pointed at or lit.
  * Below it the Euclidean steppers, Hits, Length and Rotate, which redraw
  * the dots as E(hits, length) turned as soon as one changes; then the
  * voice's own pace (`pace`, the strip's control), and the edits that
  * reshape what is there. A footer says what the dots are, and how many of
  * them one step reaches (`reach`). Nothing has an Apply: each change lands
- * at once and is one undo, a held stepper's run one too. A press outside,
- * or Escape, closes it; Escape gives the wand the focus.
+ * at once and is one undo, a held stepper's run one too. With some of the
+ * voice's dots selected (#310), a preset and the edits act on those alone,
+ * as a note at the top says; a press on the voice's dots, to select them,
+ * leaves it open. While the voice's pattern is automated, a note says which
+ * gears that turns off (usePatternAutomation). A press anywhere else, or
+ * Escape, closes it; Escape gives the wand the focus.
  */
 export const PresetsPanel: FC<{
   voiceIndex: VoiceIndex
@@ -68,7 +80,8 @@ export const PresetsPanel: FC<{
   const localized = useLocalization()
   const format = useFormat()
   const panel = useRef<HTMLDivElement>(null)
-  useStripPanelDismiss(panel, onClose)
+  // a press on the voice's dots, to select some for it, leaves it open
+  useStripPanelDismiss(panel, onClose, `[data-dot-row="${voiceIndex}"]`)
   const { reading, redraw } = useEuclid(voiceIndex)
   const shownPreset = useShownPreset(voiceIndex, reading)
 
@@ -146,82 +159,98 @@ export const PresetsPanel: FC<{
   }, [])
 
   // The preset looked at in the list is shown on the card's dots until it
-  // is chosen or looked away from, and not once the panel has gone.
+  // is chosen or looked away from, and not once the panel has gone; with
+  // dots selected, on those alone, where choosing it puts it (#310).
   const [, setPreview] = usePresetPreview()
+  const dots = useSelectedDotsOf(voiceIndex)
   const preview = (id: string | null) =>
-    setPreview(id === null ? null : { voice: voiceIndex, id })
+    setPreview(id === null ? null : { voice: voiceIndex, id, dots })
   useEffect(() => () => setPreview(null), [setPreview])
   const presetLabel = useId()
+  const { automated, noteId, blocks } = usePatternAutomation(voiceIndex)
 
   return (
-    <div
-      ref={panel}
-      id={id}
-      role="dialog"
-      aria-label={format("sequencer-presets-of", { voice: voiceIndex + 1 })}
-      data-presets-panel
-      popover={POPOVER}
-      className="ds-popover fixed inset-auto z-30 m-0 box-border flex w-max flex-col gap-strip overflow-y-auto border px-strip py-strip text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)] [&>*:not([data-presets-list])]:flex-none"
-      style={place}
-    >
-      {/* The header and the list are one field, Preset, as a select is: its
-          gear shows while either is pointed at, and while a playing step
-          drives the preset both show the step's, in the envelopes' colour.
-          `contents`, so the two stay the panel's own rows and the list the
-          one that shrinks. */}
-      <div {...shownPreset.control} className="group/control contents">
-        <div className="flex flex-none flex-wrap items-baseline justify-between gap-x-strip">
-          <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
-            {format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+    <GearBlocksContext.Provider value={blocks}>
+      <div
+        ref={panel}
+        id={id}
+        role="dialog"
+        aria-label={format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+        data-presets-panel
+        popover={POPOVER}
+        className="ds-popover fixed inset-auto z-30 m-0 box-border flex w-max flex-col gap-strip overflow-y-auto border px-strip py-strip text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)] [&>*:not([data-presets-list])]:flex-none"
+        style={place}
+      >
+        {/* The header and the list are one field, Preset, as a select is:
+          while a playing step drives the preset both show the step's, in
+          the envelopes' colour, and the voice's own again while either is
+          pointed at. `contents`, so the two stay the panel's own rows and
+          the list the one that shrinks. */}
+        <div {...shownPreset.control} className="group/control contents">
+          <div className="flex flex-none flex-wrap items-baseline justify-between gap-x-strip">
+            <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
+              {format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+            </div>
+            {/* the rhythm the dots are, or Custom: what the list is named by */}
+            <div className="flex items-baseline gap-group">
+              <span id={presetLabel} className={STRIP_LABEL}>
+                {localized["sequencer-preset"]}
+              </span>
+              <span
+                data-preset-current
+                data-live={shownPreset.live}
+                className={cn(
+                  "text-small",
+                  shownPreset.live ? "text-envelope" : "text-fg-secondary",
+                )}
+              >
+                {shownPreset.name}
+              </span>
+            </div>
           </div>
-          {/* the rhythm the dots are, or Custom: what the list is named by */}
-          <div className="flex items-baseline gap-group">
-            <span id={presetLabel} className={STRIP_LABEL}>
-              {localized["sequencer-preset"]}
-            </span>
-            <span
-              data-preset-current
-              data-live={shownPreset.live}
-              className={cn(
-                "text-small",
-                shownPreset.live ? "text-envelope" : "text-fg-secondary",
-              )}
-            >
-              {shownPreset.name}
-            </span>
-            <ModulationButton
-              key={targetKey(shownPreset.target)}
-              target={shownPreset.target}
-              ofControl
-              className="self-center"
+          <PresetsNotes
+            voiceIndex={voiceIndex}
+            automated={automated}
+            noteId={noteId}
+            part="selection"
+          />
+          {/* Preset's gear is on the list's rows, the one pointed at or lit */}
+          <PresetList
+            voiceIndex={voiceIndex}
+            selected={shownPreset.selected}
+            live={shownPreset.live}
+            labelledBy={presetLabel}
+            listRef={list}
+            onPreview={preview}
+            onChoose={(preset) =>
+              editor.applyRhythmPreset(voiceIndex, preset, dots)
+            }
+          />
+        </div>
+        <SavePreset voiceIndex={voiceIndex} />
+        <PresetsNotes
+          voiceIndex={voiceIndex}
+          automated={automated}
+          noteId={noteId}
+          part="automation"
+        />
+        <div className="flex flex-wrap items-end gap-strip">
+          <div className="flex items-end gap-strip">
+            <EuclidSteppers
+              voiceIndex={voiceIndex}
+              reading={reading}
+              redraw={redraw}
             />
           </div>
         </div>
-        <PresetList
-          selected={shownPreset.selected}
-          live={shownPreset.live}
-          labelledBy={presetLabel}
-          listRef={list}
-          onPreview={preview}
-          onChoose={(preset) => editor.applyRhythmPreset(voiceIndex, preset)}
-        />
-      </div>
-      <div className="flex flex-wrap items-end gap-strip">
-        <div className="flex items-end gap-strip">
-          <EuclidSteppers
-            voiceIndex={voiceIndex}
-            reading={reading}
-            redraw={redraw}
-          />
+        <div className="flex flex-wrap items-end gap-strip">
+          {pace}
+          <StripRow label={localized["sequencer-pattern-edit"]}>
+            <PatternEdits voiceIndex={voiceIndex} />
+          </StripRow>
         </div>
+        <PresetsFoot reading={reading} reach={reach} />
       </div>
-      <div className="flex flex-wrap items-end gap-strip">
-        {pace}
-        <StripRow label={localized["sequencer-pattern-edit"]}>
-          <PatternEdits voiceIndex={voiceIndex} />
-        </StripRow>
-      </div>
-      <PresetsFoot reading={reading} reach={reach} />
-    </div>
+    </GearBlocksContext.Provider>
   )
 }

@@ -340,7 +340,11 @@ describe("the Presets list", () => {
         within(dialog() as HTMLElement).getByRole("textbox", { name: "Hits" }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(list().style.maxHeight).toBe("384px")
+    // the list scrolls in a frame with its rows' actions
+    expect(
+      (list().closest("[data-presets-scroller]") as HTMLElement).style
+        .maxHeight,
+    ).toBe("384px")
     const sections = [...list().querySelectorAll("[data-preset-section]")]
     expect(sections.map((each) => each.firstChild?.textContent)).toEqual([
       "Percussion",
@@ -509,5 +513,334 @@ describe("the Presets list", () => {
     expect(dialog()).toBeNull()
     expect(previewed()).toHaveLength(0)
     expect(cardShape()).toBe(OWN)
+  })
+})
+
+describe("pattern automation and dots selected together (#310)", () => {
+  const dot = (index: number) =>
+    lanes().getByRole("button", { name: `Voice 1 Dot ${index + 1}` })
+  const gear = (setting: string) =>
+    within(dialog() as HTMLElement).getByRole("button", {
+      name: `Modulation settings: Voice 1 · ${setting}`,
+    })
+  const modulate = (setting: "preset" | "euclidHits") =>
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch(),
+        modulations: [
+          {
+            target: { kind: "voice", voice: 0, setting },
+            cc: 20,
+            from: setting === "preset" ? null : 0,
+            to: setting === "preset" ? "tresillo" : 8,
+          },
+        ],
+      }
+    })
+
+  it("turns off the Pace, Hits, Length and Rotate gears while Preset is modulated, saying why", async () => {
+    modulate("preset")
+    await openPanel()
+    const note = (dialog() as HTMLElement).querySelector(
+      "[data-presets-automated]",
+    )
+    expect(note).toHaveTextContent(/^Preset is modulated/)
+    for (const setting of [
+      "Euclidean hits",
+      "Euclidean length",
+      "Euclidean rotate",
+    ]) {
+      expect(gear(setting)).toHaveAttribute("aria-disabled", "true")
+      expect(gear(setting)).toHaveAttribute(
+        "title",
+        "Not while Preset is modulated",
+      )
+      expect(gear(setting)).toHaveAttribute("aria-describedby", note?.id)
+    }
+    expect(gear("Pace")).toHaveAttribute("aria-disabled", "true")
+    expect(gear("Pace")).toHaveAttribute(
+      "title",
+      "Pace keeps its own modulation, in the voice's strip",
+    )
+    fireEvent.click(gear("Euclidean hits"))
+    expect(
+      screen.queryByRole("dialog", {
+        name: "Modulation: Voice 1 · Euclidean hits",
+      }),
+    ).toBeNull()
+    // the strip's Pace keeps its gear (the panel hangs in the strip's
+    // tree), and Preset its own
+    const strips = within(lane())
+      .getAllByRole("button", { name: "Modulation settings: Voice 1 · Pace" })
+      .filter((each) => !dialog()?.contains(each))
+    expect(strips).toHaveLength(1)
+    expect(strips[0]).not.toHaveAttribute("aria-disabled")
+    expect(gear("Preset")).not.toHaveAttribute("aria-disabled")
+  })
+
+  it("turns off Preset's gear while Hits is modulated", async () => {
+    modulate("euclidHits")
+    await openPanel()
+    expect(gear("Preset")).toHaveAttribute("aria-disabled", "true")
+    expect(gear("Preset")).toHaveAttribute(
+      "title",
+      "Not while Hits, Length or Rotate is modulated",
+    )
+    expect(gear("Pace")).not.toHaveAttribute("aria-disabled")
+  })
+
+  it("puts a preset on the dots shift-clicked through, and on those alone", async () => {
+    // voice 1 open on its first dot, its Presets open, then through its
+    // fourth, which leaves them open
+    await openPanel()
+    fireEvent.pointerDown(dot(3), { shiftKey: true })
+    fireEvent.click(dot(3), { shiftKey: true })
+    expect(dialog()).not.toBeNull()
+    expect(shape()).toBe("x..xx.x.")
+    expect(
+      lane()
+        .querySelector("[data-selected-dots]")
+        ?.getAttribute("data-selected-dots"),
+    ).toBe("0-3")
+    expect(
+      (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
+    ).toHaveTextContent("On the 4 selected dots only")
+
+    // Quarters, xxxx at 4ths: on the four dots, the length and pace kept
+    fireEvent.mouseMove(option("Quarters"))
+    expect(
+      Array.from({ length: 16 }, (_, index) => index).filter(
+        (index) => dot(index).getAttribute("data-previewed") === "true",
+      ),
+    ).toEqual([0, 1, 2, 3])
+    fireEvent.click(option("Quarters"))
+    expect(shape()).toBe("xxxxx.x.")
+    expect(patch().voices[0]).toMatchObject({ patternLength: 8, pace: "8th" })
+  })
+
+  // jsdom lays nothing out: each voice's row 28 px tall, 30 px apart, its
+  // dots 12 px wide every 20 px across it
+  const layOut = () =>
+    vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const box = (x: number, y: number, width: number, height: number) =>
+          ({
+            x,
+            y,
+            left: x,
+            top: y,
+            width,
+            height,
+            right: x + width,
+            bottom: y + height,
+            toJSON: () => ({}),
+          }) as DOMRect
+        const [voice, dot] = (this.getAttribute("data-dot-of") ?? "")
+          .split(":")
+          .map(Number)
+        if (dot !== undefined && !Number.isNaN(dot)) {
+          return box(dot * 20, voice * 30 + 8, 12, 12)
+        }
+        const row = this.getAttribute("data-dot-row")
+        return row === null
+          ? box(0, 0, 0, 0)
+          : box(0, Number(row) * 30, 320, 28)
+      })
+  const mouse = { pointerId: 1, pointerType: "mouse", button: 0 }
+  const dotOf = (voice: number, index: number) =>
+    lanes().getByRole("button", {
+      name: `Voice ${voice + 1} Dot ${index + 1}`,
+    })
+  const framed = (voice: number) =>
+    lanes()
+      .getByRole("group", { name: `Voice ${voice + 1} pattern` })
+      .querySelector("[data-selected-dots]")
+      ?.getAttribute("data-selected-dots")
+
+  it("selects the dots a plain drag crosses in a closed voice, opening it on the first once let go", () => {
+    layOut()
+    const voice2 = () => lanes().getByRole("group", { name: "Voice 2 pattern" })
+    expect(voice2()).toHaveAttribute("data-open", "false")
+    const before = patch().voices[1].pattern.map((dot) => dot.on)
+    // from dot 2 across to dot 5, along the row
+    fireEvent.pointerDown(dotOf(1, 1), { ...mouse, clientX: 25, clientY: 44 })
+    fireEvent.pointerMove(dotOf(1, 1), { ...mouse, clientX: 85, clientY: 46 })
+    // the pips framed while the box is held, the voice not yet open
+    expect(framed(1)).toBe("1-4")
+    expect(voice2()).toHaveAttribute("data-open", "false")
+    fireEvent.pointerUp(dotOf(1, 4), mouse)
+    fireEvent.click(dotOf(1, 4))
+    expect(voice2()).toHaveAttribute("data-open", "true")
+    expect(framed(1)).toBe("1-4")
+    // the click the box ended with switched nothing
+    expect(patch().voices[1].pattern.map((dot) => dot.on)).toEqual(before)
+  })
+
+  it("keeps a click that wobbles within its dot a click, switching that dot", async () => {
+    layOut()
+    await openPanel()
+    fireEvent.pointerDown(dot(4), { ...mouse, clientX: 82, clientY: 14 })
+    fireEvent.pointerMove(dot(4), { ...mouse, clientX: 88, clientY: 16 })
+    fireEvent.pointerUp(dot(4), mouse)
+    fireEvent.click(dot(4))
+    expect(shape()).toBe("x..x..x.")
+    expect(framed(0)).toBeUndefined()
+  })
+
+  it("lets go of the dots selected together as any dot is selected, a right-click too", async () => {
+    await openPanel()
+    fireEvent.pointerDown(dot(3), { ...mouse, shiftKey: true })
+    fireEvent.click(dot(3), { shiftKey: true })
+    expect(framed(0)).toBe("0-3")
+    fireEvent.contextMenu(dot(6))
+    expect(framed(0)).toBeUndefined()
+    expect(
+      (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
+    ).toBeNull()
+  })
+
+  it("lets the next click through after a box drag is cancelled", async () => {
+    // a box dragged from dot 6, then cancelled: no click follows it
+    await openPanel()
+    const mouse = { pointerId: 1, pointerType: "mouse", button: 0 }
+    fireEvent.pointerDown(dot(5), { ...mouse, clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(dot(5), { ...mouse, clientX: 20, clientY: 0 })
+    fireEvent.pointerCancel(dot(5), mouse)
+    // a shift-click, which starts no box, still selects
+    fireEvent.pointerDown(dot(3), { ...mouse, shiftKey: true })
+    fireEvent.click(dot(3), { shiftKey: true })
+    expect(
+      lane()
+        .querySelector("[data-selected-dots]")
+        ?.getAttribute("data-selected-dots"),
+    ).toBe("0-3")
+  })
+})
+
+describe("Preset's gear on the list's rows, and custom presets", () => {
+  const panel = () => within(dialog() as HTMLElement)
+  const presetGear = () =>
+    panel().getByRole("button", {
+      name: "Modulation settings: Voice 1 · Preset",
+    })
+  // the row whose actions hold an element
+  const rowOf = (element: HTMLElement) =>
+    element
+      .closest("[data-preset-actions-of]")
+      ?.getAttribute("data-preset-actions-of")
+  const save = (name: string) => {
+    fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))
+    const field = panel().getByRole("textbox", { name: "Preset name" })
+    fireEvent.change(field, { target: { value: name } })
+    fireEvent.submit(field)
+  }
+
+  it("puts Preset's one gear on the row pointed at, or lit, held there while its popover is open", async () => {
+    await openPanel()
+    // none checked yet: the first row's, until the list is pointed at
+    expect(rowOf(presetGear())).toBe("four-on-the-floor")
+    fireEvent.mouseMove(option("Tresillo"))
+    expect(rowOf(presetGear())).toBe("tresillo")
+    fireEvent.click(presetGear())
+    expect(
+      screen.getByRole("dialog", { name: "Modulation: Voice 1 · Preset" }),
+    ).toBeInTheDocument()
+    // the pointer on another row leaves it where its popover opened
+    fireEvent.mouseMove(option("Quarters"))
+    expect(rowOf(presetGear())).toBe("tresillo")
+    // and from the keys, on the row lit
+    fireEvent.keyDown(window, { key: "Escape" })
+    act(() => list().focus())
+    fireEvent.keyDown(list(), { key: "End" })
+    expect(rowOf(presetGear())).toBe("call-and-rest")
+    // only the one gear: Preset's no longer stands beside its name
+    expect(
+      panel().getAllByRole("button", {
+        name: "Modulation settings: Voice 1 · Preset",
+      }),
+    ).toHaveLength(1)
+  })
+
+  it("saves the dots under Custom, checked, chosen and deleted like any preset, each one undo", async () => {
+    await openPanel()
+    save("  Groove ")
+    expect(patch().customPresets).toEqual([
+      {
+        id: "custom-1",
+        name: "Groove",
+        pace: patch().voices[0].pace,
+        dots: patch().voices[0].pattern.slice(0, 8),
+      },
+    ])
+    // last in Melody, under its own group, the one the dots are
+    const groove = option("Groove")
+    expect(groove.closest("[data-preset-section]")).toHaveAttribute(
+      "data-preset-section",
+      "melody",
+    )
+    expect(groove.closest("[role='group']")).toHaveAccessibleName(
+      "Melody Custom",
+    )
+    expect(selectedPresets()).toEqual(["custom-1"])
+    expect(current()).toBe("Groove")
+
+    // chosen on the dots of another rhythm, it puts them back
+    fireEvent.click(option("Quarters"))
+    expect(shape()).toBe("xxxx")
+    fireEvent.click(option("Groove"))
+    expect(shape()).toBe("x..xx.x.")
+
+    // deleted from its row, which undo brings back
+    fireEvent.click(
+      panel().getByRole("button", { name: "Delete preset Groove" }),
+    )
+    expect(patch().customPresets).toBeUndefined()
+    expect(options().some((each) => each.textContent?.includes("Groove"))).toBe(
+      false,
+    )
+    expect(document.activeElement).toBe(list())
+    undo()
+    expect(option("Groove")).toBeInTheDocument()
+  })
+
+  it("lets the gear follow the pointer again after an undo takes away the row its open popover was on", async () => {
+    await openPanel()
+    save("Groove")
+    expect(rowOf(presetGear())).toBe("custom-1")
+    fireEvent.click(presetGear())
+    undo()
+    fireEvent.mouseMove(option("Tresillo"))
+    expect(rowOf(presetGear())).toBe("tresillo")
+  })
+
+  it("leaves the name on Escape, not the panel, and saves nothing", async () => {
+    await openPanel()
+    fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))
+    const field = panel().getByRole("textbox", { name: "Preset name" })
+    expect(field).toHaveValue("Pattern 1")
+    expect(document.activeElement).toBe(field)
+    fireEvent.keyDown(field, { key: "Escape" })
+    expect(dialog()).not.toBeNull()
+    expect(panel().queryByRole("textbox", { name: "Preset name" })).toBeNull()
+    expect(patch().customPresets).toBeUndefined()
+  })
+
+  it("offers a custom preset as a value of Preset's modulation", async () => {
+    await openPanel()
+    save("Groove")
+    fireEvent.click(presetGear())
+    const popover = within(
+      screen.getByRole("dialog", { name: "Modulation: Voice 1 · Preset" }),
+    )
+    const to = popover.getByRole("combobox", { name: /Preset To$/ })
+    // the range runs to it, and empty slots aren't offered
+    expect(to).toHaveDisplayValue("Groove")
+    expect(
+      within(to)
+        .getAllByRole("option")
+        .map((each) => each.textContent)
+        .filter((text) => text === "Groove" || text === "As drawn"),
+    ).toEqual(["As drawn", "Groove"])
   })
 })

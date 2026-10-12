@@ -381,6 +381,16 @@ const en = {
   "sequencer-presets-close": "Close the presets",
   "sequencer-preset-list-close": "Close the list",
   "sequencer-preset-custom": "Custom",
+  "sequencer-preset-group-custom": "Custom",
+  "sequencer-preset-save": "Save as preset",
+  "sequencer-preset-save-name": "Preset name",
+  "sequencer-preset-save-default": "Pattern {count}",
+  "sequencer-preset-save-confirm": "Save",
+  "sequencer-preset-save-full":
+    "16 custom presets at most: delete one to save another",
+  "sequencer-preset-saved": "Saved {name} under Custom",
+  "sequencer-preset-delete": "Delete preset {name}",
+  "sequencer-preset-deleted": "Deleted {name}. Undo brings it back.",
   "sequencer-preset-section-percussion": "Percussion",
   "sequencer-preset-section-melody": "Melody",
   "sequencer-preset-group-pulses": "Pulses",
@@ -444,6 +454,20 @@ const en = {
   "sequencer-presets-reach-all":
     "{length, plural, one {One step reaches its one dot} other {One step reaches all # dots}}",
   "sequencer-presets-reach": "One step reaches {reach} of {length} dots",
+  "sequencer-presets-automated":
+    "Preset is modulated: a step's envelope changes only the dots it reaches, for one loop of the pattern from the step's start. Pace keeps its own modulation, in the voice's strip, and Hits, Length and Rotate can't be modulated with Preset.",
+  "sequencer-presets-automated-euclid":
+    "Hits, Length or Rotate is modulated, so Preset can't be: a voice's pattern is modulated by one or the other.",
+  "sequencer-modulation-blocked-euclid": "Not while Preset is modulated",
+  "sequencer-modulation-blocked-pace":
+    "Pace keeps its own modulation, in the voice's strip",
+  "sequencer-modulation-blocked-preset":
+    "Not while Hits, Length or Rotate is modulated",
+  "sequencer-presets-selection":
+    "{count, plural, one {On the selected dot only} other {On the # selected dots only}}",
+  "sequencer-presets-selection-clear": "All dots",
+  "sequencer-dots-selected":
+    "{count, plural, one {# dot} other {# dots}} of voice {voice} selected: a preset or an edit in Presets changes only these",
   "sequencer-voice-name": "Voice {voice} · {instrument}",
   "sequencer-voice-settings-close": "Close the settings",
   "sequencer-dot-of-length": "Dot {dot} · of {length}",

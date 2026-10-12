@@ -212,23 +212,36 @@ impl Index {
         })?;
         self.value(*i, step, time)?.as_bool()
     }
-    // The voice's dots as `step`'s rhythm modulations draw them, if they
+    // The voice's dots as `step`'s Euclidean modulations draw them, if they
     // change them (see Patch::rhythms).
     fn rhythm(&self, voice: usize, step: usize) -> Option<&Rhythm> {
         self.patch.rhythms.get(voice)?.get(step)?.as_ref()
+    }
+    // The voice's dot as its Preset envelope on `step` draws it for a dot
+    // starting `time` beats in, if it changes it (see Patch::presets; the
+    // core's presetTime and presetValue).
+    fn preset_dot(&self, voice: usize, dot: usize, step: usize, time: f64) -> Option<&Dot> {
+        let p = self.patch.presets.get(voice)?.as_ref()?;
+        let e = self.envelopes[step].get(&p.cc)?;
+        let read = if time < *p.loops.get(step)? {
+            time
+        } else {
+            0.0
+        };
+        let cc = round(value_at(&self.patch.steps[step].envelopes[*e], read)?).clamp(0., 127.);
+        let at = round(cc / 127.0 * (p.dots.len() - 1) as f64) as usize;
+        p.dots.get(at)?.as_ref()?.get(dot)
     }
     pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> Voice {
         let mut v = self.patch.voices[voice].clone();
         let Some(step) = step else {
             return v;
         };
-        // its rhythm first, so a step driving its pace or rule as well has
-        // the last word over a preset's
+        // its Euclidean rhythm first, so a step driving its pattern length as
+        // well has the last word; a Preset changes dots only (dot below)
         if let Some(r) = self.rhythm(voice, step) {
             v.pattern = r.pattern.clone();
             v.pattern_length = r.pattern_length;
-            v.pace = r.pace.clone();
-            v.rule = r.rule.clone();
         }
         for i in &self.voices[voice] {
             let Some(value) = self.value(*i, step, time) else {
@@ -256,7 +269,9 @@ impl Index {
         let Some(step) = step else {
             return d;
         };
-        if let Some(r) = self.rhythm(voice, step) {
+        if let Some(p) = self.preset_dot(voice, dot, step, time) {
+            d = p.clone();
+        } else if let Some(r) = self.rhythm(voice, step) {
             d = r.pattern[dot].clone();
         }
         if let Some(mods) = self.dots.get(&(voice, dot)) {
