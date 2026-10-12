@@ -120,6 +120,8 @@ export const useDotSelecting = ({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     pressed.current = event.pointerId
+    // a box whose press was cancelled, not clicked, leaves no click to eat
+    boxed.current = false
     const target = event.target instanceof Element ? event.target : null
     const row = target?.closest<HTMLElement>("[data-dot-row]")
     if (
@@ -133,7 +135,6 @@ export const useDotSelecting = ({
     ) {
       return
     }
-    boxed.current = false
     box.current = {
       x: event.clientX,
       y: event.clientY,

@@ -313,7 +313,8 @@ export function usePresetsPanel() {
  * across with a finger after a long press. While there are some, a preset
  * chosen in the voice's Presets, or an edit there, changes those dots alone
  * (applyRhythmPreset, transformPattern); the dot whose options are open
- * stays the one it was. Sorted, two or more; null while there is none.
+ * stays the one it was. Sorted, one or more (a box can hold a single dot,
+ * a Shift range two or more); null while there is none.
  */
 export interface DotSelection {
   voice: VoiceIndex

@@ -613,4 +613,21 @@ describe("pattern automation and dots selected together (#310)", () => {
     expect(shape()).toBe("xxxxx.x.")
     expect(patch().voices[0]).toMatchObject({ patternLength: 8, pace: "8th" })
   })
+
+  it("lets the next click through after a box drag is cancelled", async () => {
+    // a box dragged from dot 6, then cancelled: no click follows it
+    await openPanel()
+    const mouse = { pointerId: 1, pointerType: "mouse", button: 0 }
+    fireEvent.pointerDown(dot(5), { ...mouse, clientX: 0, clientY: 0 })
+    fireEvent.pointerMove(dot(5), { ...mouse, clientX: 20, clientY: 0 })
+    fireEvent.pointerCancel(dot(5), mouse)
+    // a shift-click, which starts no box, still selects
+    fireEvent.pointerDown(dot(3), { ...mouse, shiftKey: true })
+    fireEvent.click(dot(3), { shiftKey: true })
+    expect(
+      lane()
+        .querySelector("[data-selected-dots]")
+        ?.getAttribute("data-selected-dots"),
+    ).toBe("0-3")
+  })
 })
