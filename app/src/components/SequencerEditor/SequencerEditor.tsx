@@ -12,6 +12,7 @@ import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
 import { PhoneStep } from "../StepEditor/PhoneStep"
 import { TopBar } from "../TopBar/TopBar"
+import { TransportStatus } from "../TransportPanel/TransportStatus"
 import { cn } from "../ui/cn"
 import { Columns, STEP_UNDER_GRID } from "./layout"
 
@@ -34,6 +35,7 @@ export const SequencerEditor: FC = () => {
       </div>
       <OutputStatus />
       <MidiExportStatus />
+      <TransportStatus />
     </div>
   )
 }

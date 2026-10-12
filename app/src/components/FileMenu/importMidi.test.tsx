@@ -126,7 +126,9 @@ const openImport = async () => {
   await interact.click(fileItem("Import MIDI…"))
   await opened(/Import MIDI/)
   await waitFor(() =>
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
+    expect(
+      document.querySelector("[data-import-status]:not(:empty)"),
+    ).toBeNull(),
   )
 }
 
@@ -218,7 +220,9 @@ describe("importing MIDI", () => {
     release()
     await opened(/Import MIDI/)
     await waitFor(() =>
-      expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
+      expect(
+        document.querySelector("[data-import-status]:not(:empty)"),
+      ).toBeNull(),
     )
     expect(reading()).toBeUndefined()
   })

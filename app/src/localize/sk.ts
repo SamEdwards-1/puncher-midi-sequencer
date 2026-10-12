@@ -622,6 +622,11 @@ const sk: Translation = {
   "sequencer-status-open-settings": "Otvoriť nastavenia",
   "sequencer-synth-loading": "Spúšťa sa vstavaný zvuk…",
   "sequencer-status-dismiss": "Zavrieť",
+  "sequencer-transport-playing": "Prehráva sa",
+  "sequencer-transport-paused": "Pozastavené",
+  "sequencer-transport-stopped": "Zastavené",
+  "sequencer-transport-recording": "Nahrávanie pripravené na kroku {step}",
+  "sequencer-transport-recording-off": "Nahrávanie vypnuté",
   "sequencer-synth-error": "Vstavaný zvuk sa nespustil:",
   "sequencer-synth-mute": "Stlmiť vstavaný syntetizátor",
   "sequencer-synth-mute-hint":

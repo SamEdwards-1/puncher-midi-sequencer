@@ -638,22 +638,21 @@ export const ImportMidiDialog: FC<{
         </>
       }
     >
-      <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 text-body text-fg-secondary"
-        aria-busy={pending || applying}
-      >
+      {/* No aria-busy here: a screen reader holds back what changes in a
+          busy container, the status below with it (#303). */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 text-body text-fg-secondary">
         {error !== null && <p role="alert">{error}</p>}
-        {(pending || applying) && (
-          <output>
-            {
-              localized[
+        {/* mounted while idle, empty and out of the flow (no gap of its
+            own), so it is listening before its first message (#303) */}
+        <output data-import-status className="empty:absolute">
+          {pending || applying
+            ? localized[
                 applying
                   ? "sequencer-import-applying"
                   : "sequencer-import-planning"
               ]
-            }
-          </output>
-        )}
+            : null}
+        </output>
         <fieldset disabled={applying} className="contents">
           {/* the scale the notes are fitted to, found from them or chosen */}
           <section
