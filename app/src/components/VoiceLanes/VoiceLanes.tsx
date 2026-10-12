@@ -15,6 +15,7 @@ import {
   stepPace,
   VoiceDot,
   VoiceIndex,
+  withPresetOnDots,
   withRhythmPreset,
 } from "@midiseq/core"
 import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
@@ -69,6 +70,7 @@ import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { conditionPasses, passesText } from "../ui/PassDots"
 import { DotOptions } from "./DotOptions"
+import { SelectionMarks, useDotSelecting } from "./dotSelection"
 import { LaneMotion } from "./laneMotion"
 import { useLongPress } from "./longPress"
 import {
@@ -172,21 +174,29 @@ const describe = (
 export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // A preset looked at in a voice's Presets list is drawn on its dots, with
   // its length and pace, and the band its pace reaches, until it is chosen
-  // or looked away from; the patch itself doesn't change.
+  // or looked away from; the patch itself doesn't change. With dots
+  // selected, it is drawn on those alone, the rest of the voice as it is.
   const [presetPreview] = usePresetPreview()
   const shown = (patch: PatchJSON) =>
     presetPreview === null
       ? patch
-      : applyRhythmPreset(patch, presetPreview.voice, presetPreview.id)
+      : applyRhythmPreset(
+          patch,
+          presetPreview.voice,
+          presetPreview.id,
+          presetPreview.dots,
+        )
   const ownVoices = usePatchSelector((patch) => patch.voices)
   const voices = useMemo(
     () =>
       presetPreview === null
         ? ownVoices
         : ownVoices.map((voice, index) =>
-            index === presetPreview.voice
-              ? withRhythmPreset(voice, presetPreview.id)
-              : voice,
+            index !== presetPreview.voice
+              ? voice
+              : presetPreview.dots === undefined
+                ? withRhythmPreset(voice, presetPreview.id)
+                : withPresetOnDots(voice, presetPreview.id, presetPreview.dots),
           ),
     [ownVoices, presetPreview],
   )
@@ -336,10 +346,34 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     selectDot(voice, dot)
     setPhoneOpen(voice)
   }
+  // Dots selected together in the open voice (#310), and the gestures that
+  // select them (dotSelection.tsx). While there are some, its Presets act on
+  // them alone; a plain click on a dot, or Escape, lets go of them.
+  const {
+    selection: dotSelection,
+    clearSelection,
+    selectionOf,
+    shiftSelect,
+    startStroke,
+    swallowBoxClick,
+    block,
+    handlers: selecting,
+  } = useDotSelecting({
+    lanes,
+    phone,
+    openVoice,
+    anchorOf: (voice) =>
+      selectedDot?.voice === voice
+        ? selectedDot.dot
+        : (lastDots.current[voice] ?? 0),
+  })
+
   // a press held still opens the voice, and is no stroke to paint with
-  // if the finger then moves on
+  // if the finger then moves on; in the voice already open, it starts one
+  // that selects
   const longPress = useLongPress(({ voice, dot }: VoiceDot) => {
     paint.current = null
+    startStroke(voice, dot)
     openDot(voice, dot)
   })
   // The open voice goes with the lanes it is open in, so nothing goes on
@@ -378,10 +412,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     }
     setPhoneOpen(null)
   }
-  // Escape closes the open voice — unless it is closing something of its
-  // own first, or leaving a field it was typing in.
+  // Escape lets go of the dots selected together, then closes the open
+  // voice — unless it is closing something of its own first, or leaving a
+  // field it was typing in.
   const closeRef = useRef(close)
-  closeRef.current = close
+  closeRef.current = () => (dotSelection === null ? close() : clearSelection())
   const open = openVoices.length > 0
   useEffect(() => {
     if (!open) {
@@ -438,7 +473,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       return
     }
     event.preventDefault()
-    openDot(voice, next)
+    // with Shift, the dots from the open one to the next are selected, and
+    // the keyboard goes on to it, leaving the open dot where it is
+    if (!shiftSelect(event, voice, next)) {
+      clearSelection()
+      openDot(voice, next)
+    }
     dotButton(voice, next)?.focus()
   }
 
@@ -465,6 +505,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   ) => {
     const touched = pointer.current !== null && pointer.current !== "mouse"
     pointer.current = null
+    // Shift selects the dots from the open one through this one, switching
+    // none of them; any other click lets go of a selection
+    if (shiftSelect(event, voice, dot)) {
+      return
+    }
+    clearSelection()
     // only an open voice's dots switch: a closed voice's open it on the dot
     if (isOpen(voice)) {
       togglePatternDot(voice, dot)
@@ -668,7 +714,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             (lastDots.current[voiceIndex] ?? 0) === dotIndex)),
       beyond: dotIndex >= voice.patternLength,
       pointed: pointedDot === dotIndex,
-      previewed: previewing && dotIndex < voice.patternLength,
+      previewed:
+        previewing &&
+        dotIndex < voice.patternLength &&
+        (presetPreview.dots?.includes(dotIndex) ?? true),
     })
     const press = longPress({ voice: voiceIndex, dot: dotIndex })
     const flash =
@@ -776,6 +825,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       layout={phone ? "phone" : ""}
     />
   )
+  const selectionMarks = (
+    <SelectionMarks block={block} selection={dotSelection} />
+  )
 
   if (phone) {
     return (
@@ -793,11 +845,24 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           onPointerDownCapture={() => {
             painted.current = false
           }}
-          onPointerMove={onPaintMove}
-          onPointerUp={endPaint}
-          onPointerCancel={endPaint}
+          onPointerDown={selecting.onPointerDown}
+          onPointerMove={(event) => {
+            onPaintMove(event)
+            selecting.onPointerMove(event)
+          }}
+          onPointerUp={() => {
+            endPaint()
+            selecting.onPointerUp()
+          }}
+          onPointerCancel={() => {
+            endPaint()
+            selecting.onPointerCancel()
+          }}
           onMouseDownCapture={guardDoubleClick}
           onClickCapture={(event) => {
+            if (swallowBoxClick(event)) {
+              return
+            }
             if (painted.current) {
               painted.current = false
               event.preventDefault()
@@ -808,6 +873,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           }}
         >
           {motion}
+          {selectionMarks}
           {VOICES.map((voiceIndex) => {
             const voice = voices[voiceIndex]
             const { runs } = placeOf(voiceIndex)
@@ -833,6 +899,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 soloed={soloed(voiceIndex)}
                 settingsOpen={settingsOf === voiceIndex}
                 presetsOpen={presetsOf === voiceIndex}
+                selectedDots={selectionOf(voiceIndex)}
                 onSelect={onSelect}
                 onSettings={setSettingsOf}
                 onPresets={setPresetsOf}
@@ -901,10 +968,16 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         "@container relative isolate mb-group @min-[48rem]:mb-strip",
         LANES_WIDTH,
       )}
+      {...selecting}
       onMouseDownCapture={guardDoubleClick}
-      onClickCapture={guardDoubleClick}
+      onClickCapture={(event) => {
+        if (!swallowBoxClick(event)) {
+          guardDoubleClick(event)
+        }
+      }}
     >
       {motion}
+      {selectionMarks}
       {/* the lanes' own header, a section step tall, in the same columns as
           the lanes */}
       <div
@@ -964,6 +1037,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             cycles={cycles}
             soloed={soloed(voiceIndex)}
             pointedDot={pointedIn(voiceIndex)}
+            selectedDots={selectionOf(voiceIndex)}
             open={
               opened === null
                 ? null

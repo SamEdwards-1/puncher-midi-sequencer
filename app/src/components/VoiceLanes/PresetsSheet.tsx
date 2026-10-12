@@ -2,8 +2,10 @@ import { VoiceIndex } from "@midiseq/core"
 import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import { FC, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useSelectedDotsOf } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ModulatedControl } from "../Modulation/ModulatedField"
+import { GearBlocksContext } from "../Modulation/ModulationButton"
 import { Sheet } from "../Sheet/Sheet"
 import { STRIP_SHEET, STRIP_SHEET_LABEL, STRIP_SHEET_ROW } from "../Strip/Strip"
 import { cn } from "../ui/cn"
@@ -12,7 +14,9 @@ import {
   EuclidSteppers,
   PatternEdits,
   PresetsFoot,
+  PresetsNotes,
   useEuclid,
+  usePatternAutomation,
   useShownPreset,
 } from "./PresetsControls"
 import { VoicePace } from "./VoiceOptions"
@@ -54,9 +58,13 @@ export const PresetsSheet: FC<{
     field.current?.focus({ preventScroll: true })
   }
   const name = format("sequencer-presets-of", { voice: voiceIndex + 1 })
+  // the dots selected in the voice, which a preset or an edit then changes
+  // alone, and what its pattern automation turns off (#310)
+  const dots = useSelectedDotsOf(voiceIndex)
+  const { automated, noteId, blocks } = usePatternAutomation(voiceIndex)
 
   return (
-    <>
+    <GearBlocksContext.Provider value={blocks}>
       <Sheet
         label={name}
         voice={voiceIndex}
@@ -113,6 +121,18 @@ export const PresetsSheet: FC<{
               </button>
             </ModulatedControl>
           </div>
+          <PresetsNotes
+            voiceIndex={voiceIndex}
+            automated={automated}
+            noteId={noteId}
+            part="selection"
+          />
+          <PresetsNotes
+            voiceIndex={voiceIndex}
+            automated={automated}
+            noteId={noteId}
+            part="automation"
+          />
           <EuclidSteppers
             voiceIndex={voiceIndex}
             reading={reading}
@@ -154,12 +174,12 @@ export const PresetsSheet: FC<{
             labelledBy={listLabel}
             onPreview={NO_PREVIEW}
             onChoose={(preset) => {
-              editor.applyRhythmPreset(voiceIndex, preset)
+              editor.applyRhythmPreset(voiceIndex, preset, dots)
               closeList()
             }}
           />
         </Sheet>
       )}
-    </>
+    </GearBlocksContext.Provider>
   )
 }

@@ -441,6 +441,20 @@ const en = {
   "sequencer-presets-reach-all":
     "{length, plural, one {One step reaches its one dot} other {One step reaches all # dots}}",
   "sequencer-presets-reach": "One step reaches {reach} of {length} dots",
+  "sequencer-presets-automated":
+    "Preset is modulated: a step's envelope changes only the dots it reaches, for one loop of the pattern from the step's start. Pace keeps its own modulation, in the voice's strip, and Hits, Length and Rotate can't be modulated with Preset.",
+  "sequencer-presets-automated-euclid":
+    "Hits, Length or Rotate is modulated, so Preset can't be: a voice's pattern is modulated by one or the other.",
+  "sequencer-modulation-blocked-euclid": "Not while Preset is modulated",
+  "sequencer-modulation-blocked-pace":
+    "Pace keeps its own modulation, in the voice's strip",
+  "sequencer-modulation-blocked-preset":
+    "Not while Hits, Length or Rotate is modulated",
+  "sequencer-presets-selection":
+    "{count, plural, one {On the selected dot only} other {On the # selected dots only}}",
+  "sequencer-presets-selection-clear": "All dots",
+  "sequencer-dots-selected":
+    "{count, plural, one {# dot} other {# dots}} of voice {voice} selected: a preset or an edit in Presets changes only these",
   "sequencer-voice-name": "Voice {voice} · {instrument}",
   "sequencer-voice-settings-close": "Close the settings",
   "sequencer-dot-of-length": "Dot {dot} · of {length}",

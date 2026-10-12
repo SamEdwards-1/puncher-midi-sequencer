@@ -8,13 +8,16 @@ import {
   modulationCount,
   modulationOf,
   nextModulationCC,
+  rhythmConflict,
   sameTarget,
 } from "@midiseq/core"
 import CogIcon from "mdi-react/CogIcon"
 import CogOutlineIcon from "mdi-react/CogOutlineIcon"
 import {
+  createContext,
   FC,
   RefObject,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -61,10 +64,26 @@ const parseNumber = (text: string) => {
 }
 
 /**
+ * Gears a part of the page turns off, and why (#310): the Presets panel
+ * turns off its Pace's while the voice's Preset is modulated, Pace keeping
+ * its own modulation in the strip. `describedBy` names the element that
+ * says so where everyone can read it. A voice's Preset and its Hits, Length
+ * and Rotate turn each other's off wherever their gears are, from the patch
+ * (rhythmConflict), with or without this.
+ */
+export interface GearBlocks {
+  reason: (target: ModulationTarget) => string | undefined
+  describedBy?: string
+}
+export const GearBlocksContext = createContext<GearBlocks | null>(null)
+
+/**
  * The gear beside a setting's label, which opens its modulation: a CC that
  * drives the setting from the steps' envelopes. It shows while the label is
  * hovered, and stays, in the envelopes' colour, while the setting is
- * modulated. `className` places it.
+ * modulated. `className` places it. Blocked (GearBlocks), it stays in the
+ * tab order, dimmed and aria-disabled, its tooltip saying why, and opens
+ * nothing.
  */
 export const ModulationButton: FC<{
   target: ModulationTarget
@@ -80,6 +99,20 @@ export const ModulationButton: FC<{
     (patch) => modulationOf(patch, target),
     [JSON.stringify(target)],
   )
+  // the rhythm setting whose modulation keeps this one from having one
+  const conflict = usePatchSelector(
+    (patch) => rhythmConflict(patch.modulations, target)?.setting,
+    [JSON.stringify(target)],
+  )
+  const blocks = useContext(GearBlocksContext)
+  const blocked =
+    conflict === undefined
+      ? blocks?.reason(target)
+      : localized[
+          conflict === "preset"
+            ? "sequencer-modulation-blocked-euclid"
+            : "sequencer-modulation-blocked-preset"
+        ]
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const name = format("sequencer-modulation-settings", {
@@ -92,19 +125,32 @@ export const ModulationButton: FC<{
         ref={button}
         type="button"
         aria-label={name}
-        aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-haspopup={blocked === undefined ? "dialog" : undefined}
+        aria-expanded={blocked === undefined ? open : undefined}
+        aria-disabled={blocked !== undefined || undefined}
+        aria-describedby={
+          blocked === undefined ? undefined : blocks?.describedBy
+        }
         title={
-          modulation === undefined
+          blocked ??
+          (modulation === undefined
             ? name
-            : format("sequencer-modulation-by", { cc: modulation.cc })
+            : format("sequencer-modulation-by", { cc: modulation.cc }))
         }
         data-modulated={modulation !== undefined}
+        data-blocked={blocked !== undefined}
         className={cn(
-          GEAR,
+          // blocked, it is the gear without its hover, faded
+          blocked === undefined
+            ? GEAR
+            : GEAR.replace("hover:bg-highlight", "cursor-not-allowed"),
           modulation !== undefined
-            ? "text-envelope"
-            : "text-fg-tertiary hover:text-fg",
+            ? blocked === undefined
+              ? "text-envelope"
+              : "text-envelope/50"
+            : blocked === undefined
+              ? "text-fg-tertiary hover:text-fg"
+              : "text-fg-tertiary/50",
           modulation !== undefined || open
             ? "opacity-100"
             : ofControl
@@ -112,7 +158,11 @@ export const ModulationButton: FC<{
               : UNTIL_HOVERED,
           className,
         )}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (blocked === undefined) {
+            setOpen(!open)
+          }
+        }}
       >
         {modulation === undefined ? (
           <CogOutlineIcon size={14} />
@@ -120,7 +170,7 @@ export const ModulationButton: FC<{
           <CogIcon size={14} />
         )}
       </button>
-      {open && (
+      {open && blocked === undefined && (
         <ModulationPopover
           target={target}
           anchor={button}

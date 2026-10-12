@@ -436,6 +436,20 @@ const ja: Translation = {
   "sequencer-presets-reach-all": "1ステップで全 {length} ドットに届きます",
   "sequencer-presets-reach":
     "1ステップで {length} ドット中 {reach} ドットに届きます",
+  "sequencer-presets-automated":
+    "プリセットがモジュレーションされています。ステップのエンベロープは、ステップの頭からパターン1ループの間に届くドットだけを変えます。レートは独自のモジュレーション（ボイスのストリップ）のままで、ヒット数・長さ・回転はプリセットと同時にはモジュレーションできません。",
+  "sequencer-presets-automated-euclid":
+    "ヒット数・長さ・回転のいずれかがモジュレーションされているため、プリセットはモジュレーションできません。ボイスのパターンはどちらか一方でモジュレーションします。",
+  "sequencer-modulation-blocked-euclid":
+    "プリセットのモジュレーション中は使えません",
+  "sequencer-modulation-blocked-pace":
+    "レートは独自のモジュレーションのまま（ボイスのストリップ）",
+  "sequencer-modulation-blocked-preset":
+    "ヒット数・長さ・回転のモジュレーション中は使えません",
+  "sequencer-presets-selection": "選択した {count} ドットだけに適用",
+  "sequencer-presets-selection-clear": "すべてのドット",
+  "sequencer-dots-selected":
+    "ボイス {voice} の {count} ドットを選択。プリセットやプリセットの編集はこれらだけを変えます",
   "sequencer-voice-name": "ボイス {voice} · {instrument}",
   "sequencer-voice-settings-close": "設定を閉じる",
   "sequencer-dot-of-length": "ドット {dot} · 全 {length}",

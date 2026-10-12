@@ -42,11 +42,19 @@ Dots show their settings: a ratchet splits a dot into its hits, a probability be
 
 ## Rhythm presets {#rhythm-presets}
 
-The **wand** at the start of an open voice's strip, before **Pattern**, opens its **Presets**: named rhythms to start from, and ways to reshape the dots it has. The panel hangs under the card, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it opens above. Escape or a click outside closes it. Every change it makes is one undo.
+The **wand** at the start of an open voice's strip, before **Pattern**, opens its **Presets**: named rhythms to start from, and ways to reshape the dots it has. The panel hangs under the card, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it opens above. Escape or a click outside closes it, except on the voice's own dots, so you can [select some](#select-dots) with it open. Every change it makes is one undo.
 
 At its top, **Preset** names the rhythm the dots are, or says **Custom** when they are none. The list under it holds the built-in presets in two sections: **Percussion**, with Drums, Clave & Latin, Polymeters, and Variations, and **Melody**, with Pulses and Phrases. Each preset shows its dots, its pace, and its rule if it has one. Point at a preset, or move to it with the arrow keys, to try it on the card's dots, drawn dashed with the band its pace would reach. Move away and the voice's own dots come back. Click it, or press Enter, to choose it: that sets the dots, the pattern's length, the pace, and the rule if the preset has one. The [table below](#preset-table) lists them all.
 
 On a phone, the wand beside the open voice's settings button opens the presets in a sheet. **Preset** opens the list in a sheet of its own, and choosing a preset there sets the dots straight away. See [On a phone](/docs/the-interface#phone).
+
+## Select dots for a preset {#select-dots}
+
+To change only part of the pattern, select some of the open voice's dots first. **Shift**-click a dot to select every dot from the one whose options are open through it, or press **Shift** with the arrow keys, Home, or End. Or drag a box around dots with the mouse, from a dot or the space around them; in the phone layout, a mouse box starts between dots. With a finger, hold one of the open voice's dots, then draw along the row. A dashed frame marks the dots selected.
+
+While dots are selected, the Presets panel says **On the 4 selected dots only**. A preset pointed at is tried on those dots alone, and choosing it puts its dots there, each the preset's dot at the same place, with the preset's dots repeated over the pattern. The voice's pattern length, pace, and rule stay as they are. The **Edit** bar acts on the selected dots too, as if they were the whole pattern: Double and Halve fill them rather than changing the pattern's length. Hits, Length, and Rotate still redraw the whole pattern.
+
+A plain click on a dot, **All dots** in the panel, or **Escape** clears the selection. Closing the voice clears it too.
 
 ![Voice 1's Presets open under its card, with Son clave 3–2 pointed at in the list and tried on the card's dots, drawn dashed. Under the list are the Euclidean steppers, Pace, and the Edit bar.](/screenshots/presets.png)
 
@@ -54,7 +62,7 @@ On a phone, the wand beside the open voice's settings button opens the presets i
 
 Under the list, **Hits**, **Length**, and **Rotate** draw a **Euclidean rhythm**: Hits dots on, spread as evenly as they go over a pattern Length dots long, turned Rotate dots later. The steppers start from the dots the voice has — how many are on, how long the pattern is, and how far they are turned — and any change redraws the dots at once. A Euclidean rhythm is written E(hits, length): E(3, 8) is the tresillo, three hits over eight dots.
 
-Preset, Hits, Length, Rotate, and Pace each have a gear, so a step's envelope can change the voice's rhythm on that step alone. The dots you draw are kept, and steps without an envelope play them as drawn. See [Modulate a voice's rhythm](/docs/modulation#rhythm).
+Preset, Hits, Length, Rotate, and Pace each have a gear, so a step's envelope can change the voice's rhythm. A Preset envelope changes only the dots that start while it holds another preset, for one loop of the pattern, and never the pace; Hits, Length, and Rotate change the whole step. A voice's Preset and its Euclidean settings can't both be modulated. The dots you draw are kept, and steps without an envelope play them as drawn. See [Pattern automation](/docs/modulation#pattern-automation).
 
 Next come the voice's **Pace**, the same control as in its strip, and the **Edit** bar:
 

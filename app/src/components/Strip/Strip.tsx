@@ -218,12 +218,23 @@ export const StripMore: FC<{
 export const useStripPanelDismiss = (
   panel: RefObject<HTMLElement | null>,
   onClose: (refocus: boolean) => void,
+  // where else a press leaves it open: the Presets panel's voice's dots,
+  // which are selected for it (#310)
+  keepFor?: string,
 ) => {
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
-      if (!panel.current?.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (
+        !panel.current?.contains(target) &&
+        !(
+          keepFor !== undefined &&
+          target instanceof Element &&
+          target.closest(keepFor) !== null
+        )
+      ) {
         close.current(false)
       }
     }
@@ -246,7 +257,7 @@ export const useStripPanelDismiss = (
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [panel])
+  }, [panel, keepFor])
 }
 
 /**

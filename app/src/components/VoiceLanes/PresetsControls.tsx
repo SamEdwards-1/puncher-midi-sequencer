@@ -1,4 +1,5 @@
 import {
+  isEuclidSetting,
   MAX_PATTERN_LENGTH,
   ModulationTarget,
   PatternTransform,
@@ -6,11 +7,16 @@ import {
   rhythmPreset,
   VoiceIndex,
 } from "@midiseq/core"
-import { FC, useRef } from "react"
+import { FC, useId, useMemo, useRef } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
+import {
+  useDotSelection,
+  useSelectedDotsOf,
+} from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { useShownModulation } from "../Modulation/ModulatedField"
+import { GearBlocks } from "../Modulation/ModulationButton"
 import { StripControl } from "../Strip/Strip"
 import { Button, ButtonGroup } from "../ui/Button"
 import { cn } from "../ui/cn"
@@ -182,6 +188,7 @@ export const EuclidSteppers: FC<{
 /**
  * The edits that reshape what is there, each one undo: two bars in the
  * panel; in a phone's `sheet`, one bar that wraps, every button 44 px tall.
+ * With dots selected, on those alone (transformPattern).
  */
 export const PatternEdits: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   voiceIndex,
@@ -189,6 +196,7 @@ export const PatternEdits: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
 }) => {
   const editor = usePatchEditor()
   const localized = useLocalization()
+  const dots = useSelectedDotsOf(voiceIndex)
   const edit = (kind: PatternTransform) => (
     <Button
       key={kind}
@@ -198,7 +206,7 @@ export const PatternEdits: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
         // four to a row on a 375 px phone
         sheet && "h-11 min-w-0 flex-[1_1_4.5rem] rounded-[10px] px-1",
       )}
-      onClick={() => editor.transformPattern(voiceIndex, kind)}
+      onClick={() => editor.transformPattern(voiceIndex, kind, dots)}
     >
       {localized[`sequencer-pattern-${kind}`]}
     </Button>
@@ -224,6 +232,97 @@ export const PatternEdits: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       <ButtonGroup aria-label={localized["sequencer-pattern-switch"]}>
         {SWITCHES.map(edit)}
       </ButtonGroup>
+    </div>
+  )
+}
+
+/**
+ * Whether a voice's pattern is automated (#310), and by what: its Preset,
+ * or any of its Hits, Length and Rotate, which exclude each other
+ * (rhythmConflict turns the other's gears off wherever they are). While its
+ * Preset is, its Presets turn their Pace gear off too: a preset's envelope
+ * changes dots only, and Pace keeps its own modulation, in the strip.
+ * `blocks` goes to a GearBlocksContext round the panel or the sheet, whose
+ * gears it turns off are described by the note `noteId` names (PresetsNotes).
+ */
+export const usePatternAutomation = (voiceIndex: VoiceIndex) => {
+  const localized = useLocalization()
+  const automated = usePatchSelector(
+    (patch) => {
+      const settings = patch.modulations.flatMap(({ target }) =>
+        target.kind === "voice" && target.voice === voiceIndex
+          ? [target.setting]
+          : [],
+      )
+      return settings.includes("preset")
+        ? "preset"
+        : settings.some(isEuclidSetting)
+          ? "euclid"
+          : null
+    },
+    [voiceIndex],
+  )
+  const noteId = useId()
+  const blocks = useMemo<GearBlocks>(
+    () => ({
+      describedBy: automated === null ? undefined : noteId,
+      reason: (target) =>
+        automated === "preset" &&
+        target.kind === "voice" &&
+        target.voice === voiceIndex &&
+        target.setting === "pace"
+          ? localized["sequencer-modulation-blocked-pace"]
+          : undefined,
+    }),
+    [automated, noteId, voiceIndex, localized],
+  )
+  return { automated, noteId, blocks }
+}
+
+/**
+ * The Presets' notes on what they act on (#310): the dots selected in the
+ * voice, which a preset or an edit then changes alone, with the button that
+ * lets go of them; and, while its pattern is automated, which gears that
+ * turns off and why.
+ */
+export const PresetsNotes: FC<{
+  voiceIndex: VoiceIndex
+  automated: ReturnType<typeof usePatternAutomation>["automated"]
+  noteId: string
+  part: "selection" | "automation"
+}> = ({ voiceIndex, automated, noteId, part }) => {
+  const localized = useLocalization()
+  const format = useFormat()
+  const dots = useSelectedDotsOf(voiceIndex)
+  const [, setSelection] = useDotSelection()
+  if (part === "automation") {
+    return automated === null ? null : (
+      <p
+        id={noteId}
+        data-presets-automated={automated}
+        className="m-0 max-w-[36rem] text-tiny text-fg-tertiary"
+      >
+        {
+          localized[
+            automated === "preset"
+              ? "sequencer-presets-automated"
+              : "sequencer-presets-automated-euclid"
+          ]
+        }
+      </p>
+    )
+  }
+  return dots === undefined ? null : (
+    <div
+      data-presets-selection
+      className="flex flex-wrap items-center gap-x-strip gap-y-label text-small text-fg"
+    >
+      <span>
+        {format("sequencer-presets-selection", { count: dots.length })}
+      </span>
+      <Button size="sm" onClick={() => setSelection(null)}>
+        {localized["sequencer-presets-selection-clear"]}
+      </Button>
     </div>
   )
 }

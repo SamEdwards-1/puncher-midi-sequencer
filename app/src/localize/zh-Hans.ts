@@ -418,6 +418,17 @@ const zhHans: Translation = {
     "不是欧几里得节奏。调整击数、长度或旋转会重画这些点。",
   "sequencer-presets-reach-all": "一步到达全部 {length} 个点",
   "sequencer-presets-reach": "一步到达 {length} 个点中的 {reach} 个",
+  "sequencer-presets-automated":
+    "预设已被调制：步的包络只改变它所覆盖的点，从步开始起持续图案的一个循环。步速保留自己的调制（在声部条中），击数、长度和旋转不能与预设同时调制。",
+  "sequencer-presets-automated-euclid":
+    "击数、长度或旋转已被调制，因此预设不能调制：声部的图案只能由其中一方调制。",
+  "sequencer-modulation-blocked-euclid": "预设被调制时不可用",
+  "sequencer-modulation-blocked-pace": "步速保留自己的调制（在声部条中）",
+  "sequencer-modulation-blocked-preset": "击数、长度或旋转被调制时不可用",
+  "sequencer-presets-selection": "仅作用于选中的 {count} 个点",
+  "sequencer-presets-selection-clear": "全部点",
+  "sequencer-dots-selected":
+    "已选中声部 {voice} 的 {count} 个点：预设或预设中的编辑只改变这些点",
   "sequencer-voice-name": "声部 {voice} · {instrument}",
   "sequencer-voice-settings-close": "关闭设置",
   "sequencer-dot-of-length": "第 {dot} 点 · 共 {length}",

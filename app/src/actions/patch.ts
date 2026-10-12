@@ -175,11 +175,12 @@ export function usePatchEditor() {
       },
       [apply, sequencerStore],
     ),
-    // a named rhythm on a voice: its dots, their number and its pace
+    // a named rhythm on a voice: its dots, their number and its pace; or,
+    // given the dots selected, on those alone (applyRhythmPreset)
     applyRhythmPreset: useCallback(
-      (voiceIndex: number, id: string) => {
+      (voiceIndex: number, id: string, dots?: readonly number[]) => {
         const patch = sequencerStore.patch
-        const next = applyRhythmPreset(patch, voiceIndex, id)
+        const next = applyRhythmPreset(patch, voiceIndex, id, dots)
         if (next !== patch) apply(next)
       },
       [apply, sequencerStore],
@@ -200,9 +201,18 @@ export function usePatchEditor() {
         ),
       [apply, sequencerStore],
     ),
+    // an edit of a voice's played dots, or of the dots selected
     transformPattern: useCallback(
-      (voiceIndex: number, kind: PatternTransform) =>
-        apply(transformPattern(sequencerStore.patch, voiceIndex, kind)),
+      (voiceIndex: number, kind: PatternTransform, dots?: readonly number[]) =>
+        apply(
+          transformPattern(
+            sequencerStore.patch,
+            voiceIndex,
+            kind,
+            Math.random,
+            dots,
+          ),
+        ),
       [apply, sequencerStore],
     ),
     editStepState: useCallback(

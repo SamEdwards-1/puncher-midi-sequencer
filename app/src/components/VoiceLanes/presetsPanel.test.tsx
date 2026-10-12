@@ -511,3 +511,106 @@ describe("the Presets list", () => {
     expect(cardShape()).toBe(OWN)
   })
 })
+
+describe("pattern automation and dots selected together (#310)", () => {
+  const dot = (index: number) =>
+    lanes().getByRole("button", { name: `Voice 1 Dot ${index + 1}` })
+  const gear = (setting: string) =>
+    within(dialog() as HTMLElement).getByRole("button", {
+      name: `Modulation settings: Voice 1 · ${setting}`,
+    })
+  const modulate = (setting: "preset" | "euclidHits") =>
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch(),
+        modulations: [
+          {
+            target: { kind: "voice", voice: 0, setting },
+            cc: 20,
+            from: setting === "preset" ? null : 0,
+            to: setting === "preset" ? "tresillo" : 8,
+          },
+        ],
+      }
+    })
+
+  it("turns off the Pace, Hits, Length and Rotate gears while Preset is modulated, saying why", async () => {
+    modulate("preset")
+    await openPanel()
+    const note = (dialog() as HTMLElement).querySelector(
+      "[data-presets-automated]",
+    )
+    expect(note).toHaveTextContent(/^Preset is modulated/)
+    for (const setting of [
+      "Euclidean hits",
+      "Euclidean length",
+      "Euclidean rotate",
+    ]) {
+      expect(gear(setting)).toHaveAttribute("aria-disabled", "true")
+      expect(gear(setting)).toHaveAttribute(
+        "title",
+        "Not while Preset is modulated",
+      )
+      expect(gear(setting)).toHaveAttribute("aria-describedby", note?.id)
+    }
+    expect(gear("Pace")).toHaveAttribute("aria-disabled", "true")
+    expect(gear("Pace")).toHaveAttribute(
+      "title",
+      "Pace keeps its own modulation, in the voice's strip",
+    )
+    fireEvent.click(gear("Euclidean hits"))
+    expect(
+      screen.queryByRole("dialog", {
+        name: "Modulation: Voice 1 · Euclidean hits",
+      }),
+    ).toBeNull()
+    // the strip's Pace keeps its gear (the panel hangs in the strip's
+    // tree), and Preset its own
+    const strips = within(lane())
+      .getAllByRole("button", { name: "Modulation settings: Voice 1 · Pace" })
+      .filter((each) => !dialog()?.contains(each))
+    expect(strips).toHaveLength(1)
+    expect(strips[0]).not.toHaveAttribute("aria-disabled")
+    expect(gear("Preset")).not.toHaveAttribute("aria-disabled")
+  })
+
+  it("turns off Preset's gear while Hits is modulated", async () => {
+    modulate("euclidHits")
+    await openPanel()
+    expect(gear("Preset")).toHaveAttribute("aria-disabled", "true")
+    expect(gear("Preset")).toHaveAttribute(
+      "title",
+      "Not while Hits, Length or Rotate is modulated",
+    )
+    expect(gear("Pace")).not.toHaveAttribute("aria-disabled")
+  })
+
+  it("puts a preset on the dots shift-clicked through, and on those alone", async () => {
+    // voice 1 open on its first dot, its Presets open, then through its
+    // fourth, which leaves them open
+    await openPanel()
+    fireEvent.pointerDown(dot(3), { shiftKey: true })
+    fireEvent.click(dot(3), { shiftKey: true })
+    expect(dialog()).not.toBeNull()
+    expect(shape()).toBe("x..xx.x.")
+    expect(
+      lane()
+        .querySelector("[data-selected-dots]")
+        ?.getAttribute("data-selected-dots"),
+    ).toBe("0-3")
+    expect(
+      (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
+    ).toHaveTextContent("On the 4 selected dots only")
+
+    // Quarters, xxxx at 4ths: on the four dots, the length and pace kept
+    fireEvent.mouseMove(option("Quarters"))
+    expect(
+      Array.from({ length: 16 }, (_, index) => index).filter(
+        (index) => dot(index).getAttribute("data-previewed") === "true",
+      ),
+    ).toEqual([0, 1, 2, 3])
+    fireEvent.click(option("Quarters"))
+    expect(shape()).toBe("xxxxx.x.")
+    expect(patch().voices[0]).toMatchObject({ patternLength: 8, pace: "8th" })
+  })
+})
