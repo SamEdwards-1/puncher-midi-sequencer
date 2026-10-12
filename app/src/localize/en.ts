@@ -370,6 +370,9 @@ const en = {
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# dot} other {# dots}} · {rule} · {cycles} a step",
   "sequencer-voice-close": "Close voice {voice}",
+  "sequencer-voice-expand": "Line voice {voice} up with the roll",
+  "sequencer-voice-collapse": "Collapse voice {voice}",
+  "sequencer-voice-dot-at": "Voice {voice} Dot {dot}, at {position}",
   "sequencer-voice-settings-of": "Voice {voice} settings",
   "sequencer-voice-more-panel": "More voice settings",
   "sequencer-presets": "Presets",

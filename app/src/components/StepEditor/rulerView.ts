@@ -1,3 +1,4 @@
+import { gridTimes } from "@midiseq/core"
 import { View } from "./envelopeGeometry"
 
 // The closest a view comes in: an eighth of a beat across the graph, six of
@@ -180,4 +181,54 @@ export const bandBeats = (
     BAND_BEATS.find((beats) => beats * perBeat >= MIN_BAND_WIDTH) ??
     BAND_BEATS[BAND_BEATS.length - 1]
   )
+}
+
+// grid lines closer than this are left out, though points still snap to them
+const MIN_LINE_GAP = 4
+
+/** What the roll shades and rules down its columns, as fractions of the step. */
+export interface RollColumns {
+  // every other band, shaded; the ones between are left clear
+  bands: { from: number; to: number }[]
+  // the lines across it, and whether each falls on a beat, which is ruled
+  // brighter than one between beats
+  lines: { time: number; onBeat: boolean }[]
+}
+
+/**
+ * The roll's columns at a zoom, `across` pixels wide between its pads:
+ * bands shaded by the bar, the beat or its parts (see bandBeats), and lines
+ * as close as the grid allows, failing that on the beats, failing that on
+ * the bars. The voice lanes laid out against the roll draw the same, so
+ * their columns carry on up from its.
+ */
+export const rollColumns = (
+  view: View,
+  stepBeats: number,
+  gridBeats: number,
+  across: number,
+): RollColumns => {
+  const viewLength = view.end - view.start
+  const lineGap = (beats: number) => (beats / stepBeats / viewLength) * across
+  const times = gridTimes(
+    stepBeats,
+    lineGap(gridBeats) >= MIN_LINE_GAP
+      ? gridBeats
+      : lineGap(1) >= MIN_LINE_GAP
+        ? 1
+        : 4,
+  )
+  const onBeat = (time: number) =>
+    Math.abs(time * stepBeats - Math.round(time * stepBeats)) < 1e-6
+  const band = bandBeats(view, stepBeats, across)
+  const bands = Array.from(
+    { length: Math.ceil(stepBeats / band - 1e-9) },
+    (_, index) => index,
+  )
+    .filter((index) => index % 2 === 1)
+    .map((index) => ({
+      from: (index * band) / stepBeats,
+      to: Math.min(1, ((index + 1) * band) / stepBeats),
+    }))
+  return { bands, lines: times.map((time) => ({ time, onBeat: onBeat(time) })) }
 }

@@ -54,7 +54,14 @@ class FakeWorker {
   reply(ms = 0) {
     const { id, revision } = this.posted[this.posted.length - 1]
     this.onmessage?.({
-      data: { id, revision, notes: [], collisions: [], ms } as WorkerReply,
+      data: {
+        id,
+        revision,
+        notes: [],
+        collisions: [],
+        dots: [],
+        ms,
+      } as WorkerReply,
     })
   }
 
@@ -180,7 +187,13 @@ describe("createWorkerRoundPreviewer", () => {
     expect(worker.posted[1]).toMatchObject({ revision: 1, accentAmount: 30 })
     expect(worker.posted[1]).not.toHaveProperty("patch")
     // what came back is the round alone
-    expect(played[0]).toEqual({ id: 0, revision: 0, notes: [], collisions: [] })
+    expect(played[0]).toEqual({
+      id: 0,
+      revision: 0,
+      notes: [],
+      collisions: [],
+      dots: [],
+    })
   })
 
   describe("should the worker fail", () => {
@@ -192,10 +205,26 @@ describe("createWorkerRoundPreviewer", () => {
       old.crash()
       vi.advanceTimersByTime(RESTART_MS)
       const current = FakeWorker.made[1]
-      late?.({ data: { id: 0, revision: 0, notes: [], collisions: [], ms: 1 } })
+      late?.({
+        data: {
+          id: 0,
+          revision: 0,
+          notes: [],
+          collisions: [],
+          dots: [],
+          ms: 1,
+        },
+      })
       expect(played).toEqual([])
       current.onmessage?.({
-        data: { id: 0, revision: 999, notes: [], collisions: [], ms: 1 },
+        data: {
+          id: 0,
+          revision: 999,
+          notes: [],
+          collisions: [],
+          dots: [],
+          ms: 1,
+        },
       })
       expect(played).toEqual([])
       current.reply()

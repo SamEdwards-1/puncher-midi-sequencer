@@ -366,6 +366,9 @@ const ja: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length} ドット · {rule} · 1ステップで{cycles}",
   "sequencer-voice-close": "ボイス {voice} を閉じる",
+  "sequencer-voice-expand": "ボイス {voice} をピアノロールに揃える",
+  "sequencer-voice-collapse": "ボイス {voice} を折りたたむ",
+  "sequencer-voice-dot-at": "ボイス {voice} のドット {dot}（{position}）",
   "sequencer-voice-settings-of": "ボイス {voice} の設定",
   "sequencer-voice-more-panel": "その他のボイス設定",
   "sequencer-presets": "プリセット",

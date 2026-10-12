@@ -40,6 +40,12 @@ On a phone, tap a dot to toggle it and open its voice on it, or long-press it to
 
 Dots show their settings: a ratchet splits a dot into its hits, a probability below 100% fills that share of it, an accent makes it bigger or smaller, a condition marks its corner, and a hold or a tie joins it to the dot after. A **hold** fills the dot's whole step, ignoring the voice's Gate, and lets go right at its end, so the next dot strikes again. A **tie** holds back the note-off: into the same note it sounds as one continuous note, and into a different one the next note starts before the first lets go, so a synth with glide slides between them. In the envelope editor's piano roll a held note ends in a hard stop and a tied note has a slur on into the note it joins. Click a lane's number or instrument to select that voice and open it, or click it again to close it, without changing its rhythm.
 
+## Line a voice up with the roll {#against-the-roll}
+
+The button with arrows beside an open voice's close button lines the lanes up with the piano roll under them. They stretch to the roll's full width and take its columns, and every voice's dots move to the times it plays them in the step, so a dot sits over the notes it plays. A pattern shorter than the step repeats as often as the voice comes round it, with a dashed line in the voice's colour where each repeat starts, and the roll's beat shading and grid lines run on behind the dots. Zoom or scroll the roll with its ruler, and the lanes follow. A repeated dot is the same dot each time: clicking any of its repeats toggles it and selects it, and the arrow keys go from one dot to the next in time. The other voices show only their numbers until the lanes go back to their columns.
+
+Only one voice stays open while the lanes are lined up: expanding closes the others, and opening another voice closes the one that was open. The same button, its arrows now pointing in, puts the lanes back in their columns; so does Escape, before a second Escape closes the voice. Closing the voice puts them back too. On a phone the lanes always keep their columns.
+
 ## Rhythm presets {#rhythm-presets}
 
 The **wand** at the start of an open voice's strip, before **Pattern**, opens its **Presets**: named rhythms to start from, and ways to reshape the dots it has. The panel hangs under the card, so the dots stay in view while it changes them; where it doesn't fit below and there is more room above, it opens above. Escape or a click outside closes it. Every change it makes is one undo.

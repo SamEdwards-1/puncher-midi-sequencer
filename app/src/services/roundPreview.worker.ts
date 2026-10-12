@@ -26,7 +26,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerJob>) => {
       throw new Error("A round came before any patch")
     }
     const start = performance.now()
-    let notes: ReturnType<typeof playRound>["notes"]
+    let round: ReturnType<typeof playRound>
     if (batch.kind === "wasm") {
       if (engine === null) {
         engine = batch.runtime.createEngine(patch, {
@@ -38,16 +38,14 @@ self.onmessage = async ({ data }: MessageEvent<WorkerJob>) => {
         engine.accentAmount = accentAmount
         engine.restore(data.from)
       }
-      notes = playRound(engine).notes
+      round = playRound(engine)
     } else {
-      notes = playRound(
-        batch.factory(patch, { accentAmount, from: data.from }),
-      ).notes
+      round = playRound(batch.factory(patch, { accentAmount, from: data.from }))
     }
     const reply: WorkerReply = {
       id: data.id,
       revision: data.revision,
-      ...prepareNotes(notes),
+      ...prepareNotes(round.notes, round.dots),
       ms: performance.now() - start,
     }
     self.postMessage(reply)

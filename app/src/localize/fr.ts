@@ -374,6 +374,9 @@ const fr: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# pastille} other {# pastilles}} · {rule} · {cycles} par pas",
   "sequencer-voice-close": "Fermer la voix {voice}",
+  "sequencer-voice-expand": "Aligner la voix {voice} sur le piano roll",
+  "sequencer-voice-collapse": "Replier la voix {voice}",
+  "sequencer-voice-dot-at": "Voix {voice}, pastille {dot}, à {position}",
   "sequencer-voice-settings-of": "Réglages de la voix {voice}",
   "sequencer-voice-more-panel": "Autres réglages de la voix",
   "sequencer-presets": "Préréglages",

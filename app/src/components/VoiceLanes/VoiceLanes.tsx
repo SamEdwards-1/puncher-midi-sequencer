@@ -65,6 +65,7 @@ import {
 } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
+import { positionLabel } from "../StepEditor/rulerView"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { conditionPasses, passesText } from "../ui/PassDots"
@@ -80,6 +81,8 @@ import {
 } from "./PhoneLanes"
 import { PresetsSheet } from "./PresetsSheet"
 import { bands, cyclesPerStep } from "./reach"
+import { TimelineSlotBox, TimelineView } from "./TimelineRow"
+import { TimelineSlot, voiceTimeline } from "./timeline"
 import { COLUMNS, LANE_COLUMNS, LANES_WIDTH, VoiceLane } from "./VoiceLane"
 import { VoiceOptions } from "./VoiceOptions"
 
@@ -91,6 +94,14 @@ const tick = () => {
 }
 
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
+
+// Whether a time in the step falls in a dot's slot against the roll: from
+// its start, a hair early counting, as the playhead reaches a dot just after
+// it, up to the next's.
+const inSlot = (
+  { start, end }: Pick<TimelineSlot, "start" | "end">,
+  time: number,
+) => time >= start - 1e-3 && time < end - 1e-3
 
 // Escape there is something else's: a menu, a dialog or a list open
 // anywhere, which it closes first, wherever the focus is — a gear's or a
@@ -163,6 +174,16 @@ const describe = (
  * switching it. With the column scrolled to its end, several voices can be
  * open at once.
  *
+ * The open voice's card has a button, beside its close button, that lays
+ * the lanes out against the piano roll under them: across the roll's whole
+ * width, in its columns, every voice's dots at the times it comes to them in
+ * the step, its pattern repeating as often as it comes round, a dashed line
+ * where it starts again, and the roll's bands and lines behind them, all
+ * following the roll's zoom and scroll. Only the one voice stays open then:
+ * expanding closes the others kept open, opening another closes the one
+ * that was, and the lanes go back to their columns as the voice closes.
+ * Escape goes back to the columns before it closes the voice.
+ *
  * On a `phone` the open voice is two rows of eight big dots and the others
  * pip rows, and a tap on a dot switches it and opens its voice on it, for
  * the bar under the roll to name and its options sheet to edit. A finger
@@ -199,6 +220,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const { accentAmount } = useAccentAmount()
   const [, setLane] = useSelectedLane()
   const [step] = useSelectedStep()
+  // how long the step in the editor lasts, in beats, as the roll has it
+  const stepBeats = usePatchSelector(
+    (patch) => paceBeats(stepPace(patch, step)),
+    [step],
+  )
   // the step the bands are for: the one playing, or the one in the editor
   const bandStep = voiceDots !== null && sounding !== null ? sounding : step
   // The dots each voice reaches while the sequencer sits on that step, how
@@ -215,6 +241,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           reach: dotsPerStep(pace, landed.pace, landed.patternLength),
           patternLength: landed.patternLength,
           cycles: cyclesPerStep(pace, landed.pace, landed.patternLength),
+          // how long a dot lasts, as a share of the step
+          dotLength: paceBeats(landed.pace) / paceBeats(pace),
         }
       }
       const patch = shown(actual)
@@ -308,6 +336,17 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         (voice) => kept.includes(voice) || selectedDot?.voice === voice,
       )
   const isOpen = (voice: VoiceIndex) => openVoices.includes(voice)
+  // The lanes laid out against the roll, while a voice is open on a desktop:
+  // with no voice open they are back in their columns, however that came
+  // about, ready to open in them next time.
+  const [expanded, setExpanded] = useState(false)
+  const laidOut = !phone && expanded && openVoice !== null
+  const mode = laidOut ? "timeline" : "columns"
+  useEffect(() => {
+    if (openVoice === null && expanded) {
+      setExpanded(false)
+    }
+  }, [openVoice, expanded])
   // a voice selected from elsewhere (an agent's selectVoice) is open as the
   // selected one, no longer kept, so closing it closes it
   const selectedVoice = selectedDot?.voice
@@ -327,7 +366,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   }
   const openDot = (voice: VoiceIndex, dot: number) => {
     const from = selectedDot?.voice
-    if (!phone && from !== undefined && from !== voice) {
+    if (laidOut) {
+      // against the roll one voice is open at a time: the one opened
+    } else if (!phone && from !== undefined && from !== voice) {
       // opening another keeps the one open before it open too
       setKept((was) => [...was.filter((each) => each !== voice), from])
     } else if (!phone && kept.includes(voice)) {
@@ -377,11 +418,28 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       setSelectedDot(null)
     }
     setPhoneOpen(null)
+    // the lanes back in their columns as the voice goes
+    setExpanded(false)
+  }
+  // Laying the lanes out against the roll from a voice's card: that voice
+  // the one open, on the dot it last had, the others kept open closing.
+  // From the roll, back to the columns, the voice staying open.
+  const toggleExpanded = (voice: VoiceIndex) => {
+    if (laidOut) {
+      setExpanded(false)
+      return
+    }
+    setKept([])
+    if (selectedDot?.voice !== voice) {
+      selectDot(voice, lastDots.current[voice] ?? 0)
+    }
+    setExpanded(true)
   }
   // Escape closes the open voice — unless it is closing something of its
-  // own first, or leaving a field it was typing in.
+  // own first, or leaving a field it was typing in. Against the roll it
+  // goes back to the columns first.
   const closeRef = useRef(close)
-  closeRef.current = close
+  closeRef.current = laidOut ? () => setExpanded(false) : close
   const open = openVoices.length > 0
   useEffect(() => {
     if (!open) {
@@ -418,12 +476,39 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ?.focus({ preventScroll: true })
   }
   // In the open voice the arrows move the selection from dot to dot, round
-  // the pattern's sixteen, and Home and End to its first and last.
+  // the pattern's sixteen, and Home and End to its first and last. Against
+  // the roll they go from one time the voice comes to a dot to the next, as
+  // the dots are drawn, and Home and End to the step's first and last.
   const onDotKey = (
     event: ReactKeyboardEvent<HTMLElement>,
     voice: VoiceIndex,
     dot: number,
+    slot?: number,
   ) => {
+    if (slot !== undefined) {
+      const row = event.currentTarget.closest("[data-timeline-row]")
+      const slots = [
+        ...(row?.querySelectorAll<HTMLElement>("[data-dot-slot]") ?? []),
+      ]
+      const at = slots.indexOf(event.currentTarget)
+      const target =
+        event.key === "ArrowRight"
+          ? slots[at + 1]
+          : event.key === "ArrowLeft"
+            ? slots[at - 1]
+            : event.key === "Home"
+              ? slots[0]
+              : event.key === "End"
+                ? slots[slots.length - 1]
+                : undefined
+      if (target === undefined || !isOpen(voice)) {
+        return
+      }
+      event.preventDefault()
+      openDot(voice, Number(target.dataset.dotOf?.split(":")[1] ?? dot))
+      target.focus()
+      return
+    }
     const next =
       event.key === "ArrowRight"
         ? (dot + 1) % COLUMNS
@@ -637,21 +722,30 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
 
   /**
    * A voice's dot: a pip, or big and numbered in the open voice, in its
-   * column of the row it is in.
+   * column of the row it is in — or, laid out against the roll, one of the
+   * times the voice comes to it (`place`), which its slot places. Each such
+   * time is a dot of its own that switches, rings and opens the one pattern
+   * dot; the first is the one the keyboard tabs to, and a dot of the roll's
+   * pointed at, or playing, is marked only at the time it plays.
    */
   const dotFor = (
     voiceIndex: VoiceIndex,
     dotIndex: number,
     runs: [number, number][],
     big: boolean,
-    column: number,
+    place: number | TimelineSlot,
   ): ReactNode => {
     const voice = voices[voiceIndex]
     const dot = voice.pattern[dotIndex]
+    const slot = typeof place === "number" ? null : place
     // a velocity landing on an accent's shows as that accent
     const accent = shownAccent(voice.velocity, accentAmount, dot)
     const collided = collisionsAt.get(`${voiceIndex}:${dotIndex}`) ?? []
-    const pointedDot = pointedIn(voiceIndex)
+    const pointedDot =
+      slot === null ||
+      (pointedNoteDot !== null && inSlot(slot, pointedNoteDot.start))
+        ? pointedIn(voiceIndex)
+        : null
     const previewing = presetPreview?.voice === voiceIndex
     const state = dotState({
       on: dot.on,
@@ -689,13 +783,16 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         // clear of its neighbours where the columns are narrow. On a phone
         // a target reaches round each, as far as its column goes. Focused,
         // it sits over its neighbours, so its ring isn't under them.
+        // Laid out against the roll, as wide as its slot leaves it room for.
         className={cn(
           "z-[2] select-none [-webkit-touch-callout:none] focus-visible:z-[3]",
-          big &&
-            cn(
-              "aspect-square h-auto",
-              phone ? "max-w-full" : "max-w-[calc(100%-4px)]",
-            ),
+          slot !== null
+            ? "aspect-square h-auto w-full"
+            : big &&
+                cn(
+                  "aspect-square h-auto",
+                  phone ? "max-w-full" : "max-w-[calc(100%-4px)]",
+                ),
           phone && (big ? BIG_TARGET : PIP_TARGET),
         )}
         collisions={collided.map((index) => ({
@@ -703,21 +800,40 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           bouncing: bouncing.has(index),
         }))}
         pace={pointedDot === dotIndex ? pointedPace : undefined}
-        aria-label={format("sequencer-voice-dot-of", {
-          voice: voiceIndex + 1,
-          dot: dotIndex + 1,
-        })}
+        aria-label={
+          slot === null
+            ? format("sequencer-voice-dot-of", {
+                voice: voiceIndex + 1,
+                dot: dotIndex + 1,
+              })
+            : format("sequencer-voice-dot-at", {
+                voice: voiceIndex + 1,
+                dot: dotIndex + 1,
+                position: positionLabel(slot.start * stepBeats),
+              })
+        }
         // on or off, which a click switches as it opens the voice
         aria-pressed={dot.on}
         data-dot-of={`${voiceIndex}:${dotIndex}`}
-        data-reached={runs.some(
-          ([first, count]) => dotIndex >= first && dotIndex < first + count,
-        )}
+        data-dot-slot={slot?.slot}
+        data-dot-repeat={slot?.repeat || undefined}
+        // the keyboard tabs to the first time, and arrows on to the others
+        tabIndex={slot?.repeat ? -1 : undefined}
+        data-reached={
+          slot !== null ||
+          runs.some(
+            ([first, count]) => dotIndex >= first && dotIndex < first + count,
+          )
+        }
         data-articulation={dot.articulation}
         data-velocity={playedVelocity(voice.velocity, accentAmount, dot)}
         data-collisions={collided.length > 0 ? collided.join(" ") : undefined}
         data-flash={flash}
-        style={{ gridRow: 1, gridColumn: column + 1 }}
+        style={
+          typeof place === "number"
+            ? { gridRow: 1, gridColumn: place + 1 }
+            : undefined
+        }
         title={[
           describe(
             dot,
@@ -737,7 +853,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           press.onPointerDown(event)
         }}
         onClick={(event) => onDotClick(event, voiceIndex, dotIndex)}
-        onKeyDown={(event) => onDotKey(event, voiceIndex, dotIndex)}
+        onKeyDown={(event) => onDotKey(event, voiceIndex, dotIndex, slot?.slot)}
         onMouseEnter={() => setHoveredDot({ voice: voiceIndex, dot: dotIndex })}
         onMouseLeave={() => setHoveredDot(null)}
         // the dot's options, in its voice opened, as a long-press opens
@@ -747,9 +863,32 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           openDot(voiceIndex, dotIndex)
         }}
       >
-        <DotPlayhead voice={voiceIndex} dot={dotIndex} />
+        <DotPlayhead
+          voice={voiceIndex}
+          dot={dotIndex}
+          step={step}
+          slot={slot ?? undefined}
+        />
       </PatternDot>
     )
+  }
+
+  // Each voice's dots against the roll: as the step's preview has the engine
+  // come to them, or, for a voice switched off (which comes to none) or a
+  // preset being looked at, from where it lands at its pace.
+  const timelineOf = (voiceIndex: VoiceIndex) => {
+    const { patternLength, dotLength } = landings[voiceIndex]
+    const visits =
+      preview.status === undefined &&
+      voices[voiceIndex].enabled &&
+      presetPreview?.voice !== voiceIndex
+        ? preview.dots.filter(({ voice }) => voice === voiceIndex)
+        : null
+    return voiceTimeline(visits, {
+      firstDot: (voiceDots ?? preview.voiceDots)[voiceIndex] ?? 0,
+      patternLength,
+      dotLength,
+    })
   }
 
   // selects the voice, and opens it on the dot it last had, or closes it
@@ -763,6 +902,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         setSelectedDot(null)
       }
       setPhoneOpen(null)
+      setExpanded(false)
     } else {
       openDot(index, lastDots.current[index] ?? 0)
     }
@@ -774,6 +914,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       target={lanes}
       open={openVoices}
       layout={phone ? "phone" : ""}
+      mode={mode}
     />
   )
 
@@ -896,14 +1037,18 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       // under the step editor, whose bottom edge is the lanes' top; the
       // stand-ins for the open voice's card are placed in it, the ground
       // under the lanes and the frame over them. Its strips fold to the
-      // width it has. As far over the roll as the step editor is over it.
+      // width it has. As far over the roll as the step editor is over it;
+      // laid out against the roll, as wide as the roll.
       className={cn(
         "@container relative isolate mb-group @min-[48rem]:mb-strip",
-        LANES_WIDTH,
+        laidOut ? "w-full" : LANES_WIDTH,
       )}
+      data-laid-out={laidOut || undefined}
       onMouseDownCapture={guardDoubleClick}
       onClickCapture={guardDoubleClick}
     >
+      {/* the roll's zoom, before the motion measures where things are */}
+      {laidOut && <TimelineView target={lanes} />}
       {motion}
       {/* the lanes' own header, a section step tall, in the same columns as
           the lanes */}
@@ -953,6 +1098,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             : kept.includes(voiceIndex)
               ? { voice: voiceIndex, dot: lastDots.current[voiceIndex] ?? 0 }
               : null
+        const laid = laidOut ? timelineOf(voiceIndex) : null
         return (
           <VoiceLane
             key={voiceIndex}
@@ -972,6 +1118,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                       <VoiceOptions
                         voiceIndex={voiceIndex}
                         reach={landings[voiceIndex].kept}
+                        layout={mode}
                       />
                     ),
                     options: (
@@ -979,18 +1126,32 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                         voiceIndex={voiceIndex}
                         dotIndex={opened.dot}
                         dot={voice.pattern[opened.dot]}
+                        layout={mode}
                       />
                     ),
                     onClose: () => close(voiceIndex),
+                    expanded: laidOut,
+                    onExpand: () => toggleExpanded(voiceIndex),
                   }
             }
+            timeline={laid === null ? null : { timeline: laid, stepBeats }}
             onSelect={onSelect}
             onMute={mute}
             onSolo={solo}
           >
-            {voice.pattern.map((_, dotIndex) =>
-              dotFor(voiceIndex, dotIndex, runs, opened !== null, dotIndex),
-            )}
+            {laid === null
+              ? voice.pattern.map((_, dotIndex) =>
+                  dotFor(voiceIndex, dotIndex, runs, opened !== null, dotIndex),
+                )
+              : laid.slots.map((slot) => (
+                  <TimelineSlotBox
+                    key={slot.slot}
+                    slot={slot}
+                    size={opened === null ? "pip" : "big"}
+                  >
+                    {dotFor(voiceIndex, slot.dot, runs, opened !== null, slot)}
+                  </TimelineSlotBox>
+                ))}
           </VoiceLane>
         )
       })}
@@ -1002,15 +1163,26 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
  * The mark under the dot a voice is playing, and its glow. It moves on
  * several times a step, so each dot watches for it on its own rather than the
  * whole pattern drawing again every time it does; and the pattern drawing
- * again leaves the marks be.
+ * again leaves the marks be. Laid out against the roll, where a dot comes
+ * round more than once in the step, only the time it is playing (its
+ * `slot`, on `step`) has it, read off the playhead as the voice reaches it.
  */
-const DotPlayhead: FC<{ voice: VoiceIndex; dot: number }> = memo(
-  ({ voice, dot }) => {
-    const { player } = useStores()
-    const playing = useMobxSelector(
-      () => player.playingDots?.[voice] === dot,
-      [player, voice, dot],
-    )
-    return playing ? <PatternDotPlayhead /> : null
-  },
-)
+const DotPlayhead: FC<{
+  voice: VoiceIndex
+  dot: number
+  step: number
+  slot?: Pick<TimelineSlot, "start" | "end">
+}> = memo(({ voice, dot, step, slot }) => {
+  const { player } = useStores()
+  const playing = useMobxSelector(() => {
+    if (player.playingDots?.[voice] !== dot) {
+      return false
+    }
+    if (slot === undefined) {
+      return true
+    }
+    const time = player.playhead(step)
+    return time !== null && inSlot(slot, time)
+  }, [player, voice, dot, step, slot?.start, slot?.end])
+  return playing ? <PatternDotPlayhead /> : null
+})
