@@ -168,13 +168,16 @@ export const useFileMenu = () => {
 
   const dialogs = (
     <>
-      {importing?.status === "loading" && (
-        <Loading
-          label={format("sequencer-import-loading", { name: importing.name })}
-          onCancel={closeImport}
-          cancelLabel={localized["sequencer-export-cancel"]}
-        />
-      )}
+      {/* always rendered, so its status region is listening before a read */}
+      <Loading
+        label={
+          importing?.status === "loading"
+            ? format("sequencer-import-loading", { name: importing.name })
+            : null
+        }
+        onCancel={closeImport}
+        cancelLabel={localized["sequencer-export-cancel"]}
+      />
       <Suspense fallback={null}>
         {importing?.status === "ready" && (
           <ImportMidiDialog

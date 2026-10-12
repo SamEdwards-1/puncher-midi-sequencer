@@ -84,11 +84,15 @@ export const MIDISettings: FC = () => {
     const blocked = permission === "denied" || requestError !== null
     return (
       <div className="flex flex-col items-start gap-2 pb-2">
-        {requestError !== null && (
-          <div className={MESSAGE}>
-            <Localized name="sequencer-midi-error" /> {requestError.message}
-          </div>
-        )}
+        {/* mounted before the error, empty and out of the flow, so it is
+            read out when one arrives (#303) */}
+        <div role="alert" className="empty:absolute">
+          {requestError !== null && (
+            <div className={MESSAGE}>
+              <Localized name="sequencer-midi-error" /> {requestError.message}
+            </div>
+          )}
+        </div>
         <div className={MESSAGE}>
           {blocked ? (
             <Localized name="sequencer-midi-permission-hint" />
@@ -128,16 +132,18 @@ export const MIDISettings: FC = () => {
       </Section>
 
       <Section name={localized["sequencer-midi-outputs-section"]}>
-        {synthState === "loading" && (
-          <div className={MESSAGE}>
+        {/* mounted while the synth is fine, empty and out of the flow, so
+            its starting and its failing are read out (#303) */}
+        <output className={`block ${MESSAGE} empty:absolute empty:p-0`}>
+          {synthState === "loading" && (
             <Localized name="sequencer-synth-loading" />
-          </div>
-        )}
-        {synthState === "error" && (
-          <div className={MESSAGE}>
-            <Localized name="sequencer-synth-error" /> {synthError}
-          </div>
-        )}
+          )}
+          {synthState === "error" && (
+            <>
+              <Localized name="sequencer-synth-error" /> {synthError}
+            </>
+          )}
+        </output>
         {withMissing(connectedOutputNames, outputNames.all).map((name) => (
           <Checkbox
             key={name}

@@ -109,6 +109,22 @@ describe("exporting MIDI", () => {
     expect(saving.written).toHaveLength(0)
     expect(window.alert).not.toHaveBeenCalled()
   })
+  it("says it is exporting from a status region that was already listening", async () => {
+    let reply: (() => void) | null = null
+    scheduleExport = (run) => {
+      reply = run
+    }
+    const exporting = () =>
+      screen
+        .queryAllByRole("status")
+        .find((status) => status.textContent === "Export MIDI: Bassline.mid")
+    const before = screen.getAllByRole("status")
+
+    fireEvent.click(dialog().getByRole("button", { name: "Export" }))
+    await waitFor(() => expect(reply).not.toBeNull())
+    // the same region, not one that came along with the text
+    expect(before).toContain(exporting())
+  })
   it("acquires the picker during the click before menu worker preparation", async () => {
     const save = vi.spyOn(rootStore.midiExporter, "save")
     fireEvent.click(dialog().getByRole("button", { name: "Export" }))

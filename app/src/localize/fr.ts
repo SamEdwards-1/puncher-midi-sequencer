@@ -611,6 +611,11 @@ const fr: Translation = {
   "sequencer-status-open-settings": "Ouvrir les réglages",
   "sequencer-synth-loading": "Démarrage du son intégré…",
   "sequencer-status-dismiss": "Fermer",
+  "sequencer-transport-playing": "Lecture",
+  "sequencer-transport-paused": "En pause",
+  "sequencer-transport-stopped": "Arrêté",
+  "sequencer-transport-recording": "Enregistrement armé au pas {step}",
+  "sequencer-transport-recording-off": "Enregistrement désactivé",
   "sequencer-synth-error": "Le son intégré n’a pas démarré :",
   "sequencer-synth-mute": "Couper le synthé intégré",
   "sequencer-synth-mute-hint":

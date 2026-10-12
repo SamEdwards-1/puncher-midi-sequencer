@@ -176,9 +176,8 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
         </>
       }
     >
-      {rendering ? (
-        <Progress status={status} />
-      ) : (
+      <Progress status={rendering ? status : null} />
+      {!rendering && (
         <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto pb-1 text-body text-fg-secondary">
           <p className="m-0 text-small text-fg-tertiary">
             {before}
@@ -319,8 +318,23 @@ const PHASE_LABELS = {
 
 // How far along a render is: what it is doing, and a bar that fills as it
 // goes — one that just waits while the SoundFont loads and the file is kept.
-const Progress: FC<{ status: AudioRenderStatus }> = ({ status }) => {
+//
+// Rendered with a null `status` before a render too: its `<output>` is then
+// in the dialog already, empty and out of sight, so a screen reader is
+// listening when the first phase arrives (#303). Its boxes are the same
+// elements either way, `display: contents` while idle, so the output is
+// never remounted.
+const Progress: FC<{ status: AudioRenderStatus | null }> = ({ status }) => {
   const localized = useLocalization()
+  if (status === null) {
+    return (
+      <div className="contents">
+        <div className="contents">
+          <output className="sr-only" />
+        </div>
+      </div>
+    )
+  }
   const done = "done" in status ? status.done : null
   const label = localized[PHASE_LABELS[status.phase]]
   const percent = done === null ? null : Math.round(done * 100)

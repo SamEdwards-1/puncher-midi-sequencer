@@ -598,6 +598,11 @@ const ja: Translation = {
   "sequencer-status-open-settings": "設定を開く",
   "sequencer-synth-loading": "内蔵音源を起動中…",
   "sequencer-status-dismiss": "閉じる",
+  "sequencer-transport-playing": "再生中",
+  "sequencer-transport-paused": "一時停止中",
+  "sequencer-transport-stopped": "停止",
+  "sequencer-transport-recording": "ステップ {step} で録音待機",
+  "sequencer-transport-recording-off": "録音オフ",
   "sequencer-synth-error": "内蔵音源を起動できませんでした:",
   "sequencer-synth-mute": "内蔵シンセをミュート",
   "sequencer-synth-mute-hint":
