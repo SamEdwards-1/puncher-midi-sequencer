@@ -317,7 +317,9 @@ describe("the settings dialog", () => {
       return dialog
     }
     const field = (dialog: ReturnType<typeof within>) =>
-      dialog.getByRole("spinbutton", { name: "Accent amount" }) as HTMLInputElement
+      dialog.getByRole("spinbutton", {
+        name: "Accent amount",
+      }) as HTMLInputElement
     const type = (dialog: ReturnType<typeof within>, text: string) => {
       fireEvent.focus(field(dialog))
       fireEvent.change(field(dialog), { target: { value: text } })

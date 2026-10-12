@@ -107,7 +107,9 @@ describe("the Presets panel", () => {
     const settings = within(lane()).getByRole("group", {
       name: "Voice 1 settings",
     })
-    const pattern = within(settings).getByRole("spinbutton", { name: "Pattern" })
+    const pattern = within(settings).getByRole("spinbutton", {
+      name: "Pattern",
+    })
     expect(
       wand().compareDocumentPosition(pattern) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -337,7 +339,9 @@ describe("the Presets list", () => {
     // first in the panel, before the steppers
     expect(
       list().compareDocumentPosition(
-        within(dialog() as HTMLElement).getByRole("spinbutton", { name: "Hits" }),
+        within(dialog() as HTMLElement).getByRole("spinbutton", {
+          name: "Hits",
+        }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(list().style.maxHeight).toBe("384px")

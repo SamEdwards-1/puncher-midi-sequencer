@@ -145,8 +145,9 @@ describe("languages", () => {
   // and the scale library do, which the webmcp tools keep using.
   it("says paces and scales in English as the core and library do", () => {
     const say = formatIn("en")
-    expect(PACES.filter((pace) => paceLabel(say, pace) !== PACE_LABELS[pace]))
-      .toEqual([])
+    expect(
+      PACES.filter((pace) => paceLabel(say, pace) !== PACE_LABELS[pace]),
+    ).toEqual([])
     expect(
       SCALE_CHOICES.filter(
         (choice) => scaleNameLabel(choice.name, say) !== choice.label,
