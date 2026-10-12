@@ -346,6 +346,20 @@ describe("importing MIDI", () => {
     expect(summary()).toBe("Fills steps 1–3 of 64 · 3 steps of 4 notes")
   })
 
+  it("sets the stretch with steppers, for a pointer that can't drag", async () => {
+    setup()
+    await openImport()
+    await interact.click(dialog().getByRole("button", { name: "Start bar up" }))
+    await interact.click(dialog().getByRole("button", { name: "End bar down" }))
+    expect(
+      dialog().getByRole("slider", { name: "Import start" }),
+    ).toHaveAttribute("aria-valuetext", "bar 2")
+    expect(
+      dialog().getByRole("slider", { name: "Import end" }),
+    ).toHaveAttribute("aria-valuetext", "bar 4")
+    expect(summary()).toBe("Fills steps 1–3 of 64 · 3 steps of 4 notes")
+  })
+
   it("goes round until the grid is full, from the step chosen", async () => {
     setup()
     await openImport()

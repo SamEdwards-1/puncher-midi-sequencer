@@ -109,6 +109,8 @@ const sk: Translation = {
   "sequencer-import-start": "Začiatok importu",
   "sequencer-import-end": "Koniec importu",
   "sequencer-import-bar": "takt {bar}",
+  "sequencer-import-start-bar": "Začiatočný takt",
+  "sequencer-import-end-bar": "Koncový takt",
   "sequencer-import-parts": "Stopy",
   "sequencer-import-no-notes": "Tento súbor neobsahuje žiadne noty.",
   "sequencer-import-track": "Stopa {track}",
@@ -336,8 +338,17 @@ const sk: Translation = {
   "sequencer-collapse-scale":
     "Zbaliť stupnicu — zobraziť iba klávesy, ktoré sekvencia hrá",
   "sequencer-roll-dot-tag": "Bodka {dot} · {note} · {velocity}",
-  "sequencer-envelope-ruler":
-    "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate",
+  "sequencer-envelope-ruler": "Pravítko",
+  "sequencer-envelope-ruler-hint":
+    "Pravítko — ťahaním nahor priblížite, nadol oddialite, do strán posúvate, kliknutím vycentrujete",
+  "sequencer-envelope-ruler-view": "{from} až {to}",
+  "sequencer-zoom-in": "Priblížiť",
+  "sequencer-zoom-out": "Oddialiť",
+  "sequencer-zoom-fit": "Zobraziť všetko",
+  "sequencer-envelope-point-at": "Bod {point} na {position}: {value}",
+  "sequencer-envelope-no-points": "Žiadne body",
+  "sequencer-envelope-keys-hint":
+    "Šípky doľava a doprava vyberajú bod, so Shift ho posúvajú po mriežke, šípky hore a dole menia hodnotu, Insert pridá bod, Delete ho odstráni, Enter otvorí jeho možnosti.",
   "sequencer-action-latch": "Aretácia",
   "sequencer-preview": "Odposluch kroku",
   "sequencer-preview-step": "Odpočuť krok {step}",

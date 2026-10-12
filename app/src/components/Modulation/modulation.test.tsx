@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose as chooseIn, comboOptions } from "../../test/combobox"
+import { frame, queryFrame } from "../../test/envelopeEditor"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { openVoice, selectVoice, voiceSettings } from "../../test/voices"
@@ -47,10 +48,7 @@ const selectedTab = () =>
     .getAllByRole("tab")
     .filter((tab) => tab.getAttribute("aria-selected") === "true")
     .map((tab) => tab.textContent)
-const svg = () =>
-  screen
-    .getByRole("application", { name: "Envelope" })
-    .querySelector("svg") as SVGSVGElement
+const svg = () => frame().querySelector("svg") as SVGSVGElement
 const axis = () =>
   [...document.querySelectorAll("[data-axis-value]")].map(
     (each) => each.textContent,
@@ -687,7 +685,7 @@ describe("on a phone", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /^Sequencer settings:/ }),
     )
-    expect(screen.queryByRole("application", { name: "Envelope" })).toBeNull()
+    expect(queryFrame()).toBeNull()
 
     fireEvent.click(gear("Sequencer · Direction"))
     fireEvent.click(screen.getByRole("button", { name: "Modulate" }))
