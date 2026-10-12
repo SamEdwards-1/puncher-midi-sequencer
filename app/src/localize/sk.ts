@@ -303,6 +303,7 @@ const sk: Translation = {
   "sequencer-step-add-cc": "Pridať CC",
   "sequencer-step-more-lanes": "Ďalšie dráhy",
   "sequencer-step-remove-cc": "Odstrániť CC",
+  "sequencer-step-clear-all": "Vymazať všetko",
   "sequencer-step-remove-cc-modulation": "Odstrániť CC aj moduláciu: {target}",
   "sequencer-step-cc-values": "Hodnoty CC",
   "sequencer-step-cc-copy": "Kopírovať hodnoty",

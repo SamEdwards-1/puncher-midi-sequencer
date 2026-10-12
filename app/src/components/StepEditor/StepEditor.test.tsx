@@ -82,6 +82,16 @@ describe("step editor", () => {
     )
   })
 
+  it("keeps room for four notes, so the editor holds its height as steps change", () => {
+    setup([60])
+    const empty = () => document.querySelectorAll("[data-empty-note]").length
+    expect(empty()).toBe(3)
+    click("Add note")
+    expect(empty()).toBe(2)
+    selectStep(2)
+    expect(empty()).toBe(4)
+  })
+
   it("adds, edits and removes notes", () => {
     setup()
     expect(screen.getByText(/No notes/)).toBeInTheDocument()

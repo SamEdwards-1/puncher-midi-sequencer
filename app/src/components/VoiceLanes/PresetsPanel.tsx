@@ -193,7 +193,10 @@ export const PresetsPanel: FC<{
               key={targetKey(shownPreset.target)}
               target={shownPreset.target}
               ofControl
-              className="self-center"
+              // The 20 px gear is taller than the line beside it, which
+              // would pull it below the text's middle; its margins give
+              // back the difference so it sits level with "Preset Custom".
+              className="-my-1 self-center"
             />
           </div>
         </div>

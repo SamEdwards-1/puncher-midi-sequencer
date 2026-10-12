@@ -432,99 +432,6 @@ export const EnvelopeEditor: FC<{
                   onChange={(channel) => setLane(lane.cc, channel)}
                 />
               </div>
-              {/* the CC's values copied, pasted from any CC on any step, or
-                cleared from this one, leaving the CC to draw into */}
-              <IconButton
-                aria-label={localized["sequencer-step-cc-values"]}
-                title={localized["sequencer-step-cc-values"]}
-                aria-haspopup="menu"
-                aria-expanded={valuesMenu !== null}
-                active={valuesMenu !== null}
-                // the open menu would close on this press, and the click
-                // open it again
-                onPointerDown={(event) => {
-                  if (valuesMenu !== null) {
-                    event.stopPropagation()
-                  }
-                }}
-                onClick={(event) => {
-                  if (valuesMenu !== null) {
-                    setValuesMenu(null)
-                    return
-                  }
-                  const { left, bottom } =
-                    event.currentTarget.getBoundingClientRect()
-                  setValuesMenu({ x: left, y: bottom + 4 })
-                }}
-              >
-                <DotsVerticalIcon size={16} />
-              </IconButton>
-              {valuesMenu !== null && (
-                <ContextMenu
-                  label={localized["sequencer-step-cc-values"]}
-                  at={valuesMenu}
-                  onClose={() => setValuesMenu(null)}
-                >
-                  {(close) => (
-                    <>
-                      <MenuItem
-                        close={close}
-                        disabled={envelope === null}
-                        onSelect={() => {
-                          if (envelope !== null) {
-                            setCopiedEnvelope(envelopeValues(envelope))
-                          }
-                        }}
-                      >
-                        <Localized name="sequencer-step-cc-copy" />
-                      </MenuItem>
-                      <MenuItem
-                        close={close}
-                        disabled={copiedEnvelope === null}
-                        onSelect={() => {
-                          if (copiedEnvelope !== null) {
-                            pasteEnvelope(
-                              stepIndex,
-                              lane.cc,
-                              lane.channel,
-                              copiedEnvelope,
-                            )
-                          }
-                        }}
-                      >
-                        <Localized name="sequencer-step-cc-paste" />
-                      </MenuItem>
-                      <MenuDivider />
-                      <MenuItem
-                        close={close}
-                        disabled={
-                          envelope === null || envelope.points.length === 0
-                        }
-                        onSelect={() => {
-                          if (envelope !== null) {
-                            clearEnvelope(stepIndex, envelope.id)
-                          }
-                        }}
-                      >
-                        <Localized name="sequencer-step-cc-clear" />
-                      </MenuItem>
-                    </>
-                  )}
-                </ContextMenu>
-              )}
-              {envelope !== null && (
-                <IconButton
-                  bare
-                  aria-label={localized["sequencer-step-remove-cc"]}
-                  title={removes}
-                  onClick={() => {
-                    removeEnvelope(stepIndex, envelope.id)
-                    setSelected({ kind: "velocity", voice: selectedVoice })
-                  }}
-                >
-                  <TrashCanOutlineIcon size={16} />
-                </IconButton>
-              )}
             </div>
           )}
 
@@ -600,6 +507,108 @@ export const EnvelopeEditor: FC<{
                     <Localized name="sequencer-envelope-ramps" />
                   </Button>
                 </ButtonGroup>
+              )}
+              {/* drops the whole CC from the step; the title says what else
+                  goes with it */}
+              {lane.kind === "cc" && envelope !== null && (
+                <ButtonGroup>
+                  <Button
+                    type="button"
+                    size="sm"
+                    title={removes}
+                    onClick={() => {
+                      removeEnvelope(stepIndex, envelope.id)
+                      setSelected({ kind: "velocity", voice: selectedVoice })
+                    }}
+                  >
+                    <TrashCanOutlineIcon size={14} />
+                    <Localized name="sequencer-step-clear-all" />
+                  </Button>
+                </ButtonGroup>
+              )}
+              {lane.kind === "cc" && (
+                <>
+                  {/* the CC's values copied, pasted from any CC on any step, or
+                cleared from this one, leaving the CC to draw into */}
+                  <IconButton
+                    aria-label={localized["sequencer-step-cc-values"]}
+                    title={localized["sequencer-step-cc-values"]}
+                    aria-haspopup="menu"
+                    aria-expanded={valuesMenu !== null}
+                    active={valuesMenu !== null}
+                    // the open menu would close on this press, and the click
+                    // open it again
+                    onPointerDown={(event) => {
+                      if (valuesMenu !== null) {
+                        event.stopPropagation()
+                      }
+                    }}
+                    onClick={(event) => {
+                      if (valuesMenu !== null) {
+                        setValuesMenu(null)
+                        return
+                      }
+                      const { left, bottom } =
+                        event.currentTarget.getBoundingClientRect()
+                      setValuesMenu({ x: left, y: bottom + 4 })
+                    }}
+                  >
+                    <DotsVerticalIcon size={16} />
+                  </IconButton>
+                  {valuesMenu !== null && (
+                    <ContextMenu
+                      label={localized["sequencer-step-cc-values"]}
+                      at={valuesMenu}
+                      onClose={() => setValuesMenu(null)}
+                    >
+                      {(close) => (
+                        <>
+                          <MenuItem
+                            close={close}
+                            disabled={envelope === null}
+                            onSelect={() => {
+                              if (envelope !== null) {
+                                setCopiedEnvelope(envelopeValues(envelope))
+                              }
+                            }}
+                          >
+                            <Localized name="sequencer-step-cc-copy" />
+                          </MenuItem>
+                          <MenuItem
+                            close={close}
+                            disabled={copiedEnvelope === null}
+                            onSelect={() => {
+                              if (copiedEnvelope !== null) {
+                                pasteEnvelope(
+                                  stepIndex,
+                                  lane.cc,
+                                  lane.channel,
+                                  copiedEnvelope,
+                                )
+                              }
+                            }}
+                          >
+                            <Localized name="sequencer-step-cc-paste" />
+                          </MenuItem>
+                          <MenuDivider />
+                          <MenuItem
+                            close={close}
+                            disabled={
+                              envelope === null || envelope.points.length === 0
+                            }
+                            onSelect={() => {
+                              if (envelope !== null) {
+                                clearEnvelope(stepIndex, envelope.id)
+                              }
+                            }}
+                          >
+                            <Localized name="sequencer-step-cc-clear" />
+                          </MenuItem>
+                        </>
+                      )}
+                    </ContextMenu>
+                  )}
+                </>
               )}
               <div className="grow" />
               <label className="text-small" htmlFor="envelope-grid">

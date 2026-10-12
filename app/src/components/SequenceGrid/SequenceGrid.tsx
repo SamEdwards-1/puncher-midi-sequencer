@@ -971,6 +971,8 @@ export const SequenceGrid: FC<{
                 style={{
                   top: BREATHING,
                   left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH}px - ${GAP}))`,
+                  // the tags beside the keys end a gap short of the grid
+                  right: `calc((100% + ${gridSpan}) / 2 + ${GAP})`,
                 }}
               >
                 <SequenceScale />

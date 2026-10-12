@@ -27,7 +27,7 @@ Gray notes are filtered out. Red notes will not fit in the grid. **Loop until th
 
 ## What an import replaces {#what-changes}
 
-The filled steps replace their previous contents. The selected note count becomes **Step notes**, and the chosen scale becomes the patch's scale. The sequencer pace stays as it was. CCs become stepped envelopes.
+The filled steps replace their previous contents. The selected note count becomes **Notes per step**, and the chosen scale becomes the patch's scale. The sequencer pace stays as it was. CCs become stepped envelopes.
 
 One undo restores the state before the import. Set default import options in **Settings → MIDI Import**.
 

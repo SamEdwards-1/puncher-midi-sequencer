@@ -125,7 +125,7 @@ const en = {
   "sequencer-import-tempo": "Take the file's tempo",
   "sequencer-import-no-tempo": "the file doesn't say",
   "sequencer-import-hint":
-    "The notes starting in the stretch go into the steps in the order they play, as many a step as chosen — which becomes Step notes — each key once a step. Red notes don't fit in the grid. The CCs become stepped envelopes over each step's notes. The steps filled lose what they held; one undo takes the import back.",
+    "The notes starting in the stretch go into the steps in the order they play, as many a step as chosen — which becomes Notes per step — each key once a step. Red notes don't fit in the grid. The CCs become stepped envelopes over each step's notes. The steps filled lose what they held; one undo takes the import back.",
   "sequencer-import-settings-hint":
     "Where File → Import MIDI starts. Each import can change these for itself.",
   "sequencer-import-skip-drums": "Leave out the drum channel",
@@ -243,7 +243,7 @@ const en = {
   "sequencer-transpose-amt": "Transpose",
   "sequencer-transpose-fit": "Scale fit",
   "sequencer-record-fit": "Recording fit",
-  "sequencer-max-notes": "Step notes",
+  "sequencer-max-notes": "Notes per step",
   "sequencer-row-more-panel": "More sequencer settings",
   "sequencer-sequence": "Sequence",
   "sequencer-sequence-open":
@@ -300,6 +300,7 @@ const en = {
   "sequencer-step-add-cc": "Add CC",
   "sequencer-step-more-lanes": "More lanes",
   "sequencer-step-remove-cc": "Remove CC",
+  "sequencer-step-clear-all": "Clear all",
   "sequencer-step-remove-cc-modulation":
     "Remove CC, and the modulation of {target}",
   "sequencer-step-cc-values": "CC values",
