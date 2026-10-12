@@ -69,10 +69,13 @@ const Choice = <T extends string | number>({
           <label
             key={choice}
             className={cn(
-              "flex cursor-pointer items-center whitespace-nowrap px-[0.6rem] text-small has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-theme",
+              "flex cursor-pointer items-center whitespace-nowrap px-[0.6rem] text-small has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2",
+              // A radio group focuses its chosen option, which is lit in the
+              // accent, so its ring is the text colour on the accent: an
+              // accent ring there would vanish (2.4.7).
               chosen
-                ? "bg-theme text-on-surface hover:brightness-110"
-                : "bg-background-secondary text-fg hover:bg-highlight",
+                ? "bg-theme text-on-surface hover:brightness-110 has-[:focus-visible]:outline-on-surface"
+                : "bg-background-secondary text-fg hover:bg-highlight has-[:focus-visible]:outline-theme",
             )}
           >
             <input

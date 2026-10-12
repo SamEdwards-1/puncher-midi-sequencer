@@ -17,11 +17,11 @@ story has a disposable RootStore and Jotai scope (`SequencerStoryScope`, whose
 spaced by the one scale under [Spacing](#spacing).
 
 - **Dots** (story *Dot language*): every option on its own channel. Fill for
-  on, a radial pip for off, a conic wedge for probability, 1.15× / 0.8× for
+  on, a radial `divider` pip for off, a conic wedge for probability, 1.15× / 0.8× for
   accent, split hits for a ratchet, a corner pip for a condition, a white
   underline plus glow while playing, a white ring 2 px off when selected
   (and with keyboard focus, a round `focus` ring just outside it or the dot),
-  25% opacity past the pattern's length, and while a note it played is
+  its parts at 25% inside a dashed `divider` ring past the pattern's length, and while a note it played is
   pointed at in the roll, a pulse and its voice's pace as a note: the `pace`
   prop, drawn with `PaceIcon` in the PUNCHER Notes font
   (`assets/fonts`), sized to the dot and its ink centred in it, the pace the
@@ -289,7 +289,7 @@ component defaults. Default app colors and sizes are preserved.
   their popup remains inside the theme wrapper.
 
 Storybook's Accessibility panel reports contrast and semantic issues. Custom
-colors are not automatically contrast-corrected: check text against surfaces,
+colors are not automatically contrast-corrected: check text against surfaces (the app's themes are held to the floors in `theme/contrast.ts` by `themes.test.ts`),
 voice counts against fills, and selected/focus indicators in both themes.
 Voice numbers, selection borders, progress arcs and accessible step names keep
 meaning available beyond color. Reduced motion is respected inside ThemeScope.
@@ -303,7 +303,7 @@ independent indicators, so several can be present at once.
 | State | Behavior and appearance |
 | --- | --- |
 | Normal, with notes (`state="note"`) | Visited in sequence; filled with `step`, two-digit number at the upper left. |
-| Normal, empty (`hasNotes={false}`) | Still visited; `background` fill, so the grid's dots stay behind it, with a `step` border. |
+| Normal, empty (`hasNotes={false}`) | Still visited; `background` fill, so the grid's dots stay behind it, with a `divider` border (3:1 on the ground). |
 | Rest | Visited for its duration without notes; CC envelopes can still run. Uses a muted `step-rest` close to Skip, with a custom quarter-rest icon at the lower left, the height of the number's digits. The accessible name retains the step number. |
 | Skip | Bypassed; `step-skip` fill and tertiary number, no playing arc. |
 | Selected | Open in the editor; high-contrast 3px outline and bold number. Does not imply playback. |
@@ -311,7 +311,7 @@ independent indicators, so several can be present at once.
 | Selected + playing | Bold number and 3px focus outline retain selection while playing or paused. |
 | Recording target | Incoming MIDI writes here; the record-colored border takes precedence over selection while stopped. Playback hides the recording border; a selected playing step retains its focus outline. |
 | Disabled | Unavailable UI control; dimmed, not clickable or keyboard-focusable. Not a sequencer mode. |
-| Keyboard focus | 3px focus outline with a 150ms CSS transition; can coexist with selection. Reduced motion disables the transition. |
+| Keyboard focus | 3px focus outline ringed by a 2px `fg` line, so it reads apart from selection and stays while the playhead passes; 150ms CSS transition. Reduced motion disables the transition. |
 | Jump annotations (app) | Paired color target icons inside the pad: source upper-right, destination lower-right. Independent of step mode. |
 
 The app root uses ThemeScope without choosing a palette or density: existing

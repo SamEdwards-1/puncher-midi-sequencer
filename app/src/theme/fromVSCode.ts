@@ -39,6 +39,7 @@ import {
   withAlpha,
   withLightness,
 } from "./colour.ts"
+import { lift as liftToFloors } from "./contrast.ts"
 
 export type ThemeKind = "dark" | "light"
 
@@ -1346,6 +1347,29 @@ export const themeFromVSCode = (
     notes.push(
       `Nothing here makes ${name}, so it was ${made.get(name)?.source}.`,
     )
+  }
+
+  // Last, the contrast floors (contrast.ts, WCAG 1.4.3 and 1.4.11): text
+  // lifted to 4.5:1 on its surfaces, field edges and the accent to 3:1,
+  // only as far as each falls short. Nothing set above, --set included,
+  // goes below them. The selected step's ring is the accent, so it follows.
+  {
+    const ringWasAccent = toHex(get("step-ring")) === toHex(get("theme"))
+    const sources = new Map(
+      [...made].map(([name, { source }]) => [name, source]),
+    )
+    const moved = liftToFloors(get, (name, colour) =>
+      set(
+        name,
+        colour,
+        toHex(colour) === toHex(get(name))
+          ? (made.get(name)?.source ?? "")
+          : `${sources.get(name)}, lifted for contrast`,
+      ),
+    )
+    if (ringWasAccent && moved.has("theme")) {
+      set("step-ring", get("theme"), "theme")
+    }
   }
 
   // The playing step's spinner is the darkest of them all, translucent ones

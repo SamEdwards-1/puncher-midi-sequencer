@@ -8,9 +8,9 @@
   --midiseq-theme: #ca9ee6;                 /* tab.activeBorderTop */
   --midiseq-on-surface: #232634;            /* button.foreground */
   --midiseq-fg: #c6d0f5;                    /* editor.foreground */
-  --midiseq-fg-secondary: #8288a3;          /* tab.inactiveForeground, lightened */
-  --midiseq-fg-tertiary: #666c89;           /* derived */
-  --midiseq-divider: #626880;               /* editorGroup.border */
+  --midiseq-fg-secondary: #bfc6e3;          /* tab.inactiveForeground, lightened, lifted for contrast */
+  --midiseq-fg-tertiary: #bec6e6;           /* derived, lifted for contrast */
+  --midiseq-divider: #777d95;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #262b47;          /* derived */
   --midiseq-background: #2d3350;            /* editor.background, deepened */
   --midiseq-background-secondary: #534e7a;  /* list.inactiveSelectionBackground, dramatised */
@@ -60,6 +60,6 @@
   --midiseq-voice-1: #f0b200;               /* terminal.ansiYellow, made vivid */
   --midiseq-voice-2: #87d83d;               /* charts.green, made vivid */
   --midiseq-voice-3: #df50a8;               /* debugIcon.breakpointUnverifiedForeground, made vivid in another hue */
-  --midiseq-envelope: #ca9ee6;              /* tab.activeBorderTop */
+  --midiseq-envelope: #e2b6ff;              /* tab.activeBorderTop, lifted for contrast */
   --midiseq-logo: #fbbbd1;                  /* built-in */
 }
