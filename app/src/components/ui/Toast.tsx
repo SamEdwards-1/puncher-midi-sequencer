@@ -77,7 +77,8 @@ const sideFor = (toast: HTMLElement, focused: Element): Side => {
  *   own copy of the message is hidden from screen readers so it isn't read
  *   twice; it also keeps the last message on screen while it slides away.
  * - It moves to the top while it would cover the focused control, and
- *   Escape dismisses it when no popup has the key.
+ *   Escape dismisses it when the focus is in it, or when nothing else
+ *   (a popup, the open voice, a sheet) used that Escape first.
  */
 export const Toast: FC<{
   open: boolean
@@ -119,12 +120,27 @@ export const Toast: FC<{
     if (!open) {
       return
     }
-    // Capture, so it comes before the window's other Escapes (closing the
-    // open voice) and stops them with preventDefault: one press, the
-    // topmost thing.
-    const onKeyDown = (event: KeyboardEvent) => {
+    // Escape closes the innermost thing first: the step options or open
+    // voice (VoiceLanes), a sheet, a popup. The toast takes it only when
+    // the focus is in the toast, or when nothing else did. A handler that
+    // uses an Escape calls preventDefault, which is how the toast tells.
+    //
+    // Ordering guard: the window's bubble listeners run in the order they
+    // were added, and the toast may open before or after the lanes add
+    // theirs. So the capture listener adds a one-off bubble listener for
+    // this very event; added during dispatch, it runs after every other
+    // bubble listener on window (DOM spec: the list is cloned per phase).
+    // Dismissing in capture instead swallows the lanes' Escape (#307
+    // regressed six tests that way); a plain bubble listener races them.
+    let pending: Event | null = null
+    const late = (event: KeyboardEvent) => {
+      window.removeEventListener("keydown", late)
+      // stopped before reaching the window: a stale one-off, not this event
+      if (event !== pending) {
+        return
+      }
+      pending = null
       if (
-        event.key !== "Escape" ||
         event.defaultPrevented ||
         typing(event.target) ||
         document.querySelector(POPUP) !== null
@@ -134,8 +150,25 @@ export const Toast: FC<{
       event.preventDefault()
       dismiss.current()
     }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return
+      }
+      // focus on the toast's own buttons: it is the innermost thing
+      if (event.target instanceof Node && box.current?.contains(event.target)) {
+        event.preventDefault()
+        dismiss.current()
+        return
+      }
+      pending = event
+      window.removeEventListener("keydown", late)
+      window.addEventListener("keydown", late)
+    }
     window.addEventListener("keydown", onKeyDown, true)
-    return () => window.removeEventListener("keydown", onKeyDown, true)
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true)
+      window.removeEventListener("keydown", late)
+    }
   }, [open])
 
   const spoken = open ? children : null
