@@ -22,7 +22,8 @@ Each run makes three fresh workers, alternating main/worker order by repetition.
 Workers remain warm between that repetition's cases. Startup (roughly 60–80 ms)
 is reported separately from warm operation turnaround. A 4-ms page interval
 spans each timed operation; maximum timer gap includes reply deserialization.
-Input generation and exact JSON parity checks are outside operation timing.
+Kernel input-point generation and exact JSON parity checks are outside operation
+timing; recording capture includes constructing and dispatching MIDI messages.
 Posting time measures synchronous structured cloning; turnaround includes both
 directions, scheduling, compute and result deserialization. No stage subtraction
 is claimed to isolate a copy cost.
@@ -51,8 +52,10 @@ messages arrive as a burst, so this does not measure real hardware latency.
 The production 1/48-beat recording grid keeps only the last value in each slot;
 the second loop overwrites the same step slots instead of doubling retained
 points. After bounded live publication, stop took 0.1, 0.1 and 4.2 ms, with
-117 final points total. Capture took 5.6–10.7 ms; its timer probe, which spans
-the subsequent live publication, saw maximum gaps of 5.8–11.0 ms. A long
+117 final points total. Capture took 5.6–10.7 ms; its timer probe saw maximum
+gaps of 5.8–11.0 ms. The 33-ms live publication can run during capture's
+post-operation wait or finalization's pre-operation wait; these probes do not
+isolate its cost. Stop timing excludes that earlier publication. A long
 elapsed recording is therefore distinct from a large stopped sample collection.
 
 Median milliseconds from the final threshold run (three samples each):
