@@ -173,9 +173,9 @@
   /* above the dot and clear of a reach band's line, at the same height on every dot */
   .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
   .ds-dot-collisions > * + * { margin-left: -0.75rem; }
-  /* a collision's number over its chevron, in the chevron's colour */
-  .ds-dot-collisions > * { flex-direction: column; align-items: center; }
-  .ds-dot-collision-number { font: 700 9px/1 var(--midiseq-mono-font); margin-bottom: -5px; }
+  /* a collision's number at its chevron's left, in the chevron's colour; placed absolutely, so the chevrons stay centred over the dot and clear of the controls above the card's dots */
+  .ds-dot-collisions > * { position: relative; }
+  .ds-dot-collision-number { position: absolute; right: calc(100% - 3px); top: 50%; translate: 0 -50%; font: 700 9px/1 var(--midiseq-mono-font); }
   /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
   .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
   /* a pip draws nothing outside its 28 px row: no index, and its collisions as small marks in the room above it */
