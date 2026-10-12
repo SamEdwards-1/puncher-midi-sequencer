@@ -610,9 +610,12 @@ describe("modulating an action", () => {
       })
       expect(live(hold)).toBe("true")
       expect(hold.className).toContain("bg-envelope")
-      // the title bar's icon shows it too
+      // the title bar's icon shows it too, its name then saying so (#298)
       expect(
-        within(icons()).getByRole("button", { name: "Hold", hidden: true }),
+        within(icons()).getByRole("button", {
+          name: /^Hold(,|$)/,
+          hidden: true,
+        }),
       ).toHaveAttribute("data-live", "true")
 
       fireEvent.mouseEnter(hold)
