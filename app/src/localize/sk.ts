@@ -382,6 +382,16 @@ const sk: Translation = {
   "sequencer-presets-close": "Zavrieť predvoľby",
   "sequencer-preset-list-close": "Zavrieť zoznam",
   "sequencer-preset-custom": "Vlastný",
+  "sequencer-preset-group-custom": "Vlastné",
+  "sequencer-preset-save": "Uložiť ako predvoľbu",
+  "sequencer-preset-save-name": "Názov predvoľby",
+  "sequencer-preset-save-default": "Vzor {count}",
+  "sequencer-preset-save-confirm": "Uložiť",
+  "sequencer-preset-save-full":
+    "Najviac 16 vlastných predvolieb: ak chcete uložiť ďalšiu, jednu odstráňte",
+  "sequencer-preset-saved": "{name} je uložená medzi Vlastné",
+  "sequencer-preset-delete": "Odstrániť predvoľbu {name}",
+  "sequencer-preset-deleted": "{name} je odstránená. Späť ju vráti.",
   "sequencer-preset-section-percussion": "Perkusie",
   "sequencer-preset-section-melody": "Melódia",
   "sequencer-preset-group-pulses": "Pulzy",
@@ -445,6 +455,20 @@ const sk: Translation = {
   "sequencer-presets-reach-all":
     "{length, plural, one {Jeden krok dosiahne svoju jedinú bodku} few {Jeden krok dosiahne všetky # bodky} other {Jeden krok dosiahne všetkých # bodiek}}",
   "sequencer-presets-reach": "Jeden krok dosiahne {reach} z {length} bodiek",
+  "sequencer-presets-automated":
+    "Predvoľba je modulovaná: obálka kroku mení len bodky, ktoré zasiahne, počas jednej slučky vzoru od začiatku kroku. Rýchlosť si necháva vlastnú moduláciu v páse hlasu a Údery, Dĺžku ani Otočenie nemožno modulovať spolu s predvoľbou.",
+  "sequencer-presets-automated-euclid":
+    "Údery, Dĺžka alebo Otočenie sú modulované, preto predvoľba nemôže byť: vzor hlasu moduluje jedno alebo druhé.",
+  "sequencer-modulation-blocked-euclid": "Nie, kým je predvoľba modulovaná",
+  "sequencer-modulation-blocked-pace":
+    "Rýchlosť si necháva vlastnú moduláciu v páse hlasu",
+  "sequencer-modulation-blocked-preset":
+    "Nie, kým sú Údery, Dĺžka alebo Otočenie modulované",
+  "sequencer-presets-selection":
+    "{count, plural, one {Len na vybranú bodku} few {Len na # vybrané bodky} other {Len na # vybraných bodiek}}",
+  "sequencer-presets-selection-clear": "Všetky bodky",
+  "sequencer-dots-selected":
+    "{count, plural, one {# vybraná bodka} few {# vybrané bodky} other {# vybraných bodiek}} hlasu {voice}: predvoľba alebo úprava v Predvoľbách mení len tieto",
   "sequencer-voice-name": "Hlas {voice} · {instrument}",
   "sequencer-voice-settings-close": "Zavrieť nastavenia",
   "sequencer-dot-of-length": "Bodka {dot} · z {length}",

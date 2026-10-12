@@ -1,4 +1,10 @@
 import {
+  bySlot,
+  customPresetFrom,
+  nextCustomPresetId,
+  withPreset,
+} from "../entities/customPresets"
+import {
   createDefaultPatternStep,
   createDefaultStep,
   createDefaultVoice,
@@ -13,7 +19,7 @@ import {
   sameTarget,
   settingValue,
 } from "../entities/modulation"
-import { withRhythmPreset } from "../entities/rhythmPresets"
+import { rhythmConflict, withPresetOnDots } from "../entities/rhythmModulation"
 import { ScaleJSON } from "../entities/scale"
 import {
   EnvelopeJSON,
@@ -703,12 +709,17 @@ export const setModOut = (
  * already drives go with it: on to its new CC, if that changes, and to the
  * CC values that stand for the same settings in its new range — the nearer
  * end, for one the range no longer reaches — so each step plays as it did
- * wherever it can.
+ * wherever it can. A voice's Preset and its Euclidean settings exclude each
+ * other (rhythmConflict): one can't be given a modulation while the other
+ * has one, and the patch stays as it is.
  */
 export const setModulation = (
   patch: PatchJSON,
   modulation: ModulationJSON,
 ): PatchJSON => {
+  if (rhythmConflict(patch.modulations, modulation.target) !== undefined) {
+    return patch
+  }
   const existing = modulationOf(patch, modulation.target)
   if (existing === undefined) {
     return { ...patch, modulations: [...patch.modulations, modulation] }
@@ -808,16 +819,57 @@ export const trimStepsToLimit = (patch: PatchJSON): PatchJSON => ({
  * Puts a preset on a voice: its dots, their number as the pattern length,
  * its pace and, where it has one, its rule. The preset's dots keep nothing
  * of the ones they replace, and those past its length go back to defaults.
- * An unknown id leaves the patch as it is.
+ * With `dots` — a selection — it goes on those dots alone, each the preset's
+ * dot at its place, and the length, pace and rule stay the voice's
+ * (withPresetOnDots). The preset is a built-in one or one of the patch's
+ * custom presets; an unknown id, or an empty slot, leaves the patch as it is.
  */
 export const applyRhythmPreset = (
   patch: PatchJSON,
   voiceIndex: number,
   id: string,
+  dots?: readonly number[],
 ): PatchJSON => {
   const voice = patch.voices[voiceIndex]
-  const next = withRhythmPreset(voice, id)
+  const next =
+    dots === undefined
+      ? withPreset(voice, id, patch.customPresets)
+      : withPresetOnDots(voice, id, dots, patch.customPresets)
   return next === voice ? patch : setVoice(patch, voiceIndex, next)
+}
+
+/**
+ * Saves a voice's rhythm as a custom preset named `name` (customPresets.ts):
+ * its dots as long as its pattern, and its pace, in the next slot. The patch
+ * as it is with every slot held.
+ */
+export const saveCustomPreset = (
+  patch: PatchJSON,
+  voiceIndex: number,
+  name: string,
+): PatchJSON => {
+  const custom = patch.customPresets ?? []
+  const id = nextCustomPresetId(custom)
+  if (id === undefined) {
+    return patch
+  }
+  const preset = customPresetFrom(patch.voices[voiceIndex], id, name)
+  return { ...patch, customPresets: bySlot([...custom, preset]) }
+}
+
+/**
+ * Deletes a custom preset. A Preset modulation naming its slot then plays the
+ * dots as drawn there, until another preset fills it; with none left, the
+ * patch has no list at all, as before it had any.
+ */
+export const deleteCustomPreset = (patch: PatchJSON, id: string): PatchJSON => {
+  const custom = patch.customPresets ?? []
+  if (!custom.some((preset) => preset.id === id)) {
+    return patch
+  }
+  const { customPresets: _, ...rest } = patch
+  const kept = custom.filter((preset) => preset.id !== id)
+  return kept.length === 0 ? rest : { ...rest, customPresets: kept }
 }
 
 /**
@@ -837,14 +889,35 @@ export const setEuclidean = (
     withEuclidean(patch.voices[voiceIndex], hits, length, rotate),
   )
 
-/** Reshapes a voice's played dots; see transformDots. */
+/**
+ * Reshapes a voice's played dots; see transformDots. With `dots` — a
+ * selection — only those, in order, as if they were the whole pattern, each
+ * result going back to a selected place: as many as were selected, so the
+ * pattern's length stays (Double fills them from their first half; Halve
+ * packs every other into the first half and switches the rest off).
+ */
 export const transformPattern = (
   patch: PatchJSON,
   voiceIndex: number,
   kind: PatternTransform,
   random: () => number = Math.random,
+  dots?: readonly number[],
 ): PatchJSON => {
   const voice = patch.voices[voiceIndex]
+  if (dots !== undefined) {
+    const places = [...new Set(dots)].sort((a, b) => a - b)
+    const result = transformDots(
+      places.map((place) => voice.pattern[place]),
+      places.length,
+      kind,
+      random,
+    )
+    const pattern = [...voice.pattern]
+    places.forEach((place, index) => {
+      pattern[place] = result.dots[index] ?? { ...pattern[place], on: false }
+    })
+    return setVoice(patch, voiceIndex, { pattern })
+  }
   const result = transformDots(voice.pattern, voice.patternLength, kind, random)
   const pattern = [...voice.pattern]
   pattern.splice(0, result.dots.length, ...result.dots)

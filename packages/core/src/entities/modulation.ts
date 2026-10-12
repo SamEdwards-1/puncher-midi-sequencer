@@ -8,11 +8,15 @@ import {
 } from "./lookup"
 import { PACES, PaceId } from "./paces"
 import {
+  EuclidValues,
+  heldPresetChoices,
+  isEuclidSetting,
   isRhythmSetting,
   ownRhythmValue,
-  RhythmValues,
+  presetDot,
+  presetLoopBeats,
   rhythmChoices,
-  withRhythm,
+  withEuclidValues,
 } from "./rhythmModulation"
 import { SCALE_FITS, ScaleFit, ScaleJSON } from "./scale"
 import {
@@ -400,14 +404,18 @@ export const settingValue = (
 /**
  * A modulation of a setting as it starts: across all of the setting's
  * values — but for a scale the patch has, its scales without none, so the
- * envelope can't take it away by accident.
+ * envelope can't take it away by accident; and for a Preset, only as far as
+ * the last preset the patch has, not into custom slots it doesn't hold.
  */
 export const defaultModulation = (
   patch: PatchJSON,
   target: ModulationTarget,
   cc: number,
 ): ModulationJSON => {
-  const choices = modulationChoices(target)
+  const choices =
+    target.kind === "voice" && target.setting === "preset"
+      ? heldPresetChoices(patch.customPresets)
+      : modulationChoices(target)
   const from =
     target.kind === "sequencer" &&
     target.setting === "scale" &&
@@ -461,16 +469,17 @@ const envelopeCC = (
   return exact === null ? null : Math.round(exact)
 }
 
-// A voice as each set of rhythm values plays it, for as long as the voice
-// is: withRhythm parses presets and redraws dots, which the engine would
-// otherwise do at every dot. The key is the values in modulation order.
+// A voice as each set of Euclidean values plays it, for as long as the
+// voice is: withEuclidValues redraws dots, which the engine would otherwise
+// do at every dot. The key is the values in modulation order.
 const rhythmVoices = new WeakMap<VoiceJSON, Map<string, VoiceJSON>>()
 
 /**
- * A voice's dots as `step` plays them, with its preset, length, pace and
- * rule: the voice itself unless the step drives one of its rhythm settings
- * to a value its dots aren't (see rhythmModulation.ts for the rule). Read
- * as the step lands, so it holds for the whole step.
+ * A voice's dots as `step`'s Euclidean Hits, Length and Rotate draw them,
+ * with the length they take: the voice itself unless the step drives one to
+ * a value its dots aren't (see rhythmModulation.ts for the rule). Read as
+ * the step lands, so it holds for the whole step. Its Preset is read dot by
+ * dot instead (presetValue, modulatedDot).
  */
 export const rhythmVoice = (
   patch: PatchJSON,
@@ -478,18 +487,18 @@ export const rhythmVoice = (
   step: StepIndex,
 ): VoiceJSON => {
   const own = patch.voices[voice]
-  const modulations = modulationLookup(patch.modulations).rhythms[voice]
+  const modulations = modulationLookup(patch.modulations).euclids[voice]
   if (modulations.length === 0) {
     return own
   }
-  let values: RhythmValues | undefined
+  let values: EuclidValues | undefined
   for (const modulation of modulations) {
     const { target } = modulation
     const cc = envelopeCC(patch.steps[step], modulation.cc, 0)
     if (
       cc !== null &&
       target.kind === "voice" &&
-      isRhythmSetting(target.setting)
+      isEuclidSetting(target.setting)
     ) {
       values ??= {}
       values[target.setting] = modulationValueAt(modulation, cc)
@@ -506,17 +515,58 @@ export const rhythmVoice = (
   }
   let played = known.get(key)
   if (played === undefined) {
-    played = withRhythm(own, values)
+    played = withEuclidValues(own, values)
     known.set(key, played)
   }
   return played
 }
 
 /**
+ * Where a voice's Preset envelope on `step` is read for a dot starting
+ * `time` beats in: there, within one loop of the voice's pattern from the
+ * step's start (presetLoopBeats), and at the step's start after it — the
+ * automation back at its starting value (rhythmModulation.ts).
+ */
+export const presetTime = (
+  patch: PatchJSON,
+  voice: VoiceIndex,
+  step: StepIndex,
+  time: number,
+): number =>
+  time < presetLoopBeats(modulatedVoice(patch, voice, step, 0)) ? time : 0
+
+/**
+ * The value a voice's Preset envelope on `step` has for a dot starting
+ * `time` beats in (presetTime), or undefined where the voice's Preset isn't
+ * modulated or the step has no envelope for its CC.
+ */
+export const presetValue = (
+  patch: PatchJSON,
+  voice: VoiceIndex,
+  step: StepIndex,
+  time: number,
+): ModulationValue | undefined => {
+  const modulation = modulationLookup(patch.modulations).presets[voice]
+  if (
+    modulation === undefined ||
+    !envelopeLookup(patch.steps[step].envelopes).firstByCC.has(modulation.cc)
+  ) {
+    return undefined
+  }
+  const cc = envelopeCC(
+    patch.steps[step],
+    modulation.cc,
+    presetTime(patch, voice, step, time),
+  )
+  return cc === null ? undefined : modulationValueAt(modulation, cc)
+}
+
+/**
  * A voice's settings `time` beats into `step`: its own, but for any a
  * modulation drives there — where the step has an envelope for its CC, the
- * value that stands for. Its rhythm comes first (rhythmVoice), so a step
- * driving its pace or rule too has the last word over a preset's.
+ * value that stands for. Its Euclidean rhythm comes first (rhythmVoice), so
+ * a step driving its pattern length too has the last word. Its Preset
+ * changes dots only (modulatedDot), never these.
  */
 export const modulatedVoice = (
   patch: PatchJSON,
@@ -659,9 +709,11 @@ export const movedScale = (
 }
 
 /**
- * A voice's dot `time` beats into `step`: as the step's rhythm draws it
- * (rhythmVoice), its options as the step's envelopes drive them; null where
- * nothing drives any of that, and the dot plays as the pattern has it.
+ * A voice's dot `time` beats into `step`: as the step's Euclidean values
+ * draw it (rhythmVoice), or its Preset envelope where the dot starts
+ * (presetValue, presetDot), its options as the step's envelopes drive them;
+ * null where nothing drives any of that, and the dot plays as the pattern
+ * has it.
  */
 export const modulatedDot = (
   patch: PatchJSON,
@@ -670,14 +722,21 @@ export const modulatedDot = (
   step: StepIndex,
   time: number,
 ): PatternStepJSON | null => {
+  const own = patch.voices[voice]
   const drawn = rhythmVoice(patch, voice, step)
+  const preset = presetValue(patch, voice, step, time)
+  const rhythm =
+    (preset === undefined
+      ? null
+      : presetDot(own, preset, dot, patch.customPresets)) ??
+    (drawn === own ? null : drawn.pattern[dot])
   const modulations = modulationLookup(patch.modulations).dots.get(
     dotKey(voice, dot),
   )
   if (modulations === undefined) {
-    return drawn === patch.voices[voice] ? null : drawn.pattern[dot]
+    return rhythm
   }
-  let settings = drawn.pattern[dot]
+  let settings = rhythm ?? own.pattern[dot]
   for (const modulation of modulations) {
     const { target } = modulation
     if (target.kind !== "dot") {
@@ -735,8 +794,9 @@ export interface ModulatedSetting {
 /**
  * Every setting `step` modulates, `time` beats in, and what it has them at:
  * those with an envelope for their CC on the step. The sequencer's pace,
- * Sync voices, a voice's Sync and its rhythm settings are as the step
- * landed, since that is the only time they are read.
+ * Sync voices, a voice's Sync and its Euclidean settings are as the step
+ * landed, since that is the only time they are read; a voice's Preset as a
+ * dot starting then reads it (presetTime).
  */
 export const modulatedSettings = (
   patch: PatchJSON,
@@ -749,8 +809,14 @@ export const modulatedSettings = (
       (target.kind === "sequencer" &&
         (target.setting === "pace" || target.setting === "syncVoices")) ||
       target.setting === "sync" ||
-      (target.kind === "voice" && isRhythmSetting(target.setting))
-    const ccValue = envelopeCC(patch.steps[step], cc, landed ? 0 : time)
+      (target.kind === "voice" && isEuclidSetting(target.setting))
+    const read =
+      target.kind === "voice" && target.setting === "preset"
+        ? presetTime(patch, target.voice, step, time)
+        : landed
+          ? 0
+          : time
+    const ccValue = envelopeCC(patch.steps[step], cc, read)
     return ccValue === null
       ? []
       : [

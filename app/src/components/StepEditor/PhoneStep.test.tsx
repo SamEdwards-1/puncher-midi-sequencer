@@ -671,6 +671,32 @@ describe("a phone's Presets sheet", () => {
     ).toHaveTextContent(/Bossa nova/)
   })
 
+  it("saves the dots as a preset, listed under Custom with a gear and a delete button of its own", () => {
+    const opened = openSheet()
+    fireEvent.click(opened.getByRole("button", { name: "Save as preset" }))
+    const name = opened.getByRole("textbox", { name: "Preset name" })
+    fireEvent.change(name, { target: { value: "Mine" } })
+    fireEvent.submit(name)
+    // Escape in the name would have left the sheet open: it is still there
+    expect(presetsSheet()).not.toBeNull()
+    fireEvent.click(field())
+    const list = within(listSheet() as HTMLElement)
+    expect(list.getByRole("group", { name: "Melody Custom" })).toBeVisible()
+    // checked, the dots being it, with Preset's gear on its row
+    expect(list.getByRole("option", { name: /^Mine/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    expect(
+      list
+        .getByRole("button", { name: "Modulation settings: Voice 1 · Preset" })
+        .closest("[data-preset-actions-of]"),
+    ).toHaveAttribute("data-preset-actions-of", "custom-1")
+    fireEvent.click(list.getByRole("button", { name: "Delete preset Mine" }))
+    expect(patch().customPresets).toBeUndefined()
+    expect(list.queryByRole("option", { name: /^Mine/ })).toBeNull()
+  })
+
   it("closes the list first on Escape, then the sheet, the wand focused", () => {
     openSheet()
     fireEvent.click(field())

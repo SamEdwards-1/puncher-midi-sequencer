@@ -1,7 +1,9 @@
+import { bySlot, CUSTOM_PRESET_IDS, presetNameOf } from "./customPresets"
 import { choiceIndex, modulationChoices, sameTarget } from "./modulation"
 import { MAX_PACE_BEATS, migratePace, PACE_BEATS, PaceId } from "./paces"
 import { normalizeSteps, SCALE_FITS, ScaleJSON } from "./scale"
 import {
+  CustomPresetJSON,
   EnvelopeJSON,
   EnvelopePointJSON,
   JumpJSON,
@@ -188,6 +190,18 @@ export const VOICE_FIELDS = {
 
 export const VoiceSchema: Check<VoiceJSON> = object(VOICE_FIELDS)
 
+/**
+ * A custom preset (customPresets.ts): in one of the slots, named, its pace,
+ * and from one dot to a whole pattern of them. A name is kept as the app
+ * would save it.
+ */
+export const CustomPresetSchema: Check<CustomPresetJSON> = object({
+  id: oneOf(CUSTOM_PRESET_IDS),
+  name: after(string, presetNameOf),
+  pace: PaceIdSchema,
+  dots: array(PatternStepSchema, { min: 1, max: MAX_PATTERN_LENGTH }),
+})
+
 export const ModOutSchema: Check<ModOutJSON> = object({
   source: oneOf([
     "seqX",
@@ -292,8 +306,9 @@ const ModulationValueSchema: Check<ModulationValue> = union(
  * A range's end is read as the setting's value nearest it, for a number;
  * one the setting has no such value for — a scale the sequencer no longer
  * offers, say — as the setting's first or last value. A Preset range's ends
- * are preset ids: once a patch can hold custom presets (#257), their ids
- * must be among its choices here, or a range ending on one is lost on load.
+ * are preset ids, a custom preset's slot among them: every slot is one of
+ * Preset's choices whether the patch holds it or not (customPresets.ts), so
+ * a range ending on one survives the load.
  */
 export const ModulationSchema: Check<ModulationJSON> = after(
   object({
@@ -363,6 +378,20 @@ export const PatchSchema: Check<PatchJSON> = object({
         modulations.findIndex((each) =>
           sameTarget(each.target, modulation.target),
         ) === index,
+    ),
+  ),
+  // files from before custom presets, and patches without, have none; a
+  // slot held twice keeps the first, and they're kept in slot order
+  customPresets: optional(
+    after(
+      array(CustomPresetSchema, { max: CUSTOM_PRESET_IDS.length }),
+      (presets) =>
+        bySlot(
+          presets.filter(
+            (preset, index) =>
+              presets.findIndex((each) => each.id === preset.id) === index,
+          ),
+        ),
     ),
   ),
 })
