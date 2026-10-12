@@ -1,4 +1,3 @@
-import CloseIcon from "mdi-react/CloseIcon"
 import {
   FC,
   ReactNode,
@@ -8,6 +7,7 @@ import {
   useState,
 } from "react"
 import { cn } from "./cn"
+import { CloseIcon } from "./mdi"
 
 export type ToastTone = "info" | "warning" | "error"
 

@@ -201,7 +201,7 @@ describe("the envelope editor", () => {
 
       const voices = voiceSettings(2)
       // the voice's own Velocity shows the same number
-      expect(voices.getByRole("textbox", { name: "Velocity" })).toHaveValue(
+      expect(voices.getByRole("spinbutton", { name: "Velocity" })).toHaveValue(
         "89",
       )
     })

@@ -270,7 +270,7 @@ describe("closing a voice", () => {
 
   it("closes on Escape, but not while a field is typed in", () => {
     fireEvent.contextMenu(dot(1, 1))
-    const field = dotOptions(1, 1).getByRole("textbox", { name: "Velocity" })
+    const field = dotOptions(1, 1).getByRole("spinbutton", { name: "Velocity" })
     field.focus()
     fireEvent.keyDown(field, { key: "Escape" })
     expect(isOpen(1)).toBe("true")
@@ -401,8 +401,8 @@ describe("the dot's options", () => {
 
     fireEvent.click(options.getByRole("switch", { name: "Dot 2 on" }))
     pick(options, "Articulation", "Tie")
-    pick(options, "Accent", "+")
-    pick(options, "Ratchet", "4")
+    pick(options, "Accent", "Louder")
+    pick(options, "Ratchet", "Played 4 times")
     choose(options.getByLabelText("Probability"), "25%")
     choose(options.getByLabelText("Condition"), "1x")
     expect(patch().voices[0].pattern[1]).toMatchObject({
@@ -445,7 +445,7 @@ describe("the dot's options", () => {
         name: "Copy, paste, shift, swap, insert, reset",
       }),
     ).toBeNull()
-    pick(options, "Ratchet", "2")
+    pick(options, "Ratchet", "Played 2 times")
     dotEdit(options, "Shift right")
     expect(patch().voices[0].pattern[2].ratchet).toBe(2)
     expect(patch().voices[0].pattern[1].ratchet).toBe(1)
@@ -469,7 +469,7 @@ describe("the dot's options", () => {
     fireEvent.contextMenu(dot(1, 2))
     const options = dotOptions(1, 2)
     expect(options.queryByRole("button", { name: "Shift right" })).toBeNull()
-    pick(options, "Ratchet", "2")
+    pick(options, "Ratchet", "Played 2 times")
     moreItem(options, "Shift right")
     expect(patch().voices[0].pattern[2].ratchet).toBe(2)
     expect(patch().voices[0].pattern[1].ratchet).toBe(1)
@@ -539,8 +539,8 @@ describe("the voice's settings", () => {
     // the gate's value in its name
     expect(voice.getByText(/^Gate/).textContent).toBe("Gate · 50%")
     // the pattern's length the strip's first control
-    expect(voice.getAllByRole("textbox")[0]).toHaveAccessibleName("Pattern")
-    expect(voice.getByRole("textbox", { name: "Pattern" })).toHaveValue("16")
+    expect(voice.getAllByRole("spinbutton")[0]).toHaveAccessibleName("Pattern")
+    expect(voice.getByRole("spinbutton", { name: "Pattern" })).toHaveValue("16")
     // the summary's values are controls now; the cycles stay
     expect(lane(1).querySelector("[data-summary]")).toBeNull()
     expect(lane(1).querySelector("[data-lane-cycles]")?.textContent).toBe(

@@ -18,7 +18,11 @@ import { useAudioExportSettings } from "../../hooks/useAudioExportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
 import { useStores } from "../../hooks/useStores"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import {
+  Localized,
+  useFormat,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { MAX_EXPORT_PASSES } from "../../stores/ExportSettingsStore"
 import { Button, ButtonGroup } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
@@ -31,8 +35,6 @@ const clock = (seconds: number) => {
   const whole = Math.round(seconds)
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
-
-const kHz = (rate: number) => `${rate / 1000} kHz`
 
 // A setting's label, and its control beside it.
 const Row: FC<{ label: ReactNode; children: ReactNode }> = ({
@@ -110,6 +112,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   const font = useMobxGetter(soundFonts, "selected")
   const { settings, set } = useAudioExportSettings()
   const localized = useLocalization()
+  const format = useFormat()
   // the SoundFont's name sits inside the hint, in a colour of its own
   const [before, after] = localized["sequencer-render-hint"].split("{font}")
   const render = useAudioRender()
@@ -217,7 +220,11 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
               label={localized["sequencer-render-sample-rate"]}
               choices={SAMPLE_RATES}
               value={settings.sampleRate}
-              name={kHz}
+              // "44.1 kHz", "44,1 kHz": the units in each language, the
+              // number with its decimal mark (3.1.2)
+              name={(rate) =>
+                format("sequencer-render-khz", { rate: rate / 1000 })
+              }
               onChange={(rate) => set("sampleRate", rate)}
             />
           </Row>
@@ -240,7 +247,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
                 label={localized["sequencer-render-bitrate"]}
                 choices={MP3_BITRATES}
                 value={settings.mp3Bitrate}
-                name={(kbps) => `${kbps} kbps`}
+                name={(kbps) => format("sequencer-render-kbps", { kbps })}
                 onChange={(kbps) => set("mp3Bitrate", kbps)}
               />
             </Row>
@@ -284,7 +291,9 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
                 value={settings.tail}
                 min={0}
                 max={MAX_TAIL_SECONDS}
-                format={(tail) => `${tail} s`}
+                format={(tail) =>
+                  format("sequencer-render-seconds", { seconds: tail })
+                }
                 parse={(text) => {
                   const tail = Number.parseFloat(text)
                   return Number.isFinite(tail) ? Math.round(tail) : null

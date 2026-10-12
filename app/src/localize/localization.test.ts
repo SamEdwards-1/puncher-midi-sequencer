@@ -1,9 +1,13 @@
 import {
+  PACE_LABELS,
+  PACES,
   RHYTHM_PRESET_GROUPS,
   RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
 } from "@midiseq/core"
 import { beforeAll, describe, expect, it } from "vitest"
+import { paceLabel } from "../components/ui/PaceIcon"
+import { SCALE_CHOICES, scaleNameLabel } from "../theory/scales"
 import en from "./en"
 import { format, templateParts } from "./format"
 import localization, {
@@ -11,6 +15,7 @@ import localization, {
   LANGUAGES,
   loadLanguage,
 } from "./localization"
+import { formatIn } from "./messages"
 
 describe("format", () => {
   it("fills in the blanks", () => {
@@ -133,6 +138,28 @@ describe("languages", () => {
       ),
     ]
     expect(keys.filter((key) => !table[key]?.trim())).toEqual([])
+  })
+
+  // paceLabel builds a pace's name from parts, and scaleNameLabel looks the
+  // common scales up; in English both must still say exactly what the core
+  // and the scale library do, which the webmcp tools keep using.
+  it("says paces and scales in English as the core and library do", () => {
+    const say = formatIn("en")
+    expect(PACES.filter((pace) => paceLabel(say, pace) !== PACE_LABELS[pace]))
+      .toEqual([])
+    expect(
+      SCALE_CHOICES.filter(
+        (choice) => scaleNameLabel(choice.name, say) !== choice.label,
+      ).map((choice) => choice.name),
+    ).toEqual([])
+  })
+
+  it("says paces and common scales in the page's language (3.1.2)", async () => {
+    await loadLanguage("fr")
+    const say = formatIn("fr")
+    expect(paceLabel(say, "8thD")).toBe("Croche pointée")
+    expect(paceLabel(say, "4bar")).toBe("4 mesures")
+    expect(scaleNameLabel("minor", say)).toBe("mineur")
   })
 
   it("knows each language by the browser's tags for it", () => {

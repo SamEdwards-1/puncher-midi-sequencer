@@ -55,7 +55,7 @@ describe("editing the sequencer", () => {
 
   it("shows the loop end only for a custom loop", () => {
     expect(
-      sequencerPanel().queryByRole("textbox", { name: "Loop end" }),
+      sequencerPanel().queryByRole("spinbutton", { name: "Loop end" }),
     ).toBeNull()
 
     pick(sequencerPanel(), "Loop", "Custom")
@@ -70,7 +70,7 @@ describe("editing the sequencer", () => {
         .getAllByRole("button", { name: /^Step \d+(,|$)/ })
         .map((step) => step.textContent)
     const typeSize = (text: string) => {
-      const field = sequencerPanel().getByRole("textbox", { name: "Size" })
+      const field = sequencerPanel().getByRole("spinbutton", { name: "Size" })
       fireEvent.focus(field)
       fireEvent.change(field, { target: { value: text } })
       fireEvent.keyDown(field, { key: "Enter" })
@@ -207,7 +207,7 @@ describe("editing the sequencer", () => {
 
     it("opens a dot's options for its own voice", () => {
       fireEvent.contextMenu(dot(2, 5))
-      pick(dotOptions(2, 5), "Ratchet", "2")
+      pick(dotOptions(2, 5), "Ratchet", "Played 2 times")
       expect(patch().voices[1].pattern[4].ratchet).toBe(2)
       expect(patch().voices[0].pattern[4].ratchet).toBe(1)
       expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
@@ -218,7 +218,7 @@ describe("editing the sequencer", () => {
 
     it("copies complete dot settings between voices and inserts a silent dot", () => {
       fireEvent.contextMenu(dot(1, 2))
-      pick(dotOptions(1, 2), "Ratchet", "3")
+      pick(dotOptions(1, 2), "Ratchet", "Played 3 times")
       dotEdit(dotOptions(1, 2), "Copy")
 
       fireEvent.contextMenu(dot(2, 4))
@@ -356,7 +356,7 @@ describe("editing the sequencer", () => {
 
   describe("typing the tempo", () => {
     const tempoField = () =>
-      screen.getByRole("textbox", { name: "Tempo" }) as HTMLInputElement
+      screen.getByRole("spinbutton", { name: "Tempo" }) as HTMLInputElement
 
     it("shows the units until it is focused", () => {
       expect(tempoField().value).toBe("120 BPM")

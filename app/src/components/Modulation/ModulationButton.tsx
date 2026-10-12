@@ -10,8 +10,6 @@ import {
   nextModulationCC,
   sameTarget,
 } from "@midiseq/core"
-import CogIcon from "mdi-react/CogIcon"
-import CogOutlineIcon from "mdi-react/CogOutlineIcon"
 import {
   FC,
   RefObject,
@@ -32,6 +30,7 @@ import {
 import { trackModulationSet } from "../../services/analytics"
 import { Button } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { CogIcon, CogOutlineIcon } from "../ui/mdi"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { modulationTargetLabel, modulationValueLabel } from "./labels"
@@ -337,8 +336,10 @@ const ModulationPopover: FC<{
               onChange={(cc) => change({ ...shown, cc })}
             />
           </div>
+          {/* two lines before it is cut off, so a long name ("Sound
+              Controller 10") shows whole, not only in its tooltip */}
           <span
-            className="min-w-0 truncate text-small text-fg-tertiary"
+            className="line-clamp-2 min-w-0 text-small text-fg-tertiary"
             title={CC_NAMES[shown.cc]}
           >
             {CC_NAMES[shown.cc]}
@@ -454,10 +455,11 @@ const RangeSelect: FC<{
   onChange: (value: ModulationJSON["from"]) => void
 }> = ({ label, target, value, onChange }) => {
   const localized = useLocalization()
+  const format = useFormat()
   const choices = modulationChoices(target)
   const option = (index: number) => (
     <option key={index} value={index}>
-      {modulationValueLabel(target, choices[index], localized)}
+      {modulationValueLabel(target, choices[index], localized, format)}
     </option>
   )
   return (

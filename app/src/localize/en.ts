@@ -657,6 +657,52 @@ const en = {
     "SoundFonts you add are saved in this browser.",
   "sequencer-soundfont-off-hint":
     "Heard once the built-in synth is chosen as an output in MIDI.",
+  // a stepper's buttons, by the stepper's own name
+  "sequencer-stepper-down": "{label} down",
+  "sequencer-stepper-up": "{label} up",
+  "sequencer-step-selection-edits": "Selected steps",
+  "sequencer-step-transpose": "Transpose the step",
+  "sequencer-step-transpose-octave-down": "Transpose down an octave",
+  "sequencer-step-transpose-semitone-down": "Transpose down a semitone",
+  "sequencer-step-transpose-semitone-up": "Transpose up a semitone",
+  "sequencer-step-transpose-octave-up": "Transpose up an octave",
+  "sequencer-envelope-tools": "Tool",
+  "sequencer-envelope-shape": "Shape",
+  "sequencer-dot-accent-softer": "Softer",
+  "sequencer-dot-accent-louder": "Louder",
+  "sequencer-dot-ratchet-count":
+    "{count, plural, one {Played once} other {Played # times}}",
+  "sequencer-dot-clipboard": "Copy and paste",
+  "sequencer-play-step-stop": "Stop step",
+  "sequencer-velocity-lane": "Velocity {voice}",
+  // the units, in each language's way of writing them, the number filled
+  // in with its decimal mark
+  "sequencer-render-khz": "{rate} kHz",
+  "sequencer-render-kbps": "{kbps} kbps",
+  "sequencer-render-seconds": "{seconds} s",
+  // a pace's name: in English exactly the core's PACE_LABELS
+  "sequencer-pace-bars": "{count, plural, one {# Bar} other {# Bars}}",
+  "sequencer-pace-half": "Half",
+  "sequencer-pace-4th": "4th",
+  "sequencer-pace-8th": "8th",
+  "sequencer-pace-16th": "16th",
+  "sequencer-pace-32nd": "32nd",
+  "sequencer-pace-dotted": "{note} D",
+  "sequencer-pace-triplet": "{note} T",
+  // the common scales; see theory/scales.ts
+  "sequencer-scale-name-major": "major",
+  "sequencer-scale-name-minor": "minor",
+  "sequencer-scale-name-dorian": "dorian",
+  "sequencer-scale-name-phrygian": "phrygian",
+  "sequencer-scale-name-lydian": "lydian",
+  "sequencer-scale-name-mixolydian": "mixolydian",
+  "sequencer-scale-name-locrian": "locrian",
+  "sequencer-scale-name-harmonic-minor": "harmonic minor",
+  "sequencer-scale-name-melodic-minor": "melodic minor",
+  "sequencer-scale-name-major-pentatonic": "major pentatonic",
+  "sequencer-scale-name-minor-pentatonic": "minor pentatonic",
+  "sequencer-scale-name-minor-blues": "minor blues",
+  "sequencer-scale-name-major-blues": "major blues",
 }
 
 export default en

@@ -107,7 +107,7 @@ describe("the Presets panel", () => {
     const settings = within(lane()).getByRole("group", {
       name: "Voice 1 settings",
     })
-    const pattern = within(settings).getByRole("textbox", { name: "Pattern" })
+    const pattern = within(settings).getByRole("spinbutton", { name: "Pattern" })
     expect(
       wand().compareDocumentPosition(pattern) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -139,9 +139,9 @@ describe("the Presets panel", () => {
 
   it("reads the dots: hits, length, a turn of 0, and Custom", async () => {
     const panel = await openPanel()
-    expect(panel.getByRole("textbox", { name: "Hits" })).toHaveValue("4")
-    expect(panel.getByRole("textbox", { name: "Length" })).toHaveValue("8")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("0")
+    expect(panel.getByRole("spinbutton", { name: "Hits" })).toHaveValue("4")
+    expect(panel.getByRole("spinbutton", { name: "Length" })).toHaveValue("8")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("0")
     expect(current()).toBe("Custom")
     expect(selectedPresets()).toEqual([])
     expect(foot()).toBe(
@@ -163,7 +163,7 @@ describe("the Presets panel", () => {
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     expect(shape()).toBe(".x..x.x.")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("2")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("2")
     // the two steps of Rotate are one undo
     undo()
     expect(shape()).toBe("x..x..x.")
@@ -183,10 +183,10 @@ describe("the Presets panel", () => {
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     expect(shape()).toBe("x.x.x.x.")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("2")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("2")
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     expect(shape()).toBe(".x.x.x.x")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("3")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("3")
   })
 
   it("reshapes the dots from the Edit buttons, each one undo", async () => {
@@ -337,7 +337,7 @@ describe("the Presets list", () => {
     // first in the panel, before the steppers
     expect(
       list().compareDocumentPosition(
-        within(dialog() as HTMLElement).getByRole("textbox", { name: "Hits" }),
+        within(dialog() as HTMLElement).getByRole("spinbutton", { name: "Hits" }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(list().style.maxHeight).toBe("384px")
@@ -406,7 +406,7 @@ describe("the Presets list", () => {
       name: "Voice 1 settings",
     })
     expect(
-      within(settings).getByRole("textbox", { name: "Pattern" }),
+      within(settings).getByRole("spinbutton", { name: "Pattern" }),
     ).toHaveValue("8")
     expect(current()).toBe("Custom")
     expect(foot()).toMatch(/One step reaches 1 of 8 dots$/)

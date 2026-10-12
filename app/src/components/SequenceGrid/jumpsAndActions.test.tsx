@@ -547,7 +547,7 @@ describe("step options", () => {
     fireEvent.contextMenu(dot)
 
     const options = dotOptions(1, 2)
-    pick(options, "Ratchet", "3")
+    pick(options, "Ratchet", "Played 3 times")
     expect(patch().voices[0].pattern[1].ratchet).toBe(3)
 
     choose(options.getByLabelText("Condition"), "7:7")
@@ -573,9 +573,9 @@ describe("step options", () => {
 
     fireEvent.contextMenu(dot())
     const options = () => dotOptions(1, 2)
-    pick(options(), "Ratchet", "3")
+    pick(options(), "Ratchet", "Played 3 times")
     pick(options(), "Articulation", "Hold")
-    pick(options(), "Accent", "+")
+    pick(options(), "Accent", "Louder")
     choose(options().getByLabelText("Probability"), "50%")
     choose(options().getByLabelText("Condition"), "2:2")
 

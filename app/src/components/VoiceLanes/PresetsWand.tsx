@@ -1,7 +1,7 @@
-import AutoFixIcon from "mdi-react/AutoFixIcon"
 import { FC } from "react"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { AutoFixIcon } from "../ui/mdi"
 
 /**
  * The wand that leads the open voice's strip, with no name drawn over it

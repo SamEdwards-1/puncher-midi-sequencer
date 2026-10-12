@@ -475,9 +475,14 @@ export const EnvelopeGraph: FC<{
         ? []
         : modulationStops(modulation).map(({ value, cc }) => ({
             cc,
-            label: modulationValueLabel(modulation.target, value, localized),
+            label: modulationValueLabel(
+              modulation.target,
+              value,
+              localized,
+              format,
+            ),
           })),
-    [modulation, localized],
+    [modulation, localized, format],
   )
   // the setting's own value, which a step without the envelope plays: where
   // the range reaches it
@@ -999,6 +1004,7 @@ export const EnvelopeGraph: FC<{
               modulation.target,
               modulationValueAt(modulation, point.value),
               localized,
+              format,
             ),
     })
 
@@ -1163,6 +1169,7 @@ export const EnvelopeGraph: FC<{
             modulation.target,
             modulationValueAt(modulation, value),
             localized,
+            format,
           )
     const labelWidth = 8 + 7 * text.length
     // clear of the eraser, where it is drawn

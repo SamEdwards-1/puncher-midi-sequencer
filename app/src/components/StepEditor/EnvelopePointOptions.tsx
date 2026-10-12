@@ -5,13 +5,13 @@ import {
   removePoint,
   snapToModulation,
 } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
 import { FC, useEffect, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
+import { CloseIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { usePopup } from "../ui/usePopup"
 
@@ -57,9 +57,14 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
         ? []
         : modulationStops(modulation).map(({ value, cc }) => ({
             value: cc,
-            label: modulationValueLabel(modulation.target, value, localized),
+            label: modulationValueLabel(
+              modulation.target,
+              value,
+              localized,
+              format,
+            ),
           })),
-    [modulation, localized],
+    [modulation, localized, format],
   )
 
   // a run of steps, or a drag, is one undo entry

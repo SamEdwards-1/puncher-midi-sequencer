@@ -6,7 +6,6 @@ import {
   modulatedVoice,
   NoteCollision,
   noteNumberToName,
-  PACE_LABELS,
   PatchJSON,
   PatternStepJSON,
   paceBeats,
@@ -17,8 +16,6 @@ import {
   VoiceIndex,
   withRhythmPreset,
 } from "@midiseq/core"
-import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
-import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
 import { comparer } from "mobx"
 import {
   FC,
@@ -69,6 +66,8 @@ import { Sheet } from "../Sheet/Sheet"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
+import { ArrowCollapseDownIcon, ArrowExpandUpIcon } from "../ui/mdi"
+import { paceLabel } from "../ui/PaceIcon"
 import { conditionPasses, passesText } from "../ui/PassDots"
 import { DotOptions } from "./DotOptions"
 import { LaneMotion } from "./laneMotion"
@@ -657,7 +656,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const summaryOf = (voiceIndex: VoiceIndex) => {
     const voice = voices[voiceIndex]
     return format("sequencer-voice-summary", {
-      pace: PACE_LABELS[voice.pace],
+      pace: paceLabel(format, voice.pace),
       length: voice.patternLength,
       rule: localized[`sequencer-rule-${voice.rule}`],
       cycles: landings[voiceIndex].cycles.shown,

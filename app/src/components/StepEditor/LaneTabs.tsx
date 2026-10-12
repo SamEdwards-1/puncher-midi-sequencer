@@ -1,7 +1,4 @@
 import { VoiceIndex } from "@midiseq/core"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import PlusIcon from "mdi-react/PlusIcon"
 import {
   FC,
   KeyboardEvent,
@@ -15,6 +12,7 @@ import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 import { ContextMenu, MenuItem, Point } from "../ui/Menu"
+import { ChevronDownIcon, CloseIcon, PlusIcon } from "../ui/mdi"
 import { fitTabs } from "./fitTabs"
 
 export interface LaneTab {

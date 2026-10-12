@@ -1,5 +1,4 @@
 import { VoiceIndex } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
 import {
   FC,
   HTMLAttributes,
@@ -15,6 +14,7 @@ import {
 } from "../../design-system/SequencerPrimitives"
 import { useLocalization } from "../../localize/useLocalization"
 import { Button, IconButton } from "../ui/Button"
+import { CloseIcon } from "../ui/mdi"
 import { modalOver, popupIn, wrapTab } from "../ui/modal"
 
 /**

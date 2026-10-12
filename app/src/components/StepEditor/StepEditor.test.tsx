@@ -151,9 +151,9 @@ describe("step editor", () => {
 
   it("transposes the whole step", () => {
     setup([60, 64])
-    click("+12")
+    click("Transpose up an octave")
     expect(patch().steps[0].notes).toEqual([72, 76])
-    click("-1")
+    click("Transpose down a semitone")
     expect(patch().steps[0].notes).toEqual([71, 75])
   })
 

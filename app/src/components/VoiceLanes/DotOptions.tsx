@@ -16,12 +16,6 @@ import {
   VoiceIndex,
 } from "@midiseq/core"
 import type { MdiReactIconComponentType } from "mdi-react"
-import ContentCopyIcon from "mdi-react/ContentCopyIcon"
-import ContentPasteIcon from "mdi-react/ContentPasteIcon"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import MenuLeftIcon from "mdi-react/MenuLeftIcon"
-import MenuRightIcon from "mdi-react/MenuRightIcon"
-import RestoreIcon from "mdi-react/RestoreIcon"
 import { FC, Fragment, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
@@ -51,6 +45,14 @@ import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
+import {
+  ContentCopyIcon,
+  ContentPasteIcon,
+  DotsHorizontalIcon,
+  MenuLeftIcon,
+  MenuRightIcon,
+  RestoreIcon,
+} from "../ui/mdi"
 import { conditionPasses, PassDots } from "../ui/PassDots"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
@@ -89,15 +91,30 @@ interface DotEdit {
 // The edits in their groups, as the strip shows them in a row: the
 // clipboard, each move to the left and to the right under its name, and the
 // reset. The menu sets the clipboard and the reset apart from the moves.
+// `name` is drawn over a group; `label` is what every group is read as,
+// drawn name or not (1.3.1).
 const EDIT_GROUPS: {
   name?: LocalizationKey
+  label: LocalizationKey
   keys: DotEdit["key"][]
 }[] = [
-  { keys: ["copy", "paste"] },
-  { name: "sequencer-dot-shift", keys: ["shift-left", "shift-right"] },
-  { name: "sequencer-dot-swap", keys: ["swap-left", "swap-right"] },
-  { name: "sequencer-dot-insert", keys: ["insert-before", "insert-after"] },
-  { keys: ["reset"] },
+  { label: "sequencer-dot-clipboard", keys: ["copy", "paste"] },
+  {
+    name: "sequencer-dot-shift",
+    label: "sequencer-dot-shift",
+    keys: ["shift-left", "shift-right"],
+  },
+  {
+    name: "sequencer-dot-swap",
+    label: "sequencer-dot-swap",
+    keys: ["swap-left", "swap-right"],
+  },
+  {
+    name: "sequencer-dot-insert",
+    label: "sequencer-dot-insert",
+    keys: ["insert-before", "insert-after"],
+  },
+  { label: "sequencer-dot-reset", keys: ["reset"] },
 ]
 
 // each edit's glyph in the strip, a move's the way it goes
@@ -306,6 +323,12 @@ export const DotOptions: FC<DotOptionsProps> = ({
                   : value === "-"
                     ? "−"
                     : value,
+              name:
+                value === "-"
+                  ? localized["sequencer-dot-accent-softer"]
+                  : value === "+"
+                    ? localized["sequencer-dot-accent-louder"]
+                    : undefined,
             }))}
             // an accent picked here is exactly that accent, so it clears
             // any velocity of the dot's own
@@ -345,7 +368,11 @@ export const DotOptions: FC<DotOptionsProps> = ({
           <Choices
             label={localized["sequencer-dot-ratchet"]}
             value={shown(dot.ratchet)}
-            options={RATCHETS.map((value) => ({ value, text: String(value) }))}
+            options={RATCHETS.map((value) => ({
+              value,
+              text: String(value),
+              name: format("sequencer-dot-ratchet-count", { count: value }),
+            }))}
             onPick={(ratchet) => change({ ratchet })}
           />
         )}
@@ -435,18 +462,14 @@ export const DotOptions: FC<DotOptionsProps> = ({
           {inline ? (
             // a bar for each group, a move's under its name
             <div className="flex items-end gap-group" data-dot-edits>
-              {EDIT_GROUPS.map(({ name, keys }) => (
+              {EDIT_GROUPS.map(({ name, label, keys }) => (
                 <div key={keys[0]} className={STRIP_NAMED}>
                   {name !== undefined && (
                     <span aria-hidden className={STRIP_LABEL}>
                       {localized[name]}
                     </span>
                   )}
-                  <ButtonGroup
-                    aria-label={
-                      name === undefined ? undefined : localized[name]
-                    }
-                  >
+                  <ButtonGroup aria-label={localized[label]}>
                     {keys.map((key) => {
                       const edit = editOf(key)
                       const Icon = EDIT_ICONS[key]

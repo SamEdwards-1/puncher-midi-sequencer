@@ -1,5 +1,3 @@
-import DeleteOutlineIcon from "mdi-react/DeleteOutlineIcon"
-import InformationOutlineIcon from "mdi-react/InformationOutlineIcon"
 import { ChangeEvent, FC, useId, useRef, useState } from "react"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
@@ -19,6 +17,7 @@ import {
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
+import { DeleteOutlineIcon, InformationOutlineIcon } from "../ui/mdi"
 
 const MESSAGE = "m-0 text-small text-fg-tertiary"
 

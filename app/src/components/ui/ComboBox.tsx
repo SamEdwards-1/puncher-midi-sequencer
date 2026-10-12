@@ -1,5 +1,3 @@
-import CheckIcon from "mdi-react/CheckIcon"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import {
   CSSProperties,
   KeyboardEvent,
@@ -15,6 +13,7 @@ import { useStores } from "../../hooks/useStores"
 import { observeDrag } from "../StepEditor/observeDrag"
 import { cn } from "./cn"
 import { dragTravel } from "./dragSpeed"
+import { CheckIcon, ChevronDownIcon } from "./mdi"
 
 export interface ComboOption<T> {
   value: T

@@ -1,9 +1,4 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
-import AutoFixIcon from "mdi-react/AutoFixIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import TuneVariantIcon from "mdi-react/TuneVariantIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, ReactNode } from "react"
 import {
   VoiceNumber,
@@ -14,6 +9,13 @@ import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
+import {
+  AutoFixIcon,
+  CloseIcon,
+  HeadphonesIcon,
+  TuneVariantIcon,
+  VolumeOffIcon,
+} from "../ui/mdi"
 import { openOnLaneClick, RowMarks } from "./VoiceLane"
 
 // The open voice's dots on a phone: two rows of eight.

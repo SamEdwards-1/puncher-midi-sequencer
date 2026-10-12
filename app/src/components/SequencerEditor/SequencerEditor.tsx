@@ -107,6 +107,9 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
             id={tabId(name)}
             aria-selected={pane === name}
             aria-controls={pane === name ? panelId : undefined}
+            // one Tab stop for the tabs, the selected one's; the arrows
+            // move between them (APG tabs, 2.4.3)
+            tabIndex={pane === name ? 0 : -1}
             className={cn(
               // all of them in a 320 px window, in every language
               "h-11 min-w-0 flex-1 truncate border-b-[0.15rem] px-1 font-semibold text-body hover:bg-highlight",

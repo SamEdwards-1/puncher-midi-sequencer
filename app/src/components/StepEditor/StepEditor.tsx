@@ -2,17 +2,11 @@ import {
   inScale,
   modulatedVoice,
   noteNumberToName,
-  PACE_LABELS,
   rulePositions,
   StepState,
   stepPace,
   VoiceIndex,
 } from "@midiseq/core"
-import AlertIcon from "mdi-react/AlertIcon"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import PlusIcon from "mdi-react/PlusIcon"
 import { comparer } from "mobx"
 import {
   FC,
@@ -34,6 +28,7 @@ import {
   useStepEditorOpen,
 } from "../../hooks/useSequencerView"
 import {
+  LocalizationKey,
   Localized,
   useFormat,
   useLocalization,
@@ -45,7 +40,15 @@ import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
 import { Point } from "../ui/Menu"
+import {
+  AlertIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  DotsHorizontalIcon,
+  PlusIcon,
+} from "../ui/mdi"
 import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
+import { paceLabel } from "../ui/PaceIcon"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
@@ -61,6 +64,14 @@ const Row: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
 )
 
 const STATES: StepState[] = ["normal", "rest", "skip"]
+
+// the whole step up or down, each by what it is named for
+const TRANSPOSES: [number, LocalizationKey][] = [
+  [-12, "sequencer-step-transpose-octave-down"],
+  [-1, "sequencer-step-transpose-semitone-down"],
+  [1, "sequencer-step-transpose-semitone-up"],
+  [12, "sequencer-step-transpose-octave-up"],
+]
 
 // the dot pattern's tile, as bg-dots draws it
 const DOT_TILE = 12
@@ -309,8 +320,8 @@ export const StepEditor: FC<{
                   data-step-scale
                 >
                   {[
-                    scale === null ? null : scaleLabel(scale),
-                    PACE_LABELS[pace],
+                    scale === null ? null : scaleLabel(scale, format),
+                    paceLabel(format, pace),
                   ]
                     .filter((part) => part !== null)
                     .join(" · ")}
@@ -363,7 +374,9 @@ export const StepEditor: FC<{
                 )}
               >
                 {!phone && (
-                  <ButtonGroup>
+                  <ButtonGroup
+                    aria-label={localized["sequencer-step-selection-edits"]}
+                  >
                     <Button type="button" size="sm" onClick={selection.copy}>
                       <Localized name="sequencer-step-copy" />
                     </Button>
@@ -458,7 +471,7 @@ export const StepEditor: FC<{
                       <dd className={LABELLED}>
                         {scale === null
                           ? localized["sequencer-scale-none"]
-                          : scaleLabel(scale)}
+                          : scaleLabel(scale, format)}
                       </dd>
                     </dl>
                   </div>
@@ -601,13 +614,19 @@ export const StepEditor: FC<{
                         </Button>
                       )}
                       {/* the whole step up or down, at the far end */}
-                      <ButtonGroup className="ml-auto">
-                        {[-12, -1, 1, 12].map((semitones) => (
+                      <ButtonGroup
+                        className="ml-auto"
+                        aria-label={localized["sequencer-step-transpose"]}
+                      >
+                        {TRANSPOSES.map(([semitones, name]) => (
                           <Button
                             key={semitones}
                             type="button"
                             size="sm"
                             className="font-mono"
+                            // "+12" read out says nothing of what it does
+                            aria-label={localized[name]}
+                            title={localized[name]}
                             disabled={step.notes.length === 0}
                             onClick={() => transpose(selected, semitones)}
                           >

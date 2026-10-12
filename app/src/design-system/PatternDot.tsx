@@ -1,8 +1,7 @@
 import type { Accent, PaceId } from "@midiseq/core"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import type { ButtonHTMLAttributes, CSSProperties, FC, ReactNode } from "react"
 import { cn } from "../components/ui/cn"
+import { ChevronDownIcon, MusicNoteIcon } from "../components/ui/mdi"
 import { PaceIcon } from "../components/ui/PaceIcon"
 import { type VoiceIndex, voiceStyle } from "./SequencerPrimitives"
 

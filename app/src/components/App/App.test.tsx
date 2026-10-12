@@ -169,7 +169,7 @@ describe("App", () => {
   it("drags a typed-in number up and down, as one undo", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
-    const tempo = screen.getByRole("textbox", { name: "Tempo" })
+    const tempo = screen.getByRole("spinbutton", { name: "Tempo" })
 
     vi.useFakeTimers({ toFake: ["performance"] })
     try {
@@ -212,7 +212,7 @@ describe("App", () => {
     render(<App rootStore={rootStore} />)
     // at the head of the open voice's dots
     openVoice(1)
-    const pattern = screen.getByRole("textbox", { name: "Pattern" })
+    const pattern = screen.getByRole("spinbutton", { name: "Pattern" })
     const dragging = () => "midiseqDragging" in document.documentElement.dataset
     expect(rootStore.sequencerStore.patch.voices[0].patternLength).toBe(16)
 
@@ -239,7 +239,7 @@ describe("App", () => {
     render(<App rootStore={rootStore} />)
     const transpose = within(
       screen.getByRole("group", { name: "Sequencer" }),
-    ).getByRole("textbox", { name: "Transpose" })
+    ).getByRole("spinbutton", { name: "Transpose" })
 
     const type = (text: string) => {
       fireEvent.focus(transpose)
@@ -257,7 +257,7 @@ describe("App", () => {
 
   it("focuses a typed-in number on a press that doesn't move", () => {
     render(<App rootStore={createStore()} />)
-    const tempo = screen.getByRole("textbox", { name: "Tempo" })
+    const tempo = screen.getByRole("spinbutton", { name: "Tempo" })
 
     fireEvent.mouseDown(tempo, { button: 0, clientY: 100 })
     fireEvent.mouseUp(document, { clientY: 100 })

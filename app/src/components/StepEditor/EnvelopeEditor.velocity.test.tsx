@@ -406,7 +406,7 @@ describe("the envelope editor", () => {
     it("follows an accent picked on the dot", () => {
       setup(null, withNotes)
       fireEvent.contextMenu(dot(2))
-      pick(dotOptions(1, 2), "Accent", "−")
+      pick(dotOptions(1, 2), "Accent", "Softer")
       expect(velocities()).toEqual([64, 44])
     })
 
@@ -414,7 +414,7 @@ describe("the envelope editor", () => {
       setup(null, withNotes)
       fireEvent.contextMenu(dot(2))
       const options = dotOptions(1, 2)
-      const field = options.getByRole("textbox", { name: "Velocity" })
+      const field = options.getByRole("spinbutton", { name: "Velocity" })
       expect(field).toHaveValue("64")
 
       // near the + accent's 84, but kept as typed
@@ -436,7 +436,7 @@ describe("the envelope editor", () => {
       expect(
         within(options.getByRole("group", { name: "Accent" })).getByRole(
           "button",
-          { name: "+" },
+          { name: "Louder" },
         ),
       ).toHaveAttribute("aria-pressed", "true")
     })

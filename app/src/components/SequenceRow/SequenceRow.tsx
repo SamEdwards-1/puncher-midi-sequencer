@@ -4,10 +4,9 @@ import {
   NOTES_PER_STEP,
   stepCount,
 } from "@midiseq/core"
-import AutoFixIcon from "mdi-react/AutoFixIcon"
 import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
-import { useLocalization } from "../../localize/useLocalization"
+import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
 import {
   ModulatedControl,
@@ -27,7 +26,8 @@ import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { DirectionIcon } from "../ui/icons"
-import { PACE_OPTIONS } from "../ui/PaceIcon"
+import { AutoFixIcon } from "../ui/mdi"
+import { paceOptions } from "../ui/PaceIcon"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import {
@@ -116,6 +116,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
   } = useSequencerSettings()
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
+  const format = useFormat()
   const { strip, folded } = useStripFolds(false, undefined, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
@@ -167,7 +168,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                 aria-label={localized["sequencer-pace"]}
                 withIcon
                 value={shown(settings.pace)}
-                options={PACE_OPTIONS}
+                options={paceOptions(format)}
                 onChange={(pace) => editSequencer({ pace })}
               />
             )}

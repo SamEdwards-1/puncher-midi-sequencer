@@ -1,40 +1,42 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import AlertIcon from "mdi-react/AlertIcon"
-import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
-import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
-import AutoFixIcon from "mdi-react/AutoFixIcon"
-import CheckIcon from "mdi-react/CheckIcon"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import ChevronRightIcon from "mdi-react/ChevronRightIcon"
-import ChevronUpIcon from "mdi-react/ChevronUpIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import CogIcon from "mdi-react/CogIcon"
-import CogOutlineIcon from "mdi-react/CogOutlineIcon"
-import CrosshairsGpsIcon from "mdi-react/CrosshairsGpsIcon"
-import CursorDefaultOutlineIcon from "mdi-react/CursorDefaultOutlineIcon"
-import DeleteOutlineIcon from "mdi-react/DeleteOutlineIcon"
-import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
-import EraserIcon from "mdi-react/EraserIcon"
-import HandBackRightIcon from "mdi-react/HandBackRightIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import InformationOutlineIcon from "mdi-react/InformationOutlineIcon"
-import MinusIcon from "mdi-react/MinusIcon"
-import MusicNoteIcon from "mdi-react/MusicNoteIcon"
-import PauseIcon from "mdi-react/PauseIcon"
-import PencilIcon from "mdi-react/PencilIcon"
-import PlayIcon from "mdi-react/PlayIcon"
-import PlusIcon from "mdi-react/PlusIcon"
-import RecordIcon from "mdi-react/RecordIcon"
-import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
-import SquareWaveIcon from "mdi-react/SquareWaveIcon"
-import StopIcon from "mdi-react/StopIcon"
-import SwapVerticalIcon from "mdi-react/SwapVerticalIcon"
-import VolumeHighIcon from "mdi-react/VolumeHighIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FlipIcon } from "../components/SequenceGrid/FlipIcon"
 import { SyncIcon } from "../components/SequenceGrid/SyncIcon"
 import { IconButton, ToolbarButton } from "../components/ui/Button"
 import { MaximizeIcon, MinimizeIcon } from "../components/ui/icons"
+import {
+  AlertIcon,
+  ArrowCollapseDownIcon,
+  ArrowExpandUpIcon,
+  AutoFixIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  CogIcon,
+  CogOutlineIcon,
+  CrosshairsGpsIcon,
+  CursorDefaultOutlineIcon,
+  DeleteOutlineIcon,
+  DotsVerticalIcon,
+  EraserIcon,
+  HandBackRightIcon,
+  HeadphonesIcon,
+  InformationOutlineIcon,
+  MinusIcon,
+  MusicNoteIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  RecordIcon,
+  SlopeUphillIcon,
+  SquareWaveIcon,
+  StopIcon,
+  SwapVerticalIcon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from "../components/ui/mdi"
 import { RestIcon } from "../components/ui/RestIcon"
 import { StoryLayout } from "./StoryLayout"
 

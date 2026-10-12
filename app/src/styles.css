@@ -284,9 +284,10 @@
 }
 
 @layer base {
-  /* The standalone shell. A host page brings its own. */
+  /* The standalone shell. A host page brings its own. 100%, not 16px: the
+     browser's default size is the reader's, and rem sizes follow it (1.4.4). */
   html {
-    font-size: 16px;
+    font-size: 100%;
   }
 
   html,
