@@ -105,6 +105,8 @@ const ja: Translation = {
   "sequencer-import-start": "読み込み開始",
   "sequencer-import-end": "読み込み終了",
   "sequencer-import-bar": "{bar} 小節目",
+  "sequencer-import-start-bar": "開始小節",
+  "sequencer-import-end-bar": "終了小節",
   "sequencer-import-parts": "トラック",
   "sequencer-import-no-notes": "このファイルにはノートがありません。",
   "sequencer-import-track": "トラック {track}",
@@ -329,8 +331,17 @@ const ja: Translation = {
   "sequencer-collapse-scale":
     "スケールを折りたたむ — シーケンスで使う音だけを表示",
   "sequencer-roll-dot-tag": "ドット {dot} · {note} · {velocity}",
-  "sequencer-envelope-ruler":
-    "ルーラー — 上にドラッグで拡大、下で縮小、横でスクロール",
+  "sequencer-envelope-ruler": "ルーラー",
+  "sequencer-envelope-ruler-hint":
+    "ルーラー — 上にドラッグで拡大、下で縮小、横でスクロール、クリックで中央へ",
+  "sequencer-envelope-ruler-view": "{from} から {to}",
+  "sequencer-zoom-in": "拡大",
+  "sequencer-zoom-out": "縮小",
+  "sequencer-zoom-fit": "全体を表示",
+  "sequencer-envelope-point-at": "ポイント {point}、{position}：{value}",
+  "sequencer-envelope-no-points": "ポイントなし",
+  "sequencer-envelope-keys-hint":
+    "左右でポイントを選択、Shift でグリッドに沿って移動、上下で値を変更、Insert で追加、Delete で削除、Enter でオプションを開きます。",
   "sequencer-action-latch": "ラッチ",
   "sequencer-preview": "ステップを試聴",
   "sequencer-preview-step": "ステップ {step} を試聴",

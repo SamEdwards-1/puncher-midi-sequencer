@@ -109,6 +109,8 @@ const fr: Translation = {
   "sequencer-import-start": "Début de l’import",
   "sequencer-import-end": "Fin de l’import",
   "sequencer-import-bar": "mesure {bar}",
+  "sequencer-import-start-bar": "Mesure de début",
+  "sequencer-import-end-bar": "Mesure de fin",
   "sequencer-import-parts": "Pistes",
   "sequencer-import-no-notes": "Ce fichier ne contient aucune note.",
   "sequencer-import-track": "Piste {track}",
@@ -336,8 +338,17 @@ const fr: Translation = {
   "sequencer-collapse-scale":
     "Replier la gamme — n’afficher que les touches jouées par la séquence",
   "sequencer-roll-dot-tag": "Pastille {dot} · {note} · {velocity}",
-  "sequencer-envelope-ruler":
-    "Règle — glissez vers le haut pour zoomer, vers le bas pour dézoomer, sur le côté pour faire défiler",
+  "sequencer-envelope-ruler": "Règle",
+  "sequencer-envelope-ruler-hint":
+    "Règle — glissez vers le haut pour zoomer, vers le bas pour dézoomer, sur le côté pour faire défiler, ou cliquez pour centrer",
+  "sequencer-envelope-ruler-view": "{from} à {to}",
+  "sequencer-zoom-in": "Zoomer",
+  "sequencer-zoom-out": "Dézoomer",
+  "sequencer-zoom-fit": "Tout afficher",
+  "sequencer-envelope-point-at": "Point {point} à {position} : {value}",
+  "sequencer-envelope-no-points": "Aucun point",
+  "sequencer-envelope-keys-hint":
+    "Gauche et Droite choisissent un point, Maj le déplace sur la grille, Haut et Bas changent sa valeur, Inser ajoute un point, Suppr le supprime, Entrée ouvre ses options.",
   "sequencer-action-latch": "Verrou",
   "sequencer-preview": "Pré-écoute",
   "sequencer-preview-step": "Pré-écouter le pas {step}",

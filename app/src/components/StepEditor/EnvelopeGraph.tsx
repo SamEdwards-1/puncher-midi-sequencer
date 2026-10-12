@@ -44,12 +44,13 @@ import {
   RefObject,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react"
-import { usePatchGesture } from "../../actions/patch"
+import { usePatchEditor, usePatchGesture } from "../../actions/patch"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
@@ -70,7 +71,7 @@ import { IconButton } from "../ui/Button"
 import { MaximizeIcon, MinimizeIcon } from "../ui/icons"
 import { joinedDots } from "../VoiceLanes/joins"
 import { EnvelopePointOptions } from "./EnvelopePointOptions"
-import { EnvelopeRuler } from "./EnvelopeRuler"
+import { EnvelopeRuler, RulerZoom } from "./EnvelopeRuler"
 import {
   areaPath,
   cellAt,
@@ -90,10 +91,11 @@ import {
   valueAtY,
   WHOLE_STEP,
 } from "./envelopeGeometry"
+import { envelopeKey } from "./envelopeKeys"
 import { observeDrag } from "./observeDrag"
 import { PianoKeys } from "./PianoKeys"
 import { Playhead } from "./Playhead"
-import { bandBeats } from "./rulerView"
+import { bandBeats, positionLabel } from "./rulerView"
 import {
   dotKey,
   hitLollipop,
@@ -350,6 +352,11 @@ const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
  * delete it. Draw: drag to paint values across the grid. Points snap to
  * the grid unless Alt is held, and B switches between the two.
  *
+ * From the keyboard a CC roll is a horizontal listbox of its points (see
+ * envelopeKeys.ts for the keys): one point is active, named to a screen
+ * reader through aria-activedescendant, and edits to it are said again in a
+ * live region, as a changed option's name isn't reliably announced.
+ *
  * Velocity is drawn as in Signal's velocity pane: a lollipop for each note,
  * its head where the note starts, as high as it plays, its stem as long as
  * the note sounds. The voice on show is in its colour and can be edited; the
@@ -426,7 +433,19 @@ export const EnvelopeGraph: FC<{
     id: number
     index: number
     at: { x: number; y: number }
+    // opened from the keyboard, so focus goes back to the roll on close
+    keyboard?: boolean
   } | null>(null)
+  // the point the keyboard is on, an index into the step's points
+  const [active, setActive] = useState<number | null>(null)
+  // a keyboard edit to the active point, said again by the live region
+  const [announcement, setAnnouncement] = useState("")
+  // set by a press, so focus from the mouse doesn't pick a point
+  const pressed = useRef(false)
+  const [focused, setFocused] = useState(false)
+  const pointIds = useId()
+  const hintId = useId()
+  const { editEnvelopePoints } = usePatchEditor()
   const envelope = lane.kind === "cc" ? lane.envelope : null
   // A velocity line runs from note to note; an envelope has its own shape,
   // and one about to be drawn onto the step will step, as new ones do.
@@ -584,7 +603,9 @@ export const EnvelopeGraph: FC<{
     }
     // keeps the page from selecting text under a drag
     event.preventDefault()
+    pressed.current = true
     frame.current?.focus()
+    pressed.current = false
     setDragging(true)
     document.addEventListener("mouseup", () => setDragging(false), {
       once: true,
@@ -633,6 +654,8 @@ export const EnvelopeGraph: FC<{
     const pointIndex = hitPoint(original, plot, start.x, start.y)
     if (pointIndex !== null) {
       const point = original[pointIndex]
+      // the keyboard carries on from the point the mouse took
+      setActive(pointIndex)
       observeDrag(down, {
         onMove: (move, delta) => {
           const time =
@@ -942,10 +965,129 @@ export const EnvelopeGraph: FC<{
     pointMenu.step === step &&
     pointMenu.id === envelope.id &&
     pointMenu.index < envelope.points.length
-  const closePointMenu = useCallback(() => setPointMenu(null), [])
+  const keyboardMenu = pointMenu?.keyboard === true
+  const closePointMenu = useCallback(() => {
+    setPointMenu(null)
+    // Opened from the keyboard, focus goes back where it came from, unless a
+    // press elsewhere has taken it on.
+    const focus = document.activeElement
+    if (
+      keyboardMenu &&
+      (focus === null ||
+        focus === document.body ||
+        focus.closest("[data-envelope-point-options]") !== null)
+    ) {
+      frame.current?.focus()
+    }
+  }, [keyboardMenu])
 
-  // On the graph B is Live's Draw key, and goes no further.
+  // the point the keyboard is on, while the roll has one
+  const activeIndex =
+    lane.kind === "cc" && active !== null && active < points.length
+      ? active
+      : null
+  const pointId = (index: number) => `${pointIds}-point-${index}`
+  // a point as a screen reader hears it, e.g. "Point 2 at 1.1.3: 96"
+  const pointLabel = (index: number, point: EnvelopePointJSON) =>
+    format("sequencer-envelope-point-at", {
+      point: index + 1,
+      position: positionLabel(point.time * stepBeats),
+      value:
+        modulation === undefined
+          ? String(Math.round(point.value))
+          : modulationValueLabel(
+              modulation.target,
+              modulationValueAt(modulation, point.value),
+              localized,
+            ),
+    })
+
+  // A keyboard edit, written as the mouse's are; a run of nudges to one point
+  // undoes as one, as the point's options' steps do.
+  const writePoints = (
+    next: EnvelopePointJSON[],
+    nudged: number | null,
+  ): EnvelopePointJSON[] => {
+    const snapped = next.map((point) => ({
+      ...point,
+      value: snapValue(point.value),
+    }))
+    const beats = toBeatTimes(snapped, stepBeats)
+    if (envelope !== null) {
+      editEnvelopePoints(
+        step,
+        envelope.id,
+        beats,
+        nudged === null
+          ? undefined
+          : `envelope-point-${step}-${envelope.id}-${nudged}`,
+      )
+    } else if (lane.kind === "cc") {
+      beginGesture()(
+        addEnvelope(sequencerStore.patch, step, {
+          cc: lane.cc,
+          channel: lane.channel,
+          points: beats,
+        }),
+      )
+    }
+    return snapped
+  }
+
+  const onPointKey = (event: KeyboardEvent) => {
+    if (lane.kind !== "cc") {
+      return false
+    }
+    const result = envelopeKey(event, {
+      points,
+      active: activeIndex,
+      grid,
+      shape,
+      viewStart: view.start,
+      stops: stops.map(({ cc }) => cc),
+      emptyValue: ownValue ?? ENVELOPE_MAX_VALUE / 2,
+    })
+    if (result === null) {
+      return false
+    }
+    if (result.kind === "select") {
+      setActive(result.index)
+    } else if (result.kind === "edit") {
+      const written = writePoints(
+        result.points,
+        result.nudge ? result.index : null,
+      )
+      setActive(result.index)
+      setAnnouncement(
+        result.index === null
+          ? localized["sequencer-envelope-no-points"]
+          : pointLabel(result.index, written[result.index]),
+      )
+    } else if (envelope !== null) {
+      const point = points[result.index]
+      const rect = svg.current?.getBoundingClientRect()
+      setPointMenu({
+        step,
+        id: envelope.id,
+        index: result.index,
+        at: {
+          x: (rect?.left ?? 0) + toX(plot, point.time) + HANDLE,
+          y: (rect?.top ?? 0) + toY(plot, point.value) + HANDLE,
+        },
+        keyboard: true,
+      })
+    }
+    return true
+  }
+
+  // On the graph B is Live's Draw key, and goes no further; nor do the
+  // points' keys, which the app would otherwise take for its own.
   const onKeyDown = (event: KeyboardEvent) => {
+    if (onPointKey(event)) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     if (
       event.code !== "KeyB" ||
       event.ctrlKey ||
@@ -1231,7 +1373,7 @@ export const EnvelopeGraph: FC<{
             )}
           </IconButton>
         </div>
-        <div className="min-w-0 border-b border-divider">
+        <div className="relative min-w-0 border-b border-divider">
           <EnvelopeRuler
             plot={plot}
             stepBeats={stepBeats}
@@ -1239,6 +1381,13 @@ export const EnvelopeGraph: FC<{
             onView={setView}
             onMark={setMark}
             height={ROLL_RULER - 1}
+          />
+          {/* at the ruler's end, on its ground, over the last label */}
+          <RulerZoom
+            view={view}
+            stepBeats={stepBeats}
+            onView={setView}
+            className="absolute top-0 right-0 h-full bg-[var(--midiseq-ruler-background)] pl-1"
           />
         </div>
         <div
@@ -1256,20 +1405,44 @@ export const EnvelopeGraph: FC<{
             offset={offset}
           />
         </div>
+        {/* A CC roll is a listbox of its points; a velocity lane, which
+            has no keyboard model yet, stays an application. The ring is
+            drawn inside, as the column clips anything outside. */}
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is listbox or application, both named, which the rule can't see through the ternary */}
         <div
           ref={frame}
-          role="application"
+          role={lane.kind === "cc" ? "listbox" : "application"}
           aria-label={localized["sequencer-envelope"]}
+          aria-orientation={lane.kind === "cc" ? "horizontal" : undefined}
+          aria-activedescendant={
+            activeIndex === null ? undefined : pointId(activeIndex)
+          }
+          aria-describedby={lane.kind === "cc" ? hintId : undefined}
           aria-busy={preview.status === "pending"}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: B switches tools while the graph has focus
           tabIndex={0}
           data-tool={tool}
-          className="min-w-0 rounded-sm outline-none focus-visible:outline-1 focus-visible:outline-theme"
+          className="min-w-0 rounded-sm outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-theme"
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
+          onFocus={() => {
+            setFocused(true)
+            // from the keyboard, as the APG's listbox does, onto the first
+            if (!pressed.current && activeIndex === null && points.length > 0) {
+              setActive(0)
+            }
+          }}
+          onBlur={() => setFocused(false)}
         >
+          {lane.kind === "cc" && (
+            <span id={hintId} hidden>
+              {localized["sequencer-envelope-keys-hint"]}
+            </span>
+          )}
           <svg
             ref={svg}
+            // between the listbox and its options, so it mustn't read as a
+            // graphic of its own
+            role={lane.kind === "cc" ? "none" : undefined}
             data-keys={`${rows[rows.length - 1]}-${rows[0]}`}
             width={width}
             height={height}
@@ -1578,14 +1751,19 @@ export const EnvelopeGraph: FC<{
                     )
                   })}
                 {points.map((point, index) => {
-                  // lit while hovered, or open for its value
+                  // lit while hovered, open for its value, or the keyboard's
                   const lit =
                     hover.point === index ||
-                    (menuOpen && pointMenu.index === index)
+                    (menuOpen && pointMenu.index === index) ||
+                    activeIndex === index
                   return (
                     <rect
                       // biome-ignore lint/suspicious/noArrayIndexKey: a point is its place in time order
                       key={index}
+                      id={pointId(index)}
+                      role="option"
+                      aria-selected={activeIndex === index}
+                      aria-label={pointLabel(index, point)}
                       data-point={index}
                       data-velocity={
                         lane.kind === "velocity"
@@ -1607,6 +1785,22 @@ export const EnvelopeGraph: FC<{
                     />
                   )
                 })}
+                {/* the keyboard's point, ringed while the roll has focus */}
+                {focused && activeIndex !== null && (
+                  <rect
+                    data-active-point={activeIndex}
+                    {...square(
+                      toX(plot, points[activeIndex].time),
+                      toY(plot, points[activeIndex].value),
+                      HANDLE + 8,
+                    )}
+                    rx={2}
+                    fill="none"
+                    stroke="var(--midiseq-fg)"
+                    strokeWidth={1.5}
+                    pointerEvents="none"
+                  />
+                )}
               </>
             )}
 
@@ -1717,6 +1911,10 @@ export const EnvelopeGraph: FC<{
       {overflow > 0 && (
         <div aria-hidden data-roll-overflow style={{ height: overflow }} />
       )}
+      {/* there before anything is said, or a screen reader misses it */}
+      <div data-envelope-announce aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       {/* outside the graph, whose B key would take what is typed */}
       {menuOpen && (
         <EnvelopePointOptions

@@ -37,6 +37,37 @@ export const zoomView = (
   return { start, end: start + next }
 }
 
+/**
+ * The view zoomed by `factor` around its middle — a half in, a double out —
+ * no closer than a drag can take it and never past the whole step. The
+ * ruler's buttons and keys, for a hand that can't drag (WCAG 2.5.7).
+ */
+export const zoomAround = (
+  view: View,
+  factor: number,
+  stepBeats: number,
+): View => {
+  const length = view.end - view.start
+  const middle = view.start + length / 2
+  const next = Math.min(
+    1,
+    Math.max(Math.min(1, MIN_VIEW_BEATS / stepBeats), length * factor),
+  )
+  const start = Math.min(1 - next, Math.max(0, middle - next / 2))
+  return { start, end: start + next }
+}
+
+/** The view moved along the step to start at `start`, its length kept. */
+export const scrollTo = (view: View, start: number): View => {
+  const length = view.end - view.start
+  const at = Math.min(1 - length, Math.max(0, start))
+  return { start: at, end: at + length }
+}
+
+/** Whether the view is as close as it comes. */
+export const zoomedIn = (view: View, stepBeats: number) =>
+  view.end - view.start <= Math.min(1, MIN_VIEW_BEATS / stepBeats) + 1e-9
+
 // a drag heading the other way has to go this far before it changes over
 const SWITCH_PIXELS = 8
 
