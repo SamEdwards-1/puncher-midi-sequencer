@@ -19,21 +19,32 @@ const selectedVoiceAtom = atom<VoiceIndex>(0)
 // sets the step sets them again, to it alone.
 const anchorStepAtom = atom(0)
 const stepGroupAtom = atom<readonly number[] | null>(null)
+// The step sounding while the sequence plays, which the editor follows in
+// the selection's place; null when stopped. It is the playhead's, not the
+// selection: Stop clears it and the step selected is shown again, as it was
+// before Play or as it was clicked while playing.
+const followedStepAtom = atom<number | null>(null)
 const selectedStepAtom = atom(
-  (get) => get(anchorStepAtom),
+  (get) => get(followedStepAtom) ?? get(anchorStepAtom),
   (_get, set, step: number) => {
+    set(followedStepAtom, null)
     set(anchorStepAtom, step)
     set(stepGroupAtom, null)
   },
 )
-// in order, always holding at least the anchor
-const selectedStepsAtom = atom(
-  (get) => get(stepGroupAtom) ?? [get(anchorStepAtom)],
-)
-// the steps from the anchor to another, the anchor staying the step shown
+// in order, always holding at least the step shown
+const selectedStepsAtom = atom((get) => {
+  const followed = get(followedStepAtom)
+  return followed !== null
+    ? [followed]
+    : (get(stepGroupAtom) ?? [get(anchorStepAtom)])
+})
+// the steps from the one shown to another, it staying the step shown
 const selectThroughAtom = atom(null, (get, set, to: number) => {
-  const from = get(anchorStepAtom)
+  const from = get(selectedStepAtom)
   const first = Math.min(from, to)
+  set(followedStepAtom, null)
+  set(anchorStepAtom, from)
   set(
     stepGroupAtom,
     Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => first + i),
@@ -42,9 +53,15 @@ const selectThroughAtom = atom(null, (get, set, to: number) => {
 // these steps, the first of them the one shown
 const selectGroupAtom = atom(null, (_get, set, steps: readonly number[]) => {
   const sorted = [...new Set(steps)].sort((a, b) => a - b)
+  set(followedStepAtom, null)
   set(anchorStepAtom, sorted[0] ?? 0)
   set(stepGroupAtom, sorted.length > 1 ? sorted : null)
 })
+// back to the one step selected, the group around it let go; a step the
+// editor is following stays shown, and is not made the one selected
+const collapseSelectionAtom = atom(null, (_get, set) =>
+  set(stepGroupAtom, null),
+)
 // an in-app clipboard, so copying steps needs no clipboard permission
 const copiedStepsAtom = atom<StepClip | null>(null)
 const copiedDotAtom = atom<PatternStepJSON | null>(null)
@@ -283,6 +300,59 @@ export function useLinkedInstruments() {
   return useAtom(linkedInstrumentsAtom)
 }
 
+// The voice whose Presets panel hangs under its open card, if any.
+const presetsPanelAtom = atom<VoiceIndex | null>(null)
+
+export function usePresetsPanel() {
+  return useAtom(presetsPanelAtom)
+}
+
+/**
+ * Dots selected together in an open voice (#310): shift-clicked through from
+ * the dot whose options are open, dragged round with the mouse, or drawn
+ * across with a finger after a long press. While there are some, a preset
+ * chosen in the voice's Presets, or an edit there, changes those dots alone
+ * (applyRhythmPreset, transformPattern); the dot whose options are open
+ * stays the one it was. Sorted, one or more (a box can hold a single dot,
+ * a Shift range two or more); null while there is none.
+ */
+export interface DotSelection {
+  voice: VoiceIndex
+  dots: readonly number[]
+}
+const dotSelectionAtom = atom<DotSelection | null>(null)
+
+export function useDotSelection() {
+  return useAtom(dotSelectionAtom)
+}
+
+/**
+ * A voice's selected dots, or undefined for it to act on all of them: what
+ * its Presets panel hands a preset or an edit.
+ */
+export function useSelectedDotsOf(voice: VoiceIndex) {
+  const selection = useAtomValue(dotSelectionAtom)
+  return selection?.voice === voice ? selection.dots : undefined
+}
+
+/**
+ * A rhythm preset shown on a voice's dots before it is chosen; with `dots`,
+ * on those alone, as choosing it with them selected would put it.
+ */
+export interface PresetPreview {
+  voice: VoiceIndex
+  id: string
+  dots?: readonly number[]
+}
+
+// The preset being looked at in the Presets list, if any: the voice's card
+// draws it, dashed, in place of its dots, which stay as they are.
+const presetPreviewAtom = atom<PresetPreview | null>(null)
+
+export function usePresetPreview() {
+  return useAtom(presetPreviewAtom)
+}
+
 export function useSelectedVoice() {
   return useAtom(selectedVoiceAtom)
 }
@@ -293,6 +363,11 @@ export function useSelectedStep() {
 
 export function useSetSelectedStep() {
   return useSetAtom(selectedStepAtom)
+}
+
+// Sets the step the editor follows as the sequence plays, null once stopped.
+export function useSetFollowedStep() {
+  return useSetAtom(followedStepAtom)
 }
 
 /**
@@ -317,6 +392,10 @@ export function useSelectThrough() {
 
 export function useSelectGroup() {
   return useSetAtom(selectGroupAtom)
+}
+
+export function useCollapseSelection() {
+  return useSetAtom(collapseSelectionAtom)
 }
 
 // What copy and paste work with: one step, or a run of them.

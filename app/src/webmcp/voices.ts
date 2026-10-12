@@ -100,8 +100,8 @@ const VOICE = object(
       PACE_NAMES,
       `How often it plays a dot of its pattern. ${PACE_HINT}`,
     ),
-    length: integer(
-      "How long each note lasts, as a percentage of the voice's pace, in steps of 5",
+    gate: integer(
+      "The gate: how long each note lasts, as a percentage of the voice's pace, in steps of 5",
       10,
       100,
     ),
@@ -258,16 +258,10 @@ export const voicesTool = ({ stores, view, edit }: ToolContext) => {
     if (present(fields.pace)) {
       changes.pace = readPace(fields.pace, `${where}.pace`)
     }
-    // on the slider's steps, which are the lengths a modulation reaches
-    if (present(fields.length)) {
-      const percent = readNumber(
-        fields.length,
-        `${where}.length`,
-        10,
-        100,
-        false,
-      )
-      changes.length = (Math.round(percent / 5) * 5) / 100
+    // on the slider's steps, which are the gates a modulation reaches
+    if (present(fields.gate)) {
+      const percent = readNumber(fields.gate, `${where}.gate`, 10, 100, false)
+      changes.gate = (Math.round(percent / 5) * 5) / 100
     }
     if (present(fields.rule)) {
       changes.rule = readRule(fields.rule, `${where}.rule`)

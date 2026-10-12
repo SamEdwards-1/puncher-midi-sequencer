@@ -6,6 +6,7 @@ import {
   modulationOf,
   nextModulationCC,
   removeModulation,
+  rhythmConflict,
   sameTarget,
   setModulation,
 } from "@midiseq/core"
@@ -41,7 +42,7 @@ const MODULATION = object(
   {
     setting: oneOf(
       MODULATION_SETTING_NAMES,
-      "The setting the CC drives: a voice's enabled, pace, length, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; one of a voice's dots' articulation, ratchet, probability or condition; the sequencer's pace, tonic, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
+      "The setting the CC drives: a voice's enabled, pace, gate, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; a voice's rhythm, as its Presets panel sets it: preset, which changes only the dots that start while a step's envelope holds a preset other than what they are, within one loop of the pattern from the step's start, never the voice's length, pace or rule; or euclidean_hits, euclidean_length or euclidean_rotate, which redraw the voice's dots for a whole step whose value differs from what they are, as it lands — a voice's preset and its Euclidean settings can't both be modulated; one of a voice's dots' articulation, ratchet, probability or condition; the sequencer's pace, tonic, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
     ),
     voice: integer(
       "The voice whose setting it is, 1 to 4: needed for a voice's settings, its dots' and sync. Without one, pace, transpose_amt and transpose_fit are the sequencer's",
@@ -59,7 +60,7 @@ const MODULATION = object(
       119,
     ),
     from: text(
-      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a length in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
+      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a gate in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a preset\'s id ("tresillo", or "none" for the voice\'s own dots), Euclidean hits (0 to 16), length (1 to 16) or rotate (0 to 15), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
     ),
     to: text(
       "The value the CC's 127 stands for. The values between from and to spread evenly across the CC's, in the order the setting's field lists them, backwards when from comes after to",
@@ -202,6 +203,14 @@ export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
         if (existing !== undefined && changes.length === 0) {
           throw new InputError(
             `${at} changes nothing: ${label} is modulated already, so give its cc, from or to, or remove it`,
+          )
+        }
+        // a voice's preset and its Euclidean settings exclude each other
+        // (#310), as the Presets panel's gears do
+        const conflict = rhythmConflict(patch.modulations, target)
+        if (conflict !== undefined) {
+          throw new InputError(
+            `${at}: ${label} can't be modulated while ${modulationLabel(conflict)} is, as a voice's preset and its euclidean_hits, euclidean_length and euclidean_rotate exclude each other, so remove that modulation first`,
           )
         }
 

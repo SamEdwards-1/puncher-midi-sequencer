@@ -81,7 +81,7 @@ to another when a condition is met.
 - **Hold:** the step stops advancing; voices keep playing.
 - **Sync:** the selected voice plays at the sequencer's pace, one dot per
   sequencer tick, while held.
-- **Flip:** swaps rows and columns.
+- **Flip:** reads the loop down its columns instead of along its rows: the same steps, in column order (see `viewIndex` in `packages/core/src/engine/loopRange.ts`).
 - **Transpose:** transposes new notes by the Transpose setting.
 
 ### Step editor, recording, undo
@@ -184,7 +184,7 @@ The sequencer's own motion sent out as CC. Deferred, and described in
 
 | Concern | Choice |
 |---|---|
-| Repo | npm workspaces + Turbo: `app/` and `packages/core` (`@midiseq/core`) |
+| Repo | pnpm workspaces + Turbo: `app/` and `packages/core` (`@midiseq/core`) |
 | Build / test | React 19, TypeScript, Vite 7, Vitest 4 (jsdom), Testing Library |
 | Lint / format | Biome with Signal's settings |
 | Domain state | MobX stores on a `RootStore`, bridged with `useMobxSelector` / `useMobxGetter` |

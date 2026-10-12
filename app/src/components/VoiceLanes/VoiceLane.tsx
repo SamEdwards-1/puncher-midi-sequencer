@@ -78,27 +78,68 @@ const SLUR = {
   start: "rounded-tr-[100%] border-l-0",
 } as const
 
+// The runs of next-door dots among `dots`, as [first, count], in order.
+const runsOf = (dots: readonly number[]): [number, number][] =>
+  [...dots]
+    .sort((a, b) => a - b)
+    .reduce<[number, number][]>((runs, dot) => {
+      const last = runs[runs.length - 1]
+      if (last !== undefined && last[0] + last[1] === dot) {
+        last[1] += 1
+      } else {
+        runs.push([dot, 1])
+      }
+      return runs
+    }, [])
+
 /**
  * The reach band, and the holds' bridges and the ties' slurs, behind a row
  * of a voice's dots: all sixteen, or on a phone, the `columns` from `from`.
  * A band or a join the row's edge breaks is square there, or half the
  * arch, as where the pattern's end breaks one. A join sits from the middle
- * of its dot to the middle of the next.
+ * of its dot to the middle of the next. The dots `selected` together
+ * (#310) are framed, a dashed box round each run of them, as a box dragged
+ * round them draws it.
  */
 export const RowMarks: FC<{
   voice: VoiceJSON
   runs: [number, number][]
   size: DotSize
   pointedDot: number | null
+  selected?: readonly number[]
   from?: number
   columns?: number
-}> = ({ voice, runs, size, pointedDot, from = 0, columns = COLUMNS }) => {
+}> = ({
+  voice,
+  runs,
+  size,
+  pointedDot,
+  selected = [],
+  from = 0,
+  columns = COLUMNS,
+}) => {
   const marks = MARKS[size]
   const to = from + columns
   const share = (count: number) => `${(count / columns) * 100}%`
   const inRow = (column: number) => column >= from && column < to
   return (
     <>
+      {runsOf(selected).map(([first, count]) => {
+        const a = Math.max(first, from)
+        const b = Math.min(first + count, to)
+        return b <= a ? null : (
+          <span
+            key={`selected-${first}`}
+            aria-hidden
+            data-selected-dots={`${a}-${b - 1}`}
+            className={cn(
+              "pointer-events-none absolute top-1/2 z-[1] box-border rounded-lg border-2 border-dashed border-fg/70 bg-fg/10",
+              marks.band,
+            )}
+            style={{ left: share(a - from), width: share(b - a) }}
+          />
+        )
+      })}
       {runs.map(([first, count], run) => {
         const a = Math.max(first, from)
         const b = Math.min(first + count, to)
@@ -206,6 +247,8 @@ export interface VoiceLaneProps {
   soloed: boolean
   /** the dot whose note is pointed at in the roll, which its join follows */
   pointedDot: number | null
+  /** the dots selected together in it, framed (#310) */
+  selectedDots?: readonly number[]
   /**
    * Open, the voice is a card in its colour, three rows on the lanes' own
    * columns: its settings, its name, mute and solo at their head; its 36 px
@@ -236,6 +279,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   cycles,
   soloed,
   pointedDot,
+  selectedDots,
   open = null,
   onSelect,
   onMute,
@@ -383,13 +427,16 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           </div>
         )}
 
-        {/* a muted voice's dots, with their marks, dimmed as its name is */}
+        {/* a muted voice's dots, with their marks, dimmed as its name is;
+            where a box dragged selects some of them, open or not (a closed
+            voice's pips framed until the box, let go, opens it) */}
         <div
           className={cn(
             "relative grid min-w-0 grid-cols-[repeat(16,minmax(0,1fr))] items-center",
             open !== null && "col-start-2 row-start-2",
             !voice.enabled && "opacity-55",
           )}
+          data-dot-row={voiceIndex}
         >
           {/* the reach band, and the holds and ties between the dots */}
           <RowMarks
@@ -397,6 +444,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             runs={runs}
             size={size}
             pointedDot={pointedDot}
+            selected={selectedDots}
           />
           {children}
         </div>

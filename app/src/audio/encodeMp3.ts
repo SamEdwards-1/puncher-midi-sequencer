@@ -1,4 +1,5 @@
 import { Mp3Encoder } from "@breezystack/lamejs"
+import { type AudioProfile, profileSync } from "./AudioProfile"
 
 // Kept apart from the rest of the render so LAME, the larger part of what a
 // WAV render would never use, is fetched only when MP3 is the format.
@@ -31,6 +32,7 @@ export class Mp3Writer {
     private readonly channels: number,
     sampleRate: number,
     bitrate: number,
+    private readonly profile?: AudioProfile,
   ) {
     this.encoder = new Mp3Encoder(channels, sampleRate, bitrate)
   }
@@ -45,12 +47,16 @@ export class Mp3Writer {
     if (this.pcm.length === 0 || this.pcm[0].length < length) {
       this.pcm = chunk.map(() => new Int16Array(length))
     }
-    const [left, right] = chunk
-      .slice(0, this.channels)
-      .map((samples, channel) =>
-        pcm16(samples, this.pcm[channel].subarray(0, length)),
-      )
-    return bytesOf(this.encoder.encodeBuffer(left, right))
+    const [left, right] = profileSync(this.profile, "mp3SampleConversion", () =>
+      chunk
+        .slice(0, this.channels)
+        .map((samples, channel) =>
+          pcm16(samples, this.pcm[channel].subarray(0, length)),
+        ),
+    )
+    return profileSync(this.profile, "mp3Encoding", () =>
+      bytesOf(this.encoder.encodeBuffer(left, right)),
+    )
   }
 
   finish(): Uint8Array<ArrayBuffer> {

@@ -63,7 +63,7 @@ has no contrast guard, proportional boundary mode, or VSIX export.
 From VS Code… takes a pasted VS Code color theme (its `*-color-theme.json`, or
 the output of *Developer: Generate Color Theme From Current Settings*; comments
 and trailing commas are fine) and makes it the draft. It runs the same
-converter as `npm run theme` (`theme/fromVSCode.ts`, via `fromVSCodeProject.ts`)
+converter as `pnpm theme` (`theme/fromVSCode.ts`, via `fromVSCodeProject.ts`)
 with its default options, so a theme that needs `--accent`, `--voices` or
 `--drama` to look right converts as the CLI does without them; adjust the
 palette afterwards. Non-color tokens come from the default theme of the same

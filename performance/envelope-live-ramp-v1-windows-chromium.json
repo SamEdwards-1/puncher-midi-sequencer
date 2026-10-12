@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "captured": "2026-10-12T00:02:46.962Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+  "samplesPerLane": 6400,
+  "simulatedHzPerLane": 100,
+  "simulatedDurationSeconds": 64,
+  "stepLengthBeats": 64,
+  "tempo": 120,
+  "loops": 2,
+  "results": [
+    {
+      "repeat": 0,
+      "capture": {
+        "ms": 10.699999999254942,
+        "maxTimerGapMs": 11,
+        "heapBeforeBytes": 10000000,
+        "heapAfterBytes": 10000000
+      },
+      "finalize": {
+        "ms": 0.09999999776482582,
+        "maxTimerGapMs": 7.600000001490116,
+        "heapBeforeBytes": 10000000,
+        "heapAfterBytes": 10000000
+      },
+      "outputCount": 117
+    },
+    {
+      "repeat": 1,
+      "capture": {
+        "ms": 9.899999998509884,
+        "maxTimerGapMs": 10.100000001490116,
+        "heapBeforeBytes": 10000000,
+        "heapAfterBytes": 10000000
+      },
+      "finalize": {
+        "ms": 0.10000000149011612,
+        "maxTimerGapMs": 4.900000002235174,
+        "heapBeforeBytes": 10000000,
+        "heapAfterBytes": 10000000
+      },
+      "outputCount": 117
+    },
+    {
+      "repeat": 2,
+      "capture": {
+        "ms": 5.600000001490116,
+        "maxTimerGapMs": 5.800000000745058,
+        "heapBeforeBytes": 10000000,
+        "heapAfterBytes": 10000000
+      },
+      "finalize": {
+        "ms": 4.200000002980232,
+        "maxTimerGapMs": 5.399999998509884,
+        "heapBeforeBytes": 10000000,
+        "heapAfterBytes": 10000000
+      },
+      "outputCount": 117
+    }
+  ],
+  "limitations": "Simulated progress and burst capture; not paced hardware MIDI."
+}

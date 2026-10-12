@@ -60,7 +60,7 @@ describe("pattern files", () => {
     expect(Object.keys(file.voices[0]).sort()).toEqual([
       "channel",
       "enabled",
-      "length",
+      "gate",
       "pace",
       "pattern",
       "patternLength",
@@ -78,7 +78,7 @@ describe("pattern files", () => {
     const source = patterned()
     source.voices[2].rule = "fall"
     source.voices[2].pace = "16thT"
-    source.voices[2].length = 0.3
+    source.voices[2].gate = 0.3
     source.voices[1].program = 33
     const target = createDefaultPatch()
     target.tempo = 88
@@ -98,6 +98,30 @@ describe("pattern files", () => {
     expect(next.steps).toBe(target.steps)
     // and the target itself is untouched, so the change can be undone
     expect(target.voices[2].rule).toBe("nth")
+  })
+
+  it("opens a voice's Length, in patterns from before it was the Gate, as its Gate", () => {
+    const source = patterned()
+    source.voices[2].gate = 0.3
+    const older = JSON.parse(serializePatterns(createPatternsFile(source)))
+    older.version = 3
+    older.voices = older.voices.map(({ gate, ...voice }: VoiceJSON) => ({
+      ...voice,
+      length: gate,
+    }))
+    const result = parsePatternsFile(JSON.stringify(older))
+    if (!result.ok) {
+      throw new Error(result.error)
+    }
+    expect(result.voices[2].gate).toBe(0.3)
+    expect(result.voices[2]).not.toHaveProperty("length")
+    // saved since, a Length is no setting at all, and the voice's Gate stays
+    older.version = PATTERNS_VERSION
+    const since = parsePatternsFile(JSON.stringify(older))
+    if (!since.ok) {
+      throw new Error(since.error)
+    }
+    expect(since.voices[2]).not.toHaveProperty("gate")
   })
 
   it("opens a file of dots alone, and changes only the dots", () => {

@@ -4,7 +4,7 @@ import { Plot, toX, toY } from "./envelopeGeometry"
 /**
  * A note's velocity, drawn as a lollipop: a head where the note starts, at
  * how hard it plays, and a stem running on at that height for as long as the
- * note sounds. The voice's length and its dot's ratchet set how far that is.
+ * note sounds. The voice's gate and its dot's ratchet set how far that is.
  * Moving the head sets the velocity of the dot that played the note.
  */
 export interface VelocityPoint {

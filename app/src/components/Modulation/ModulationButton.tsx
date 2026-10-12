@@ -1,20 +1,26 @@
 import {
   CC_NAMES,
+  CustomPresetJSON,
   choiceIndex,
   defaultModulation,
+  heldPresetChoices,
   ModulationJSON,
   ModulationTarget,
+  ModulationValue,
   modulationChoices,
   modulationCount,
   modulationOf,
   nextModulationCC,
+  rhythmConflict,
   sameTarget,
 } from "@midiseq/core"
 import CogIcon from "mdi-react/CogIcon"
 import CogOutlineIcon from "mdi-react/CogOutlineIcon"
 import {
+  createContext,
   FC,
   RefObject,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -47,6 +53,13 @@ const UNTIL_HOVERED =
 const UNTIL_CONTROL_HOVERED =
   "opacity-0 group-hover/control:opacity-100 hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
 
+// The popover goes in the top layer where the browser has one, as the
+// Presets panel does; elsewhere, as in jsdom, a popover is only ever hidden.
+const POPOVER =
+  typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype
+    ? "manual"
+    : undefined
+
 // digits are all a typed CC number means; the stepper clamps it
 const parseNumber = (text: string) => {
   const number = Number.parseInt(text.replace(/[^0-9]/g, ""), 10)
@@ -54,17 +67,46 @@ const parseNumber = (text: string) => {
 }
 
 /**
+ * Gears a part of the page turns off, and why (#310): the Presets panel
+ * turns off its Pace's while the voice's Preset is modulated, Pace keeping
+ * its own modulation in the strip. `describedBy` names the element that
+ * says so where everyone can read it. A voice's Preset and its Hits, Length
+ * and Rotate turn each other's off wherever their gears are, from the patch
+ * (rhythmConflict), with or without this.
+ */
+export interface GearBlocks {
+  reason: (target: ModulationTarget) => string | undefined
+  describedBy?: string
+}
+export const GearBlocksContext = createContext<GearBlocks | null>(null)
+
+/**
  * The gear beside a setting's label, which opens its modulation: a CC that
  * drives the setting from the steps' envelopes. It shows while the label is
  * hovered, and stays, in the envelopes' colour, while the setting is
- * modulated. `className` places it.
+ * modulated. `className` places it. Blocked (GearBlocks), it stays in the
+ * tab order, dimmed and aria-disabled, its tooltip saying why, and opens
+ * nothing.
  */
 export const ModulationButton: FC<{
   target: ModulationTarget
   className?: string
   // shown while its own control is hovered, in a group/control
   ofControl?: boolean
-}> = ({ target, className, ofControl = false }) => {
+  // always drawn: what it is in shows and hides it (the Presets list's rows)
+  always?: boolean
+  // 44 px, for a finger, as a phone's sheet's rows are
+  big?: boolean
+  // told as its popover opens and closes
+  onOpenChange?: (open: boolean) => void
+}> = ({
+  target,
+  className,
+  ofControl = false,
+  always = false,
+  big = false,
+  onOpenChange,
+}) => {
   const localized = useLocalization()
   const format = useFormat()
   // the setting's own modulation, which most edits leave as it was; a
@@ -73,8 +115,32 @@ export const ModulationButton: FC<{
     (patch) => modulationOf(patch, target),
     [JSON.stringify(target)],
   )
+  // the rhythm setting whose modulation keeps this one from having one
+  const conflict = usePatchSelector(
+    (patch) => rhythmConflict(patch.modulations, target)?.setting,
+    [JSON.stringify(target)],
+  )
+  const blocks = useContext(GearBlocksContext)
+  const blocked =
+    conflict === undefined
+      ? blocks?.reason(target)
+      : localized[
+          conflict === "preset"
+            ? "sequencer-modulation-blocked-euclid"
+            : "sequencer-modulation-blocked-preset"
+        ]
   const button = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
+  // Gone while open — the Presets list's gear moving to another row as an
+  // undo takes its custom preset away — it is told closed too, or a list
+  // holding its rows for the popover would hold them for good.
+  const closing = useRef<(() => void) | undefined>(undefined)
+  closing.current = open ? () => onOpenChange?.(false) : undefined
+  useEffect(() => () => closing.current?.(), [])
   const name = format("sequencer-modulation-settings", {
     target: modulationTargetLabel(target, localized),
   })
@@ -85,27 +151,45 @@ export const ModulationButton: FC<{
         ref={button}
         type="button"
         aria-label={name}
-        aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-haspopup={blocked === undefined ? "dialog" : undefined}
+        aria-expanded={blocked === undefined ? open : undefined}
+        aria-disabled={blocked !== undefined || undefined}
+        aria-describedby={
+          blocked === undefined ? undefined : blocks?.describedBy
+        }
         title={
-          modulation === undefined
+          blocked ??
+          (modulation === undefined
             ? name
-            : format("sequencer-modulation-by", { cc: modulation.cc })
+            : format("sequencer-modulation-by", { cc: modulation.cc }))
         }
         data-modulated={modulation !== undefined}
+        data-blocked={blocked !== undefined}
         className={cn(
-          GEAR,
+          // blocked, it is the gear without its hover, faded
+          (blocked === undefined
+            ? GEAR
+            : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
+          ).replace("h-5 w-5", big ? "h-11 w-11" : "h-5 w-5"),
           modulation !== undefined
-            ? "text-envelope"
-            : "text-fg-tertiary hover:text-fg",
-          modulation !== undefined || open
+            ? blocked === undefined
+              ? "text-envelope"
+              : "text-envelope/50"
+            : blocked === undefined
+              ? "text-fg-tertiary hover:text-fg"
+              : "text-fg-tertiary/50",
+          always || modulation !== undefined || open
             ? "opacity-100"
             : ofControl
               ? UNTIL_CONTROL_HOVERED
               : UNTIL_HOVERED,
           className,
         )}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (blocked === undefined) {
+            setOpen(!open)
+          }
+        }}
       >
         {modulation === undefined ? (
           <CogOutlineIcon size={14} />
@@ -113,7 +197,7 @@ export const ModulationButton: FC<{
           <CogIcon size={14} />
         )}
       </button>
-      {open && (
+      {open && blocked === undefined && (
         <ModulationPopover
           target={target}
           anchor={button}
@@ -180,9 +264,17 @@ const ModulationPopover: FC<{
     }
   }
 
-  // below the gear, nudged back inside the window once its size is known
+  // Below the gear, or above it, kept inside the window once its size is
+  // known. In the top layer, so nothing of the card it opens from — its
+  // ring, its close button, the dots' options, a stacking context round the
+  // settings — nor what comes after the lanes draws over it or takes its
+  // presses; still in the gear's tree, for its theme, its tab order and the
+  // presses it counts as its own. It follows the gear as the page, or a
+  // panel the gear is in, scrolls, and as the window resizes, as the Presets
+  // panel does, and again after every edit, which may change its height.
   const [at, setAt] = useState({ x: 0, y: 0 })
-  useLayoutEffect(() => {
+  const place = useRef(() => {})
+  place.current = () => {
     const element = popup.current
     const gear = anchor.current?.getBoundingClientRect()
     if (element === null || gear === undefined) {
@@ -190,17 +282,51 @@ const ModulationPopover: FC<{
     }
     const { width, height } = element.getBoundingClientRect()
     const margin = 8
-    setAt({
-      x: Math.min(
-        Math.max(margin, gear.left),
-        window.innerWidth - width - margin,
+    const x = Math.min(
+      Math.max(margin, gear.left),
+      window.innerWidth - width - margin,
+    )
+    // above the gear where there is no room below and there is above, so
+    // it doesn't cover the gear and its setting
+    const below = gear.bottom + 4
+    const above = gear.top - 4 - height
+    const y = Math.min(
+      Math.max(
+        margin,
+        below + height > window.innerHeight - margin && above >= margin
+          ? above
+          : below,
       ),
-      y: Math.min(
-        Math.max(margin, gear.bottom + 4),
-        window.innerHeight - height - margin,
-      ),
-    })
-  }, [anchor])
+      window.innerHeight - height - margin,
+    )
+    if (x !== at.x || y !== at.y) {
+      setAt({ x, y })
+    }
+  }
+  useLayoutEffect(() => {
+    const element = popup.current
+    if (
+      POPOVER !== undefined &&
+      element !== null &&
+      !element.matches(":popover-open")
+    ) {
+      element.showPopover()
+    }
+    place.current()
+    const onScroll = (event: Event) => {
+      if (!popup.current?.contains(event.target as Node)) {
+        place.current()
+      }
+    }
+    const onResize = () => place.current()
+    window.addEventListener("scroll", onScroll, true)
+    window.addEventListener("resize", onResize)
+    return () => {
+      window.removeEventListener("scroll", onScroll, true)
+      window.removeEventListener("resize", onResize)
+    }
+  }, [])
+  useLayoutEffect(() => place.current())
 
   // closes on a click elsewhere — the gear toggles it itself — or Escape
   useEffect(() => {
@@ -215,6 +341,10 @@ const ModulationPopover: FC<{
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // the focus, if it was in the popover, goes back to its gear
+        if (popup.current?.contains(document.activeElement)) {
+          anchor.current?.focus()
+        }
         onClose()
       }
     }
@@ -235,7 +365,8 @@ const ModulationPopover: FC<{
       role="dialog"
       aria-label={format("sequencer-modulation-of", { target: title })}
       data-modulation-popover
-      className="fixed z-30 flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+      popover={POPOVER}
+      className="fixed inset-auto z-30 m-0 box-border flex w-72 flex-col gap-group ds-popover border p-strip text-body text-fg-secondary shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
       style={{ left: at.x, top: at.y }}
     >
       <div className="text-small font-semibold text-fg">
@@ -274,12 +405,14 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-from"]}
           target={target}
           value={shown.from}
+          custom={patch.customPresets}
           onChange={(from) => change({ ...shown, from })}
         />
         <RangeSelect
           label={localized["sequencer-modulation-to"]}
           target={target}
           value={shown.to}
+          custom={patch.customPresets}
           onChange={(to) => change({ ...shown, to })}
         />
       </div>
@@ -355,6 +488,10 @@ const ModulationPopover: FC<{
               title={localized["sequencer-modulation-remove-hint"]}
               onClick={() => {
                 removeModulation(target)
+                // the focus, not to be lost with the popover, goes to its gear
+                if (popup.current?.contains(document.activeElement)) {
+                  anchor.current?.focus()
+                }
                 onClose()
               }}
             >
@@ -367,18 +504,29 @@ const ModulationPopover: FC<{
   )
 }
 
-/** One end of a modulation's range, from every value its setting has. */
+/**
+ * One end of a modulation's range, from every value its setting has — but
+ * for a Preset, only the custom slots the patch holds (and the end itself,
+ * should its slot be empty): an empty one is a choice too, playing the dots
+ * as drawn, but not one to offer (customPresets.ts).
+ */
 const RangeSelect: FC<{
   label: string
   target: ModulationTarget
   value: ModulationJSON["from"]
+  custom: readonly CustomPresetJSON[] | undefined
   onChange: (value: ModulationJSON["from"]) => void
-}> = ({ label, target, value, onChange }) => {
+}> = ({ label, target, value, custom, onChange }) => {
   const localized = useLocalization()
   const choices = modulationChoices(target)
+  const at = Math.max(0, choiceIndex(choices, value))
+  const offered: readonly ModulationValue[] =
+    target.kind === "voice" && target.setting === "preset"
+      ? heldPresetChoices(custom)
+      : choices
   const option = (index: number) => (
     <option key={index} value={index}>
-      {modulationValueLabel(target, choices[index], localized)}
+      {modulationValueLabel(target, choices[index], localized, custom)}
     </option>
   )
   return (
@@ -387,10 +535,12 @@ const RangeSelect: FC<{
       <Select
         aria-label={`${modulationTargetLabel(target, localized)} ${label}`}
         className="min-w-0"
-        value={String(Math.max(0, choiceIndex(choices, value)))}
+        value={String(at)}
         onChange={(event) => onChange(choices[Number(event.target.value)])}
       >
-        {choices.map((_, index) => option(index))}
+        {choices.map((choice, index) =>
+          index === at || offered.includes(choice) ? option(index) : null,
+        )}
       </Select>
     </>
   )

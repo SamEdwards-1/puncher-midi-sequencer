@@ -47,7 +47,8 @@ export const Toast: FC<{
       TONES[tone],
     )}
   >
-    <div className="min-w-0">
+    {/* overflow-wrap:anywhere so a long URL in a message breaks inside the toast */}
+    <div className="min-w-0 [overflow-wrap:anywhere]">
       {/* an output is a status region already, read out as it changes */}
       <output title={title}>{children}</output>
       {action !== undefined && <> {action}</>}

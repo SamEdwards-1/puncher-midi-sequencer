@@ -1,6 +1,6 @@
 // A VS Code colour theme, pasted into the studio, as a project to edit.
 //
-// The conversion itself is theme/fromVSCode.ts, the same one `npm run theme`
+// The conversion itself is theme/fromVSCode.ts, the same one `pnpm theme`
 // runs, laid out on the built-in themes in theme/layout.css (`bases`) as that
 // script lays it out. It makes colours only, so the rest (radius and the
 // other non-colour tokens) comes from `defaults`, the default theme of the

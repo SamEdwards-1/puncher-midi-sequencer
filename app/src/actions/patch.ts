@@ -1,13 +1,14 @@
 import {
   addEnvelope,
   addStepNote,
+  applyRhythmPreset,
   clearStep,
+  deleteCustomPreset,
   deleteSteps,
   EnvelopeJSON,
   EnvelopeValues,
   editPattern,
   freeVoiceChannel,
-  importMidi,
   insertSteps,
   JumpJSON,
   MidiImportOptions,
@@ -16,7 +17,7 @@ import {
   PatchJSON,
   PatternEdit,
   PatternStepJSON,
-  PreparedMidi,
+  PatternTransform,
   pasteEnvelopeValues,
   pasteStep,
   pasteStepClip,
@@ -28,6 +29,8 @@ import {
   StepClip,
   StepJSON,
   StepState,
+  saveCustomPreset,
+  setEuclidean,
   setJump,
   setModulation,
   setPatternStep,
@@ -39,6 +42,7 @@ import {
   setVoice,
   stepCount,
   togglePatternStep,
+  transformPattern,
   transposeStep,
   trimStepsToLimit,
   updateEnvelope,
@@ -49,6 +53,7 @@ import { useCallback } from "react"
 import { useLandGrid, useShowGridEdit } from "../hooks/useSequencerView"
 import { useStores } from "../hooks/useStores"
 import { track, trackModulations } from "../services/analytics"
+import { MidiImportSession } from "../services/MidiImportSession"
 
 /**
  * Every edit records the patch for undo first, then replaces it. A key marks
@@ -87,11 +92,17 @@ export function usePatchEditor() {
     // steps bounce in to show it has landed. A take ends first, so the
     // import isn't recorded over.
     importMidi: useCallback(
-      (midi: PreparedMidi, options: MidiImportOptions) => {
+      async (session: MidiImportSession, options: MidiImportOptions) => {
         recorder.setRecording(false)
-        apply(importMidi(sequencerStore.patch, midi, options))
+        const source = sequencerStore.patch
+        const revision = sequencerStore.revision
+        const next = await session.apply(source, options)
+        if (session.disposed || sequencerStore.revision !== revision)
+          return false
+        apply(next)
         landGrid()
         track("midi_import")
+        return true
       },
       [apply, recorder, sequencerStore, landGrid],
     ),
@@ -164,6 +175,64 @@ export function usePatchEditor() {
         const next = editPattern(patch, voiceIndex, dotIndex, action)
         if (next !== patch) apply(next)
       },
+      [apply, sequencerStore],
+    ),
+    // a named rhythm on a voice: its dots, their number and its pace; or,
+    // given the dots selected, on those alone (applyRhythmPreset)
+    applyRhythmPreset: useCallback(
+      (voiceIndex: number, id: string, dots?: readonly number[]) => {
+        const patch = sequencerStore.patch
+        const next = applyRhythmPreset(patch, voiceIndex, id, dots)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    // a voice's rhythm saved as a custom preset of the patch's, and one
+    // deleted, each one undo (customPresets.ts)
+    saveCustomPreset: useCallback(
+      (voiceIndex: number, name: string) => {
+        const patch = sequencerStore.patch
+        const next = saveCustomPreset(patch, voiceIndex, name)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    deleteCustomPreset: useCallback(
+      (id: string) => {
+        const patch = sequencerStore.patch
+        const next = deleteCustomPreset(patch, id)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    // a voice's dots redrawn as E(hits, length, rotate); a key makes a held
+    // stepper's run one edit
+    setEuclidean: useCallback(
+      (
+        voiceIndex: number,
+        hits: number,
+        length: number,
+        rotate: number,
+        key?: string,
+      ) =>
+        apply(
+          setEuclidean(sequencerStore.patch, voiceIndex, hits, length, rotate),
+          key,
+        ),
+      [apply, sequencerStore],
+    ),
+    // an edit of a voice's played dots, or of the dots selected
+    transformPattern: useCallback(
+      (voiceIndex: number, kind: PatternTransform, dots?: readonly number[]) =>
+        apply(
+          transformPattern(
+            sequencerStore.patch,
+            voiceIndex,
+            kind,
+            Math.random,
+            dots,
+          ),
+        ),
       [apply, sequencerStore],
     ),
     editStepState: useCallback(

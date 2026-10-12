@@ -3,7 +3,7 @@ import generated from "./themes/themes.json"
 
 // The themes themselves are CSS variables selected by data-theme on the
 // root: the built-in two in styles.css (Graphite Ink and Inked Vellum,
-// the defaults), each one made from a VS Code theme (npm run theme) in a
+// the defaults), each one made from a VS Code theme (pnpm theme) in a
 // stylesheet of its own under themes/, and each project saved from the
 // studio into themes/ (*.puncher.json), which the build turns into CSS
 // (scripts/savedThemes.ts). All of them load here.

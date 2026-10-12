@@ -1,20 +1,48 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  // Cache sharing across worktrees: no "cacheDir" here, on purpose. With none
+  // set, turbo (2.10+, pinned in package.json) keeps a linked worktree's
+  // cache in the MAIN checkout's .turbo/cache, so every lane under
+  // .claude/worktrees/ shares one cache and a commit typechecked in one lane
+  // is a hit in the next. Setting cacheDir (or TURBO_CACHE_DIR) gives each
+  // worktree its own cache again.
+  //
+  // A shared cache makes a wrong hit spread to every lane, so every cached
+  // task hashes all of its package's git-tracked files ($TURBO_DEFAULT$), the
+  // root tsconfig the packages extend, and, through "transit", the files of
+  // the workspace packages it imports (app imports @midiseq/core's source).
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "packages/engine-wasm/src/**",
+    "packages/engine-wasm/Cargo.toml",
+    "packages/engine-wasm/Cargo.lock",
+    "packages/engine-wasm/rust-toolchain.toml",
+    "scripts/build-engine-wasm.mjs"
+  ],
   "tasks": {
+    // No package has a "transit" script: it runs nothing, it only puts each
+    // dependency package's file hashes into its dependents' hashes.
+    // https://turborepo.com/docs/crafting-your-repository/configuring-tasks#dependent-tasks-that-can-be-run-in-parallel
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**"],
-      "env": ["NEXT_PUBLIC_APP_URL"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**", "src/wasm/engine.wasm"],
+      "env": ["NEXT_PUBLIC_APP_URL", "VITE_BATCH_ENGINE", "VITE_PLAYBACK_ENGINE"]
     },
     "test": {
-      "inputs": ["src/**/*.tsx", "src/**/*.ts", "vitest.config.ts"]
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$"]
     },
     "test:all": {
-      "inputs": ["src/**/*.tsx", "src/**/*.ts", "vitest.config.ts"]
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$"]
     },
     "typecheck": {
-      "inputs": ["src/**/*.tsx", "src/**/*.ts", "tsconfig.json"]
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$"]
     },
     "dev": {
       "cache": false,

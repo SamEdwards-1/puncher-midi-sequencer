@@ -9,9 +9,14 @@ import {
   VoiceIndex,
 } from "../entities/types"
 import { DEFAULT_ACCENT_AMOUNT } from "../entities/velocity"
-import { Engine, renderThrough } from "./Engine"
+import {
+  createEngine,
+  type EngineFactory,
+  type EngineLike,
+  renderThrough,
+} from "./Engine"
 import { EngineEvent, StepAdvanceEvent } from "./events"
-import { hasContent, playableSteps, stepCount, viewIndex } from "./loopRange"
+import { hasContent, playableSteps, stepCount } from "./loopRange"
 
 const BEAT_EPSILON = 1e-9
 
@@ -129,18 +134,23 @@ const alone = (
   patch: PatchJSON,
   step: StepIndex,
   options: { seed: number; accentAmount?: number },
+  factory: EngineFactory,
 ): StepWindow => {
   const length = paceBeats(stepPace(patch, step))
-  const engine = new Engine(oneStepPatch(patch, step), options)
+  const engine = factory(oneStepPatch(patch, step), options)
   engine.start(0)
-  return {
-    events: [
-      ...renderThrough(engine, length - BEAT_EPSILON),
-      ...engine.stop(length),
-    ],
-    beat: 0,
-    length,
-    voiceDots: patch.voices.map(() => 0),
+  try {
+    return {
+      events: [
+        ...renderThrough(engine, length - BEAT_EPSILON),
+        ...engine.stop(length),
+      ],
+      beat: 0,
+      length,
+      voiceDots: patch.voices.map(() => 0),
+    }
+  } finally {
+    engine.dispose?.()
   }
 }
 
@@ -152,31 +162,35 @@ const landing = (
   patch: PatchJSON,
   step: StepIndex,
   { seed = 1, accentAmount }: StepNotesOptions,
+  factory: EngineFactory,
 ): StepWindow => {
   const options = { seed, accentAmount }
-  const reachable = playableSteps(patch, false).some(
-    (position) => viewIndex(position, patch.size, false) === step,
-  )
+  // unflipped, a position is its stored step
+  const reachable = playableSteps(patch, false).includes(step)
   const changingRange = patch.modulations.some(
     ({ target }) =>
       target.kind === "sequencer" &&
       (target.setting === "size" || target.setting === "loop"),
   )
   if (!reachable && !changingRange) {
-    return alone(patch, step, options)
+    return alone(patch, step, options, factory)
   }
 
-  const engine = new Engine(patch, options)
+  const engine = factory(patch, options)
   engine.start(0)
-  const searched =
-    SEARCH_PASSES * (changingRange ? MAX_STEPS : stepCount(patch.size))
-  for (let count = 0; count < searched; count++) {
-    const window = nextWindow(engine)
-    if (window.landed?.step === step) {
-      return { ...window, voiceDots: window.landed.voiceDots }
+  try {
+    const searched =
+      SEARCH_PASSES * (changingRange ? MAX_STEPS : stepCount(patch.size))
+    for (let count = 0; count < searched; count++) {
+      const window = nextWindow(engine)
+      if (window.landed?.step === step) {
+        return { ...window, voiceDots: window.landed.voiceDots }
+      }
     }
+    return alone(patch, step, options, factory)
+  } finally {
+    engine.dispose?.()
   }
-  return alone(patch, step, options)
 }
 
 /**
@@ -185,7 +199,7 @@ const landing = (
  * Everything before the round is played out first and left out.
  */
 const nextWindow = (
-  engine: Engine,
+  engine: EngineLike,
 ): Omit<StepWindow, "voiceDots"> & { landed: StepAdvanceEvent | null } => {
   const beat = engine.nextStepBeat
   for (const _ of renderThrough(engine, beat - BEAT_EPSILON)) {
@@ -218,7 +232,7 @@ export interface StepRound {
  * To know a live engine's next round, play it on an engine made from its
  * snapshot.
  */
-export const playRound = (engine: Engine): StepRound => {
+export const playRound = (engine: EngineLike): StepRound => {
   const { events, beat, length, landed } = nextWindow(engine)
   return {
     beat,
@@ -243,8 +257,14 @@ export const previewStep = (
   patch: PatchJSON,
   step: StepIndex,
   options: StepNotesOptions = {},
+  factory: EngineFactory = createEngine,
 ): StepPreview => {
-  const { events, beat, length, voiceDots } = landing(patch, step, options)
+  const { events, beat, length, voiceDots } = landing(
+    patch,
+    step,
+    options,
+    factory,
+  )
   return { notes: notesIn(events, beat, length), voiceDots }
 }
 
@@ -258,8 +278,9 @@ export const stepEvents = (
   patch: PatchJSON,
   step: StepIndex,
   options: StepNotesOptions = {},
+  factory: EngineFactory = createEngine,
 ): EngineEvent[] => {
-  const window = landing(patch, step, options)
+  const window = landing(patch, step, options, factory)
   const sounding = new Set<string>()
   const events: EngineEvent[] = []
   const key = (event: { voice: VoiceIndex; channel: number; note: number }) =>

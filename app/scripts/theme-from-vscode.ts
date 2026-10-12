@@ -1,11 +1,11 @@
 // Makes one of our themes from a VS Code colour theme. From the repository
 // root or from app/:
 //
-//   npm run theme -- path/to/theme.json [--name Name] [--id id] [--type dark|light] [--drama 0-1]
+//   pnpm theme path/to/theme.json [--name Name] [--id id] [--type dark|light] [--drama 0-1]
 //     [--accent key-or-colour] [--tint key-or-colour]
 //     [--voices key-or-colour,…] [--background key-or-colour]
 //     [--set name=key-or-colour]…
-//   npm run theme -- --all
+//   pnpm theme --all
 //
 // It writes src/theme/themes/<id>.css, keeps the VS Code theme beside it as
 // <id>.vscode.json so the theme can be made again, and lists it in
@@ -275,7 +275,7 @@ if (values.all) {
   }
   drawDefaults(brights)
 } else if (positionals.length === 1) {
-  // npm runs this from app/; a path is as typed where npm was run
+  // pnpm runs this from app/; a path is as typed where pnpm was run
   const from = process.env.INIT_CWD ?? process.cwd()
   make(resolve(from, positionals[0]), {
     name: values.name,
@@ -291,7 +291,7 @@ if (values.all) {
   console.log("\nChoose it in Settings → Theme.")
 } else {
   fail(
-    "Usage: npm run theme -- <vscode-theme.json> [--name Name] [--id id] [--type dark|light]\n" +
-      "       npm run theme -- --all",
+    "Usage: pnpm theme <vscode-theme.json> [--name Name] [--id id] [--type dark|light]\n" +
+      "       pnpm theme --all",
   )
 }

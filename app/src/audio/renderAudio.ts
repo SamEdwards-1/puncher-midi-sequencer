@@ -1,10 +1,17 @@
-import { controlChangeBytes, PatchJSON, sequenceEvents } from "@midiseq/core"
+import {
+  controlChangeBytes,
+  createEngine,
+  type EngineFactory,
+  PatchJSON,
+  sequenceEvents,
+} from "@midiseq/core"
 import {
   MIDIController,
   SoundBankLoader,
   SpessaSynthProcessor,
 } from "spessasynth_core"
 import { AllOutDedupe } from "../services/AllOutDedupe"
+import { type AudioProfile, profileSync } from "./AudioProfile"
 import {
   type AudioRenderProgress,
   type AudioRenderRequest,
@@ -39,6 +46,7 @@ export function* audioTimeline(
     accentAmount: number
     modulationCCs: boolean
   },
+  factory: EngineFactory = createEngine,
 ): Generator<TimedMessage, void, undefined> {
   const seconds = (beat: number) => (beat * 60) / patch.tempo
   for (const voice of patch.voices) {
@@ -48,14 +56,18 @@ export function* audioTimeline(
     }
   }
   const dedupe = new AllOutDedupe()
-  const events = sequenceEvents(patch, {
-    voices: [],
-    ccs: [],
-    layout: "combined",
-    passes,
-    seed,
-    accentAmount,
-  })
+  const events = sequenceEvents(
+    patch,
+    {
+      voices: [],
+      ccs: [],
+      layout: "combined",
+      passes,
+      seed,
+      accentAmount,
+    },
+    factory,
+  )
   for (const event of events) {
     const time = seconds(event.beat)
     const sent =
@@ -150,7 +162,9 @@ export const playThrough = async (
   { sampleRate, frames, channels }: SoundShape,
   take: (chunk: Float32Array[]) => void | Promise<void>,
   onProgress: (done: number) => void = () => {},
+  profile?: AudioProfile,
 ): Promise<void> => {
+  const initializationStart = profile === undefined ? 0 : performance.now()
   const synth = new SpessaSynthProcessor(sampleRate, {
     eventsEnabled: false,
     maxBufferSize: BLOCK,
@@ -163,6 +177,9 @@ export const playThrough = async (
     await synth.processorInitialized
     // a busy passage is heard in full, not cut down to the live voice cap
     synth.setSystemParameter("autoAllocateVoices", true)
+
+    profile?.("synthInitialization", performance.now() - initializationStart)
+    let synthesisStart = profile === undefined ? 0 : performance.now()
 
     // room for a block past a chunk, so a block is never cut short at one
     const left = new Float32Array(CHUNK + BLOCK)
@@ -184,7 +201,13 @@ export const playThrough = async (
       filled += count
       if (filled >= CHUNK || at === frames) {
         const sides = [left.subarray(0, filled), right.subarray(0, filled)]
-        await take(channels === 1 ? [mono(sides)] : sides)
+        profile?.("synthesisAndTimeline", performance.now() - synthesisStart)
+        await take(
+          profileSync(profile, "sampleConversion", () =>
+            channels === 1 ? [mono(sides)] : sides,
+          ),
+        )
+        synthesisStart = profile === undefined ? 0 : performance.now()
         // the synth adds its voices to what is there
         left.fill(0, 0, filled)
         right.fill(0, 0, filled)
@@ -255,14 +278,20 @@ export const renderAudio = async (
   }: AudioRenderRequest,
   write: (bytes: Uint8Array<ArrayBuffer>) => Promise<void>,
   onProgress: (progress: AudioRenderProgress) => void = () => {},
+  profile?: AudioProfile,
+  factory: EngineFactory = createEngine,
 ): Promise<void> => {
   const timeline = () =>
-    audioTimeline(patch, {
-      passes: settings.passes,
-      seed,
-      accentAmount,
-      modulationCCs,
-    })
+    audioTimeline(
+      patch,
+      {
+        passes: settings.passes,
+        seed,
+        accentAmount,
+        modulationCCs,
+      },
+      factory,
+    )
   const shape: SoundShape = {
     sampleRate: settings.sampleRate,
     channels: settings.channels,
@@ -273,12 +302,14 @@ export const renderAudio = async (
   }
   // made first, so a file too long for its format says so before any of it
   // is played
+  const encoderStart = profile === undefined ? 0 : performance.now()
   const file: AudioFileWriter =
     settings.format === "mp3"
       ? new (await import("./encodeMp3")).Mp3Writer(
           shape.channels,
           shape.sampleRate,
           settings.mp3Bitrate,
+          profile,
         )
       : new WavWriter(
           shape.channels,
@@ -286,9 +317,12 @@ export const renderAudio = async (
           settings.wavBitDepth,
           shape.frames,
         )
+  profile?.("encoderInitialization", performance.now() - encoderStart)
   const send = async (bytes: Uint8Array<ArrayBuffer>) => {
     if (bytes.length > 0) {
+      const start = profile === undefined ? 0 : performance.now()
       await write(bytes)
+      profile?.("writeWait", performance.now() - start)
     }
   }
 
@@ -300,9 +334,13 @@ export const renderAudio = async (
       soundFont,
       shape,
       (chunk) => {
-        peak = Math.max(peak, peakOf(chunk))
+        peak = Math.max(
+          peak,
+          profileSync(profile, "normalizationPeak", () => peakOf(chunk)),
+        )
       },
       (done) => onProgress({ phase: "measure", done }),
+      profile,
     )
     gain = normalGain(peak)
   }
@@ -314,11 +352,20 @@ export const renderAudio = async (
     shape,
     async (chunk) => {
       if (gain !== 1) {
-        scale(chunk, gain)
+        profileSync(profile, "normalizationScale", () => scale(chunk, gain))
       }
-      await send(file.encode(chunk))
+      await send(
+        profileSync(
+          profile,
+          settings.format === "wav"
+            ? "wavConversionAndEncoding"
+            : "mp3ConversionAndEncoding",
+          () => file.encode(chunk),
+        ),
+      )
     },
     (done) => onProgress({ phase: "render", done }),
+    profile,
   )
-  await send(file.finish())
+  await send(profileSync(profile, "encoderFinish", () => file.finish()))
 }

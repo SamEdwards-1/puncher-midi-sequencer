@@ -1,0 +1,6 @@
+packages:
+  - app
+  - site
+  - packages/*
+allowBuilds:
+  esbuild: false

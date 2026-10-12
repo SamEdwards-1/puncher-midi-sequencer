@@ -23,31 +23,31 @@ const meta = { title: "Patterns/Popover menus" } satisfies Meta
 export default meta
 type Story = StoryObj<typeof meta>
 
-function LengthControl() {
-  const length = usePatchSelector((patch) => patch.voices[0].length, [])
+function GateControl() {
+  const gate = usePatchSelector((patch) => patch.voices[0].gate, [])
   const { editVoice } = usePatchEditor()
   return (
     <Fields>
       <Field
-        label="Length"
+        label="Gate"
         aside={
           <ModulationButton
-            target={{ kind: "voice", voice: 0, setting: "length" }}
+            target={{ kind: "voice", voice: 0, setting: "gate" }}
             className="opacity-100"
           />
         }
       >
         <Slider
-          aria-label="Length"
+          aria-label="Gate"
           min={10}
           max={100}
           step={5}
-          value={Math.round(length * 100)}
+          value={Math.round(gate * 100)}
           onChange={(event) =>
             editVoice(
               0,
-              { length: Number(event.target.value) / 100 },
-              "story-length",
+              { gate: Number(event.target.value) / 100 },
+              "story-gate",
             )
           }
         />
@@ -142,7 +142,7 @@ export const Modulation: Story = {
     >
       <SequencerStoryScope>
         <div className="ds-card" style={{ maxWidth: 440, minHeight: 120 }}>
-          <LengthControl />
+          <GateControl />
         </div>
       </SequencerStoryScope>
     </StoryLayout>

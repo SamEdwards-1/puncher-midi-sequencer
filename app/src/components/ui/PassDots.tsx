@@ -32,6 +32,33 @@ export const passesText = (passes: readonly boolean[]) =>
   passes.map((on) => (on ? "●" : "○")).join(" ")
 
 /**
+ * A rhythm's dots at a glance, drawn as PassDots draws passes: a filled dot
+ * for each on, a hollow one for each off, a larger one for an accent, a
+ * dashed one for a ghost note, and a short bar for a dot held on from the
+ * one before. `dots` is RhythmNotation: x X o . ~.
+ */
+export const RhythmDots: FC<{ dots: string }> = ({ dots }) => (
+  <span aria-hidden="true" className="flex items-center gap-[3px]">
+    {[...dots].map((char, index) => (
+      <span
+        // biome-ignore lint/suspicious/noArrayIndexKey: the dots are fixed, in order
+        key={index}
+        data-rhythm-dot={char}
+        className={cn(
+          char === "~"
+            ? "h-[2px] w-[6px] rounded-full bg-current opacity-80"
+            : "rounded-full border border-current",
+          char === "X" ? "size-[8px]" : char !== "~" && "size-[6px]",
+          (char === "x" || char === "X") && "bg-current",
+          char === "o" && "border-dashed",
+          char === "." && "opacity-60",
+        )}
+      />
+    ))}
+  </span>
+)
+
+/**
  * A rule's cycle at a glance, as the docs draw it: a filled dot for each pass
  * it plays on, a hollow one for each it sits out.
  */

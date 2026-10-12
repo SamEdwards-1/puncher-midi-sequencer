@@ -4,8 +4,6 @@ import {
   CC_NAMES,
   DRUM_CHANNEL,
   ENVELOPE_RESOLUTION,
-  importPitchWeights,
-  importPlan,
   MAX_NOTE_NUMBER,
   MAX_STEPS,
   MIDIFilterJSON,
@@ -13,11 +11,8 @@ import {
   MidiFileCC,
   MidiImportOptions,
   MidiSource,
-  NOTE_OFF_SCALE,
-  NOTE_QUIET,
   NOTES_PER_STEP,
   noteNumberToName,
-  PreparedMidi,
   ScaleJSON,
   sourceKey,
   stepCount,
@@ -30,6 +25,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
@@ -41,8 +37,15 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import {
+  MidiImportCancelled,
+  MidiImportSession,
+} from "../../services/MidiImportSession"
+import type {
+  ImportAnalysis,
+  MidiImportPreview,
+} from "../../services/midiImportProtocol"
 import { IMPORT_SNAPS, ImportSnap } from "../../stores/ImportSettingsStore"
-import { guessScales } from "../../theory/scales"
 import { FitButtons, ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
 import { MIDIFilterFields } from "../Settings/MIDIFilterSettings"
 import { Accordion } from "../ui/Accordion"
@@ -62,10 +65,20 @@ import {
 const ccKey = ({ cc, channel }: { cc: number; channel: number }) =>
   `${channel}:${cc}`
 
-// The roll's height: all of it on a tall screen, less on a short one, so
-// the options under it keep room to scroll.
+// The roll's height: all of its usual height on most screens, less on a
+// short one so the options under it keep room to scroll, and more on a tall
+// one, where the dialog's 80vh leaves room to spare. Below 900px the
+// dialog's options are already tight (80vh of a 768px laptop leaves them
+// about 150px), so the roll only grows past that.
+const GROW_FROM = 900
 const rollHeightFor = (viewport: number) =>
-  Math.round(Math.min(PREVIEW_HEIGHT, Math.max(120, viewport * 0.28)))
+  Math.round(
+    Math.min(
+      2 * PREVIEW_HEIGHT,
+      Math.max(120, Math.min(PREVIEW_HEIGHT, viewport * 0.28)) +
+        Math.max(0, (viewport - GROW_FROM) / 2),
+    ),
+  )
 
 const useRollHeight = () => {
   const [height, setHeight] = useState(() => rollHeightFor(window.innerHeight))
@@ -154,7 +167,7 @@ const Parts: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-import-parts"]}
-          className="m-0 flex max-h-44 min-w-0 flex-col overflow-y-auto border-0 p-0"
+          className="m-0 flex max-h-44 min-w-0 sm:max-h-[max(11rem,22dvh)] flex-col overflow-y-auto border-0 p-0"
         >
           {sources.map((source, index) => (
             <div
@@ -220,7 +233,7 @@ const Controllers: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-export-ccs"]}
-          className="m-0 flex max-h-36 min-w-0 flex-col overflow-y-auto border-0 p-0"
+          className="m-0 flex max-h-36 min-w-0 sm:max-h-[max(9rem,16dvh)] flex-col overflow-y-auto border-0 p-0"
         >
           {ccs.map((each) => (
             <Checkbox
@@ -303,9 +316,10 @@ const Filter: FC<{
  */
 export const ImportMidiDialog: FC<{
   name: string
-  prepared: PreparedMidi
+  prepared: MidiImportPreview
+  session: MidiImportSession
   onClose: () => void
-}> = ({ name, prepared, onClose }) => {
+}> = ({ name, prepared, session, onClose }) => {
   const patch = usePatch()
   const settings = useImportSettings()
   const { midiDeviceStore } = useStores()
@@ -404,46 +418,70 @@ export const ImportMidiDialog: FC<{
       midi,
     ],
   )
-  const plan = useMemo(
-    () => importPlan(patch, prepared, options),
-    [patch, prepared, options],
-  )
-  // the notes dealt past the grid's end, and those too soft or that the
-  // scale leaves out
-  const { cut, quiet, offScale } = useMemo(() => {
-    const counts = { cut: 0, quiet: 0, offScale: 0 }
-    for (const fate of plan.fates) {
-      if (fate >= plan.placed) {
-        counts.cut++
-      } else if (fate === NOTE_QUIET) {
-        counts.quiet++
-      } else if (fate === NOTE_OFF_SCALE) {
-        counts.offScale++
-      }
+  const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null)
+  const [plannedFor, setPlannedFor] = useState<MidiImportOptions | null>(null)
+  const [plannedPatch, setPlannedPatch] = useState<typeof patch | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [applying, setApplying] = useState(false)
+  const applyingRef = useRef(false)
+  // Fieldset disabling covers native inputs, but SVG controls and an already
+  // active drag still call these callbacks while the worker is applying.
+  const changeRange = useCallback((next: ImportRange) => {
+    if (!applyingRef.current) setRange(next)
+  }, [])
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
     }
-    return counts
-  }, [plan])
-  // The scales that best fit the notes the import would take, as they are
-  // before any scale fits them. Kept apart from the scale itself, so
-  // choosing one doesn't move the guesses.
-  const { sources: chosenSources, start, end } = options
-  const guesses = useMemo(
-    () =>
-      guessScales(
-        importPitchWeights(prepared, {
-          sources: chosenSources,
-          start,
-          end,
-          filter,
-          minVelocity,
-        }),
-      ),
-    [prepared, chosenSources, start, end, filter, minVelocity],
-  )
+  }, [])
+  useEffect(() => {
+    let current = true
+    setError(null)
+    session
+      .plan(patch.size, options)
+      .then((next) => {
+        if (!current || next === null) return
+        setAnalysis(next)
+        setPlannedFor(options)
+        setPlannedPatch(patch)
+      })
+      .catch((failure) => {
+        if (current && !(failure instanceof MidiImportCancelled))
+          setError(String(failure))
+      })
+    return () => {
+      current = false
+    }
+  }, [session, patch, options])
+  const pending = plannedFor !== options || plannedPatch !== patch
+  const plan = analysis?.plan ?? {
+    chunks: [],
+    fates: new Int32Array(0),
+    shifted: 0,
+    firstStep: 0,
+    filled: 0,
+    placed: 0,
+    cut: false,
+  }
+  const counts = analysis?.counts ?? {
+    cut: 0,
+    quiet: 0,
+    offScale: 0,
+    filtered: 0,
+    dealt: 0,
+  }
+  const { cut, quiet, offScale } = counts
+  const guesses = analysis?.guesses ?? []
   const dealt = plan.chunks.length
   const steps = stepCount(size)
   const canImport =
-    plan.filled > 0 && (options.sources.length > 0 || options.ccs.length > 0)
+    !pending &&
+    !applying &&
+    error === null &&
+    plan.filled > 0 &&
+    (options.sources.length > 0 || options.ccs.length > 0)
 
   const toggleSource = useCallback(
     (key: string, on: boolean) => setChosen((set) => toggled(set, key, on)),
@@ -473,11 +511,10 @@ export const ImportMidiDialog: FC<{
     () => ({ low: filter.noteLow, high: filter.noteHigh }),
     [filter.noteLow, filter.noteHigh],
   )
-  const changeNotes = useCallback(
-    ({ low, high }: NoteRange) =>
-      setFilter((current) => ({ ...current, noteLow: low, noteHigh: high })),
-    [],
-  )
+  const changeNotes = useCallback(({ low, high }: NoteRange) => {
+    if (!applyingRef.current)
+      setFilter((current) => ({ ...current, noteLow: low, noteHigh: high }))
+  }, [])
   const labels = useMemo(
     () => ({
       start: localized["sequencer-import-start"],
@@ -544,6 +581,7 @@ export const ImportMidiDialog: FC<{
       title={format("sequencer-import-midi", { name })}
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={onClose}
+      large
       footer={
         <>
           <Button type="button" onClick={onClose}>
@@ -553,9 +591,25 @@ export const ImportMidiDialog: FC<{
             type="button"
             primary
             disabled={!canImport}
-            onClick={() => {
-              importMidi(prepared, options)
-              onClose()
+            onClick={async () => {
+              applyingRef.current = true
+              setApplying(true)
+              setError(null)
+              try {
+                const applied = await importMidi(session, options)
+                if (!mounted.current) return
+                if (applied) onClose()
+                else setError(localized["sequencer-import-patch-changed"])
+              } catch (failure) {
+                if (
+                  mounted.current &&
+                  !(failure instanceof MidiImportCancelled)
+                )
+                  setError(String(failure))
+              } finally {
+                applyingRef.current = false
+                if (mounted.current) setApplying(false)
+              }
             }}
           >
             <Localized name="sequencer-import-action" />
@@ -563,218 +617,243 @@ export const ImportMidiDialog: FC<{
         </>
       }
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 text-body text-fg-secondary">
-        {/* the scale the notes are fitted to, found from them or chosen */}
-        <section
-          data-import-scale
-          aria-label={localized["sequencer-scale"]}
-          className="flex flex-none flex-col gap-1 text-small"
-        >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              <Localized name="sequencer-scale" />
-            </span>
-            <div className="w-60 min-w-0">
-              <ScaleSelects scale={scale} onScale={setScale} />
-            </div>
-            <span>
-              <Localized name="sequencer-scale-fit" />
-            </span>
-            <FitButtons scale={scale} onScale={setScale} />
-            {scale !== null && (
-              <span className="text-fg-tertiary" data-scale-summary>
-                {`${format("sequencer-scale-moved", { count: plan.shifted })} · ${format("sequencer-scale-left-out", { count: offScale })}`}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span title={localized["sequencer-import-scale-hint"]}>
-              <Localized name="sequencer-scale-detected" />
-            </span>
-            <ScaleGuesses guesses={guesses} scale={scale} onScale={setScale} />
-          </div>
-        </section>
-
-        {/* the preview stays in view; the options under it scroll */}
-        <div className="flex flex-none flex-col gap-1" data-import-preview>
-          <div className="flex items-center justify-between gap-3 text-small">
-            <span data-import-summary className={plan.cut ? "text-yellow" : ""}>
-              {summary}
-              {plan.cut &&
-                ` · ${format("sequencer-import-dont-fit", { count: cut })}`}
-            </span>
-            {/* biome-ignore lint/a11y/noLabelWithoutControl: the select is inside */}
-            <label className="flex items-center gap-2">
-              <Localized name="sequencer-import-snap" />
-              <Select
-                value={snapTo}
-                onChange={(event) =>
-                  setSnapTo(event.target.value as ImportSnap)
-                }
-              >
-                {IMPORT_SNAPS.map((each) => (
-                  <option key={each} value={each}>
-                    {localized[`sequencer-import-snap-${each}`]}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
-          <MidiPreview
-            prepared={prepared}
-            plan={plan}
-            chosen={chosen}
-            range={range}
-            onRange={setRange}
-            totalBeats={totalBeats}
-            beatsPerBar={beatsPerBar}
-            snap={snap}
-            notes={noteRange}
-            onNotes={changeNotes}
-            labels={labels}
-            height={rollHeight}
-          />
-        </div>
-
-        <div
-          data-import-options
-          className="-mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 pb-1"
-        >
-          <Accordion
-            label={localized["sequencer-import-options"]}
-            summary={optionsSummary}
-            open={optionsOpen}
-            onOpen={setOptionsOpen}
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 text-body text-fg-secondary"
+        aria-busy={pending || applying}
+      >
+        {error !== null && <p role="alert">{error}</p>}
+        {(pending || applying) && (
+          <output>
+            {
+              localized[
+                applying
+                  ? "sequencer-import-applying"
+                  : "sequencer-import-planning"
+              ]
+            }
+          </output>
+        )}
+        <fieldset disabled={applying} className="contents">
+          {/* the scale the notes are fitted to, found from them or chosen */}
+          <section
+            data-import-scale
+            aria-label={localized["sequencer-scale"]}
+            className="flex flex-none flex-col gap-1 text-small"
           >
-            {/* side by side, or one above the other on a narrow screen */}
-            <div className="grid gap-6 sm:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-4">
-                <Parts
-                  sources={sources}
-                  chosen={chosen}
-                  heard={heard}
-                  onToggle={toggleSource}
-                  onAll={allSources}
-                />
-                <Controllers
-                  ccs={ccs}
-                  chosen={chosenCCs}
-                  allowed={allowed}
-                  onToggle={toggleCC}
-                  onAll={allCCs}
-                />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                <Localized name="sequencer-scale" />
+              </span>
+              <div className="w-60 min-w-0">
+                <ScaleSelects scale={scale} onScale={setScale} />
               </div>
-
-              <div className="flex min-w-0 flex-col gap-3">
-                <Section label={localized["sequencer-import-steps"]}>
-                  <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
-                    <span>
-                      <Localized name="sequencer-import-notes-per-step" />
-                    </span>
-                    <Stepper
-                      label={localized["sequencer-import-notes-per-step"]}
-                      value={notesPerStep}
-                      min={1}
-                      max={NOTES_PER_STEP}
-                      onChange={setNotesPerStep}
-                    />
-                  </div>
-                  <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
-                    <span>
-                      <Localized name="sequencer-size" />
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <Stepper
-                        label={localized["sequencer-size"]}
-                        value={size}
-                        min={1}
-                        max={MAX_STEPS}
-                        onChange={(value) => {
-                          setSize(value)
-                          setFromStep((from) => Math.min(from, value - 1))
-                        }}
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        title={localized["sequencer-import-size-fit-hint"]}
-                        disabled={
-                          dealt === 0 ||
-                          size === Math.min(MAX_STEPS, fromStep + dealt)
-                        }
-                        onClick={() =>
-                          setSize(Math.min(MAX_STEPS, fromStep + dealt))
-                        }
-                      >
-                        <Localized name="sequencer-import-size-fit" />
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
-                    <span>
-                      <Localized name="sequencer-import-from-step" />
-                    </span>
-                    <Stepper
-                      label={localized["sequencer-import-from-step"]}
-                      value={fromStep + 1}
-                      min={1}
-                      max={steps}
-                      onChange={(value) => setFromStep(value - 1)}
-                    />
-                  </div>
-                  <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
-                    <span>
-                      <Localized name="sequencer-import-min-velocity" />
-                    </span>
-                    <Stepper
-                      label={localized["sequencer-import-min-velocity"]}
-                      value={minVelocity}
-                      min={1}
-                      max={127}
-                      onChange={setMinVelocity}
-                    />
-                  </div>
-                  <p
-                    className="m-0 pl-[calc(6rem+0.75rem)] text-small text-fg-tertiary"
-                    data-quiet-count
-                  >
-                    {minVelocity > 1
-                      ? format("sequencer-import-quiet", { count: quiet })
-                      : localized["sequencer-import-min-velocity-note"]}
-                  </p>
-                </Section>
-                <Checkbox
-                  label={localized["sequencer-import-loop"]}
-                  checked={loop}
-                  onChange={setLoop}
-                />
-                <Checkbox
-                  label={localized["sequencer-import-tempo"]}
-                  checked={fileTempo}
-                  disabled={midi.bpm === null}
-                  note={
-                    midi.bpm === null
-                      ? localized["sequencer-import-no-tempo"]
-                      : format("sequencer-bpm-value", {
-                          bpm: Math.round(midi.bpm),
-                        })
-                  }
-                  onChange={setFileTempo}
-                />
-                <p className="m-0 text-small text-fg-tertiary">
-                  <Localized name="sequencer-import-hint" />
-                </p>
-              </div>
+              <span>
+                <Localized name="sequencer-scale-fit" />
+              </span>
+              <FitButtons scale={scale} onScale={setScale} />
+              {scale !== null && (
+                <span className="text-fg-tertiary" data-scale-summary>
+                  {`${format("sequencer-scale-moved", { count: plan.shifted })} · ${format("sequencer-scale-left-out", { count: offScale })}`}
+                </span>
+              )}
             </div>
-          </Accordion>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span title={localized["sequencer-import-scale-hint"]}>
+                <Localized name="sequencer-scale-detected" />
+              </span>
+              <ScaleGuesses
+                guesses={guesses}
+                scale={scale}
+                onScale={setScale}
+              />
+            </div>
+          </section>
 
-          <Filter
-            filter={filter}
-            open={filterOpen}
-            onOpen={setFilterOpen}
-            onChange={changeFilter}
-          />
-        </div>
+          {/* the preview stays in view; the options under it scroll */}
+          <div className="flex flex-none flex-col gap-1" data-import-preview>
+            <div className="flex items-center justify-between gap-3 text-small">
+              <span
+                data-import-summary
+                className={plan.cut ? "text-yellow" : ""}
+              >
+                {summary}
+                {plan.cut &&
+                  ` · ${format("sequencer-import-dont-fit", { count: cut })}`}
+              </span>
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: the select is inside */}
+              <label className="flex items-center gap-2">
+                <Localized name="sequencer-import-snap" />
+                <Select
+                  value={snapTo}
+                  onChange={(event) =>
+                    setSnapTo(event.target.value as ImportSnap)
+                  }
+                >
+                  {IMPORT_SNAPS.map((each) => (
+                    <option key={each} value={each}>
+                      {localized[`sequencer-import-snap-${each}`]}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+            <MidiPreview
+              prepared={prepared}
+              plan={plan}
+              counts={counts}
+              chosen={chosen}
+              range={range}
+              onRange={changeRange}
+              totalBeats={totalBeats}
+              beatsPerBar={beatsPerBar}
+              snap={snap}
+              notes={noteRange}
+              onNotes={changeNotes}
+              labels={labels}
+              height={rollHeight}
+            />
+          </div>
+
+          <div
+            data-import-options
+            className="-mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 pb-1"
+          >
+            <Accordion
+              label={localized["sequencer-import-options"]}
+              summary={optionsSummary}
+              open={optionsOpen}
+              onOpen={setOptionsOpen}
+            >
+              {/* side by side, or one above the other on a narrow screen */}
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="flex min-w-0 flex-col gap-4">
+                  <Parts
+                    sources={sources}
+                    chosen={chosen}
+                    heard={heard}
+                    onToggle={toggleSource}
+                    onAll={allSources}
+                  />
+                  <Controllers
+                    ccs={ccs}
+                    chosen={chosenCCs}
+                    allowed={allowed}
+                    onToggle={toggleCC}
+                    onAll={allCCs}
+                  />
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-3">
+                  <Section label={localized["sequencer-import-steps"]}>
+                    <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
+                      <span>
+                        <Localized name="sequencer-import-notes-per-step" />
+                      </span>
+                      <Stepper
+                        label={localized["sequencer-import-notes-per-step"]}
+                        value={notesPerStep}
+                        min={1}
+                        max={NOTES_PER_STEP}
+                        onChange={setNotesPerStep}
+                      />
+                    </div>
+                    <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
+                      <span>
+                        <Localized name="sequencer-size" />
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <Stepper
+                          label={localized["sequencer-size"]}
+                          value={size}
+                          min={1}
+                          max={MAX_STEPS}
+                          onChange={(value) => {
+                            setSize(value)
+                            setFromStep((from) => Math.min(from, value - 1))
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          title={localized["sequencer-import-size-fit-hint"]}
+                          disabled={
+                            dealt === 0 ||
+                            size === Math.min(MAX_STEPS, fromStep + dealt)
+                          }
+                          onClick={() =>
+                            setSize(Math.min(MAX_STEPS, fromStep + dealt))
+                          }
+                        >
+                          <Localized name="sequencer-import-size-fit" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
+                      <span>
+                        <Localized name="sequencer-import-from-step" />
+                      </span>
+                      <Stepper
+                        label={localized["sequencer-import-from-step"]}
+                        value={fromStep + 1}
+                        min={1}
+                        max={steps}
+                        onChange={(value) => setFromStep(value - 1)}
+                      />
+                    </div>
+                    <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">
+                      <span>
+                        <Localized name="sequencer-import-min-velocity" />
+                      </span>
+                      <Stepper
+                        label={localized["sequencer-import-min-velocity"]}
+                        value={minVelocity}
+                        min={1}
+                        max={127}
+                        onChange={setMinVelocity}
+                      />
+                    </div>
+                    <p
+                      className="m-0 pl-[calc(6rem+0.75rem)] text-small text-fg-tertiary"
+                      data-quiet-count
+                    >
+                      {minVelocity > 1
+                        ? format("sequencer-import-quiet", { count: quiet })
+                        : localized["sequencer-import-min-velocity-note"]}
+                    </p>
+                  </Section>
+                  <Checkbox
+                    label={localized["sequencer-import-loop"]}
+                    checked={loop}
+                    onChange={setLoop}
+                  />
+                  <Checkbox
+                    label={localized["sequencer-import-tempo"]}
+                    checked={fileTempo}
+                    disabled={midi.bpm === null}
+                    note={
+                      midi.bpm === null
+                        ? localized["sequencer-import-no-tempo"]
+                        : format("sequencer-bpm-value", {
+                            bpm: Math.round(midi.bpm),
+                          })
+                    }
+                    onChange={setFileTempo}
+                  />
+                  <p className="m-0 text-small text-fg-tertiary">
+                    <Localized name="sequencer-import-hint" />
+                  </p>
+                </div>
+              </div>
+            </Accordion>
+
+            <Filter
+              filter={filter}
+              open={filterOpen}
+              onOpen={setFilterOpen}
+              onChange={changeFilter}
+            />
+          </div>
+        </fieldset>
       </div>
     </Dialog>
   )

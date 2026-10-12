@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { addEnvelope } from "../commands/patchCommands"
+import {
+  addEnvelope,
+  deleteCustomPreset,
+  saveCustomPreset,
+  setEuclidean,
+  setPatternStep,
+  setVoice,
+} from "../commands/patchCommands"
 import { UNDEFINED_CCS } from "../midi/ccNames"
 import { createDefaultPatch } from "./defaults"
 import {
   defaultModulation,
   inModulationRange,
   modulatedAction,
+  modulatedDot,
   modulatedSequencer,
   modulatedSettings,
   modulatedVoice,
@@ -110,7 +118,7 @@ describe("a modulation", () => {
     const targets: ModulationTarget[] = [
       "enabled",
       "pace",
-      "length",
+      "gate",
       "rule",
       "transposeAmt",
       "transposeFit",
@@ -361,5 +369,124 @@ describe("modulated settings", () => {
     expect(modulatedVoice(patch, 1, 2, 0).enabled).toBe(false)
     expect(voiceSwitchedOn(patch, 1)).toBe(true)
     expect(voiceSwitchedOn(patch, 2)).toBe(false)
+  })
+})
+
+describe("a modulated rhythm", () => {
+  // the dots a voice plays, x on and . off
+  const shape = (voice: {
+    pattern: { on: boolean }[]
+    patternLength: number
+  }) =>
+    voice.pattern
+      .slice(0, voice.patternLength)
+      .map((dot) => (dot.on ? "x" : "."))
+      .join("")
+
+  // Voice 1 at 16ths over `length` dots, hand-edited, and a bar-long step 1
+  // whose Preset envelope steps through `values` at their times.
+  const presetPatch = (
+    length: number,
+    values: [time: number, value: string | null][],
+  ) => {
+    let patch = setPatternStep(createDefaultPatch(), 0, 0, { ratchet: 3 })
+    patch.pace = "1bar"
+    patch.voices[0] = {
+      ...patch.voices[0],
+      pace: "16th",
+      patternLength: length,
+    }
+    const preset = defaultModulation(
+      patch,
+      { kind: "voice", voice: 0, setting: "preset" },
+      30,
+    )
+    patch = { ...patch, modulations: [preset] }
+    return addEnvelope(patch, 1, {
+      cc: preset.cc,
+      channel: 1,
+      points: values.map(([time, value]) => ({
+        time,
+        value: modulationCC(preset, value),
+      })),
+    })
+  }
+
+  it("puts a preset on only the dots that start while the envelope holds it, keeping the voice's length, pace and rule", () => {
+    // As drawn for the first half of the bar, Offbeats (.x.x.x.x, at 8ths)
+    // from beat 2
+    const patch = presetPatch(16, [
+      [0, null],
+      [2, "offbeats"],
+    ])
+
+    expect(modulatedDot(patch, 0, 0, 1, 0)).toBeNull()
+    expect(modulatedDot(patch, 0, 4, 1, 1)).toBeNull()
+    // the preset's dots at their own places, repeated over the voice's 16
+    expect(modulatedDot(patch, 0, 8, 1, 2)?.on).toBe(false)
+    expect(modulatedDot(patch, 0, 9, 1, 2.25)?.on).toBe(true)
+    expect(modulatedVoice(patch, 0, 1, 2.25)).toBe(patch.voices[0])
+    expect(modulatedDot(patch, 0, 0, 0, 0)).toBeNull()
+  })
+
+  it("returns a preset to the envelope's starting value once the voice's pattern has come round", () => {
+    // four 16ths go round in a beat of the bar-long step
+    const changed = presetPatch(4, [
+      [0, null],
+      [0.5, "offbeats"],
+    ])
+    expect(modulatedDot(changed, 0, 2, 1, 0.5)?.on).toBe(false)
+    expect(modulatedDot(changed, 0, 2, 1, 1.5)).toBeNull()
+
+    const changedBack = presetPatch(4, [
+      [0, "offbeats"],
+      [0.5, null],
+    ])
+    expect(modulatedDot(changedBack, 0, 2, 1, 0.5)).toBeNull()
+    expect(modulatedDot(changedBack, 0, 2, 1, 1.5)?.on).toBe(false)
+  })
+
+  it("plays a custom preset's dots where the envelope names its slot, and the dots as drawn for a slot the patch doesn't hold", () => {
+    // voice 2's x.x saved as custom-1, which a new Preset range ends on
+    let patch = setVoice(createDefaultPatch(), 1, { patternLength: 3 })
+    patch = setPatternStep(patch, 1, 1, { on: false })
+    patch = saveCustomPreset(patch, 1, "Saved")
+    const preset = defaultModulation(
+      patch,
+      { kind: "voice", voice: 0, setting: "preset" },
+      30,
+    )
+    expect(preset.to).toBe("custom-1")
+    patch = { ...patch, modulations: [preset] }
+    patch = addEnvelope(patch, 1, {
+      cc: preset.cc,
+      channel: 1,
+      points: [{ time: 0, value: modulationCC(preset, "custom-1") }],
+    })
+    expect(modulatedDot(patch, 0, 0, 1, 0)?.on).toBe(true)
+    expect(modulatedDot(patch, 0, 1, 1, 0)?.on).toBe(false)
+    expect(modulatedDot(patch, 0, 4, 1, 0)?.on).toBe(false)
+    // and as drawn once the slot is empty
+    const deleted = deleteCustomPreset(patch, "custom-1")
+    expect(modulatedDot(deleted, 0, 1, 1, 0)).toBeNull()
+  })
+
+  it("leaves hand-edited dots as drawn where a step's Euclidean value is their own, and redraws them keeping options where it isn't", () => {
+    let patch = setEuclidean(createDefaultPatch(), 0, 3, 8, 0)
+    patch = setPatternStep(patch, 0, 0, { accent: "+", ratchet: 2 })
+    const hits = defaultModulation(
+      patch,
+      { kind: "voice", voice: 0, setting: "euclidHits" },
+      31,
+    )
+    patch = withModulation(patch, hits, [
+      [0, modulationCC(hits, 3)],
+      [1, modulationCC(hits, 5)],
+    ])
+
+    expect(modulatedVoice(patch, 0, 0, 0)).toBe(patch.voices[0])
+    const redrawn = modulatedVoice(patch, 0, 1, 0)
+    expect(shape(redrawn)).toBe("x.xx.xx.")
+    expect(redrawn.pattern[0]).toMatchObject({ accent: "+", ratchet: 2 })
   })
 })

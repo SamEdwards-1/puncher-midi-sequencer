@@ -39,8 +39,10 @@ export interface CCOutEvent {
   source: "step" | "modulation" | "mod"
 }
 
-// Playhead move. `position` is the grid position; `step` is the stored step it
-// plays, which differs from the position while Flip is held. `voiceDots` is
+// Playhead move. `position` is how far the sequencer has counted through its
+// order; `step` is the stored step it plays, the one the grid shows playing,
+// which differs from the position while Flip is held (see `viewIndex` and
+// `positionOf`). Anything shown takes `step`. `voiceDots` is
 // the pattern dot each voice plays first from here on, so a display can show
 // where every voice is while the sequencer sits on this step.
 export interface StepAdvanceEvent {

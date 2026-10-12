@@ -20,6 +20,7 @@ import {
   PatternStepJSON,
   paceBeats,
   playedVelocity,
+  RhythmPreset,
   StepIndex,
   stepPace,
   VoiceIndex,
@@ -30,7 +31,8 @@ import {
   modulationValueLabel,
 } from "../components/Modulation/labels"
 import { hasJump } from "../components/StepEditor/JumpPatcher"
-import localization from "../localize/localization"
+import { presetName, readPattern } from "../components/VoiceLanes/presets"
+import localization, { LANGUAGES, Language } from "../localize/localization"
 import type { MIDIDeviceStore } from "../stores/MIDIDeviceStore"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import type { SynthStore } from "../stores/SynthStore"
@@ -95,6 +97,7 @@ const describeEnvelope = (patch: PatchJSON, envelope: EnvelopeJSON) => {
           modulation.target,
           modulationValueAt(modulation, point.value),
           localized,
+          patch.customPresets,
         ),
       }),
     })),
@@ -160,6 +163,36 @@ const describeDot = (
   return Object.keys(options).length === 0 ? null : options
 }
 
+// the language the page is shown in, which the app sets on <html>
+const pageLanguage = (): Language => {
+  const language = document.documentElement.lang as Language
+  return LANGUAGES.includes(language) ? language : "en"
+}
+
+// as the panel names it, in the language the person sees it in
+export const presetShownName = (preset: RhythmPreset) =>
+  presetName(localization[pageLanguage()], preset)
+
+/**
+ * What a voice's played dots are, read as the Presets panel's foot reads
+ * them (readPattern): a preset by id and name, E(hits, length) rotated, both
+ * where both hold (the tresillo is E(3, 8), quarters E(4, 16)), or null for
+ * neither. Reading through readPattern keeps the two in step.
+ */
+export const describeRhythm = (
+  voice: Pick<VoiceJSON, "pattern" | "patternLength">,
+) => {
+  const { hits, length, rotate, euclidean, preset } = readPattern(voice)
+  if (!euclidean && preset === undefined) return null
+  return {
+    ...(preset !== undefined && {
+      preset: preset.id,
+      name: presetShownName(preset),
+    }),
+    ...(euclidean && { euclidean: { hits, length, rotate } }),
+  }
+}
+
 export const describeVoice = (
   patch: PatchJSON,
   index: VoiceIndex,
@@ -172,7 +205,7 @@ export const describeVoice = (
     voice: index + 1,
     enabled: voice.enabled,
     pace: voice.pace,
-    length: Math.round(voice.length * 100),
+    gate: Math.round(voice.gate * 100),
     rule: voice.rule,
     transpose: voice.transposeAmt,
     transpose_fit: voice.transposeFit,
@@ -180,6 +213,8 @@ export const describeVoice = (
     channel: voice.channel,
     instrument: gmProgramName(voice.program),
     pattern: dots.map((dot) => (dot.on ? "x" : ".")).join(""),
+    // the preset and/or Euclidean rhythm the played dots are, as the panel reads it
+    rhythm: describeRhythm(voice),
     dots: dots.flatMap((dot, dotIndex) => {
       const options = describeDot(voice, dot, accentAmount)
       return options === null ? [] : [{ dot: dotIndex + 1, ...options }]
@@ -207,20 +242,23 @@ export const describeSequencer = (patch: PatchJSON) => ({
 
 /**
  * One of a setting's values as set_modulations takes it: a pace's or a
- * rule's id, a length in percent, semitones, a fit, a pattern length, a
- * scale or "none", or whether an action is on.
+ * rule's id, a gate in percent, semitones, a fit, a pattern length, a
+ * scale or "none", a preset's id or "none", or whether an action is on.
  */
 export const modulationValueName = (
   target: ModulationTarget,
   value: ModulationValue,
 ): string | number | boolean => {
   switch (target.setting) {
-    case "length":
+    case "gate":
       return Math.round((value as number) * 100)
     case "tonic":
       return TONICS[value as number]
     case "scale":
       return value === null ? "none" : scaleNameLabel(value as string)
+    case "preset":
+      // a preset's id, or none for the voice's own dots as drawn
+      return value === null ? "none" : (value as string)
     case "program":
       return gmProgramName(value as number)
     case "condition":

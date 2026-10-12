@@ -1,3 +1,4 @@
+import { loadBatchEngine } from "../services/batchEngine"
 import type { AudioWorkerMessage, AudioWorkerReply } from "./audioExport"
 import { renderAudio } from "./renderAudio"
 
@@ -37,8 +38,13 @@ self.onmessage = async ({ data }: MessageEvent<AudioWorkerMessage>) => {
     return
   }
   try {
-    await renderAudio(data.request, send, (progress) =>
-      reply({ type: "progress", progress }),
+    const { factory } = await loadBatchEngine()
+    await renderAudio(
+      data.request,
+      send,
+      (progress) => reply({ type: "progress", progress }),
+      undefined,
+      factory,
     )
     reply({ type: "done" })
   } catch (error) {

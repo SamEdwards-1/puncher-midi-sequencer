@@ -18,8 +18,8 @@ eligible. Adding points therefore resumes without emitting into rendered history
 Run the repeatable fixtures from the repository root:
 
 ```sh
-npm exec --workspace @midiseq/core -- vitest run src/engine/envelopeLookup.test.ts
-npm exec --workspace @midiseq/core -- vitest bench --run src/engine/envelopeLookup.bench.ts
+pnpm --dir packages/core exec vitest run src/engine/envelopeLookup.test.ts
+pnpm --dir packages/core exec vitest bench --run src/engine/envelopeLookup.bench.ts
 ```
 
 The benchmark covers 0/32/256/2,048 points, arbitrary-time reads, four modulated
@@ -32,3 +32,10 @@ For browser validation, run the same point counts during playback and live edits
 Record SchedulerStats p50/p95/p99, maximum scheduling gap and allocation profiles
 separately from sampler timings. Do not equate microbenchmark timings with
 browser scheduling latency or increase the render budget to hide expensive reads.
+
+The full migration baseline now has deterministic browser playback/live-edit,
+MIDI import/replan/export, recording finalization and staged audio fixtures. See
+[the comparison protocol](../../performance/BASELINE.md) and
+[the measured developer run](../../performance/RESULTS.md). These retain
+initialization/transfer overhead and pending allocation/peak-memory evidence
+separately from the sampler microbenchmark.

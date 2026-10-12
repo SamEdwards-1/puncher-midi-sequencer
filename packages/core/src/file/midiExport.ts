@@ -1,6 +1,10 @@
-import { Engine, renderThrough } from "../engine/Engine"
+import {
+  createEngine,
+  type EngineFactory,
+  renderThrough,
+} from "../engine/Engine"
 import { EngineEvent } from "../engine/events"
-import { playableSteps, stepCount, viewIndex } from "../engine/loopRange"
+import { playableSteps, stepCount } from "../engine/loopRange"
 import { stepEvents } from "../engine/stepPreview"
 import { modulationForCC, stepPace } from "../entities/modulation"
 import { paceBeats } from "../entities/paces"
@@ -121,14 +125,12 @@ export const passSteps = (patch: PatchJSON): number =>
 
 /**
  * How long an export runs, in beats: each pass every step its loop plays,
- * each as long as its pace.
+ * each as long as its pace. Unflipped, a position is its stored step.
  */
 export const exportBeats = (patch: PatchJSON, passes: number): number =>
   passes *
   playableSteps(patch, false).reduce(
-    (beats, position) =>
-      beats +
-      paceBeats(stepPace(patch, viewIndex(position, patch.size, false))),
+    (beats, step) => beats + paceBeats(stepPace(patch, step)),
     0,
   )
 
@@ -147,23 +149,29 @@ const BEAT_EPSILON = 1e-9
 export function* sequenceEvents(
   patch: PatchJSON,
   { passes, seed = 1, accentAmount }: MidiExportOptions,
+  factory: EngineFactory = createEngine,
 ): Generator<EngineEvent, void, undefined> {
   const steps = passes * passSteps(patch)
-  const engine = new Engine(patch, { seed, accentAmount })
-  engine.start(0)
-  for (let step = 0; step < steps; step++) {
-    // the landing, which settles how long the step lasts, then the rest
-    yield* renderThrough(engine, engine.nextStepBeat)
-    yield* renderThrough(engine, engine.nextStepBeat - BEAT_EPSILON)
+  const engine = factory(patch, { seed, accentAmount })
+  try {
+    engine.start(0)
+    for (let step = 0; step < steps; step++) {
+      // the landing, which settles how long the step lasts, then the rest
+      yield* renderThrough(engine, engine.nextStepBeat)
+      yield* renderThrough(engine, engine.nextStepBeat - BEAT_EPSILON)
+    }
+    yield* engine.stop(engine.nextStepBeat)
+  } finally {
+    engine.dispose?.()
   }
-  yield* engine.stop(engine.nextStepBeat)
 }
 
 /** Everything the sequence plays over `passes` passes, all at once. */
 export const renderSequence = (
   patch: PatchJSON,
   options: MidiExportOptions,
-): EngineEvent[] => [...sequenceEvents(patch, options)]
+  factory: EngineFactory = createEngine,
+): EngineEvent[] => [...sequenceEvents(patch, options, factory)]
 
 const ticks = (beat: number) => beat * MIDI_FILE_PPQ
 
@@ -271,8 +279,14 @@ const patchName = (patch: PatchJSON) =>
 export const exportMidi = (
   patch: PatchJSON,
   options: MidiExportOptions,
+  factory: EngineFactory = createEngine,
 ): Uint8Array<ArrayBuffer> =>
-  midiFrom(patch, renderSequence(patch, options), options, patchName(patch))
+  midiFrom(
+    patch,
+    renderSequence(patch, options, factory),
+    options,
+    patchName(patch),
+  )
 
 /**
  * One step as a MIDI file: a pass over it as the sequence first reaches it,
@@ -282,10 +296,11 @@ export const exportStepMidi = (
   patch: PatchJSON,
   step: StepIndex,
   options: Omit<MidiExportOptions, "passes">,
+  factory: EngineFactory = createEngine,
 ): Uint8Array<ArrayBuffer> =>
   midiFrom(
     patch,
-    stepEvents(patch, step, options),
+    stepEvents(patch, step, options, factory),
     options,
     `${patchName(patch)} step ${step + 1}`,
   )

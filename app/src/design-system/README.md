@@ -1,8 +1,8 @@
 # Puncher design system
 
-Run `npm run storybook` from the repository root (port 6006). Run
-`npm run build:storybook` to produce `app/storybook-static`. The app preview
-uses `npm run dev --workspace app` or the `midiseq-app` launch configuration.
+Run `pnpm storybook` from the repository root (port 6006). Run
+`pnpm build:storybook` to produce `app/storybook-static`. The app preview
+uses `pnpm --dir app dev` or the `midiseq-app` launch configuration.
 
 ## Pattern editor
 
@@ -335,7 +335,7 @@ workstation uses four beats at the chosen BPM. Pass `progress` from 0 to 1 for
 externally controlled or frozen progress instead. The **Progress** story
 exposes this control. Reduced motion freezes automatic catalog animation.
 
-Run `npm run typecheck --workspace app` and `npm test --workspace app` for the
+Run `pnpm --dir app typecheck` and `pnpm --dir app test` for the
 theme contract and application quick suite. Button, input and workstation
 stories include browser interaction checks in Storybook's Interactions panel.
 

@@ -4,8 +4,8 @@ import {
   PatchJSON,
   previewsAlike,
   StepIndex,
-  StepPreview,
 } from "@midiseq/core"
+import type { PreparedStepPreview } from "./previewResult"
 
 export type StepWorkJob =
   | {
@@ -24,20 +24,24 @@ export type StepWorkJob =
     }
 
 export type StepWorkResult =
-  | { id: number; kind: "preview"; preview: StepPreview }
+  | { id: number; kind: "preview"; preview: PreparedStepPreview }
   | { id: number; kind: "events"; events: EngineEvent[] }
   | { id: number; kind: "midi"; bytes: Uint8Array }
 
-export type ShownStepPreview = StepPreview & {
+export type ShownStepPreview = PreparedStepPreview & {
   status?: "pending" | "unavailable"
 }
 const EMPTY_PENDING: ShownStepPreview = {
   notes: [],
+  collisions: [],
+  revision: null,
   voiceDots: [0, 0, 0, 0],
   status: "pending",
 }
 const EMPTY_UNAVAILABLE: ShownStepPreview = {
   notes: [],
+  collisions: [],
+  revision: null,
   voiceDots: [0, 0, 0, 0],
   status: "unavailable",
 }
@@ -69,7 +73,7 @@ export class StepWork {
     patch: PatchJSON
     step: StepIndex
     accentAmount: number
-    preview: StepPreview
+    preview: PreparedStepPreview
   }[] = []
   // Requests completed by the worker; useful when checking duplicate work.
   made = 0
@@ -177,6 +181,15 @@ export class StepWork {
       worker.onmessage = ({ data }: MessageEvent<StepWorkResult>) => {
         if (this.disposed || this.active?.id !== data.id) return
         const job = this.active
+        if (
+          job.kind === "preview" &&
+          (data.kind !== "preview" ||
+            data.preview.revision !== job.id ||
+            !Array.isArray(data.preview.collisions))
+        ) {
+          this.fail()
+          return
+        }
         this.active = null
         if (job.kind === "preview" && data.kind === "preview") {
           this.made++

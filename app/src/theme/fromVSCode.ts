@@ -274,7 +274,7 @@ export const brightsTS = (brights: Bright[]) =>
   [
     "// The bright colours of every VS Code theme in themes/, round the hues:",
     "// what the jumps and collisions of every theme are drawn from. Written by",
-    "// `npm run theme -- --all`; don't edit it by hand.",
+    "// `pnpm theme --all`; don't edit it by hand.",
     "",
     "export type Bright = { colour: string; source: string }",
     "",
@@ -1416,7 +1416,7 @@ export const themeCSS = (
     ),
   ]
   return `/* ${name}, a ${converted.type} theme made from a VS Code theme by
-   \`npm run theme\`. Beside each colour is where it came from: a VS Code
+   \`pnpm theme\`. Beside each colour is where it came from: a VS Code
    colour, a syntax colour, or "derived" from the theme's background, text
    and accent as the built-in ${converted.type} theme places it. Rerunning the
    utility replaces this file, so a lasting change belongs in the utility or

@@ -18,6 +18,7 @@ import {
   PaceId,
   PatchJSON,
   PatternCondition,
+  PRESET_CHOICES,
   Probability,
   Ratchet,
   SCALE_FITS,
@@ -390,6 +391,29 @@ export const readScaleName = (
   return choice.name
 }
 
+/**
+ * A modulated Preset's value: a preset's id, as list_rhythm_presets gives
+ * it, or "none" for the voice's own dots as drawn.
+ */
+export const readPresetValue = (
+  value: unknown,
+  what = "preset",
+): string | null => {
+  if (
+    value === null ||
+    (typeof value === "string" && /^\s*none\s*$/i.test(value))
+  ) {
+    return null
+  }
+  const id = typeof value === "string" ? value.trim().toLowerCase() : value
+  if (typeof id !== "string" || !PRESET_CHOICES.includes(id)) {
+    throw new InputError(
+      `${what} can't be ${show(value)}; it is a preset's id, as list_rhythm_presets gives it (four-on-the-floor, tresillo), or "none" for the voice's own dots`,
+    )
+  }
+  return id
+}
+
 /** A tonic as a note name without its octave: "F#", "Bb". */
 export const readTonicName = (value: unknown, what = "tonic"): number => {
   const tonic = typeof value === "string" ? readTonic(value.trim()) : null
@@ -439,11 +463,15 @@ export const readInstrument = (value: unknown, what = "instrument"): number => {
 const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "enabled", names: ["enabled"] },
   { value: "pace", names: ["pace"] },
-  { value: "length", names: ["length"] },
+  { value: "gate", names: ["gate"] },
   { value: "rule", names: ["rule"] },
   { value: "transposeAmt", names: ["transpose_amt"] },
   { value: "transposeFit", names: ["transpose_fit"] },
   { value: "patternLength", names: ["pattern_length"] },
+  { value: "preset", names: ["preset", "rhythm_preset"] },
+  { value: "euclidHits", names: ["euclidean_hits"] },
+  { value: "euclidLength", names: ["euclidean_length"] },
+  { value: "euclidRotate", names: ["euclidean_rotate"] },
   { value: "channel", names: ["channel"] },
   { value: "program", names: ["instrument", "program"] },
   { value: "sync", names: ["sync"] },
@@ -481,7 +509,7 @@ const readSwitch = (value: unknown, what: string): boolean =>
     : readBoolean(value, what)
 
 /**
- * One of a setting's values, as the field for it takes it: a pace, a length
+ * One of a setting's values, as the field for it takes it: a pace, a gate
  * in percent, a rule, semitones, a fit, a pattern length, a scale or none,
  * or an action on or off.
  */
@@ -493,7 +521,7 @@ export const readModulationValue = (
   switch (target.setting) {
     case "pace":
       return readPace(value, what)
-    case "length": {
+    case "gate": {
       const percent = readNumber(
         typeof value === "string" ? value.replace(/%\s*$/, "") : value,
         what,
@@ -501,7 +529,7 @@ export const readModulationValue = (
         100,
         false,
       )
-      // on the slider's steps, as a voice's length is
+      // on the slider's steps, as a voice's gate is
       return (Math.round(percent / 5) * 5) / 100
     }
     case "rule":
@@ -519,7 +547,14 @@ export const readModulationValue = (
     case "transposeFit":
       return readFit(value, what)
     case "patternLength":
+    case "euclidLength":
       return readNumber(value, what, 1, MAX_PATTERN_LENGTH)
+    case "euclidHits":
+      return readNumber(value, what, 0, MAX_PATTERN_LENGTH)
+    case "euclidRotate":
+      return readNumber(value, what, 0, MAX_PATTERN_LENGTH - 1)
+    case "preset":
+      return readPresetValue(value, what)
     case "tonic":
       return readTonicName(value, what)
     case "scale":

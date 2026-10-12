@@ -1,4 +1,5 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
+import AutoFixIcon from "mdi-react/AutoFixIcon"
 import CloseIcon from "mdi-react/CloseIcon"
 import HeadphonesIcon from "mdi-react/HeadphonesIcon"
 import TuneVariantIcon from "mdi-react/TuneVariantIcon"
@@ -92,7 +93,8 @@ const VoiceButton: FC<{
 
 /**
  * The open voice on a phone: a card in its colour, its number, name and
- * summary, then the button that opens its settings in a sheet, mute and
+ * summary, then the wand that opens its Presets in a sheet and the button
+ * that opens its settings in another, mute and
  * solo, over its sixteen 36 px dots in two rows of eight, each row with
  * its own reach band, an index under every dot, and a target of 44 px
  * wherever the window has the room.
@@ -103,7 +105,12 @@ export const PhoneOpenVoice: FC<
     soloed: boolean
     /** whether its settings' sheet is open */
     settingsOpen: boolean
+    /** whether its Presets sheet is open */
+    presetsOpen: boolean
+    /** the dots selected together in it, framed (#310) */
+    selectedDots?: readonly number[]
     onSettings: (voice: VoiceIndex) => void
+    onPresets: (voice: VoiceIndex) => void
     onMute: (voice: VoiceIndex) => void
     onSolo: (voice: VoiceIndex) => void
     onClose: () => void
@@ -117,8 +124,11 @@ export const PhoneOpenVoice: FC<
   summary,
   soloed,
   settingsOpen,
+  presetsOpen,
+  selectedDots,
   onSelect,
   onSettings,
+  onPresets,
   onMute,
   onSolo,
   onClose,
@@ -130,6 +140,7 @@ export const PhoneOpenVoice: FC<
   const settings = format("sequencer-voice-settings-of", {
     voice: voiceIndex + 1,
   })
+  const presets = format("sequencer-presets-of", { voice: voiceIndex + 1 })
   return (
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
@@ -162,6 +173,20 @@ export const PhoneOpenVoice: FC<
           summary={summary}
           onSelect={onSelect}
         />
+        {/* the wand, its Presets in a sheet, beside its settings */}
+        <IconButton
+          active={presetsOpen}
+          aria-label={presets}
+          title={presets}
+          aria-haspopup="dialog"
+          aria-expanded={presetsOpen}
+          data-head-button
+          data-voice-presets={voiceIndex}
+          className={cn(!presetsOpen && "bg-background")}
+          onClick={() => onPresets(voiceIndex)}
+        >
+          <AutoFixIcon size={16} aria-hidden="true" />
+        </IconButton>
         {/* its settings, in a sheet; the summary beside it, at a glance */}
         <IconButton
           active={settingsOpen}
@@ -221,8 +246,9 @@ export const PhoneOpenVoice: FC<
         </IconButton>
       </div>
       {[0, PHONE_ROW].map((from) => (
-        // a finger dragged across them paints; up or down, it scrolls, as
-        // on a pip row, so scrolling past the voice never paints it
+        // a finger dragged across them paints, or after a long press
+        // selects them (#310); up or down, it scrolls, as on a pip row, so
+        // scrolling past the voice never paints it
         <div
           key={from}
           className={cn(
@@ -230,12 +256,14 @@ export const PhoneOpenVoice: FC<
             !voice.enabled && "opacity-55",
           )}
           data-phone-row={from / PHONE_ROW}
+          data-dot-row={voiceIndex}
         >
           <RowMarks
             voice={voice}
             runs={runs}
             size="big"
             pointedDot={pointedDot}
+            selected={selectedDots}
             from={from}
             columns={PHONE_ROW}
           />

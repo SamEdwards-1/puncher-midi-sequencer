@@ -156,8 +156,8 @@ export type VoiceRule =
 export interface VoiceJSON {
   enabled: boolean
   pace: PaceId
-  // gate length as a fraction of the pace, 0.1..1
-  length: number
+  // the gate, how long a note sounds as a fraction of the pace, 0.1..1
+  gate: number
   rule: VoiceRule
   transposeAmt: number
   // how a note it plays outside the patch's scale, transposed or not, is
@@ -194,13 +194,29 @@ export interface ModOutJSON {
 export type VoiceSetting =
   | "enabled"
   | "pace"
-  | "length"
+  | "gate"
   | "rule"
   | "transposeAmt"
   | "transposeFit"
   | "patternLength"
   | "channel"
   | "program"
+  | RhythmSetting
+
+/**
+ * A voice's settings that redraw its dots, as its Presets panel does: the
+ * rhythm preset it plays, and the Euclidean rhythm E(hits, length) turned
+ * rotate dots. They have no field in VoiceJSON: their own value is what the
+ * voice's dots read as (see rhythmModulation.ts, which owns how they play).
+ * `euclidLength` is not `patternLength`: it redraws the dots as well as
+ * cutting them, and not "length" either, which files before version 7 used
+ * for the Gate.
+ */
+export type RhythmSetting =
+  | "preset"
+  | "euclidHits"
+  | "euclidLength"
+  | "euclidRotate"
 
 /** A dot's options that a CC can drive, each dot of each voice on its own. */
 export type DotSetting =
@@ -297,6 +313,24 @@ export interface PatchJSON {
   modOuts: ModOutJSON[]
   // at most one for each setting
   modulations: ModulationJSON[]
+  // rhythms saved from the voices, each in its own slot; absent while there
+  // are none (customPresets.ts)
+  customPresets?: CustomPresetJSON[]
+}
+
+/**
+ * A voice's rhythm saved as a preset of the patch's own (#257): listed under
+ * Custom in the Presets, chosen and automated as the built-in ones are. It
+ * keeps the pattern exactly — every dot's options, as many dots as the
+ * pattern was long — and its pace; not the voice's rule, which is its notes'
+ * order, not its rhythm. `id` is its slot, custom-1 to custom-16, which a
+ * Preset modulation names (customPresets.ts says why slots).
+ */
+export interface CustomPresetJSON {
+  id: string
+  name: string
+  pace: PaceId
+  dots: PatternStepJSON[]
 }
 
 export type ActionButton = "hold" | "sync" | "flip" | "transpose"

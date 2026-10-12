@@ -8,6 +8,7 @@ import {
 import CloseIcon from "mdi-react/CloseIcon"
 import { FC, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { usePatchSelector } from "../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
@@ -44,15 +45,21 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
   const format = useFormat()
   const { popup, at } = usePopup(requestedAt, onClose)
   const point = envelope.points[index]
+  const customPresets = usePatchSelector((patch) => patch.customPresets)
   const options = useMemo(
     () =>
       modulation === undefined
         ? []
         : modulationStops(modulation).map(({ value, cc }) => ({
             value: cc,
-            label: modulationValueLabel(modulation.target, value, localized),
+            label: modulationValueLabel(
+              modulation.target,
+              value,
+              localized,
+              customPresets,
+            ),
           })),
-    [modulation, localized],
+    [modulation, localized, customPresets],
   )
 
   // a run of steps, or a drag, is one undo entry

@@ -1,0 +1,105 @@
+import { createDefaultPatch, createEngine } from "@midiseq/core"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import {
+  PLAYBACK_PROTOCOL,
+  type PlaybackMessage,
+  type PlaybackReply,
+} from "./playbackProtocol"
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.doUnmock("@midiseq/core")
+  vi.resetModules()
+})
+describe("playback worker initialization ordering", () => {
+  for (const backend of ["typescript", "wasm"] as const) {
+    it(`${backend} serializes startup, edits, pause/resume and render while ignoring the batch flag`, async () => {
+      vi.stubEnv("VITE_BATCH_ENGINE", "wasm")
+      vi.stubEnv("VITE_PLAYBACK_ENGINE", backend === "wasm" ? "wasm" : "")
+      let initialized: (value: { createEngine: typeof createEngine }) => void =
+        () => {}
+      const load = vi.fn(
+        () =>
+          new Promise<{ createEngine: typeof createEngine }>((resolve) => {
+            initialized = resolve
+          }),
+      )
+      vi.doMock("@midiseq/core", async (original) => ({
+        ...(await original<object>()),
+        loadWasmRuntime: load,
+      }))
+      const replies: PlaybackReply[] = []
+      const worker = {
+        onmessage: (_event: { data: PlaybackMessage }) => {},
+        postMessage: (reply: PlaybackReply) => replies.push(reply),
+      }
+      vi.stubGlobal("self", worker)
+      await import("./playback.worker")
+      const patch = createDefaultPatch()
+      patch.steps[0].notes = [60]
+      const commands: PlaybackMessage["command"][] = [
+        { kind: "init", patch, seed: 3 },
+        { kind: "start", from: null },
+        { kind: "actions", actions: { hold: true } },
+        { kind: "pause" },
+        { kind: "resume" },
+        {
+          kind: "render",
+          window: {
+            now: 1000,
+            anchorTime: 1000,
+            anchorBeat: 0,
+            tempo: 120,
+            lookaheadMs: 100,
+            budget: 1024,
+          },
+        },
+      ]
+      for (const [index, command] of commands.entries())
+        worker.onmessage({
+          data: {
+            version: PLAYBACK_PROTOCOL,
+            sequence: index + 1,
+            run: 0,
+            revision: 1,
+            command,
+          },
+        })
+      if (backend === "wasm") {
+        expect(replies).toEqual([])
+        initialized({ createEngine })
+      }
+      await vi.waitFor(() =>
+        expect(replies.some((reply) => reply.kind === "batch")).toBe(true),
+      )
+      expect(load).toHaveBeenCalledTimes(backend === "wasm" ? 1 : 0)
+      expect(replies[0]).toMatchObject({ kind: "ready", backend })
+      const batch = replies.find((reply) => reply.kind === "batch")
+      expect(batch).toMatchObject({
+        sequence: 6,
+        revision: 1,
+        run: 0,
+        batch: { toBeat: 0.2, rounds: [{ from: { actions: { hold: true } } }] },
+      })
+    })
+  }
+  it("reports opted-in initialization failure without replaying queued commands", async () => {
+    vi.stubEnv("VITE_PLAYBACK_ENGINE", "wasm")
+    vi.doMock("@midiseq/core", async (original) => ({
+      ...(await original<object>()),
+      loadWasmRuntime: async () => {
+        throw new Error("initialization failed")
+      },
+    }))
+    const postMessage = vi.fn()
+    vi.stubGlobal("self", { postMessage })
+    await import("./playback.worker")
+    await vi.waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith({
+        kind: "error",
+        message: "initialization failed",
+      }),
+    )
+  })
+})

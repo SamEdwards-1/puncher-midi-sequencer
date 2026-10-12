@@ -9,6 +9,8 @@ storybook-static
 .DS_Store
 .next
 out
+packages/engine-wasm/target/
+packages/core/src/wasm/engine.wasm
 *.tsbuildinfo
 site/.env.local
 

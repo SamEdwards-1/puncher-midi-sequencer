@@ -1,5 +1,6 @@
 import {
   Articulation,
+  CustomPresetJSON,
   Direction,
   gmProgramName,
   LoopMode,
@@ -14,6 +15,7 @@ import {
 } from "@midiseq/core"
 import { LocalizationKey } from "../../localize/useLocalization"
 import { scaleNameLabel, TONICS } from "../../theory/scales"
+import { shownPreset } from "../VoiceLanes/presets"
 
 type Localized = Record<LocalizationKey, string>
 
@@ -36,16 +38,21 @@ export const conditionLabel = (
         ? localized["sequencer-dot-not-last"]
         : condition
 
-/** One of a setting's values as its field shows it: "8th D", "35%", "+7". */
+/**
+ * One of a setting's values as its field shows it: "8th D", "35%", "+7". A
+ * Preset's custom slot is named by the preset in it, from `custom` (the
+ * patch's); an empty one plays the dots, so it reads As drawn.
+ */
 export const modulationValueLabel = (
   target: ModulationTarget,
   value: ModulationValue,
   localized: Localized,
+  custom?: readonly CustomPresetJSON[],
 ): string => {
   switch (target.setting) {
     case "pace":
       return PACE_LABELS[value as PaceId]
-    case "length":
+    case "gate":
       return `${Math.round((value as number) * 100)}%`
     case "rule":
       return localized[`sequencer-rule-${value as VoiceRule}`]
@@ -57,6 +64,16 @@ export const modulationValueLabel = (
       return localized[`sequencer-loop-${value as LoopMode}`]
     case "transposeFit":
       return localized[`sequencer-scale-fit-${value as ScaleFit}`]
+    case "preset":
+      // null is the voice's own dots, as drawn
+      return (
+        (typeof value === "string"
+          ? shownPreset(localized, value, custom)?.name
+          : undefined) ?? localized["sequencer-preset-as-drawn"]
+      )
+    case "euclidHits":
+    case "euclidLength":
+    case "euclidRotate":
     case "patternLength":
     case "size":
     case "maxNotesPerStep":
@@ -102,9 +119,14 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   enabled: "sequencer-voice-enable",
   syncVoices: "sequencer-sync-voices",
   pace: "sequencer-pace",
-  length: "sequencer-voice-length",
+  gate: "sequencer-voice-gate",
   rule: "sequencer-voice-rule",
   patternLength: "sequencer-voice-pattern-length",
+  preset: "sequencer-preset",
+  // "Euclidean length", so it isn't read as the Pattern's length
+  euclidHits: "sequencer-modulation-euclid-hits",
+  euclidLength: "sequencer-modulation-euclid-length",
+  euclidRotate: "sequencer-modulation-euclid-rotate",
   channel: "sequencer-voice-channel",
   program: "sequencer-voice-instrument",
   tonic: "sequencer-scale-tonic",

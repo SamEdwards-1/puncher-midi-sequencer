@@ -140,11 +140,16 @@ export const ModulatedControl: FC<{
     >
       {children}
     </div>
+    {/* In a joined bar (ds-joined) a corner gear would sit on the seam,
+        over the next field's corner, and read as that field's: there it
+        goes up into the name row, centred on it (a 12 px name, the label
+        step under it, a 20 px gear), over its own field's right end and
+        clear of the next field's name. */}
     <ModulationButton
       key={targetKey(target)}
       target={target}
       ofControl
-      className="absolute -top-2 -right-2 z-10 bg-background"
+      className="absolute -top-2 -right-2 z-10 bg-background [.ds-joined_&]:right-1.5 [.ds-joined_&]:-top-[calc(var(--spacing-label)+1rem)]"
     />
   </div>
 )

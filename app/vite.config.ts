@@ -80,6 +80,15 @@ export default defineConfig(async ({ command }) => {
     ],
     build: {
       sourcemap: true,
+      rolldownOptions: {
+        output: {
+          // Keep startup code together instead of duplicating chunk wrappers
+          // and preload tags for shared modules. Deferred features stay apart.
+          codeSplitting: {
+            groups: [{ name: "initial", tags: ["$initial" as const] }],
+          },
+        },
+      },
     },
     worker: {
       // an ES module worker can split off the code only some renders need,

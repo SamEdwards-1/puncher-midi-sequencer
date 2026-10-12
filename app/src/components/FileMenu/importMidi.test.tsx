@@ -7,6 +7,7 @@ import {
   writeMidiFile,
 } from "@midiseq/core"
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -15,11 +16,26 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FileService } from "../../services/FileService"
+import { MidiImportSession } from "../../services/MidiImportSession"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
-import { ManualTicker } from "../../test/fakes"
+import { immediateMidiImportSession, ManualTicker } from "../../test/fakes"
 import { editItem, fileItem } from "../../test/menus"
 import { App } from "../App/App"
+
+const interact = Object.fromEntries(
+  ["click", "mouseDown", "mouseMove", "mouseUp", "keyDown"].map((key) => [
+    key,
+    async (...args: Parameters<typeof fireEvent.click>) => {
+      await act(async () => {
+        fireEvent[key as "click"](...args)
+      })
+    },
+  ]),
+) as Record<
+  "click" | "mouseDown" | "mouseMove" | "mouseUp" | "keyDown",
+  (...args: Parameters<typeof fireEvent.click>) => Promise<void>
+>
 
 const PPQ = 480
 const note = (channel: number, key: number, start: number, length: number) => [
@@ -86,6 +102,7 @@ const setup = (tracks = groove()) => {
   rootStore = new RootStore({
     requestMIDIAccess: null,
     ticker: new ManualTicker(),
+    createMidiImportSession: immediateMidiImportSession,
     storage: null,
     fileService: new FileService({
       showOpenFilePicker: async () => [
@@ -106,8 +123,11 @@ const setup = (tracks = groove()) => {
 }
 
 const openImport = async () => {
-  fireEvent.click(fileItem("Import MIDI…"))
+  await interact.click(fileItem("Import MIDI…"))
   await opened(/Import MIDI/)
+  await waitFor(() =>
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
+  )
 }
 
 beforeEach(() => {
@@ -115,6 +135,39 @@ beforeEach(() => {
 })
 
 describe("importing MIDI", () => {
+  it("keeps preview range and note filters fixed while a worker import is applying", async () => {
+    setup()
+    await openImport()
+    let finish!: (next: ReturnType<typeof patch>) => void
+    const apply = vi
+      .spyOn(MidiImportSession.prototype, "apply")
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve
+          }),
+      )
+    const end = dialog().getByRole("slider", { name: "Import end" })
+    const low = document.querySelector("[data-note-handle=low]") as Element
+    const endBefore = end.getAttribute("aria-valuenow")
+    const lowBefore = low.getAttribute("aria-valuenow")
+    // A drag already in flight must also be frozen when applying starts.
+    await interact.mouseDown(end, { clientX: 300, clientY: 20, button: 0 })
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
+    try {
+      await interact.mouseMove(document, { clientX: 250, clientY: 20 })
+      await interact.mouseUp(document, { clientX: 250, clientY: 20 })
+      await interact.keyDown(end, { key: "ArrowLeft" })
+      await interact.keyDown(low, { key: "ArrowUp" })
+      expect(end).toHaveAttribute("aria-valuenow", endBefore)
+      expect(low).toHaveAttribute("aria-valuenow", lowBefore)
+    } finally {
+      await interact.mouseUp(document)
+      await act(async () => finish(patch()))
+      apply.mockRestore()
+    }
+  })
+
   it("offers the file's parts and CCs, drums and CCs left out to start", async () => {
     setup()
     await openImport()
@@ -154,7 +207,7 @@ describe("importing MIDI", () => {
     hold = new Promise((resolve) => {
       release = resolve
     })
-    fireEvent.click(fileItem("Import MIDI…"))
+    await interact.click(fileItem("Import MIDI…"))
     const reading = () =>
       screen
         .queryAllByRole("status")
@@ -164,6 +217,9 @@ describe("importing MIDI", () => {
 
     release()
     await opened(/Import MIDI/)
+    await waitFor(() =>
+      expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
+    )
     expect(reading()).toBeUndefined()
   })
 
@@ -176,17 +232,17 @@ describe("importing MIDI", () => {
     expect(ruler).toHaveAttribute("data-view", "0-1")
 
     // up zooms in around where it was pressed
-    fireEvent.mouseDown(ruler, { clientX: 300, clientY: 10, button: 0 })
-    fireEvent.mouseMove(document, { clientX: 300, clientY: -50 })
-    fireEvent.mouseUp(document, { clientX: 300, clientY: -50 })
+    await interact.mouseDown(ruler, { clientX: 300, clientY: 10, button: 0 })
+    await interact.mouseMove(document, { clientX: 300, clientY: -50 })
+    await interact.mouseUp(document, { clientX: 300, clientY: -50 })
     expect(ruler.getAttribute("data-view")).not.toBe("0-1")
 
     // a handle drags the range, and leaves the zoom be
     const zoomed = ruler.getAttribute("data-view")
     const end = dialog().getByRole("slider", { name: "Import end" })
-    fireEvent.mouseDown(end, { clientX: 300, clientY: 20, button: 0 })
-    fireEvent.mouseMove(document, { clientX: 250, clientY: -40 })
-    fireEvent.mouseUp(document, { clientX: 250, clientY: -40 })
+    await interact.mouseDown(end, { clientX: 300, clientY: 20, button: 0 })
+    await interact.mouseMove(document, { clientX: 250, clientY: -40 })
+    await interact.mouseUp(document, { clientX: 250, clientY: -40 })
     expect(ruler.getAttribute("data-view")).toBe(zoomed)
   })
 
@@ -196,15 +252,15 @@ describe("importing MIDI", () => {
     // folded away while it lets everything through
     const filter = dialog().getByRole("button", { name: /MIDI filter/ })
     expect(filter).toHaveAttribute("aria-expanded", "false")
-    fireEvent.click(filter)
-    fireEvent.click(dialog().getByRole("button", { name: "Channel 2" }))
+    await interact.click(filter)
+    await interact.click(dialog().getByRole("button", { name: "Channel 2" }))
 
     // the bass is filtered out: its four notes gray, and not dealt
     expect(preview()).toEqual({ steps: 4, dealt: 16, cut: 0, filtered: 4 })
     expect(summary()).toBe("Fills steps 1–4 of 64 · 4 steps of 4 notes")
     expect(dialog().getByText(/4 notes · C2–G2 · filtered out/)).toBeTruthy()
 
-    fireEvent.click(dialog().getByRole("button", { name: "Import" }))
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
     expect(patch().steps[0].notes).toEqual([60, 62, 64, 66])
   })
 
@@ -218,7 +274,7 @@ describe("importing MIDI", () => {
     ).toHaveAttribute("aria-expanded", "true")
     // the bass is below the range; the lead comes an octave up
     expect(preview().filtered).toBe(4)
-    fireEvent.click(dialog().getByRole("button", { name: "Import" }))
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
     expect(patch().steps[0].notes).toEqual([72, 74, 76, 78])
     // and the input's own filter is left as it was
     expect(rootStore.midiDeviceStore.filter.transpose).toBe(12)
@@ -231,25 +287,33 @@ describe("importing MIDI", () => {
       size: 16,
     }
     await openImport()
-    fireEvent.click(dialog().getByRole("button", { name: "Notes a step down" }))
-    fireEvent.click(dialog().getByRole("button", { name: "Notes a step down" }))
-    fireEvent.click(dialog().getByRole("button", { name: "Notes a step down" }))
+    await interact.click(
+      dialog().getByRole("button", { name: "Notes a step down" }),
+    )
+    await interact.click(
+      dialog().getByRole("button", { name: "Notes a step down" }),
+    )
+    await interact.click(
+      dialog().getByRole("button", { name: "Notes a step down" }),
+    )
     // a note a step: twenty steps' worth for sixteen
     expect(summary()).toBe(
       "Fills steps 1–16 of 16 · 20 steps of 1 note · 4 notes don't fit",
     )
     expect(preview()).toMatchObject({ steps: 20, cut: 4 })
     // looping can't make room for them either
-    fireEvent.click(box("Loop until the grid is full"))
+    await interact.click(box("Loop until the grid is full"))
     expect(preview().cut).toBe(4)
   })
 
   it("takes as many notes a step as chosen", async () => {
     setup()
     await openImport()
-    fireEvent.click(dialog().getByRole("button", { name: "Notes a step down" }))
+    await interact.click(
+      dialog().getByRole("button", { name: "Notes a step down" }),
+    )
     expect(summary()).toBe("Fills steps 1–7 of 64 · 7 steps of 3 notes")
-    fireEvent.click(dialog().getByRole("button", { name: "Import" }))
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
     expect(patch().steps[0].notes).toEqual([36, 60, 62])
     expect(patch().maxNotesPerStep).toBe(3)
   })
@@ -257,11 +321,11 @@ describe("importing MIDI", () => {
   it("sizes the sequence as chosen, or to the steps it fills", async () => {
     setup()
     await openImport()
-    fireEvent.click(dialog().getByRole("button", { name: "Size down" }))
+    await interact.click(dialog().getByRole("button", { name: "Size down" }))
     expect(summary()).toBe("Fills steps 1–5 of 63 · 5 steps of 4 notes")
-    fireEvent.click(dialog().getByRole("button", { name: "Fit" }))
+    await interact.click(dialog().getByRole("button", { name: "Fit" }))
     expect(summary()).toBe("Fills steps 1–5 of 5 · 5 steps of 4 notes")
-    fireEvent.click(dialog().getByRole("button", { name: "Import" }))
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
     expect(patch().size).toBe(5)
   })
 
@@ -270,8 +334,8 @@ describe("importing MIDI", () => {
     await openImport()
     const start = dialog().getByRole("slider", { name: "Import start" })
     const end = dialog().getByRole("slider", { name: "Import end" })
-    fireEvent.keyDown(start, { key: "ArrowRight" })
-    fireEvent.keyDown(end, { key: "ArrowLeft" })
+    await interact.keyDown(start, { key: "ArrowRight" })
+    await interact.keyDown(end, { key: "ArrowLeft" })
     expect(start).toHaveAttribute("aria-valuetext", "bar 2")
     expect(end).toHaveAttribute("aria-valuetext", "bar 4")
     // the notes starting in bars 2 and 3
@@ -281,8 +345,8 @@ describe("importing MIDI", () => {
   it("goes round until the grid is full, from the step chosen", async () => {
     setup()
     await openImport()
-    fireEvent.click(dialog().getByRole("button", { name: "From step up" }))
-    fireEvent.click(box("Loop until the grid is full"))
+    await interact.click(dialog().getByRole("button", { name: "From step up" }))
+    await interact.click(box("Loop until the grid is full"))
     expect(summary()).toBe(
       "Fills steps 2–64 of 64 · round 12.6× · 5 steps of 4 notes",
     )
@@ -291,8 +355,8 @@ describe("importing MIDI", () => {
   it("imports as one edit, and undoes as one", async () => {
     setup()
     await openImport()
-    fireEvent.click(box("CC 74 · ch 1"))
-    fireEvent.click(dialog().getByRole("button", { name: "Import" }))
+    await interact.click(box("CC 74 · ch 1"))
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
 
     expect(screen.queryByRole("dialog")).toBeNull()
     // four notes a step, in the order they play
@@ -304,7 +368,7 @@ describe("importing MIDI", () => {
     expect(patch().steps[5].notes).toEqual([])
     expect(patch().tempo).toBe(100)
 
-    fireEvent.click(editItem("Undo"))
+    await interact.click(editItem("Undo"))
     expect(patch().steps[0].notes).toEqual([])
     expect(patch().tempo).toBe(120)
   })
@@ -316,7 +380,7 @@ describe("importing MIDI", () => {
     expect(step(1).className).not.toContain("step-land")
 
     await openImport()
-    fireEvent.click(dialog().getByRole("button", { name: "Import" }))
+    await interact.click(dialog().getByRole("button", { name: "Import" }))
     await waitFor(() => expect(step(1).className).toContain("step-land"))
     // one after another, the last starting 240ms in, so its 360ms bounce
     // ends at 0.6s
@@ -356,14 +420,14 @@ describe("importing MIDI", () => {
       "2 of 3 tracks · 0 CCs · 4 notes a step · from step 1 · 100 BPM",
     )
 
-    fireEvent.click(fold)
+    await interact.click(fold)
     expect(fold).toHaveAttribute("aria-expanded", "false")
     expect(dialog().queryByRole("checkbox", { name: "Lead · ch 1" })).toBeNull()
     // folded, the choices still stand
     expect(summary()).toBe("Fills steps 1–5 of 64 · 5 steps of 4 notes")
 
-    fireEvent.click(fold)
-    fireEvent.click(box("Loop until the grid is full"))
+    await interact.click(fold)
+    await interact.click(box("Loop until the grid is full"))
     expect(fold).toHaveTextContent("looping")
   })
 
@@ -386,10 +450,32 @@ describe("importing MIDI", () => {
     }
   })
 
+  it("grows the roll on a tall screen, but not on a laptop's", async () => {
+    const tall = window.innerHeight
+    const resize = (height: number) =>
+      Object.defineProperty(window, "innerHeight", {
+        value: height,
+        configurable: true,
+      })
+    try {
+      resize(1080)
+      setup()
+      await openImport()
+      const canvas = () =>
+        document.querySelector("[data-preview]") as HTMLElement
+      expect(canvas().style.height).toBe("290px")
+      resize(768)
+      fireEvent(window, new Event("resize"))
+      expect(canvas().style.height).toBe("200px")
+    } finally {
+      resize(tall)
+    }
+  })
+
   it("leaves the patch alone on Cancel", async () => {
     setup()
     await openImport()
-    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }))
+    await interact.click(dialog().getByRole("button", { name: "Cancel" }))
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(patch().steps[0].notes).toEqual([])
   })
@@ -397,7 +483,7 @@ describe("importing MIDI", () => {
   it("says why a file can't be imported", async () => {
     setup()
     picked = new TextEncoder().encode("not a MIDI file")
-    fireEvent.click(fileItem("Import MIDI…"))
+    await interact.click(fileItem("Import MIDI…"))
     await waitFor(() =>
       expect(window.alert).toHaveBeenCalledWith(
         "Couldn't import that file. That isn't a MIDI file.",
@@ -408,19 +494,19 @@ describe("importing MIDI", () => {
 
   it("starts from the defaults in Settings → MIDI Import", async () => {
     setup()
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    await interact.click(screen.getByRole("button", { name: "Settings" }))
     const settings = within(await opened("Settings"))
-    fireEvent.click(settings.getByRole("button", { name: "MIDI Import" }))
-    fireEvent.click(
+    await interact.click(settings.getByRole("button", { name: "MIDI Import" }))
+    await interact.click(
       settings.getByRole("checkbox", { name: "Leave out the drum channel" }),
     )
-    fireEvent.click(
+    await interact.click(
       settings.getByRole("checkbox", { name: "Bring in the file's CCs" }),
     )
-    fireEvent.click(
+    await interact.click(
       settings.getByRole("checkbox", { name: "Loop until the grid is full" }),
     )
-    fireEvent.click(settings.getByRole("button", { name: "Close" }))
+    await interact.click(settings.getByRole("button", { name: "Close" }))
 
     await openImport()
     expect(box("Drums · ch 10")).toBeChecked()

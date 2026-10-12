@@ -1,6 +1,6 @@
 // The studio's "From VS Code" dialog: paste a VS Code color theme's JSON
 // (comments and trailing commas welcome, as VS Code writes it) and Convert
-// makes it the draft, converted as `npm run theme` converts one
+// makes it the draft, converted as `pnpm theme` converts one
 // (fromVSCodeProject.ts), and closes so the preview shows the result.
 
 import { type ClipboardEvent, useEffect, useRef, useState } from "react"

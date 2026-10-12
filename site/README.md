@@ -7,21 +7,21 @@ Next.js App Router and Tailwind CSS documentation, alongside the Vite sequencer 
 From the repository root:
 
 ```sh
-npm install
-npm run dev --workspace site
+pnpm install
+pnpm --dir site dev
 ```
 
-The support site starts at http://localhost:3001. If that port is occupied, the terminal prints the next available port, starting with 3002. `npm start` at the repository root starts both workspaces; the sequencer prefers port 3000. To start only the sequencer, use `npm run dev --workspace app`. Set `PORT` to request an exact site port.
+The support site starts at http://localhost:3001. If that port is occupied, the terminal prints the next available port, starting with 3002. `pnpm start` at the repository root starts both workspaces; the sequencer prefers port 3000. To start only the sequencer, use `pnpm --dir app dev`. Set `PORT` to request an exact site port.
 
 ## Build and check
 
 ```sh
-npm run build --workspace site
-npm run typecheck --workspace site
-npm test --workspace site
-npm run dev --workspace site
+pnpm --dir site build
+pnpm --dir site typecheck
+pnpm --dir site test
+pnpm --dir site dev
 # In a second terminal, while the site is running:
-npm run test:smoke --workspace site
+pnpm --dir site test:smoke
 ```
 
 `test` validates guide URLs, section anchors, cross-references, and screenshot files. `test:smoke` checks all rendered routes, local links, images, and the 404 response. Set `SITE_TEST_URL` to test a different port. The site uses self-hosted font packages; a production build does not fetch fonts from Google. A production build writes static files to `site/out`.
@@ -32,13 +32,13 @@ Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_APP_URL` to the sequenc
 
 ## Publish the docs and editor together
 
-From the repository root, run `npm run build:publish`. This builds the Next.js documentation as static HTML and the Vite editor with an `/edit/` asset base, then assembles both into `dist/publish`. The docs live at `/` and `/docs/*`; the editor lives at `/edit`. Deploy `dist/publish` as one static site.
+From the repository root, run `pnpm build:publish`. This builds the Next.js documentation as static HTML and the Vite editor with an `/edit/` asset base, then assembles both into `dist/publish`. The docs live at `/` and `/docs/*`; the editor lives at `/edit`. Deploy `dist/publish` as one static site.
 
-For Cloudflare Pages, connect the repository with its root as the build directory, use `npm run build:publish` as the build command, and set `dist/publish` as the output directory. Attach `punchermidi.app` to that Pages project. An apex domain on Pages requires Cloudflare nameservers, so add the domain to Cloudflare and change its nameservers at GoDaddy. Keep any existing email or other DNS records when moving DNS. The default production app link is `/edit`; set `NEXT_PUBLIC_APP_URL` at build time only if the editor URL changes. No publishing credentials or hosting service are required for local development.
+For Cloudflare Pages, connect the repository with its root as the build directory, use `pnpm build:publish` as the build command, and set `dist/publish` as the output directory. Attach `punchermidi.app` to that Pages project. An apex domain on Pages requires Cloudflare nameservers, so add the domain to Cloudflare and change its nameservers at GoDaddy. Keep any existing email or other DNS records when moving DNS. The default production app link is `/edit`; set `NEXT_PUBLIC_APP_URL` at build time only if the editor URL changes. No publishing credentials or hosting service are required for local development.
 
 ## Analytics
 
-A production build loads the Google Tag Manager container set in `lib/config.ts` on every page; `npm run dev` doesn't. Search, editor launches, theme changes, and enlarged screenshots are pushed to its data layer through `lib/analytics.ts`.
+A production build loads the Google Tag Manager container set in `lib/config.ts` on every page; `pnpm dev` doesn't. Search, editor launches, theme changes, and enlarged screenshots are pushed to its data layer through `lib/analytics.ts`.
 
 ## Design system and skins
 

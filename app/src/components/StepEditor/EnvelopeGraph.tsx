@@ -22,6 +22,7 @@ import {
   noteNumberToName,
   paceBeats,
   paintPoints,
+  presetLoopBeats,
   removePoint,
   StepNote,
   setDotVelocity,
@@ -336,7 +337,7 @@ const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
 /**
  * One step's CC envelope, or its notes' velocities, over a piano roll of the
  * notes the step plays. The notes follow the voices — pace, pattern,
- * ratchets, length, rule — and can't be touched here. Every voice's notes
+ * ratchets, gate, rule — and can't be touched here. Every voice's notes
  * are in its colour. Pointing at one, or at its lollipop, draws it in the
  * text's colour and has the voice lanes mark the dot that played it, unless
  * the sequence is running; pointing at a dot there outlines its notes. The
@@ -450,15 +451,22 @@ export const EnvelopeGraph: FC<{
   )
   const snapValue = (value: number) =>
     modulation === undefined ? value : snapToModulation(modulation, value)
+  // a Preset's custom presets, named as they were saved
+  const customPresets = usePatchSelector((patch) => patch.customPresets)
   const stops = useMemo(
     () =>
       modulation === undefined
         ? []
         : modulationStops(modulation).map(({ value, cc }) => ({
             cc,
-            label: modulationValueLabel(modulation.target, value, localized),
+            label: modulationValueLabel(
+              modulation.target,
+              value,
+              localized,
+              customPresets,
+            ),
           })),
-    [modulation, localized],
+    [modulation, localized, customPresets],
   )
   // the setting's own value, which a step without the envelope plays: where
   // the range reaches it
@@ -473,6 +481,21 @@ export const EnvelopeGraph: FC<{
         : null
     },
     [modulation],
+  )
+  // A voice's Preset envelope counts for one loop of its pattern from the
+  // step's start (#310, rhythmModulation.ts): past it the step plays the
+  // envelope's starting value, so that part of the step is shaded. Where
+  // the loop ends, as a fraction of the step; null where it doesn't apply.
+  const presetLoop = usePatchSelector(
+    (patch) => {
+      const target = modulation?.target
+      if (target?.kind !== "voice" || target.setting !== "preset") {
+        return null
+      }
+      const loop = presetLoopBeats(modulatedVoice(patch, target.voice, step, 0))
+      return loop / paceBeats(stepPace(patch, step))
+    },
+    [modulation, step],
   )
   // Stored in beats, drawn and edited as fractions of the step as it is now:
   // an envelope keeps its timing when the pace changes, and whatever lies
@@ -1021,6 +1044,7 @@ export const EnvelopeGraph: FC<{
             modulation.target,
             modulationValueAt(modulation, value),
             localized,
+            customPresets,
           )
     const labelWidth = 8 + 7 * text.length
     // clear of the eraser, where it is drawn
@@ -1536,6 +1560,27 @@ export const EnvelopeGraph: FC<{
                 strokeDasharray="4 3"
                 pointerEvents="none"
               />
+            )}
+            {presetLoop !== null && presetLoop < 1 && (
+              <g data-preset-loop-end={presetLoop} pointerEvents="none">
+                <rect
+                  x={toX(plot, presetLoop)}
+                  y={0}
+                  width={Math.max(0, width - toX(plot, presetLoop))}
+                  height={height}
+                  fill="var(--midiseq-background)"
+                  fillOpacity={0.5}
+                />
+                <line
+                  x1={toX(plot, presetLoop)}
+                  x2={toX(plot, presetLoop)}
+                  y1={0}
+                  y2={height}
+                  stroke="var(--midiseq-envelope)"
+                  strokeOpacity={0.8}
+                  strokeDasharray="4 3"
+                />
+              </g>
             )}
 
             {points.length > 0 && (

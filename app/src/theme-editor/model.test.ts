@@ -225,7 +225,7 @@ describe("native Puncher theme projects", () => {
     // a draft that has them is left as it is
     expect(addMissingTokens(project, { "grid-dot": "#000000" })).toBe(project)
   })
-  it("turns a pasted VS Code theme into the colors npm run theme makes from it", () => {
+  it("turns a pasted VS Code theme into the colors pnpm theme makes from it", () => {
     const read = (path: string) =>
       readFileSync(resolve(import.meta.dirname, path), "utf8")
     const bases = builtInPalettes(read("../theme/layout.css"))
@@ -237,7 +237,7 @@ describe("native Puncher theme projects", () => {
     const text = read("fixtures/abyss.vscode.json")
     const { project } = convert(text)
     expect(project.type).toBe("dark")
-    // the stylesheet npm run theme writes for it, with its default options
+    // the stylesheet pnpm theme writes for it, with its default options
     const shipped = paletteOf(
       themeCSS(
         "abyss",

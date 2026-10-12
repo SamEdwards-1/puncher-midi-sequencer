@@ -15,6 +15,7 @@ import { voicedNote } from "../entities/scale"
 import {
   ActionTarget,
   Direction,
+  GridSize,
   ModSource,
   PatchJSON,
   PatternStepJSON,
@@ -24,15 +25,18 @@ import {
   VoiceJSON,
 } from "../entities/types"
 import { DEFAULT_ACCENT_AMOUNT, playedVelocity } from "../entities/velocity"
+import { createActions, RENDER_BUDGET } from "./contract"
 import { initialDirectionState, nextStep } from "./direction"
 import { EngineEvent } from "./events"
 import { evalJumpRule } from "./jumpRules"
-import { playableSteps, viewIndex } from "./loopRange"
+import { loopEndIndex, playableSteps, positionOf, viewIndex } from "./loopRange"
 import { scaleModValue, sequencerModValues } from "./modOuts"
 import { evalCondition, evalProbability } from "./patternConditions"
 import { createRng, Rng } from "./rng"
 import { createRuntime, EngineRuntime, voiceIndexes } from "./runtime"
 import { initialCursor, pickNote } from "./voiceRules"
+
+export { createActions, RENDER_BUDGET } from "./contract"
 
 export interface EngineActions {
   hold: boolean
@@ -40,13 +44,6 @@ export interface EngineActions {
   flip: boolean
   transpose: boolean
 }
-
-export const createActions = (): EngineActions => ({
-  hold: false,
-  sync: false,
-  flip: false,
-  transpose: false,
-})
 
 /**
  * Where an engine has got to, as plain data: everything it needs to play on
@@ -69,13 +66,32 @@ export interface EngineOptions {
   from?: EngineSnapshot
 }
 
-/**
- * How much one render does at most, by default: how many of the engine's
- * pending ticks — the sequencer landing, an envelope read, a voice's dot, a
- * note ending — it plays before handing back what it has. The longest step,
- * with every voice at the fastest pace, takes a few of these.
- */
-export const RENDER_BUDGET = 4096
+/** Public sequencing boundary shared by both live and batch engine backends. */
+export type EngineLike = Pick<
+  Engine,
+  | "position"
+  | "isStarted"
+  | "nextStepBeat"
+  | "snapshot"
+  | "getPatch"
+  | "setPatch"
+  | "setActions"
+  | "queueStep"
+  | "start"
+  | "stop"
+  | "render"
+  | "actions"
+  | "selectedVoice"
+  | "accentAmount"
+> & { dispose?: () => void }
+
+export type EngineFactory = (
+  patch: PatchJSON,
+  options?: EngineOptions,
+) => EngineLike
+
+export const createEngine: EngineFactory = (patch, options) =>
+  new Engine(patch, options)
 
 /**
  * What a render got through. It stops short of the beat it was asked for
@@ -177,11 +193,14 @@ export class Engine {
     this.actions = { ...this.actions, ...actions }
   }
 
+  // A stored step, as the grid shows it; it finds its place in the order
+  // when it lands, flipped or not as the sequence is by then.
   queueStep(step: StepIndex | null) {
     this.runtime.queued = step
   }
 
-  // Starts at `from` when it is a step the sequence plays, else at its first.
+  // Starts at `from`, a stored step, when it is one the sequence plays, else
+  // at its first.
   start(beat = 0, from: StepIndex | null = null) {
     this.runtime = createRuntime(this.patch)
     this.navigationDirection = this.patch.direction
@@ -190,9 +209,14 @@ export class Engine {
     for (const voice of this.runtime.voices) {
       voice.nextBeat = beat
     }
-    const steps = playableSteps(this.patch, this.actions.flip)
+    const { flip } = this.actions
+    const steps = playableSteps(this.patch, flip)
+    const at =
+      from === null
+        ? null
+        : positionOf(from, this.patch.size, flip, loopEndIndex(this.patch))
     this.runtime.position =
-      from !== null && steps.includes(from) ? from : (steps[0] ?? 0)
+      at !== null && steps.includes(at) ? at : (steps[0] ?? 0)
   }
 
   // Note offs for everything still sounding.
@@ -362,7 +386,12 @@ export class Engine {
     const { runtime, patch } = this
     return patch.steps[
       runtime.envelope?.step ??
-        viewIndex(runtime.position, patch.size, this.actions.flip)
+        viewIndex(
+          runtime.position,
+          patch.size,
+          this.actions.flip,
+          loopEndIndex(patch),
+        )
     ]
   }
 
@@ -404,6 +433,8 @@ export class Engine {
       loop: { ...patch.loop, mode: navigation.loop },
     }
     const steps = playableSteps(navigationPatch, flip)
+    // the loop as navigation reads it: Flip reorders only the steps in it
+    const loopEnd = loopEndIndex(navigationPatch)
     if (steps.length === 0) {
       runtime.nextSeqBeat = onPaceGrid(beat + paceBeats(patch.pace))
       return
@@ -415,11 +446,17 @@ export class Engine {
         runtime.position = steps[0]
       }
     } else {
-      runtime.position = this.advance(steps, navigation.direction)
+      runtime.position = this.advance(
+        steps,
+        navigation.direction,
+        navigation.size,
+        flip,
+        loopEnd,
+      )
     }
 
     const position = runtime.position
-    const step = viewIndex(position, navigation.size, flip)
+    const step = viewIndex(position, navigation.size, flip, loopEnd)
     // as long as the sequencer's pace as it lands, which the step itself
     // may modulate
     const lengthBeats = paceBeats(stepPace(patch, step))
@@ -456,13 +493,23 @@ export class Engine {
     this.tickSynced(beat)
   }
 
-  private advance(steps: StepIndex[], direction: Direction): StepIndex {
+  // The next position. Queued steps and jump targets name stored steps, so
+  // each is found in the order first.
+  private advance(
+    steps: StepIndex[],
+    direction: Direction,
+    size: GridSize,
+    flip: boolean,
+    loopEnd: StepIndex,
+  ): StepIndex {
     const { runtime } = this
+    const toward = (step: StepIndex) =>
+      this.intoRange(positionOf(step, size, flip, loopEnd), steps, direction)
 
     if (runtime.queued !== null) {
       const queued = runtime.queued
       runtime.queued = null
-      return this.intoRange(queued, steps, direction)
+      return toward(queued)
     }
 
     const jump = this.currentStep().jump
@@ -479,9 +526,7 @@ export class Engine {
     }
 
     if (jump.dest === null) {
-      return jump.normal === null
-        ? byDirection()
-        : this.intoRange(jump.normal, steps, direction)
+      return jump.normal === null ? byDirection() : toward(jump.normal)
     }
 
     const visitCount = runtime.jumpCounts[runtime.position] ?? 0
@@ -492,11 +537,9 @@ export class Engine {
       evalJumpRule(jump.rule, visitCount)
 
     if (passed) {
-      return this.intoRange(jump.dest, steps, direction)
+      return toward(jump.dest)
     }
-    return jump.normal === null
-      ? byDirection()
-      : this.intoRange(jump.normal, steps, direction)
+    return jump.normal === null ? byDirection() : toward(jump.normal)
   }
 
   // Jump targets may point at a skipped step or outside the loop range; from
@@ -783,7 +826,7 @@ export class Engine {
     for (let hit = 0; hit < hits; hit++) {
       const onBeat = beat + hit * hitPace
       const isLastHit = hit === hits - 1
-      // Hold fills each hit whatever the voice's length, released right at
+      // Hold fills each hit whatever the voice's gate, released right at
       // its end so the next dot strikes again. Tie gives the last hit no
       // release of its own: it sounds to the dot after, whose note-on comes
       // before it is let go, and only ends there if nothing takes it over.
@@ -791,7 +834,7 @@ export class Engine {
         patternStep.articulation === "hold" ||
         (isLastHit && patternStep.articulation === "tie")
           ? onBeat + hitPace
-          : onBeat + hitPace * voice.length
+          : onBeat + hitPace * voice.gate
       const tie = hit === 0 && joining === "tie"
       const previous = runtime.activeNote
 
@@ -908,7 +951,7 @@ export class Engine {
  * budget a tick instead.
  */
 export function* renderThrough(
-  engine: Engine,
+  engine: EngineLike,
   toBeat: number,
   budget = RENDER_BUDGET,
 ): Generator<EngineEvent, void, undefined> {

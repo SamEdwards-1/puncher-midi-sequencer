@@ -64,6 +64,18 @@
   .midiseq .ds-stepper-button:enabled:hover { color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-hover, var(--midiseq-highlight)); }
   .midiseq .ds-stepper-button:disabled { color: var(--midiseq-fg-tertiary); }
   .midiseq .ds-stepper-value { color: var(--midiseq-field-fg, var(--midiseq-fg)); }
+  /* A bordered field around a control that has none of its own, a slider say, so it sits among the fields as one of them. */
+  .midiseq .ds-field-frame { box-sizing: border-box; height: var(--midiseq-control-height, 1.7rem); border: 1px solid var(--midiseq-field-border, var(--midiseq-divider)); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); background: var(--midiseq-field-bg, var(--midiseq-background)); }
+  .midiseq .ds-field-frame:has(.slider:focus-visible) { border-color: var(--midiseq-focus, var(--midiseq-theme)); box-shadow: inset 0 0 0 1px var(--midiseq-focus, var(--midiseq-theme)); }
+  .midiseq .ds-field-frame .slider:focus-visible { outline: none; }
+  /* Fields joined into one bar, as a button group's buttons are: each border shared with the next, square where they meet. One focused, hovered or showing a step's value is drawn over its neighbours, so its whole frame shows. Not a field in a popover opened from one of them. */
+  .midiseq .ds-joined > * + * { margin-left: -1px; }
+  .midiseq .ds-joined > :not(:first-child) :is(.ds-stepper, .ds-combobox, .ds-field-frame):not([role="dialog"] *) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .midiseq .ds-joined > :not(:last-child) :is(.ds-stepper, .ds-combobox, .ds-field-frame):not([role="dialog"] *) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .midiseq .ds-joined > :not(:first-child) .ds-stepper-button:first-of-type:not([role="dialog"] *) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .midiseq .ds-joined > :not(:last-child) .ds-stepper-button:last-of-type:not([role="dialog"] *) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .midiseq .ds-joined :is(.ds-stepper, .ds-combobox, .ds-field-frame):is(:hover, :focus-within):not([role="dialog"] *),
+  .midiseq .ds-joined .ds-field-control[data-live="true"]:not([role="dialog"] *) { position: relative; z-index: 1; }
   .midiseq .ds-text-input { background: var(--midiseq-field-bg, var(--midiseq-background)); }
   .midiseq .ds-combobox:not([data-disabled="true"]):hover,
   .midiseq .ds-stepper:not(:has(> button:hover)):has(> .ds-stepper-value:hover),
@@ -141,6 +153,9 @@
   /* Its options open: a white ring 2 px off, edged so it still reads on a light panel. White rather than on-surface, which is the text on a voice's fill and dark in many themes. */
   .ds-dot[data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 2px var(--midiseq-background), 0 0 0 4px #fff, 0 0 0 5px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
   .ds-dot[data-size="pip"][data-selected="true"] .ds-dot-body { --ds-dot-ring: 0 0 0 1px var(--midiseq-background), 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); }
+  /* A preset looked at in the Presets list, before it is chosen: a dashed ring 3 px off every dot it has, on or off, scaled with an accent as the dot is. */
+  .ds-dot[data-previewed="true"] .ds-dot-body::after { content: ""; position: absolute; inset: -5px; border: 2px dashed var(--midiseq-fg); border-radius: 50%; pointer-events: none; }
+  .ds-dot[data-size="pip"][data-previewed="true"] .ds-dot-body::after { inset: -3px; border-width: 1px; }
   /* Playing: a glow in the voice's colour over the white line under the dot, edged like the ring. The line may come from the caller, so the glow follows it. */
   .ds-dot:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 0 2px var(--midiseq-background), 0 0 0 3px var(--midiseq-voice), 0 0 16px 2px var(--midiseq-voice); }
   .ds-dot[data-size="pip"]:has(> .ds-dot-playhead) .ds-dot-body { --ds-dot-glow: 0 0 6px 1px var(--midiseq-voice); }

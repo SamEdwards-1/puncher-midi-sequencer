@@ -1,3 +1,4 @@
+import { isRhythmSetting } from "./rhythmModulation"
 import {
   EnvelopeJSON,
   ModulationJSON,
@@ -44,7 +45,13 @@ export const dotKey = (voice: number, dot: number) => `${voice}:${dot}`
 interface ModulationLookup {
   firstByCC: Map<number, ModulationJSON>
   firstByTarget: Map<string, ModulationJSON>
+  // a voice's settings, but for its rhythm's
   voices: ModulationJSON[][]
+  // A voice's rhythm settings, which redraw its dots (rhythmModulation.ts):
+  // its Euclidean ones, read as a step lands, and its Preset, read at each
+  // dot — the first, as a setting has at most one.
+  euclids: ModulationJSON[][]
+  presets: (ModulationJSON | undefined)[]
   sequencer: ModulationJSON[]
   // by dotKey, only the dots something drives
   dots: Map<string, ModulationJSON[]>
@@ -63,6 +70,13 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
     { length: VOICE_COUNT },
     () => [],
   )
+  const euclids: ModulationJSON[][] = Array.from(
+    { length: VOICE_COUNT },
+    () => [],
+  )
+  const presets: (ModulationJSON | undefined)[] = Array.from({
+    length: VOICE_COUNT,
+  })
   const sequencer: ModulationJSON[] = []
   const dots = new Map<string, ModulationJSON[]>()
   for (const item of items) {
@@ -76,7 +90,12 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
     // Keep list order: if several entries affect one setting, the last
     // nonempty envelope's value wins, as in the original evaluation loop.
     if (item.target.kind === "voice") {
-      voices[item.target.voice].push(item)
+      const { voice, setting } = item.target
+      if (setting === "preset") {
+        presets[voice] ??= item
+      } else {
+        ;(isRhythmSetting(setting) ? euclids : voices)[voice].push(item)
+      }
     } else if (item.target.kind === "sequencer") {
       sequencer.push(item)
     } else if (item.target.kind === "dot") {
@@ -84,7 +103,15 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
       dots.set(key, [...(dots.get(key) ?? []), item])
     }
   }
-  const found = { firstByCC, firstByTarget, voices, sequencer, dots }
+  const found = {
+    firstByCC,
+    firstByTarget,
+    voices,
+    euclids,
+    presets,
+    sequencer,
+    dots,
+  }
   modulations.set(items, found)
   return found
 }
