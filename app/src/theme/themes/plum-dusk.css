@@ -5,12 +5,12 @@
    utility replaces this file, so a lasting change belongs in the utility or
    the VS Code theme it reads. */
 :root[data-theme="plum-dusk"] {
-  --midiseq-theme: #9a80bb;                 /* tab.activeBorderTop */
+  --midiseq-theme: #856ba5;                 /* tab.activeBorderTop, lifted for contrast */
   --midiseq-on-surface: #ffffff;            /* badge.foreground */
   --midiseq-fg: #f8f8f2;                    /* editor.foreground */
   --midiseq-fg-secondary: #b7abba;          /* descriptionForeground */
-  --midiseq-fg-tertiary: #65577a;           /* editorLineNumber.foreground, lightened */
-  --midiseq-divider: #44414c;               /* sideBar.border */
+  --midiseq-fg-tertiary: #9e8fb5;           /* editorLineNumber.foreground, lightened, lifted for contrast */
+  --midiseq-divider: #706d79;               /* sideBar.border, lifted for contrast */
   --midiseq-popup-border: #201d29;          /* derived */
   --midiseq-background: #272431;            /* editor.background */
   --midiseq-background-secondary: #34284d;  /* list.inactiveSelectionBackground */
@@ -38,7 +38,7 @@
   --midiseq-step-rest: #78668f;             /* derived from tab.activeBorderTop */
   --midiseq-step-skip: #312d3c;             /* derived */
   --midiseq-grid-dot: #3b3648;              /* derived */
-  --midiseq-step-ring: #9a80bb;             /* theme */
+  --midiseq-step-ring: #856ba5;             /* theme */
   --midiseq-step-progress: #131018;         /* darkest, ruler-background */
   --midiseq-scrollbar: #ffefff38;           /* scrollbarSlider.background, more opaque */
   --midiseq-scrollbar-hover: #ffefff66;     /* scrollbarSlider.hoverBackground, more opaque */
@@ -60,6 +60,6 @@
   --midiseq-voice-1: #e16500;               /* gitDecoration.conflictingResourceForeground, made vivid */
   --midiseq-voice-2: #00aa77;               /* syntax entity.name.class, made vivid */
   --midiseq-voice-3: #d654bb;               /* syntax constant.numeric, made vivid in another hue */
-  --midiseq-envelope: #9a80bb;              /* tab.activeBorderTop */
+  --midiseq-envelope: #a48ac6;              /* tab.activeBorderTop, lifted for contrast */
   --midiseq-logo: #fbbbd1;                  /* built-in */
 }

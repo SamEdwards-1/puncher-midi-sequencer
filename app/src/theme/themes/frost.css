@@ -7,10 +7,10 @@
 :root[data-theme="frost"] {
   --midiseq-theme: #03648a;                 /* button.background */
   --midiseq-on-surface: #ffffff;            /* button.foreground */
-  --midiseq-fg: #236ebf;                    /* editor.foreground */
-  --midiseq-fg-secondary: #548cce;          /* derived */
-  --midiseq-fg-tertiary: #81aadc;           /* derived */
-  --midiseq-divider: #c4e5f4;               /* editorGroup.border */
+  --midiseq-fg: #1060b0;                    /* editor.foreground, lifted for contrast */
+  --midiseq-fg-secondary: #366eae;          /* derived, lifted for contrast */
+  --midiseq-fg-tertiary: #486e9d;           /* derived, lifted for contrast */
+  --midiseq-divider: #72919f;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #c4e5f4;          /* editorGroup.border */
   --midiseq-background: #ffffff;            /* editor.background */
   --midiseq-background-secondary: #eeeeee;  /* dropdown.background */
@@ -33,7 +33,7 @@
   --midiseq-highlight: #f1f6f9;             /* derived */
   --midiseq-green: #189b2c;                 /* gitDecoration.untrackedResourceForeground */
   --midiseq-red: #de3d3b;                   /* terminal.ansiRed */
-  --midiseq-yellow: #b29115;                /* terminal.ansiYellow, darkened */
+  --midiseq-yellow: #8f7300;                /* terminal.ansiYellow, darkened, lifted for contrast */
   --midiseq-step: #d4dbdf;                  /* derived */
   --midiseq-step-rest: #a6cfe6;             /* derived from button.background */
   --midiseq-step-skip: #eef2f4;             /* derived */

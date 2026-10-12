@@ -80,6 +80,11 @@ skills or tools used.
   `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
   `RHYTHM_PRESETS`, and the test fails when they differ. Don't hand-edit it:
   after changing a preset, rerun that test with `UPDATE_PRESETS_TABLE=1`.
+- **Contrast floors on every theme.** `app/src/theme/contrast.ts` lists the
+  colour pairs held to WCAG 4.5:1 (text) and 3:1 (field edges, the accent).
+  `pnpm theme --all` lifts the made themes to them; the two built-in ones in
+  `styles.css` are hand-set. `theme/themes.test.ts` fails on any theme
+  below. A new text or edge colour pair goes in that table.
 
 ## Model and effort
 

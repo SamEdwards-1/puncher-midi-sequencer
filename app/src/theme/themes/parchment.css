@@ -8,9 +8,9 @@
   --midiseq-theme: #8f3f71;                 /* terminal.ansiBrightMagenta, chosen */
   --midiseq-on-surface: #ebdbb2;            /* activityBarBadge.foreground */
   --midiseq-fg: #3c3836;                    /* editor.foreground */
-  --midiseq-fg-secondary: #7c6f64;          /* tab.inactiveForeground */
-  --midiseq-fg-tertiary: #ad9e83;           /* editorLineNumber.foreground, darkened */
-  --midiseq-divider: #ebdbb2;               /* editorGroup.border */
+  --midiseq-fg-secondary: #706358;          /* tab.inactiveForeground, lifted for contrast */
+  --midiseq-fg-tertiary: #71634a;           /* editorLineNumber.foreground, darkened, lifted for contrast */
+  --midiseq-divider: #8f805a;               /* editorGroup.border, lifted for contrast */
   --midiseq-popup-border: #ebdbb2;          /* editorWidget.border */
   --midiseq-background: #fbf1c7;            /* editor.background */
   --midiseq-background-secondary: #f3e6bc;  /* list.inactiveSelectionBackground */
@@ -33,7 +33,7 @@
   --midiseq-highlight: #f3e8b9;             /* derived */
   --midiseq-green: #427b58;                 /* syntax entity.name.selector */
   --midiseq-red: #cc241d;                   /* gitDecoration.deletedResourceForeground */
-  --midiseq-yellow: #b88000;                /* gitDecoration.modifiedResourceForeground, darkened */
+  --midiseq-yellow: #926500;                /* gitDecoration.modifiedResourceForeground, darkened, lifted for contrast */
   --midiseq-step: #d7cc9c;                  /* derived */
   --midiseq-step-rest: #e3bbd1;             /* derived from terminal.ansiBrightMagenta, chosen */
   --midiseq-step-skip: #eee3b5;             /* derived */

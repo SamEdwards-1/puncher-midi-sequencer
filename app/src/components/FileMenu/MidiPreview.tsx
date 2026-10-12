@@ -448,11 +448,12 @@ export const MidiPreview: FC<{
           aria-valuenow={beat}
           aria-valuetext={labels.bar(barLabel(beat))}
           data-handle={part}
-          className="cursor-ew-resize outline-none focus-visible:[&>path]:stroke-fg"
+          className="cursor-ew-resize outline-none focus-visible:[&>path]:stroke-fg focus-visible:[&>rect]:stroke-fg focus-visible:[&>rect]:[stroke-width:2px]"
           onMouseDown={drag(part)}
           onKeyDown={nudge(part)}
         >
-          {/* wider than the arrow, to be easy to catch */}
+          {/* wider than the arrow, to be easy to catch; with keyboard focus
+              its edge is the focus ring, 2 px round the handle (2.4.7) */}
           <rect
             x={x(beat) - (part === "start" ? 3 : ARROW + 3)}
             y={HANDLE_TOP}
@@ -566,12 +567,13 @@ export const MidiPreview: FC<{
           aria-valuenow={note}
           aria-valuetext={noteNumberToName(note)}
           data-note-handle={part}
-          className="cursor-ns-resize outline-none focus-visible:[&>path]:stroke-fg"
+          className="cursor-ns-resize outline-none focus-visible:[&>path]:stroke-fg focus-visible:[&>rect]:stroke-fg focus-visible:[&>rect]:[stroke-width:2px]"
           onMouseDown={dragNotes(part)}
           onKeyDown={nudgeNotes(part)}
         >
           <title>{`${labels[part]}: ${noteNumberToName(note)}`}</title>
-          {/* taller than the arrow, to be easy to catch */}
+          {/* taller than the arrow, to be easy to catch; its edge is the
+              focus ring, as the range handles' is */}
           <rect
             x={0}
             y={part === "high" ? y - 3 : y - ARROW - 3}

@@ -30,13 +30,18 @@
   --midiseq-font-features: "kern", "case", "lnum", "tnum", "zero", "ss01";
 
   /* the accent: the logo's pink (its fourth row, #ec5ab0) a shade deeper,
-     so white on it and it on the ground read as well as the blue did */
-  --midiseq-theme: #d23f98;
+     so white on it reads at 4.5:1 and it on the ground at 3:1.
+     Every theme keeps the contrast floors in theme/contrast.ts (text 4.5:1,
+     field edges and the accent 3:1, on the surfaces they sit on), and
+     themes.test.ts holds these two to them: a colour changed here has to
+     stay above them. */
+  --midiseq-theme: #cd3a94;
   --midiseq-on-surface: #ffffff;
-  --midiseq-fg: #97a7c8;
-  --midiseq-fg-secondary: #818ca6;
-  --midiseq-fg-tertiary: #506686;
-  --midiseq-divider: #323b4e;
+  --midiseq-fg: #a9b9db;
+  --midiseq-fg-secondary: #99a4bf;
+  --midiseq-fg-tertiary: #8ea6c9;
+  /* the only edge of a field, an empty step and an off dot, so 3:1 */
+  --midiseq-divider: #677186;
   --midiseq-popup-border: #1a1f2e;
   --midiseq-background: #212836;
   --midiseq-background-secondary: #303b50;
@@ -65,7 +70,7 @@
   --midiseq-step-skip: #2a3242;
   /* the dot pattern behind the grid of steps */
   --midiseq-grid-dot: #323b4e;
-  --midiseq-step-ring: #d23f98;
+  --midiseq-step-ring: #cd3a94;
   /* the playing step's spinner: the darkest colour here */
   --midiseq-step-progress: #141820;
 
@@ -105,7 +110,7 @@
 
   /* a step's CC envelope, apart from every voice's colour since it lies over
      their notes */
-  --midiseq-envelope: #517dd6;
+  --midiseq-envelope: #74a3ff;
 
   /* the Puncher logo in the top bar */
   --midiseq-logo: #fbbbd1;
@@ -162,8 +167,8 @@
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #000000;
   --midiseq-fg-secondary: #333333;
-  --midiseq-fg-tertiary: #9ba198;
-  --midiseq-divider: #b5bcc3;
+  --midiseq-fg-tertiary: #61675e;
+  --midiseq-divider: #7b8288;
   --midiseq-popup-border: #d1d1d1;
   --midiseq-background: #f0f0f0;
   --midiseq-background-secondary: #dfe3e6;
@@ -186,7 +191,7 @@
   --midiseq-highlight: #e3e7eb;
   --midiseq-green: #339e2f;
   --midiseq-red: #ca1243;
-  --midiseq-yellow: #986801;
+  --midiseq-yellow: #926300;
   --midiseq-step: #c7ccd1;
   --midiseq-step-rest: #d7dfe5;
   --midiseq-step-skip: #dfe3e6;
@@ -213,7 +218,7 @@
   --midiseq-voice-1: #c16f00;
   --midiseq-voice-2: #0fa21f;
   --midiseq-voice-3: #c54ebe;
-  --midiseq-envelope: #0079ca;
+  --midiseq-envelope: #0068af;
   --midiseq-logo: #d94e88;
 }
 
