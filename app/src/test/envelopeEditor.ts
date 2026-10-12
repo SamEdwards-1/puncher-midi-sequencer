@@ -27,7 +27,18 @@ export const Y = (value: number) => 6 + (1 - value / 127) * 228
 export const centreX = (handle: Element) =>
   Number(handle.getAttribute("x")) + Number(handle.getAttribute("width")) / 2
 
-export const frame = () => screen.getByRole("application", { name: "Envelope" })
+// the roll: a CC lane is a listbox of its points (#299), a velocity lane,
+// with no keyboard model yet, still an application
+export const queryFrame = () =>
+  screen.queryByRole("listbox", { name: "Envelope" }) ??
+  screen.queryByRole("application", { name: "Envelope" })
+export const frame = () => {
+  const found = queryFrame()
+  if (found === null) {
+    throw new Error("no envelope roll")
+  }
+  return found
+}
 export const svg = () => frame().querySelector("svg") as SVGSVGElement
 export const press = (x: number, y: number, init: MouseEventInit = {}) =>
   fireEvent.mouseDown(svg(), {

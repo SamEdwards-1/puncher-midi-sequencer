@@ -107,6 +107,8 @@ const en = {
   "sequencer-import-start": "Import start",
   "sequencer-import-end": "Import end",
   "sequencer-import-bar": "bar {bar}",
+  "sequencer-import-start-bar": "Start bar",
+  "sequencer-import-end-bar": "End bar",
   "sequencer-import-parts": "Tracks",
   "sequencer-import-no-notes": "This file has no notes.",
   "sequencer-import-track": "Track {track}",
@@ -332,8 +334,17 @@ const en = {
   "sequencer-collapse-scale":
     "Collapse scale — show only the keys the sequence plays",
   "sequencer-roll-dot-tag": "Dot {dot} · {note} · {velocity}",
-  "sequencer-envelope-ruler":
-    "Ruler — drag up to zoom in, down to zoom out, sideways to scroll",
+  "sequencer-envelope-ruler": "Ruler",
+  "sequencer-envelope-ruler-hint":
+    "Ruler — drag up to zoom in, down to zoom out, sideways to scroll, or click to centre",
+  "sequencer-envelope-ruler-view": "{from} to {to}",
+  "sequencer-zoom-in": "Zoom in",
+  "sequencer-zoom-out": "Zoom out",
+  "sequencer-zoom-fit": "Zoom to fit",
+  "sequencer-envelope-point-at": "Point {point} at {position}: {value}",
+  "sequencer-envelope-no-points": "No points",
+  "sequencer-envelope-keys-hint":
+    "Left and Right choose a point, Shift moves it along the grid, Up and Down change its value, Insert adds a point, Delete removes it, Enter opens its options.",
   "sequencer-action-latch": "Latch",
   "sequencer-preview": "Audition step",
   "sequencer-preview-step": "Audition step {step}",
