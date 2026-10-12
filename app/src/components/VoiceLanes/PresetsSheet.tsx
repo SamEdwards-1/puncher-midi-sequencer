@@ -3,6 +3,7 @@ import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import { FC, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { ModulatedControl } from "../Modulation/ModulatedField"
 import { Sheet } from "../Sheet/Sheet"
 import { STRIP_SHEET, STRIP_SHEET_LABEL, STRIP_SHEET_ROW } from "../Strip/Strip"
 import { cn } from "../ui/cn"
@@ -12,8 +13,8 @@ import {
   PatternEdits,
   PresetsFoot,
   useEuclid,
+  useShownPreset,
 } from "./PresetsControls"
-import { presetName } from "./presets"
 import { VoicePace } from "./VoiceOptions"
 
 // a phone has no hover to look at a preset by: choosing one is the look
@@ -46,9 +47,8 @@ export const PresetsSheet: FC<{
   const labelId = useId()
   const valueId = useId()
   const listLabel = useId()
-  const current = reading.preset
-    ? presetName(localized, reading.preset)
-    : localized["sequencer-preset-custom"]
+  const shownPreset = useShownPreset(voiceIndex, reading)
+  const current = shownPreset.name
   const closeList = () => {
     setListOpen(false)
     field.current?.focus({ preventScroll: true })
@@ -83,27 +83,42 @@ export const PresetsSheet: FC<{
             <span id={labelId} aria-hidden className={STRIP_SHEET_LABEL}>
               {localized["sequencer-preset"]}
             </span>
-            <button
-              ref={field}
-              type="button"
-              aria-labelledby={`${labelId} ${valueId}`}
-              aria-haspopup="dialog"
-              aria-expanded={listOpen}
-              data-preset-field
-              className="ds-combobox flex h-11 min-w-0 items-center gap-group border px-[0.6rem] text-left text-body"
-              onClick={() => setListOpen(true)}
+            {/* with its gear at its corner, as a select's field has it */}
+            <ModulatedControl
+              target={shownPreset.target}
+              live={shownPreset.live}
+              control={shownPreset.control}
             >
-              <span id={valueId} className="min-w-0 flex-1 truncate">
-                {current}
-              </span>
-              <ChevronDownIcon
-                size={18}
-                aria-hidden="true"
-                className="flex-none text-fg-secondary"
-              />
-            </button>
+              <button
+                ref={field}
+                type="button"
+                aria-labelledby={`${labelId} ${valueId}`}
+                aria-haspopup="dialog"
+                aria-expanded={listOpen}
+                data-preset-field
+                className="ds-combobox flex h-11 min-w-0 items-center gap-group border px-[0.6rem] text-left text-body"
+                onClick={() => setListOpen(true)}
+              >
+                <span
+                  id={valueId}
+                  className="min-w-0 flex-1 truncate text-[var(--midiseq-field-fg,var(--midiseq-fg))]"
+                >
+                  {current}
+                </span>
+                <ChevronDownIcon
+                  size={18}
+                  aria-hidden="true"
+                  className="flex-none text-fg-secondary"
+                />
+              </button>
+            </ModulatedControl>
           </div>
-          <EuclidSteppers reading={reading} redraw={redraw} sheet />
+          <EuclidSteppers
+            voiceIndex={voiceIndex}
+            reading={reading}
+            redraw={redraw}
+            sheet
+          />
           <VoicePace voiceIndex={voiceIndex} rows sheet />
           <div className="flex flex-col gap-label pt-label">
             <span aria-hidden className={STRIP_SHEET_LABEL}>
@@ -134,6 +149,8 @@ export const PresetsSheet: FC<{
           <PresetList
             sheet
             selected={reading.preset?.id}
+            // the list is where the voice's own preset is chosen, so it
+            // shows the voice's own, not a playing step's
             labelledBy={listLabel}
             onPreview={NO_PREVIEW}
             onChoose={(preset) => {

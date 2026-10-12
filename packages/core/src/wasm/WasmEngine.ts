@@ -6,7 +6,42 @@ import type {
   EngineSnapshot,
 } from "../engine/Engine"
 import type { EngineEvent } from "../engine/events"
+import { rhythmVoice } from "../entities/modulation"
+import { isRhythmSetting } from "../entities/rhythmModulation"
 import type { PatchJSON, StepIndex, VoiceIndex } from "../entities/types"
+
+/**
+ * The patch as the Rust engine takes it. That engine has no presets and no
+ * Euclidean code: the dots each step's rhythm modulations draw for each
+ * voice are worked out here, by the one rule (rhythmVoice), and handed over
+ * as `rhythms`, by voice then step, null where the step plays the voice as
+ * drawn (model.rs Patch::rhythms). A patch with no rhythm modulation goes
+ * as it is.
+ */
+export const enginePatch = (patch: PatchJSON): PatchJSON => {
+  if (
+    !patch.modulations.some(
+      ({ target }) =>
+        target.kind === "voice" && isRhythmSetting(target.setting),
+    )
+  ) {
+    return patch
+  }
+  const rhythms = patch.voices.map((own, voice) =>
+    patch.steps.map((_, step) => {
+      const drawn = rhythmVoice(patch, voice as VoiceIndex, step)
+      return drawn === own
+        ? null
+        : {
+            pattern: drawn.pattern,
+            patternLength: drawn.patternLength,
+            pace: drawn.pace,
+            rule: drawn.rule,
+          }
+    }),
+  )
+  return { ...patch, rhythms } as PatchJSON
+}
 
 interface EngineExports extends WebAssembly.Exports {
   memory: WebAssembly.Memory
@@ -117,7 +152,7 @@ export class WasmEngine {
     this.accentAmount = options.accentAmount ?? 20
     this.id = wasm.call({
       op: "create",
-      patch,
+      patch: enginePatch(patch),
       ...options,
       seed: (options.seed ?? 1) >>> 0,
     }).ok as number
@@ -144,7 +179,7 @@ export class WasmEngine {
     return this.patch
   }
   setPatch(patch: PatchJSON): void {
-    this.call("patch", { patch })
+    this.call("patch", { patch: enginePatch(patch) })
     this.patch = patch
   }
   setActions(actions: Partial<EngineActions>): void {

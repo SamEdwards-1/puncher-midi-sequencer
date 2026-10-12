@@ -41,6 +41,14 @@ A dot's **Accent** and **Velocity** have no gear: set them on the dot, or draw t
 
 A dot modulation belongs to the dot's place in the pattern. Shifting, swapping, or inserting dots doesn't move it.
 
+## Modulate a voice's rhythm {#rhythm}
+
+In a voice's [Presets](/docs/voices#rhythm-presets), **Preset**, **Hits**, **Length**, **Rotate**, and **Pace** each have a gear. Preset's gear shows while you point at its name or the list, and runs through the presets in the order the list has them, as a menu's modulation runs through its options. Its first value, **As drawn**, is the voice's own dots. Hits, Length, and Rotate are the Euclidean rhythm's, and their envelopes are named **Euclidean hits**, **Euclidean length**, and **Euclidean rotate**. Euclidean length is not the voice's **Pattern**: it redraws the dots as well as setting how many play.
+
+The dots you draw stay the voice's own. A step without an envelope plays them as drawn, hand edits and all, and so does a step whose envelope holds the value the dots already are: the preset they match, or the hits, length, and rotate they read as. Only a step whose value differs redraws them, and only for that step. A preset puts on its dots, length, pace, and rule, as choosing it does. Hits, Length, and Rotate turn the dots on and off as that Euclidean rhythm, and each dot keeps its other options. Where a step drives both, the preset goes on first and the Euclidean values are read against its dots. A step driving the voice's Pace or Rule as well has the last word over a preset's.
+
+These are read as the step begins, so the rhythm never changes partway through a step. While the sequence plays, the panel shows the step's preset and values in the envelope color, and the band over the card's dots reaches as far as the step's length and pace take it. The dots themselves stay the ones you drew.
+
 ## Sending modulation CCs {#external-ccs}
 
 Modulation envelopes also send their MIDI CC messages unless **Settings → MIDI → Send modulation CCs** is off. Disable this when the controller would unintentionally change an external instrument. MIDI export has a separate **Modulation CCs** choice.

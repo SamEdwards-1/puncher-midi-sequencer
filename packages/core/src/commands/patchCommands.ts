@@ -4,7 +4,7 @@ import {
   createDefaultVoice,
 } from "../entities/defaults"
 import { envelopeShape } from "../entities/envelope"
-import { euclidean } from "../entities/euclid"
+import { withEuclidean } from "../entities/euclid"
 import {
   modulationCC,
   modulationForCC,
@@ -13,14 +13,13 @@ import {
   sameTarget,
   settingValue,
 } from "../entities/modulation"
-import { presetDots, rhythmPreset } from "../entities/rhythmPresets"
+import { withRhythmPreset } from "../entities/rhythmPresets"
 import { ScaleJSON } from "../entities/scale"
 import {
   EnvelopeJSON,
   EnvelopeShape,
   JumpJSON,
   MAX_NOTES_PER_STEP,
-  MAX_PATTERN_LENGTH,
   ModOutJSON,
   ModSource,
   ModulationJSON,
@@ -822,26 +821,6 @@ export const applyRhythmPreset = (
 }
 
 /**
- * A voice as a preset leaves it (see applyRhythmPreset), such as the app
- * shows before the preset is chosen; the voice itself for an unknown id.
- */
-export const withRhythmPreset = (voice: VoiceJSON, id: string): VoiceJSON => {
-  const preset = rhythmPreset(id)
-  if (!preset) return voice
-  const dots = presetDots(preset)
-  return {
-    ...voice,
-    pattern: Array.from(
-      { length: voice.pattern.length },
-      (_, index) => dots[index] ?? createDefaultPatternStep(),
-    ),
-    patternLength: dots.length,
-    pace: preset.pace,
-    ...(preset.rule ? { rule: preset.rule } : {}),
-  }
-}
-
-/**
  * Turns a voice's dots on and off as E(hits, length, rotate), with that
  * length as its pattern's, keeping every dot's options.
  */
@@ -851,16 +830,12 @@ export const setEuclidean = (
   hits: number,
   length: number,
   rotate: number,
-): PatchJSON => {
-  const size = Math.min(MAX_PATTERN_LENGTH, Math.max(1, Math.round(length)))
-  const onsets = euclidean(hits, size, rotate)
-  return setVoice(patch, voiceIndex, {
-    pattern: patch.voices[voiceIndex].pattern.map((dot, index) =>
-      index < size ? { ...dot, on: onsets[index] } : dot,
-    ),
-    patternLength: size,
-  })
-}
+): PatchJSON =>
+  setVoice(
+    patch,
+    voiceIndex,
+    withEuclidean(patch.voices[voiceIndex], hits, length, rotate),
+  )
 
 /** Reshapes a voice's played dots; see transformDots. */
 export const transformPattern = (

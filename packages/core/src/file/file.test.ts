@@ -430,6 +430,28 @@ describe("the file format", () => {
     ).toEqual([{ kind: "dot", voice: 0, dot: 1, setting: "ratchet" }])
   })
 
+  it("keeps a voice's modulated preset and Euclidean settings through a save and open", () => {
+    const patch = createDefaultPatch()
+    patch.modulations = [
+      {
+        target: { kind: "voice", voice: 1, setting: "preset" },
+        cc: 20,
+        from: null,
+        to: "tresillo",
+      },
+      ...(["euclidHits", "euclidLength", "euclidRotate"] as const).map(
+        (setting, index) => ({
+          target: { kind: "voice" as const, voice: 1 as const, setting },
+          cc: 21 + index,
+          from: 1,
+          to: 8,
+        }),
+      ),
+    ]
+    const result = parseFile(serializeFile(createFile(patch)))
+    expect(result.ok && result.patch.modulations).toEqual(patch.modulations)
+  })
+
   it("refuses a dot's accent or velocity modulation in a file saved since they were dropped", () => {
     const file = beforeDotLevelsFixed()
     file.version = FILE_VERSION

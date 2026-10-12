@@ -1022,6 +1022,38 @@ describe("set_modulations", () => {
     })
     expect(invalid.error).toContain("give no voice")
   })
+  it("binds a voice's preset by id or none, and its Euclidean settings, refusing a preset there isn't", async () => {
+    const result = await call("set_modulations", {
+      modulations: [
+        { setting: "preset", voice: 1, from: "none", to: "tresillo" },
+        { setting: "euclidean_hits", voice: 1, from: 0, to: 8 },
+        { setting: "euclidean_length", voice: 1, from: 4, to: 16 },
+        { setting: "euclidean_rotate", voice: 1, from: 0, to: 3 },
+      ],
+    })
+    expect(result.error).toBeUndefined()
+    expect(result.modulations[0]).toMatchObject({
+      setting: "preset",
+      from: "none",
+      to: "tresillo",
+    })
+    expect(
+      patch().modulations.map(({ target, from, to }) => [
+        target.setting,
+        from,
+        to,
+      ]),
+    ).toEqual([
+      ["preset", null, "tresillo"],
+      ["euclidHits", 0, 8],
+      ["euclidLength", 4, 16],
+      ["euclidRotate", 0, 3],
+    ])
+    const invalid = await call("set_modulations", {
+      modulations: [{ setting: "preset", voice: 1, to: "polka" }],
+    })
+    expect(invalid.error).toContain("list_rhythm_presets")
+  })
   it("binds a voice's setting to a free CC, across all its values", async () => {
     const cc = nextModulationCC(patch())
     const result = await call("set_modulations", {

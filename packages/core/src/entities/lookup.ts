@@ -1,3 +1,4 @@
+import { isRhythmSetting } from "./rhythmModulation"
 import {
   EnvelopeJSON,
   ModulationJSON,
@@ -44,7 +45,10 @@ export const dotKey = (voice: number, dot: number) => `${voice}:${dot}`
 interface ModulationLookup {
   firstByCC: Map<number, ModulationJSON>
   firstByTarget: Map<string, ModulationJSON>
+  // a voice's settings, but for its rhythm's
   voices: ModulationJSON[][]
+  // a voice's rhythm settings, which redraw its dots (rhythmModulation.ts)
+  rhythms: ModulationJSON[][]
   sequencer: ModulationJSON[]
   // by dotKey, only the dots something drives
   dots: Map<string, ModulationJSON[]>
@@ -63,6 +67,10 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
     { length: VOICE_COUNT },
     () => [],
   )
+  const rhythms: ModulationJSON[][] = Array.from(
+    { length: VOICE_COUNT },
+    () => [],
+  )
   const sequencer: ModulationJSON[] = []
   const dots = new Map<string, ModulationJSON[]>()
   for (const item of items) {
@@ -76,7 +84,8 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
     // Keep list order: if several entries affect one setting, the last
     // nonempty envelope's value wins, as in the original evaluation loop.
     if (item.target.kind === "voice") {
-      voices[item.target.voice].push(item)
+      const list = isRhythmSetting(item.target.setting) ? rhythms : voices
+      list[item.target.voice].push(item)
     } else if (item.target.kind === "sequencer") {
       sequencer.push(item)
     } else if (item.target.kind === "dot") {
@@ -84,7 +93,7 @@ export const modulationLookup = (items: ModulationJSON[]): ModulationLookup => {
       dots.set(key, [...(dots.get(key) ?? []), item])
     }
   }
-  const found = { firstByCC, firstByTarget, voices, sequencer, dots }
+  const found = { firstByCC, firstByTarget, voices, rhythms, sequencer, dots }
   modulations.set(items, found)
   return found
 }

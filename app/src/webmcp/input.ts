@@ -18,6 +18,7 @@ import {
   PaceId,
   PatchJSON,
   PatternCondition,
+  PRESET_CHOICES,
   Probability,
   Ratchet,
   SCALE_FITS,
@@ -390,6 +391,29 @@ export const readScaleName = (
   return choice.name
 }
 
+/**
+ * A modulated Preset's value: a preset's id, as list_rhythm_presets gives
+ * it, or "none" for the voice's own dots as drawn.
+ */
+export const readPresetValue = (
+  value: unknown,
+  what = "preset",
+): string | null => {
+  if (
+    value === null ||
+    (typeof value === "string" && /^\s*none\s*$/i.test(value))
+  ) {
+    return null
+  }
+  const id = typeof value === "string" ? value.trim().toLowerCase() : value
+  if (typeof id !== "string" || !PRESET_CHOICES.includes(id)) {
+    throw new InputError(
+      `${what} can't be ${show(value)}; it is a preset's id, as list_rhythm_presets gives it (four-on-the-floor, tresillo), or "none" for the voice's own dots`,
+    )
+  }
+  return id
+}
+
 /** A tonic as a note name without its octave: "F#", "Bb". */
 export const readTonicName = (value: unknown, what = "tonic"): number => {
   const tonic = typeof value === "string" ? readTonic(value.trim()) : null
@@ -444,6 +468,10 @@ const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "transposeAmt", names: ["transpose_amt"] },
   { value: "transposeFit", names: ["transpose_fit"] },
   { value: "patternLength", names: ["pattern_length"] },
+  { value: "preset", names: ["preset", "rhythm_preset"] },
+  { value: "euclidHits", names: ["euclidean_hits"] },
+  { value: "euclidLength", names: ["euclidean_length"] },
+  { value: "euclidRotate", names: ["euclidean_rotate"] },
   { value: "channel", names: ["channel"] },
   { value: "program", names: ["instrument", "program"] },
   { value: "sync", names: ["sync"] },
@@ -519,7 +547,14 @@ export const readModulationValue = (
     case "transposeFit":
       return readFit(value, what)
     case "patternLength":
+    case "euclidLength":
       return readNumber(value, what, 1, MAX_PATTERN_LENGTH)
+    case "euclidHits":
+      return readNumber(value, what, 0, MAX_PATTERN_LENGTH)
+    case "euclidRotate":
+      return readNumber(value, what, 0, MAX_PATTERN_LENGTH - 1)
+    case "preset":
+      return readPresetValue(value, what)
     case "tonic":
       return readTonicName(value, what)
     case "scale":

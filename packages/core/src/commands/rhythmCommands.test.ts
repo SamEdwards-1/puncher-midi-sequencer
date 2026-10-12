@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { createDefaultPatch } from "../entities/defaults"
-import { formatRhythm } from "../entities/rhythmPresets"
+import { formatRhythm, withRhythmPreset } from "../entities/rhythmPresets"
 import {
   applyRhythmPreset,
   setEuclidean,
   setPatternStep,
   setVoice,
   transformPattern,
-  withRhythmPreset,
 } from "./patchCommands"
 
 const played = (patch: ReturnType<typeof createDefaultPatch>, voice = 0) =>

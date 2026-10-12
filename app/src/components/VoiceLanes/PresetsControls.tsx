@@ -1,9 +1,17 @@
-import { MAX_PATTERN_LENGTH, PatternTransform, VoiceIndex } from "@midiseq/core"
+import {
+  MAX_PATTERN_LENGTH,
+  ModulationTarget,
+  PatternTransform,
+  RhythmSetting,
+  rhythmPreset,
+  VoiceIndex,
+} from "@midiseq/core"
 import { FC, useRef } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import { StripRow } from "../Strip/Strip"
+import { useShownModulation } from "../Modulation/ModulatedField"
+import { StripControl } from "../Strip/Strip"
 import { Button, ButtonGroup } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
@@ -53,15 +61,67 @@ export const useEuclid = (voiceIndex: VoiceIndex) => {
   return { reading, redraw }
 }
 
+// each stepper's setting, which its gear lets a CC drive (#257)
+const EUCLID_SETTINGS: Record<keyof EuclidChange, RhythmSetting> = {
+  hits: "euclidHits",
+  length: "euclidLength",
+  rotate: "euclidRotate",
+}
+
+/**
+ * The voice's Preset as its field and list show it: the rhythm its dots are,
+ * or Custom — or, while a playing step's envelope drives it, as a select
+ * shows its step's value, the preset the step has it at, or As drawn where
+ * the step plays the voice's own dots (whose preset, if any, stays checked).
+ * `control` goes on what the preset is chosen in, which shows the voice's
+ * own value again while it is pointed at, pressed or focused.
+ */
+export const useShownPreset = (
+  voiceIndex: VoiceIndex,
+  reading: PatternReading,
+) => {
+  const localized = useLocalization()
+  const target = {
+    kind: "voice",
+    voice: voiceIndex,
+    setting: "preset",
+  } as const satisfies ModulationTarget
+  const { showing, control } = useShownModulation(target)
+  const own = {
+    selected: reading.preset?.id,
+    name: reading.preset
+      ? presetName(localized, reading.preset)
+      : localized["sequencer-preset-custom"],
+  }
+  if (showing === undefined) {
+    return { target, control, live: false, ...own }
+  }
+  const preset =
+    typeof showing.value === "string" ? rhythmPreset(showing.value) : undefined
+  return {
+    target,
+    control,
+    live: true,
+    selected: preset?.id ?? own.selected,
+    name: preset
+      ? presetName(localized, preset)
+      : localized["sequencer-preset-as-drawn"],
+  }
+}
+
 /**
  * Hits, Length and Rotate: under their names in the panel, or rows of a
- * phone's `sheet`, their buttons 44 px there.
+ * phone's `sheet`, their buttons 44 px there. Each has the gear that lets a
+ * CC drive it, as the strip's controls do, and shows the value a playing
+ * step's envelope has it at (see rhythmModulation.ts for how a step plays
+ * it); a change is to the voice's own dots, as it always is.
  */
 export const EuclidSteppers: FC<{
+  voiceIndex: VoiceIndex
   reading: PatternReading
   redraw: ReturnType<typeof useEuclid>["redraw"]
   sheet?: boolean
-}> = ({ reading, redraw, sheet = false }) => {
+}> = ({ voiceIndex, reading, redraw, sheet = false }) => {
   const localized = useLocalization()
   const { hits, length, rotate } = reading
   const label = (name: string) =>
@@ -76,17 +136,27 @@ export const EuclidSteppers: FC<{
     max: number,
     change: keyof EuclidChange,
   ) => (
-    <StripRow key={change} label={label(name)} sheet={sheet}>
-      <div className={sheet ? "grid w-44 min-w-0" : STEPPER}>
+    <StripControl
+      key={change}
+      label={label(name)}
+      target={{
+        kind: "voice",
+        voice: voiceIndex,
+        setting: EUCLID_SETTINGS[change],
+      }}
+      sheet={sheet}
+      className={sheet ? "w-44" : STEPPER}
+    >
+      {(shown) => (
         <Stepper
           label={name}
-          value={value}
+          value={shown(value)}
           min={min}
           max={max}
           onChange={(next) => redraw(change, { [change]: next })}
         />
-      </div>
-    </StripRow>
+      )}
+    </StripControl>
   )
   return (
     <>
