@@ -37,11 +37,15 @@
  * automation is one or the other. Files from before the rule keep Preset's
  * and lose the Euclidean modulations (file.ts, 8 → 9).
  *
- * Custom presets (#257, later) will be values of Preset too: its choices
- * will need the patch's own presets as well as the built-in ones, and an id
- * a modulation names may then be one the patch no longer has. Ids are kept
- * as strings for that; an unknown one plays the dots as drawn.
+ * Custom presets (customPresets.ts) are values of Preset too: their slots,
+ * custom-1 to custom-16, follow the built-in presets in its choices, held or
+ * not, so the choices are the same for every patch. Their dots come from the
+ * patch (`custom`, its customPresets), passed to presetDot and
+ * withPresetOnDots. A slot the patch doesn't hold, or any other unknown id,
+ * plays the dots as drawn. A voice's own preset is only ever a built-in one
+ * (ownPreset): dots that are a custom preset play the same either way.
  */
+import { CUSTOM_PRESET_IDS, customPreset } from "./customPresets"
 import { EuclidReading, readEuclid, withEuclidean } from "./euclid"
 import { paceBeats } from "./paces"
 import {
@@ -51,6 +55,7 @@ import {
   rhythmPreset,
 } from "./rhythmPresets"
 import {
+  CustomPresetJSON,
   MAX_PATTERN_LENGTH,
   ModulationTarget,
   ModulationValue,
@@ -84,12 +89,30 @@ export const isEuclidSetting = (setting: string): setting is EuclidSetting =>
 
 /**
  * Preset's values: null first, the voice's own dots as drawn, so an
- * envelope can go back to them; then the presets as the list has them.
+ * envelope can go back to them; then the presets as the list has them, and
+ * after them every custom preset slot, held or not (customPresets.ts says
+ * why the list never depends on the patch).
  */
 export const PRESET_CHOICES: readonly (string | null)[] = [
   null,
   ...RHYTHM_PRESETS_LISTED.map((preset) => preset.id),
+  ...CUSTOM_PRESET_IDS,
 ]
+
+/**
+ * Preset's choices that stand for something in this patch: As drawn, the
+ * built-in presets, and the custom slots it holds — what a modulation's
+ * range is offered from and starts across (defaultModulation).
+ */
+export const heldPresetChoices = (
+  custom: readonly CustomPresetJSON[] | undefined,
+): (string | null)[] =>
+  PRESET_CHOICES.filter(
+    (choice) =>
+      choice === null ||
+      !CUSTOM_PRESET_IDS.includes(choice) ||
+      customPreset(custom, choice) !== undefined,
+  )
 
 const run = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => from + index)
@@ -192,18 +215,21 @@ export const withEuclidValues = (
 export const presetLoopBeats = (landed: VoiceJSON): number =>
   landed.patternLength * paceBeats(landed.pace)
 
-// A preset's dots, for as long as the app runs: parsed once, not at every
-// dot the engine plays.
+// A built-in preset's dots, for as long as the app runs: parsed once, not at
+// every dot the engine plays. A custom preset's are the patch's own.
 const parsed = new Map<string, PatternStepJSON[]>()
 
-const dotsOf = (id: string): PatternStepJSON[] | undefined => {
+const dotsOf = (
+  id: string,
+  custom: readonly CustomPresetJSON[] | undefined,
+): readonly PatternStepJSON[] | undefined => {
   const known = parsed.get(id)
   if (known !== undefined) {
     return known
   }
   const preset = rhythmPreset(id)
   if (preset === undefined) {
-    return undefined
+    return customPreset(custom, id)?.dots
   }
   const dots = presetDots(preset)
   parsed.set(id, dots)
@@ -213,19 +239,23 @@ const dotsOf = (id: string): PatternStepJSON[] | undefined => {
 /**
  * A voice's dot as a Preset value draws it: the preset's dot at the same
  * place, its dots repeated over the voice's, the whole dot as the preset has
- * it. Null where the value doesn't change the dots — As drawn, the preset
- * the dots already are, or an id no preset has.
+ * it — a custom one's from `custom`, the patch's. Null where the value
+ * doesn't change the dots — As drawn, the preset the dots already are, or
+ * an id no preset has (an empty custom slot among them).
  */
 export const presetDot = (
   voice: VoiceJSON,
   value: ModulationValue,
   dot: number,
+  custom?: readonly CustomPresetJSON[],
 ): PatternStepJSON | null => {
   if (typeof value !== "string" || value === ownPreset(voice)) {
     return null
   }
-  const dots = dotsOf(value)
-  return dots === undefined ? null : dots[dot % dots.length]
+  const dots = dotsOf(value, custom)
+  return dots === undefined || dots.length === 0
+    ? null
+    : dots[dot % dots.length]
 }
 
 /**
@@ -238,9 +268,10 @@ export const withPresetOnDots = (
   voice: VoiceJSON,
   id: string,
   dots: readonly number[],
+  custom?: readonly CustomPresetJSON[],
 ): VoiceJSON => {
-  const preset = dotsOf(id)
-  if (preset === undefined) {
+  const preset = dotsOf(id, custom)
+  if (preset === undefined || preset.length === 0) {
     return voice
   }
   const chosen = new Set(dots)

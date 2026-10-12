@@ -23,7 +23,7 @@ import {
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 9
+export const FILE_VERSION = 10
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -121,6 +121,12 @@ export type ParseResult =
  * the check, their envelopes staying as plain CC envelopes (renames.ts).
  * The version also keeps a version-8 app from playing a newer file's
  * presets the old way.
+ *
+ * 9 → 10: a patch may hold custom presets (`customPresets`, customPresets.ts),
+ * and a Preset modulation may name their slots, custom-1 to custom-16.
+ * Nothing in an older file changes; the version keeps a version-9 app, which
+ * would drop the presets and read a range ending on a slot as running to the
+ * last built-in preset, from opening a newer file.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {

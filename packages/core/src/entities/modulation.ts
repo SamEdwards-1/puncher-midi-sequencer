@@ -9,6 +9,7 @@ import {
 import { PACES, PaceId } from "./paces"
 import {
   EuclidValues,
+  heldPresetChoices,
   isEuclidSetting,
   isRhythmSetting,
   ownRhythmValue,
@@ -403,14 +404,18 @@ export const settingValue = (
 /**
  * A modulation of a setting as it starts: across all of the setting's
  * values — but for a scale the patch has, its scales without none, so the
- * envelope can't take it away by accident.
+ * envelope can't take it away by accident; and for a Preset, only as far as
+ * the last preset the patch has, not into custom slots it doesn't hold.
  */
 export const defaultModulation = (
   patch: PatchJSON,
   target: ModulationTarget,
   cc: number,
 ): ModulationJSON => {
-  const choices = modulationChoices(target)
+  const choices =
+    target.kind === "voice" && target.setting === "preset"
+      ? heldPresetChoices(patch.customPresets)
+      : modulationChoices(target)
   const from =
     target.kind === "sequencer" &&
     target.setting === "scale" &&
@@ -721,7 +726,9 @@ export const modulatedDot = (
   const drawn = rhythmVoice(patch, voice, step)
   const preset = presetValue(patch, voice, step, time)
   const rhythm =
-    (preset === undefined ? null : presetDot(own, preset, dot)) ??
+    (preset === undefined
+      ? null
+      : presetDot(own, preset, dot, patch.customPresets)) ??
     (drawn === own ? null : drawn.pattern[dot])
   const modulations = modulationLookup(patch.modulations).dots.get(
     dotKey(voice, dot),

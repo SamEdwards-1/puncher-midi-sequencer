@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { setStepNotes } from "../commands/patchCommands"
+import { saveCustomPreset, setStepNotes } from "../commands/patchCommands"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
@@ -459,6 +459,28 @@ describe("the file format", () => {
     const patch = rhythmModulated(2)
     const result = parseFile(serializeFile(createFile(patch)))
     expect(result.ok && result.patch.modulations).toEqual(patch.modulations)
+  })
+
+  it("keeps custom presets, and a Preset range ending on one's slot, through a save and open", () => {
+    let patch = saveCustomPreset(createDefaultPatch(), 2, "Mine")
+    patch = {
+      ...patch,
+      modulations: [
+        {
+          target: { kind: "voice", voice: 0, setting: "preset" },
+          cc: 20,
+          from: null,
+          to: "custom-1",
+        },
+      ],
+    }
+    const result = parseFile(serializeFile(createFile(patch)))
+    expect(result.ok && result.patch.customPresets).toEqual(patch.customPresets)
+    expect(result.ok && result.patch.modulations).toEqual(patch.modulations)
+    // a patch without any saves none
+    expect(
+      serializeFile(createFile(createDefaultPatch())).includes("customPresets"),
+    ).toBe(false)
   })
 
   it("drops a voice's Euclidean modulations beside its Preset's from a file saved before they excluded each other", () => {

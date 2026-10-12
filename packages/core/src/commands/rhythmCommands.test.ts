@@ -3,6 +3,8 @@ import { createDefaultPatch } from "../entities/defaults"
 import { formatRhythm, withRhythmPreset } from "../entities/rhythmPresets"
 import {
   applyRhythmPreset,
+  deleteCustomPreset,
+  saveCustomPreset,
   setEuclidean,
   setPatternStep,
   setVoice,
@@ -97,5 +99,74 @@ describe("rhythm commands", () => {
     expect(transformPattern(patch, 0, "clear").voices[0].pattern[8].on).toBe(
       true,
     )
+  })
+})
+
+describe("custom presets (#257)", () => {
+  // voice 1 as E(3, 8) at 8th notes, its second dot ratcheted
+  const source = () =>
+    setVoice(
+      setPatternStep(setEuclidean(createDefaultPatch(), 0, 3, 8, 0), 0, 3, {
+        ratchet: 3,
+      }),
+      0,
+      { pace: "8th" },
+    )
+
+  it("saves a voice's dots exactly, as long as its pattern, and its pace, in the next slot", () => {
+    const patch = saveCustomPreset(source(), 0, "  My   groove ")
+    expect(patch.customPresets).toEqual([
+      {
+        id: "custom-1",
+        name: "My groove",
+        pace: "8th",
+        dots: source().voices[0].pattern.slice(0, 8),
+      },
+    ])
+    // the next goes after it, even with the first deleted
+    const second = saveCustomPreset(patch, 1, "Two")
+    expect(second.customPresets?.map((preset) => preset.id)).toEqual([
+      "custom-1",
+      "custom-2",
+    ])
+    const third = saveCustomPreset(
+      deleteCustomPreset(second, "custom-1"),
+      1,
+      "Three",
+    )
+    expect(third.customPresets?.map((preset) => preset.id)).toEqual([
+      "custom-2",
+      "custom-3",
+    ])
+  })
+
+  it("puts a custom preset on another voice, every dot's options and its pace, or on selected dots", () => {
+    const saved = saveCustomPreset(source(), 0, "Mine")
+    const patch = applyRhythmPreset(saved, 2, "custom-1")
+    expect(played(patch, 2)).toBe("x..x..x.")
+    expect(patch.voices[2]).toMatchObject({ patternLength: 8, pace: "8th" })
+    expect(patch.voices[2].pattern[3].ratchet).toBe(3)
+    // on dots 9 to 12 only, at their own places in the preset
+    const masked = applyRhythmPreset(saved, 2, "custom-1", [8, 9, 10, 11])
+    expect(played(masked, 2).slice(8, 12)).toBe("x..x")
+    expect(masked.voices[2].patternLength).toBe(16)
+    // an empty slot changes nothing
+    expect(applyRhythmPreset(saved, 2, "custom-2")).toBe(saved)
+  })
+
+  it("deletes a custom preset, and with none left the patch has no list", () => {
+    const saved = saveCustomPreset(source(), 0, "Mine")
+    expect(deleteCustomPreset(saved, "custom-5")).toBe(saved)
+    const deleted = deleteCustomPreset(saved, "custom-1")
+    expect("customPresets" in deleted).toBe(false)
+  })
+
+  it("saves nothing once all sixteen slots are held", () => {
+    let patch = source()
+    for (let count = 0; count < 16; count++) {
+      patch = saveCustomPreset(patch, 0, `Preset ${count + 1}`)
+    }
+    expect(patch.customPresets).toHaveLength(16)
+    expect(saveCustomPreset(patch, 0, "One too many")).toBe(patch)
   })
 })

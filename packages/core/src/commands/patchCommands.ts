@@ -1,4 +1,10 @@
 import {
+  bySlot,
+  customPresetFrom,
+  nextCustomPresetId,
+  withPreset,
+} from "../entities/customPresets"
+import {
   createDefaultPatternStep,
   createDefaultStep,
   createDefaultVoice,
@@ -14,7 +20,6 @@ import {
   settingValue,
 } from "../entities/modulation"
 import { rhythmConflict, withPresetOnDots } from "../entities/rhythmModulation"
-import { withRhythmPreset } from "../entities/rhythmPresets"
 import { ScaleJSON } from "../entities/scale"
 import {
   EnvelopeJSON,
@@ -816,7 +821,8 @@ export const trimStepsToLimit = (patch: PatchJSON): PatchJSON => ({
  * of the ones they replace, and those past its length go back to defaults.
  * With `dots` — a selection — it goes on those dots alone, each the preset's
  * dot at its place, and the length, pace and rule stay the voice's
- * (withPresetOnDots). An unknown id leaves the patch as it is.
+ * (withPresetOnDots). The preset is a built-in one or one of the patch's
+ * custom presets; an unknown id, or an empty slot, leaves the patch as it is.
  */
 export const applyRhythmPreset = (
   patch: PatchJSON,
@@ -827,9 +833,43 @@ export const applyRhythmPreset = (
   const voice = patch.voices[voiceIndex]
   const next =
     dots === undefined
-      ? withRhythmPreset(voice, id)
-      : withPresetOnDots(voice, id, dots)
+      ? withPreset(voice, id, patch.customPresets)
+      : withPresetOnDots(voice, id, dots, patch.customPresets)
   return next === voice ? patch : setVoice(patch, voiceIndex, next)
+}
+
+/**
+ * Saves a voice's rhythm as a custom preset named `name` (customPresets.ts):
+ * its dots as long as its pattern, and its pace, in the next slot. The patch
+ * as it is with every slot held.
+ */
+export const saveCustomPreset = (
+  patch: PatchJSON,
+  voiceIndex: number,
+  name: string,
+): PatchJSON => {
+  const custom = patch.customPresets ?? []
+  const id = nextCustomPresetId(custom)
+  if (id === undefined) {
+    return patch
+  }
+  const preset = customPresetFrom(patch.voices[voiceIndex], id, name)
+  return { ...patch, customPresets: bySlot([...custom, preset]) }
+}
+
+/**
+ * Deletes a custom preset. A Preset modulation naming its slot then plays the
+ * dots as drawn there, until another preset fills it; with none left, the
+ * patch has no list at all, as before it had any.
+ */
+export const deleteCustomPreset = (patch: PatchJSON, id: string): PatchJSON => {
+  const custom = patch.customPresets ?? []
+  if (!custom.some((preset) => preset.id === id)) {
+    return patch
+  }
+  const { customPresets: _, ...rest } = patch
+  const kept = custom.filter((preset) => preset.id !== id)
+  return kept.length === 0 ? rest : { ...rest, customPresets: kept }
 }
 
 /**

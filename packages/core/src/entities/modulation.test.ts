@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
   addEnvelope,
+  deleteCustomPreset,
+  saveCustomPreset,
   setEuclidean,
   setPatternStep,
+  setVoice,
 } from "../commands/patchCommands"
 import { UNDEFINED_CCS } from "../midi/ccNames"
 import { createDefaultPatch } from "./defaults"
@@ -441,6 +444,31 @@ describe("a modulated rhythm", () => {
     ])
     expect(modulatedDot(changedBack, 0, 2, 1, 0.5)).toBeNull()
     expect(modulatedDot(changedBack, 0, 2, 1, 1.5)?.on).toBe(false)
+  })
+
+  it("plays a custom preset's dots where the envelope names its slot, and the dots as drawn for a slot the patch doesn't hold", () => {
+    // voice 2's x.x saved as custom-1, which a new Preset range ends on
+    let patch = setVoice(createDefaultPatch(), 1, { patternLength: 3 })
+    patch = setPatternStep(patch, 1, 1, { on: false })
+    patch = saveCustomPreset(patch, 1, "Saved")
+    const preset = defaultModulation(
+      patch,
+      { kind: "voice", voice: 0, setting: "preset" },
+      30,
+    )
+    expect(preset.to).toBe("custom-1")
+    patch = { ...patch, modulations: [preset] }
+    patch = addEnvelope(patch, 1, {
+      cc: preset.cc,
+      channel: 1,
+      points: [{ time: 0, value: modulationCC(preset, "custom-1") }],
+    })
+    expect(modulatedDot(patch, 0, 0, 1, 0)?.on).toBe(true)
+    expect(modulatedDot(patch, 0, 1, 1, 0)?.on).toBe(false)
+    expect(modulatedDot(patch, 0, 4, 1, 0)?.on).toBe(false)
+    // and as drawn once the slot is empty
+    const deleted = deleteCustomPreset(patch, "custom-1")
+    expect(modulatedDot(deleted, 0, 1, 1, 0)).toBeNull()
   })
 
   it("leaves hand-edited dots as drawn where a step's Euclidean value is their own, and redraws them keeping options where it isn't", () => {

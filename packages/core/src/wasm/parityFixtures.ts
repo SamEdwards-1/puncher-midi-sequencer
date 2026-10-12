@@ -1,7 +1,9 @@
+import { saveCustomPreset } from "../commands/patchCommands"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
 import { defaultModulation, VOICE_RULES } from "../entities/modulation"
 import { PACES } from "../entities/paces"
+import { PRESET_CHOICES } from "../entities/rhythmModulation"
 import type { Direction, ModulationTarget, PatchJSON } from "../entities/types"
 
 /** Shared reproducible inputs for differential tests and the browser benchmark. */
@@ -169,6 +171,28 @@ export const parityFixtures = (): { name: string; patch: PatchJSON }[] => {
   fixtures.push({
     name: "modulation voice.preset past one loop",
     patch: pastLoop,
+  })
+  // A custom preset saved from voice 2 as a choice of voice 1's Preset, a
+  // range of two (the last built-in preset, then it) that CC 21's ramp
+  // crosses: Rust plays the custom dots only as enginePatch hands them over
+  // (customPresets.ts).
+  const from = denseFixture()
+  from.voices[1].patternLength = 3
+  from.voices[1].pattern.forEach((dot, d) => {
+    dot.on = d !== 1
+  })
+  const custom = saveCustomPreset(from, 1, "Saved")
+  custom.modulations = [
+    {
+      target: { kind: "voice", voice: 0, setting: "preset" },
+      cc: 21,
+      from: PRESET_CHOICES[PRESET_CHOICES.indexOf("custom-1") - 1],
+      to: "custom-1",
+    },
+  ]
+  fixtures.push({
+    name: "modulation voice.preset to a custom preset",
+    patch: custom,
   })
   return fixtures
 }

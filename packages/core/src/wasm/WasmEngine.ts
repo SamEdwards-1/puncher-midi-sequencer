@@ -33,6 +33,8 @@ import type { PatchJSON, StepIndex, VoiceIndex } from "../entities/types"
  *   drawn; and `loops`, by step, how many beats from the step's start its
  *   envelope counts for (presetLoopBeats). The Rust engine reads the
  *   envelope where each dot starts, or at 0 past the loop, as presetTime.
+ *   A custom preset's dots come from the patch's customPresets here, so
+ *   Rust never sees those (serde leaves the unknown field behind).
  * A patch with no rhythm modulation goes as it is.
  */
 export const enginePatch = (patch: PatchJSON): PatchJSON => {
@@ -61,9 +63,11 @@ export const enginePatch = (patch: PatchJSON): PatchJSON => {
     return {
       cc: modulation.cc,
       dots: modulationRange(modulation).map((value) =>
-        presetDot(own, value, 0) === null
+        presetDot(own, value, 0, patch.customPresets) === null
           ? null
-          : own.pattern.map((_, dot) => presetDot(own, value, dot)),
+          : own.pattern.map((_, dot) =>
+              presetDot(own, value, dot, patch.customPresets),
+            ),
       ),
       loops: patch.steps.map((_, step) =>
         presetLoopBeats(modulatedVoice(patch, voice as VoiceIndex, step, 0)),
