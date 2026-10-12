@@ -393,23 +393,44 @@ export const RHYTHM_PRESETS_LISTED: readonly RhythmPreset[] =
   )
 
 /**
- * A voice as a preset leaves it (see applyRhythmPreset): its dots, their
- * number as the pattern length, its pace and, where it has one, its rule.
- * The preset's dots keep nothing of the ones they replace, and those past
- * its length go back to defaults. The voice itself for an unknown id.
+ * What putting a preset on a voice takes from it: its dots, all their
+ * options, its pace and, where it has one, its rule. A built-in preset's
+ * (presetDots), or a custom one's from the patch (customPresets.ts).
  */
+export interface PresetRhythm {
+  dots: readonly PatternStepJSON[]
+  pace: PaceId
+  rule?: VoiceRule
+}
+
+/**
+ * A voice as a preset's rhythm leaves it (see applyRhythmPreset): its dots,
+ * their number as the pattern length, its pace and, where it has one, its
+ * rule. The preset's dots keep nothing of the ones they replace, and those
+ * past its length go back to defaults.
+ */
+export const withRhythm = (
+  voice: VoiceJSON,
+  { dots, pace, rule }: PresetRhythm,
+): VoiceJSON => ({
+  ...voice,
+  pattern: Array.from(
+    { length: voice.pattern.length },
+    (_, index) => dots[index] ?? createDefaultPatternStep(),
+  ),
+  patternLength: dots.length,
+  pace,
+  ...(rule ? { rule } : {}),
+})
+
+/** A voice as a built-in preset leaves it (withRhythm); itself for an unknown id. */
 export const withRhythmPreset = (voice: VoiceJSON, id: string): VoiceJSON => {
   const preset = rhythmPreset(id)
-  if (!preset) return voice
-  const dots = presetDots(preset)
-  return {
-    ...voice,
-    pattern: Array.from(
-      { length: voice.pattern.length },
-      (_, index) => dots[index] ?? createDefaultPatternStep(),
-    ),
-    patternLength: dots.length,
-    pace: preset.pace,
-    ...(preset.rule ? { rule: preset.rule } : {}),
-  }
+  return preset
+    ? withRhythm(voice, {
+        dots: presetDots(preset),
+        pace: preset.pace,
+        rule: preset.rule,
+      })
+    : voice
 }

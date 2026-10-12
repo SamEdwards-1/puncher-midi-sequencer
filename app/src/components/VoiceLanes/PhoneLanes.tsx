@@ -107,6 +107,8 @@ export const PhoneOpenVoice: FC<
     settingsOpen: boolean
     /** whether its Presets sheet is open */
     presetsOpen: boolean
+    /** the dots selected together in it, framed (#310) */
+    selectedDots?: readonly number[]
     onSettings: (voice: VoiceIndex) => void
     onPresets: (voice: VoiceIndex) => void
     onMute: (voice: VoiceIndex) => void
@@ -123,6 +125,7 @@ export const PhoneOpenVoice: FC<
   soloed,
   settingsOpen,
   presetsOpen,
+  selectedDots,
   onSelect,
   onSettings,
   onPresets,
@@ -243,8 +246,9 @@ export const PhoneOpenVoice: FC<
         </IconButton>
       </div>
       {[0, PHONE_ROW].map((from) => (
-        // a finger dragged across them paints; up or down, it scrolls, as
-        // on a pip row, so scrolling past the voice never paints it
+        // a finger dragged across them paints, or after a long press
+        // selects them (#310); up or down, it scrolls, as on a pip row, so
+        // scrolling past the voice never paints it
         <div
           key={from}
           className={cn(
@@ -252,12 +256,14 @@ export const PhoneOpenVoice: FC<
             !voice.enabled && "opacity-55",
           )}
           data-phone-row={from / PHONE_ROW}
+          data-dot-row={voiceIndex}
         >
           <RowMarks
             voice={voice}
             runs={runs}
             size="big"
             pointedDot={pointedDot}
+            selected={selectedDots}
             from={from}
             columns={PHONE_ROW}
           />

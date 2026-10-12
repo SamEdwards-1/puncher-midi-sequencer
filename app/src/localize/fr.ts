@@ -383,6 +383,16 @@ const fr: Translation = {
   "sequencer-presets-close": "Fermer les préréglages",
   "sequencer-preset-list-close": "Fermer la liste",
   "sequencer-preset-custom": "Personnalisé",
+  "sequencer-preset-group-custom": "Personnalisés",
+  "sequencer-preset-save": "Enregistrer comme préréglage",
+  "sequencer-preset-save-name": "Nom du préréglage",
+  "sequencer-preset-save-default": "Motif {count}",
+  "sequencer-preset-save-confirm": "Enregistrer",
+  "sequencer-preset-save-full":
+    "16 préréglages personnalisés au plus : supprimez-en un pour en enregistrer un autre",
+  "sequencer-preset-saved": "{name} enregistré dans Personnalisés",
+  "sequencer-preset-delete": "Supprimer le préréglage {name}",
+  "sequencer-preset-deleted": "{name} supprimé. Annuler le rétablit.",
   "sequencer-preset-section-percussion": "Percussions",
   "sequencer-preset-section-melody": "Mélodie",
   "sequencer-preset-group-pulses": "Pulsations",
@@ -446,6 +456,21 @@ const fr: Translation = {
   "sequencer-presets-reach-all":
     "{length, plural, one {Un pas atteint sa seule pastille} other {Un pas atteint les # pastilles}}",
   "sequencer-presets-reach": "Un pas atteint {reach} pastilles sur {length}",
+  "sequencer-presets-automated":
+    "Le préréglage est modulé : l'enveloppe d'un pas ne change que les pastilles qu'elle atteint, pendant une boucle du motif depuis le début du pas. La cadence garde sa propre modulation, dans la barre de la voix, et Frappes, Longueur et Rotation ne peuvent pas être modulées avec le préréglage.",
+  "sequencer-presets-automated-euclid":
+    "Frappes, Longueur ou Rotation est modulée, donc le préréglage ne peut pas l'être : le motif d'une voix est modulé par l'un ou par l'autre.",
+  "sequencer-modulation-blocked-euclid":
+    "Impossible tant que le préréglage est modulé",
+  "sequencer-modulation-blocked-pace":
+    "La cadence garde sa propre modulation, dans la barre de la voix",
+  "sequencer-modulation-blocked-preset":
+    "Impossible tant que Frappes, Longueur ou Rotation est modulée",
+  "sequencer-presets-selection":
+    "{count, plural, one {Sur la pastille sélectionnée seulement} other {Sur les # pastilles sélectionnées seulement}}",
+  "sequencer-presets-selection-clear": "Toutes les pastilles",
+  "sequencer-dots-selected":
+    "{count, plural, one {# pastille sélectionnée} other {# pastilles sélectionnées}} dans la voix {voice} : un préréglage ou une modification dans Préréglages ne change que celles-ci",
   "sequencer-voice-name": "Voix {voice} · {instrument}",
   "sequencer-voice-settings-close": "Fermer les réglages",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",

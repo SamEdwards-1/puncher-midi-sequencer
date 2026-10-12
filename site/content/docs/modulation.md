@@ -43,11 +43,25 @@ A dot modulation belongs to the dot's place in the pattern. Shifting, swapping, 
 
 ## Modulate a voice's rhythm {#rhythm}
 
-In a voice's [Presets](/docs/voices#rhythm-presets), **Preset**, **Hits**, **Length**, **Rotate**, and **Pace** each have a gear. Preset's gear shows while you point at its name or the list, and runs through the presets in the order the list has them, as a menu's modulation runs through its options. Its first value, **As drawn**, is the voice's own dots. Hits, Length, and Rotate are the Euclidean rhythm's, and their envelopes are named **Euclidean hits**, **Euclidean length**, and **Euclidean rotate**. Euclidean length is not the voice's **Pattern**: it redraws the dots as well as setting how many play.
+In a voice's [Presets](/docs/voices#rhythm-presets), **Preset**, **Hits**, **Length**, **Rotate**, and **Pace** each have a gear. Preset's gear is at the end of the row you point at in the list, or the row lit by the keys, and it is the same gear on every row. It runs through the presets in the order the list has them, as a menu's modulation runs through its options, ending with [your own](/docs/voices#custom-presets) under Custom. Its first value, **As drawn**, is the voice's own dots. A new Preset modulation runs from As drawn to the last preset in the list. Its **From** and **To** offer the presets you have saved, and a preset deleted after you chose it plays the dots as drawn. Hits, Length, and Rotate are the Euclidean rhythm's, and their envelopes are named **Euclidean hits**, **Euclidean length**, and **Euclidean rotate**. Euclidean length is not the voice's **Pattern**: it redraws the dots as well as setting how many play.
 
-The dots you draw stay the voice's own. A step without an envelope plays them as drawn, hand edits and all, and so does a step whose envelope holds the value the dots already are: the preset they match, or the hits, length, and rotate they read as. Only a step whose value differs redraws them, and only for that step. A preset puts on its dots, length, pace, and rule, as choosing it does. Hits, Length, and Rotate turn the dots on and off as that Euclidean rhythm, and each dot keeps its other options. Where a step drives both, the preset goes on first and the Euclidean values are read against its dots. A step driving the voice's Pace or Rule as well has the last word over a preset's.
+The dots you draw stay the voice's own. A step without an envelope plays them as drawn, hand edits and all, and so does a step whose envelope holds the value the dots already are: the preset they match, or the hits, length, and rotate they read as. Only a value that differs changes them.
 
-These are read as the step begins, so the rhythm never changes partway through a step. While the sequence plays, the panel shows the step's preset and values in the envelope color, and the band over the card's dots reaches as far as the step's length and pace take it. The dots themselves stay the ones you drew.
+## Pattern automation {#pattern-automation}
+
+A Preset envelope changes only the part of the pattern it overlaps. Each dot reads the envelope where the dot starts. A dot that starts while the envelope holds another preset plays that preset's dot at the same place, with the preset's dots repeated over the voice's. A dot that starts while it holds **As drawn**, or the preset the dots already are, plays as you drew it. So an envelope that switches to Offbeats halfway through a step changes only the dots in the second half.
+
+The envelope counts for one loop of the voice's pattern from the step's start: its pattern length times its pace, as the step begins. A step longer than that plays the rest of its dots at the envelope's starting value, so the automation goes back to where it started once the pattern has come round.
+
+Pattern automation changes dots only. The voice's **Pattern** length, **Pace**, and **Rule** stay its own, and each has its own gear. In the Presets panel, Pace's gear is off while Preset is modulated; use the gear on the Pace in the voice's strip.
+
+## Euclidean automation {#euclidean-automation}
+
+Hits, Length, and Rotate are read as the step begins and hold for the whole step. A step whose values differ turns the dots on and off as that Euclidean rhythm, and each dot keeps its other options. A step driving the voice's Pattern length as well has the last word.
+
+A voice's pattern is automated by Preset or by Hits, Length, and Rotate, not both. While Preset is modulated, the gears of Hits, Length, and Rotate are off, and while any of them is, Preset's gear is off. The panel says why under the list. A patch saved before this rule that modulated both keeps Preset's modulation; the others go, and their envelopes stay as plain CCs.
+
+While the sequence plays, the panel shows the step's preset and values in the envelope color. The dots on the card stay the ones you drew.
 
 ## Sending modulation CCs {#external-ccs}
 
