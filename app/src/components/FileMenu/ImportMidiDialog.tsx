@@ -123,6 +123,14 @@ const Section: FC<{
   </section>
 )
 
+// A bar of the import's stretch as its stepper shows it: whole, or to two
+// places where a beat snap leaves it part way through, as the handles say.
+const barNumber = (bar: number) => String(Math.round(bar * 100) / 100)
+const parseBar = (text: string) => {
+  const bar = Number.parseFloat(text)
+  return Number.isFinite(bar) ? bar : null
+}
+
 // The file's parts to choose from. Kept apart, so dragging the range
 // doesn't draw them again.
 const Parts: FC<{
@@ -429,6 +437,19 @@ export const ImportMidiDialog: FC<{
   const changeRange = useCallback((next: ImportRange) => {
     if (!applyingRef.current) setRange(next)
   }, [])
+  // One end of the stretch set from its stepper, as a bar counted from 1:
+  // snapped as a handle's drag is, and kept a snap short of the other end.
+  const setRangeEnd = (part: "start" | "end", bar: number) => {
+    const beat = Math.round(((bar - 1) * beatsPerBar) / snap) * snap
+    changeRange(
+      part === "start"
+        ? { ...range, start: Math.max(0, Math.min(beat, range.end - snap)) }
+        : {
+            ...range,
+            end: Math.min(totalBeats, Math.max(beat, range.start + snap)),
+          },
+    )
+  }
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -680,22 +701,42 @@ export const ImportMidiDialog: FC<{
                 {plan.cut &&
                   ` · ${format("sequencer-import-dont-fit", { count: cut })}`}
               </span>
-              {/* biome-ignore lint/a11y/noLabelWithoutControl: the select is inside */}
-              <label className="flex items-center gap-2">
-                <Localized name="sequencer-import-snap" />
-                <Select
-                  value={snapTo}
-                  onChange={(event) =>
-                    setSnapTo(event.target.value as ImportSnap)
-                  }
-                >
-                  {IMPORT_SNAPS.map((each) => (
-                    <option key={each} value={each}>
-                      {localized[`sequencer-import-snap-${each}`]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                {/* the stretch's ends without dragging its handles (WCAG
+                    2.5.7), in bars as the handles name them */}
+                {(["start", "end"] as const).map((part) => (
+                  <div key={part} className="flex items-center gap-2">
+                    <span>{localized[`sequencer-import-${part}-bar`]}</span>
+                    <div className="w-24">
+                      <Stepper
+                        label={localized[`sequencer-import-${part}-bar`]}
+                        value={range[part] / beatsPerBar + 1}
+                        min={1}
+                        max={totalBeats / beatsPerBar + 1}
+                        format={barNumber}
+                        parse={parseBar}
+                        onChange={(bar) => setRangeEnd(part, bar)}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {/* biome-ignore lint/a11y/noLabelWithoutControl: the select is inside */}
+                <label className="flex items-center gap-2">
+                  <Localized name="sequencer-import-snap" />
+                  <Select
+                    value={snapTo}
+                    onChange={(event) =>
+                      setSnapTo(event.target.value as ImportSnap)
+                    }
+                  >
+                    {IMPORT_SNAPS.map((each) => (
+                      <option key={each} value={each}>
+                        {localized[`sequencer-import-snap-${each}`]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              </div>
             </div>
             <MidiPreview
               prepared={prepared}

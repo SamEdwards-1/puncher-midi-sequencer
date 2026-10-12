@@ -4,6 +4,7 @@ import { createDefaultPatch, PatchJSON } from "@midiseq/core"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { frame as envelopeFrame } from "../../test/envelopeEditor"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 import { GRID_BREATHING, GRID_BREATHING_BELOW, GRID_GAP } from "./SequenceGrid"
@@ -236,12 +237,7 @@ describe("the roll under the lanes, at the column's end", () => {
   const editor = () =>
     document.querySelector("[data-envelope-editor]") as HTMLElement
   const graph = () =>
-    Number(
-      screen
-        .getByRole("application", { name: "Envelope" })
-        .querySelector("svg")
-        ?.getAttribute("height"),
-    )
+    Number(envelopeFrame().querySelector("svg")?.getAttribute("height"))
 
   // The editor is 216 tall besides the graph, and its top is wherever the
   // column has scrolled it to; its bottom is the window's once it is in

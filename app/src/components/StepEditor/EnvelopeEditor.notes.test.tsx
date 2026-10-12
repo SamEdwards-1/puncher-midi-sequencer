@@ -10,15 +10,13 @@ import {
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { frame } from "../../test/envelopeEditor"
 import { FakeClock, immediateStepWork, ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
 
 let rootStore: RootStore
 
-const svg = () =>
-  screen
-    .getByRole("application", { name: "Envelope" })
-    .querySelector("svg") as SVGSVGElement
+const svg = () => frame().querySelector("svg") as SVGSVGElement
 const dot = (voice: number, number: number) =>
   screen.getByRole("button", { name: `Voice ${voice} Dot ${number}` })
 // the dots showing a music note
