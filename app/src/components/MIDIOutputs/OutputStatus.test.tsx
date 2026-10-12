@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
@@ -160,6 +160,24 @@ describe("OutputStatus", () => {
     expect(status()).toHaveTextContent(/Nothing is routed/)
 
     fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(status()).toBeNull()
+  })
+
+  it("leaves Escape to the open voice before it takes one itself", () => {
+    localStorage.clear()
+    render(<App rootStore={createStore()} />)
+    const lanes = within(screen.getByRole("region", { name: "Patterns" }))
+    const lane = () => lanes.getByRole("group", { name: "Voice 1 pattern" })
+    fireEvent.contextMenu(lanes.getByRole("button", { name: "Voice 1 Dot 1" }))
+    expect(lane()).toHaveAttribute("data-open", "true")
+
+    // the innermost thing first: the voice closes, the toast stays
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(lane()).toHaveAttribute("data-open", "false")
+    expect(status()).toHaveTextContent(/Nothing is routed/)
+
+    // with nothing else to close, the next one is the toast's
+    fireEvent.keyDown(window, { key: "Escape" })
     expect(status()).toBeNull()
   })
 

@@ -412,6 +412,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ) {
         return
       }
+      // used: the toast (Toast.tsx) leaves an Escape that something took
+      event.preventDefault()
       closeRef.current()
     }
     window.addEventListener("keydown", onKeyDown)

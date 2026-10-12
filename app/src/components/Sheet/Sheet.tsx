@@ -102,6 +102,8 @@ export const Sheet: FC<
       }
       // a list, a menu or a gear's popover open in it closes first
       if (event.key === "Escape" && document.querySelector(POPUP) === null) {
+        // used: the toast (Toast.tsx) leaves an Escape that something took
+        event.preventDefault()
         close.current()
       }
       // modal: Tab goes round the sheet rather than out to what it covers
