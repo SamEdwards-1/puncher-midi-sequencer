@@ -1,13 +1,25 @@
 import {
+  CustomPresetJSON,
   isEuclidSetting,
+  MAX_CUSTOM_PRESETS,
   MAX_PATTERN_LENGTH,
+  MAX_PRESET_NAME_LENGTH,
   ModulationTarget,
   PatternTransform,
+  presetNameOf,
   RhythmSetting,
-  rhythmPreset,
   VoiceIndex,
 } from "@midiseq/core"
-import { FC, useId, useMemo, useRef } from "react"
+import ContentSaveOutlineIcon from "mdi-react/ContentSaveOutlineIcon"
+import {
+  FC,
+  FormEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
@@ -21,7 +33,13 @@ import { StripControl } from "../Strip/Strip"
 import { Button, ButtonGroup } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { Stepper } from "../ui/Stepper"
-import { PatternReading, presetName, readPattern } from "./presets"
+import {
+  PatternReading,
+  readingId,
+  readingName,
+  readPattern,
+  shownPreset,
+} from "./presets"
 
 // the transforms in the Edit bar, and the two that set every dot after them
 const EDITS: readonly PatternTransform[] = [
@@ -39,6 +57,13 @@ const STEPPER = "grid w-[5.5rem] min-w-0"
 
 type EuclidChange = { hits?: number; length?: number; rotate?: number }
 
+// === READING THE DOTS ===
+
+const NO_CUSTOM: readonly CustomPresetJSON[] = []
+/** The patch's custom presets, in slot order (customPresets.ts). */
+export const useCustomPresets = () =>
+  usePatchSelector((patch) => patch.customPresets ?? NO_CUSTOM)
+
 /**
  * What a voice's dots are (readPattern), and how the Euclidean steppers
  * redraw them: as E(hits, length) turned, each change one undo, a held
@@ -49,9 +74,10 @@ export const useEuclid = (voiceIndex: VoiceIndex) => {
     (patch) => patch.voices[voiceIndex],
     [voiceIndex],
   )
+  const custom = useCustomPresets()
   const editor = usePatchEditor()
   const turned = useRef<number | undefined>(undefined)
-  const reading = readPattern(voice, turned.current)
+  const reading = readPattern(voice, turned.current, custom)
   const redraw = (change: keyof EuclidChange, next: EuclidChange) => {
     const size = next.length ?? reading.length
     const turn = Math.min(next.rotate ?? reading.rotate, Math.max(0, size - 1))
@@ -93,27 +119,29 @@ export const useShownPreset = (
     setting: "preset",
   } as const satisfies ModulationTarget
   const { showing, control } = useShownModulation(target)
+  const custom = useCustomPresets()
   const own = {
-    selected: reading.preset?.id,
-    name: reading.preset
-      ? presetName(localized, reading.preset)
-      : localized["sequencer-preset-custom"],
+    selected: readingId(reading),
+    name:
+      readingName(localized, reading) ?? localized["sequencer-preset-custom"],
   }
   if (showing === undefined) {
     return { target, control, live: false, ...own }
   }
   const preset =
-    typeof showing.value === "string" ? rhythmPreset(showing.value) : undefined
+    typeof showing.value === "string"
+      ? shownPreset(localized, showing.value, custom)
+      : undefined
   return {
     target,
     control,
     live: true,
     selected: preset?.id ?? own.selected,
-    name: preset
-      ? presetName(localized, preset)
-      : localized["sequencer-preset-as-drawn"],
+    name: preset?.name ?? localized["sequencer-preset-as-drawn"],
   }
 }
+
+// === CONTROLS ===
 
 /**
  * Hits, Length and Rotate: under their names in the panel, or rows of a
@@ -236,6 +264,8 @@ export const PatternEdits: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   )
 }
 
+// === AUTOMATION, NOTES, SAVING AND THE FOOT ===
+
 /**
  * Whether a voice's pattern is automated (#310), and by what: its Preset,
  * or any of its Hits, Length and Rotate, which exclude each other
@@ -328,6 +358,110 @@ export const PresetsNotes: FC<{
 }
 
 /**
+ * Saving the voice's rhythm as a custom preset (#257, customPresets.ts says
+ * where it is kept): a button that opens a name field under it, filled in
+ * as Pattern n; Save (or Enter) puts it under Custom in the list, each one
+ * undo, Cancel or Escape leaves it. With every slot held the button stays
+ * in the tab order, aria-disabled, its tooltip saying to delete one first.
+ * In a phone's `sheet`, 44 px tall.
+ */
+export const SavePreset: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
+  voiceIndex,
+  sheet = false,
+}) => {
+  const localized = useLocalization()
+  const format = useFormat()
+  const editor = usePatchEditor()
+  const custom = useCustomPresets()
+  const full = custom.length >= MAX_CUSTOM_PRESETS
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState("")
+  const [said, setSaid] = useState("")
+  const openerId = useId()
+  const fieldId = useId()
+  const field = useRef<HTMLInputElement>(null)
+  const fallback = format("sequencer-preset-save-default", {
+    count: custom.length + 1,
+  })
+  useEffect(() => {
+    if (naming) {
+      field.current?.focus()
+      field.current?.select()
+    }
+  }, [naming])
+  const done = () => {
+    setNaming(false)
+    document.getElementById(openerId)?.focus({ preventScroll: true })
+  }
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    const kept = presetNameOf(name) || fallback
+    editor.saveCustomPreset(voiceIndex, kept)
+    setSaid(format("sequencer-preset-saved", { name: kept }))
+    done()
+  }
+  const tall = sheet && "h-11 rounded-[10px]"
+  return (
+    <div data-preset-save className="flex flex-col gap-label">
+      <Button
+        id={openerId}
+        size="sm"
+        className={cn("self-start", tall)}
+        aria-expanded={naming}
+        aria-controls={naming ? fieldId : undefined}
+        aria-disabled={full || undefined}
+        title={full ? localized["sequencer-preset-save-full"] : undefined}
+        onClick={() => {
+          if (full || naming) return
+          setName(fallback)
+          setNaming(true)
+        }}
+      >
+        <ContentSaveOutlineIcon size={14} aria-hidden="true" />
+        {localized["sequencer-preset-save"]}
+      </Button>
+      {naming && (
+        <form
+          id={fieldId}
+          className="flex flex-wrap items-center gap-group"
+          onSubmit={save}
+        >
+          <input
+            ref={field}
+            type="text"
+            aria-label={localized["sequencer-preset-save-name"]}
+            maxLength={MAX_PRESET_NAME_LENGTH}
+            value={name}
+            className={cn(
+              "ds-text-input box-border min-w-0 max-w-80 flex-1 basis-40 rounded-control border border-divider px-[0.4rem] text-body text-fg focus:border-theme focus:outline-none",
+              sheet ? "h-11" : "h-[1.7rem]",
+            )}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              // Escape leaves the name, not the panel or sheet round it
+              if (event.key === "Escape") {
+                event.preventDefault()
+                event.stopPropagation()
+                done()
+              }
+            }}
+          />
+          <Button type="submit" size="sm" primary className={cn(tall)}>
+            {localized["sequencer-preset-save-confirm"]}
+          </Button>
+          <Button size="sm" className={cn(tall)} onClick={done}>
+            {localized["sequencer-export-cancel"]}
+          </Button>
+        </form>
+      )}
+      <span aria-live="polite" className="sr-only">
+        {said}
+      </span>
+    </div>
+  )
+}
+
+/**
  * What the dots are, read out as a stepper or an edit changes them, and how
  * many of them one step reaches (`reach`).
  */
@@ -343,10 +477,9 @@ export const PresetsFoot: FC<{ reading: PatternReading; reach: number }> = ({
     rotate === 0
       ? format("sequencer-presets-euclid", { hits, length })
       : format("sequencer-presets-euclid-rotated", { hits, length, rotate })
-  const named = reading.preset && (
-    <b className="font-medium text-fg-secondary">
-      {presetName(localized, reading.preset)}
-    </b>
+  const name = readingName(localized, reading)
+  const named = name !== undefined && (
+    <b className="font-medium text-fg-secondary">{name}</b>
   )
   return (
     <div

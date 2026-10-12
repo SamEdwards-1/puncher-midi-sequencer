@@ -451,15 +451,22 @@ export const EnvelopeGraph: FC<{
   )
   const snapValue = (value: number) =>
     modulation === undefined ? value : snapToModulation(modulation, value)
+  // a Preset's custom presets, named as they were saved
+  const customPresets = usePatchSelector((patch) => patch.customPresets)
   const stops = useMemo(
     () =>
       modulation === undefined
         ? []
         : modulationStops(modulation).map(({ value, cc }) => ({
             cc,
-            label: modulationValueLabel(modulation.target, value, localized),
+            label: modulationValueLabel(
+              modulation.target,
+              value,
+              localized,
+              customPresets,
+            ),
           })),
-    [modulation, localized],
+    [modulation, localized, customPresets],
   )
   // the setting's own value, which a step without the envelope plays: where
   // the range reaches it
@@ -1037,6 +1044,7 @@ export const EnvelopeGraph: FC<{
             modulation.target,
             modulationValueAt(modulation, value),
             localized,
+            customPresets,
           )
     const labelWidth = 8 + 7 * text.length
     // clear of the eraser, where it is drawn

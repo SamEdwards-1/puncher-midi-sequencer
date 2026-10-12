@@ -1,9 +1,12 @@
 import {
   CC_NAMES,
+  CustomPresetJSON,
   choiceIndex,
   defaultModulation,
+  heldPresetChoices,
   ModulationJSON,
   ModulationTarget,
+  ModulationValue,
   modulationChoices,
   modulationCount,
   modulationOf,
@@ -90,7 +93,20 @@ export const ModulationButton: FC<{
   className?: string
   // shown while its own control is hovered, in a group/control
   ofControl?: boolean
-}> = ({ target, className, ofControl = false }) => {
+  // always drawn: what it is in shows and hides it (the Presets list's rows)
+  always?: boolean
+  // 44 px, for a finger, as a phone's sheet's rows are
+  big?: boolean
+  // told as its popover opens and closes
+  onOpenChange?: (open: boolean) => void
+}> = ({
+  target,
+  className,
+  ofControl = false,
+  always = false,
+  big = false,
+  onOpenChange,
+}) => {
   const localized = useLocalization()
   const format = useFormat()
   // the setting's own modulation, which most edits leave as it was; a
@@ -114,7 +130,11 @@ export const ModulationButton: FC<{
             : "sequencer-modulation-blocked-preset"
         ]
   const button = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    onOpenChange?.(next)
+  }
   const name = format("sequencer-modulation-settings", {
     target: modulationTargetLabel(target, localized),
   })
@@ -141,9 +161,10 @@ export const ModulationButton: FC<{
         data-blocked={blocked !== undefined}
         className={cn(
           // blocked, it is the gear without its hover, faded
-          blocked === undefined
+          (blocked === undefined
             ? GEAR
-            : GEAR.replace("hover:bg-highlight", "cursor-not-allowed"),
+            : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
+          ).replace("h-5 w-5", big ? "h-11 w-11" : "h-5 w-5"),
           modulation !== undefined
             ? blocked === undefined
               ? "text-envelope"
@@ -151,7 +172,7 @@ export const ModulationButton: FC<{
             : blocked === undefined
               ? "text-fg-tertiary hover:text-fg"
               : "text-fg-tertiary/50",
-          modulation !== undefined || open
+          always || modulation !== undefined || open
             ? "opacity-100"
             : ofControl
               ? UNTIL_CONTROL_HOVERED
@@ -378,12 +399,14 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-from"]}
           target={target}
           value={shown.from}
+          custom={patch.customPresets}
           onChange={(from) => change({ ...shown, from })}
         />
         <RangeSelect
           label={localized["sequencer-modulation-to"]}
           target={target}
           value={shown.to}
+          custom={patch.customPresets}
           onChange={(to) => change({ ...shown, to })}
         />
       </div>
@@ -475,18 +498,29 @@ const ModulationPopover: FC<{
   )
 }
 
-/** One end of a modulation's range, from every value its setting has. */
+/**
+ * One end of a modulation's range, from every value its setting has — but
+ * for a Preset, only the custom slots the patch holds (and the end itself,
+ * should its slot be empty): an empty one is a choice too, playing the dots
+ * as drawn, but not one to offer (customPresets.ts).
+ */
 const RangeSelect: FC<{
   label: string
   target: ModulationTarget
   value: ModulationJSON["from"]
+  custom: readonly CustomPresetJSON[] | undefined
   onChange: (value: ModulationJSON["from"]) => void
-}> = ({ label, target, value, onChange }) => {
+}> = ({ label, target, value, custom, onChange }) => {
   const localized = useLocalization()
   const choices = modulationChoices(target)
+  const at = Math.max(0, choiceIndex(choices, value))
+  const offered: readonly ModulationValue[] =
+    target.kind === "voice" && target.setting === "preset"
+      ? heldPresetChoices(custom)
+      : choices
   const option = (index: number) => (
     <option key={index} value={index}>
-      {modulationValueLabel(target, choices[index], localized)}
+      {modulationValueLabel(target, choices[index], localized, custom)}
     </option>
   )
   return (
@@ -495,10 +529,12 @@ const RangeSelect: FC<{
       <Select
         aria-label={`${modulationTargetLabel(target, localized)} ${label}`}
         className="min-w-0"
-        value={String(Math.max(0, choiceIndex(choices, value)))}
+        value={String(at)}
         onChange={(event) => onChange(choices[Number(event.target.value)])}
       >
-        {choices.map((_, index) => option(index))}
+        {choices.map((choice, index) =>
+          index === at || offered.includes(choice) ? option(index) : null,
+        )}
       </Select>
     </>
   )

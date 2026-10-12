@@ -3,6 +3,7 @@ import {
   addStepNote,
   applyRhythmPreset,
   clearStep,
+  deleteCustomPreset,
   deleteSteps,
   EnvelopeJSON,
   EnvelopeValues,
@@ -28,6 +29,7 @@ import {
   StepClip,
   StepJSON,
   StepState,
+  saveCustomPreset,
   setEuclidean,
   setJump,
   setModulation,
@@ -181,6 +183,24 @@ export function usePatchEditor() {
       (voiceIndex: number, id: string, dots?: readonly number[]) => {
         const patch = sequencerStore.patch
         const next = applyRhythmPreset(patch, voiceIndex, id, dots)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    // a voice's rhythm saved as a custom preset of the patch's, and one
+    // deleted, each one undo (customPresets.ts)
+    saveCustomPreset: useCallback(
+      (voiceIndex: number, name: string) => {
+        const patch = sequencerStore.patch
+        const next = saveCustomPreset(patch, voiceIndex, name)
+        if (next !== patch) apply(next)
+      },
+      [apply, sequencerStore],
+    ),
+    deleteCustomPreset: useCallback(
+      (id: string) => {
+        const patch = sequencerStore.patch
+        const next = deleteCustomPreset(patch, id)
         if (next !== patch) apply(next)
       },
       [apply, sequencerStore],

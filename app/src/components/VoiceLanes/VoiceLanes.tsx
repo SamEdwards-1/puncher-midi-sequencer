@@ -15,8 +15,8 @@ import {
   stepPace,
   VoiceDot,
   VoiceIndex,
+  withPreset,
   withPresetOnDots,
-  withRhythmPreset,
 } from "@midiseq/core"
 import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
 import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
@@ -188,6 +188,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           presetPreview.dots,
         )
   const ownVoices = usePatchSelector((patch) => patch.voices)
+  // a preset looked at may be one of the patch's own (#257)
+  const customPresets = usePatchSelector((patch) => patch.customPresets)
   const voices = useMemo(
     () =>
       presetPreview === null
@@ -196,10 +198,15 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             index !== presetPreview.voice
               ? voice
               : presetPreview.dots === undefined
-                ? withRhythmPreset(voice, presetPreview.id)
-                : withPresetOnDots(voice, presetPreview.id, presetPreview.dots),
+                ? withPreset(voice, presetPreview.id, customPresets)
+                : withPresetOnDots(
+                    voice,
+                    presetPreview.id,
+                    presetPreview.dots,
+                    customPresets,
+                  ),
           ),
-    [ownVoices, presetPreview],
+    [ownVoices, presetPreview, customPresets],
   )
   const [selected, setSelected] = useSelectedVoice()
   const { player, sequencerStore } = useStores()

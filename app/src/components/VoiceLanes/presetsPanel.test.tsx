@@ -340,7 +340,11 @@ describe("the Presets list", () => {
         within(dialog() as HTMLElement).getByRole("textbox", { name: "Hits" }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(list().style.maxHeight).toBe("384px")
+    // the list scrolls in a frame with its rows' actions
+    expect(
+      (list().closest("[data-presets-scroller]") as HTMLElement).style
+        .maxHeight,
+    ).toBe("384px")
     const sections = [...list().querySelectorAll("[data-preset-section]")]
     expect(sections.map((each) => each.firstChild?.textContent)).toEqual([
       "Percussion",
@@ -711,5 +715,122 @@ describe("pattern automation and dots selected together (#310)", () => {
         .querySelector("[data-selected-dots]")
         ?.getAttribute("data-selected-dots"),
     ).toBe("0-3")
+  })
+})
+
+describe("Preset's gear on the list's rows, and custom presets", () => {
+  const panel = () => within(dialog() as HTMLElement)
+  const presetGear = () =>
+    panel().getByRole("button", {
+      name: "Modulation settings: Voice 1 · Preset",
+    })
+  // the row whose actions hold an element
+  const rowOf = (element: HTMLElement) =>
+    element
+      .closest("[data-preset-actions-of]")
+      ?.getAttribute("data-preset-actions-of")
+  const save = (name: string) => {
+    fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))
+    const field = panel().getByRole("textbox", { name: "Preset name" })
+    fireEvent.change(field, { target: { value: name } })
+    fireEvent.submit(field)
+  }
+
+  it("puts Preset's one gear on the row pointed at, or lit, held there while its popover is open", async () => {
+    await openPanel()
+    // none checked yet: the first row's, until the list is pointed at
+    expect(rowOf(presetGear())).toBe("four-on-the-floor")
+    fireEvent.mouseMove(option("Tresillo"))
+    expect(rowOf(presetGear())).toBe("tresillo")
+    fireEvent.click(presetGear())
+    expect(
+      screen.getByRole("dialog", { name: "Modulation: Voice 1 · Preset" }),
+    ).toBeInTheDocument()
+    // the pointer on another row leaves it where its popover opened
+    fireEvent.mouseMove(option("Quarters"))
+    expect(rowOf(presetGear())).toBe("tresillo")
+    // and from the keys, on the row lit
+    fireEvent.keyDown(window, { key: "Escape" })
+    act(() => list().focus())
+    fireEvent.keyDown(list(), { key: "End" })
+    expect(rowOf(presetGear())).toBe("call-and-rest")
+    // only the one gear: Preset's no longer stands beside its name
+    expect(
+      panel().getAllByRole("button", {
+        name: "Modulation settings: Voice 1 · Preset",
+      }),
+    ).toHaveLength(1)
+  })
+
+  it("saves the dots under Custom, checked, chosen and deleted like any preset, each one undo", async () => {
+    await openPanel()
+    save("  Groove ")
+    expect(patch().customPresets).toEqual([
+      {
+        id: "custom-1",
+        name: "Groove",
+        pace: patch().voices[0].pace,
+        dots: patch().voices[0].pattern.slice(0, 8),
+      },
+    ])
+    // last in Melody, under its own group, the one the dots are
+    const groove = option("Groove")
+    expect(groove.closest("[data-preset-section]")).toHaveAttribute(
+      "data-preset-section",
+      "melody",
+    )
+    expect(groove.closest("[role='group']")).toHaveAccessibleName(
+      "Melody Custom",
+    )
+    expect(selectedPresets()).toEqual(["custom-1"])
+    expect(current()).toBe("Groove")
+
+    // chosen on the dots of another rhythm, it puts them back
+    fireEvent.click(option("Quarters"))
+    expect(shape()).toBe("xxxx")
+    fireEvent.click(option("Groove"))
+    expect(shape()).toBe("x..xx.x.")
+
+    // deleted from its row, which undo brings back
+    fireEvent.click(
+      panel().getByRole("button", { name: "Delete preset Groove" }),
+    )
+    expect(patch().customPresets).toBeUndefined()
+    expect(options().some((each) => each.textContent?.includes("Groove"))).toBe(
+      false,
+    )
+    expect(document.activeElement).toBe(list())
+    undo()
+    expect(option("Groove")).toBeInTheDocument()
+  })
+
+  it("leaves the name on Escape, not the panel, and saves nothing", async () => {
+    await openPanel()
+    fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))
+    const field = panel().getByRole("textbox", { name: "Preset name" })
+    expect(field).toHaveValue("Pattern 1")
+    expect(document.activeElement).toBe(field)
+    fireEvent.keyDown(field, { key: "Escape" })
+    expect(dialog()).not.toBeNull()
+    expect(panel().queryByRole("textbox", { name: "Preset name" })).toBeNull()
+    expect(patch().customPresets).toBeUndefined()
+  })
+
+  it("offers a custom preset as a value of Preset's modulation", async () => {
+    await openPanel()
+    save("Groove")
+    fireEvent.click(presetGear())
+    const popover = within(
+      screen.getByRole("dialog", { name: "Modulation: Voice 1 · Preset" }),
+    )
+    const to = popover.getByRole("combobox", { name: /Preset To$/ })
+    // the range runs to it, and empty slots aren't offered
+    expect(to).toHaveDisplayValue("Groove")
+    expect(
+      within(to)
+        .getAllByRole("option")
+        .map((each) => each.textContent)
+        .filter((text) => text === "Groove" || text === "As drawn"),
+    ).toEqual(["As drawn", "Groove"])
   })
 })

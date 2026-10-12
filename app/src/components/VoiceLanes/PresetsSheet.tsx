@@ -15,10 +15,12 @@ import {
   PatternEdits,
   PresetsFoot,
   PresetsNotes,
+  SavePreset,
   useEuclid,
   usePatternAutomation,
   useShownPreset,
 } from "./PresetsControls"
+import { readingId } from "./presets"
 import { VoicePace } from "./VoiceOptions"
 
 // a phone has no hover to look at a preset by: choosing one is the look
@@ -28,7 +30,9 @@ const NO_PREVIEW = () => {}
  * The open voice's Presets on a phone, the Presets panel as a sheet: a
  * column of rows — Preset, a field as wide as the row naming the rhythm
  * the dots are (or Custom) that opens the list in a sheet of its own,
- * grouped as the panel's is; Hits, Length and Rotate, steppers with 44 px
+ * grouped as the panel's is, its gear on the field's corner as well as on
+ * the list's checked row (the list is a sheet away); Save as preset;
+ * Hits, Length and Rotate, steppers with 44 px
  * buttons; the voice's Pace; then the edits, a bar that wraps — and what
  * the dots are under them. It stays open as they change the dots, which
  * the card behind it shows; undo is the Edit menu's, as elsewhere. Choosing
@@ -121,6 +125,7 @@ export const PresetsSheet: FC<{
               </button>
             </ModulatedControl>
           </div>
+          <SavePreset voiceIndex={voiceIndex} sheet />
           <PresetsNotes
             voiceIndex={voiceIndex}
             automated={automated}
@@ -168,7 +173,8 @@ export const PresetsSheet: FC<{
           </span>
           <PresetList
             sheet
-            selected={reading.preset?.id}
+            voiceIndex={voiceIndex}
+            selected={readingId(reading)}
             // the list is where the voice's own preset is chosen, so it
             // shows the voice's own, not a playing step's
             labelledBy={listLabel}

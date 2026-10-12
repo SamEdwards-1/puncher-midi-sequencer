@@ -17,11 +17,7 @@ import {
   useSelectedDotsOf,
 } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import { targetKey } from "../Modulation/ModulatedField"
-import {
-  GearBlocksContext,
-  ModulationButton,
-} from "../Modulation/ModulationButton"
+import { GearBlocksContext } from "../Modulation/ModulationButton"
 import { STRIP_LABEL, StripRow, useStripPanelDismiss } from "../Strip/Strip"
 import { cn } from "../ui/cn"
 import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
@@ -30,6 +26,7 @@ import {
   PatternEdits,
   PresetsFoot,
   PresetsNotes,
+  SavePreset,
   useEuclid,
   usePatternAutomation,
   useShownPreset,
@@ -51,11 +48,14 @@ const POPOVER =
  * wand (`anchor`), so the card's dots stay in view while it changes them;
  * standing on the card's top instead where it doesn't fit below and there
  * is more room above (see placePanel), its list scrolling where it fits on
- * neither side. At the top, the named rhythms under Percussion and Melody
- * (PresetList), the one the dots are checked and named beside Preset, or
- * Custom; the one looked at is drawn on the card's dots until it is chosen.
- * Preset, Hits, Length, Rotate and Pace each have a gear, so a CC can drive
- * them per step (rhythmModulation.ts says how a step plays them).
+ * neither side. At the top, the named rhythms under Percussion and Melody,
+ * and the patch's own under Custom (PresetList), the one the dots are
+ * checked and named beside Preset, or Custom; the one looked at is drawn on
+ * the card's dots until it is chosen. Under the list, the button that saves
+ * the dots as a custom preset (SavePreset). Preset, Hits, Length, Rotate
+ * and Pace each have a gear, so a CC can drive them per step
+ * (rhythmModulation.ts says how a step plays them): Preset's on the list's
+ * row pointed at or lit.
  * Below it the Euclidean steppers, Hits, Length and Rotate, which redraw
  * the dots as E(hits, length) turned as soon as one changes; then the
  * voice's own pace (`pace`, the strip's control), and the edits that
@@ -181,11 +181,11 @@ export const PresetsPanel: FC<{
         className="ds-popover fixed inset-auto z-30 m-0 box-border flex w-max flex-col gap-strip overflow-y-auto border px-strip py-strip text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)] [&>*:not([data-presets-list])]:flex-none"
         style={place}
       >
-        {/* The header and the list are one field, Preset, as a select is: its
-          gear shows while either is pointed at, and while a playing step
-          drives the preset both show the step's, in the envelopes' colour.
-          `contents`, so the two stay the panel's own rows and the list the
-          one that shrinks. */}
+        {/* The header and the list are one field, Preset, as a select is:
+          while a playing step drives the preset both show the step's, in
+          the envelopes' colour, and the voice's own again while either is
+          pointed at. `contents`, so the two stay the panel's own rows and
+          the list the one that shrinks. */}
         <div {...shownPreset.control} className="group/control contents">
           <div className="flex flex-none flex-wrap items-baseline justify-between gap-x-strip">
             <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
@@ -206,12 +206,6 @@ export const PresetsPanel: FC<{
               >
                 {shownPreset.name}
               </span>
-              <ModulationButton
-                key={targetKey(shownPreset.target)}
-                target={shownPreset.target}
-                ofControl
-                className="self-center"
-              />
             </div>
           </div>
           <PresetsNotes
@@ -220,7 +214,9 @@ export const PresetsPanel: FC<{
             noteId={noteId}
             part="selection"
           />
+          {/* Preset's gear is on the list's rows, the one pointed at or lit */}
           <PresetList
+            voiceIndex={voiceIndex}
             selected={shownPreset.selected}
             live={shownPreset.live}
             labelledBy={presetLabel}
@@ -231,6 +227,7 @@ export const PresetsPanel: FC<{
             }
           />
         </div>
+        <SavePreset voiceIndex={voiceIndex} />
         <PresetsNotes
           voiceIndex={voiceIndex}
           automated={automated}
