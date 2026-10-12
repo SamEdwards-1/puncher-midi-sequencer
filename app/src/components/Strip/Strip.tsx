@@ -36,7 +36,7 @@ export const COMPACT =
 // control's name is beside it, at the size of the rest of the text.
 const ROW_LABEL = "min-w-0 text-body text-fg-secondary"
 export const STRIP_SHEET_ROW =
-  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-strip"
+  "ds-sheet-row grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-strip"
 export const STRIP_SHEET_LABEL = ROW_LABEL
 
 // a control under its name, the scale's label step apart
@@ -50,10 +50,12 @@ export const STRIP_JOINED = "ds-joined flex min-w-0 items-end"
 // A strip laid out as a phone's sheet: a column of rows, every control 44 px
 // tall, a bar's buttons sharing its width, a stepper's buttons as wide as
 // they are tall, a slider's thumb as big as a fingertip, and the switch
-// scaled up to suit. A gear, drawn 20 px at its control's corner, takes a
-// press 32 px across.
+// scaled up to suit. A gear, 24 px at its control's left (GEAR_OFF_CONTROL),
+// takes a press 28 by 32 px, reaching up, down and left, never right onto
+// its control: 12 px off it, clear of a switch's own press, which reaches
+// 11 px out (2.5.8).
 export const STRIP_SHEET =
-  "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
+  "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-y-1 [&_[data-modulated]]:before:-left-1 [&_[data-modulated]]:before:right-0 [&_[data-modulated]]:before:content-['']"
 
 /** A control's name, then what it is set to, a shade brighter. */
 export const Named: FC<{ name: string; value: ReactNode }> = ({
@@ -86,15 +88,17 @@ export const StripRow: FC<{
 )
 
 /**
- * A control a CC can drive: with the gear for its setting at its corner
+ * A control a CC can drive: with the gear for its setting off its box
  * while it is hovered, showing the value a step's envelope has the setting
  * at, in the envelopes' colour. One of several under a name, or the one.
+ * `beside` is ModulatedControl's.
  */
 export const StripPart: FC<{
   target: ModulationTarget
   className?: string
+  beside?: boolean
   children: (shown: Shown) => ReactNode
-}> = ({ target, className, children }) => {
+}> = ({ target, className, beside, children }) => {
   const { showing, control } = useShownModulation(target)
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
@@ -104,6 +108,7 @@ export const StripPart: FC<{
       live={showing !== undefined}
       control={control}
       className={className}
+      beside={beside}
     >
       {children(shown)}
     </ModulatedControl>

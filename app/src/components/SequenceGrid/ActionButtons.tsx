@@ -15,7 +15,10 @@ import { useSelectedVoice } from "../../hooks/useSequencerView"
 import { useSettings } from "../../hooks/useSettings"
 import { Localized, useLocalization } from "../../localize/useLocalization"
 import { targetKey, useShownModulation } from "../Modulation/ModulatedField"
-import { ModulationButton } from "../Modulation/ModulationButton"
+import {
+  GEAR_OFF_CONTROL,
+  ModulationButton,
+} from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
@@ -156,7 +159,7 @@ const useActionHint = (action: Action) => {
 
 /**
  * An action's button in the row under the grid, with the gear that opens
- * its modulation at its corner, showing while the button is hovered. The
+ * its modulation over its right end, showing while the button is hovered. The
  * button is its own label.
  */
 const ActionButton: FC<{ action: Action }> = ({ action }) => {
@@ -184,7 +187,7 @@ const ActionButton: FC<{ action: Action }> = ({ action }) => {
       <ModulationButton
         key={targetKey(target)}
         target={target}
-        className="absolute -top-2 -right-2 bg-background"
+        className={GEAR_OFF_CONTROL}
       />
     </span>
   )
@@ -283,8 +286,10 @@ const Latch: FC = () => {
   )
 }
 
-// An action as an icon, for the title bar, with its gear on top at its
-// corner, as the button's is.
+// An action as an icon, for the title bar, with its gear after it: the bar
+// is a 28 px icon high, so a gear over the icon would sit on the strip of
+// settings above the bar, and one at its corner on the icon and the next
+// (2.5.8).
 const ActionIcon: FC<{
   action: Action
   icon: MdiReactIconComponentType
@@ -293,7 +298,7 @@ const ActionIcon: FC<{
   const localized = useLocalization()
   const hint = useActionHint(action)
   return (
-    <span className="group/field relative flex">
+    <span className="group/field relative flex items-center gap-0.5">
       <Tooltip content={hint}>
         <button
           type="button"
@@ -319,11 +324,7 @@ const ActionIcon: FC<{
           )}
         </button>
       </Tooltip>
-      <ModulationButton
-        key={targetKey(target)}
-        target={target}
-        className="absolute -top-2 -right-2 z-10 bg-background"
-      />
+      <ModulationButton key={targetKey(target)} target={target} />
     </span>
   )
 }

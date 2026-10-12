@@ -83,7 +83,7 @@ export const PresetsSheet: FC<{
             <span id={labelId} aria-hidden className={STRIP_SHEET_LABEL}>
               {localized["sequencer-preset"]}
             </span>
-            {/* with its gear at its corner, as a select's field has it */}
+            {/* with its gear beside it, as a select's field has it */}
             <ModulatedControl
               target={shownPreset.target}
               live={shownPreset.live}

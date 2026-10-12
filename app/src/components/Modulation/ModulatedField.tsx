@@ -15,7 +15,7 @@ import { useLiveModulation } from "../../hooks/useLiveModulation"
 import { useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 import { ButtonField, Field } from "../ui/Field"
-import { ModulationButton } from "./ModulationButton"
+import { GEAR_OFF_CONTROL, ModulationButton } from "./ModulationButton"
 
 /** A setting's value as its field shows it: its own, or a step's for it. */
 export type Shown = <T extends ModulationValue>(own: T) => T
@@ -124,35 +124,42 @@ export const ModulatedField: FC<{
 
 /**
  * One control of a row that has several, with the gear for its own setting
- * at its top corner, showing while that control is hovered — not the row —
+ * over its right end, showing while that control is hovered — not the row —
  * as an action button's does. `live` and `control` are from useShownModulation for the
- * same target, which the row reads to show the step's value.
+ * same target, which the row reads to show the step's value. `beside` puts
+ * the gear after the control, in the row's flow, where nothing above it has
+ * the room (a phone's open voice's head).
  */
 export const ModulatedControl: FC<{
   target: ModulationTarget
   live: boolean
   control: HTMLAttributes<HTMLElement>
   className?: string
+  beside?: boolean
   children: ReactNode
-}> = ({ target, live, control, className, children }) => (
-  <div className={cn("group/control relative grid min-w-0", className)}>
+}> = ({ target, live, control, className, beside = false, children }) => (
+  <div
+    className={cn(
+      "group/control relative min-w-0",
+      beside ? "flex items-center gap-0.5" : "grid",
+      className,
+    )}
+  >
     <div
       {...control}
       data-live={live}
-      className="ds-field-control grid min-w-0"
+      className={cn("ds-field-control grid min-w-0", beside && "flex-1")}
     >
       {children}
     </div>
-    {/* In a joined bar (ds-joined) a corner gear would sit on the seam,
-        over the next field's corner, and read as that field's: there it
-        goes up into the name row, centred on it (a 12 px name, the label
-        step under it, a 20 px gear), over its own field's right end and
-        clear of the next field's name. */}
+    {/* Off the control, not at its corner, where it covered the control
+        and its neighbour (2.5.8): over its right end in the name row, so
+        in a joined bar (ds-joined) clear of the next field's name too. */}
     <ModulationButton
       key={targetKey(target)}
       target={target}
       ofControl
-      className="absolute -top-2 -right-2 z-10 bg-background [.ds-joined_&]:right-1.5 [.ds-joined_&]:-top-[calc(var(--spacing-label)+1rem)]"
+      className={beside ? "bg-background" : GEAR_OFF_CONTROL}
     />
   </div>
 )

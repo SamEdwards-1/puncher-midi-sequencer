@@ -36,8 +36,23 @@ import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { modulationTargetLabel, modulationValueLabel } from "./labels"
 
+// 24 px square, the least a pointer target may be (WCAG 2.5.8): a 14 px cog
+// in it, so the box is the target, and axe measures it as one
 const GEAR =
-  "flex h-5 w-5 items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
+  "flex size-6 flex-none items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
+
+/**
+ * Where the gear of one control among others goes: out of the control's
+ * box, never over it or a neighbour (2.5.8 counts an overlapped target as
+ * only what is left of it). Above the control, over its right end, in the
+ * name row a strip has there, and the gap over it; in a sheet's row, where
+ * the name is beside the control and the row above is right on top of it,
+ * at the control's left, at the end of the name's column. The places these
+ * go are checked by eye in headless Edge (#302): a new place for one needs
+ * the room, a name row's 16 px and 8 px of gap over it.
+ */
+export const GEAR_OFF_CONTROL =
+  "absolute right-1.5 bottom-full z-10 bg-background [.ds-sheet-row_&]:top-1/2 [.ds-sheet-row_&]:right-full [.ds-sheet-row_&]:bottom-auto [.ds-sheet-row_&]:mr-3 [.ds-sheet-row_&]:-translate-y-1/2"
 // Out of sight until its field's label is hovered, or it is itself, or it
 // has the keyboard's focus; where nothing can hover, always there.
 const UNTIL_HOVERED =

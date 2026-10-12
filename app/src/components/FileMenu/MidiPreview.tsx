@@ -41,8 +41,12 @@ const FALLBACK_WIDTH = 600
 const MIN_STEP_LABEL = 18
 const SOURCE_COLOURS = 8
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10])
-// the note range's column, beside the keys, and how far its arrows reach
-const NOTE_RANGE_WIDTH = 14
+// a handle's target, the least a pointer's may be (WCAG 2.5.8)
+const TARGET = 24
+// the note range's column, beside the keys, as wide as a handle's target,
+// the width of its arrows, and how far the arrows reach
+const NOTE_RANGE_WIDTH = TARGET
+const NOTE_ARROW_WIDTH = 12
 const ARROW = 8
 
 export interface ImportRange {
@@ -452,13 +456,14 @@ export const MidiPreview: FC<{
           onMouseDown={drag(part)}
           onKeyDown={nudge(part)}
         >
-          {/* wider than the arrow, to be easy to catch; with keyboard focus
-              its edge is the focus ring, 2 px round the handle (2.4.7) */}
+          {/* a target the least a pointer's may be (2.5.8), centred on the
+              arrow and up over the bar numbers, the ruler's foot; with
+              keyboard focus its edge is the focus ring (2.4.7) */}
           <rect
-            x={x(beat) - (part === "start" ? 3 : ARROW + 3)}
-            y={HANDLE_TOP}
-            width={ARROW + 6}
-            height={RULER_HEIGHT - HANDLE_TOP}
+            x={x(beat) + (part === "start" ? 1 : -1) * (ARROW / 2) - TARGET / 2}
+            y={RULER_HEIGHT - TARGET}
+            width={TARGET}
+            height={TARGET}
             fill="transparent"
           />
           <path
@@ -572,20 +577,20 @@ export const MidiPreview: FC<{
           onKeyDown={nudgeNotes(part)}
         >
           <title>{`${labels[part]}: ${noteNumberToName(note)}`}</title>
-          {/* taller than the arrow, to be easy to catch; its edge is the
-              focus ring, as the range handles' is */}
+          {/* the column's width square, centred on the arrow (2.5.8); its
+              edge is the focus ring, as the range handles' is */}
           <rect
             x={0}
-            y={part === "high" ? y - 3 : y - ARROW - 3}
+            y={y + (part === "high" ? 1 : -1) * (ARROW / 2) - TARGET / 2}
             width={NOTE_RANGE_WIDTH}
-            height={ARROW + 6}
+            height={TARGET}
             fill="transparent"
           />
           <path
             d={arrow(
               NOTE_RANGE_WIDTH / 2,
               y,
-              NOTE_RANGE_WIDTH - 2,
+              NOTE_ARROW_WIDTH,
               part === "high" ? "down" : "up",
             )}
             fill="var(--midiseq-theme)"

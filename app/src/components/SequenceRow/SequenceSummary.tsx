@@ -344,6 +344,8 @@ const SequenceSheet: FC<{
                         ? "w-16 flex-none [&_.ds-combobox]:w-full"
                         : "min-w-0 flex-1"
                     }
+                    // its gear left of it would sit on the tonic (2.5.8)
+                    beside={part !== "tonic"}
                   >
                     {select}
                   </ModulatedControl>
