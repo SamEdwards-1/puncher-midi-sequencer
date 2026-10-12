@@ -189,7 +189,10 @@ export const Sheet: FC<
             />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            <b className="truncate text-title font-semibold text-fg">{title}</b>
+            {/* the sheet's heading (1.3.1), drawn as its title */}
+            <h2 className="m-0 truncate text-title font-semibold text-fg">
+              {title}
+            </h2>
             <small className="truncate font-mono text-tiny text-fg-tertiary">
               {summary}
             </small>

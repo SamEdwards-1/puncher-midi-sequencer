@@ -54,7 +54,11 @@ const VoiceButton: FC<{
   return (
     <button
       type="button"
-      aria-label={format("sequencer-voice-select", { voice: voiceIndex + 1 })}
+      // its visible "1 Violin" first, so a voice user can say it (2.5.3)
+      aria-label={format("sequencer-voice-select", {
+        voice: voiceIndex + 1,
+        instrument,
+      })}
       aria-pressed={selected}
       aria-expanded={open}
       // closed, the voice's head is this alone; open, its whole top row

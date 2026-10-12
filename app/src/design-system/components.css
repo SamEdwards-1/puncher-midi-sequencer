@@ -98,11 +98,13 @@
   .ds-step-label { position: absolute; top: calc(1em / 1.618034); left: calc(1em / 1.618034); width: 2ch; height: 1cap; font-size: var(--step-number-size); }
   .ds-step-notes { position: absolute; bottom: calc(var(--step-number-size) / 1.618034); left: calc(var(--step-number-size) / 1.618034); display: flex; align-items: center; gap: 0; line-height: 1; }
   .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--midiseq-step-ring, var(--step-edge)); outline-offset: 2px; }
-  .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
+  .ds-step-jump { display: block; flex: none; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
   /* The glyph starts 1/24 into its box; its top meets the number's cap height. */
-  .ds-step-jump-source { top: calc(var(--step-number-size) / 1.618034 - clamp(8px, 0.85em, 14px) / 24); right: 6%; }
+  .ds-step-jump-source { position: absolute; top: calc(var(--step-number-size) / 1.618034 - clamp(8px, 0.85em, 14px) / 24); right: 6%; display: flex; align-items: center; gap: 1px; pointer-events: none; }
+  /* A jump's letter beside each of its crosshairs, so a source and its destination pair up without their colour (WCAG 1.4.1). */
+  .ds-step-jump-tag { display: flex; flex: none; align-items: center; gap: 1px; }
+  .ds-step-jump-letter { font-size: clamp(7px, 0.75em, 12px); font-weight: 700; line-height: 1; }
   .ds-step-jump-destinations { position: absolute; bottom: 8%; right: 6%; display: flex; justify-content: flex-end; gap: 1px; pointer-events: none; }
-  .ds-step-jump-destination { position: static; flex: none; }
   /* The quarter rest's glyph spans 20.4 units (from 7.6, 2) of its 24-unit box; this sizes it to the digits' cap height. */
   .ds-step-rest { display: block; flex: none; font-size: var(--step-number-size); width: calc(1cap * 24 / 20.4); height: calc(1cap * 24 / 20.4); margin: calc(1cap * -2 / 20.4) 0 calc(1cap * -1.6 / 20.4) calc(1cap * -7.6 / 20.4); }
   /* --step-number-size tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
@@ -171,6 +173,9 @@
   /* above the dot and clear of a reach band's line, at the same height on every dot */
   .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
   .ds-dot-collisions > * + * { margin-left: -0.75rem; }
+  /* a collision's number over its chevron, in the chevron's colour */
+  .ds-dot-collisions > * { flex-direction: column; align-items: center; }
+  .ds-dot-collision-number { font: 700 9px/1 var(--midiseq-mono-font); margin-bottom: -5px; }
   /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
   .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
   /* a pip draws nothing outside its 28 px row: no index, and its collisions as small marks in the room above it */

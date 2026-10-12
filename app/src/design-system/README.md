@@ -320,7 +320,7 @@ only runtime primitives; presets, stories and catalog stores stay out of its bun
 Reduced-motion settings suppress decorative bounces and catalog animation while
 the production arc remains tied to the audio clock.
 
-Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. The number scales from 0.9rem on the smallest steps to 1.1rem on the largest, its cap height top-aligned with the jump-source icon. The number, and the rest icon in the lower left, sit 1/φ of the number size in from the pad's corner; a rest between steps with notes replaces the number with a rest icon of the digits' height. Step tiles do not show voice markers.
+Steps are golden rectangles (1.618034:1) with 4px rounded corners and two-digit numbers at the upper left. The number scales from 0.9rem on the smallest steps to 1.1rem on the largest, its cap height top-aligned with the jump-source icon. The number, and the rest icon in the lower left, sit 1/φ of the number size in from the pad's corner; a rest between steps with notes replaces the number with a rest icon of the digits' height. Step tiles do not show voice markers. Each jump crosshair has its jump's letter (A–H, one per jump colour) beside it, so a source and its destination pair up without telling their colours apart (WCAG 1.4.1); a big pattern dot's collision chevrons carry their collision's number for the same reason.
 The surface and selection border share the same outline. Playback never scales the pad or animates its border.
 
 `StepArcGraphic` is shared by the app and catalog: a round-ended 15-degree spinner

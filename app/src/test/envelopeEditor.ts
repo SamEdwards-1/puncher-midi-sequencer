@@ -7,6 +7,7 @@ import {
 import { fireEvent, screen } from "@testing-library/react"
 import RootStore from "../stores/RootStore"
 import { immediateStepWork, ManualTicker } from "./fakes"
+import { stepName } from "./names"
 import { selectVoice } from "./voices"
 
 // The envelope editor's tests, in several files so they run side by side.
@@ -106,7 +107,7 @@ export const startStore = (
 }
 
 export const openEditor = (shape: EnvelopePointJSON[] | null) => {
-  fireEvent.click(screen.getByRole("button", { name: "Step 1" }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(1) }))
   // the voice, lane and tool are view state and live on past a render
   selectVoice(1)
   fireEvent.click(

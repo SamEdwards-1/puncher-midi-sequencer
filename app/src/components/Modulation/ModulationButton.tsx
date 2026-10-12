@@ -82,9 +82,17 @@ export const ModulationButton: FC<{
   )
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const name = format("sequencer-modulation-settings", {
-    target: modulationTargetLabel(target, localized),
-  })
+  // a modulated setting's gear says so in its name, not only in its filled
+  // icon and its title (4.1.2)
+  const name =
+    modulation === undefined
+      ? format("sequencer-modulation-settings", {
+          target: modulationTargetLabel(target, localized),
+        })
+      : format("sequencer-modulation-settings-by", {
+          target: modulationTargetLabel(target, localized),
+          cc: modulation.cc,
+        })
 
   return (
     <>

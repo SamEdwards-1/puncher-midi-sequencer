@@ -1,9 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/react"
+import { voiceHead } from "./names"
 
 // A voice's name at the head of its lane, which selects it and opens it, or
 // closes it again.
 const laneName = (voice: number) =>
-  screen.getByRole("button", { name: `Select voice ${voice}` })
+  screen.getByRole("button", { name: voiceHead(voice) })
 
 // Opens a voice's card in the lanes, as a click on its name does, unless it
 // is open already.

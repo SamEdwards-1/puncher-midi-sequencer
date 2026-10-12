@@ -11,6 +11,7 @@ import { choose as chooseIn, comboOptions } from "../../test/combobox"
 import { frame, queryFrame } from "../../test/envelopeEditor"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { openVoice, selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -28,8 +29,13 @@ const Y = (value: number) => 6 + (1 - value / 127) * 228
 const voices = (voice = 1) => voiceSettings(voice)
 // the sequencer's settings, in the row over the grid
 const sequencer = () => within(screen.getByRole("group", { name: "Sequencer" }))
+// by the setting alone: a modulated one's name goes on to say by which CC
 const gear = (name: string) =>
-  screen.getByRole("button", { name: `Modulation settings: ${name}` })
+  screen.getByRole("button", {
+    name: (accessible) =>
+      accessible === `Modulation settings: ${name}` ||
+      accessible.startsWith(`Modulation settings: ${name}, `),
+  })
 const popover = (name: string) =>
   within(screen.getByRole("dialog", { name: `Modulation: ${name}` }))
 const choose = (label: string, text: string) => {
@@ -71,7 +77,7 @@ const setup = (change: (patch: PatchJSON) => PatchJSON = (each) => each) => {
   // the voice, step and lane are view state and live on past a render;
   // voice 1 is open, its settings in its card
   openVoice(1)
-  fireEvent.click(screen.getByRole("button", { name: "Step 5" }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(5) }))
   fireEvent.click(screen.getByRole("tab", { name: "Velocity 1" }))
 }
 
@@ -224,6 +230,10 @@ describe("modulating a setting", () => {
     // lit, now it is modulated
     expect(gear("Voice 1 · Pace")).toHaveAttribute("data-modulated", "true")
     expect(gear("Voice 1 · Pace")).toHaveAttribute("title", "Modulated by CC 3")
+    // and says so in its name, not only its fill and title
+    expect(gear("Voice 1 · Pace")).toHaveAccessibleName(
+      "Modulation settings: Voice 1 · Pace, modulated by CC 3",
+    )
   })
 
   it("names the setting's values down the envelope's side", () => {
@@ -330,7 +340,7 @@ describe("modulating a setting", () => {
   it("shows a modulated setting's envelope on another step, from its gear", () => {
     setup()
     modulatePace()
-    fireEvent.click(screen.getByRole("button", { name: "Step 9" }))
+    fireEvent.click(screen.getByRole("button", { name: stepName(9) }))
     fireEvent.click(
       popover("Voice 1 · Pace").getByRole("button", {
         name: "Show on step 9",
@@ -376,7 +386,7 @@ describe("taking a modulation away in the envelope editor", () => {
   it("keeps the modulation while another step has its envelope", () => {
     setup()
     modulatePace()
-    fireEvent.click(screen.getByRole("button", { name: "Step 9" }))
+    fireEvent.click(screen.getByRole("button", { name: stepName(9) }))
     fireEvent.click(
       popover("Voice 1 · Pace").getByRole("button", {
         name: "Show on step 9",

@@ -5,6 +5,7 @@ import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
 import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
+import { auditionName, stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -26,7 +27,7 @@ const setup = () => {
   })
   rootStore.sequencerStore.patch = createDefaultPatch()
   render(<App rootStore={rootStore} />)
-  click("Step 1")
+  click(stepName(1))
 }
 
 // a step shows its jump once "Jump rule" is clicked
@@ -44,7 +45,7 @@ describe("jumps", () => {
     expect(stepEditor().queryByRole("button", { name: "Jump rule" })).toBeNull()
 
     // another step starts without one showing
-    click("Step 2")
+    click(stepName(2))
     expect(stepEditor().queryByLabelText("Rule")).toBeNull()
   })
 
@@ -54,11 +55,11 @@ describe("jumps", () => {
     expect(stepEditor().getByText("None")).toBeInTheDocument()
 
     click("Pick destination")
-    click("Step 5")
+    click(stepName(5))
 
     expect(patch().steps[0].jump.dest).toBe(4)
     // picking ends after one step, so the grid goes back to selecting
-    click("Step 3")
+    click(stepName(3))
     expect(patch().steps[0].jump.dest).toBe(4)
   })
 
@@ -66,16 +67,16 @@ describe("jumps", () => {
     setup()
     openJump()
     click("Pick destination")
-    click("Step 5")
+    click(stepName(5))
     click("Pick normal")
-    click("Step 7")
+    click(stepName(7))
     choose(stepEditor().getByLabelText("Rule"), "3:3")
     fireEvent.change(stepEditor().getByLabelText("Probability"), {
       target: { value: "50" },
     })
 
-    click("Step 2")
-    click("Step 1")
+    click(stepName(2))
+    click(stepName(1))
     expect(stepEditor().getByLabelText("Rule")).toBeInTheDocument()
 
     // a bare glyph, as every remove is
@@ -99,10 +100,10 @@ describe("jumps", () => {
     setup()
     openJump()
     click("Pick destination")
-    click("Step 5")
+    click(stepName(5))
 
-    const source = grid().getByRole("button", { name: "Step 1" })
-    const dest = grid().getByRole("button", { name: "Step 5" })
+    const source = grid().getByRole("button", { name: stepName(1) })
+    const dest = grid().getByRole("button", { name: stepName(5) })
     const colour = source.getAttribute("data-jump-source")
 
     expect(colour).toBeTruthy()
@@ -116,18 +117,18 @@ describe("jumps", () => {
     setup()
     openJump()
     click("Pick destination")
-    click("Step 5")
+    click(stepName(5))
 
-    click("Step 2")
+    click(stepName(2))
     openJump()
     click("Pick destination")
-    click("Step 6")
+    click(stepName(6))
 
     const first = grid()
-      .getByRole("button", { name: "Step 1" })
+      .getByRole("button", { name: stepName(1) })
       .getAttribute("data-jump-source")
     const second = grid()
-      .getByRole("button", { name: "Step 2" })
+      .getByRole("button", { name: stepName(2) })
       .getAttribute("data-jump-source")
     expect(first).not.toBe(second)
   })
@@ -136,40 +137,40 @@ describe("jumps", () => {
     setup()
     openJump()
     click("Pick destination")
-    click("Step 5")
+    click(stepName(5))
 
-    click("Step 9")
+    click(stepName(9))
     openJump()
     click("Pick destination")
-    click("Step 13")
+    click(stepName(13))
 
-    const colour = (name: string) =>
+    const colour = (name: RegExp) =>
       grid().getByRole("button", { name }).getAttribute("data-jump-source")
-    expect(colour("Step 9")).toBeTruthy()
-    expect(colour("Step 9")).not.toBe(colour("Step 1"))
+    expect(colour(stepName(9))).toBeTruthy()
+    expect(colour(stepName(9))).not.toBe(colour(stepName(1)))
     expect(
       grid()
-        .getByRole("button", { name: "Step 13" })
+        .getByRole("button", { name: stepName(13) })
         .getAttribute("data-jump-dest"),
-    ).toBe(colour("Step 9"))
+    ).toBe(colour(stepName(9)))
   })
 
   it("keeps a jump's colour when another is added before it", () => {
     setup()
-    click("Step 3")
+    click(stepName(3))
     openJump()
     click("Pick destination")
-    click("Step 7")
+    click(stepName(7))
     const colour = () =>
       grid()
-        .getByRole("button", { name: "Step 3" })
+        .getByRole("button", { name: stepName(3) })
         .getAttribute("data-jump-source")
     const before = colour()
 
-    click("Step 1")
+    click(stepName(1))
     openJump()
     click("Pick destination")
-    click("Step 5")
+    click(stepName(5))
     expect(colour()).toBe(before)
   })
 
@@ -231,7 +232,7 @@ describe("preview on click", () => {
     const preview = vi.spyOn(rootStore.player, "previewStep")
     setPreview(true)
 
-    click("Step 4")
+    click(stepName(4))
     expect(preview).toHaveBeenCalledWith(3)
   })
 
@@ -240,7 +241,7 @@ describe("preview on click", () => {
     const preview = vi.spyOn(rootStore.player, "previewStep")
     setPreview(false)
 
-    click("Step 4")
+    click(stepName(4))
     expect(preview).not.toHaveBeenCalled()
     expect(screen.getByRole("heading", { name: "Step 04" })).toBeInTheDocument()
   })
@@ -255,12 +256,12 @@ describe("preview on click", () => {
 
     act(() => rootStore.player.play())
     expect(toggle).toBeDisabled()
-    click("Step 4")
+    click(stepName(4))
     expect(preview).not.toHaveBeenCalled()
     expect(queue).toHaveBeenCalledWith(3)
     // an empty step isn't queued, though the click still selects it
     queue.mockClear()
-    click("Step 6")
+    click(stepName(6))
     expect(queue).not.toHaveBeenCalled()
     expect(screen.getByRole("heading", { name: "Step 06" })).toBeInTheDocument()
 
@@ -268,7 +269,7 @@ describe("preview on click", () => {
     act(() => rootStore.player.stop())
     expect(toggle).toBeEnabled()
     expect(toggle).toBeChecked()
-    click("Step 5")
+    click(stepName(5))
     expect(preview).toHaveBeenCalledWith(4)
   })
 
@@ -317,7 +318,7 @@ describe("preview on click", () => {
   it("has Play and Record start from the selected step", () => {
     setup()
     const start = vi.spyOn(Engine.prototype, "start")
-    click("Step 5")
+    click(stepName(5))
 
     fireEvent.click(screen.getByRole("button", { name: "Play" }))
     expect(start).toHaveBeenCalledWith(0, 4)
@@ -334,9 +335,9 @@ describe("preview on click", () => {
     const row = () =>
       within(document.querySelector("[data-sequence-row]") as HTMLElement)
     setPreview(false)
-    click("Step 4")
+    click(stepName(4))
     preview.mockClear()
-    const copy = row().getByRole("button", { name: "Audition step 4" })
+    const copy = row().getByRole("button", { name: auditionName(4) })
     // drawn as the grid's step is
     expect(copy).toHaveClass("ds-step")
     // a button that sounds it, not one that is pressed or not
@@ -353,16 +354,14 @@ describe("preview on click", () => {
     act(() => rootStore.recorder.setRecording(false))
 
     // it follows the selection
-    click("Step 6")
+    click(stepName(6))
     expect(
-      row().getByRole("button", { name: "Audition step 6" }),
+      row().getByRole("button", { name: auditionName(6) }),
     ).toBeInTheDocument()
 
     // and waits while the sequence plays, as the switch does
     act(() => rootStore.player.play())
-    expect(
-      row().getByRole("button", { name: "Audition step 6" }),
-    ).toBeDisabled()
+    expect(row().getByRole("button", { name: auditionName(6) })).toBeDisabled()
     act(() => rootStore.player.stop())
   })
 })

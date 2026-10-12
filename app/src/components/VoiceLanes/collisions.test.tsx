@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { immediateStepWork, ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
@@ -14,7 +15,7 @@ const marks = (voice: number, number: number) =>
     Number(mark.getAttribute("data-collision")),
   )
 const selectStep = (number: number) =>
-  fireEvent.click(screen.getByRole("button", { name: `Step ${number}` }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(number) }))
 const setPatch = (change: (patch: PatchJSON) => void) =>
   act(() => {
     const next = structuredClone(rootStore.sequencerStore.patch)

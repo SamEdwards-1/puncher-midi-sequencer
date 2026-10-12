@@ -324,7 +324,11 @@ export const StepEditor: FC<{
                         key={note}
                         className={cn(
                           "flex h-[1.4rem] flex-none items-center gap-label rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
-                          outside ? "text-error" : "text-fg-secondary",
+                          // struck through as well as red, so it isn't
+                          // told by colour alone (1.4.1)
+                          outside
+                            ? "text-error line-through"
+                            : "text-fg-secondary",
                           beyond && "opacity-45",
                         )}
                       >
@@ -337,6 +341,12 @@ export const StepEditor: FC<{
                           />
                         ))}
                         {noteNumberToName(note)}
+                        {outside && (
+                          <span className="sr-only">
+                            {", "}
+                            {localized["sequencer-step-out-of-scale"]}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>

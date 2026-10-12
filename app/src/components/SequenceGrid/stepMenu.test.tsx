@@ -10,6 +10,7 @@ import {
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 import { LONG_PRESS_MS } from "../VoiceLanes/longPress"
 
@@ -24,7 +25,7 @@ const notes = () =>
 
 const grid = () => within(screen.getByRole("region", { name: "Grid" }))
 const step = (number: number) =>
-  grid().getByRole("button", { name: `Step ${number}` })
+  grid().getByRole("button", { name: stepName(number) })
 
 // Right-clicks a step and chooses from its menu.
 const choose = (number: number, item: string) => {
