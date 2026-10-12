@@ -212,11 +212,24 @@ impl Index {
         })?;
         self.value(*i, step, time)?.as_bool()
     }
+    // The voice's dots as `step`'s rhythm modulations draw them, if they
+    // change them (see Patch::rhythms).
+    fn rhythm(&self, voice: usize, step: usize) -> Option<&Rhythm> {
+        self.patch.rhythms.get(voice)?.get(step)?.as_ref()
+    }
     pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> Voice {
         let mut v = self.patch.voices[voice].clone();
         let Some(step) = step else {
             return v;
         };
+        // its rhythm first, so a step driving its pace or rule as well has
+        // the last word over a preset's
+        if let Some(r) = self.rhythm(voice, step) {
+            v.pattern = r.pattern.clone();
+            v.pattern_length = r.pattern_length;
+            v.pace = r.pace.clone();
+            v.rule = r.rule.clone();
+        }
         for i in &self.voices[voice] {
             let Some(value) = self.value(*i, step, time) else {
                 continue;
@@ -231,6 +244,8 @@ impl Index {
                 "patternLength" => v.pattern_length = value.as_u64().unwrap() as usize,
                 "channel" => v.channel = value.as_u64().unwrap() as usize,
                 "program" => v.program = value.as_u64().unwrap() as usize,
+                // preset, euclidHits, euclidLength, euclidRotate: already
+                // drawn into Patch::rhythms, read above
                 _ => (),
             }
         }
@@ -241,6 +256,9 @@ impl Index {
         let Some(step) = step else {
             return d;
         };
+        if let Some(r) = self.rhythm(voice, step) {
+            d = r.pattern[dot].clone();
+        }
         if let Some(mods) = self.dots.get(&(voice, dot)) {
             for i in mods {
                 let Some(value) = self.value(*i, step, time) else {

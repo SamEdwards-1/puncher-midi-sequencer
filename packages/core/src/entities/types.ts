@@ -201,6 +201,22 @@ export type VoiceSetting =
   | "patternLength"
   | "channel"
   | "program"
+  | RhythmSetting
+
+/**
+ * A voice's settings that redraw its dots, as its Presets panel does: the
+ * rhythm preset it plays, and the Euclidean rhythm E(hits, length) turned
+ * rotate dots. They have no field in VoiceJSON: their own value is what the
+ * voice's dots read as (see rhythmModulation.ts, which owns how they play).
+ * `euclidLength` is not `patternLength`: it redraws the dots as well as
+ * cutting them, and not "length" either, which files before version 7 used
+ * for the Gate.
+ */
+export type RhythmSetting =
+  | "preset"
+  | "euclidHits"
+  | "euclidLength"
+  | "euclidRotate"
 
 /** A dot's options that a CC can drive, each dot of each voice on its own. */
 export type DotSetting =

@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { addEnvelope } from "../commands/patchCommands"
+import {
+  addEnvelope,
+  setEuclidean,
+  setPatternStep,
+} from "../commands/patchCommands"
 import { UNDEFINED_CCS } from "../midi/ccNames"
 import { createDefaultPatch } from "./defaults"
 import {
   defaultModulation,
   inModulationRange,
   modulatedAction,
+  modulatedDot,
   modulatedSequencer,
   modulatedSettings,
   modulatedVoice,
@@ -361,5 +366,56 @@ describe("modulated settings", () => {
     expect(modulatedVoice(patch, 1, 2, 0).enabled).toBe(false)
     expect(voiceSwitchedOn(patch, 1)).toBe(true)
     expect(voiceSwitchedOn(patch, 2)).toBe(false)
+  })
+})
+
+describe("a modulated rhythm", () => {
+  // the dots a voice plays, x on and . off
+  const shape = (voice: {
+    pattern: { on: boolean }[]
+    patternLength: number
+  }) =>
+    voice.pattern
+      .slice(0, voice.patternLength)
+      .map((dot) => (dot.on ? "x" : "."))
+      .join("")
+
+  it("plays a step's preset there and the voice's own dots, hand edits and all, elsewhere", () => {
+    let patch = setPatternStep(createDefaultPatch(), 0, 0, { ratchet: 3 })
+    const preset = defaultModulation(
+      patch,
+      { kind: "voice", voice: 0, setting: "preset" },
+      30,
+    )
+    patch = withModulation(patch, preset, [
+      [1, modulationCC(preset, "tresillo")],
+    ])
+
+    const played = modulatedVoice(patch, 0, 1, 0)
+    expect(shape(played)).toBe("x..x..x.")
+    expect(played.pace).toBe("16th")
+    // the engine reads a dot from modulatedDot: the preset's, not the drawn
+    expect(modulatedDot(patch, 0, 1, 1, 0)?.on).toBe(false)
+    expect(modulatedVoice(patch, 0, 0, 0)).toBe(patch.voices[0])
+    expect(modulatedDot(patch, 0, 0, 0, 0)).toBeNull()
+  })
+
+  it("leaves hand-edited dots as drawn where a step's Euclidean value is their own, and redraws them keeping options where it isn't", () => {
+    let patch = setEuclidean(createDefaultPatch(), 0, 3, 8, 0)
+    patch = setPatternStep(patch, 0, 0, { accent: "+", ratchet: 2 })
+    const hits = defaultModulation(
+      patch,
+      { kind: "voice", voice: 0, setting: "euclidHits" },
+      31,
+    )
+    patch = withModulation(patch, hits, [
+      [0, modulationCC(hits, 3)],
+      [1, modulationCC(hits, 5)],
+    ])
+
+    expect(modulatedVoice(patch, 0, 0, 0)).toBe(patch.voices[0])
+    const redrawn = modulatedVoice(patch, 0, 1, 0)
+    expect(shape(redrawn)).toBe("x.xx.xx.")
+    expect(redrawn.pattern[0]).toMatchObject({ accent: "+", ratchet: 2 })
   })
 })

@@ -22,7 +22,7 @@ import {
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 7
+export const FILE_VERSION = 8
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -104,6 +104,13 @@ export type ParseResult =
  * 6 → 7: a voice's Length, how long its notes sound, became its Gate. The
  * setting is renamed before the file is checked, with any modulation of it;
  * see renames.ts.
+ *
+ * 7 → 8: a voice's rhythm can be modulated: its preset and its Euclidean
+ * hits, length and rotate (rhythmModulation.ts). Nothing in an older file
+ * changes; the version marks files that may name these settings, which a
+ * version-7 app doesn't know. None of the names was used before, so none
+ * needs reading differently by version. (`euclidLength` is not `length`,
+ * which files before 7 used for the Gate.)
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {

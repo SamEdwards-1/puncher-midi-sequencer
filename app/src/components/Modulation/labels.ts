@@ -8,12 +8,14 @@ import {
   PACE_LABELS,
   PaceId,
   PatternCondition,
+  rhythmPreset,
   ScaleFit,
   SequencerSetting,
   VoiceRule,
 } from "@midiseq/core"
 import { LocalizationKey } from "../../localize/useLocalization"
 import { scaleNameLabel, TONICS } from "../../theory/scales"
+import { presetName } from "../VoiceLanes/presets"
 
 type Localized = Record<LocalizationKey, string>
 
@@ -57,6 +59,16 @@ export const modulationValueLabel = (
       return localized[`sequencer-loop-${value as LoopMode}`]
     case "transposeFit":
       return localized[`sequencer-scale-fit-${value as ScaleFit}`]
+    case "preset": {
+      // null is the voice's own dots, as drawn
+      const preset = value === null ? undefined : rhythmPreset(value as string)
+      return preset === undefined
+        ? localized["sequencer-preset-as-drawn"]
+        : presetName(localized, preset)
+    }
+    case "euclidHits":
+    case "euclidLength":
+    case "euclidRotate":
     case "patternLength":
     case "size":
     case "maxNotesPerStep":
@@ -105,6 +117,11 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   gate: "sequencer-voice-gate",
   rule: "sequencer-voice-rule",
   patternLength: "sequencer-voice-pattern-length",
+  preset: "sequencer-preset",
+  // "Euclidean length", so it isn't read as the Pattern's length
+  euclidHits: "sequencer-modulation-euclid-hits",
+  euclidLength: "sequencer-modulation-euclid-length",
+  euclidRotate: "sequencer-modulation-euclid-rotate",
   channel: "sequencer-voice-channel",
   program: "sequencer-voice-instrument",
   tonic: "sequencer-scale-tonic",

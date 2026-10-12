@@ -114,6 +114,11 @@ export const parityFixtures = (): { name: string; patch: PatchJSON }[] => {
       "patternLength",
       "channel",
       "program",
+      // the rhythm, which WasmEngine draws for the Rust engine
+      "preset",
+      "euclidHits",
+      "euclidLength",
+      "euclidRotate",
     ].map(
       (setting) => ({ kind: "voice", voice: 0, setting }) as ModulationTarget,
     ),

@@ -1,8 +1,9 @@
 import {
-  euclidean,
+  EuclidReading,
   RhythmPreset,
   RhythmPresetGroup,
   RhythmPresetSection,
+  readEuclid,
   recognizePattern,
   rhythmPreset,
   VoiceJSON,
@@ -28,15 +29,7 @@ export const presetSectionName = (
 ) => localized[`sequencer-preset-section-${section}`]
 
 /** What the Presets panel reads off a voice's dots. */
-export interface PatternReading {
-  /** how many of the pattern's dots are on: the Euclidean hits */
-  hits: number
-  /** how many dots the pattern runs to */
-  length: number
-  /** how far the dots are E(hits, length) turned, or 0 if they aren't */
-  rotate: number
-  /** whether the dots are E(hits, length, rotate) */
-  euclidean: boolean
+export interface PatternReading extends EuclidReading {
   /** the named rhythm the dots are, if they are one */
   preset: RhythmPreset | undefined
 }
@@ -53,22 +46,9 @@ export const readPattern = (
   voice: Pick<VoiceJSON, "pattern" | "patternLength">,
   last?: number,
 ): PatternReading => {
-  const length = voice.patternLength
-  const dots = voice.pattern.slice(0, length)
-  const hits = dots.filter((dot) => dot.on).length
-  const matches = (rotate: number) =>
-    euclidean(hits, length, rotate).every((on, index) => on === dots[index].on)
-  const turns = Array.from({ length }, (_, index) => index)
-  const rotate =
-    last !== undefined && last >= 0 && last < length && matches(last)
-      ? last
-      : turns.find(matches)
   const recognized = recognizePattern(voice)
   return {
-    hits,
-    length,
-    rotate: rotate ?? 0,
-    euclidean: rotate !== undefined,
+    ...readEuclid(voice, last),
     preset:
       recognized?.kind === "preset" ? rhythmPreset(recognized.id) : undefined,
   }

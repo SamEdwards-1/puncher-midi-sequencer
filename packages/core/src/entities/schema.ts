@@ -238,6 +238,11 @@ export const ModulationTargetSchema: Check<ModulationTarget> = before(
         "patternLength",
         "channel",
         "program",
+        // its rhythm, since file version 8
+        "preset",
+        "euclidHits",
+        "euclidLength",
+        "euclidRotate",
       ]),
     }),
     sequencer: object({
@@ -286,7 +291,9 @@ const ModulationValueSchema: Check<ModulationValue> = union(
 /**
  * A range's end is read as the setting's value nearest it, for a number;
  * one the setting has no such value for — a scale the sequencer no longer
- * offers, say — as the setting's first or last value.
+ * offers, say — as the setting's first or last value. A Preset range's ends
+ * are preset ids: once a patch can hold custom presets (#257), their ids
+ * must be among its choices here, or a range ending on one is lost on load.
  */
 export const ModulationSchema: Check<ModulationJSON> = after(
   object({

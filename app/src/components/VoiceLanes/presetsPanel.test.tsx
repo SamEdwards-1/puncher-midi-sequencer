@@ -16,6 +16,7 @@ import {
   screen,
   within,
 } from "@testing-library/react"
+import { runInAction } from "mobx"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
@@ -257,6 +258,57 @@ describe("the Presets panel", () => {
       lanes().getByRole("button", { name: "Voice 1 Dot 1" }),
     )
     expect(dialog()).toBeNull()
+  })
+})
+
+describe("the Presets panel's modulation", () => {
+  const gear = (setting: string) =>
+    within(dialog() as HTMLElement).getByRole("button", {
+      name: `Modulation settings: Voice 1 · ${setting}`,
+    })
+
+  it("gives Preset, Hits, Length and Rotate a gear, Preset's running through the presets as a select's does", async () => {
+    await openPanel()
+    for (const setting of [
+      "Euclidean hits",
+      "Euclidean length",
+      "Euclidean rotate",
+      "Pace",
+    ]) {
+      expect(gear(setting)).toBeInTheDocument()
+    }
+    fireEvent.click(gear("Preset"))
+    const from = screen.getByLabelText("Voice 1 · Preset From")
+    const values = Array.from(
+      from.querySelectorAll("option"),
+      (each) => each.textContent,
+    )
+    expect(values).toHaveLength(RHYTHM_PRESETS.length + 1)
+    expect(values[0]).toBe("As drawn")
+    expect(values).toContain("Tresillo")
+  })
+
+  it("shows the preset a playing step has it at, and the voice's own while the list is pointed at", async () => {
+    await openPanel()
+    act(() =>
+      runInAction(() => {
+        rootStore.player.modulated = [
+          {
+            target: { kind: "voice", voice: 0, setting: "preset" },
+            cc: 20,
+            ccValue: 127,
+            value: "tresillo",
+          },
+        ]
+      }),
+    )
+    expect(current()).toBe("Tresillo")
+    expect(selectedPresets()).toEqual(["tresillo"])
+    expect(list()).toHaveAttribute("data-live", "true")
+
+    fireEvent.mouseEnter(list())
+    expect(current()).toBe("Custom")
+    expect(selectedPresets()).toEqual([])
   })
 })
 

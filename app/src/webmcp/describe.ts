@@ -242,7 +242,7 @@ export const describeSequencer = (patch: PatchJSON) => ({
 /**
  * One of a setting's values as set_modulations takes it: a pace's or a
  * rule's id, a gate in percent, semitones, a fit, a pattern length, a
- * scale or "none", or whether an action is on.
+ * scale or "none", a preset's id or "none", or whether an action is on.
  */
 export const modulationValueName = (
   target: ModulationTarget,
@@ -255,6 +255,9 @@ export const modulationValueName = (
       return TONICS[value as number]
     case "scale":
       return value === null ? "none" : scaleNameLabel(value as string)
+    case "preset":
+      // a preset's id, or none for the voice's own dots as drawn
+      return value === null ? "none" : (value as string)
     case "program":
       return gmProgramName(value as number)
     case "condition":

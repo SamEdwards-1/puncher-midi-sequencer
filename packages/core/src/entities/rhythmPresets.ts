@@ -379,3 +379,37 @@ export const recognizePattern = (
   }
   return null
 }
+
+/**
+ * The presets in the order the Presets panel lists them: section by
+ * section, group by group. A modulated Preset runs through them in this
+ * order, as a modulated select runs through its options.
+ */
+export const RHYTHM_PRESETS_LISTED: readonly RhythmPreset[] =
+  RHYTHM_PRESET_SECTIONS.flatMap((section) =>
+    section.groups.flatMap((group) =>
+      RHYTHM_PRESETS.filter((preset) => preset.group === group),
+    ),
+  )
+
+/**
+ * A voice as a preset leaves it (see applyRhythmPreset): its dots, their
+ * number as the pattern length, its pace and, where it has one, its rule.
+ * The preset's dots keep nothing of the ones they replace, and those past
+ * its length go back to defaults. The voice itself for an unknown id.
+ */
+export const withRhythmPreset = (voice: VoiceJSON, id: string): VoiceJSON => {
+  const preset = rhythmPreset(id)
+  if (!preset) return voice
+  const dots = presetDots(preset)
+  return {
+    ...voice,
+    pattern: Array.from(
+      { length: voice.pattern.length },
+      (_, index) => dots[index] ?? createDefaultPatternStep(),
+    ),
+    patternLength: dots.length,
+    pace: preset.pace,
+    ...(preset.rule ? { rule: preset.rule } : {}),
+  }
+}

@@ -54,6 +54,8 @@ On a phone, the wand beside the open voice's settings button opens the presets i
 
 Under the list, **Hits**, **Length**, and **Rotate** draw a **Euclidean rhythm**: Hits dots on, spread as evenly as they go over a pattern Length dots long, turned Rotate dots later. The steppers start from the dots the voice has — how many are on, how long the pattern is, and how far they are turned — and any change redraws the dots at once. A Euclidean rhythm is written E(hits, length): E(3, 8) is the tresillo, three hits over eight dots.
 
+Preset, Hits, Length, Rotate, and Pace each have a gear, so a step's envelope can change the voice's rhythm on that step alone. The dots you draw are kept, and steps without an envelope play them as drawn. See [Modulate a voice's rhythm](/docs/modulation#rhythm).
+
 Next come the voice's **Pace**, the same control as in its strip, and the **Edit** bar:
 
 | Edit | What it does |

@@ -14,6 +14,8 @@ import { flushSync } from "react-dom"
 import { usePatchEditor } from "../../actions/patch"
 import { usePresetPreview } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { targetKey } from "../Modulation/ModulatedField"
+import { ModulationButton } from "../Modulation/ModulationButton"
 import { STRIP_LABEL, StripRow, useStripPanelDismiss } from "../Strip/Strip"
 import { cn } from "../ui/cn"
 import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
@@ -22,8 +24,8 @@ import {
   PatternEdits,
   PresetsFoot,
   useEuclid,
+  useShownPreset,
 } from "./PresetsControls"
-import { presetName } from "./presets"
 import { placePanel } from "./presetsPlacement"
 
 // the narrowest the panel gets
@@ -44,6 +46,8 @@ const POPOVER =
  * neither side. At the top, the named rhythms under Percussion and Melody
  * (PresetList), the one the dots are checked and named beside Preset, or
  * Custom; the one looked at is drawn on the card's dots until it is chosen.
+ * Preset, Hits, Length, Rotate and Pace each have a gear, so a CC can drive
+ * them per step (rhythmModulation.ts says how a step plays them).
  * Below it the Euclidean steppers, Hits, Length and Rotate, which redraw
  * the dots as E(hits, length) turned as soon as one changes; then the
  * voice's own pace (`pace`, the strip's control), and the edits that
@@ -66,6 +70,7 @@ export const PresetsPanel: FC<{
   const panel = useRef<HTMLDivElement>(null)
   useStripPanelDismiss(panel, onClose)
   const { reading, redraw } = useEuclid(voiceIndex)
+  const shownPreset = useShownPreset(voiceIndex, reading)
 
   // Under the card's ring, or over it, from the wand, no wider than the
   // lanes leave room for; following them as the page scrolls. In the top
@@ -159,32 +164,55 @@ export const PresetsPanel: FC<{
       className="ds-popover fixed inset-auto z-30 m-0 box-border flex w-max flex-col gap-strip overflow-y-auto border px-strip py-strip text-fg shadow-[0_1rem_3rem_var(--midiseq-shadow)] [&>*:not([data-presets-list])]:flex-none"
       style={place}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-strip">
-        <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
-          {format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+      {/* The header and the list are one field, Preset, as a select is: its
+          gear shows while either is pointed at, and while a playing step
+          drives the preset both show the step's, in the envelopes' colour.
+          `contents`, so the two stay the panel's own rows and the list the
+          one that shrinks. */}
+      <div {...shownPreset.control} className="group/control contents">
+        <div className="flex flex-none flex-wrap items-baseline justify-between gap-x-strip">
+          <div aria-hidden className={cn(STRIP_LABEL, "font-semibold")}>
+            {format("sequencer-presets-of", { voice: voiceIndex + 1 })}
+          </div>
+          {/* the rhythm the dots are, or Custom: what the list is named by */}
+          <div className="flex items-baseline gap-group">
+            <span id={presetLabel} className={STRIP_LABEL}>
+              {localized["sequencer-preset"]}
+            </span>
+            <span
+              data-preset-current
+              data-live={shownPreset.live}
+              className={cn(
+                "text-small",
+                shownPreset.live ? "text-envelope" : "text-fg-secondary",
+              )}
+            >
+              {shownPreset.name}
+            </span>
+            <ModulationButton
+              key={targetKey(shownPreset.target)}
+              target={shownPreset.target}
+              ofControl
+              className="self-center"
+            />
+          </div>
         </div>
-        {/* the rhythm the dots are, or Custom: what the list is named by */}
-        <div className="flex items-baseline gap-group">
-          <span id={presetLabel} className={STRIP_LABEL}>
-            {localized["sequencer-preset"]}
-          </span>
-          <span data-preset-current className="text-small text-fg-secondary">
-            {reading.preset
-              ? presetName(localized, reading.preset)
-              : localized["sequencer-preset-custom"]}
-          </span>
-        </div>
+        <PresetList
+          selected={shownPreset.selected}
+          live={shownPreset.live}
+          labelledBy={presetLabel}
+          listRef={list}
+          onPreview={preview}
+          onChoose={(preset) => editor.applyRhythmPreset(voiceIndex, preset)}
+        />
       </div>
-      <PresetList
-        selected={reading.preset?.id}
-        labelledBy={presetLabel}
-        listRef={list}
-        onPreview={preview}
-        onChoose={(preset) => editor.applyRhythmPreset(voiceIndex, preset)}
-      />
       <div className="flex flex-wrap items-end gap-strip">
         <div className="flex items-end gap-strip">
-          <EuclidSteppers reading={reading} redraw={redraw} />
+          <EuclidSteppers
+            voiceIndex={voiceIndex}
+            reading={reading}
+            redraw={redraw}
+          />
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-strip">

@@ -105,6 +105,21 @@ pub struct Patch {
     pub voices: Vec<Voice>,
     pub mod_outs: Vec<ModOut>,
     pub modulations: Vec<Modulation>,
+    // Not part of a saved patch: WasmEngine.ts adds it, by voice then step,
+    // the dots each step's rhythm modulations (preset, Euclidean hits,
+    // length, rotate) draw, or null where the step plays the voice as drawn.
+    // Presets and the hand-edit rule live in the core's rhythmModulation.ts
+    // only; working them out there keeps the two engines from drifting.
+    #[serde(default)]
+    pub rhythms: Vec<Vec<Option<Rhythm>>>,
+}
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rhythm {
+    pub pattern: Vec<Dot>,
+    pub pattern_length: usize,
+    pub pace: String,
+    pub rule: String,
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Loop {

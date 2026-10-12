@@ -7,6 +7,13 @@ import {
   modulationTargetKey,
 } from "./lookup"
 import { PACES, PaceId } from "./paces"
+import {
+  isRhythmSetting,
+  ownRhythmValue,
+  RhythmValues,
+  rhythmChoices,
+  withRhythm,
+} from "./rhythmModulation"
 import { SCALE_FITS, ScaleFit, ScaleJSON } from "./scale"
 import {
   ActionTarget,
@@ -168,6 +175,11 @@ export const modulationChoices = (
       return CHANNELS
     case "program":
       return PROGRAMS
+    case "preset":
+    case "euclidHits":
+    case "euclidLength":
+    case "euclidRotate":
+      return rhythmChoices(target.setting)
     case "enabled":
     case "syncVoices":
     case "hold":
@@ -356,7 +368,10 @@ export const settingValue = (
     return false
   }
   if (target.kind === "voice") {
-    return patch.voices[target.voice][target.setting]
+    const voice = patch.voices[target.voice]
+    return isRhythmSetting(target.setting)
+      ? ownRhythmValue(voice, target.setting)
+      : voice[target.setting]
   }
   if (target.kind === "dot") {
     return patch.voices[target.voice].pattern[target.dot][target.setting]
@@ -446,10 +461,62 @@ const envelopeCC = (
   return exact === null ? null : Math.round(exact)
 }
 
+// A voice as each set of rhythm values plays it, for as long as the voice
+// is: withRhythm parses presets and redraws dots, which the engine would
+// otherwise do at every dot. The key is the values in modulation order.
+const rhythmVoices = new WeakMap<VoiceJSON, Map<string, VoiceJSON>>()
+
+/**
+ * A voice's dots as `step` plays them, with its preset, length, pace and
+ * rule: the voice itself unless the step drives one of its rhythm settings
+ * to a value its dots aren't (see rhythmModulation.ts for the rule). Read
+ * as the step lands, so it holds for the whole step.
+ */
+export const rhythmVoice = (
+  patch: PatchJSON,
+  voice: VoiceIndex,
+  step: StepIndex,
+): VoiceJSON => {
+  const own = patch.voices[voice]
+  const modulations = modulationLookup(patch.modulations).rhythms[voice]
+  if (modulations.length === 0) {
+    return own
+  }
+  let values: RhythmValues | undefined
+  for (const modulation of modulations) {
+    const { target } = modulation
+    const cc = envelopeCC(patch.steps[step], modulation.cc, 0)
+    if (
+      cc !== null &&
+      target.kind === "voice" &&
+      isRhythmSetting(target.setting)
+    ) {
+      values ??= {}
+      values[target.setting] = modulationValueAt(modulation, cc)
+    }
+  }
+  if (values === undefined) {
+    return own
+  }
+  const key = JSON.stringify(values)
+  let known = rhythmVoices.get(own)
+  if (known === undefined) {
+    known = new Map()
+    rhythmVoices.set(own, known)
+  }
+  let played = known.get(key)
+  if (played === undefined) {
+    played = withRhythm(own, values)
+    known.set(key, played)
+  }
+  return played
+}
+
 /**
  * A voice's settings `time` beats into `step`: its own, but for any a
  * modulation drives there — where the step has an envelope for its CC, the
- * value that stands for.
+ * value that stands for. Its rhythm comes first (rhythmVoice), so a step
+ * driving its pace or rule too has the last word over a preset's.
  */
 export const modulatedVoice = (
   patch: PatchJSON,
@@ -457,7 +524,7 @@ export const modulatedVoice = (
   step: StepIndex,
   time: number,
 ): VoiceJSON => {
-  let settings = patch.voices[voice]
+  let settings = rhythmVoice(patch, voice, step)
   for (const modulation of modulationLookup(patch.modulations).voices[voice]) {
     const { target } = modulation
     if (target.kind !== "voice") {
@@ -592,9 +659,9 @@ export const movedScale = (
 }
 
 /**
- * A voice's dot `time` beats into `step`, its options as the step's
- * envelopes drive them; null where nothing drives any of them, and the dot
- * plays as the pattern has it.
+ * A voice's dot `time` beats into `step`: as the step's rhythm draws it
+ * (rhythmVoice), its options as the step's envelopes drive them; null where
+ * nothing drives any of that, and the dot plays as the pattern has it.
  */
 export const modulatedDot = (
   patch: PatchJSON,
@@ -603,13 +670,14 @@ export const modulatedDot = (
   step: StepIndex,
   time: number,
 ): PatternStepJSON | null => {
+  const drawn = rhythmVoice(patch, voice, step)
   const modulations = modulationLookup(patch.modulations).dots.get(
     dotKey(voice, dot),
   )
   if (modulations === undefined) {
-    return null
+    return drawn === patch.voices[voice] ? null : drawn.pattern[dot]
   }
-  let settings = patch.voices[voice].pattern[dot]
+  let settings = drawn.pattern[dot]
   for (const modulation of modulations) {
     const { target } = modulation
     if (target.kind !== "dot") {
@@ -667,8 +735,8 @@ export interface ModulatedSetting {
 /**
  * Every setting `step` modulates, `time` beats in, and what it has them at:
  * those with an envelope for their CC on the step. The sequencer's pace,
- * Sync voices and a voice's Sync are as the step landed, since that is the
- * only time they are read.
+ * Sync voices, a voice's Sync and its rhythm settings are as the step
+ * landed, since that is the only time they are read.
  */
 export const modulatedSettings = (
   patch: PatchJSON,
@@ -680,7 +748,8 @@ export const modulatedSettings = (
     const landed =
       (target.kind === "sequencer" &&
         (target.setting === "pace" || target.setting === "syncVoices")) ||
-      target.setting === "sync"
+      target.setting === "sync" ||
+      (target.kind === "voice" && isRhythmSetting(target.setting))
     const ccValue = envelopeCC(patch.steps[step], cc, landed ? 0 : time)
     return ccValue === null
       ? []

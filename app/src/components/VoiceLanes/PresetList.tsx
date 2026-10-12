@@ -57,6 +57,9 @@ const COLUMNS = RHYTHM_PRESET_SECTIONS.map((_, column) =>
  */
 export const PresetList: FC<{
   selected: string | undefined
+  /** `selected` is a playing step's, as its envelope drives the voice's
+   * Preset: its check is in the envelopes' colour */
+  live?: boolean
   labelledBy: string
   listRef?: RefObject<HTMLDivElement | null>
   /** in a phone's sheet: as tall as it is, the sheet scrolling it, each
@@ -66,6 +69,7 @@ export const PresetList: FC<{
   onChoose: (id: string) => void
 }> = ({
   selected,
+  live = false,
   labelledBy,
   listRef,
   sheet = false,
@@ -201,6 +205,7 @@ export const PresetList: FC<{
         focused && active >= 0 ? optionId(active) : undefined
       }
       data-presets-list
+      data-live={live}
       // a sheet's content, not a popup in it for Escape to close first
       data-sheet-list={sheet ? "" : undefined}
       style={sheet ? undefined : { maxHeight: PRESET_LIST_HEIGHT }}
@@ -288,7 +293,10 @@ export const PresetList: FC<{
                         <CheckIcon
                           size={14}
                           aria-hidden="true"
-                          className={cn(!current && "invisible")}
+                          className={cn(
+                            !current && "invisible",
+                            live && !lit && "text-envelope",
+                          )}
                         />
                         <span data-preset-name className="min-w-0">
                           {presetName(localized, preset)}
