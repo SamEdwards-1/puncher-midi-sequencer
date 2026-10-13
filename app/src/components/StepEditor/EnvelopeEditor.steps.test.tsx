@@ -24,6 +24,7 @@ import {
   X,
   Y,
 } from "../../test/envelopeEditor"
+import { stepName } from "../../test/names"
 import { makeScale } from "../../theory/scales"
 import { App } from "../App/App"
 
@@ -158,7 +159,7 @@ describe("clicking between steps", () => {
       .getAllByRole("tab")
       .find((tab) => tab.getAttribute("aria-selected") === "true")
       ?.textContent?.trim()
-  const step = (n: number) => click(`Step ${n}`)
+  const step = (n: number) => click(stepName(n))
   const on = (index: number) => patch().steps[index].envelopes
 
   it("keeps a CC tab open, showing each step's own envelope", () => {

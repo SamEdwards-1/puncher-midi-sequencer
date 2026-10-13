@@ -1,6 +1,4 @@
-import DeleteOutlineIcon from "mdi-react/DeleteOutlineIcon"
-import InformationOutlineIcon from "mdi-react/InformationOutlineIcon"
-import { ChangeEvent, FC, useId, useState } from "react"
+import { ChangeEvent, FC, useId, useRef, useState } from "react"
 import { useMIDIDevice } from "../../hooks/useMIDIDevice"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
@@ -18,6 +16,8 @@ import {
 } from "../../stores/SoundFontStore"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
+import { DeleteOutlineIcon, InformationOutlineIcon } from "../ui/mdi"
 
 const MESSAGE = "m-0 text-small text-fg-tertiary"
 
@@ -37,6 +37,7 @@ export const SoundFontSettings: FC = () => {
   const format = useFormat()
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState<unknown>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   const inUse = [...outputNames.all, ...outputNames.voices].includes(
     BUILTIN_OUTPUT,
@@ -69,6 +70,7 @@ export const SoundFontSettings: FC = () => {
       </p>
 
       <div
+        ref={list}
         role="radiogroup"
         aria-label={localized["sequencer-soundfont-list"]}
         className="flex flex-col"
@@ -82,16 +84,27 @@ export const SoundFontSettings: FC = () => {
               inUse && file.id === selectedId && synthState === "loading"
             }
             onSelect={() => soundFonts.select(file.id)}
-            onRemove={() => void soundFonts.remove(file.id)}
+            onRemove={() =>
+              void soundFonts.remove(file.id).then(() =>
+                // gone with its row: the focus to the SoundFont chosen
+                focusAfter(() =>
+                  list.current?.querySelector("input[type='radio']:checked"),
+                ),
+              )
+            }
           />
         ))}
       </div>
 
-      {inUse && synthState === "error" && (
-        <p className={MESSAGE}>
-          <Localized name="sequencer-synth-error" /> {synthError}
-        </p>
-      )}
+      {/* mounted before the error, empty and out of the flow, so it is
+          read out when one arrives (#303) */}
+      <div role="alert" className="empty:absolute">
+        {inUse && synthState === "error" && (
+          <p className={MESSAGE}>
+            <Localized name="sequencer-synth-error" /> {synthError}
+          </p>
+        )}
+      </div>
       {!inUse && (
         <p className={MESSAGE}>
           <Localized name="sequencer-soundfont-off-hint" />
@@ -122,12 +135,15 @@ export const SoundFontSettings: FC = () => {
             className="sr-only"
           />
         </label>
-        {addError !== null && (
-          <p className={MESSAGE}>
-            <Localized name="sequencer-soundfont-add-error" />{" "}
-            {errorMessage(addError, format)}
-          </p>
-        )}
+        {/* mounted before the error, empty and out of the flow (#303) */}
+        <div role="alert" className="empty:absolute">
+          {addError !== null && (
+            <p className={MESSAGE}>
+              <Localized name="sequencer-soundfont-add-error" />{" "}
+              {errorMessage(addError, format)}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-3 rounded-md bg-background-secondary px-4 py-3 text-small text-fg">
@@ -166,15 +182,19 @@ const SoundFontRow: FC<{
             {selected && <span className="h-2 w-2 rounded-full bg-fg" />}
           </span>
           <span className="min-w-0 truncate">{file.name}</span>
-          {loading && (
-            <output className="flex flex-none items-center gap-2 text-small text-fg-tertiary">
-              <span
-                aria-hidden
-                className="h-3 w-3 rounded-full border-2 border-fg-tertiary border-t-theme motion-safe:animate-spin"
-              />
-              <Localized name="sequencer-soundfont-loading" />
-            </output>
-          )}
+          {/* mounted while idle, empty and out of the flow, so the loading
+              is read out when it starts (#303) */}
+          <output className="flex flex-none items-center gap-2 text-small text-fg-tertiary empty:absolute">
+            {loading && (
+              <>
+                <span
+                  aria-hidden
+                  className="h-3 w-3 rounded-full border-2 border-fg-tertiary border-t-theme motion-safe:animate-spin"
+                />
+                <Localized name="sequencer-soundfont-loading" />
+              </>
+            )}
+          </output>
         </label>
         {!file.builtIn && (
           <IconButton aria-label={remove} title={remove} onClick={onRemove}>

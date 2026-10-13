@@ -22,6 +22,7 @@ import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -73,6 +74,9 @@ let rootStore: RootStore
 const patch = () => rootStore.sequencerStore.patch
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }))
+// an item of the open File menu, a menuitem since #312's real menus
+const menuItem = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("menuitem", { name }))
 
 const setup = (
   options: Partial<ConstructorParameters<typeof RootStore>[0]> = {},
@@ -107,7 +111,7 @@ describe("files", () => {
     click("Tempo up")
 
     click("File")
-    click("Save")
+    menuItem("Save")
 
     await waitFor(() => expect(files.written).toHaveLength(1))
     expect(JSON.parse(files.written[0])).toMatchObject({
@@ -125,7 +129,7 @@ describe("files", () => {
     setup({ fileService: files.service })
 
     click("File")
-    click("Open…")
+    menuItem("Open…")
 
     await waitFor(() => expect(patch().tempo).toBe(96))
     expect(rootStore.sequencerStore.isSaved).toBe(true)
@@ -139,7 +143,7 @@ describe("files", () => {
     const alert = vi.mocked(window.alert)
 
     click("File")
-    click("Open…")
+    menuItem("Open…")
 
     await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls[0][0]).toMatch(/Couldn't open that file/)
@@ -157,7 +161,7 @@ describe("files", () => {
     click("Record")
 
     click("File")
-    click("New")
+    menuItem("New")
 
     expect(patch().tempo).toBe(120)
     expect(patch().steps.every((step) => step.notes.length === 0)).toBe(true)
@@ -286,7 +290,7 @@ describe("saving everything", () => {
     )
 
     click("File")
-    click("Save")
+    menuItem("Save")
 
     await waitFor(() => expect(files.written).toHaveLength(1))
     const saved = parseFile(files.written[0])
@@ -459,7 +463,7 @@ describe("ending a take", () => {
     rootStore.midiInput.handleMessage([0x90, 60, 100])
 
     click("File")
-    click("Save")
+    menuItem("Save")
 
     expect(rootStore.recorder.isRecording).toBe(false)
     await waitFor(() => expect(files.written).toHaveLength(1))
@@ -473,7 +477,7 @@ describe("ending a take", () => {
     arm()
 
     click("File")
-    click(/Save As/i)
+    menuItem(/Save As/i)
 
     expect(rootStore.recorder.isRecording).toBe(false)
     await waitFor(() => expect(files.written).toHaveLength(1))
@@ -486,7 +490,7 @@ describe("ending a take", () => {
     arm()
 
     click("File")
-    click("Open…")
+    menuItem("Open…")
     await waitFor(() => expect(patch().tempo).toBe(96))
 
     expect(rootStore.recorder.isRecording).toBe(false)
@@ -503,7 +507,7 @@ describe("ending a take", () => {
     arm()
 
     click("File")
-    click("Open…")
+    menuItem("Open…")
 
     expect(rootStore.recorder.isRecording).toBe(true)
   })
@@ -546,7 +550,7 @@ describe("ending a take", () => {
     setup()
     arm()
 
-    click("Step 5")
+    click(stepName(5))
     expect(rootStore.recorder.isRecording).toBe(true)
     expect(rootStore.recorder.target).toBe(4)
   })

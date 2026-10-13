@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { savedThemes, savedThemesCSS } from "virtual:puncher-themes"
 import { describe, expect, it } from "vitest"
-import { parseColour } from "./colour.ts"
+import { parseColour, type RGBA } from "./colour.ts"
+import { shortfalls } from "./contrast.ts"
 import { builtInPalettes, paletteOf } from "./fromVSCode.ts"
 import {
   activeTheme,
@@ -72,6 +73,37 @@ describe("the theme projects saved from the studio", () => {
   )("%s has every colour the built-in themes have", (id) => {
     const palette = paletteOf(savedThemesCSS[id], `:root[data-theme="${id}"]`)
     expect(Object.keys(palette)).toEqual(expect.arrayContaining(colourNames))
+  })
+})
+
+// WCAG 1.4.3 and 1.4.11 (#300): every theme, the built-in two in styles.css,
+// each made from a VS Code theme and each saved from the studio, keeps its
+// text at 4.5:1 and its field edges and focus ring at 3:1 on the surfaces
+// they're drawn on (the pairs in contrast.ts).
+describe("every theme's contrast", () => {
+  const styles = read("../styles.css")
+  const themes: [string, string, string][] = [
+    ["dark", styles, ":root"],
+    ["light", styles, ':root[data-theme="light"]'],
+    ...fromVSCode.map(({ id }): [string, string, string] => [
+      id,
+      sheets[`./themes/${id}.css`],
+      `:root[data-theme="${id}"]`,
+    ]),
+    ...savedThemes.map(({ id }): [string, string, string] => [
+      id,
+      savedThemesCSS[id],
+      `:root[data-theme="${id}"]`,
+    ]),
+  ]
+  it.each(themes)("%s keeps its text and edges legible", (_, css, selector) => {
+    const palette = paletteOf(css, selector)
+    const colour = (name: string) => parseColour(palette[name]) as RGBA
+    const failing = shortfalls(colour).map(
+      ({ fore, ground, minimum, ratio }) =>
+        `${fore} on ${ground}: ${ratio.toFixed(2)} < ${minimum}`,
+    )
+    expect(failing).toEqual([])
   })
 })
 

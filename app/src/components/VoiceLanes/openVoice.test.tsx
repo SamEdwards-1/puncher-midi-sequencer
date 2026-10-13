@@ -18,6 +18,7 @@ import {
   pick,
 } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
+import { voiceHead } from "../../test/names"
 import { App } from "../App/App"
 import { LONG_PRESS_MS } from "./longPress"
 
@@ -101,7 +102,10 @@ describe("opening a voice", () => {
   })
 
   it("says whether a dot is on, as a click switches it", () => {
-    expect(dot(1, 2)).toHaveAttribute("aria-pressed", "true")
+    // closed, the dot opens the voice rather than switching, so it says on
+    // or off in its description, not as a pressed state
+    expect(dot(1, 2)).not.toHaveAttribute("aria-pressed")
+    expect(dot(1, 2)).toHaveAccessibleDescription("On. Opens the voice.")
     // the first click opens the voice, the second switches the dot
     fireEvent.click(dot(1, 2))
     expect(dot(1, 2)).toHaveAttribute("aria-pressed", "true")
@@ -156,15 +160,15 @@ describe("opening a voice", () => {
   })
 
   it("opens from the voice's header, on the dot it last had", () => {
-    fireEvent.click(lanes().getByRole("button", { name: "Select voice 2" }))
+    fireEvent.click(lanes().getByRole("button", { name: voiceHead(2) }))
     expect(isOpen(2)).toBe("true")
     expect(selected(2)).toEqual([1])
 
     fireEvent.contextMenu(dot(2, 6))
-    fireEvent.click(lanes().getByRole("button", { name: "Select voice 1" }))
+    fireEvent.click(lanes().getByRole("button", { name: voiceHead(1) }))
     fireEvent.click(lanes().getByRole("button", { name: "Close voice 2" }))
     expect(isOpen(2)).toBe("false")
-    fireEvent.click(lanes().getByRole("button", { name: "Select voice 2" }))
+    fireEvent.click(lanes().getByRole("button", { name: voiceHead(2) }))
     expect(selected(2)).toEqual([6])
   })
 
@@ -218,7 +222,7 @@ describe("opening a voice", () => {
   })
 
   it("closes again from its header, as its expanded state says", () => {
-    const header = lanes().getByRole("button", { name: "Select voice 3" })
+    const header = lanes().getByRole("button", { name: voiceHead(3) })
     fireEvent.click(header)
     expect(header).toHaveAttribute("aria-expanded", "true")
     fireEvent.click(header)
@@ -266,7 +270,7 @@ describe("closing a voice", () => {
 
   it("closes on Escape, but not while a field is typed in", () => {
     fireEvent.contextMenu(dot(1, 1))
-    const field = dotOptions(1, 1).getByRole("textbox", { name: "Velocity" })
+    const field = dotOptions(1, 1).getByRole("spinbutton", { name: "Velocity" })
     field.focus()
     fireEvent.keyDown(field, { key: "Escape" })
     expect(isOpen(1)).toBe("true")
@@ -284,7 +288,7 @@ describe("closing a voice", () => {
       }),
     )
     const menu = screen.getByRole("menu")
-    fireEvent.keyDown(within(menu).getAllByRole("button")[0], {
+    fireEvent.keyDown(within(menu).getAllByRole("menuitem")[0], {
       key: "Escape",
     })
     expect(screen.queryByRole("menu")).toBeNull()
@@ -332,11 +336,56 @@ describe("the keyboard", () => {
     expect(selected(1)).toEqual([16])
   })
 
-  it("leaves the arrows alone in a pip row", () => {
+  it("moves only the focus along a pip row, opening nothing", () => {
     fireEvent.contextMenu(dot(1, 2))
     fireEvent.keyDown(dot(2, 2), { key: "ArrowRight" })
     expect(isOpen(2)).toBe("false")
     expect(selected(1)).toEqual([2])
+    expect(document.activeElement).toBe(dot(2, 3))
+  })
+
+  it("makes each lane one Tab stop, not sixteen", () => {
+    const stops = (voice: number) =>
+      Array.from(
+        lane(voice).querySelectorAll<HTMLElement>("[data-dot-of]"),
+      ).filter((button) => button.tabIndex === 0)
+    expect(stops(2)).toEqual([dot(2, 1)])
+    fireEvent.contextMenu(dot(1, 5))
+    expect(stops(1)).toEqual([dot(1, 5)])
+  })
+})
+
+describe("a dot's state, said", () => {
+  it("claims no toggle state on a closed voice, whose dot opens it", () => {
+    const pip = dot(2, 1)
+    expect(pip).not.toHaveAttribute("aria-pressed")
+    expect(pip).toHaveAccessibleDescription(
+      patch().voices[1].pattern[0].on
+        ? "On. Opens the voice."
+        : "Off. Opens the voice.",
+    )
+  })
+
+  it("is a toggle in the open voice, its options' dot the current one", () => {
+    fireEvent.contextMenu(dot(1, 3))
+    expect(dot(1, 3)).toHaveAttribute("aria-pressed")
+    expect(dot(1, 3)).toHaveAttribute("aria-current", "true")
+    expect(dot(1, 4)).not.toHaveAttribute("aria-current")
+  })
+
+  it("says a dot is past the pattern's end, as it is drawn faint", () => {
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch(),
+        voices: patch().voices.map((voice, index) =>
+          index === 1 ? { ...voice, patternLength: 12 } : voice,
+        ),
+      }
+    })
+    expect(dot(2, 13)).toHaveAccessibleDescription(
+      /Opens the voice\. Past the pattern's end\.$/,
+    )
+    expect(dot(2, 12)).not.toHaveAccessibleDescription(/Past/)
   })
 })
 
@@ -352,8 +401,8 @@ describe("the dot's options", () => {
 
     fireEvent.click(options.getByRole("switch", { name: "Dot 2 on" }))
     pick(options, "Articulation", "Tie")
-    pick(options, "Accent", "+")
-    pick(options, "Ratchet", "4")
+    pick(options, "Accent", "Louder")
+    pick(options, "Ratchet", "Played 4 times")
     choose(options.getByLabelText("Probability"), "25%")
     choose(options.getByLabelText("Condition"), "1x")
     expect(patch().voices[0].pattern[1]).toMatchObject({
@@ -396,7 +445,7 @@ describe("the dot's options", () => {
         name: "Copy, paste, shift, swap, insert, reset",
       }),
     ).toBeNull()
-    pick(options, "Ratchet", "2")
+    pick(options, "Ratchet", "Played 2 times")
     dotEdit(options, "Shift right")
     expect(patch().voices[0].pattern[2].ratchet).toBe(2)
     expect(patch().voices[0].pattern[1].ratchet).toBe(1)
@@ -420,7 +469,7 @@ describe("the dot's options", () => {
     fireEvent.contextMenu(dot(1, 2))
     const options = dotOptions(1, 2)
     expect(options.queryByRole("button", { name: "Shift right" })).toBeNull()
-    pick(options, "Ratchet", "2")
+    pick(options, "Ratchet", "Played 2 times")
     moreItem(options, "Shift right")
     expect(patch().voices[0].pattern[2].ratchet).toBe(2)
     expect(patch().voices[0].pattern[1].ratchet).toBe(1)
@@ -490,8 +539,8 @@ describe("the voice's settings", () => {
     // the gate's value in its name
     expect(voice.getByText(/^Gate/).textContent).toBe("Gate · 50%")
     // the pattern's length the strip's first control
-    expect(voice.getAllByRole("textbox")[0]).toHaveAccessibleName("Pattern")
-    expect(voice.getByRole("textbox", { name: "Pattern" })).toHaveValue("16")
+    expect(voice.getAllByRole("spinbutton")[0]).toHaveAccessibleName("Pattern")
+    expect(voice.getByRole("spinbutton", { name: "Pattern" })).toHaveValue("16")
     // the summary's values are controls now; the cycles stay
     expect(lane(1).querySelector("[data-summary]")).toBeNull()
     expect(lane(1).querySelector("[data-lane-cycles]")?.textContent).toBe(

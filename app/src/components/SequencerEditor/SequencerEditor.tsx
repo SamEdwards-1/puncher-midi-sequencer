@@ -12,18 +12,23 @@ import { OutputStatus } from "../MIDIOutputs/OutputStatus"
 import { SequenceGrid } from "../SequenceGrid/SequenceGrid"
 import { PhoneStep } from "../StepEditor/PhoneStep"
 import { TopBar } from "../TopBar/TopBar"
+import { TransportStatus } from "../TransportPanel/TransportStatus"
 import { cn } from "../ui/cn"
 import { Columns, STEP_UNDER_GRID } from "./layout"
 
 export const SequencerEditor: FC = () => {
   const stepUnderGrid = useMediaQuery(STEP_UNDER_GRID)
   const columns: Columns = stepUnderGrid ? "one" : "phone"
+  const localized = useLocalization()
   useFollowPlayback()
 
   return (
     <div className="flex min-h-0 grow flex-col bg-background">
       <TopBar columns={columns} />
-      <div className="flex min-h-0 grow flex-col">
+      {/* the page's main landmark and its one h1, under the top bar's
+          transport and file controls (1.3.1, 2.4.1) */}
+      <main className="flex min-h-0 grow flex-col">
+        <h1 className="sr-only">{localized["sequencer-app-title"]}</h1>
         {columns === "one" ? (
           // the grid, the sequencer's settings in a row over it and a
           // voice's in its card among the lanes
@@ -31,9 +36,10 @@ export const SequencerEditor: FC = () => {
         ) : (
           <PhonePanes className="min-h-0 flex-1" />
         )}
-      </div>
+      </main>
       <OutputStatus />
       <MidiExportStatus />
+      <TransportStatus />
     </div>
   )
 }
@@ -101,6 +107,9 @@ const PhonePanes: FC<{ className?: string }> = ({ className }) => {
             id={tabId(name)}
             aria-selected={pane === name}
             aria-controls={pane === name ? panelId : undefined}
+            // one Tab stop for the tabs, the selected one's; the arrows
+            // move between them (APG tabs, 2.4.3)
+            tabIndex={pane === name ? 0 : -1}
             className={cn(
               // all of them in a 320 px window, in every language
               "h-11 min-w-0 flex-1 truncate border-b-[0.15rem] px-1 font-semibold text-body hover:bg-highlight",

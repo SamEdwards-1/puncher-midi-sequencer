@@ -12,6 +12,7 @@ import { FileService } from "../../services/FileService"
 import RootStore from "../../stores/RootStore"
 import { immediateStepWork, ManualTicker } from "../../test/fakes"
 import { editItem, fileItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 // A stand-in for the browser's file pickers, holding one file in memory.
@@ -79,6 +80,14 @@ describe("the patch's name", () => {
   it("is the grid's title", () => {
     setup()
     expect(title()).toHaveTextContent("Tidal Wren")
+  })
+
+  it("comes before the pads under it in the Tab order (2.4.3)", () => {
+    setup()
+    const pad = grid().getByRole("button", { name: stepName(1) })
+    expect(
+      title().compareDocumentPosition(pad) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it("is renamed with a click, as one undoable edit", () => {
@@ -160,7 +169,7 @@ describe("the patch's name", () => {
       setData: (type: string, value: string) => data.set(type, value),
     }
 
-    const step = grid().getByRole("button", { name: "Step 3" })
+    const step = grid().getByRole("button", { name: stepName(3) })
     fireEvent.pointerEnter(step)
     await act(async () => {})
     fireEvent.dragStart(step, {
@@ -177,7 +186,7 @@ describe("the patch's name", () => {
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
     rootStore.sequencerStore.patch = { ...patch(), name: "A/B: take?" }
     const data = new Map<string, string>()
-    const step = grid().getByRole("button", { name: "Step 1" })
+    const step = grid().getByRole("button", { name: stepName(1) })
     fireEvent.pointerEnter(step)
     await act(async () => {})
     fireEvent.dragStart(step, {

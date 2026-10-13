@@ -178,7 +178,11 @@ export const ExportOptions: FC<{
       </Section>
 
       <Section label={<Localized name="sequencer-export-tracks" />}>
-        <div className="flex gap-1">
+        {/* a named group, its fieldset's own frame taken off (1.3.1) */}
+        <fieldset
+          aria-label={localized["sequencer-export-tracks"]}
+          className="m-0 flex min-w-0 gap-1 border-0 p-0"
+        >
           {LAYOUTS.map((each) => (
             <Button
               key={each}
@@ -191,7 +195,7 @@ export const ExportOptions: FC<{
               <Localized name={`sequencer-export-layout-${each}`} />
             </Button>
           ))}
-        </div>
+        </fieldset>
       </Section>
 
       {passes && (

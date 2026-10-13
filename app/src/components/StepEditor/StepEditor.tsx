@@ -2,17 +2,11 @@ import {
   inScale,
   modulatedVoice,
   noteNumberToName,
-  PACE_LABELS,
   rulePositions,
   StepState,
   stepPace,
   VoiceIndex,
 } from "@midiseq/core"
-import AlertIcon from "mdi-react/AlertIcon"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import PlusIcon from "mdi-react/PlusIcon"
 import { comparer } from "mobx"
 import {
   FC,
@@ -34,6 +28,7 @@ import {
   useStepEditorOpen,
 } from "../../hooks/useSequencerView"
 import {
+  LocalizationKey,
   Localized,
   useFormat,
   useLocalization,
@@ -43,8 +38,17 @@ import { ScaleKeys } from "../Scale/ScaleKeys"
 import { StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 import { Point } from "../ui/Menu"
+import {
+  AlertIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  DotsHorizontalIcon,
+  PlusIcon,
+} from "../ui/mdi"
 import { parseNoteText, sanitizeNoteText } from "../ui/noteInput"
+import { paceLabel } from "../ui/PaceIcon"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
@@ -60,6 +64,14 @@ const Row: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
 )
 
 const STATES: StepState[] = ["normal", "rest", "skip"]
+
+// the whole step up or down, each by what it is named for
+const TRANSPOSES: [number, LocalizationKey][] = [
+  [-12, "sequencer-step-transpose-octave-down"],
+  [-1, "sequencer-step-transpose-semitone-down"],
+  [1, "sequencer-step-transpose-semitone-up"],
+  [12, "sequencer-step-transpose-octave-up"],
+]
 
 // the most notes the "Notes per step" setting offers, whose rows the editor
 // always has room for
@@ -174,6 +186,9 @@ export const StepEditor: FC<{
   // a whole 12 px tile (bg-dots' size, in styles.css), so no row of them
   // is cut off against the lanes' header.
   const dotted = useRef<HTMLDivElement>(null)
+  // the step's notes, Add note and the jump, where the focus goes once a
+  // note's or the jump's × has taken its own control away
+  const noteList = useRef<HTMLDivElement>(null)
   const [dotsRest, setDotsRest] = useState(0)
   useLayoutEffect(() => {
     const element = dotted.current
@@ -313,8 +328,8 @@ export const StepEditor: FC<{
                   data-step-scale
                 >
                   {[
-                    scale === null ? null : scaleLabel(scale),
-                    PACE_LABELS[pace],
+                    scale === null ? null : scaleLabel(scale, format),
+                    paceLabel(format, pace),
                   ]
                     .filter((part) => part !== null)
                     .join(" · ")}
@@ -332,7 +347,11 @@ export const StepEditor: FC<{
                         key={note}
                         className={cn(
                           "flex h-[1.4rem] flex-none items-center gap-label rounded-[0.4rem] bg-background-dark px-2 font-mono text-small",
-                          outside ? "text-error" : "text-fg-secondary",
+                          // struck through as well as red, so it isn't
+                          // told by colour alone (1.4.1)
+                          outside
+                            ? "text-error line-through"
+                            : "text-fg-secondary",
                           beyond && "opacity-45",
                         )}
                       >
@@ -345,6 +364,12 @@ export const StepEditor: FC<{
                           />
                         ))}
                         {noteNumberToName(note)}
+                        {outside && (
+                          <span className="sr-only">
+                            {", "}
+                            {localized["sequencer-step-out-of-scale"]}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -357,7 +382,9 @@ export const StepEditor: FC<{
                 )}
               >
                 {!phone && (
-                  <ButtonGroup>
+                  <ButtonGroup
+                    aria-label={localized["sequencer-step-selection-edits"]}
+                  >
                     <Button type="button" size="sm" onClick={selection.copy}>
                       <Localized name="sequencer-step-copy" />
                     </Button>
@@ -452,12 +479,13 @@ export const StepEditor: FC<{
                       <dd className={LABELLED}>
                         {scale === null
                           ? localized["sequencer-scale-none"]
-                          : scaleLabel(scale)}
+                          : scaleLabel(scale, format)}
                       </dd>
                     </dl>
                   </div>
 
                   <div
+                    ref={noteList}
                     className={cn(
                       "flex min-w-0 flex-col gap-label pl-panel",
                       GUTTER_RIGHT,
@@ -523,7 +551,25 @@ export const StepEditor: FC<{
                               },
                             )}
                             title={localized["sequencer-step-remove-note"]}
-                            onClick={() => removeNote(selected, position)}
+                            data-note-remove
+                            onClick={() => {
+                              removeNote(selected, position)
+                              // to the note that took its place, else the
+                              // one before, else Add note
+                              focusAfter(() => {
+                                const removes =
+                                  noteList.current?.querySelectorAll(
+                                    "[data-note-remove]",
+                                  )
+                                return (
+                                  removes?.[position] ??
+                                  removes?.[position - 1] ??
+                                  noteList.current?.querySelector(
+                                    "[data-add-note]",
+                                  )
+                                )
+                              })
+                            }}
                           >
                             <CloseIcon size={16} />
                           </IconButton>
@@ -583,6 +629,7 @@ export const StepEditor: FC<{
                       <Button
                         type="button"
                         size="sm"
+                        data-add-note
                         onClick={() =>
                           addNote(
                             selected,
@@ -597,6 +644,7 @@ export const StepEditor: FC<{
                         <Button
                           type="button"
                           size="sm"
+                          data-add-jump
                           onClick={() => setOpenedJump(selected)}
                         >
                           <PlusIcon size={14} />
@@ -604,13 +652,19 @@ export const StepEditor: FC<{
                         </Button>
                       )}
                       {/* the whole step up or down, at the far end */}
-                      <ButtonGroup className="ml-auto">
-                        {[-12, -1, 1, 12].map((semitones) => (
+                      <ButtonGroup
+                        className="ml-auto"
+                        aria-label={localized["sequencer-step-transpose"]}
+                      >
+                        {TRANSPOSES.map(([semitones, name]) => (
                           <Button
                             key={semitones}
                             type="button"
                             size="sm"
                             className="font-mono"
+                            // "+12" read out says nothing of what it does
+                            aria-label={localized[name]}
+                            title={localized[name]}
                             disabled={step.notes.length === 0}
                             onClick={() => transpose(selected, semitones)}
                           >
@@ -621,7 +675,15 @@ export const StepEditor: FC<{
                     </Row>
 
                     {jumpShown && (
-                      <JumpPatcher onRemove={() => setOpenedJump(null)} />
+                      <JumpPatcher
+                        onRemove={() => {
+                          setOpenedJump(null)
+                          // to Add jump, back in the jump's place
+                          focusAfter(() =>
+                            noteList.current?.querySelector("[data-add-jump]"),
+                          )
+                        }}
+                      />
                     )}
                   </div>
                 </div>

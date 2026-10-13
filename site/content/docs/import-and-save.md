@@ -13,7 +13,7 @@ The browser keeps a working copy every ten seconds. New, Open, and closing the t
 
 ## Import MIDI into steps {#import-midi}
 
-Choose **File → Import MIDI…**. Select the tracks and CCs, then set the starting step and notes per step. Drag the preview ruler to zoom or scroll; use the range handles to select the passage to import.
+Choose **File → Import MIDI…**. Select the tracks and CCs, then set the starting step and notes per step. Drag the preview ruler to zoom or scroll, or use the zoom buttons over the keys; use the range handles, or the **Start bar** and **End bar** steppers beside **Snap**, to select the passage to import.
 
 Notes enter steps in start-time order. Chords are ordered from low to high, and a key is stored only once per step. Note lengths do not determine how the resulting sequence plays: the sequencer and voices do that.
 

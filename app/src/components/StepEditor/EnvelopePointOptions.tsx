@@ -5,14 +5,14 @@ import {
   removePoint,
   snapToModulation,
 } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
-import { FC, useMemo } from "react"
+import { FC, useEffect, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
+import { CloseIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { usePopup } from "../ui/usePopup"
 
@@ -27,7 +27,8 @@ export interface EnvelopePointOptionsProps {
 }
 
 /**
- * One point of an envelope, opened by right-clicking it: its value typed,
+ * One point of an envelope, opened by right-clicking it, or by Enter on the
+ * roll's active point: its value typed,
  * stepped or dragged — a plain CC as a number, one that modulates a setting
  * as the setting's values — and a button to delete it. The point keeps its
  * time.
@@ -45,6 +46,12 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
   const format = useFormat()
   const { popup, at } = usePopup(requestedAt, onClose)
   const point = envelope.points[index]
+  // A dialog takes focus as it opens, onto its value, so the keyboard can
+  // carry on into it; the roll takes it back on Escape.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on opening only
+  useEffect(() => {
+    popup.current?.querySelector<HTMLElement>("input")?.focus()
+  }, [])
   const customPresets = usePatchSelector((patch) => patch.customPresets)
   const options = useMemo(
     () =>
@@ -57,9 +64,10 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
               value,
               localized,
               customPresets,
+              format,
             ),
           })),
-    [modulation, localized, customPresets],
+    [modulation, localized, customPresets, format],
   )
 
   // a run of steps, or a drag, is one undo entry

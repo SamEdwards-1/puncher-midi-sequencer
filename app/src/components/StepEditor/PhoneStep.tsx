@@ -5,7 +5,6 @@ import {
   shownAccent,
   VoiceDot,
 } from "@midiseq/core"
-import ChevronUpIcon from "mdi-react/ChevronUpIcon"
 import { comparer } from "mobx"
 import {
   CSSProperties,
@@ -28,6 +27,7 @@ import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
 import { Button } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { ChevronUpIcon } from "../ui/mdi"
 import { useScrollbarGutter } from "../ui/Panel"
 import { DotOptions } from "../VoiceLanes/DotOptions"
 import { Column } from "./graphHeight"

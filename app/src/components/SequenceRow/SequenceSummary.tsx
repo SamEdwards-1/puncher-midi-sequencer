@@ -2,12 +2,9 @@ import {
   MAX_STEPS,
   maxStepIndex,
   NOTES_PER_STEP,
-  PACE_LABELS,
   SCALE_FITS,
   stepCount,
 } from "@midiseq/core"
-import AutoFixIcon from "mdi-react/AutoFixIcon"
-import ChevronUpIcon from "mdi-react/ChevronUpIcon"
 import { FC, ReactNode, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
@@ -29,7 +26,8 @@ import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { DirectionIcon } from "../ui/icons"
-import { PACE_OPTIONS, PaceIcon } from "../ui/PaceIcon"
+import { AutoFixIcon, ChevronUpIcon } from "../ui/mdi"
+import { PaceIcon, paceLabel, paceOptions } from "../ui/PaceIcon"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import { COMPACT_ALL, LIVE_IN_ENVELOPE } from "./SequenceRow"
@@ -97,7 +95,7 @@ export const SequenceSummary: FC = () => {
   const scale =
     settings.scale === null
       ? localized["sequencer-scale-chromatic"]
-      : scaleLabel(settings.scale)
+      : scaleLabel(settings.scale, format)
   const transpose = signed(settings.transposeAmt)
   const steps = format("sequencer-steps-count", { count: settings.size })
   return (
@@ -110,7 +108,7 @@ export const SequenceSummary: FC = () => {
         aria-expanded={open}
         aria-label={format("sequencer-sequence-open", {
           steps,
-          pace: PACE_LABELS[settings.pace],
+          pace: paceLabel(format, settings.pace),
           direction: localized[`sequencer-direction-${settings.direction}`],
           loop:
             settings.loop.mode === "custom"
@@ -132,7 +130,7 @@ export const SequenceSummary: FC = () => {
             <Dot />
             <Part>
               <PaceIcon pace={settings.pace} style={{ fontSize: "1.25rem" }} />
-              {PACE_LABELS[settings.pace]}
+              {paceLabel(format, settings.pace)}
             </Part>
             <Dot />
             <Part>
@@ -189,6 +187,7 @@ const SequenceSheet: FC<{
     sequencer
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
+  const format = useFormat()
   return (
     <Sheet
       label={localized["sequencer-sequence-sheet"]}
@@ -240,7 +239,7 @@ const SequenceSheet: FC<{
               aria-label={localized["sequencer-pace"]}
               withIcon
               value={shown(settings.pace)}
-              options={PACE_OPTIONS}
+              options={paceOptions(format)}
               onChange={(pace) => editSequencer({ pace })}
             />
           )}
@@ -344,6 +343,8 @@ const SequenceSheet: FC<{
                         ? "w-16 flex-none [&_.ds-combobox]:w-full"
                         : "min-w-0 flex-1"
                     }
+                    // its gear left of it would sit on the tonic (2.5.8)
+                    beside={part !== "tonic"}
                   >
                     {select}
                   </ModulatedControl>

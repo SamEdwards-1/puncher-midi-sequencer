@@ -44,10 +44,11 @@ export const knownTokens = new Set<string>([
 const voiceTextTokens = tokenGroups.Voices.filter((key) =>
   key.startsWith("voice-on-"),
 )
-// An empty step's outline falls back to `step` (components.css), and no
-// built-in theme sets one (styles.css gives var(--midiseq-step)), so the
-// studio starts it as a color of its own at step's value, linked with the
-// surfaces so it moves with step until it is moved apart.
+// An empty step's outline falls back to `divider` (components.css), and no
+// built-in theme sets a color of its own (styles.css gives
+// var(--midiseq-divider)), so the studio starts it as a color of its own at
+// step's value, linked with the surfaces so it moves with step until it is
+// moved apart.
 const stepBorder = "step-border"
 const bounded = (value: number, min = 0, max = 1) =>
   Math.max(min, Math.min(max, value))
@@ -129,7 +130,7 @@ export function createProject(
     const color = parseColour(value)
     if (!color) {
       // the default voice-on-N is var(--midiseq-on-surface), and
-      // step-border var(--midiseq-step): each becomes editable below,
+      // step-border var(--midiseq-divider): each becomes editable below,
       // rather than raw CSS
       if (!key.startsWith("voice-on-") && key !== stepBorder)
         overrides[key as DesignToken] = value
@@ -349,11 +350,17 @@ export function usage(project: Project) {
 /**
  * The theme as the app wears it. `id` is its data-theme: the name's slug for
  * a download, the file's for the saved projects the build loads
- * (scripts/savedThemes.ts), where several files can share a name.
+ * (scripts/savedThemes.ts), where several files can share a name. `tokens`
+ * stand in for the project's own: the build's are lifted to the contrast
+ * floors (theme/contrast.ts) first.
  */
-export function exportCSS(project: Project, id = slug(project.name)) {
+export function exportCSS(
+  project: Project,
+  id = slug(project.name),
+  tokens: TokenOverrides = resolveTokens(project),
+) {
   return `/* Puncher theme: ${project.name.replaceAll("*/", "").replace(/[\r\n]/g, " ")} */\n:root[data-theme="${id}"] {\n  color-scheme: ${project.type};\n${Object.entries(
-    resolveTokens(project),
+    tokens,
   )
     .map(([key, value]) => `  --midiseq-${key}: ${value};`)
     .join("\n")}\n}\n`

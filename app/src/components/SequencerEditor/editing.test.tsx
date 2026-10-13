@@ -6,6 +6,7 @@ import { choose } from "../../test/combobox"
 import { dotEdit, dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { stepName, voiceHead } from "../../test/names"
 import { openVoice, selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -18,7 +19,7 @@ const sequencerPanel = () =>
 // whether a voice is the one selected, as its lane's name says
 const isSelected = (number: number) =>
   screen
-    .getByRole("button", { name: `Select voice ${number}` })
+    .getByRole("button", { name: voiceHead(number) })
     .getAttribute("aria-pressed")
 
 beforeEach(() => {
@@ -54,7 +55,7 @@ describe("editing the sequencer", () => {
 
   it("shows the loop end only for a custom loop", () => {
     expect(
-      sequencerPanel().queryByRole("textbox", { name: "Loop end" }),
+      sequencerPanel().queryByRole("spinbutton", { name: "Loop end" }),
     ).toBeNull()
 
     pick(sequencerPanel(), "Loop", "Custom")
@@ -66,10 +67,10 @@ describe("editing the sequencer", () => {
   describe("the grid's size", () => {
     const steps = () =>
       within(screen.getByRole("region", { name: "Grid" }))
-        .getAllByRole("button", { name: /^Step \d+$/ })
+        .getAllByRole("button", { name: /^Step \d+(,|$)/ })
         .map((step) => step.textContent)
     const typeSize = (text: string) => {
-      const field = sequencerPanel().getByRole("textbox", { name: "Size" })
+      const field = sequencerPanel().getByRole("spinbutton", { name: "Size" })
       fireEvent.focus(field)
       fireEvent.change(field, { target: { value: text } })
       fireEvent.keyDown(field, { key: "Enter" })
@@ -104,7 +105,7 @@ describe("editing the sequencer", () => {
 
       typeSize("41")
       expect(
-        screen.getByRole("button", { name: "Step 41" }).dataset.hasNotes,
+        screen.getByRole("button", { name: stepName(41) }).dataset.hasNotes,
       ).toBe("true")
     })
   })
@@ -192,21 +193,21 @@ describe("editing the sequencer", () => {
 
     it("selects a voice from its row's number, leaving its dots alone", () => {
       const before = patch()
-      fireEvent.click(screen.getByRole("button", { name: "Select voice 3" }))
+      fireEvent.click(screen.getByRole("button", { name: voiceHead(3) }))
 
       expect(patch()).toBe(before)
       expect(row(3)).toHaveAttribute("aria-current", "true")
       expect(
-        screen.getByRole("button", { name: "Select voice 3" }),
+        screen.getByRole("button", { name: voiceHead(3) }),
       ).toHaveAttribute("aria-pressed", "true")
       expect(
-        screen.getByRole("button", { name: "Select voice 1" }),
+        screen.getByRole("button", { name: voiceHead(1) }),
       ).toHaveAttribute("aria-pressed", "false")
     })
 
     it("opens a dot's options for its own voice", () => {
       fireEvent.contextMenu(dot(2, 5))
-      pick(dotOptions(2, 5), "Ratchet", "2")
+      pick(dotOptions(2, 5), "Ratchet", "Played 2 times")
       expect(patch().voices[1].pattern[4].ratchet).toBe(2)
       expect(patch().voices[0].pattern[4].ratchet).toBe(1)
       expect(dot(2, 5)).toHaveAttribute("data-selected", "true")
@@ -217,7 +218,7 @@ describe("editing the sequencer", () => {
 
     it("copies complete dot settings between voices and inserts a silent dot", () => {
       fireEvent.contextMenu(dot(1, 2))
-      pick(dotOptions(1, 2), "Ratchet", "3")
+      pick(dotOptions(1, 2), "Ratchet", "Played 3 times")
       dotEdit(dotOptions(1, 2), "Copy")
 
       fireEvent.contextMenu(dot(2, 4))
@@ -312,7 +313,7 @@ describe("editing the sequencer", () => {
     it("heads each lane with its voice's number and instrument, the selected one's pressed", () => {
       const select = (voice: number) =>
         within(row(voice)).getByRole("button", {
-          name: `Select voice ${voice}`,
+          name: voiceHead(voice),
         })
       expect(select(1)).toHaveTextContent("1Acoustic Grand Piano")
       expect(select(1)).toHaveAttribute("aria-pressed", "true")
@@ -355,7 +356,7 @@ describe("editing the sequencer", () => {
 
   describe("typing the tempo", () => {
     const tempoField = () =>
-      screen.getByRole("textbox", { name: "Tempo" }) as HTMLInputElement
+      screen.getByRole("spinbutton", { name: "Tempo" }) as HTMLInputElement
 
     it("shows the units until it is focused", () => {
       expect(tempoField().value).toBe("120 BPM")

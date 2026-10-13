@@ -63,14 +63,13 @@ export const OutputStatus: FC = () => {
   if (open) {
     last.current = kind
   }
+  // Rendered even before there is anything to say, so the toast's live
+  // regions are in place before the first message arrives in them (#303).
   const shown = last.current
-  if (shown === null) {
-    return null
-  }
 
   // nothing routed is as good as broken: play and nothing happens
   const tone: ToastTone =
-    shown === "synth-loading"
+    shown === null || shown === "synth-loading"
       ? "info"
       : shown === "no-input" || shown === "midi-unsupported"
         ? "warning"
@@ -99,7 +98,7 @@ export const OutputStatus: FC = () => {
           : setDismissed(shown)
       }
     >
-      {shown === "midi-unsupported" ? (
+      {shown === null ? null : shown === "midi-unsupported" ? (
         <Localized name="sequencer-midi-unsupported-toast" />
       ) : shown === "recording-error" ? (
         recordingError

@@ -10,9 +10,12 @@ export const MidiExportStatus = () => {
     midiExporter.snapshot,
   )
   const localized = useLocalization()
-  return name === null ? null : (
+  // always rendered, so its status region is listening before an export
+  return (
     <Loading
-      label={`${localized["sequencer-export-midi"]}: ${name}`}
+      label={
+        name === null ? null : `${localized["sequencer-export-midi"]}: ${name}`
+      }
       onCancel={midiExporter.cancel}
       cancelLabel={localized["sequencer-export-cancel"]}
     />

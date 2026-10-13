@@ -17,7 +17,14 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import type { Plugin, ViteDevServer } from "vite"
-import { exportCSS, parseProject } from "../src/theme-editor/model.ts"
+import { parseColour, type RGBA, toHex } from "../src/theme/colour.ts"
+import { lift } from "../src/theme/contrast.ts"
+import {
+  exportCSS,
+  type Project,
+  parseProject,
+  resolveTokens,
+} from "../src/theme-editor/model.ts"
 
 const ID = "virtual:puncher-themes"
 const RESOLVED = `\0${ID}`
@@ -28,6 +35,27 @@ export type SavedThemeEntry = {
   name: string
   type: "dark" | "light"
   source: "project"
+}
+
+/**
+ * The project's colors, each lifted to the contrast floors (WCAG 1.4.3 and
+ * 1.4.11, theme/contrast.ts) as a theme made from VS Code is, moving only
+ * lightness. The project file stays as the studio saved it, so the studio
+ * opens it as drawn; only what the app wears is lifted, and themes.test.ts
+ * holds it to the floors.
+ */
+const liftedTokens = (project: Project) => {
+  const tokens = resolveTokens(project)
+  const lifted = new Map<string, RGBA>()
+  lift(
+    (name) =>
+      lifted.get(name) ??
+      (parseColour(tokens[name as keyof typeof tokens] ?? "") as RGBA),
+    (name, value) => lifted.set(name, value),
+  )
+  for (const [name, value] of lifted)
+    tokens[name as keyof typeof tokens] = toHex(value)
+  return tokens
 }
 
 /** The projects in `dir` as Settings entries and a stylesheet each, by id; a file that doesn't parse is left out, with a warning. */
@@ -59,7 +87,7 @@ export function savedThemes(
   const css: Record<string, string> = Object.fromEntries(
     projects.map(({ file, project }) => [
       `custom-${file}`,
-      exportCSS(project, `custom-${file}`),
+      exportCSS(project, `custom-${file}`, liftedTokens(project)),
     ]),
   )
   return { themes, css }

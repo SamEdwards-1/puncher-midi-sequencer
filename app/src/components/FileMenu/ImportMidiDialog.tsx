@@ -54,6 +54,7 @@ import { Checkbox } from "../ui/Checkbox"
 import { Dialog } from "../ui/Dialog"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { Tooltip } from "../ui/Tooltip"
 import {
   ImportRange,
   MidiPreview,
@@ -122,6 +123,14 @@ const Section: FC<{
     {children}
   </section>
 )
+
+// A bar of the import's stretch as its stepper shows it: whole, or to two
+// places where a beat snap leaves it part way through, as the handles say.
+const barNumber = (bar: number) => String(Math.round(bar * 100) / 100)
+const parseBar = (text: string) => {
+  const bar = Number.parseFloat(text)
+  return Number.isFinite(bar) ? bar : null
+}
 
 // The file's parts to choose from. Kept apart, so dragging the range
 // doesn't draw them again.
@@ -429,6 +438,19 @@ export const ImportMidiDialog: FC<{
   const changeRange = useCallback((next: ImportRange) => {
     if (!applyingRef.current) setRange(next)
   }, [])
+  // One end of the stretch set from its stepper, as a bar counted from 1:
+  // snapped as a handle's drag is, and kept a snap short of the other end.
+  const setRangeEnd = (part: "start" | "end", bar: number) => {
+    const beat = Math.round(((bar - 1) * beatsPerBar) / snap) * snap
+    changeRange(
+      part === "start"
+        ? { ...range, start: Math.max(0, Math.min(beat, range.end - snap)) }
+        : {
+            ...range,
+            end: Math.min(totalBeats, Math.max(beat, range.start + snap)),
+          },
+    )
+  }
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -617,22 +639,24 @@ export const ImportMidiDialog: FC<{
         </>
       }
     >
-      <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 text-body text-fg-secondary"
-        aria-busy={pending || applying}
-      >
+      {/* No aria-busy here: a screen reader holds back what changes in a
+          busy container, the status below with it (#303).
+          On a phone the scale and the preview's header wrap to so many
+          lines that the options under them had 4 px to scroll in: there
+          the whole body scrolls instead, the preview with it (1.4.10). */}
+      <div className="-mr-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 pr-2 text-body text-fg-secondary max-sm:overflow-y-auto sm:mr-0 sm:pr-0">
         {error !== null && <p role="alert">{error}</p>}
-        {(pending || applying) && (
-          <output>
-            {
-              localized[
+        {/* mounted while idle, empty and out of the flow (no gap of its
+            own), so it is listening before its first message (#303) */}
+        <output data-import-status className="empty:absolute">
+          {pending || applying
+            ? localized[
                 applying
                   ? "sequencer-import-applying"
                   : "sequencer-import-planning"
               ]
-            }
-          </output>
-        )}
+            : null}
+        </output>
         <fieldset disabled={applying} className="contents">
           {/* the scale the notes are fitted to, found from them or chosen */}
           <section
@@ -658,20 +682,26 @@ export const ImportMidiDialog: FC<{
               )}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span title={localized["sequencer-import-scale-hint"]}>
+              <span>
                 <Localized name="sequencer-scale-detected" />
               </span>
-              <ScaleGuesses
-                guesses={guesses}
-                scale={scale}
-                onScale={setScale}
-              />
+              {/* the hint as a guess takes the keyboard's focus, not only
+                  a label's title the mouse alone can find (3.3.2) */}
+              <Tooltip content={localized["sequencer-import-scale-hint"]}>
+                <div className="min-w-0">
+                  <ScaleGuesses
+                    guesses={guesses}
+                    scale={scale}
+                    onScale={setScale}
+                  />
+                </div>
+              </Tooltip>
             </div>
           </section>
 
           {/* the preview stays in view; the options under it scroll */}
           <div className="flex flex-none flex-col gap-1" data-import-preview>
-            <div className="flex items-center justify-between gap-3 text-small">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-small">
               <span
                 data-import-summary
                 className={plan.cut ? "text-yellow" : ""}
@@ -680,22 +710,42 @@ export const ImportMidiDialog: FC<{
                 {plan.cut &&
                   ` · ${format("sequencer-import-dont-fit", { count: cut })}`}
               </span>
-              {/* biome-ignore lint/a11y/noLabelWithoutControl: the select is inside */}
-              <label className="flex items-center gap-2">
-                <Localized name="sequencer-import-snap" />
-                <Select
-                  value={snapTo}
-                  onChange={(event) =>
-                    setSnapTo(event.target.value as ImportSnap)
-                  }
-                >
-                  {IMPORT_SNAPS.map((each) => (
-                    <option key={each} value={each}>
-                      {localized[`sequencer-import-snap-${each}`]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                {/* the stretch's ends without dragging its handles (WCAG
+                    2.5.7), in bars as the handles name them */}
+                {(["start", "end"] as const).map((part) => (
+                  <div key={part} className="flex items-center gap-2">
+                    <span>{localized[`sequencer-import-${part}-bar`]}</span>
+                    <div className="w-24">
+                      <Stepper
+                        label={localized[`sequencer-import-${part}-bar`]}
+                        value={range[part] / beatsPerBar + 1}
+                        min={1}
+                        max={totalBeats / beatsPerBar + 1}
+                        format={barNumber}
+                        parse={parseBar}
+                        onChange={(bar) => setRangeEnd(part, bar)}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {/* biome-ignore lint/a11y/noLabelWithoutControl: the select is inside */}
+                <label className="flex items-center gap-2">
+                  <Localized name="sequencer-import-snap" />
+                  <Select
+                    value={snapTo}
+                    onChange={(event) =>
+                      setSnapTo(event.target.value as ImportSnap)
+                    }
+                  >
+                    {IMPORT_SNAPS.map((each) => (
+                      <option key={each} value={each}>
+                        {localized[`sequencer-import-snap-${each}`]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              </div>
             </div>
             <MidiPreview
               prepared={prepared}
@@ -716,7 +766,7 @@ export const ImportMidiDialog: FC<{
 
           <div
             data-import-options
-            className="-mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 pb-1"
+            className="flex min-h-0 flex-1 flex-col pb-1 max-sm:flex-none sm:-mr-2 sm:overflow-y-auto sm:pr-2"
           >
             <Accordion
               label={localized["sequencer-import-options"]}
@@ -772,20 +822,23 @@ export const ImportMidiDialog: FC<{
                             setFromStep((from) => Math.min(from, value - 1))
                           }}
                         />
-                        <Button
-                          type="button"
-                          size="sm"
-                          title={localized["sequencer-import-size-fit-hint"]}
-                          disabled={
-                            dealt === 0 ||
-                            size === Math.min(MAX_STEPS, fromStep + dealt)
-                          }
-                          onClick={() =>
-                            setSize(Math.min(MAX_STEPS, fromStep + dealt))
-                          }
+                        <Tooltip
+                          content={localized["sequencer-import-size-fit-hint"]}
                         >
-                          <Localized name="sequencer-import-size-fit" />
-                        </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={
+                              dealt === 0 ||
+                              size === Math.min(MAX_STEPS, fromStep + dealt)
+                            }
+                            onClick={() =>
+                              setSize(Math.min(MAX_STEPS, fromStep + dealt))
+                            }
+                          >
+                            <Localized name="sequencer-import-size-fit" />
+                          </Button>
+                        </Tooltip>
                       </div>
                     </div>
                     <div className="grid grid-cols-[6rem_1fr] items-center gap-3 text-small">

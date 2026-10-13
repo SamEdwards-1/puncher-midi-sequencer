@@ -42,10 +42,20 @@ export const Button: FC<ButtonProps> = ({
   />
 )
 
-export interface ButtonGroupProps
-  extends FieldsetHTMLAttributes<HTMLFieldSetElement> {
-  size?: Exclude<ButtonSize, "field" | "pill" | "icon">
-}
+// A group is read out by its name before its buttons, so it must have one:
+// an unnamed fieldset of "-12 | -1 | +1 | +12" tells a screen reader nothing
+// of what they do (WCAG 1.3.1). The type holds every bar to it.
+type GroupName =
+  | { "aria-label": string; "aria-labelledby"?: never }
+  | { "aria-labelledby": string; "aria-label"?: never }
+
+export type ButtonGroupProps = Omit<
+  FieldsetHTMLAttributes<HTMLFieldSetElement>,
+  "aria-label" | "aria-labelledby"
+> &
+  GroupName & {
+    size?: Exclude<ButtonSize, "field" | "pill" | "icon">
+  }
 
 const GROUP_HEIGHTS: Record<NonNullable<ButtonGroupProps["size"]>, string> = {
   md: "h-8",
@@ -131,21 +141,28 @@ export interface ToolbarButtonProps
   accent?: "theme" | "record"
   // a glyph alone, in a circle rather than a pill
   round?: boolean
+  // its label says its state, so it isn't announced as pressed
+  stateInLabel?: boolean
 }
 
 /**
  * App-bar pill. It keeps its own height so it never reaches the top or
- * bottom edge of the bar.
+ * bottom edge of the bar. Given `active`, it is a toggle and says so with
+ * `aria-pressed` (4.1.2); without, a plain button. With `stateInLabel`
+ * the label changes with the state instead (Play/Pause), and a pressed
+ * "Pause" would say it twice, so `active` only lights it.
  */
 export const ToolbarButton: FC<ToolbarButtonProps> = ({
-  active = false,
+  active,
   accent = "theme",
   round = false,
+  stateInLabel = false,
   className,
   ...props
 }) => (
   <button
-    data-active={active}
+    aria-pressed={stateInLabel ? undefined : active}
+    data-active={active ?? false}
     data-accent={accent}
     className={cn(
       "ds-toolbar-button flex h-8 flex-none items-center gap-[0.4rem] self-center whitespace-nowrap rounded-full text-small",

@@ -56,7 +56,10 @@ export const SequenceScale: FC = () => {
   return (
     <div className="flex items-start gap-group">
       <Tooltip content={localized["sequencer-sequence-scale-hint"]}>
-        <div className="flex-none" data-sequence-scale>
+        {/* in the tab order so the keyboard reaches its tooltip, which a
+            div the focus can't land on never shows (1.4.13) */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a tooltip's trigger */}
+        <div className="flex-none" data-sequence-scale tabIndex={0}>
           <ScaleKeys
             scale={scale}
             label={localized["sequencer-sequence-scale"]}

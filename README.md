@@ -679,7 +679,8 @@ a worked example, and how it's built.
 | `H` `Y` `F` `T` | hold Hold, Sync, Flip, Transpose — or, with Latch on, turn them on and off |
 | `B` | Draw, and back to Edit, with the envelope graph focused |
 | `Alt` | points and strokes off the grid, while dragging or drawing |
-| `←` / `→`, `Home` / `End` | the previous or next dot of the open voice, or its first or last |
+| `←` `→` `↑` `↓`, `Home` / `End` in the grid | select the step beside, above or below, or the first or last; with `Shift`, extend the selection there. `Tab` reaches the grid once, at the step selected |
+| `←` / `→`, `Home` / `End` | the previous or next dot of the open voice, or its first or last; in a closed voice's row, move along its dots, `Enter` opening the voice on one. `Tab` reaches each row once |
 | `Esc` | closes a dialog, menu or popup, or else the open voice |
 
 On a Mac, `⌘` stands in for `Ctrl`.

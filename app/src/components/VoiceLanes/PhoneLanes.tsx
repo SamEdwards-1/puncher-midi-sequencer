@@ -1,9 +1,4 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
-import AutoFixIcon from "mdi-react/AutoFixIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import TuneVariantIcon from "mdi-react/TuneVariantIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, ReactNode } from "react"
 import {
   VoiceNumber,
@@ -13,6 +8,14 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
+import {
+  AutoFixIcon,
+  CloseIcon,
+  HeadphonesIcon,
+  TuneVariantIcon,
+  VolumeOffIcon,
+} from "../ui/mdi"
 import { openOnLaneClick, RowMarks } from "./VoiceLane"
 
 // The open voice's dots on a phone: two rows of eight.
@@ -23,6 +26,16 @@ export const PHONE_ROW = 8
 export const BIG_TARGET =
   "before:absolute before:-inset-y-1 before:left-[calc(-1*clamp(0px,6.25cqw-18px,4px))] before:right-[calc(-1*clamp(0px,6.25cqw-18px,4px))] before:content-['']"
 // A pip's: the height of its row, and the width of its column.
+//
+// Kept under 24 px on purpose (WCAG 2.5.8, decided in #302): a closed
+// voice's sixteen pips share a row of a phone's width, a 16 px pitch at
+// 320 px, so no pip can be 24 px wide, and axe's target-size flags them.
+// They pass by the criterion's Equivalent exception: a pip only opens its
+// voice on that dot, never switches it, and the same is done with targets
+// that meet the criterion, the voice's button beside the pips (96 x 30 px
+// at 320 px), then the open voice's 36 px dots, 44 px targets. Give the
+// pips a function the voice's button and the open voice don't have, and
+// this no longer holds.
 export const PIP_TARGET =
   "before:absolute before:-inset-y-[9px] before:left-[calc(-1*clamp(0px,3.125cqw-6px,8px))] before:right-[calc(-1*clamp(0px,3.125cqw-6px,8px))] before:content-['']"
 
@@ -40,7 +53,11 @@ interface PhoneVoiceProps {
   children: ReactNode[]
 }
 
-/** Its number and name, a button that opens or closes the voice. */
+/**
+ * Its number and name, a button that opens or closes the voice. Opening or
+ * closing swaps the lane for the card or back, this button with it, so the
+ * focus goes on to the voice's button in its new place (WCAG 2.4.3).
+ */
 const VoiceButton: FC<{
   voiceIndex: VoiceIndex
   voice: VoiceJSON
@@ -54,7 +71,11 @@ const VoiceButton: FC<{
   return (
     <button
       type="button"
-      aria-label={format("sequencer-voice-select", { voice: voiceIndex + 1 })}
+      // its visible "1 Violin" first, so a voice user can say it (2.5.3)
+      aria-label={format("sequencer-voice-select", {
+        voice: voiceIndex + 1,
+        instrument,
+      })}
       aria-pressed={selected}
       aria-expanded={open}
       // closed, the voice's head is this alone; open, its whole top row
@@ -66,7 +87,13 @@ const VoiceButton: FC<{
         selected ? "text-fg" : "text-fg-secondary",
         !voice.enabled && "opacity-55",
       )}
-      onClick={() => onSelect(voiceIndex)}
+      data-voice-button={voiceIndex}
+      onClick={() => {
+        onSelect(voiceIndex)
+        focusAfter(() =>
+          document.querySelector(`[data-voice-button="${voiceIndex}"]`),
+        )
+      }}
     >
       <VoiceNumber voice={voiceIndex} aria-hidden="true" />
       <span className="flex min-w-0 flex-col">
@@ -202,12 +229,13 @@ export const PhoneOpenVoice: FC<
           <TuneVariantIcon size={16} aria-hidden="true" />
         </IconButton>
         {/* Mute is the voice's Enable, switched off, with the gear that
-            lets a CC drive it at its corner, always there on a touch
-            screen: solo is as far off as the gear reaches past mute, so
-            the gear takes none of solo's presses. */}
+            lets a CC drive it after it, always there on a touch screen:
+            in the row, not at mute's corner, where it covered mute and
+            solo (2.5.8), nor over it, where the card has no room. */}
         <StripPart
           target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
           className="mr-label flex-none"
+          beside
         >
           {(shown) => (
             <IconToggleButton

@@ -1,7 +1,4 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { FC, MouseEvent, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
@@ -12,6 +9,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { CloseIcon, HeadphonesIcon, VolumeOffIcon } from "../ui/mdi"
 import { patternJoins } from "./joins"
 import { Cycles } from "./reach"
 
@@ -376,8 +374,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 number at the lane's inset, its hover reaching round it */}
             <button
               type="button"
+              // its visible "1 Violin" first, so a voice user can say it (2.5.3)
               aria-label={format("sequencer-voice-select", {
                 voice: voiceIndex + 1,
+                instrument,
               })}
               aria-pressed={selected}
               aria-expanded={open !== null}

@@ -17,6 +17,7 @@ import {
   ManualTicker,
 } from "../../test/fakes"
 import { fileItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 // A save picker that keeps what it is asked and what is written through it.
@@ -109,6 +110,22 @@ describe("exporting MIDI", () => {
     expect(saving.written).toHaveLength(0)
     expect(window.alert).not.toHaveBeenCalled()
   })
+  it("says it is exporting from a status region that was already listening", async () => {
+    let reply: (() => void) | null = null
+    scheduleExport = (run) => {
+      reply = run
+    }
+    const exporting = () =>
+      screen
+        .queryAllByRole("status")
+        .find((status) => status.textContent === "Export MIDI: Bassline.mid")
+    const before = screen.getAllByRole("status")
+
+    fireEvent.click(dialog().getByRole("button", { name: "Export" }))
+    await waitFor(() => expect(reply).not.toBeNull())
+    // the same region, not one that came along with the text
+    expect(before).toContain(exporting())
+  })
   it("acquires the picker during the click before menu worker preparation", async () => {
     const save = vi.spyOn(rootStore.midiExporter, "save")
     fireEvent.click(dialog().getByRole("button", { name: "Export" }))
@@ -126,11 +143,10 @@ describe("exporting MIDI", () => {
 
   it("offers each CC the sequence sends, all ticked, in an area of their own", () => {
     const area = within(dialog().getByRole("group", { name: "CCs" }))
-    expect(
-      area
-        .getAllByRole("checkbox")
-        .map((each) => each.getAttribute("aria-label")),
-    ).toEqual(["CC 1 · ch 1", "CC 74 · ch 2"])
+    expect(area.getAllByRole("checkbox")).toEqual([
+      area.getByRole("checkbox", { name: "CC 1 · ch 1" }),
+      area.getByRole("checkbox", { name: "CC 74 · ch 2" }),
+    ])
     expect(box("CC 1 · ch 1")).toBeChecked()
     expect(box("CC 74 · ch 2")).toBeChecked()
     // named, and with the steps that send it
@@ -282,7 +298,7 @@ describe("exporting MIDI", () => {
 
 describe("exporting a step", () => {
   const step = (number: number) =>
-    fireEvent.click(screen.getByRole("button", { name: `Step ${number}` }))
+    fireEvent.click(screen.getByRole("button", { name: stepName(number) }))
 
   beforeEach(() => {
     fireEvent.click(dialog().getByRole("button", { name: "Cancel" }))
@@ -295,11 +311,10 @@ describe("exporting a step", () => {
       screen.getByRole("dialog", { name: "Export MIDI: Step 1" }),
     )
     // step 1 has only the brightness envelope
-    expect(
-      within(stepDialog.getByRole("group", { name: "CCs" }))
-        .getAllByRole("checkbox")
-        .map((each) => each.getAttribute("aria-label")),
-    ).toEqual(["CC 74 · ch 2"])
+    const ccs = within(stepDialog.getByRole("group", { name: "CCs" }))
+    expect(ccs.getAllByRole("checkbox")).toEqual([
+      ccs.getByRole("checkbox", { name: "CC 74 · ch 2" }),
+    ])
     expect(stepDialog.queryByRole("button", { name: "Passes up" })).toBeNull()
 
     fireEvent.click(stepDialog.getByRole("button", { name: "Export" }))
@@ -322,7 +337,7 @@ describe("exporting a step", () => {
       setData: (type: string, value: string) => data.set(type, value),
     }
 
-    const step = screen.getByRole("button", { name: "Step 2" })
+    const step = screen.getByRole("button", { name: stepName(2) })
     fireEvent.pointerEnter(step)
     await act(async () => {})
     fireEvent.dragStart(step, {
@@ -337,9 +352,9 @@ describe("exporting a step", () => {
   })
 
   it("exports a step from its menu, a track for each voice", async () => {
-    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const menu = within(screen.getByRole("menu", { name: "Step 2" }))
-    fireEvent.click(menu.getByRole("button", { name: "Export step as MIDI" }))
+    fireEvent.click(menu.getByRole("menuitem", { name: "Export step as MIDI" }))
 
     expect(screen.queryByRole("dialog")).toBeNull()
     await waitFor(() => expect(saving.written).toHaveLength(1))
@@ -352,13 +367,13 @@ describe("exporting a step", () => {
 
   it("exports only one step from the menu", () => {
     step(1)
-    fireEvent.click(screen.getByRole("button", { name: "Step 3" }), {
+    fireEvent.click(screen.getByRole("button", { name: stepName(3) }), {
       shiftKey: true,
     })
-    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const menu = within(screen.getByRole("menu", { name: "3 steps" }))
     expect(
-      menu.getByRole("button", { name: "Export step as MIDI" }),
+      menu.getByRole("menuitem", { name: "Export step as MIDI" }),
     ).toBeDisabled()
   })
 
@@ -368,10 +383,10 @@ describe("exporting a step", () => {
     }
     // step 3 sends no CCs, so its file would be empty
     step(3)
-    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 3" }))
+    fireEvent.contextMenu(screen.getByRole("button", { name: stepName(3) }))
     const step3 = within(screen.getByRole("menu", { name: "Step 3" }))
     expect(
-      step3.getByRole("button", { name: "Export step as MIDI" }),
+      step3.getByRole("menuitem", { name: "Export step as MIDI" }),
     ).toBeDisabled()
     fireEvent.keyDown(document.activeElement ?? document.body, {
       key: "Escape",
@@ -379,17 +394,17 @@ describe("exporting a step", () => {
 
     // step 2's CCs are still something to write
     step(2)
-    fireEvent.contextMenu(screen.getByRole("button", { name: "Step 2" }))
+    fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const step2 = within(screen.getByRole("menu", { name: "Step 2" }))
     expect(
-      step2.getByRole("button", { name: "Export step as MIDI" }),
+      step2.getByRole("menuitem", { name: "Export step as MIDI" }),
     ).toBeEnabled()
   })
 
   it("waits for current step bytes instead of dragging an older patch", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test/current")
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
-    const step = screen.getByRole("button", { name: "Step 2" })
+    const step = screen.getByRole("button", { name: stepName(2) })
     const data = new Map<string, string>()
     const transfer = {
       setData: (type: string, value: string) => data.set(type, value),

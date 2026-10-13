@@ -10,6 +10,7 @@ import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { makeScale } from "../../theory/scales"
 import { App } from "../App/App"
 
@@ -17,7 +18,7 @@ let rootStore: RootStore
 
 const patch = () => rootStore.sequencerStore.patch
 const selectStep = (number: number) =>
-  fireEvent.click(screen.getByRole("button", { name: `Step ${number}` }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(number) }))
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }))
 
@@ -160,9 +161,9 @@ describe("step editor", () => {
 
   it("transposes the whole step", () => {
     setup([60, 64])
-    click("+12")
+    click("Transpose up an octave")
     expect(patch().steps[0].notes).toEqual([72, 76])
-    click("-1")
+    click("Transpose down a semitone")
     expect(patch().steps[0].notes).toEqual([71, 75])
   })
 

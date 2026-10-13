@@ -1,4 +1,3 @@
-import EyedropperVariantIcon from "mdi-react/EyedropperVariantIcon"
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -7,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { EyedropperVariantIcon } from "../components/ui/mdi"
 import {
   fromOKLCH,
   isInGamut,

@@ -1,7 +1,6 @@
-import CheckIcon from "mdi-react/CheckIcon"
-import MinusIcon from "mdi-react/MinusIcon"
-import { FC, ReactNode, useLayoutEffect, useRef } from "react"
+import { FC, ReactNode, useId, useLayoutEffect, useRef } from "react"
 import { cn } from "./cn"
+import { CheckIcon, MinusIcon } from "./mdi"
 
 /**
  * A ticked box with its label beside it, the whole row clickable. A note
@@ -18,6 +17,7 @@ export const Checkbox: FC<{
   note?: ReactNode
 }> = ({ label, checked, onChange, disabled = false, mixed = false, note }) => {
   const input = useRef<HTMLInputElement>(null)
+  const noteId = useId()
   useLayoutEffect(() => {
     if (input.current !== null) {
       input.current.indeterminate = mixed
@@ -38,7 +38,10 @@ export const Checkbox: FC<{
           type="checkbox"
           checked={checked}
           disabled={disabled}
-          aria-label={label}
+          // Named by the label's text around it, never an aria-label, which
+          // would hide the note; the note is its description, so why a box
+          // is off ("voice off", "no tempo") is read too (1.3.1).
+          aria-describedby={note === undefined ? undefined : noteId}
           onChange={(event) => onChange(event.target.checked)}
           className={cn(
             "absolute inset-0 z-[1] m-0 h-full w-full opacity-0",
@@ -49,7 +52,14 @@ export const Checkbox: FC<{
       </span>
       {label}
       {note !== undefined && (
-        <span className="min-w-0 truncate text-small text-fg-tertiary">
+        // Wraps rather than being cut off, so all of it can be seen. Hidden
+        // from the label's text, so it isn't read twice, as part of the
+        // name and again as the description, which still reads it.
+        <span
+          id={noteId}
+          aria-hidden
+          className="min-w-0 text-small text-fg-tertiary"
+        >
           {note}
         </span>
       )}

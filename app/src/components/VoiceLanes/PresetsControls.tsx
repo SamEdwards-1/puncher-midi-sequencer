@@ -10,7 +10,6 @@ import {
   RhythmSetting,
   VoiceIndex,
 } from "@midiseq/core"
-import ContentSaveOutlineIcon from "mdi-react/ContentSaveOutlineIcon"
 import {
   FC,
   FormEvent,
@@ -32,6 +31,7 @@ import { GearBlocks } from "../Modulation/ModulationButton"
 import { StripControl } from "../Strip/Strip"
 import { Button, ButtonGroup } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { ContentSaveOutlineIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import {
   PatternReading,

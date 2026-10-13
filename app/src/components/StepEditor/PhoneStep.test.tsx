@@ -13,6 +13,7 @@ import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { dotOptions, pick } from "../../test/dotOptions"
 import { ManualTicker } from "../../test/fakes"
+import { voiceHead } from "../../test/names"
 import { App } from "../App/App"
 import { LONG_PRESS_MS } from "../VoiceLanes/longPress"
 
@@ -55,9 +56,7 @@ const sheet = () => screen.queryByRole("dialog")
 // the voice open, whichever an earlier test left open
 const openVoice = (voice: number) => {
   if (size(voice) !== "big") {
-    fireEvent.click(
-      lanes().getByRole("button", { name: `Select voice ${voice}` }),
-    )
+    fireEvent.click(lanes().getByRole("button", { name: voiceHead(voice) }))
   }
 }
 const instrument = GM_PROGRAMS[createDefaultPatch().voices[1].program]
@@ -116,7 +115,7 @@ describe("a phone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }))
     const menu = within(screen.getByRole("menu", { name: "Menu" }))
     for (const item of ["New", "Undo", "Import patterns", "Settings"]) {
-      expect(menu.getByRole("button", { name: item })).toBeInTheDocument()
+      expect(menu.getByRole("menuitem", { name: item })).toBeInTheDocument()
     }
   })
 })
@@ -320,7 +319,7 @@ describe("a phone's Step tab", () => {
     const strip = dotOptions(1, 2)
     fireEvent.click(strip.getByRole("switch", { name: "Dot 2 on" }))
     pick(strip, "Articulation", "Hold")
-    pick(strip, "Ratchet", "3")
+    pick(strip, "Ratchet", "Played 3 times")
     expect(patch().voices[0].pattern[1]).toMatchObject({
       articulation: "hold",
       ratchet: 3,
@@ -419,7 +418,7 @@ describe("a phone's voice sheet", () => {
         .getAllByRole("button")
         .map((each) => each.getAttribute("aria-label")),
     ).toEqual([
-      "Select voice 1",
+      `1 ${voiceInstrument}, select voice`,
       "Voice 1 · Presets",
       "Voice 1 settings",
       "Mute Voice 1",
@@ -603,9 +602,9 @@ describe("a phone's Presets sheet", () => {
     // the rows in order: Preset, Hits, Length, Rotate, Pace, then Edit
     const order = [
       field(),
-      opened.getByRole("textbox", { name: "Hits" }),
-      opened.getByRole("textbox", { name: "Length" }),
-      opened.getByRole("textbox", { name: "Rotate" }),
+      opened.getByRole("spinbutton", { name: "Hits" }),
+      opened.getByRole("spinbutton", { name: "Length" }),
+      opened.getByRole("spinbutton", { name: "Rotate" }),
       opened.getByLabelText("Pace"),
       opened.getByRole("group", { name: "Edit" }),
     ]

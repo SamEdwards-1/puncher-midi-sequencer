@@ -1,8 +1,4 @@
 import { SEQUENCER_SCALES, setStepNotes } from "@midiseq/core"
-import AlertOutlineIcon from "mdi-react/AlertOutlineIcon"
-import LinkVariantIcon from "mdi-react/LinkVariantIcon"
-import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
-import RestoreIcon from "mdi-react/RestoreIcon"
 import {
   type CSSProperties,
   memo,
@@ -14,6 +10,12 @@ import {
   useState,
 } from "react"
 import { SequencerEditor } from "../components/SequencerEditor/SequencerEditor"
+import {
+  AlertOutlineIcon,
+  LinkVariantIcon,
+  LinkVariantOffIcon,
+  RestoreIcon,
+} from "../components/ui/mdi"
 import { patterned, SelectDot } from "../design-system/demoPattern"
 import { themePresets } from "../design-system/presets"
 import { SequencerStoryScope } from "../design-system/SequencerStoryScope"

@@ -6,15 +6,16 @@ import {
   nextFreeCC,
   VoiceIndex,
 } from "@midiseq/core"
-import CursorDefaultOutlineIcon from "mdi-react/CursorDefaultOutlineIcon"
-import DotsVerticalIcon from "mdi-react/DotsVerticalIcon"
-import EraserIcon from "mdi-react/EraserIcon"
-import PencilIcon from "mdi-react/PencilIcon"
-import SlopeUphillIcon from "mdi-react/SlopeUphillIcon"
-import SquareWaveIcon from "mdi-react/SquareWaveIcon"
-import TrashCanOutlineIcon from "mdi-react/TrashCanOutlineIcon"
 import { comparer } from "mobx"
-import { FC, ReactNode, RefObject, useEffect, useRef, useState } from "react"
+import {
+  FC,
+  ReactNode,
+  RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
@@ -38,7 +39,17 @@ import {
 import { modulationTabLabel, modulationTargetLabel } from "../Modulation/labels"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
+import {
+  CursorDefaultOutlineIcon,
+  DotsVerticalIcon,
+  EraserIcon,
+  PencilIcon,
+  SlopeUphillIcon,
+  SquareWaveIcon,
+  TrashCanOutlineIcon,
+} from "../ui/mdi"
 import { GUTTER_RIGHT } from "../ui/Panel"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
@@ -143,6 +154,8 @@ export const EnvelopeEditor: FC<{
   // A lane opened from elsewhere — a setting's modulation — is brought into
   // view, if it isn't already, once it is showing.
   const editor = useRef<HTMLDivElement>(null)
+  // the open lane's own settings, which its tab controls
+  const laneToolsId = useId()
   const [reveal, setReveal] = useRevealEnvelope()
   useEffect(() => {
     if (reveal) {
@@ -260,7 +273,7 @@ export const EnvelopeEditor: FC<{
   })[] = [
     ...VOICES.map((voice) => ({
       key: `velocity-${voice}`,
-      label: `${localized["sequencer-voice-velocity"]} ${voice + 1}`,
+      label: format("sequencer-velocity-lane", { voice: voice + 1 }),
       lane: { kind: "velocity", voice } as const,
       voice,
       dot: voice,
@@ -326,6 +339,7 @@ export const EnvelopeEditor: FC<{
           onSelect={(index) => setSelected(tabs[index].lane)}
           onAdd={add}
           addLabel={localized["sequencer-step-add-cc"]}
+          controls={laneToolsId}
           // on the dots that run down from the lanes, which show through it
           className={cn("bg-dots bg-top pl-panel", GUTTER_RIGHT)}
         />
@@ -338,6 +352,7 @@ export const EnvelopeEditor: FC<{
             "flex flex-wrap items-end gap-strip border-b border-divider py-strip pl-panel",
             GUTTER_RIGHT,
           )}
+          id={laneToolsId}
           data-lane-tools
         >
           {lane.kind === "velocity" && (
@@ -437,7 +452,7 @@ export const EnvelopeEditor: FC<{
 
           {(lane.kind === "velocity" || lane.kind === "cc") && (
             <div className="flex flex-[1_1_auto] items-center gap-strip">
-              <ButtonGroup>
+              <ButtonGroup aria-label={localized["sequencer-envelope-tools"]}>
                 <Button
                   type="button"
                   size="sm"
@@ -457,6 +472,7 @@ export const EnvelopeEditor: FC<{
                   active={activeTool === "draw"}
                   aria-pressed={activeTool === "draw"}
                   title={`${localized["sequencer-envelope-draw"]} (B)`}
+                  aria-keyshortcuts="B"
                   onClick={() => setTool("draw")}
                 >
                   <PencilIcon size={14} />
@@ -479,7 +495,7 @@ export const EnvelopeEditor: FC<{
                 )}
               </ButtonGroup>
               {lane.kind === "cc" && envelope !== null && (
-                <ButtonGroup>
+                <ButtonGroup aria-label={localized["sequencer-envelope-shape"]}>
                   <Button
                     type="button"
                     size="sm"
@@ -511,7 +527,7 @@ export const EnvelopeEditor: FC<{
               {/* drops the whole CC from the step; the title says what else
                   goes with it */}
               {lane.kind === "cc" && envelope !== null && (
-                <ButtonGroup>
+                <ButtonGroup aria-label={localized["sequencer-step-remove-cc"]}>
                   <Button
                     type="button"
                     size="sm"
@@ -519,6 +535,12 @@ export const EnvelopeEditor: FC<{
                     onClick={() => {
                       removeEnvelope(stepIndex, envelope.id)
                       setSelected({ kind: "velocity", voice: selectedVoice })
+                      // gone with its lane: the focus to the tab now open
+                      focusAfter(() =>
+                        editor.current?.querySelector(
+                          "[role='tab'][aria-selected='true']",
+                        ),
+                      )
                     }}
                   >
                     <TrashCanOutlineIcon size={14} />

@@ -61,7 +61,7 @@ Below 768 px, the tabs are **Grid** and **Step**. The top bar keeps one menu, wi
 
 **Play** starts the sequence from the selected step, or from the start of the loop range when that step is outside it. **Audition step** stays off until the sequence is stopped. **Record** arms MIDI input recording, starting on the selected step. Set the tempo from **20 to 400 BPM** by typing, dragging vertically, or using the minus and plus buttons.
 
-If you cannot hear or record anything, read the note in the bottom-left corner. It reports missing routes, missing inputs, synth loading, and a browser without Web MIDI.
+If you cannot hear or record anything, read the note in the bottom-left corner (it moves to the top-left while it would cover the control you are on; Escape dismisses it). It reports missing routes, missing inputs, synth loading, and a browser without Web MIDI.
 
 ## Editing values {#editing-values}
 

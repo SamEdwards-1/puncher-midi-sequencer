@@ -18,7 +18,11 @@ import { useAudioExportSettings } from "../../hooks/useAudioExportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
 import { useStores } from "../../hooks/useStores"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import {
+  Localized,
+  useFormat,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { MAX_EXPORT_PASSES } from "../../stores/ExportSettingsStore"
 import { Button, ButtonGroup } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
@@ -32,16 +36,18 @@ const clock = (seconds: number) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
 
-const kHz = (rate: number) => `${rate / 1000} kHz`
-
-// A setting's label, and its control beside it.
+// A setting's label, and its control beside it; on a phone the label over
+// it, and a note that has no room after the control under it, so neither
+// is squeezed to a word, or a letter, a line (WCAG 1.4.10).
 const Row: FC<{ label: ReactNode; children: ReactNode }> = ({
   label,
   children,
 }) => (
-  <div className="flex items-center gap-3">
-    <span className="w-24 flex-none text-small">{label}</span>
-    <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
+  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+    <span className="text-small sm:w-24 sm:flex-none">{label}</span>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      {children}
+    </div>
   </div>
 )
 
@@ -61,18 +67,28 @@ const Choice = <T extends string | number>({
   onChange: (choice: T) => void
 }) => {
   const group = useId()
+  // One bar while it fits; past that its choices go on to a second line,
+  // each whole, rather than one cut off at the dialog's edge (1.4.10). The
+  // bar's own fixed height gives way (important: both classes are on it).
   return (
-    <ButtonGroup role="radiogroup" aria-label={label}>
+    <ButtonGroup
+      role="radiogroup"
+      aria-label={label}
+      className="h-auto! min-h-[1.7rem] flex-wrap *:min-h-[calc(1.7rem-2px)]"
+    >
       {choices.map((choice) => {
         const chosen = choice === value
         return (
           <label
             key={choice}
             className={cn(
-              "flex cursor-pointer items-center whitespace-nowrap px-[0.6rem] text-small has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-theme",
+              "flex cursor-pointer items-center whitespace-nowrap px-[0.6rem] text-small has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2",
+              // A radio group focuses its chosen option, which is lit in the
+              // accent, so its ring is the text colour on the accent: an
+              // accent ring there would vanish (2.4.7).
               chosen
-                ? "bg-theme text-on-surface hover:brightness-110"
-                : "bg-background-secondary text-fg hover:bg-highlight",
+                ? "bg-theme text-on-surface hover:brightness-110 has-[:focus-visible]:outline-on-surface"
+                : "bg-background-secondary text-fg hover:bg-highlight has-[:focus-visible]:outline-theme",
             )}
           >
             <input
@@ -107,6 +123,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   const font = useMobxGetter(soundFonts, "selected")
   const { settings, set } = useAudioExportSettings()
   const localized = useLocalization()
+  const format = useFormat()
   // the SoundFont's name sits inside the hint, in a colour of its own
   const [before, after] = localized["sequencer-render-hint"].split("{font}")
   const render = useAudioRender()
@@ -173,9 +190,8 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
         </>
       }
     >
-      {rendering ? (
-        <Progress status={status} />
-      ) : (
+      <Progress status={rendering ? status : null} />
+      {!rendering && (
         <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto pb-1 text-body text-fg-secondary">
           <p className="m-0 text-small text-fg-tertiary">
             {before}
@@ -215,7 +231,11 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
               label={localized["sequencer-render-sample-rate"]}
               choices={SAMPLE_RATES}
               value={settings.sampleRate}
-              name={kHz}
+              // "44.1 kHz", "44,1 kHz": the units in each language, the
+              // number with its decimal mark (3.1.2)
+              name={(rate) =>
+                format("sequencer-render-khz", { rate: rate / 1000 })
+              }
               onChange={(rate) => set("sampleRate", rate)}
             />
           </Row>
@@ -238,7 +258,7 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
                 label={localized["sequencer-render-bitrate"]}
                 choices={MP3_BITRATES}
                 value={settings.mp3Bitrate}
-                name={(kbps) => `${kbps} kbps`}
+                name={(kbps) => format("sequencer-render-kbps", { kbps })}
                 onChange={(kbps) => set("mp3Bitrate", kbps)}
               />
             </Row>
@@ -282,7 +302,9 @@ export const RenderAudioDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
                 value={settings.tail}
                 min={0}
                 max={MAX_TAIL_SECONDS}
-                format={(tail) => `${tail} s`}
+                format={(tail) =>
+                  format("sequencer-render-seconds", { seconds: tail })
+                }
                 parse={(text) => {
                   const tail = Number.parseFloat(text)
                   return Number.isFinite(tail) ? Math.round(tail) : null
@@ -316,8 +338,23 @@ const PHASE_LABELS = {
 
 // How far along a render is: what it is doing, and a bar that fills as it
 // goes — one that just waits while the SoundFont loads and the file is kept.
-const Progress: FC<{ status: AudioRenderStatus }> = ({ status }) => {
+//
+// Rendered with a null `status` before a render too: its `<output>` is then
+// in the dialog already, empty and out of sight, so a screen reader is
+// listening when the first phase arrives (#303). Its boxes are the same
+// elements either way, `display: contents` while idle, so the output is
+// never remounted.
+const Progress: FC<{ status: AudioRenderStatus | null }> = ({ status }) => {
   const localized = useLocalization()
+  if (status === null) {
+    return (
+      <div className="contents">
+        <div className="contents">
+          <output className="sr-only" />
+        </div>
+      </div>
+    )
+  }
   const done = "done" in status ? status.done : null
   const label = localized[PHASE_LABELS[status.phase]]
   const percent = done === null ? null : Math.round(done * 100)

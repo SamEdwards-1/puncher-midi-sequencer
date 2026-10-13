@@ -32,13 +32,19 @@
      are the font-dnom and font-ordn utilities below instead. */
   --midiseq-font-features: "kern", "case", "lnum", "tnum", "zero", "ss01";
 
-  /* the accent: a deep cyan, with white on it at 4.5:1 or more */
+  /* the accent: a deep cyan, with white on it at 4.5:1 or more, and it on
+     the ground at 3:1.
+     Every theme keeps the contrast floors in theme/contrast.ts (text 4.5:1,
+     field edges and the accent 3:1, on the surfaces they sit on), and
+     themes.test.ts holds these two to them: a colour changed here has to
+     stay above them. */
   --midiseq-theme: #0075a2;
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #b3b7c1;
-  --midiseq-fg-secondary: #9598a0;
-  --midiseq-fg-tertiary: #686c74;
-  --midiseq-divider: #34373b;
+  --midiseq-fg-secondary: #9c9fa7;
+  --midiseq-fg-tertiary: #9aa0a8;
+  /* the only edge of a field, an empty step and an off dot, so 3:1 */
+  --midiseq-divider: #6b6e73;
   --midiseq-popup-border: #1a1c20;
   --midiseq-background: #222428;
   --midiseq-background-secondary: #34373c;
@@ -63,8 +69,9 @@
   --midiseq-red: #ef596f;
   --midiseq-yellow: #e3c18a;
   --midiseq-step: #585b61;
-  /* an empty step's outline: step's colour unless a theme sets its own */
-  --midiseq-step-border: var(--midiseq-step);
+  /* an empty step's outline, its only edge: the divider's 3:1 (1.4.11),
+     unless a theme sets its own */
+  --midiseq-step-border: var(--midiseq-divider);
   --midiseq-step-rest: #323539;
   --midiseq-step-skip: #2c2e32;
   /* the dot pattern behind the grid of steps */
@@ -116,7 +123,7 @@
 
   /* a step's CC envelope, apart from every voice's colour since it lies over
      their notes */
-  --midiseq-envelope: #5e8563;
+  --midiseq-envelope: #80a985;
 
   /* the Puncher logo in the top bar */
   --midiseq-logo: #c8c8c9;
@@ -173,8 +180,8 @@
   --midiseq-on-surface: #ffffff;
   --midiseq-fg: #1a2135;
   --midiseq-fg-secondary: #3f475b;
-  --midiseq-fg-tertiary: #586478;
-  --midiseq-divider: #c9bba9;
+  --midiseq-fg-tertiary: #4e5a6d;
+  --midiseq-divider: #877a69;
   --midiseq-popup-border: #9e8f7f;
   --midiseq-background: #efe5d4;
   --midiseq-background-secondary: #decfba;
@@ -197,10 +204,11 @@
   --midiseq-highlight: #3f475b14;
   --midiseq-green: #1a9951;
   --midiseq-red: #cf2845;
-  --midiseq-yellow: #de9d16;
+  --midiseq-yellow: #8a5f00;
   --midiseq-step: #d8c8b2;
-  /* an empty step's outline: step's colour unless a theme sets its own */
-  --midiseq-step-border: var(--midiseq-step);
+  /* an empty step's outline, its only edge: the divider's 3:1 (1.4.11),
+     unless a theme sets its own */
+  --midiseq-step-border: var(--midiseq-divider);
   --midiseq-step-rest: #e4d7c4;
   --midiseq-step-skip: #ebe0ce;
   --midiseq-grid-dot: #d0c2ae;
@@ -230,7 +238,7 @@
   --midiseq-voice-on-1: #13192d;
   --midiseq-voice-on-2: #13192d;
   --midiseq-voice-on-3: #13192d;
-  --midiseq-envelope: #335eb7;
+  --midiseq-envelope: #2c56ae;
   --midiseq-logo: #a72a68;
 }
 
@@ -298,9 +306,10 @@
 }
 
 @layer base {
-  /* The standalone shell. A host page brings its own. */
+  /* The standalone shell. A host page brings its own. 100%, not 16px: the
+     browser's default size is the reader's, and rem sizes follow it (1.4.4). */
   html {
-    font-size: 16px;
+    font-size: 100%;
   }
 
   html,

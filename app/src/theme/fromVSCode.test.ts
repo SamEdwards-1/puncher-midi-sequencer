@@ -9,6 +9,7 @@ import {
   type RGBA,
   toOKLCH,
 } from "./colour.ts"
+import { FLOORS } from "./contrast.ts"
 import {
   brightsOf,
   builtInPalettes,
@@ -100,15 +101,26 @@ describe("a VS Code theme made into one of ours", () => {
       value: "#212836",
       source: "editor.background",
     })
-    expect(colourOf(theme, "fg").value).toBe("#97a7c8")
-    expect(colourOf(theme, "fg-secondary").value).toBe("#818ca6")
-    expect(colourOf(theme, "theme").value).toBe("#4b76cf")
     expect(colourOf(theme, "on-surface").value).toBe("#ffffff")
-    // the comment colour, where the line numbers are too faint to read
-    expect(colourOf(theme, "fg-tertiary")).toMatchObject({
-      value: "#506686",
-      source: "syntax comment",
+    // taken, then lifted to the contrast floors (contrast.ts) only as far as
+    // they fall short of them: this navy's text clears them as it is (a
+    // step's number is in its own on-fill colour, not fg), but white on its
+    // accent is under 4.5:1
+    expect(colourOf(theme, "fg")).toMatchObject({
+      value: "#97a7c8",
+      source: "editor.foreground",
     })
+    expect(colourOf(theme, "fg-secondary").source).toBe(
+      "foreground, lifted for contrast",
+    )
+    expect(colourOf(theme, "theme")).toMatchObject({
+      value: "#4974cd",
+      source: "activityBarBadge.background, lifted for contrast",
+    })
+    // the comment colour, where the line numbers are too faint to read
+    expect(colourOf(theme, "fg-tertiary").source).toBe(
+      "syntax comment, lifted for contrast",
+    )
   })
 
   it("takes a surface only where it sits as ours does", () => {
@@ -166,8 +178,16 @@ describe("a VS Code theme made into one of ours", () => {
     }
     const theme = themeFromVSCode(faint, bases)
     const fg = rgb(theme, "fg")
-    expect(contrast(fg, rgb(theme, "background"))).toBeCloseTo(4.5, 1)
-    expect(colourOf(theme, "fg").source).toBe("editor.foreground, lightened")
+    // just over 4.5:1 on the surface it's hardest to read on, its steps
+    const hardest = Math.min(
+      ...FLOORS.filter(([fore]) => fore === "fg").map(([, ground]) =>
+        contrast(fg, rgb(theme, ground)),
+      ),
+    )
+    expect(hardest).toBeCloseTo(4.5, 1)
+    expect(colourOf(theme, "fg").source).toBe(
+      "editor.foreground, lightened, lifted for contrast",
+    )
   })
 
   it("makes scrollbars no fainter than ours", () => {
@@ -310,8 +330,8 @@ describe("a VS Code theme made into one of ours", () => {
     const background = rgb(theme, "background")
     // not the placeholder grey, meant for a white input and nearly as bright
     // as the secondary text, but the line numbers, brought up to legible
-    expect(colourOf(theme, "fg-tertiary").source).toBe(
-      "editorLineNumber.foreground, lightened",
+    expect(colourOf(theme, "fg-tertiary").source).toMatch(
+      /^editorLineNumber.foreground, lightened/,
     )
     expect(contrast(rgb(theme, "fg-tertiary"), background)).toBeLessThan(
       contrast(rgb(theme, "fg-secondary"), background) * 0.8,
@@ -425,7 +445,9 @@ describe("a VS Code theme made into one of ours", () => {
       { ...navy, colors: { ...navy.colors, "tab.activeBorder": "#f44747" } },
       bases,
     )
-    expect(colourOf(marked, "theme").value).toBe("#4b76cf")
+    expect(colourOf(marked, "theme").source).toMatch(
+      /^activityBarBadge.background/,
+    )
     // red buttons and badges: red, and recording keeps clear of it
     const red = themeFromVSCode(
       {
@@ -580,14 +602,18 @@ describe("a VS Code theme made into one of ours", () => {
 
   it("takes any colour it's set outright, and keeps the ruler legible", () => {
     const theme = themeFromVSCode(navy, bases, {
-      set: { divider: "#1f6f64", "ruler-label": "sideBar.background" },
+      set: { divider: "#56a89c", "ruler-label": "sideBar.background" },
     })
     expect(colourOf(theme, "divider")).toMatchObject({
-      value: "#1f6f64",
+      value: "#56a89c",
       source: "set",
     })
+    // but not below the contrast floors: a field's edge keeps 3:1
+    const faint = themeFromVSCode(navy, bases, { set: { divider: "#1f6f64" } })
+    expect(colourOf(faint, "divider").source).toBe("set, lifted for contrast")
+    // a background colour as the ruler's numbers: lifted to read
     expect(colourOf(theme, "ruler-label").source).toBe(
-      "sideBar.background, set",
+      "sideBar.background, set, lifted for contrast",
     )
     expect(() =>
       themeFromVSCode(navy, bases, { set: { borders: "#000000" } }),

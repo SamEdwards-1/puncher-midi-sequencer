@@ -1,8 +1,7 @@
 import type { Accent, PaceId } from "@midiseq/core"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import type { ButtonHTMLAttributes, CSSProperties, FC, ReactNode } from "react"
 import { cn } from "../components/ui/cn"
+import { ChevronDownIcon, MusicNoteIcon } from "../components/ui/mdi"
 import { PaceIcon } from "../components/ui/PaceIcon"
 import { type VoiceIndex, voiceStyle } from "./SequencerPrimitives"
 
@@ -183,6 +182,13 @@ export const PatternDot: FC<PatternDotProps> = ({
             className={cn("flex", bouncing && "collision-bounce")}
             style={{ color: collisionColor(collision) }}
           >
+            {/* its number over its chevron on a big dot, so the dots of
+                one collision pair up without their colour (1.4.1) */}
+            {size === "big" && (
+              <span data-collision-number className="ds-dot-collision-number">
+                {collision + 1}
+              </span>
+            )}
             <ChevronDownIcon
               size={22}
               stroke="currentColor"

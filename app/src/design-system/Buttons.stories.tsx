@@ -1,10 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import CloseIcon from "mdi-react/CloseIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import PlayIcon from "mdi-react/PlayIcon"
-import PlusIcon from "mdi-react/PlusIcon"
-import RecordIcon from "mdi-react/RecordIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { useState } from "react"
 import { useArgs } from "storybook/preview-api"
 import { expect, fn, userEvent, within } from "storybook/test"
@@ -15,6 +9,14 @@ import {
   IconToggleButton,
   ToolbarButton,
 } from "../components/ui/Button"
+import {
+  CloseIcon,
+  HeadphonesIcon,
+  PlayIcon,
+  PlusIcon,
+  RecordIcon,
+  VolumeOffIcon,
+} from "../components/ui/mdi"
 import { StoryLayout } from "./StoryLayout"
 import { ThemeScope } from "./ThemeScope"
 

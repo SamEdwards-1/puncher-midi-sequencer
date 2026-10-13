@@ -1,7 +1,6 @@
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import ChevronUpIcon from "mdi-react/ChevronUpIcon"
 import { FC, ReactNode } from "react"
 import { cn } from "./cn"
+import { ChevronDownIcon, ChevronUpIcon } from "./mdi"
 
 /**
  * A part of a dialog that folds away: a row the width of the dialog with

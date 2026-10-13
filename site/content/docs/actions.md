@@ -14,7 +14,7 @@ order: 11
 | Flip | F | Plays the loop down its columns instead of along its rows, from the next step onward. It plays the same steps as the loop does unflipped, only in another order: down each column as far as the loop reaches, then on to the next column. A loop of the first two rows of a 4-wide grid plays 1, 5, 2, 6, 3, 7, 4, 8; one ending halfway along the second row, at step 6, plays 1, 5, 2, 6, 3, 4; a loop within one row plays as it would unflipped. The playhead and the step editor following it follow that order. Recording moves on down the whole grid's column instead, and from its foot to the top of the next, so a growing Recorded loop fills column by column. |
 | Transpose | T | Applies the sequencer's Transpose amount to new notes. |
 
-Hold the button or key for as long as you want the action. With **Latch** enabled, one press turns it on and the next turns it off. These keys do not take over while you type in an input.
+Hold the button or key for as long as you want the action; with a button focused, holding Space or Enter works too. With **Latch** enabled, one click (or Space or Enter on the button) turns it on and the next turns it off. These keys do not take over while you type in an input, and **Settings → General → Single-key action shortcuts** turns H, Y, F and T off altogether.
 
 ## Try a held variation {#try-a-variation}
 
