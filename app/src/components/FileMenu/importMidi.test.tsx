@@ -414,14 +414,18 @@ describe("importing MIDI", () => {
 
     await openImport()
     await interact.click(dialog().getByRole("button", { name: "Import" }))
-    await waitFor(() => expect(step(1).className).toContain("step-land"))
+    // The delays are read while the class is seen, in the one check: the
+    // wave's class lasts 650ms, and waitFor resolves through a timer, so
+    // under a busy suite the wave could end before the next line ran.
+    const [first, middle, last] = await waitFor(() => {
+      expect(step(1).className).toContain("step-land")
+      return [1, 33, 64].map((number) => step(number).style.animationDelay)
+    })
     // one after another, the last starting 240ms in, so its 360ms bounce
     // ends at 0.6s
-    expect(step(1).style.animationDelay).toBe("0ms")
-    expect(parseFloat(step(33).style.animationDelay)).toBeCloseTo(
-      (240 * 32) / 63,
-    )
-    expect(step(64).style.animationDelay).toBe("240ms")
+    expect(first).toBe("0ms")
+    expect(parseFloat(middle)).toBeCloseTo((240 * 32) / 63)
+    expect(last).toBe("240ms")
     // and done with once it has run
     await waitFor(() => expect(step(1).className).not.toContain("step-land"), {
       timeout: 1500,
