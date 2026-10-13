@@ -153,7 +153,8 @@ export const StripControl: FC<{
  * Buttons in a bar, one of them lit: the value shown. An option with an
  * `icon` is drawn as it, its text its name and its tooltip. One drawn as a
  * symbol or a bare number ("+", "3") gives a `name` in words, read out and
- * its tooltip (1.3.1).
+ * its tooltip (1.3.1). A `value` of null lights none, as for several dots
+ * set differently, and any of them picked is a change.
  */
 export const Choices = <T extends string | number>({
   label,
@@ -162,7 +163,7 @@ export const Choices = <T extends string | number>({
   onPick,
 }: {
   label: string
-  value: T
+  value: T | null
   options: readonly {
     value: T
     text: string

@@ -31,9 +31,10 @@ const NO_PREVIEW = () => {}
  * column of rows — Preset, a field as wide as the row naming the rhythm
  * the dots are (or Custom) that opens the list in a sheet of its own,
  * grouped as the panel's is, its gear on the field's corner as well as on
- * the list's checked row (the list is a sheet away); Save as preset;
- * Hits, Length and Rotate, steppers with 44 px
- * buttons; the voice's Pace; then the edits, a bar that wraps — and what
+ * the list's checked row (the list is a sheet away); Hits, Length and
+ * Rotate, steppers with 44 px buttons; the button that saves the current
+ * pattern as a preset, at the right; the voice's Pace; then the edits, a
+ * bar that wraps — and what
  * the dots are under them. It stays open as they change the dots, which
  * the card behind it shows; undo is the Edit menu's, as elsewhere. Choosing
  * a preset closes the list, not the sheet, the field having the focus back.
@@ -125,7 +126,6 @@ export const PresetsSheet: FC<{
               </button>
             </ModulatedControl>
           </div>
-          <SavePreset voiceIndex={voiceIndex} sheet />
           <PresetsNotes
             voiceIndex={voiceIndex}
             automated={automated}
@@ -144,6 +144,8 @@ export const PresetsSheet: FC<{
             redraw={redraw}
             sheet
           />
+          {/* after the steppers, at the right, as in the panel */}
+          <SavePreset voiceIndex={voiceIndex} sheet />
           <VoicePace voiceIndex={voiceIndex} rows sheet />
           <div className="flex flex-col gap-label pt-label">
             <span aria-hidden className={STRIP_SHEET_LABEL}>

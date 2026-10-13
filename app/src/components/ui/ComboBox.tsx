@@ -82,11 +82,14 @@ export const scrollWithin = (container: HTMLElement, item: HTMLElement) => {
 }
 
 export interface ComboBoxProps<T> {
-  value: T
+  // null for none of the options, as for several dots set differently,
+  // the field then showing `placeholder`
+  value: T | null
   options: readonly ComboOption<T>[]
   onChange: (value: T) => void
   // its name, where no label around it gives it one
   "aria-label"?: string
+  placeholder?: string
   disabled?: boolean
   // the value's icon drawn before it in the field too, as a pace's note
   withIcon?: boolean
@@ -105,6 +108,7 @@ export const ComboBox = <T,>({
   options,
   onChange,
   "aria-label": label,
+  placeholder,
   disabled = false,
   withIcon = false,
   className,
@@ -334,6 +338,7 @@ export const ComboBox = <T,>({
         disabled={disabled}
         autoComplete="off"
         spellCheck={false}
+        placeholder={placeholder}
         className="w-full min-w-0 grow cursor-ns-resize truncate bg-transparent pl-[0.4rem] font-normal outline-none focus:cursor-text disabled:cursor-default"
         value={query ?? options[selected]?.label ?? ""}
         onMouseDown={disabled ? undefined : onMouseDown}

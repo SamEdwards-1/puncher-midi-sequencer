@@ -7,19 +7,25 @@
  * (a preset or an edit there acts on those dots alone); it is only ever in
  * the open voice, and goes with it. Selecting a dot for its options lets
  * go of it (VoiceLanes selectDot), so a plain click on any dot ends it.
+ * While dots are selected, or a box is being drawn, they are the ones drawn
+ * selected (`selectedOf`), the dot whose options are open no longer is, and
+ * those options set every dot selected (DotOptions).
  *
  * The box is the step grid's (SequenceGrid) drag, on one voice's dots: a
- * plain press and drag, from a dot or between them, in the voice open or
- * any other. Past 4 px it is a box, the pointer held so it can leave the
- * row, and the click it ends with switches nothing — but a press on a dot
- * stays a click on that dot until the box reaches another one, so a click
- * that wobbles still switches its dot. It selects the dots of the voice it
- * began in that it reaches across, row by row, whatever else it passes
- * over. A closed voice opens on the first of them as the box is let go, not
- * as it starts, so its dots stay under the pointer while it is dragged; the
- * pips are framed meanwhile. On a phone a stroke from a dot paints
- * (VoiceLanes), so a box starts between dots there, and a finger selects
- * only after a long press.
+ * plain press and drag anywhere in the lanes but on a control (NO_BOX) — a
+ * dot, between dots, beside a short pattern, a card's empty ground, between
+ * lanes — in the voice open or any other. Past 4 px it is a box, the
+ * pointer held so it can leave the row, and the click it ends with
+ * switches nothing — but a press on a dot stays a click on that dot until
+ * the box reaches another one, so a click that wobbles still switches its
+ * dot. It selects the dots it reaches across, row by row, of one voice: the
+ * lane it began in, or begun outside one, the voice whose row it reaches
+ * nearest where it began (the open voice's, if it reaches that), whatever
+ * else it passes over. A closed voice opens on the first of them as the box
+ * is let go, not as it starts, so its dots stay under the pointer while it
+ * is dragged; the pips are drawn selected meanwhile. On a phone a stroke
+ * from a dot paints (VoiceLanes), so a box starts between dots there, and a
+ * finger selects only after a long press.
  */
 import { VoiceIndex } from "@midiseq/core"
 import {
@@ -51,6 +57,30 @@ const dotOf = (element: Element | null | undefined) => {
   return dot === undefined || Number.isNaN(dot) ? null : { voice, dot }
 }
 
+// What a box never starts from, as its press is a control's own: a button
+// (but a dot), a field, a stepper or a select (which drag their values), a
+// slider, a switch, a label (which presses its control); or anything in a
+// popover, dialog, menu or list hung in the lanes' tree (the Presets panel,
+// a select's options), whose presses bubble up to the lanes.
+const NO_BOX = [
+  "button:not([data-dot-of])",
+  "input",
+  "select",
+  "textarea",
+  "a",
+  "label",
+  "[role=spinbutton]",
+  "[role=slider]",
+  "[role=switch]",
+  "[role=combobox]",
+  "[data-combobox]",
+  ".ds-stepper",
+  "[popover]",
+  "[role=dialog]",
+  "[role=menu]",
+  "[role=listbox]",
+].join(", ")
+
 export const useDotSelecting = ({
   lanes,
   phone,
@@ -72,14 +102,20 @@ export const useDotSelecting = ({
   const box = useRef<{
     x: number
     y: number
-    voice: VoiceIndex
+    // the lane it began in; begun outside one, null until it reaches a row
+    voice: VoiceIndex | null
     pointer: number
     // the dot the press began on, which the box leaves a click on until it
     // reaches another
     from: number | null
     shown: boolean
-    touched: number[]
+    // null until it is shown, so the first box drawn sets the selection,
+    // letting go of any there was, even with no dot in it yet
+    touched: number[] | null
   } | null>(null)
+  // the voice a box is being drawn in, whose open dot is no longer drawn
+  // selected while it is, even before it reaches a dot
+  const [boxing, setBoxing] = useState<VoiceIndex | null>(null)
 
   // A selection is only ever in the open voice — but for a box still being
   // dragged in a closed one, which opens it once let go.
@@ -145,26 +181,58 @@ export const useDotSelecting = ({
     // a box whose press was cancelled, not clicked, leaves no click to eat
     boxed.current = false
     const target = event.target instanceof Element ? event.target : null
-    const row = target?.closest<HTMLElement>("[data-dot-row]")
     const on = dotOf(target)
     if (
       event.button !== 0 ||
       event.pointerType === "touch" ||
       event.shiftKey ||
-      row == null ||
+      target === null ||
+      // in the lanes themselves: a portal's presses bubble here too
+      !event.currentTarget.contains(target) ||
+      target.closest(NO_BOX) !== null ||
       (phone && on !== null)
     ) {
       return
     }
+    const lane = target.closest<HTMLElement>("[data-dot-row], [data-lane]")
+    const voice = lane?.dataset.dotRow ?? lane?.dataset.lane
     box.current = {
       x: event.clientX,
       y: event.clientY,
-      voice: Number(row.dataset.dotRow) as VoiceIndex,
+      voice: voice === undefined ? null : (Number(voice) as VoiceIndex),
       pointer: event.pointerId,
       from: on?.dot ?? null,
       shown: false,
-      touched: [],
+      touched: null,
     }
+  }
+
+  // The voice a box begun outside any lane selects in: of the rows it
+  // reaches down or up into, the open voice's, or the one nearest where it
+  // began; null while it reaches none.
+  const voiceReached = (
+    frame: HTMLElement,
+    from: number,
+    top: number,
+    bottom: number,
+  ) => {
+    const rows = Array.from(
+      frame.querySelectorAll<HTMLElement>("[data-dot-row]"),
+    ).flatMap((row) => {
+      const edges = row.getBoundingClientRect()
+      return edges.bottom < top || edges.top > bottom
+        ? []
+        : [
+            {
+              voice: Number(row.dataset.dotRow) as VoiceIndex,
+              away: Math.abs((edges.top + edges.bottom) / 2 - from),
+            },
+          ]
+    })
+    if (rows.some((row) => row.voice === openVoice)) {
+      return openVoice
+    }
+    return rows.sort((a, b) => a.away - b.away)[0]?.voice ?? null
   }
 
   // The voice's dots a box reaches: across its x, in a row of the voice's
@@ -219,9 +287,12 @@ export const useDotSelecting = ({
     if (!drag.shown && right - left < 4 && bottom - top < 4) {
       return
     }
-    const touched = [...new Set(reached(frame, drag.voice, edges))].sort(
-      (a, b) => a - b,
-    )
+    drag.voice ??= voiceReached(frame, drag.y, top, bottom)
+    const voice = drag.voice
+    const touched =
+      voice === null
+        ? []
+        : [...new Set(reached(frame, voice, edges))].sort((a, b) => a - b)
     if (!drag.shown) {
       // a press on a dot is still a click on it while it reaches no other
       if (drag.from !== null && touched.every((dot) => dot === drag.from)) {
@@ -231,6 +302,8 @@ export const useDotSelecting = ({
       boxed.current = true
       frame.setPointerCapture?.(event.pointerId)
     }
+    // a box begun on a card's text would select that text as it goes
+    window.getSelection()?.removeAllRanges()
     const at = frame.getBoundingClientRect()
     setBlock({
       left: left - at.left,
@@ -238,12 +311,11 @@ export const useDotSelecting = ({
       width: right - left,
       height: bottom - top,
     })
+    setBoxing(voice)
     // only when it reaches another dot, so a drag over one never redraws
-    if (touched.join() !== drag.touched.join()) {
+    if (voice !== null && touched.join() !== drag.touched?.join()) {
       drag.touched = touched
-      setSelection(
-        touched.length === 0 ? null : { voice: drag.voice, dots: touched },
-      )
+      setSelection(touched.length === 0 ? null : { voice, dots: touched })
     }
   }
 
@@ -251,6 +323,7 @@ export const useDotSelecting = ({
     stroke.current = null
     box.current = null
     setBlock(null)
+    setBoxing(null)
   }
   // Let go of, a box in a closed voice opens it on the first dot it
   // selected, the selection kept; one in the open voice leaves the dot open
@@ -258,9 +331,15 @@ export const useDotSelecting = ({
   const onPointerUp = () => {
     const drag = box.current
     end()
-    if (drag?.shown && drag.voice !== openVoice && drag.touched.length > 0) {
-      onOpen(drag.voice, drag.touched[0])
-      setSelection({ voice: drag.voice, dots: drag.touched })
+    const dots = drag?.touched ?? []
+    if (
+      drag?.shown &&
+      drag.voice !== null &&
+      drag.voice !== openVoice &&
+      dots.length > 0
+    ) {
+      onOpen(drag.voice, dots[0])
+      setSelection({ voice: drag.voice, dots })
     }
   }
   // Cancelled, a box in a closed voice selects nothing.
@@ -286,9 +365,17 @@ export const useDotSelecting = ({
   return {
     selection,
     clearSelection: () => setSelection(null),
-    /** a voice's selected dots, for its row to frame */
-    selectionOf: (voice: VoiceIndex) =>
-      selection?.voice === voice ? selection.dots : undefined,
+    /**
+     * The dots of a voice to draw selected in place of its open dot: those
+     * selected together, or none while a box is drawn in it that reaches
+     * none yet; undefined for the open dot to be drawn so as usual.
+     */
+    selectedOf: (voice: VoiceIndex): readonly number[] | undefined =>
+      selection?.voice === voice
+        ? selection.dots
+        : boxing === voice
+          ? []
+          : undefined,
     shiftSelect,
     startStroke,
     swallowBoxClick,

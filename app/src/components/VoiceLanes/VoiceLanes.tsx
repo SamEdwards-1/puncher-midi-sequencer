@@ -314,6 +314,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       <span id={`${describedBy}-beyond`} hidden>
         {localized["sequencer-voice-dot-beyond"]}
       </span>
+      <span id={`${describedBy}-selected`} hidden>
+        {localized["sequencer-voice-dot-selected"]}
+      </span>
     </>
   )
 
@@ -383,7 +386,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const {
     selection: dotSelection,
     clearSelection,
-    selectionOf,
+    selectedOf,
     shiftSelect,
     startStroke,
     swallowBoxClick,
@@ -743,6 +746,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     const pointedDot = pointedIn(voiceIndex)
     const previewing = presetPreview?.voice === voiceIndex
     const beyond = dotIndex >= voice.patternLength
+    // the dots selected together, drawn selected in place of the open one
+    const group = selectedOf(voiceIndex)
+    const grouped = group?.includes(dotIndex) ?? false
     const stop =
       selectedDot?.voice === voiceIndex
         ? selectedDot.dot
@@ -753,13 +759,17 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       accent,
       ratchet: dot.ratchet,
       condition: dot.condition !== "always",
-      // a voice kept open rings the dot it last had, whose options it shows
-      // a preset looked at hides which dot's options are open
+      // a voice kept open rings the dot it last had, whose options it shows;
+      // a preset looked at hides which dot's options are open; with dots
+      // selected together, or a box being drawn, those are ringed instead
       selected:
         !previewing &&
-        ((selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex) ||
-          (kept.includes(voiceIndex) &&
-            (lastDots.current[voiceIndex] ?? 0) === dotIndex)),
+        (group !== undefined
+          ? grouped
+          : (selectedDot?.voice === voiceIndex &&
+              selectedDot.dot === dotIndex) ||
+            (kept.includes(voiceIndex) &&
+              (lastDots.current[voiceIndex] ?? 0) === dotIndex)),
       beyond,
       pointed: pointedDot === dotIndex,
       previewed:
@@ -807,13 +817,17 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         // Only an open voice's dot is a toggle: a closed voice's opens the
         // voice and leaves the dot as it was, so it says on or off, and
         // that it opens the voice, in its description instead (4.1.2). The
-        // dot whose options are open is the current one, and a dot past the
+        // dot whose options are open is the current one, unless dots are
+        // selected together, which say they are; and a dot past the
         // pattern's end, drawn faint, says so in its description too.
         aria-pressed={big ? dot.on : undefined}
-        aria-current={big && state.selected ? "true" : undefined}
+        aria-current={
+          big && state.selected && group === undefined ? "true" : undefined
+        }
         aria-describedby={
           [
             big ? null : `${describedBy}-${dot.on ? "on" : "off"}`,
+            grouped ? `${describedBy}-selected` : null,
             beyond ? `${describedBy}-beyond` : null,
           ]
             .filter((id) => id !== null)
@@ -963,7 +977,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 soloed={soloed(voiceIndex)}
                 settingsOpen={settingsOf === voiceIndex}
                 presetsOpen={presetsOf === voiceIndex}
-                selectedDots={selectionOf(voiceIndex)}
                 onSelect={onSelect}
                 onSettings={setSettingsOf}
                 onPresets={setPresetsOf}
@@ -1100,7 +1113,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             cycles={cycles}
             soloed={soloed(voiceIndex)}
             pointedDot={pointedIn(voiceIndex)}
-            selectedDots={selectionOf(voiceIndex)}
             open={
               opened === null
                 ? null

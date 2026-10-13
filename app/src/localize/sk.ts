@@ -49,6 +49,7 @@ const sk: Translation = {
   "sequencer-step-jump-from": "skok {jump} z kroku {step}",
   "sequencer-step-recording-target": "cieľ nahrávania",
   "sequencer-voice-dot-beyond": "Za koncom vzoru.",
+  "sequencer-voice-dot-selected": "Vybraná.",
   "sequencer-voice-dot-opens-on": "Zapnutá. Otvorí hlas.",
   "sequencer-voice-dot-opens-off": "Vypnutá. Otvorí hlas.",
   "sequencer-modulation-settings-by":
@@ -411,7 +412,7 @@ const sk: Translation = {
   "sequencer-preset-list-close": "Zavrieť zoznam",
   "sequencer-preset-custom": "Vlastný",
   "sequencer-preset-group-custom": "Vlastné",
-  "sequencer-preset-save": "Uložiť ako predvoľbu",
+  "sequencer-preset-save": "Uložiť aktuálny vzor ako predvoľbu",
   "sequencer-preset-save-name": "Názov predvoľby",
   "sequencer-preset-save-default": "Vzor {count}",
   "sequencer-preset-save-confirm": "Uložiť",
@@ -496,11 +497,17 @@ const sk: Translation = {
     "{count, plural, one {Len na vybranú bodku} few {Len na # vybrané bodky} other {Len na # vybraných bodiek}}",
   "sequencer-presets-selection-clear": "Všetky bodky",
   "sequencer-dots-selected":
-    "{count, plural, one {# vybraná bodka} few {# vybrané bodky} other {# vybraných bodiek}} hlasu {voice}: predvoľba alebo úprava v Predvoľbách mení len tieto",
+    "{count, plural, one {# vybraná bodka} few {# vybrané bodky} other {# vybraných bodiek}} hlasu {voice}: Predvoľby a možnosti bodky menia len tieto",
   "sequencer-voice-name": "Hlas {voice} · {instrument}",
   "sequencer-voice-settings-close": "Zavrieť nastavenia",
   "sequencer-dot-of-length": "Bodka {dot} · z {length}",
   "sequencer-dot-on": "Bodka {dot} zapnutá",
+  "sequencer-dots-of-length":
+    "{count, plural, one {# bodka} few {# bodky} other {# bodiek}} · z {length}",
+  "sequencer-dots-on": "Vybrané bodky zapnuté",
+  "sequencer-dots-mixed": "Zmiešané",
+  "sequencer-voice-dots-of":
+    "Hlas {voice}, {count, plural, one {# vybraná bodka} few {# vybrané bodky} other {# vybraných bodiek}}",
   "sequencer-dot-more":
     "Kopírovať, prilepiť, posunúť, vymeniť, vložiť, obnoviť",
   "sequencer-dot-articulation": "Artikulácia",
