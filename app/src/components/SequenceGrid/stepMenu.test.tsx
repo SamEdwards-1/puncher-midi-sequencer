@@ -62,6 +62,19 @@ describe("a step's menu", () => {
     expect(screen.queryByRole("menu")).toBeNull()
   })
 
+  // StrictMode's second run of its effect put the focus back on the step,
+  // and the menu took that blur for Tab out of it
+  it("stays open when right-clicked with the focus on the step", () => {
+    setup()
+    step(3).focus()
+    fireEvent.contextMenu(step(3))
+
+    const menu = screen.getByRole("menu", { name: "Step 3" })
+    expect(within(menu).getByRole("menuitem", { name: "Copy" })).toHaveFocus()
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(step(3)).toHaveFocus()
+  })
+
   it("opens on a press held on a touch screen, which is no click on the step", () => {
     vi.useFakeTimers()
     try {
