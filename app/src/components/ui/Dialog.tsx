@@ -66,6 +66,8 @@ export const Dialog: FC<{
         return
       }
       if (event.key === "Escape" && !event.defaultPrevented) {
+        // used: the toast (Toast.tsx) leaves an Escape that something took
+        event.preventDefault()
         close.current()
       }
     }
