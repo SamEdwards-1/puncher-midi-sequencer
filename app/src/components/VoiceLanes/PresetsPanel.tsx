@@ -20,6 +20,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { GearBlocksContext } from "../Modulation/ModulationButton"
 import { STRIP_LABEL, StripRow, useStripPanelDismiss } from "../Strip/Strip"
 import { cn } from "../ui/cn"
+import { canStartBox } from "./dotSelection"
 import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
 import {
   EuclidSteppers,
@@ -81,8 +82,16 @@ export const PresetsPanel: FC<{
   const localized = useLocalization()
   const format = useFormat()
   const panel = useRef<HTMLDivElement>(null)
-  // a press on the voice's dots, to select some for it, leaves it open
-  useStripPanelDismiss(panel, onClose, `[data-dot-row="${voiceIndex}"]`)
+  // A press on the voice's dots, or anywhere in its lane but a control,
+  // leaves it open: either may start a box selecting dots for it.
+  useStripPanelDismiss(
+    panel,
+    onClose,
+    (target) =>
+      target.closest(`[data-dot-row="${voiceIndex}"]`) !== null ||
+      (target.closest(`[data-lane="${voiceIndex}"]`) !== null &&
+        canStartBox(target)),
+  )
   const { reading, redraw } = useEuclid(voiceIndex)
   const shownPreset = useShownPreset(voiceIndex, reading)
 

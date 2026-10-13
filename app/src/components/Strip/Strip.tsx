@@ -235,22 +235,21 @@ export const StripMore: FC<{
 export const useStripPanelDismiss = (
   panel: RefObject<HTMLElement | null>,
   onClose: (refocus: boolean) => void,
-  // where else a press leaves it open: the Presets panel's voice's dots,
-  // which are selected for it (#310)
-  keepFor?: string,
+  // where else a press leaves it open: for the Presets panel, its voice's
+  // dots, or a box started in its lane, which select dots for it (#310)
+  keepFor?: (target: Element) => boolean,
 ) => {
   const close = useRef(onClose)
   close.current = onClose
+  // a ref, so a predicate made each render doesn't re-subscribe the effect
+  const keep = useRef(keepFor)
+  keep.current = keepFor
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (
         !panel.current?.contains(target) &&
-        !(
-          keepFor !== undefined &&
-          target instanceof Element &&
-          target.closest(keepFor) !== null
-        )
+        !(target instanceof Element && keep.current?.(target))
       ) {
         close.current(false)
       }
@@ -274,7 +273,7 @@ export const useStripPanelDismiss = (
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [panel, keepFor])
+  }, [panel])
 }
 
 /**

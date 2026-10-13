@@ -773,6 +773,27 @@ describe("pattern automation and dots selected together (#310)", () => {
     expect(document.querySelector("[data-dot-block]")).toBeNull()
     expect(ringed(0)).toEqual([0])
   })
+
+  it("keeps the Presets panel open for a box started on the card's ground", async () => {
+    await openPanel()
+    layOut()
+    fireEvent.pointerDown(lane(), { ...mouse, clientX: 25, clientY: 2 })
+    fireEvent.pointerMove(lane(), { ...mouse, clientX: 85, clientY: 20 })
+    expect(dialog()).not.toBeNull()
+    expect(ringed(0)).toEqual([1, 2, 3, 4])
+    expect(
+      (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
+    ).toHaveTextContent("On the 4 selected dots only")
+  })
+
+  it("selects no dot past the pattern's end with a box", () => {
+    layOut()
+    fireEvent.contextMenu(dot(0))
+    // voice 1's pattern is 8 long: across dots 6 to 11
+    fireEvent.pointerDown(lane(), { ...mouse, clientX: 105, clientY: 2 })
+    fireEvent.pointerMove(lane(), { ...mouse, clientX: 205, clientY: 20 })
+    expect(ringed(0)).toEqual([5, 6, 7])
+  })
 })
 
 describe("Preset's gear on the list's rows, and custom presets", () => {
