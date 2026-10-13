@@ -82,9 +82,11 @@ skills or tools used.
   after changing a preset, rerun that test with `UPDATE_PRESETS_TABLE=1`.
 - **Contrast floors on every theme.** `app/src/theme/contrast.ts` lists the
   colour pairs held to WCAG 4.5:1 (text) and 3:1 (field edges, the accent).
-  `pnpm theme --all` lifts the made themes to them; the two built-in ones in
-  `styles.css` are hand-set. `theme/themes.test.ts` fails on any theme
-  below. A new text or edge colour pair goes in that table.
+  `pnpm theme --all` lifts the VS Code ones to them, and the build lifts each
+  studio-saved `*.puncher.json` (`app/scripts/savedThemes.ts`; the file
+  itself stays as drawn); the two built-in ones in `styles.css` are
+  hand-set. `theme/themes.test.ts` fails on any theme below. A new text or
+  edge colour pair goes in that table.
 
 ## Model and effort
 

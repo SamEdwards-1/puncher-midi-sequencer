@@ -65,6 +65,8 @@ export const ScaleSelects: FC<{
   className?: string
   // each select as it is to be shown, such as with a gear of its own
   wrap?: (part: "tonic" | "scale", select: ReactNode) => ReactNode
+  // what follows the selects in the same row, such as a button to join to them
+  after?: ReactNode
 }> = ({
   scale,
   onScale,
@@ -72,6 +74,7 @@ export const ScaleSelects: FC<{
   detected,
   className,
   wrap = (_, select) => select,
+  after,
 }) => {
   const localized = useLocalization()
   const format = useFormat()
@@ -156,6 +159,7 @@ export const ScaleSelects: FC<{
           }}
         />,
       )}
+      {after}
     </div>
   )
 }

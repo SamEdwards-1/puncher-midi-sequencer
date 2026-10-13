@@ -321,7 +321,7 @@ the setting keeps its own value.
 | `voice` | 1 to 4, for a voice's settings, its dots' and `sync`. Without it, `pace`, `transpose_amt` and `transpose_fit` are the sequencer's |
 | `dot` | 1 to 16, the dot of the voice's pattern, for a dot's settings only. Each dot of each voice has its own |
 | `cc` | 0 to 119, one no other modulation has. A new modulation takes the first undefined controller nothing uses, unless given |
-| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a gate in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a preset's id (`"tresillo"`, as `list_rhythm_presets` gives it, or `"none"` for the voice's own dots), Euclidean hits (0 to 16), length (1 to 16) or rotate (0 to 15), a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none` |
+| `from`, `to` | the setting's values the CC's 0 and 127 stand for, as its field has them: a pace (`"16th"`), a gate in percent (`35`), a rule, semitones (`-7`), a fit, a pattern length, a preset's id (`"tresillo"`, as `list_rhythm_presets` gives it, a custom preset's slot `"custom-1"` to `"custom-16"`, which the tools don't list yet and which plays the dots as drawn where the patch holds none, or `"none"` for the voice's own dots), Euclidean hits (0 to 16), length (1 to 16) or rotate (0 to 15), a channel (1 to 16), an instrument (`"Vibraphone"`), a tonic (`"F#"`), a scale without its tonic (`"minor"` or `"none"`), a dot's articulation, ratchet, probability or condition, or `on`/`off` for an action, a voice's `enabled` or `sync_voices`. A new modulation spans every value unless given; for a scale the patch has, its ten scales without `none`; for a preset, up to the patch's last custom preset, or the last built-in one |
 | `remove` | `true` stops the CC driving the setting. Its envelopes stay, as plain CCs |
 
 - The values from `from` to `to` spread evenly over CC 0 to 127, in the
@@ -331,12 +331,19 @@ the setting keeps its own value.
   stands for it: what an envelope point sends to set the setting there.
   Draw the envelopes with `set_steps`.
 - A setting has at most one modulation, and a CC drives one setting.
-- A voice's `preset` and `euclidean_*` settings redraw its dots on a step
-  whose value differs from what the dots it has read as, and only there: a
-  preset puts its dots, length, pace and rule on, the Euclidean values turn
-  the dots on and off as E(hits, length, rotate) keeping their options. A
-  step without an envelope, or with one at the dots' own value, plays them as
-  drawn. They are read as the step lands.
+- A voice's `preset` and `euclidean_*` settings change its dots only where
+  a step's value differs from what the dots it has read as. A step without
+  an envelope, or with one at the dots' own value, plays them as drawn.
+  - `preset` is read at each dot, where it starts: a dot starting while the
+    envelope holds another preset becomes that preset's dot at its place
+    (the preset's dots repeated over the voice's), and the voice's length,
+    pace and rule stay its own. The envelope counts for one loop of the
+    pattern from the step's start (pattern length × pace, as the step
+    lands); a dot after that reads the envelope's value at the step's start.
+  - `euclidean_*` are read as the step lands and turn the whole step's dots
+    on and off as E(hits, length, rotate), keeping their options.
+  - A voice's `preset` and its `euclidean_*` settings can't both be
+    modulated: binding one while the other is bound is refused.
 - The first voice whose setting is modulated is shown, its card opened in
   the lanes where its gear is, as `set_voices` shows the voice it changes.
 - Changing a modulation's CC or range takes its envelopes along, so each

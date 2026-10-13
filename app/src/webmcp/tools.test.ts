@@ -1022,13 +1022,25 @@ describe("set_modulations", () => {
     })
     expect(invalid.error).toContain("give no voice")
   })
-  it("binds a voice's preset by id or none, and its Euclidean settings, refusing a preset there isn't", async () => {
+  it("refuses a voice's Euclidean modulation beside its preset's", async () => {
+    await call("set_modulations", {
+      modulations: [{ setting: "preset", voice: 1, to: "tresillo" }],
+    })
+    const refused = await call("set_modulations", {
+      modulations: [{ setting: "euclidean_hits", voice: 1 }],
+    })
+    expect(refused.error).toMatch(
+      /^modulations\[0\]: .* can't be modulated while .* is/,
+    )
+    expect(patch().modulations).toHaveLength(1)
+  })
+  it("binds a voice's preset by id or none, and another's Euclidean settings, refusing a preset there isn't", async () => {
     const result = await call("set_modulations", {
       modulations: [
         { setting: "preset", voice: 1, from: "none", to: "tresillo" },
-        { setting: "euclidean_hits", voice: 1, from: 0, to: 8 },
-        { setting: "euclidean_length", voice: 1, from: 4, to: 16 },
-        { setting: "euclidean_rotate", voice: 1, from: 0, to: 3 },
+        { setting: "euclidean_hits", voice: 2, from: 0, to: 8 },
+        { setting: "euclidean_length", voice: 2, from: 4, to: 16 },
+        { setting: "euclidean_rotate", voice: 2, from: 0, to: 3 },
       ],
     })
     expect(result.error).toBeUndefined()

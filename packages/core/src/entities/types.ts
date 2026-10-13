@@ -313,6 +313,24 @@ export interface PatchJSON {
   modOuts: ModOutJSON[]
   // at most one for each setting
   modulations: ModulationJSON[]
+  // rhythms saved from the voices, each in its own slot; absent while there
+  // are none (customPresets.ts)
+  customPresets?: CustomPresetJSON[]
+}
+
+/**
+ * A voice's rhythm saved as a preset of the patch's own (#257): listed under
+ * Custom in the Presets, chosen and automated as the built-in ones are. It
+ * keeps the pattern exactly — every dot's options, as many dots as the
+ * pattern was long — and its pace; not the voice's rule, which is its notes'
+ * order, not its rhythm. `id` is its slot, custom-1 to custom-16, which a
+ * Preset modulation names (customPresets.ts says why slots).
+ */
+export interface CustomPresetJSON {
+  id: string
+  name: string
+  pace: PaceId
+  dots: PatternStepJSON[]
 }
 
 export type ActionButton = "hold" | "sync" | "flip" | "transpose"

@@ -1,8 +1,10 @@
 import { createServer } from "node:net"
+import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { bundleBudget } from "./scripts/bundleBudget.ts"
+import { savedThemesPlugin } from "./scripts/savedThemes.ts"
 import { tagManager } from "./scripts/tagManager.ts"
 import { themeEditor } from "./scripts/themeEditor.ts"
 import { uiFont } from "./scripts/uiFont.ts"
@@ -50,6 +52,9 @@ export default defineConfig(async ({ command }) => {
     base: command === "build" ? "/edit/" : "/",
     plugins: [
       themeEditor(),
+      savedThemesPlugin(
+        fileURLToPath(new URL("src/theme/themes", import.meta.url)),
+      ),
       react(),
       tailwindcss(),
       uiFont(),

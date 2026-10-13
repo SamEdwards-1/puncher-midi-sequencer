@@ -1,12 +1,4 @@
-import {
-  createDefaultPatternStep,
-  defaultModulation,
-  type PaceId,
-  type PatchJSON,
-  type PatternStepJSON,
-  setVoice,
-  type VoiceIndex,
-} from "@midiseq/core"
+import type { PaceId, PatchJSON, VoiceIndex } from "@midiseq/core"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type FC, type ReactNode, useEffect } from "react"
 import { expect, userEvent, waitFor, within } from "storybook/test"
@@ -15,11 +7,8 @@ import { SequenceRow } from "../components/SequenceRow/SequenceRow"
 import { PhoneStep } from "../components/StepEditor/PhoneStep"
 import { StepEditor } from "../components/StepEditor/StepEditor"
 import { VoiceLanes } from "../components/VoiceLanes/VoiceLanes"
-import {
-  usePhoneOpenVoice,
-  usePresetsPanel,
-  useSetSelectedDot,
-} from "../hooks/useSequencerView"
+import { usePresetsPanel } from "../hooks/useSequencerView"
+import { patterned, SelectDot } from "./demoPattern"
 import {
   type DotCollision,
   type DotState,
@@ -48,98 +37,6 @@ const meta = {
 } satisfies Meta
 export default meta
 type Story = StoryObj<typeof meta>
-
-/**
- * The stories' voices: all four on, at four paces and lengths, their dots
- * carrying every option the lanes draw, so a step plays through a band, a
- * wrap, holds and ties, chances, ratchets, accents and conditions.
- */
-const patterned = (patch: PatchJSON): PatchJSON => {
-  const pattern = (
-    length: number,
-    changes: Record<number, Partial<PatternStepJSON>>,
-  ) => ({
-    patternLength: length,
-    pattern: Array.from({ length: 16 }, (_, index) => ({
-      ...createDefaultPatternStep(),
-      ...(index < length ? changes[index] : undefined),
-    })),
-  })
-  let next = setVoice(patch, 0, {
-    enabled: true,
-    pace: "16th",
-    rule: "updown",
-    velocity: 80,
-    program: 4,
-    ...pattern(16, {
-      0: { accent: "+" },
-      3: { accent: "-" },
-      5: { on: false },
-      6: { ratchet: 2 },
-      8: { accent: "+" },
-      10: { probability: 50 },
-      12: { condition: "2:2" },
-      14: { ratchet: 3 },
-    }),
-  })
-  next = setVoice(next, 1, {
-    enabled: true,
-    pace: "8th",
-    rule: "lowest",
-    velocity: 100,
-    transposeAmt: -12,
-    program: 38,
-    ...pattern(8, {
-      0: { accent: "+", articulation: "hold" },
-      2: { on: false, articulation: "tie" },
-      5: { on: false },
-      6: { ratchet: 2 },
-    }),
-  })
-  next = setVoice(next, 2, {
-    enabled: true,
-    pace: "8thD",
-    rule: "random",
-    velocity: 70,
-    transposeAmt: 12,
-    program: 81,
-    ...pattern(5, {
-      2: { probability: 50 },
-      3: { condition: "notLast" },
-      4: { on: false },
-    }),
-  })
-  next = setVoice(next, 3, {
-    enabled: true,
-    pace: "2nd",
-    rule: "highest",
-    velocity: 56,
-    program: 89,
-    ...pattern(4, {
-      1: { probability: 75 },
-      2: { accent: "-", articulation: "tie" },
-      3: { condition: "3:3" },
-    }),
-  })
-  // voice 4's rule driven by a CC, its gear lit in the envelopes' colour
-  return {
-    ...next,
-    modulations: [
-      defaultModulation(next, { kind: "voice", voice: 3, setting: "rule" }, 21),
-    ],
-  }
-}
-
-/** Selects a dot, as a right-click on it does, opening its voice. */
-const SelectDot: FC<{ voice: VoiceIndex; dot: number }> = ({ voice, dot }) => {
-  const select = useSetSelectedDot()
-  const [, setPhoneOpen] = usePhoneOpenVoice()
-  useEffect(() => {
-    select({ voice, dot })
-    setPhoneOpen(voice)
-  }, [voice, dot, select, setPhoneOpen])
-  return null
-}
 
 /**
  * The editor's column, at a 1100 px window's, or exactly `width`,
@@ -537,7 +434,7 @@ export const SequenceRowWidths: Story = {
   render: () => (
     <StoryLayout
       title="The sequencer's settings, as a strip over the grid."
-      description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Step notes, Sync voices). Where the strip itself hasn't the room — measured on its own width, as the voice strip is — they go behind ⋯ one after another, the least used first (Sync voices, Step notes, Recording fit, Transpose, Loop, Direction, Pace, Scale, Size), so the row never wraps, and ⋯ opens a small panel of the same controls in the row's order, gears and all (the second strip, a 1440 px window's grid column, has it open; the third, 520 px, a narrow one-column window, keeps the fewest). A hairline with all of a group on one side of it behind ⋯ goes unseen. In the app, while Audition step is on, a copy of the selected step closes the row at its far right, after ⋯. The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row is stuck to the column's top, the grid shrinking under it as the column scrolls; the patch's name and Audition step sit on chips in the grid pane's top corners."
+      description="SequenceRow, between the top bar and the grid in the grid's column, built as the dot strip is: a small name over each control, what is lit in the theme colour. Its steps (Size, Pace with its note, Direction as six glyphs with the chosen one named, Loop, a custom loop's end beside it), a hairline, its pitch (Scale's tonic and name with the detect wand, Transpose, Recording fit), a hairline, and the two set once and left (Notes per step, Sync voices). Where the strip itself hasn't the room — measured on its own width, as the voice strip is — they go behind ⋯ one after another, the least used first (Sync voices, Notes per step, Recording fit, Transpose, Loop, Direction, Pace, Scale, Size), so the row never wraps, and ⋯ opens a small panel of the same controls in the row's order, gears and all (the second strip, a 1440 px window's grid column, has it open; the third, 520 px, a narrow one-column window, keeps the fewest). A hairline with all of a group on one side of it behind ⋯ goes unseen. In the app, while Audition step is on, a copy of the selected step closes the row at its far right, after ⋯. The scales found in the notes head the scale menu, each with a bar for how well it fits; the wand takes the best. Every setting a CC can drive has its gear at the control's corner while hovered, and shows a step's value in the envelopes' colour while one drives it. In the app the row is stuck to the column's top, the grid shrinking under it as the column scrolls; the patch's name and Audition step sit on chips in the grid pane's top corners."
     >
       <SequencerStoryScope patch={rowPatch}>
         <div style={{ display: "grid", gap: SECTION, overflowX: "auto" }}>
@@ -562,7 +459,7 @@ export const SequenceRowWidths: Story = {
     })
     const more = { name: "More sequencer settings" }
     await expect(
-      within(wide).getByRole("group", { name: "Step notes" }),
+      within(wide).getByRole("group", { name: "Notes per step" }),
     ).toBeVisible()
     await expect(within(wide).queryByRole("button", more)).toBeNull()
     await expect(within(narrow).getByRole("button", more)).toBeVisible()
@@ -701,7 +598,7 @@ export const PhoneSequenceSheet: Story = {
   render: () => (
     <StoryLayout
       title="On a phone, the sequencer's settings are a line over the grid."
-      description="The Grid tab: the patch's name and Audition step in a title bar, then SequenceSummary, one 56 px line, all of it one target, saying what the sequencer's settings are — size, the pace with its note, the direction's glyph, the loop (Rec, All, or a custom loop's steps), the scale and the transpose — over the grid and its actions. A tap opens the Sequence sheet (opened here): the sequence row's controls as rows, 44 px tall beside their names, in its order and groups — Size, Pace, Direction as six glyphs with the chosen one named under its name, Loop (Custom brings its end in a row under it); Scale's tonic and name with the wand, the scales found in the notes as chips under them, Transpose, Recording fit; Step notes and Sync voices — gears and all, then Done. The close × is a bare glyph."
+      description="The Grid tab: the patch's name and Audition step in a title bar, then SequenceSummary, one 56 px line, all of it one target, saying what the sequencer's settings are — size, the pace with its note, the direction's glyph, the loop (Rec, All, or a custom loop's steps), the scale and the transpose — over the grid and its actions. A tap opens the Sequence sheet (opened here): the sequence row's controls as rows, 44 px tall beside their names, in its order and groups — Size, Pace, Direction as six glyphs with the chosen one named under its name, Loop (Custom brings its end in a row under it); Scale's tonic and name with the wand, the scales found in the notes as chips under them, Transpose, Recording fit; Notes per step and Sync voices — gears and all, then Done. The close × is a bare glyph."
     >
       <SequencerStoryScope patch={rowPatch}>
         <Phone>

@@ -22,6 +22,7 @@ import CogIconMdi from "mdi-react/CogIcon"
 import CogOutlineIconMdi from "mdi-react/CogOutlineIcon"
 import ContentCopyIconMdi from "mdi-react/ContentCopyIcon"
 import ContentPasteIconMdi from "mdi-react/ContentPasteIcon"
+import ContentSaveOutlineIconMdi from "mdi-react/ContentSaveOutlineIcon"
 import CrosshairsGpsIconMdi from "mdi-react/CrosshairsGpsIcon"
 import CursorDefaultOutlineIconMdi from "mdi-react/CursorDefaultOutlineIcon"
 import DeleteOutlineIconMdi from "mdi-react/DeleteOutlineIcon"
@@ -76,6 +77,9 @@ export const CogIcon = /* @__PURE__ */ decorative(CogIconMdi)
 export const CogOutlineIcon = /* @__PURE__ */ decorative(CogOutlineIconMdi)
 export const ContentCopyIcon = /* @__PURE__ */ decorative(ContentCopyIconMdi)
 export const ContentPasteIcon = /* @__PURE__ */ decorative(ContentPasteIconMdi)
+export const ContentSaveOutlineIcon = /* @__PURE__ */ decorative(
+  ContentSaveOutlineIconMdi,
+)
 export const CrosshairsGpsIcon =
   /* @__PURE__ */ decorative(CrosshairsGpsIconMdi)
 export const CursorDefaultOutlineIcon = /* @__PURE__ */ decorative(

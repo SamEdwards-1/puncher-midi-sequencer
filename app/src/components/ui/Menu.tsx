@@ -91,8 +91,19 @@ export const MenuBarMenu: FC<{
         setOpen(null)
       }
     }
+    // Escape with the focus outside it, as after a press that focused
+    // nothing; from inside, the menu's own handler has taken it already
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setOpen(null)
+      }
+    }
     window.addEventListener("pointerdown", onPointerDown)
-    return () => window.removeEventListener("pointerdown", onPointerDown)
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("keydown", onKeyDown)
+    }
   }, [open])
 
   return (
@@ -307,6 +318,8 @@ export const ContextMenu: FC<{
   // whether the focus goes back where it was as the menu closes: not once
   // it has gone somewhere else on purpose
   const restore = useRef(true)
+  // set while the focus is being put back, so that blur is not taken for Tab
+  const restoring = useRef(false)
 
   useLayoutEffect(() => {
     const element = menu.current
@@ -361,7 +374,13 @@ export const ContextMenu: FC<{
       window.removeEventListener("resize", onBlur)
       window.removeEventListener("blur", onBlur)
       if (before instanceof HTMLElement && restore.current) {
+        // Our own move, not the user's: the blur it fires must not close
+        // the menu. StrictMode (App.tsx) runs this cleanup and the effect
+        // again on mount with the menu still there, and without the flag
+        // a right-click with the focus on something closed it at once.
+        restoring.current = true
         before.focus({ preventScroll: true })
+        restoring.current = false
       }
     }
   }, [])
@@ -391,6 +410,7 @@ export const ContextMenu: FC<{
       // left where it went (WCAG 2.4.11)
       onBlur={(event) => {
         if (
+          !restoring.current &&
           event.relatedTarget instanceof Node &&
           !event.currentTarget.contains(event.relatedTarget)
         ) {

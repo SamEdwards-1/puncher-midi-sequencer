@@ -88,7 +88,7 @@ describe("the pattern dot", () => {
     const dot = draw({ beyond: true, pointed: true, ratchet: 2 })
     expect(dot).toHaveAttribute("data-dimmed", "false")
     expect(dot).toHaveClass("dot-pulse")
-    expect(dot.querySelector("[data-note-mark]")).toHaveClass("text-on-surface")
+    expect(dot.querySelector("[data-note-mark]")).toHaveClass("text-voice-on")
   })
 
   it("draws the note as its voice's pace, in the PUNCHER Notes font, at either size", () => {

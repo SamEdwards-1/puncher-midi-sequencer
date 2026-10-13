@@ -21,7 +21,8 @@ On macOS, use **⌘** in place of **Ctrl**. Editing shortcuts leave text inputs 
 | Shift + click a step | Select the steps between the selected one and it |
 | Ctrl + = / Ctrl + − / Ctrl + 0 | Browser zoom in / out / reset |
 | ← / →, Home / End | Previous or next dot of the open voice, or its first or last |
-| Esc | Close a dialog, menu, or popup, or else the open voice |
+| Shift + click a dot, or Shift + ← / →, Home / End | [Select the dots](/docs/voices#select-dots) from the open one through it |
+| Esc | Close a dialog, menu, or popup, or else let go of selected dots, or else close the open voice |
 
 ## Performance and envelopes {#performance}
 

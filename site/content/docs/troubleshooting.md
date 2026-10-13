@@ -23,7 +23,7 @@ Use a browser that [supports Web MIDI](/docs/introduction#browser-support). Safa
 
 ## Recording does not advance {#recording}
 
-A step advances only after it reaches **Step notes**. Playing the same key again does not fill another slot. Check the input filter and selected scale, which may reject or merge the notes you play. Lower Step notes if you want fewer notes in each step.
+A step advances only after it reaches **Notes per step**. Playing the same key again does not fill another slot. Check the input filter and selected scale, which may reject or merge the notes you play. Lower Notes per step if you want fewer notes in each step.
 
 ## The rhythm changes between steps {#unexpected-rhythm}
 

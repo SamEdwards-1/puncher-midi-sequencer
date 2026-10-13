@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { setStepNotes } from "../commands/patchCommands"
+import { saveCustomPreset, setStepNotes } from "../commands/patchCommands"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
@@ -430,7 +430,8 @@ describe("the file format", () => {
     ).toEqual([{ kind: "dot", voice: 0, dot: 1, setting: "ratchet" }])
   })
 
-  it("keeps a voice's modulated preset and Euclidean settings through a save and open", () => {
+  // Voice 2's Preset modulated, and the Euclidean settings of `euclidVoice`.
+  const rhythmModulated = (euclidVoice: 1 | 2): PatchJSON => {
     const patch = createDefaultPatch()
     patch.modulations = [
       {
@@ -441,15 +442,56 @@ describe("the file format", () => {
       },
       ...(["euclidHits", "euclidLength", "euclidRotate"] as const).map(
         (setting, index) => ({
-          target: { kind: "voice" as const, voice: 1 as const, setting },
+          target: { kind: "voice" as const, voice: euclidVoice, setting },
           cc: 21 + index,
           from: 1,
           to: 8,
         }),
       ),
     ]
+    patch.steps[0].envelopes = [
+      { id: 1, cc: 21, channel: 16, points: [{ time: 0, value: 64 }] },
+    ]
+    return patch
+  }
+
+  it("keeps a voice's modulated preset and Euclidean settings through a save and open", () => {
+    const patch = rhythmModulated(2)
     const result = parseFile(serializeFile(createFile(patch)))
     expect(result.ok && result.patch.modulations).toEqual(patch.modulations)
+  })
+
+  it("keeps custom presets, and a Preset range ending on one's slot, through a save and open", () => {
+    let patch = saveCustomPreset(createDefaultPatch(), 2, "Mine")
+    patch = {
+      ...patch,
+      modulations: [
+        {
+          target: { kind: "voice", voice: 0, setting: "preset" },
+          cc: 20,
+          from: null,
+          to: "custom-1",
+        },
+      ],
+    }
+    const result = parseFile(serializeFile(createFile(patch)))
+    expect(result.ok && result.patch.customPresets).toEqual(patch.customPresets)
+    expect(result.ok && result.patch.modulations).toEqual(patch.modulations)
+    // a patch without any saves none
+    expect(
+      serializeFile(createFile(createDefaultPatch())).includes("customPresets"),
+    ).toBe(false)
+  })
+
+  it("drops a voice's Euclidean modulations beside its Preset's from a file saved before they excluded each other", () => {
+    const file = createFile(rhythmModulated(1))
+    file.version = 8
+    const result = parseFile(JSON.stringify(file))
+    expect(result.ok && result.patch.modulations.map(({ cc }) => cc)).toEqual([
+      20,
+    ])
+    // their envelopes stay, as plain CCs
+    expect(result.ok && result.patch.steps[0].envelopes).toHaveLength(1)
   })
 
   it("refuses a dot's accent or velocity modulation in a file saved since they were dropped", () => {

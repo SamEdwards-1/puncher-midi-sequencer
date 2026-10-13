@@ -110,7 +110,7 @@ describe("modulating a setting", () => {
     ["Direction", "direction", "Forwards", "Random+"],
     ["Loop", "loop", "Recorded", "Custom"],
     ["Transpose", "transposeAmt", "-24", "+24"],
-    ["Step notes", "maxNotesPerStep", "1", "4"],
+    ["Notes per step", "maxNotesPerStep", "1", "4"],
   ])("creates a modulation for %s with its full range", (label, setting, from, to) => {
     setup()
     const name = `Sequencer · ${label}`
@@ -165,7 +165,7 @@ describe("modulating a setting", () => {
       "Direction",
       "Loop",
       "Transpose",
-      "Step notes",
+      "Notes per step",
     ]) {
       expect(
         sequencer().getByRole("button", {
@@ -353,7 +353,7 @@ describe("modulating a setting", () => {
 })
 
 describe("taking a modulation away in the envelope editor", () => {
-  const removeCC = () => screen.getByRole("button", { name: "Remove CC" })
+  const removeCC = () => screen.getByRole("button", { name: "Clear all" })
 
   it("takes the modulation with the last envelope for its CC", () => {
     setup()

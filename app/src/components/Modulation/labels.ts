@@ -1,5 +1,6 @@
 import {
   Articulation,
+  CustomPresetJSON,
   Direction,
   gmProgramName,
   LoopMode,
@@ -8,7 +9,6 @@ import {
   PACE_LABELS,
   PaceId,
   PatternCondition,
-  rhythmPreset,
   ScaleFit,
   SequencerSetting,
   VoiceRule,
@@ -16,7 +16,7 @@ import {
 import { Format, LocalizationKey } from "../../localize/useLocalization"
 import { scaleNameLabel, TONICS } from "../../theory/scales"
 import { paceLabel } from "../ui/PaceIcon"
-import { presetName } from "../VoiceLanes/presets"
+import { shownPreset } from "../VoiceLanes/presets"
 
 type Localized = Record<LocalizationKey, string>
 
@@ -40,14 +40,17 @@ export const conditionLabel = (
         : condition
 
 /**
- * One of a setting's values as its field shows it: "8th D", "35%", "+7".
- * `say` puts paces and scale names in the page's language; without it, as
- * the webmcp tools call it, they stay the core's English.
+ * One of a setting's values as its field shows it: "8th D", "35%", "+7". A
+ * Preset's custom slot is named by the preset in it, from `custom` (the
+ * patch's); an empty one plays the dots, so it reads As drawn. `say` puts
+ * paces and scale names in the page's language; without it, as the webmcp
+ * tools call it, they stay the core's English.
  */
 export const modulationValueLabel = (
   target: ModulationTarget,
   value: ModulationValue,
   localized: Localized,
+  custom?: readonly CustomPresetJSON[],
   say?: Format,
 ): string => {
   switch (target.setting) {
@@ -67,13 +70,13 @@ export const modulationValueLabel = (
       return localized[`sequencer-loop-${value as LoopMode}`]
     case "transposeFit":
       return localized[`sequencer-scale-fit-${value as ScaleFit}`]
-    case "preset": {
+    case "preset":
       // null is the voice's own dots, as drawn
-      const preset = value === null ? undefined : rhythmPreset(value as string)
-      return preset === undefined
-        ? localized["sequencer-preset-as-drawn"]
-        : presetName(localized, preset)
-    }
+      return (
+        (typeof value === "string"
+          ? shownPreset(localized, value, custom)?.name
+          : undefined) ?? localized["sequencer-preset-as-drawn"]
+      )
     case "euclidHits":
     case "euclidLength":
     case "euclidRotate":
