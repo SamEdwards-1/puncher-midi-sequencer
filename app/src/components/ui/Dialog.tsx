@@ -50,7 +50,8 @@ export const Dialog: FC<{
 
   useEffect(() => {
     const before = document.activeElement
-    panel.current?.focus({ preventScroll: true })
+    const own = panel.current
+    own?.focus({ preventScroll: true })
     const onKeyDown = (event: KeyboardEvent) => {
       // a dialog opened over this one has the keys
       if (modalOver(panel.current)) {
@@ -65,20 +66,23 @@ export const Dialog: FC<{
         return
       }
       if (event.key === "Escape" && !event.defaultPrevented) {
-        // used: the toast (Toast.tsx) leaves an Escape that something took
-        event.preventDefault()
         close.current()
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => {
       window.removeEventListener("keydown", onKeyDown)
-      // unless the focus has already gone somewhere on purpose
+      // unless the focus has already gone somewhere on purpose. It may
+      // still be on a control of the dialog's, not yet taken off the page
+      // as this runs (seen in Edge, inside the lazy dialogs' Suspense).
       const now = document.activeElement
       if (
         before instanceof HTMLElement &&
         before.isConnected &&
-        (now === null || now === document.body || !now.isConnected)
+        (now === null ||
+          now === document.body ||
+          !now.isConnected ||
+          own?.contains(now))
       ) {
         before.focus({ preventScroll: true })
       }

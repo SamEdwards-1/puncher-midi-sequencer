@@ -72,8 +72,12 @@ const fakeFiles = (opened?: string) => {
 
 let rootStore: RootStore
 const patch = () => rootStore.sequencerStore.patch
+// an item in an open menu, else a button
 const click = (name: string | RegExp) =>
-  fireEvent.click(screen.getByRole("button", { name }))
+  fireEvent.click(
+    screen.queryByRole("menuitem", { name }) ??
+      screen.getByRole("button", { name }),
+  )
 
 const setup = (
   options: Partial<ConstructorParameters<typeof RootStore>[0]> = {},

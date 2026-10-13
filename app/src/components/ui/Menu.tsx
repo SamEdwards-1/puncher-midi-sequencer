@@ -91,8 +91,19 @@ export const MenuBarMenu: FC<{
         setOpen(null)
       }
     }
+    // Escape with the focus outside it, as after a press that focused
+    // nothing; from inside, the menu's own handler has taken it already
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setOpen(null)
+      }
+    }
     window.addEventListener("pointerdown", onPointerDown)
-    return () => window.removeEventListener("pointerdown", onPointerDown)
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown)
+      window.removeEventListener("keydown", onKeyDown)
+    }
   }, [open])
 
   return (

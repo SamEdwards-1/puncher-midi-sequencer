@@ -33,7 +33,7 @@ const shiftClick = (number: number) =>
 const choose = (number: number, item: string, menu = `Step ${number}`) => {
   fireEvent.contextMenu(step(number))
   fireEvent.click(
-    within(screen.getByRole("menu", { name: menu })).getByRole("button", {
+    within(screen.getByRole("menu", { name: menu })).getByRole("menuitem", {
       name: item,
     }),
   )
@@ -209,7 +209,7 @@ describe("a group's menu", () => {
   it("has nothing to clear on a rest, set or between steps with notes", () => {
     setup()
     const clear = () =>
-      within(screen.getByRole("menu")).getByRole("button", { name: "Clear" })
+      within(screen.getByRole("menu")).getByRole("menuitem", { name: "Clear" })
     fireEvent.contextMenu(step(2))
     expect(clear()).toBeEnabled()
     fireEvent.keyDown(window, { key: "Escape" })
@@ -238,7 +238,7 @@ describe("a group's menu", () => {
   it("has nothing to copy or delete on an empty step, unless it is a rest", () => {
     setup()
     const item = (name: string) =>
-      within(screen.getByRole("menu")).getByRole("button", { name })
+      within(screen.getByRole("menu")).getByRole("menuitem", { name })
     // step 10 holds nothing, and nothing is between notes
     fireEvent.contextMenu(step(10))
     expect(item("Copy")).toBeDisabled()
@@ -270,9 +270,9 @@ describe("a group's menu", () => {
     fireEvent.contextMenu(step(2))
     const menu = screen.getByRole("menu", { name: "Step 2" })
     expect(
-      within(menu).getByRole("button", { name: "Convert to rest" }),
+      within(menu).getByRole("menuitem", { name: "Convert to rest" }),
     ).toBeDisabled()
-    expect(within(menu).getByRole("button", { name: "Skip" })).toBeEnabled()
+    expect(within(menu).getByRole("menuitem", { name: "Skip" })).toBeEnabled()
   })
 })
 

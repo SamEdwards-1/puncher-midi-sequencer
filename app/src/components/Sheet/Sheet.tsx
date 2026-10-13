@@ -15,7 +15,7 @@ import {
 } from "../../design-system/SequencerPrimitives"
 import { useLocalization } from "../../localize/useLocalization"
 import { Button, IconButton } from "../ui/Button"
-import { modalOver, popupIn, wrapTab } from "../ui/modal"
+import { popupIn, wrapTab } from "../ui/modal"
 
 /**
  * A phone's sheet, from the bottom of the screen over the rest dimmed: its
@@ -93,11 +93,7 @@ export const Sheet: FC<
     const onKeyDown = (event: KeyboardEvent) => {
       // a sheet opened from this one, over it, has the keys
       const sheets = document.querySelectorAll("[data-sheet]")
-      // and so does a dialog opened over it, which is not inside the panel
-      if (
-        sheets[sheets.length - 1] !== panel.current ||
-        modalOver(panel.current)
-      ) {
+      if (sheets[sheets.length - 1] !== panel.current) {
         return
       }
       // modal: Tab goes round the sheet rather than out to what it covers
