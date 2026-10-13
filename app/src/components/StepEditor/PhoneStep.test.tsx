@@ -672,7 +672,9 @@ describe("a phone's Presets sheet", () => {
 
   it("saves the dots as a preset, listed under Custom with a gear and a delete button of its own", () => {
     const opened = openSheet()
-    fireEvent.click(opened.getByRole("button", { name: "Save as preset" }))
+    fireEvent.click(
+      opened.getByRole("button", { name: "Save current pattern as preset" }),
+    )
     const name = opened.getByRole("textbox", { name: "Preset name" })
     fireEvent.change(name, { target: { value: "Mine" } })
     fireEvent.submit(name)

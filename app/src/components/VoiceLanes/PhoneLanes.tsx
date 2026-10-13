@@ -134,8 +134,6 @@ export const PhoneOpenVoice: FC<
     settingsOpen: boolean
     /** whether its Presets sheet is open */
     presetsOpen: boolean
-    /** the dots selected together in it, framed (#310) */
-    selectedDots?: readonly number[]
     onSettings: (voice: VoiceIndex) => void
     onPresets: (voice: VoiceIndex) => void
     onMute: (voice: VoiceIndex) => void
@@ -152,7 +150,6 @@ export const PhoneOpenVoice: FC<
   soloed,
   settingsOpen,
   presetsOpen,
-  selectedDots,
   onSelect,
   onSettings,
   onPresets,
@@ -291,7 +288,6 @@ export const PhoneOpenVoice: FC<
             runs={runs}
             size="big"
             pointedDot={pointedDot}
-            selected={selectedDots}
             from={from}
             columns={PHONE_ROW}
           />

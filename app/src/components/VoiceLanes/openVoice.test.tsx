@@ -510,6 +510,113 @@ describe("the dot's options", () => {
   })
 })
 
+describe("the options of dots selected together (#310)", () => {
+  // voice 1 open on dot 1, then shift-clicked through dot 4
+  const selectFour = () => {
+    fireEvent.contextMenu(dot(1, 1))
+    fireEvent.pointerDown(dot(1, 4), { shiftKey: true })
+    fireEvent.click(dot(1, 4), { shiftKey: true })
+    return within(
+      screen.getByRole("group", { name: "Voice 1, 4 selected dots" }),
+    )
+  }
+  const firstFive = () => patch().voices[0].pattern.slice(0, 5)
+  const undo = () => act(() => rootStore.history.undo())
+
+  it("sets every option on every dot selected, each one undo, and not the dot after them", () => {
+    const options = selectFour()
+    expect(options.getByText("4 dots · of 16")).toBeInTheDocument()
+    fireEvent.click(options.getByRole("switch", { name: "Selected dots on" }))
+    pick(options, "Articulation", "Tie")
+    pick(options, "Accent", "Louder")
+    pick(options, "Ratchet", "Played 3 times")
+    choose(options.getByLabelText("Probability"), "50%")
+    choose(options.getByLabelText("Condition"), "1x")
+    const set = {
+      on: false,
+      articulation: "tie",
+      accent: "+",
+      velocityOffset: 0,
+      ratchet: 3,
+      probability: 50,
+      condition: "1x",
+    }
+    expect(firstFive().slice(0, 4)).toEqual(Array(4).fill(set))
+    expect(firstFive()[4]).toMatchObject({ on: true, ratchet: 1 })
+    // the condition, undone, from all four at once
+    undo()
+    expect(firstFive().map((each) => each.condition)).toEqual(
+      Array(5).fill("always"),
+    )
+    expect(firstFive().map((each) => each.probability)).toEqual([
+      50, 50, 50, 50, 100,
+    ])
+  })
+
+  it("shows a mix as nothing lit, an empty field, Mixed by the switch, and the velocities' range", () => {
+    act(() => {
+      const base = patch()
+      rootStore.sequencerStore.patch = {
+        ...base,
+        voices: base.voices.map((voice, index) =>
+          index !== 0
+            ? voice
+            : {
+                ...voice,
+                pattern: voice.pattern.map((each, at) =>
+                  at === 1
+                    ? {
+                        ...each,
+                        on: false,
+                        ratchet: 2,
+                        probability: 50,
+                        velocityOffset: 10,
+                      }
+                    : each,
+                ),
+              },
+        ),
+      }
+    })
+    const options = selectFour()
+    const pressed = (bar: string) =>
+      within(options.getByRole("group", { name: bar }))
+        .getAllByRole("button")
+        .filter((each) => each.getAttribute("aria-pressed") === "true")
+    expect(pressed("Ratchet")).toEqual([])
+    expect(pressed("Articulation")).toHaveLength(1)
+    const probability = options.getByLabelText("Probability")
+    expect(probability).toHaveValue("")
+    expect(probability).toHaveAttribute("placeholder", "Mixed")
+    const on = options.getByRole("switch", { name: "Selected dots on (Mixed)" })
+    expect(on).not.toBeChecked()
+
+    // the velocities 10 apart, moved together, one step each
+    const voiceVelocity = patch().voices[0].velocity
+    const velocity = options.getByRole("spinbutton", { name: "Velocity" })
+    expect(velocity).toHaveAttribute(
+      "aria-valuetext",
+      `${voiceVelocity}–${voiceVelocity + 10}`,
+    )
+    fireEvent.click(options.getByRole("button", { name: "Velocity up" }))
+    expect(firstFive().map((each) => each.velocityOffset)).toEqual([
+      1, 11, 1, 1, 0,
+    ])
+    // switched on, all four are
+    fireEvent.click(on)
+    expect(firstFive().map((each) => each.on)).toEqual(Array(5).fill(true))
+  })
+
+  it("has no gear, as a CC drives one dot, and leaves the moves and copy to one dot", () => {
+    const options = selectFour()
+    expect(
+      options.queryAllByRole("button", { name: /^Modulation settings: / }),
+    ).toEqual([])
+    expect(options.getByRole("button", { name: "Copy" })).toBeDisabled()
+    expect(options.getByRole("button", { name: "Shift right" })).toBeDisabled()
+  })
+})
+
 // Every control 100 px wide in the fold tests, a joined group as wide as
 // what it holds
 const partsWide = (element: HTMLElement) =>

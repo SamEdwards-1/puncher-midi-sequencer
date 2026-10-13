@@ -48,6 +48,7 @@ const en = {
   "sequencer-step-jump-from": "jump {jump} from step {step}",
   "sequencer-step-recording-target": "recording target",
   "sequencer-voice-dot-beyond": "Past the pattern's end.",
+  "sequencer-voice-dot-selected": "Selected.",
   "sequencer-voice-dot-opens-on": "On. Opens the voice.",
   "sequencer-voice-dot-opens-off": "Off. Opens the voice.",
   "sequencer-modulation-settings-by":
@@ -406,7 +407,7 @@ const en = {
   "sequencer-preset-list-close": "Close the list",
   "sequencer-preset-custom": "Custom",
   "sequencer-preset-group-custom": "Custom",
-  "sequencer-preset-save": "Save as preset",
+  "sequencer-preset-save": "Save current pattern as preset",
   "sequencer-preset-save-name": "Preset name",
   "sequencer-preset-save-default": "Pattern {count}",
   "sequencer-preset-save-confirm": "Save",
@@ -491,11 +492,17 @@ const en = {
     "{count, plural, one {On the selected dot only} other {On the # selected dots only}}",
   "sequencer-presets-selection-clear": "All dots",
   "sequencer-dots-selected":
-    "{count, plural, one {# dot} other {# dots}} of voice {voice} selected: a preset or an edit in Presets changes only these",
+    "{count, plural, one {# dot} other {# dots}} of voice {voice} selected: Presets and the dot options change only these",
   "sequencer-voice-name": "Voice {voice} · {instrument}",
   "sequencer-voice-settings-close": "Close the settings",
   "sequencer-dot-of-length": "Dot {dot} · of {length}",
   "sequencer-dot-on": "Dot {dot} on",
+  "sequencer-dots-of-length":
+    "{count, plural, one {# dot} other {# dots}} · of {length}",
+  "sequencer-dots-on": "Selected dots on",
+  "sequencer-dots-mixed": "Mixed",
+  "sequencer-voice-dots-of":
+    "Voice {voice}, {count, plural, one {# selected dot} other {# selected dots}}",
   "sequencer-dot-more": "Copy, paste, shift, swap, insert, reset",
   "sequencer-dot-articulation": "Articulation",
   "sequencer-dot-articulation-none": "None",

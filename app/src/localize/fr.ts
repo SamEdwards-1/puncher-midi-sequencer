@@ -48,6 +48,7 @@ const fr: Translation = {
   "sequencer-step-jump-from": "saut {jump} depuis le pas {step}",
   "sequencer-step-recording-target": "cible de l'enregistrement",
   "sequencer-voice-dot-beyond": "Après la fin du motif.",
+  "sequencer-voice-dot-selected": "Sélectionnée.",
   "sequencer-voice-dot-opens-on": "Active. Ouvre la voix.",
   "sequencer-voice-dot-opens-off": "Inactive. Ouvre la voix.",
   "sequencer-modulation-settings-by":
@@ -410,7 +411,7 @@ const fr: Translation = {
   "sequencer-preset-list-close": "Fermer la liste",
   "sequencer-preset-custom": "Personnalisé",
   "sequencer-preset-group-custom": "Personnalisés",
-  "sequencer-preset-save": "Enregistrer comme préréglage",
+  "sequencer-preset-save": "Enregistrer le motif actuel comme préréglage",
   "sequencer-preset-save-name": "Nom du préréglage",
   "sequencer-preset-save-default": "Motif {count}",
   "sequencer-preset-save-confirm": "Enregistrer",
@@ -496,11 +497,17 @@ const fr: Translation = {
     "{count, plural, one {Sur la pastille sélectionnée seulement} other {Sur les # pastilles sélectionnées seulement}}",
   "sequencer-presets-selection-clear": "Toutes les pastilles",
   "sequencer-dots-selected":
-    "{count, plural, one {# pastille sélectionnée} other {# pastilles sélectionnées}} dans la voix {voice} : un préréglage ou une modification dans Préréglages ne change que celles-ci",
+    "{count, plural, one {# pastille sélectionnée} other {# pastilles sélectionnées}} dans la voix {voice} : Préréglages et les options de pastille ne changent que celles-ci",
   "sequencer-voice-name": "Voix {voice} · {instrument}",
   "sequencer-voice-settings-close": "Fermer les réglages",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
   "sequencer-dot-on": "Pastille {dot} active",
+  "sequencer-dots-of-length":
+    "{count, plural, one {# pastille} other {# pastilles}} · sur {length}",
+  "sequencer-dots-on": "Pastilles sélectionnées actives",
+  "sequencer-dots-mixed": "Mixte",
+  "sequencer-voice-dots-of":
+    "Voix {voice}, {count, plural, one {# pastille sélectionnée} other {# pastilles sélectionnées}}",
   "sequencer-dot-more":
     "Copier, coller, décaler, permuter, insérer, réinitialiser",
   "sequencer-dot-articulation": "Articulation",
