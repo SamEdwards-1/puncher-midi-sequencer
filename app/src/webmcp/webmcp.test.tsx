@@ -142,7 +142,7 @@ describe("WebMCP", () => {
       }),
     )
     const menu = screen.getByRole("menu", { name: "Step 3" })
-    fireEvent.click(within(menu).getByRole("button", { name: "Paste" }))
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Paste" }))
     expect(rootStore.sequencerStore.patch.steps[2].notes).toEqual([60, 64])
   })
 })
