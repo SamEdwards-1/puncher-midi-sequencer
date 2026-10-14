@@ -131,7 +131,12 @@ export const VoiceOptions: FC<{
   voiceIndex: VoiceIndex
   sheet?: boolean
   reach?: number
-}> = ({ voiceIndex, sheet = false, reach = 0 }) => {
+  /**
+   * the layout the lanes are in: a change of it is a new width to fold the
+   * strip to at once, before the lanes' motion measures them
+   */
+  layout?: string
+}> = ({ voiceIndex, sheet = false, reach = 0, layout = "" }) => {
   const voice = usePatchSelector(
     (patch) => patch.voices[voiceIndex],
     [voiceIndex],
@@ -139,7 +144,7 @@ export const VoiceOptions: FC<{
   const { editVoice } = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
-  const { strip, folded } = useStripFolds(sheet, undefined, FOLD_ORDER)
+  const { strip, folded } = useStripFolds(sheet, layout, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
   // with nothing left behind ⋯, its panel is shut, not to open again by
@@ -174,7 +179,10 @@ export const VoiceOptions: FC<{
             label={localized["sequencer-voice-rule"]}
             target={target("rule")}
             sheet={rows}
-            className={sheet ? undefined : "w-[8rem]"}
+            // Narrowed, with the pace, by as much as the strip leaves the
+            // card's corner for its expand button beside its close button,
+            // so the strip folds no sooner than it did without it.
+            className={sheet ? undefined : "w-[6.75rem]"}
           >
             {(shown) => (
               <ComboBox
@@ -472,7 +480,8 @@ export const VoicePace: FC<{
       label={localized["sequencer-pace"]}
       target={{ kind: "voice", voice: voiceIndex, setting: "pace" }}
       sheet={rows}
-      className={sheet ? undefined : "w-[7.25rem]"}
+      // narrowed with the rule for the card's corner buttons (see the rule's)
+      className={sheet ? undefined : "w-[6.25rem]"}
     >
       {(shown) => (
         <ComboBox

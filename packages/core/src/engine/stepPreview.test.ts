@@ -212,6 +212,22 @@ describe("where the voices are when a step lands", () => {
     expect(previewStep(patch, 2).voiceDots[0]).toBe(8)
   })
 
+  it("times the dots off the step's start where a dotted pace runs across steps", () => {
+    patch.voices[0] = { ...patch.voices[0], pace: "4thD" }
+    patch.voices[0].pattern[4] = { ...patch.voices[0].pattern[4], on: false }
+    // dotted quarters from the first bar's start: 0, 1½ and 3 beats, then
+    // 4½, 6 and 7½ — half a beat into the second bar, the silent dot too
+    expect(
+      previewStep(patch, 1)
+        .dots.filter(({ voice }) => voice === 0)
+        .map(({ dot, start }) => [dot, start]),
+    ).toEqual([
+      [3, 0.125],
+      [4, 0.5],
+      [5, 0.875],
+    ])
+  })
+
   it("starts every step from the first dots under Sync Voices", () => {
     patch.syncVoices = true
     expect(previewStep(patch, 1).voiceDots[0]).toBe(0)

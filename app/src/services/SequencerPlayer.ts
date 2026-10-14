@@ -524,14 +524,20 @@ export class SequencerPlayer {
    * long as the run lasted. Notes for a round gone by are dropped, as are
    * any older than those a round already shows, so it never goes back.
    */
-  private roundPlayed = ({ id, revision, notes, collisions }: PlayedRound) => {
+  private roundPlayed = ({
+    id,
+    revision,
+    notes,
+    collisions,
+    dots,
+  }: PlayedRound) => {
     const round = this.roundWithId(id)
     if (round === undefined || revision <= round.notesRevision) {
       this.roundStats.dropped()
       return
     }
     this.roundStats.shown(revision < this.revision)
-    round.picture = { notes, collisions }
+    round.picture = { notes, collisions, dots }
     round.notesRevision = revision
     if (round === this.round) {
       this.roundNotes = this.notesOf(round)

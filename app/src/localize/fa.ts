@@ -391,6 +391,9 @@ const fa: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length} نقطه · {rule} · {cycles} در هر استپ",
   "sequencer-voice-close": "بستن وویس {voice}",
+  "sequencer-voice-expand": "هم‌تراز کردن وویس {voice} با پیانو رول",
+  "sequencer-voice-collapse": "جمع کردن وویس {voice}",
+  "sequencer-voice-dot-at": "وویس {voice} نقطهٔ {dot}، در {position}",
   "sequencer-voice-settings-of": "تنظیمات وویس {voice}",
   "sequencer-voice-more-panel": "تنظیمات بیشتر وویس",
   "sequencer-presets": "پریست‌ها",

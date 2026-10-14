@@ -49,6 +49,18 @@ export interface StepNote {
   end: number
 }
 
+/**
+ * A voice coming to one of its pattern's dots during a step, whether the
+ * dot sounds or not: every time it does, in time order. A voice switched
+ * off comes to none.
+ */
+export interface StepDot {
+  voice: VoiceIndex
+  dot: number
+  // from the step's start (0) to its end (1)
+  start: number
+}
+
 export interface StepNotesOptions {
   seed?: number
   accentAmount?: number
@@ -59,6 +71,8 @@ export interface StepPreview {
   notes: StepNote[]
   // the dot each voice plays first on the step
   voiceDots: number[]
+  // when each voice comes to each of its dots, as the notes' own dots do
+  dots: StepDot[]
 }
 
 // How far a preview plays the sequence looking for its step, in steps: past
@@ -69,17 +83,20 @@ const SEARCH_PASSES = 4
  * The events of the step window starting at `beat`, as they come from an
  * engine that has played everything before it. Voices play free of the
  * steps, so the notes, and the dots they come from, are the ones the step
- * will hear. A note still sounding at the step's end is cut there.
+ * will hear. A note still sounding at the step's end is cut there. The
+ * dots the voices come to are timed as the notes are; those from before the
+ * step are only there to say which dot a note comes from.
  */
-const notesIn = (
+const pictureIn = (
   events: EngineEvent[],
   beat: number,
   length: number,
-): StepNote[] => {
+): { notes: StepNote[]; dots: StepDot[] } => {
   const sounding = new Map<string, Omit<StepNote, "end">>()
   // the dot each voice is on; its notes follow its mark
   const dots = new Map<VoiceIndex, number>()
   const notes: StepNote[] = []
+  const visits: StepDot[] = []
   const at = (time: number) => Math.min(1, (time - beat) / length)
   const close = (key: string, time: number) => {
     const open = sounding.get(key)
@@ -92,6 +109,13 @@ const notesIn = (
   for (const event of events) {
     if (event.type === "dot") {
       dots.set(event.voice, event.dot)
+      if (event.beat >= beat - BEAT_EPSILON) {
+        visits.push({
+          voice: event.voice,
+          dot: event.dot,
+          start: Math.max(0, at(event.beat)),
+        })
+      }
       continue
     }
     if (event.type !== "noteOn" && event.type !== "noteOff") {
@@ -113,7 +137,10 @@ const notesIn = (
   for (const key of [...sounding.keys()]) {
     close(key, beat + length)
   }
-  return notes.sort((a, b) => a.start - b.start || a.note - b.note)
+  return {
+    notes: notes.sort((a, b) => a.start - b.start || a.note - b.note),
+    dots: visits,
+  }
 }
 
 // The events of one pass over a step, from `beat`, and where the voices
@@ -224,6 +251,7 @@ export interface StepRound {
   length: number
   step: StepIndex | null
   notes: StepNote[]
+  dots: StepDot[]
 }
 
 /**
@@ -238,7 +266,7 @@ export const playRound = (engine: EngineLike): StepRound => {
     beat,
     length,
     step: landed?.step ?? null,
-    notes: notesIn(events, beat, length),
+    ...pictureIn(events, beat, length),
   }
 }
 
@@ -265,7 +293,7 @@ export const previewStep = (
     options,
     factory,
   )
-  return { notes: notesIn(events, beat, length), voiceDots }
+  return { ...pictureIn(events, beat, length), voiceDots }
 }
 
 /**

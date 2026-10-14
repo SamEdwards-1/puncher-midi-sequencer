@@ -11,6 +11,7 @@ import {
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
 import { atomWithStorage } from "jotai/utils"
 import { useCallback, useMemo } from "react"
+import type { View } from "../components/StepEditor/envelopeGeometry"
 
 // View state, kept out of the patch so it is never saved or undone.
 const selectedVoiceAtom = atom<VoiceIndex>(0)
@@ -191,6 +192,22 @@ export function useEnvelopeGrid() {
 
 export function useSelectedLane() {
   return useAtom(selectedLaneAtom)
+}
+
+// The stretch of the step the piano roll is zoomed in on, from 0 to 1, as
+// its ruler sets it; kept from step to step, as they all share one pace.
+// The voice lanes laid out against the roll follow it, and the roll's width
+// in pixels (its plot, between the keys and the axis), which picks how
+// closely its columns are shaded and ruled.
+const rollViewAtom = atom<View>({ start: 0, end: 1 })
+const rollWidthAtom = atom(0)
+
+export function useRollView() {
+  return useAtom(rollViewAtom)
+}
+
+export function useRollWidth() {
+  return useAtom(rollWidthAtom)
 }
 
 // The pattern dot that played the note pointed at in the envelope editor's

@@ -12,6 +12,7 @@ const sameLive = (a: ShownStepPreview | null, b: ShownStepPreview | null) =>
     b !== null &&
     a.notes === b.notes &&
     a.collisions === b.collisions &&
+    a.dots === b.dots &&
     a.revision === b.revision &&
     a.roundId === b.roundId &&
     a.voiceDots === b.voiceDots)
@@ -39,6 +40,7 @@ export function useStepPreview(step: StepIndex): ShownStepPreview {
         ? {
             notes: round.notes,
             collisions: round.collisions,
+            dots: round.dots,
             revision: round.revision,
             roundId: round.id,
             voiceDots: player.voiceDots,

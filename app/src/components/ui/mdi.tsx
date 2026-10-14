@@ -10,6 +10,7 @@ import type { MdiReactIconComponentType, MdiReactIconProps } from "mdi-react"
 import AlertIconMdi from "mdi-react/AlertIcon"
 import AlertOutlineIconMdi from "mdi-react/AlertOutlineIcon"
 import ArrowCollapseDownIconMdi from "mdi-react/ArrowCollapseDownIcon"
+import ArrowCollapseHorizontalIconMdi from "mdi-react/ArrowCollapseHorizontalIcon"
 import ArrowExpandHorizontalIconMdi from "mdi-react/ArrowExpandHorizontalIcon"
 import ArrowExpandUpIconMdi from "mdi-react/ArrowExpandUpIcon"
 import AutoFixIconMdi from "mdi-react/AutoFixIcon"
@@ -61,6 +62,9 @@ export const AlertIcon = /* @__PURE__ */ decorative(AlertIconMdi)
 export const AlertOutlineIcon = /* @__PURE__ */ decorative(AlertOutlineIconMdi)
 export const ArrowCollapseDownIcon = /* @__PURE__ */ decorative(
   ArrowCollapseDownIconMdi,
+)
+export const ArrowCollapseHorizontalIcon = /* @__PURE__ */ decorative(
+  ArrowCollapseHorizontalIconMdi,
 )
 export const ArrowExpandHorizontalIcon = /* @__PURE__ */ decorative(
   ArrowExpandHorizontalIconMdi,

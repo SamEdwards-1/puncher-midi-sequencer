@@ -390,6 +390,9 @@ const ko: Translation = {
   "sequencer-voice-summary":
     "{pace} · 도트 {length}개 · {rule} · 스텝당 {cycles}",
   "sequencer-voice-close": "보이스 {voice} 닫기",
+  "sequencer-voice-expand": "보이스 {voice}을 피아노 롤에 맞춰 정렬",
+  "sequencer-voice-collapse": "보이스 {voice} 접기",
+  "sequencer-voice-dot-at": "보이스 {voice} 도트 {dot}, 위치 {position}",
   "sequencer-voice-settings-of": "보이스 {voice} 설정",
   "sequencer-voice-more-panel": "보이스 설정 더 보기",
   "sequencer-presets": "프리셋",
