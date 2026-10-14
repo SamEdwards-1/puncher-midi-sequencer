@@ -22,15 +22,13 @@
    theme leans on them. theme/layout.css is the layout the VS Code
    converter fills: a colour added here needs adding there too. */
 :root {
-  /* booksss, the UI font, is preloaded from the page's head
+  /* Geist Sans, the UI font, is preloaded from the page's head
      (scripts/uiFont.ts); the stack after it is what the UI was set in before */
   --midiseq-font:
-    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
+    "Geist Sans", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
   --midiseq-mono-font: "Roboto Mono", monospace;
-  /* booksss's OpenType features, on wherever the UI font is. Its dnom and
-     ordn would change every digit and every lowercase letter, so those two
-     are the font-dnom and font-ordn utilities below instead. */
-  --midiseq-font-features: "kern", "case", "lnum", "tnum", "zero", "ss01";
+  /* Standard kerning and ligatures, with aligned digits for UI readouts. */
+  --midiseq-font-features: "kern", "liga", "calt", "tnum";
 
   /* the accent: a deep cyan, with white on it at 4.5:1 or more, and it on
      the ground at 3:1.
@@ -158,29 +156,29 @@
   --midiseq-control-radius: 3px;
 }
 
-/* booksss and Inter have no Japanese, Chinese, Korean, Thai or Persian, so
-   those languages name the system fonts that do, rather than leave the
+/* Geist Sans and Inter have no Japanese, Chinese, Korean, Thai or Persian,
+   so those languages name the system fonts that do, rather than leave the
    browser to pick one per character. */
 :root:lang(ja) {
   --midiseq-font:
-    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "Geist Sans", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
     "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo,
     sans-serif;
 }
 :root:lang(zh-Hans) {
   --midiseq-font:
-    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "Geist Sans", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
     "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
     sans-serif;
 }
 :root:lang(ko) {
   --midiseq-font:
-    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "Geist Sans", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
     "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 :root:lang(th) {
   --midiseq-font:
-    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "Geist Sans", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
     Thonburi, "Leelawadee UI", "Noto Sans Thai", sans-serif;
 }
 /* Persian: the system UI fonts first, which draw Persian as well as Latin,
@@ -265,7 +263,7 @@
   --font-sans: var(--midiseq-font);
   --font-sans--font-feature-settings: var(--midiseq-font-features);
   --font-mono: var(--midiseq-mono-font);
-  /* the mono font keeps its own features, though booksss's inherit into it
+  /* the mono font keeps its own features, though the UI font's inherit into it
      (Consolas has a case and an ss01 of its own) */
   --font-mono--font-feature-settings: normal;
 
@@ -924,7 +922,7 @@
   }
 }
 
-/* booksss's dnom and ordn, which no root can turn on: every digit becomes a
+/* Optional dnom and ordn features, where supported: every digit becomes a
    denominator, every lowercase letter a superscript ordinal. The rest of its
    features stay on alongside. */
 @utility font-dnom {

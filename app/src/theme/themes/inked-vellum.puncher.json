@@ -1054,7 +1054,7 @@
     }
   },
   "overrides": {
-    "font": "\"booksss\", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato",
+    "font": "\"Geist Sans\", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato",
     "mono-font": "\"Roboto Mono\", monospace"
   }
 }

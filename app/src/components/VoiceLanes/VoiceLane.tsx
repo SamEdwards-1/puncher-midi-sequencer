@@ -322,7 +322,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           open === null
             ? marks.lane
             : // the voice's settings, its dots, the dot's options
-              "grid-rows-[auto_76px_auto]",
+              "grid-rows-[auto_76px_auto] gap-y-strip",
         )}
         // a closed lane against the roll takes the roll's columns; an open
         // one keeps its own for its settings and options, and lays its row
