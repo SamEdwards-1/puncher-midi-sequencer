@@ -1,0 +1,99 @@
+# Current object/JSON boundary baseline for #343
+
+This is the **baseline and reproduction phase**, not completion of #343. No production runtime, engine defaults, or opt-in flags change. TypeScript stays the default; `VITE_PLAYBACK_ENGINE=wasm` and `VITE_BATCH_ENGINE=wasm` remain independent.
+
+## Reproduction
+
+From a fresh checkout, install with `pnpm install`, then fetch the SoundFont with `node scripts/fetch-soundfont.mjs` (or copy the main checkout's ignored `app/public/soundfonts/*.sf3`). Node 22.12+ (global WebSocket), Rust with `wasm32-unknown-unknown`, and Chromium/Edge/Chrome are required. Browser installation is deliberately not automated. No new dependency is needed.
+
+Use an absolute scratch directory **outside the repository**. Run no builds/tests/other benchmarks concurrently. These commands work in PowerShell, bash, and macOS/Linux shells; replace the scratch and browser paths:
+
+```text
+node performance/boundary/build.mjs --out <scratch>/build
+node performance/boundary/run.mjs --build <scratch>/build --out <scratch>/results.json --workers 5 --browser <chromium-executable>
+node performance/boundary/analyze.mjs <scratch>/results.json --freeze <scratch>/gates.json
+node performance/boundary/analyze.mjs <candidate>/results.json --compare performance/boundary/baseline/gates.json
+```
+
+`--fixture sparse|dense|long|overlap` restricts diagnostic engine cases; restricted runs cannot freeze or compare full-matrix gates.
+
+The build compiles the release Rust artifact and minified standalone Vite bundles directly from this checkout's source, once per flag combination. It does not modify runtime source. The runner uses a free localhost port and a fresh owned headless browser process/profile, then stops both. `--engine-only` and `--live-only` are useful diagnostics, but a gate comparison requires every recorded baseline metric. Partial results save after each case and carry `complete: false`/missing until the whole run succeeds. Browser exceptions fail the run. `BROWSER_BIN` can replace `--browser`.
+
+## Fixed protocol and lifetimes
+
+The committed generator is the fixture: four patches (`sparse`, `dense`, `long`, `overlap`) with a fixed LCG envelope seed and engine seed 17. Dense and long each have 65,536 points; sparse and overlap have 2,048. Sparse/dense use short steps; long uses a 64-beat step; overlap shares MIDI channel and pitches with long voice notes. The schema/plan are recorded in every result.
+
+Each fixture/task has five independent workers per backend. Backend order alternates by pair. Every fresh worker reports boot/runtime initialization, performs 20 empty pings, then three warmups and eight measured jobs. Repetitions inside one worker are dependent: summaries first take each worker's median, then the median across workers. Cold means a fresh worker/runtime, with browser/network caches retained; this is not a cold OS cache measurement.
+
+For `resident`, `unchanged`, `scalar` and `drag`, each job constructs an engine, starts it, renders 128 fixed windows (0..15.875 beats), and takes a full final snapshot. Construction and render times are separate. The engine remains resident across every edit/window **within** a job; it is disposed between jobs, identically for both backends. Scalar/drag/unchanged jobs perform exactly eight patch calls before rendering. Scalar retains unchanged envelope references; drag edits one envelope point on each immutable revision; unchanged resends the same patch. The render budget is 4096 and a bounded continuation loop rejects budget violations/unbounded work.
+
+Preview and MIDI jobs use the actual `previewStep`/`exportStepMidi` entry points, which currently construct engines for each job. `audioEvents` uses the production audio timeline generator for one pass, not SoundFont synthesis/encoding. Actual `roundPreview.worker.ts` currently retains a WASM engine across rounds while the TS branch constructs from snapshots; the portable equal-lifetime engine comparison does not pretend those paths have identical lifetimes. Live playback exercises the real SequencerPlayer, PlaybackWorkerClient, playback worker, round preview worker, worker ticker and OutputRouter with a timestamp sink. Each independent run does eight 250ms workload ticks, then a fixed 250ms drain. Scalar/drag make eight immutable patch changes. Controlled contention adds exactly eight 120ms main-thread busy intervals.
+
+## What each measurement means
+
+- Uninstrumented engine worker timings separate construction, render/API work and patch-call work. Request/reply round trip includes worker execution, output cloning, queueing and delivery; it is **not pure transport**. Full-value parity comparison and object-size serialization occur afterwards.
+- A separate diagnostic job wraps the current JSON WASM call without changing runtime source: JSON encoding, UTF-8 encoding, allocation, copy into linear memory, invocation, UTF-8 decode, JSON decode, deallocation and actual input/output byte counts. Invocation includes Rust serde decode, compute and encode; pure compute cannot currently be isolated. Diagnostics add instrumentation overhead and do not replace uninstrumented comparisons. Diagnostic output must exactly equal the uninstrumented output.
+- Object message counts are actual observed posts/replies. Browser structured-clone wire byte size is not exposed. `*ObjectJSONBytes`/`initialPatchJSONBytes` are UTF-8 JSON **shape-size surrogates**, never real wire sizes. Actual WASM input/output/copy byte counts are recorded in diagnostics. Binary adapters after #339–#342 must record real buffer byte lengths/transfers separately.
+- Live worker/request metrics come from production counters. Router duration is explicitly instrumented and includes real MIDI message formatting/dispatch to the timestamp sink. Native `postMessage` wall duration measures sender-side work, not delivery. Pending render high water is observed from render posts/batch replies; it is not command queue occupancy and does not establish edit boundedness.
+- Scheduler raw p50/p95/p99 are retained as the app reports them, with tick counts. Derived reports omit unsupported tails. Frame intervals use requestAnimationFrame; zero-delay tasks are synthetic responsiveness probes, not real user input latency. Headless frame scheduling differs from foreground interactive rendering.
+- WASM `memoryBytes` is allocated linear-memory capacity after a job, not peak RSS, retained heap or a cross-backend memory comparison. JS/process memory and command/buffer queue depths are unavailable in this phase and must remain unclaimed.
+
+Complete events, render results and snapshots are compared across backends and across repetitions after timing. Canonical comparison sorts object keys, preserves nonfinite numeric sentinels and typed-array contents; it compares full values, never only checksums. This guards the fixed seed/budget/workloads here. It does **not** complete #343's numeric/ID edge cases, cancellation/restart or sustained-edit regression matrix.
+
+## Frozen operational gates
+
+Freeze thresholds from the current baseline before looking at any candidate. For time/size/count metrics, the limit is `max(1.5 × baseline median, 1.2 × maximum independent-worker median, median + floor)`, with a 0.5ms timing floor and one-unit non-timing floor. Scheduler stall/late/behind and pending-render high-water limits use the observed baseline maximum. Candidates are evaluated by their median independent-worker result and must retain at least the baseline worker count, identical plan/fixture-task-scenario matrix/CPU/browser version, all fixture/task/backend metrics, no uncaught runtime/worker errors and complete full-value parity. Missing/incompatible evidence fails comparison. These are exploratory engineering guardrails, not confidence intervals; a failure needs investigation and repeat runs rather than threshold relaxation after seeing a candidate. Repeating a baseline requires retaining the prior evidence and explicitly documenting why.
+
+p50 and max are reported for five independent workers. Cross-worker p95 is omitted below 20, p99 below 100; larger counts only provide exploratory order statistics, not a statistically established population tail. No Rust compute speedup is inferred from fewer bytes or instrumented round trips.
+
+## Still required after the binary implementation
+
+#339–#342 need new ABI/transport diagnostic adapters plus both worker directions, real transfer-buffer sizes/counts, bounded queue/buffer evidence, cancellation/restart/stale revisions/order, numeric/ID and RNG edge coverage, and tests demonstrated failing against the old boundary. Re-run these same unchanged workloads and frozen gates; add before/after tables. Add full app foreground input/frame checks and actual SoundFont WAV/MP3 export with output parity, measured peak/retained memory, and real MIDI/audio device verification. This baseline uses an actual router sink and audio event-generation path but does not establish device latency, audible glitch freedom, synth throughput or binary transport correctness. No default change is authorized by this phase.
+
+
+## Segmented capture and setup provenance
+
+Engine and live phases have different explicit visibility conditions. Engine workers run in a hidden owned headless target with background throttling disabled; live playback uses CDP active-page focus emulation and an activated visible target. The runner rejects live visibility drift. Both backends use equal conditions within each phase. Hidden engine timing does not establish UI frame responsiveness.
+
+The initial complete 280-row engine matrix was extracted unchanged from a whole-run attempt whose first live frame probe failed during setup. `baseline/engine-phase.json` marks only that complete engine phase as complete and records extraction provenance: zero engine samples removed. Failed whole-run/probe files and an uncontrolled-visibility live run stay in scratch outside the curated baseline. No samples were excluded because they were slow.
+
+`baseline/live-phase.json` is a separate complete live capture after fixing optional UI probes and enforcing focus. The production engine, WASM, playback and round-preview worker artifacts retained identical content hashes; only the harness page's optional UI reporting changed. Optional frame/input probes with no samples remain null with count zero and are excluded from derived gates, never interpreted as zero-cost responsiveness. The final controlled run's per-job visibility and counts are retained.
+
+`combine.mjs` validates identical revision/environment/plan, complete unique worker matrices, successful phases with no uncaught runtime errors, and visible live conditions. Combined data records both phase sources, visibility, flags and extraction provenance; the gate analyzer revalidates parity/sample counts. The ordinary runner now performs the visibility transition automatically. To capture phases separately:
+
+```text
+node performance/boundary/run.mjs --build <scratch>/build --out <scratch>/engine-phase.json --workers 5 --engine-only
+node performance/boundary/run.mjs --build <scratch>/build --out <scratch>/live-phase.json --workers 5 --live-only
+node performance/boundary/combine.mjs <scratch>/engine-phase.json <scratch>/live-phase.json <scratch>/results.json
+```
+
+No concurrent team builds/tests ran during measurement. Other chats had existing Vite/dev-server processes; external OS contention and thermal state were not fully controlled. This remains exploratory single-machine evidence. Foreground full-app rendering and physical MIDI/audio verification remain open.
+
+## Continuous edits in the full production app
+
+The additional app phase applies the October 14 `performance-review.md` methodology without reusing its timings as a before/after control. Its section 3 showed that smooth visual frames can coexist with severe audio scheduling stalls. Section 2 attributed much normal playback cost to main-thread delivery/native style work rather than engine compute. Compact Rust transport does not fix #334's SVG/native styling or #333's expansion pipeline. Those findings were revalidated against current source: `stores/reactions.ts` forwards immutable patches to `SequencerPlayer.setPatch`, `PlaybackWorkerClient` posts them and rejects stale revisions, and Playhead/StepArc still write SVG attributes/style every animation frame.
+
+Build with `--app`, then capture with `--app-stress`:
+
+```text
+node performance/boundary/build.mjs --out <scratch>/build --app
+node performance/boundary/run.mjs --build <scratch>/build --out <scratch>/app-stress.json --workers 5 --app-stress --browser <chromium-executable>
+```
+
+The app's normal production Vite configuration builds both backend flag combinations. A benchmark-only transform imports `appStress.ts` and passes the existing RootStore to it; no application file is edited and normal builds never import this hook. The test sets the resident player's seed to 17 before Play, disables autosave, uses fake Web MIDI, blocks external HTTPS requests, resets local storage for each fresh navigation, and renders the actual app/visualizations at 1440×900 DPR1. Five independent page/worker pairs alternate backend order for each 64-step fixture: one stepped CC envelope per stored step, with 2 versus 256 points. This is distinct from the four-envelope service fixtures.
+
+After first-batch initialization and a fixed 500ms warmup, one breakpoint changes through the real store/reaction commit path for exactly 256 updates requested by `setInterval(..., 8)`. Actual cadence and elapsed time are recorded; a busy page may deliver more slowly. Observations at each 32 edits plus the active-stream endpoint capture accepted batches, stale/dropped replies, preview invalidations and scheduler gaps/stalls while edits are still arriving. A separate 250ms drain snapshot cannot replace the active-stream evidence. Synchronous native patch-post p50/p95 and total post time exclude observer bookkeeping; their samples are dependent sends within one independent run.
+
+Pending render high water is observed; revision lag and superseded/stale replies are queue-pressure/revision proxies, not exact command queue depth, buffer occupancy or native input latency. CDP JS/style/layout deltas cover the whole job including fixture setup/warmup/drain, not just active edits. Frames are descriptive headless observations; the lab's idle interval is roughly 20ms, not evidence of a 60Hz device. Synthetic store updates and zero-delay probes are not field INP or native pointer-event latency. Normal app style, engine/transport, and scheduler results must be considered separately. Physical MIDI/audio, long sustained gestures, cancellation/final-state integration and final binary before/after comparison remain #343 obligations.
+
+The app observer's `staleReplies` specifically counts render replies older than the latest **posted** patch revision, which may still be valid for their pending request. It does not assert an incorrect stale result was applied. Production `workerDropped` and round-preview current/stale/dropped counts are recorded separately. `supersededRenders` counts a pending render once when a later patch first overtakes its revision. A CC not driving modulation can leave round previews unchanged (`unheard`), even while playback receives every full-patch update.
+
+
+The default edit stream requests `256 × 8ms = 2048ms`; actual duration/cadence is reported per run because main-thread work delays timer delivery. `--app-edits` and `--app-cadence-ms` configure duration without changing the fixture. For a longer nominal 30-second fixed-work stream, use `--app-edits 3750 --app-cadence-ms 8`. Actual elapsed time can exceed 30 seconds. Longer same-environment sustained before/after and measured queue/memory boundedness remain final #343 work; the short baseline does not replace them. The active-stream endpoint precedes the separate fixed 250ms drain. Scheduler p95 is derived only with at least 20 ticks/run; dense WASM had 9–11 ticks/run and its p95 is unavailable. Scheduler durations include asynchronous handoff/recovery, not only main-thread CPU execution.
+
+Accepted-batch throughput uses a lower regression bound of `min(0.5×baseline median, 0.8×minimum observed run)`; all other frozen metrics use upper bounds. A zero baseline cannot establish a positive throughput floor. Existing gate files cannot be overwritten by `--freeze`; use a fresh timestamped capture. App phase combination uses the optional fourth argument:
+
+```text
+node performance/boundary/combine.mjs <scratch>/engine-phase.json <scratch>/live-phase.json <scratch>/results.json <scratch>/app-stress.json
+```
+
