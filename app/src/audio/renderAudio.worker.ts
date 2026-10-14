@@ -1,5 +1,6 @@
 import { loadBatchEngine } from "../services/batchEngine"
 import type { AudioWorkerMessage, AudioWorkerReply } from "./audioExport"
+import { WavTooLong } from "./encodeWav"
 import { renderAudio } from "./renderAudio"
 
 // Pieces of the file sent to the page and not yet written, at most: the
@@ -51,6 +52,7 @@ self.onmessage = async ({ data }: MessageEvent<AudioWorkerMessage>) => {
     reply({
       type: "error",
       message: error instanceof Error ? error.message : String(error),
+      ...(error instanceof WavTooLong ? { wavTooLong: true as const } : {}),
     })
   }
 }

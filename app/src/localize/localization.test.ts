@@ -1,4 +1,5 @@
 import {
+  GM_PROGRAMS,
   PACE_LABELS,
   PACES,
   RHYTHM_PRESET_GROUPS,
@@ -10,7 +11,9 @@ import { paceLabel } from "../components/ui/PaceIcon"
 import { SCALE_CHOICES, scaleNameLabel } from "../theory/scales"
 import en from "./en"
 import { format, templateParts } from "./format"
+import { instrumentName } from "./instrument"
 import localization, {
+  docsPath,
   LANGUAGE_ALIASES,
   LANGUAGES,
   loadLanguage,
@@ -18,6 +21,17 @@ import localization, {
 import { formatIn } from "./messages"
 
 describe("format", () => {
+  it("keeps French, Japanese, Slovak and Chinese help links in the editor language", () => {
+    for (const language of ["fr", "ja", "sk", "zh-Hans"] as const) {
+      const prefix = `/${language}`
+      expect(docsPath(language, "/")).toBe(prefix)
+      expect(docsPath(language, "/docs/voices")).toBe(`${prefix}/docs/voices`)
+      expect(docsPath(language, "/docs/introduction#browser-support")).toBe(
+        `${prefix}/docs/introduction#browser-support`,
+      )
+    }
+    expect(docsPath("en", "/docs/voices")).toBe("/docs/voices")
+  })
   it("fills in the blanks", () => {
     expect(
       format("en", "Fills steps {first}–{last} of {total}", {
@@ -62,6 +76,17 @@ describe("format", () => {
     expect(format("en", "round {times}×", { times: 1.5 })).toBe("round 1.5×")
     expect(format("fr", "tour {times}×", { times: 1.5 })).toBe("tour 1,5×")
     expect(format("en", "{n} notes", { n: 1234 })).toBe("1234 notes")
+    expect(format("en", "{n} samples", { n: 100000 })).toBe("100,000 samples")
+    // in Latin digits, as every other number in the app is
+    expect(format("fa", "{times}×", { times: 1.5 })).toBe("⁨1.5⁩×")
+  })
+
+  it("keeps a value whole in right-to-left text", () => {
+    // isolated, "+3" can't come out "3+" among Persian words
+    expect(format("fa", "{amount} نیم‌پرده", { amount: "+3" })).toBe(
+      "⁨+3⁩ نیم‌پرده",
+    )
+    expect(format("en", "{amount} st", { amount: "+3" })).toBe("+3 st")
   })
 })
 
@@ -140,6 +165,27 @@ describe("languages", () => {
     expect(keys.filter((key) => !table[key]?.trim())).toEqual([])
   })
 
+  // instrumentName builds the key from the program number and falls back to
+  // the core's English, so a program added to the core without its key would
+  // show in English in every language.
+  it.each(
+    LANGUAGES,
+  )("%s names every General MIDI program", async (language) => {
+    await loadLanguage(language)
+    const table: Record<string, string | undefined> = localization[language]
+    expect(
+      GM_PROGRAMS.map((_, program) => `sequencer-gm-program-${program}`).filter(
+        (key) => !table[key]?.trim(),
+      ),
+    ).toEqual([])
+    // the English must say what the core does, as the webmcp tools do
+    expect(
+      GM_PROGRAMS.filter(
+        (name, program) => instrumentName(localization.en, program) !== name,
+      ),
+    ).toEqual([])
+  })
+
   // paceLabel builds a pace's name from parts, and scaleNameLabel looks the
   // common scales up; in English both must still say exactly what the core
   // and the scale library do, which the webmcp tools keep using.
@@ -170,6 +216,9 @@ describe("languages", () => {
     expect(languageOf("fr-CA")).toBe("fr")
     expect(languageOf("sk-SK")).toBe("sk")
     expect(languageOf("ja-JP")).toBe("ja")
+    expect(languageOf("ko-KR")).toBe("ko")
+    expect(languageOf("th-TH")).toBe("th")
+    expect(languageOf("fa-IR")).toBe("fa")
     expect(languageOf("zh-CN")).toBe("zh-Hans")
     expect(languageOf("zh-Hans-HK")).toBe("zh-Hans")
     expect(languageOf("zh")).toBe("zh-Hans")

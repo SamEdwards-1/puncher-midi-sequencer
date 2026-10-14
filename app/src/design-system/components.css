@@ -69,11 +69,11 @@
   .midiseq .ds-field-frame:has(.slider:focus-visible) { border-color: var(--midiseq-focus, var(--midiseq-theme)); box-shadow: inset 0 0 0 1px var(--midiseq-focus, var(--midiseq-theme)); }
   .midiseq .ds-field-frame .slider:focus-visible { outline: none; }
   /* Fields joined into one bar, as a button group's buttons are: each border shared with the next, square where they meet. One focused, hovered or showing a step's value is drawn over its neighbours, so its whole frame shows. Not a field in a popover opened from one of them. */
-  .midiseq .ds-joined > * + * { margin-left: -1px; }
-  .midiseq .ds-joined > :not(:first-child) :is(.ds-stepper, .ds-combobox, .ds-field-frame):not([role="dialog"] *) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-  .midiseq .ds-joined > :not(:last-child) :is(.ds-stepper, .ds-combobox, .ds-field-frame):not([role="dialog"] *) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-  .midiseq .ds-joined > :not(:first-child) .ds-stepper-button:first-of-type:not([role="dialog"] *) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-  .midiseq .ds-joined > :not(:last-child) .ds-stepper-button:last-of-type:not([role="dialog"] *) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .midiseq .ds-joined > * + * { margin-inline-start: -1px; }
+  .midiseq .ds-joined > :not(:first-child) :is(.ds-stepper, .ds-combobox, .ds-field-frame):not([role="dialog"] *) { border-start-start-radius: 0; border-end-start-radius: 0; }
+  .midiseq .ds-joined > :not(:last-child) :is(.ds-stepper, .ds-combobox, .ds-field-frame):not([role="dialog"] *) { border-start-end-radius: 0; border-end-end-radius: 0; }
+  .midiseq .ds-joined > :not(:first-child) .ds-stepper-button:first-of-type:not([role="dialog"] *) { border-start-start-radius: 0; border-end-start-radius: 0; }
+  .midiseq .ds-joined > :not(:last-child) .ds-stepper-button:last-of-type:not([role="dialog"] *) { border-start-end-radius: 0; border-end-end-radius: 0; }
   .midiseq .ds-joined :is(.ds-stepper, .ds-combobox, .ds-field-frame):is(:hover, :focus-within):not([role="dialog"] *),
   .midiseq .ds-joined .ds-field-control[data-live="true"]:not([role="dialog"] *) { position: relative; z-index: 1; }
   .midiseq .ds-text-input { background: var(--midiseq-field-bg, var(--midiseq-background)); }
@@ -174,7 +174,7 @@
   .ds-dot[data-size="pip"] .ds-dot-playhead { left: 1px; right: 1px; bottom: -4px; }
   /* above the dot and clear of a reach band's line, at the same height on every dot */
   .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
-  .ds-dot-collisions > * + * { margin-left: -0.75rem; }
+  .ds-dot-collisions > * + * { margin-inline-start: -0.75rem; }
   /* a collision's number at its chevron's left, in the chevron's colour; placed absolutely, so the chevrons stay centred over the dot and clear of the controls above the card's dots */
   .ds-dot-collisions > * { position: relative; }
   .ds-dot-collision-number { position: absolute; right: calc(100% - 3px); top: 50%; translate: 0 -50%; font: 700 9px/1 var(--midiseq-mono-font); }
@@ -184,7 +184,7 @@
   .ds-dot[data-size="pip"] .ds-dot-index { display: none; }
   .ds-dot[data-size="pip"] .ds-dot-collisions { bottom: calc(100% - 3px); }
   .ds-dot[data-size="pip"] .ds-dot-collisions svg { width: 12px; height: 12px; }
-  .ds-dot[data-size="pip"] .ds-dot-collisions > * + * { margin-left: -6px; }
+  .ds-dot[data-size="pip"] .ds-dot-collisions > * + * { margin-inline-start: -6px; }
   /* Past the pattern's end: its parts at a quarter, inside a dashed ring in the divider colour at full strength, so the dot keeps a 3:1 edge (1.4.11) and a focus ring round it is whole. Dimming the parts rather than the button is what keeps the ring. */
   .ds-dot[data-dimmed="true"] :is(.ds-dot-body > *, .ds-dot-collisions, .ds-dot-index, .ds-dot-playhead) { opacity: 0.25; }
   .ds-dot[data-dimmed="true"] .ds-dot-body::before { content: ""; position: absolute; inset: 0; border: 1px dashed var(--midiseq-divider); border-radius: 50%; pointer-events: none; }

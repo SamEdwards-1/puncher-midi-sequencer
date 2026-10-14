@@ -4,6 +4,7 @@ import type {
   AudioWorkerMessage,
   AudioWorkerReply,
 } from "../audio/audioExport"
+import { LocalizedError } from "../localize/messages"
 
 /** A render under way: when its file is all written, and a way to stop it. */
 export interface AudioRenderJob {
@@ -75,7 +76,11 @@ export const workerAudioRenderer: AudioRenderer = (
           writing.then(() => end(resolve), fail)
           break
         case "error":
-          fail(new Error(data.message))
+          fail(
+            data.wavTooLong
+              ? new LocalizedError("sequencer-wav-too-long")
+              : new Error(data.message),
+          )
           break
       }
     }

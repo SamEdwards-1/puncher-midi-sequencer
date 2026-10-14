@@ -1,10 +1,11 @@
-import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
+import { VoiceIndex, VoiceJSON } from "@midiseq/core"
 import { CSSProperties, FC, MouseEvent, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
   VoiceNumber,
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
+import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ROLL_AXIS, ROLL_KEYS } from "../StepEditor/rollGrid"
 import { StripPart } from "../Strip/Strip"
@@ -102,9 +103,9 @@ export const RowMarks: FC<{
               squareLeft && squareRight
                 ? "border-x-0"
                 : squareLeft
-                  ? "rounded-r-full border-l-0"
+                  ? "rounded-e-full border-s-0"
                   : squareRight
-                    ? "rounded-l-full border-r-0"
+                    ? "rounded-s-full border-e-0"
                     : "rounded-full",
             )}
             style={{ left: share(a - from), width: share(b - a) }}
@@ -253,7 +254,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   const format = useFormat()
   const size: DotSize = open === null ? "pip" : "big"
   const marks = MARKS[size]
-  const instrument = GM_PROGRAMS[voice.program]
+  const instrument = instrumentName(localized, voice.program)
   const close = format("sequencer-voice-close", { voice: voiceIndex + 1 })
   const expand = format(
     open?.expanded ? "sequencer-voice-collapse" : "sequencer-voice-expand",
@@ -285,6 +286,8 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
     // shared columns, so its dots stay over the other voices'.
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
+      // a pattern plays left to right, whichever way the text runs
+      dir="ltr"
       aria-current={selected}
       data-lane={voiceIndex}
       data-enabled={voice.enabled}
@@ -334,7 +337,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             // lanes' motion moves it up into the card. Open, it and the
             // pattern's length are placed in the card's rows themselves.
             open === null
-              ? "flex min-w-0 flex-col justify-center pr-group pl-panel"
+              ? "flex min-w-0 flex-col justify-center pe-group ps-panel"
               : "contents"
           }
         >
@@ -347,7 +350,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                   // beside the settings' first row, level with their
                   // controls under their names, as far in as a closed
                   // lane's
-                  "col-start-1 row-start-1 mt-[calc(var(--midiseq-space-panel)+0.75rem+var(--midiseq-space-label))] h-[var(--midiseq-control-height,1.7rem)] self-start pr-group pl-panel",
+                  "col-start-1 row-start-1 mt-[calc(var(--midiseq-space-panel)+0.75rem+var(--midiseq-space-label))] h-[var(--midiseq-control-height,1.7rem)] self-start pe-group ps-panel",
                   // driven by a CC, the mute shows the step's value in the
                   // envelopes' colour
                   "[&_[data-live=true]]:[--midiseq-icon-toggle-active:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-icon-toggle-fg:var(--midiseq-envelope)]",
@@ -370,7 +373,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
               aria-expanded={open !== null}
               title={instrument}
               className={cn(
-                "-ml-label flex h-[1.4rem] min-w-0 flex-1 items-center gap-group rounded px-label text-left text-small hover:bg-highlight",
+                "-ms-label flex h-[1.4rem] min-w-0 flex-1 items-center gap-group rounded px-label text-start text-small hover:bg-highlight",
                 selected ? "font-semibold text-fg" : "text-fg-secondary",
                 !voice.enabled && "opacity-55",
               )}
@@ -456,7 +459,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           {open !== null && (
             <div
               data-lane-cycles
-              className="col-start-1 row-start-1 flex items-center justify-end pr-group pl-panel font-mono text-tiny tracking-tight whitespace-nowrap text-fg"
+              className="col-start-1 row-start-1 flex items-center justify-end pe-group ps-panel font-mono text-tiny tracking-tight whitespace-nowrap text-fg"
               title={format("sequencer-voice-cycles", {
                 cycles: cycles.exact,
               })}
@@ -506,7 +509,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             where the name column is only as wide as its buttons, from the
             card's edge */}
         {open !== null && (
-          <div className="col-span-2 col-start-1 row-start-3 grid min-w-0 pb-panel pl-panel @min-[36rem]:col-span-1 @min-[36rem]:col-start-2 @min-[36rem]:pl-0">
+          <div className="col-span-2 col-start-1 row-start-3 grid min-w-0 pb-panel ps-panel @min-[36rem]:col-span-1 @min-[36rem]:col-start-2 @min-[36rem]:ps-0">
             {open.options}
           </div>
         )}

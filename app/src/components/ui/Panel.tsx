@@ -81,9 +81,9 @@ export const Panel: FC<HTMLAttributes<HTMLElement> & { scrolls?: boolean }> = ({
  * floating over the area, clear of its scrollbar, sets the width back to 0.
  */
 export const GUTTER_RIGHT =
-  "pr-[calc(var(--midiseq-space-panel)-var(--scrollbar-gutter,0px))]"
+  "pe-[calc(var(--midiseq-space-panel)-var(--scrollbar-gutter,0px))]"
 export const BLEED_RIGHT =
-  "-mr-[calc(var(--midiseq-space-panel)-var(--scrollbar-gutter,0px))]"
+  "-me-[calc(var(--midiseq-space-panel)-var(--scrollbar-gutter,0px))]"
 
 export interface PanelHeaderProps extends HTMLAttributes<HTMLElement> {
   as?: "h2" | "div"
@@ -96,7 +96,7 @@ export const PanelHeader: FC<PanelHeaderProps> = ({
 }) => (
   <Tag
     className={cn(
-      "m-0 border-b border-divider pl-panel",
+      "m-0 border-b border-divider ps-panel",
       GUTTER_RIGHT,
       "py-strip text-title font-semibold text-fg",
       className,

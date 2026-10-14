@@ -1,9 +1,10 @@
-import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
+import { VoiceIndex, VoiceJSON } from "@midiseq/core"
 import { FC, ReactNode } from "react"
 import {
   VoiceNumber,
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
+import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
@@ -67,7 +68,8 @@ const VoiceButton: FC<{
   onSelect: (voice: VoiceIndex) => void
 }> = ({ voiceIndex, voice, selected, open, summary, onSelect }) => {
   const format = useFormat()
-  const instrument = GM_PROGRAMS[voice.program]
+  const localized = useLocalization()
+  const instrument = instrumentName(localized, voice.program)
   return (
     <button
       type="button"
@@ -82,7 +84,7 @@ const VoiceButton: FC<{
       data-lane-head={open ? undefined : ""}
       title={instrument}
       className={cn(
-        "flex h-full min-w-0 items-center gap-group rounded px-label text-left hover:bg-highlight",
+        "flex h-full min-w-0 items-center gap-group rounded px-label text-start hover:bg-highlight",
         open ? "flex-1" : "text-tiny",
         selected ? "text-fg" : "text-fg-secondary",
         !voice.enabled && "opacity-55",
@@ -168,6 +170,8 @@ export const PhoneOpenVoice: FC<
   return (
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
+      // a pattern plays left to right, whichever way the text runs
+      dir="ltr"
       aria-current={selected}
       data-lane={voiceIndex}
       data-enabled={voice.enabled}
@@ -220,7 +224,7 @@ export const PhoneOpenVoice: FC<
           aria-expanded={settingsOpen}
           data-head-button
           data-voice-settings={voiceIndex}
-          className={cn("mr-label", !settingsOpen && "bg-background")}
+          className={cn("me-label", !settingsOpen && "bg-background")}
           onClick={() => onSettings(voiceIndex)}
         >
           <TuneVariantIcon size={16} aria-hidden="true" />
@@ -231,7 +235,7 @@ export const PhoneOpenVoice: FC<
             solo (2.5.8), nor over it, where the card has no room. */}
         <StripPart
           target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
-          className="mr-label flex-none"
+          className="me-label flex-none"
           beside
         >
           {(shown) => (
@@ -315,6 +319,8 @@ export const PhonePipRow: FC<PhoneVoiceProps> = ({
   return (
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
+      // a pattern plays left to right, whichever way the text runs
+      dir="ltr"
       aria-current={selected}
       data-lane={voiceIndex}
       data-enabled={voice.enabled}

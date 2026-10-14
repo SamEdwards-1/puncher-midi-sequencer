@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
 /* Skin contract: components use these semantic tokens, never palette values. */
+/* The fonts have no Japanese, Chinese, Korean, Thai or Persian, so those
+   languages name the system fonts that do before the generic fallback. */
+:root:lang(ko) { --font-body: "DM Sans Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"; --font-display: "Space Grotesk Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"; }
+:root:lang(ja) { --font-body: "DM Sans Variable", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP"; --font-display: "Space Grotesk Variable", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP"; }
+:root:lang(zh) { --font-body: "DM Sans Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC"; --font-display: "Space Grotesk Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC"; }
+:root:lang(th) { --font-body: "DM Sans Variable", Thonburi, "Leelawadee UI", "Noto Sans Thai"; --font-display: "Space Grotesk Variable", Thonburi, "Leelawadee UI", "Noto Sans Thai"; }
+:root:lang(fa) { --font-body: Vazirmatn, "Segoe UI", Tahoma, "Noto Sans Arabic", "DM Sans Variable"; --font-display: Vazirmatn, "Segoe UI", Tahoma, "Noto Sans Arabic", "Space Grotesk Variable"; }
+
 :root {
   --font-body: "DM Sans Variable";
   --font-display: "Space Grotesk Variable";
@@ -96,7 +104,7 @@
 }
 
 @layer components {
-  .skip-link { @apply fixed left-4 top-4 z-[100] rounded bg-accent p-3; color: var(--on-accent); transform: translateY(-200%); }
+  .skip-link { @apply fixed inset-s-4 top-4 z-[100] rounded bg-accent p-3; color: var(--on-accent); transform: translateY(-200%); }
   .skip-link:focus { transform: translateY(0); }
   .site-header { @apply sticky top-0 z-30 border-b border-line; background: color-mix(in srgb, var(--page) 93%, transparent); backdrop-filter: blur(14px); }
   .header-inner { @apply mx-auto flex h-[76px] max-w-[1600px] items-center justify-between gap-6 px-8; }
@@ -105,7 +113,7 @@
   .brand-divider { @apply h-5 w-px bg-line; }
   .brand-label { @apply text-xs text-muted transition-colors hover:text-accent; }
   .header-search { @apply flex w-[290px] items-center gap-3 rounded-lg border border-line px-3 py-2 text-xs text-muted; }
-  .header-search kbd { @apply ml-auto; }
+  .header-search kbd { @apply ms-auto; }
   .main-nav { @apply flex items-center gap-6 text-[13px] font-medium; }
   .main-nav a:hover { color: var(--accent); }
   .support-link { color: var(--accent); position: relative; }
@@ -127,7 +135,7 @@
   .secondary-button { @apply inline-flex items-center justify-center gap-4 rounded-lg border border-line bg-surface px-5 py-3 text-[13px] font-medium hover:border-accent; }
   .time-label { @apply font-mono text-[9px] tracking-widest text-muted; }
   .hero-search { @apply mt-7 flex w-full max-w-[345px] items-center gap-3 text-[12px] text-muted; }
-  .hero-search kbd { @apply ml-auto; }
+  .hero-search kbd { @apply ms-auto; }
   .hero-visual { @apply relative min-w-0 rounded-2xl px-7 pb-7 pt-5; background-color: var(--stage); background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 12px 12px; }
   /* The poster's orb: plum at the heart through magenta and orange to yellow, fading into the stage. */
   :root:not([data-mode="dark"]) .hero-visual { background-size: 12px 12px, 100% 100%; background-image: radial-gradient(var(--line) 1px, transparent 1px), radial-gradient(circle 260px at 100% 52%, #3a0c3a 0, #c4106c 25%, #f26a2e 45%, #f7a823 62%, #f8d36a 78%, transparent 100%); }
@@ -140,7 +148,7 @@
   .frame-top { @apply flex h-8 items-center justify-between px-3 font-mono text-[7px] tracking-wider; background: var(--screen); color: var(--screen-ink); }
   .frame-top i { @apply size-1.5 rounded-full; background: var(--screen-ink); opacity: .4; }
   .visual-bottom { @apply mt-8 flex items-center justify-between gap-3 text-[10px] text-muted; }
-  .visual-bottom b { @apply mr-1.5 font-mono text-lg font-medium text-ink; }
+  .visual-bottom b { @apply me-1.5 font-mono text-lg font-medium text-ink; }
   .signal-bars { @apply font-mono text-xl text-accent; letter-spacing: -3px; }
   .section-heading { @apply mb-7 flex items-end justify-between gap-6; }
   .section-heading .eyebrow { @apply mb-3; }
@@ -155,7 +163,7 @@
   .start-card p { @apply mb-7 max-w-[300px] text-[13px] leading-6 text-muted; }
   .card-link { @apply mt-auto flex items-center justify-between text-xs font-medium text-accent; }
   .deep-section { @apply border-t border-line py-14; }
-  .section-aside { @apply text-right text-xs leading-5 text-muted; }
+  .section-aside { @apply text-end text-xs leading-5 text-muted; }
   .feature-grid { @apply grid grid-cols-2 gap-6; }
   .feature-card { @apply overflow-hidden rounded-xl border border-line bg-surface; }
   .feature-image { height: 238px; overflow: hidden; background: var(--screen); display: flex; justify-content: center; position: relative; }
@@ -168,7 +176,7 @@
   .feature-copy p { @apply mb-5 max-w-[410px] text-[13px] leading-6 text-muted; }
   .reference-strip { @apply grid grid-cols-3 gap-6 border-y border-line py-8; }
   .reference-strip > a { @apply flex items-center gap-4 text-accent; }
-  .reference-strip > a > svg:last-child { @apply ml-auto; }
+  .reference-strip > a > svg:last-child { @apply ms-auto; }
   .reference-strip strong { @apply block text-[12px] font-medium text-ink; }
   .reference-strip span { @apply mt-1 block text-[11px] text-muted; }
   .reference-strip a:hover strong { color: var(--accent); }
@@ -180,12 +188,12 @@
   .site-footer a { @apply flex items-center gap-1.5 text-muted hover:text-accent; }
 
   .docs-layout { display: grid; grid-template-columns: 240px minmax(0, 780px) 200px; justify-content: center; max-width: 1440px; margin: auto; }
-  .sidebar { @apply sticky top-[76px] overflow-y-auto border-r border-line; height: calc(100dvh - 76px); }
+  .sidebar { @apply sticky top-[76px] overflow-y-auto border-e border-line; height: calc(100dvh - 76px); }
   .doc-nav { @apply px-5 pb-8 pt-8 text-xs; }
   .nav-overview { @apply mb-8 flex items-center gap-2.5 text-muted hover:text-accent; }
   .nav-group { @apply mb-7; }
   .nav-group h2 { @apply mb-3 font-sans text-[11px] font-semibold text-ink; }
-  .nav-group > a { @apply relative block border-l border-line py-2 pl-4 text-muted transition-colors hover:text-accent; }
+  .nav-group > a { @apply relative block border-s border-line py-2 ps-4 text-muted transition-colors hover:text-accent; }
   .nav-group > a[aria-current="page"] { @apply border-accent bg-accent-soft font-medium text-accent; border-radius: 0 5px 5px 0; }
   .nav-launch { @apply mt-10 flex items-center gap-2 border-t border-line pt-5 text-muted hover:text-accent; }
   .doc-main { @apply min-w-0 px-12 pb-8 pt-8; }
@@ -204,9 +212,9 @@
   .prose p { @apply mb-4; }
   .prose strong { @apply font-semibold text-ink; }
   .prose a { @apply text-accent underline; text-underline-offset: 3px; }
-  .prose ol { @apply mb-5 list-decimal space-y-3 pl-5; }
-  .prose ul { @apply mb-5 list-disc space-y-2 pl-5; }
-  .prose li { @apply pl-1; }
+  .prose ol { @apply mb-5 list-decimal space-y-3 ps-5; }
+  .prose ul { @apply mb-5 list-disc space-y-2 ps-5; }
+  .prose li { @apply ps-1; }
   .prose li::marker { color: var(--accent); }
   .prose code { @apply rounded border border-line bg-soft px-1.5 py-0.5 font-mono text-[11px] text-ink; overflow-wrap: anywhere; }
   .table-scroll { @apply my-5 overflow-x-auto rounded-lg border border-line; }
@@ -217,7 +225,7 @@
   .screenshot { @apply my-7; }
   .screenshot-button { @apply relative block w-full overflow-hidden rounded-lg border border-line; background: var(--screen); }
   .screenshot-button > img { display: block; max-width: 100%; width: auto; max-height: 560px; margin: auto; object-fit: contain; }
-  .expand-image { @apply absolute bottom-3 right-3 flex size-8 items-center justify-center rounded-md border; background: var(--screen); color: var(--screen-ink); border-color: var(--screen-ink); opacity: 0; transition: opacity .2s; }
+  .expand-image { @apply absolute bottom-3 inset-e-3 flex size-8 items-center justify-center rounded-md border; background: var(--screen); color: var(--screen-ink); border-color: var(--screen-ink); opacity: 0; transition: opacity .2s; }
   .screenshot-button:hover .expand-image, .screenshot-button:focus-visible .expand-image { opacity: 1; }
   .screenshot figcaption { @apply mt-3 text-center text-[11px] leading-5 text-muted; }
   .hero-screenshot { margin: 0; }
@@ -226,10 +234,10 @@
   .image-dialog { width: min(1500px, 96vw); max-height: 96dvh; margin: auto; padding: 36px 12px 12px; border-radius: 12px; }
   .image-dialog > img { display: block; max-width: 100%; max-height: 80dvh; object-fit: contain; margin: auto; }
   .image-dialog > p { @apply px-6 pt-3 text-center text-xs text-muted; }
-  .image-close { @apply absolute right-1 top-1; }
+  .image-close { @apply absolute inset-e-1 top-1; }
   .toc { @apply sticky top-[76px] px-4 pt-12; height: fit-content; max-height: calc(100dvh - 76px); overflow-y: auto; }
   .toc > p { @apply mb-4 text-[11px] font-semibold; }
-  .toc nav { @apply flex flex-col gap-3 border-l border-line pl-4 text-[11px] leading-5 text-muted; }
+  .toc nav { @apply flex flex-col gap-3 border-s border-line ps-4 text-[11px] leading-5 text-muted; }
   .toc a:hover { @apply text-accent; }
   .toc-help { @apply mt-10 border-t border-line pt-5; }
   .toc-help p { @apply my-3 text-[11px] leading-5 text-muted; }
@@ -239,7 +247,7 @@
   .page-pagination a { @apply rounded-lg border border-line bg-surface p-4 hover:border-accent; }
   .page-pagination span { @apply mb-2 flex items-center gap-2 text-[10px] text-muted; }
   .page-pagination strong { @apply text-[12px] font-medium; }
-  .page-pagination .next { @apply text-right; }
+  .page-pagination .next { @apply text-end; }
   .page-pagination .next span { @apply justify-end; }
   .doc-bottom { @apply mt-12 border-t border-line pt-6 text-[10px]; }
   .doc-bottom span { @apply text-muted; }
@@ -256,11 +264,18 @@
   .search-result svg { @apply shrink-0 text-muted; }
   .empty-search { @apply px-3 py-8 text-sm text-muted; }
   .search-footer { @apply flex justify-between border-t border-line px-5 py-3 text-[10px] text-muted; }
-  .search-footer kbd { @apply mr-2; }
+  .search-footer kbd { @apply me-2; }
   .menu-dialog { margin: 0; height: 100dvh; max-height: 100dvh; width: min(340px, 90vw); }
   .not-found { @apply mx-auto flex min-h-[70vh] max-w-3xl flex-col items-start justify-center gap-6 px-6; }
   .not-found h1 { @apply text-5xl tracking-tight; }
   .not-found > p { @apply text-muted; }
+
+  /* The language menu, quiet beside the theme switch, behind its icon. */
+  .language-picker { @apply relative flex items-center gap-1.5 text-muted; }
+  .language-select { @apply h-8 cursor-pointer rounded-md border border-line bg-transparent px-2 text-xs text-muted transition-colors hover:text-ink; }
+
+  /* An arrow pointing along the reading direction turns round in Persian. */
+  [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 }
 
 @media (min-width: 1500px) { .hero { gap: 80px; padding-block: 100px; } }
@@ -280,7 +295,7 @@
   .doc-main { padding-inline: 36px; }
 }
 @media (max-width: 900px) {
-  .header-search { width: auto; border: 0; padding: 8px; margin-left: auto; }
+  .header-search { width: auto; border: 0; padding: 8px; margin-inline-start: auto; }
   .header-search span, .header-search kbd { display: none; }
   .hero { grid-template-columns: 1fr; gap: 40px; }
   .hero h1 { font-size: 64px; }
@@ -305,7 +320,10 @@
   .support-link::after { bottom: -13px; }
   .header-separator { display: none; }
   .main-nav .launch-link { font-size: 11px; gap: 2px; }
-  .main-nav > a.icon-button { display: inline-flex; margin-left: auto; }
+  .main-nav > a.icon-button { display: inline-flex; margin-inline-start: auto; }
+  /* just the icon, the menu laid invisibly over it so a tap opens it */
+  .language-picker { @apply size-8 shrink-0 justify-center; }
+  .language-picker .language-select { position: absolute; inset: 0; width: 100%; opacity: 0; }
   .mobile-menu-button { display: inline-flex; }
   .home-main { padding-inline: 22px; }
   .hero { padding-block: 44px; }
@@ -324,7 +342,7 @@
   .start-card { padding: 25px; }
   .card-top { margin-bottom: 20px; }
   .start-card p { max-width: none; }
-  .section-aside { text-align: left; }
+  .section-aside { text-align: start; }
   .feature-image { height: 230px; }
   .reference-strip { padding-block: 26px; gap: 0; }
   .reference-strip a { padding: 15px 4px; gap: 16px; }

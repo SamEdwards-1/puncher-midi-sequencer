@@ -7,14 +7,17 @@ import {
 } from "@midiseq/core"
 import { describe, expect, it } from "vitest"
 import en from "../../localize/en"
+import fa from "../../localize/fa"
 import fr from "../../localize/fr"
 import ja from "../../localize/ja"
+import ko from "../../localize/ko"
 import sk from "../../localize/sk"
+import th from "../../localize/th"
 import zh from "../../localize/zh-Hans"
 import { presetName, presetSectionName, readPattern } from "./presets"
 
 describe("preset names", () => {
-  const languages = { en, fr, sk, ja, "zh-Hans": zh }
+  const languages = { en, fr, sk, ja, ko, "zh-Hans": zh, th, fa }
 
   // that every language has every name is the localization test's
   it("says each name in English as the core table does", () => {

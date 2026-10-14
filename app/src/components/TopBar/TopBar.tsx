@@ -4,7 +4,12 @@ import mark from "../../assets/puncher-mark-colour.svg?raw"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import { docsPath } from "../../localize/localization"
+import {
+  Localized,
+  useCurrentLanguage,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { EditItems, EditMenu } from "../EditMenu/EditMenu"
 import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
 import { Columns, TRANSPORT_NAMES } from "../SequencerEditor/layout"
@@ -27,12 +32,11 @@ const SettingsDialog = lazy(() =>
   })),
 )
 
-const HELP_URL = "/docs/introduction"
-
 export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   const { settingsTab } = useStores()
   const settingsOpen = useMobxGetter(settingsTab, "open")
   const names = useMediaQuery(TRANSPORT_NAMES)
+  const helpUrl = docsPath(useCurrentLanguage(), "/docs/introduction")
 
   const menus = (
     <div className="flex items-center gap-label">
@@ -50,7 +54,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       >
         <Localized name="sequencer-settings" />
       </MenuBarButton>
-      <MenuBarLink href={HELP_URL}>
+      <MenuBarLink href={helpUrl}>
         <Localized name="sequencer-help" />
       </MenuBarLink>
     </div>
@@ -96,11 +100,11 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
  */
 const Logo: FC<{ spaced?: boolean }> = ({ spaced }) => (
   <a
-    href="/"
+    href={docsPath(useCurrentLanguage(), "/")}
     aria-label="Puncher"
     className={cn(
       "flex size-7 flex-none text-logo no-underline [&>svg]:size-full",
-      spaced && "mr-strip",
+      spaced && "me-strip",
     )}
     // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset
     dangerouslySetInnerHTML={{ __html: mark }}
@@ -118,6 +122,7 @@ const PhoneMenus: FC = () => {
   const { items, dialogs } = useFileMenu()
   const { exportPatterns, importPatterns } = usePatternFileActions()
   const localized = useLocalization()
+  const helpUrl = docsPath(useCurrentLanguage(), "/docs/introduction")
   return (
     <div className="flex min-w-0 items-center gap-label">
       <Logo />
@@ -141,7 +146,7 @@ const PhoneMenus: FC = () => {
             <MenuItem close={close} onSelect={() => settingsTab.show()}>
               {localized["sequencer-settings"]}
             </MenuItem>
-            <MenuLinkItem href={HELP_URL} close={close}>
+            <MenuLinkItem href={helpUrl} close={close}>
               {localized["sequencer-help"]}
             </MenuLinkItem>
           </>

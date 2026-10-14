@@ -1,0 +1,70 @@
+---
+title: Zorientujte sa
+group: Začíname
+description: Sekvencér určuje trasu. Mriežka drží noty. Hlasy z nich vytvoria prednes.
+order: 3
+---
+
+## Okno {#the-window}
+
+Jeden stĺpec obsahuje riadok nastavení **sekvencera**, **mriežku**, **editor kroku**, **dráhy vzorov** s kartou otvoreného hlasu a **piano roll**. Hore sú Súbor, Úpravy, nastavenia, ovládanie prehrávania a tempo.
+
+Stĺpec sa posúva spolu. Najskôr odíde riadok nastavení; mriežka zostane hore a zmenšuje sa, rolka rastie po spodok okna.
+
+![Hlavné oblasti PUNCHER: sekvencer, mriežka, editor, dráhy, rolka a hlasy. Obrázok možno zväčšiť.](/screenshots/midiseq.png)
+
+## Editor kroku {#step-editor}
+
+Pod mriežkou hlavička ukazuje číslo, stupnicu, tempo, noty, **Kopírovať, Prilepiť, Vyčistiť** a stav kroku. Šípka vľavo zbalí editor, čím uvoľní miesto dráham a rolke. Otvorený ponúka noty a [skok](/docs/jumps). Pozri [úpravu nôt](/docs/steps#notes).
+
+## Nastavenia hlasu {#voice-settings}
+
+Klik na bod alebo číslo a nástroj na začiatku dráhy otvorí kartu. Pri názve sú **Stlmiť / Sólo**, hore prútik **Predvoľby**, skupiny dĺžka vzoru, tempo, pravidlo, dynamika; **Gate**, trvanie zvuku; transpozícia a prispôsobenie stupnici; nástroj a MIDI kanál. Ak je tesno, kanál a nástroj sú v **⋯**. Prútik otvorí pomenované rytmy, euklidovské ovládače a úpravy ako Obrátiť či Zdvojiť. Pozri [predvoľby rytmov](/docs/voices#rhythm-presets). Na telefóne nastavenia otvorí list. Pozri [hlasy a vzory](/docs/voices).
+
+![Nastavenia vybraného hlasu.](/screenshots/voice-tabs.png)
+
+## Body vzoru {#pattern-dots}
+
+Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Klik prepne bod a otvorí hlas s ratchetom, pravdepodobnosťou a [podmienkou](/docs/voices#dot-conditions) pod bodmi. Pravý klik či dlhé podržanie otvorí bez zmeny. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), šípky [kolízie](/docs/voices#collisions), číslo **2× / ¼×** počet obehov za krok.
+
+Číslo a nástroj na začiatku otvárajú i zatvárajú kartu. **Stlmiť** umlčí hlas, **Sólo** izoluje. Šípky v hlavičke **Vzory** importujú a exportujú všetky štyri. Pozri [úpravu vzoru](/docs/voices#pattern-dots).
+
+![Štyri dráhy s číslom, nástrojom, stlmením a sólom na začiatku.](/screenshots/pattern-dots.png)
+
+## Editor obálok {#envelope-editor}
+
+Pod dráhami zobrazuje noty vybraného kroku cez celú šírku a zvyšnú výšku. Karty obsahujú dynamiku hlasov, potom CC a modulované nastavenia. **+** pridá CC.
+
+**Upraviť / Kresliť / Guma** pracujú s bodmi, **Schody / Rampy** určia prechody. **Mriežka** určuje prichytávanie. Pozri [dynamiku a CC](/docs/envelopes).
+
+![Rampa CC 74 nad notami kroku.](/screenshots/envelope-editor.png)
+
+## Úzke okná {#narrow-windows}
+
+Rozloženie zostáva. Ak v riadku sekvencera či páse hlasu chýba miesto, menej používané prvky postupne prejdú pod **⋯** namiesto zalomenia riadkov.
+
+## Na telefóne {#phone}
+
+Pod 768 px sú karty **Mriežka / Krok**. Hore je pri prehrávaní jedno menu pre súbor, úpravy, import a export vzorov, nastavenia a pomoc.
+
+- Mriežka ukazuje kroky a akcie. Dlhé podržanie otvorí menu. Riadok nad ňou sumarizuje veľkosť, tempo, smer, slučku, stupnicu a transpozíciu; otvorí list **Sekvencia** so všetkými nastaveniami a nájdenými stupnicami ako štítkami.
+- Krok ukáže zbalený editor, otvorený hlas v dvoch radoch po osem, ostatné malé a rolku.
+- Ťuk prepne a otvorí bod; podržanie otvorí bez zmeny. Ťah prsta maľuje ako prvý bod a nič neotvorí. V otvorenom hlase podržte a ťahajte pre [výber bodov](/docs/voices#select-dots).
+- Ťuk na notu rozbliká jej bod.
+- Spodná lišta pomenuje bod; **Možnosti** otvorí jeho nastavenia v liste.
+- Karta sumarizuje hlas. Tlačidlo pri Stlmiť / Sólo otvorí tempo, vzor, pravidlo, dynamiku, gate, transpozíciu, prispôsobenie, kanál a nástroj.
+- Prútik otvorí **Predvoľby**, pole Predvoľba ďalší list rytmov s okamžitým výberom. Dole sú euklidovské hodnoty, tempo a úpravy. Pozri [rytmické predvoľby](/docs/voices#rhythm-presets).
+
+![Telefón: Mriežka, Krok s hlasom 1 v dvoch radoch a možnosti siedmeho bodu.](/screenshots/phone.png)
+
+## Prehrávanie a tempo {#transport}
+
+**Prehrať** začína na výbere alebo začiatku slučky, ak je výber mimo. **Skúšanie kroku** je dostupné až po zastavení. **Nahrávať** pripraví MIDI od vybraného kroku. Tempo **20–400 BPM** zadáte, potiahnete zvislo alebo upravíte ±.
+
+Pri problémoch čítajte správu vľavo dole; presunie sa hore, ak by zakryla ovládač, a Esc ju skryje. Hlási chýbajúce trasy, vstupy, načítanie syntetizátora a chýbajúce Web MIDI.
+
+## Úprava hodnôt {#editing-values}
+
+Číselné ovládače podporujú písanie, tlačidlá mínus a plus aj zvislé ťahanie. Pomalé ťahanie robí malé zmeny, rýchlejšie prejde väčšiu časť rozsahu. Celé ťahanie sa vráti jedným krokom späť.
+
+**Upraviť → Späť** a **Znova** fungujú aj pre úpravy krokov, nahrané zábery a importy MIDI.

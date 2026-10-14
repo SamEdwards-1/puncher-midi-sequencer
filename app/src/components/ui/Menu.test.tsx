@@ -4,6 +4,17 @@ import { ContextMenu, MenuBarMenu, MenuItem } from "./Menu"
 
 afterEach(cleanup)
 
+it("anchors RTL menus at the logical start to avoid right-edge overflow", () => {
+  render(
+    <div dir="rtl">
+      <FileMenu />
+    </div>,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "File" }))
+  expect(screen.getByRole("menu")).toHaveClass("start-0")
+  expect(screen.getByRole("menu")).not.toHaveClass("left-0")
+})
+
 const FileMenu = ({ onSave = vi.fn() }: { onSave?: () => void }) => (
   <>
     <MenuBarMenu label="File">

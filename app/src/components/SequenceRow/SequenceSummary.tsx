@@ -117,7 +117,7 @@ export const SequenceSummary: FC = () => {
           scale,
           transpose,
         })}
-        className="box-border flex min-h-14 w-full flex-none items-center gap-strip border-b border-divider bg-background-dark py-group pr-strip pl-panel text-left hover:bg-highlight focus-visible:-outline-offset-2"
+        className="box-border flex min-h-14 w-full flex-none items-center gap-strip border-b border-divider bg-background-dark py-group pe-strip ps-panel text-start hover:bg-highlight focus-visible:-outline-offset-2"
         onClick={() => setOpen(true)}
       >
         <span className={cn("min-w-0 flex-1", STRIP_NAMED)}>
@@ -368,7 +368,7 @@ const SequenceSheet: FC<{
           </div>
         </div>
         <ScaleGuesses
-          className="pb-group pl-[calc(6.5rem+var(--midiseq-space-strip))] max-[24rem]:pl-0 [&>button]:h-8 [&>button]:rounded-full [&>button]:px-3"
+          className="pb-group ps-[calc(6.5rem+var(--midiseq-space-strip))] max-[24rem]:ps-0 [&>button]:h-8 [&>button]:rounded-full [&>button]:px-3"
           guesses={guesses}
           scale={settings.scale}
           onScale={editScale}

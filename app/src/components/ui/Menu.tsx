@@ -136,7 +136,7 @@ export const MenuBarMenu: FC<{
         title={icon === undefined ? undefined : label}
         className={cn(
           TITLE,
-          icon === undefined ? "pr-2 pl-3" : "w-8 justify-center",
+          icon === undefined ? "pe-2 ps-3" : "w-8 justify-center",
           open !== null ? TITLE_OPEN : TITLE_SHUT,
         )}
         onClick={() => setOpen(open === null ? "first" : null)}
@@ -163,7 +163,7 @@ export const MenuBarMenu: FC<{
           role="menu"
           aria-label={label}
           className={cn(
-            "absolute top-[calc(100%+0.25rem)] left-0 z-30 w-max",
+            "absolute top-[calc(100%+0.25rem)] start-0 z-30 w-max",
             icon !== undefined &&
               "max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-y-auto",
             LIST,
@@ -236,7 +236,7 @@ export const MenuItem: FC<{
     tabIndex={-1}
     aria-describedby={describedBy}
     disabled={disabled}
-    className="ds-menu-item flex items-center gap-6 px-4 py-2 text-left text-body"
+    className="ds-menu-item flex items-center gap-6 px-4 py-2 text-start text-body"
     onClick={() => {
       close()
       void onSelect()

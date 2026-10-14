@@ -412,7 +412,7 @@ export const SavePreset: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       <Button
         id={openerId}
         size="sm"
-        className={cn(!sheet && "ml-auto", tall)}
+        className={cn(!sheet && "ms-auto", tall)}
         aria-expanded={naming}
         aria-controls={naming ? fieldId : undefined}
         aria-disabled={full || undefined}

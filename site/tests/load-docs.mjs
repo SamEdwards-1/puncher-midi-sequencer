@@ -7,4 +7,4 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 })
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
-export const { docs } = await import(moduleUrl)
+export const { docs, docsFor, translatedLanguages } = await import(moduleUrl)

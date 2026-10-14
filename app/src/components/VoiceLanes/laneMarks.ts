@@ -26,11 +26,11 @@ export const MARKS: Record<
 // breaks off and where it carries on
 export const BRIDGE = {
   whole: "rounded-full",
-  end: "rounded-l-full",
-  start: "rounded-r-full",
+  end: "rounded-s-full",
+  start: "rounded-e-full",
 } as const
 export const SLUR = {
   whole: "rounded-[50%_50%_0_0/100%_100%_0_0]",
-  end: "rounded-tl-[100%] border-r-0",
-  start: "rounded-tr-[100%] border-l-0",
+  end: "rounded-tl-[100%] border-e-0",
+  start: "rounded-tr-[100%] border-s-0",
 } as const

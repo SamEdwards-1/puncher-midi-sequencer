@@ -109,7 +109,7 @@ export const PresetsSheet: FC<{
                 aria-haspopup="dialog"
                 aria-expanded={listOpen}
                 data-preset-field
-                className="ds-combobox flex h-11 min-w-0 items-center gap-group border px-[0.6rem] text-left text-body"
+                className="ds-combobox flex h-11 min-w-0 items-center gap-group border px-[0.6rem] text-start text-body"
                 onClick={() => setListOpen(true)}
               >
                 <span

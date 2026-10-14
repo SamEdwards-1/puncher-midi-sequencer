@@ -57,7 +57,7 @@ const GEAR =
  * the room, a name row's 16 px and 8 px of gap over it.
  */
 export const GEAR_OFF_CONTROL =
-  "absolute right-1.5 bottom-full z-10 bg-background [.ds-sheet-row_&]:top-1/2 [.ds-sheet-row_&]:right-full [.ds-sheet-row_&]:bottom-auto [.ds-sheet-row_&]:mr-3 [.ds-sheet-row_&]:-translate-y-1/2"
+  "absolute right-1.5 bottom-full z-10 bg-background [.ds-sheet-row_&]:top-1/2 [.ds-sheet-row_&]:right-full [.ds-sheet-row_&]:bottom-auto [.ds-sheet-row_&]:me-3 [.ds-sheet-row_&]:-translate-y-1/2"
 // Out of sight until its field's label is hovered, or it is itself, or it
 // has the keyboard's focus; where nothing can hover, always there.
 const UNTIL_HOVERED =
@@ -456,7 +456,8 @@ const ModulationPopover: FC<{
       </div>
 
       <div className="text-small text-fg-tertiary" data-modulation-count>
-        {format("sequencer-modulation-values", { count })} · CC 0–127
+        {format("sequencer-modulation-values", { count })} ·{" "}
+        {localized["sequencer-modulation-cc-range"]}
       </div>
       {existing !== undefined && (
         <div className="text-small text-fg-tertiary" data-modulation-steps>

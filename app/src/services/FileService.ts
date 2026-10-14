@@ -3,7 +3,11 @@ import {
   MIDI_EXTENSION,
   PATTERNS_EXTENSION,
 } from "@midiseq/core"
-import { LocalizedError } from "../localize/messages"
+import {
+  formatInPage,
+  type LocalizationKey,
+  LocalizedError,
+} from "../localize/messages"
 
 export interface OpenedFile {
   name: string
@@ -23,7 +27,8 @@ interface FilePickers {
 
 // What a picker offers, and what a file input accepts.
 export interface FileKind {
-  description: string
+  // a key: the picker names the kind in the page's language when it opens
+  description: LocalizationKey
   extension: string
   // JSON unless it says otherwise
   mimeType?: string
@@ -50,30 +55,30 @@ export interface FileStream {
 const DOWNLOAD_FOLD = 16 * 1024 * 1024
 
 export const PATCH_FILE: FileKind = {
-  description: "midiseq patch",
+  description: "sequencer-file-kind-patch",
   extension: FILE_EXTENSION,
 }
 
 export const PATTERNS_FILE: FileKind = {
-  description: "midiseq patterns",
+  description: "sequencer-file-kind-patterns",
   extension: PATTERNS_EXTENSION,
 }
 
 export const MIDI_FILE: FileKind = {
-  description: "MIDI file",
+  description: "sequencer-file-kind-midi",
   extension: MIDI_EXTENSION,
   mimeType: "audio/midi",
   alsoAccepts: [".midi"],
 }
 
 export const WAV_FILE: FileKind = {
-  description: "WAV audio",
+  description: "sequencer-file-kind-wav",
   extension: ".wav",
   mimeType: "audio/wav",
 }
 
 export const MP3_FILE: FileKind = {
-  description: "MP3 audio",
+  description: "sequencer-file-kind-mp3",
   extension: ".mp3",
   mimeType: "audio/mpeg",
 }
@@ -88,7 +93,7 @@ const extensionsOf = (kind: FileKind) => [
 const pickerOptions = (kind: FileKind) => ({
   types: [
     {
-      description: kind.description,
+      description: formatInPage(kind.description),
       accept: { [mimeTypeOf(kind)]: extensionsOf(kind) },
     },
   ],

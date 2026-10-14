@@ -41,6 +41,13 @@ const POPOVER =
     ? "manual"
     : undefined
 
+// Isolates keep formatted RTL values in order, but are invisible when typed.
+const searchText = (text: string) =>
+  text
+    .replace(/[\u2066-\u2069]/g, "")
+    .trim()
+    .toLowerCase()
+
 /**
  * The options whose labels hold what is typed, in their own order, or all of
  * them when nothing is.
@@ -49,19 +56,19 @@ export const filterOptions = <T,>(
   options: readonly ComboOption<T>[],
   query: string | null,
 ): readonly ComboOption<T>[] => {
-  const text = query?.trim().toLowerCase() ?? ""
+  const text = searchText(query ?? "")
   return text === ""
     ? options
-    : options.filter((option) => option.label.toLowerCase().includes(text))
+    : options.filter((option) => searchText(option.label).includes(text))
 }
 
 // the option to light first among those a typed text leaves: the first that
 // starts with it, or else the first
 const firstMatch = <T,>(options: readonly ComboOption<T>[], query: string) => {
-  const text = query.trim().toLowerCase()
+  const text = searchText(query)
   return Math.max(
     0,
-    options.findIndex((option) => option.label.toLowerCase().startsWith(text)),
+    options.findIndex((option) => searchText(option.label).startsWith(text)),
   )
 }
 
@@ -320,7 +327,7 @@ export const ComboBox = <T,>({
         <span
           aria-hidden="true"
           data-combobox-icon
-          className="pointer-events-none flex flex-none items-center pl-[0.4rem] text-fg-secondary"
+          className="pointer-events-none flex flex-none items-center ps-[0.4rem] text-fg-secondary"
         >
           {options[selected].icon}
         </span>
@@ -339,7 +346,7 @@ export const ComboBox = <T,>({
         autoComplete="off"
         spellCheck={false}
         placeholder={placeholder}
-        className="w-full min-w-0 grow cursor-ns-resize truncate bg-transparent pl-[0.4rem] font-normal outline-none focus:cursor-text disabled:cursor-default"
+        className="w-full min-w-0 grow cursor-ns-resize truncate bg-transparent ps-[0.4rem] font-normal outline-none focus:cursor-text disabled:cursor-default"
         value={query ?? options[selected]?.label ?? ""}
         onMouseDown={disabled ? undefined : onMouseDown}
         onFocus={(event) => {
@@ -430,7 +437,7 @@ export const ComboBox = <T,>({
                   role="option"
                   aria-selected={current}
                   className={cn(
-                    "flex cursor-pointer items-center gap-[0.3rem] whitespace-nowrap py-[0.3rem] pr-3 pl-[0.4rem] text-body",
+                    "flex cursor-pointer items-center gap-[0.3rem] whitespace-nowrap py-[0.3rem] pe-3 ps-[0.4rem] text-body",
                     index === active ? "bg-theme text-on-surface" : "text-fg",
                   )}
                   onMouseMove={() => index !== active && setActive(index)}
@@ -458,7 +465,7 @@ export const ComboBox = <T,>({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "flex min-w-[4.5rem] flex-none justify-end pl-4",
+                        "flex min-w-[4.5rem] flex-none justify-end ps-4",
                         index !== active && "text-fg-secondary",
                       )}
                     >

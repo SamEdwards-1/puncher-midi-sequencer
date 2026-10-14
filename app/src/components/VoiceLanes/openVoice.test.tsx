@@ -366,8 +366,9 @@ describe("laid out against the roll", () => {
       "Voice 1 Dot 3, at 1.3",
       "Voice 1 Dot 1, at 1.4",
     ])
-    // the keyboard tabs to the first pass; a seam where the second begins
-    expect(passes.map((each) => each.tabIndex)).toEqual([0, 0, 0, -1])
+    // One Tab stop per lane, on its selected dot's first pass; arrows reach
+    // the other dots. A seam marks where the second pass begins.
+    expect(passes.map((each) => each.tabIndex)).toEqual([0, -1, -1, -1])
     expect(lane(1).querySelectorAll("[data-timeline-seam]")).toHaveLength(1)
   })
 

@@ -157,7 +157,7 @@ const ThemeSettings: FC = () => {
         </fieldset>
       </div>
       {mode === "system" && (
-        <p className="m-0 -mt-1 text-small text-fg-tertiary sm:pl-[calc(6rem+0.75rem)]">
+        <p className="m-0 -mt-1 text-small text-fg-tertiary sm:ps-[calc(6rem+0.75rem)]">
           <Localized name="sequencer-theme-system-hint" />
         </p>
       )}
@@ -300,7 +300,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
             aria-pressed={tab === name}
             onClick={() => setTab(name)}
             className={cn(
-              "flex-none whitespace-nowrap rounded-control px-3 py-2 text-left text-body sm:whitespace-normal",
+              "flex-none whitespace-nowrap rounded-control px-3 py-2 text-start text-body sm:whitespace-normal",
               tab === name
                 ? "bg-background-secondary text-fg"
                 : "text-fg-secondary hover:bg-highlight",
@@ -310,7 +310,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
           </button>
         ))}
       </nav>
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto pe-1 pb-2">
         {tab === "general" ? (
           <GeneralSettings />
         ) : tab === "theme" ? (

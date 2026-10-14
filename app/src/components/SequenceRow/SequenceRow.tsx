@@ -282,7 +282,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                       // in the strip, the bar's last part: square where it
                       // meets the name, bordered as the fields are
                       !rows &&
-                        "rounded-l-none border border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                        "rounded-s-none border border-[var(--midiseq-field-border,var(--midiseq-divider))]",
                     )}
                     onClick={detect}
                   >
@@ -427,7 +427,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
 
       {/* ⋯ at the end of the line, while it holds any */}
       {folded > 0 && (
-        <div className="ml-auto flex flex-none items-end" data-fold-more>
+        <div className="ms-auto flex flex-none items-end" data-fold-more>
           <StripMore
             label={localized["sequencer-row-more-panel"]}
             open={moreOpen}
@@ -438,7 +438,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
       {/* `end` after it, at the far right */}
       {end !== undefined && (
         <div
-          className={cn("flex flex-none items-end", folded === 0 && "ml-auto")}
+          className={cn("flex flex-none items-end", folded === 0 && "ms-auto")}
           data-strip-tail
         >
           {end}
