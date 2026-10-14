@@ -4,6 +4,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
+import { appUrlFor } from "../lib/config"
 import { docsFor } from "../lib/docs"
 import {
   localized,
@@ -87,7 +88,17 @@ export function DocPage({ lang, slug }: { lang: SiteLanguage; slug: string }) {
                       href?.startsWith("/docs/") ? (
                         <Link href={localized(lang, href)}>{children}</Link>
                       ) : (
-                        <a href={href}>{children}</a>
+                        <a
+                          href={
+                            href?.startsWith(
+                              "https://www.punchermidi.app/edit/",
+                            )
+                              ? appUrlFor(lang, href)
+                              : href
+                          }
+                        >
+                          {children}
+                        </a>
                       ),
                     table: ({ children }) => (
                       <section

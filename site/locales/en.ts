@@ -11,6 +11,7 @@ const en = {
       "Learn PUNCHER, the browser MIDI step sequencer. Guides to independent voices, conditional jumps, modulation, recording, and export.",
   },
   header: {
+    mainNavigation: "Main",
     skipToContent: "Skip to content",
     home: "PUNCHER support home",
     fieldGuide: "Field guide",

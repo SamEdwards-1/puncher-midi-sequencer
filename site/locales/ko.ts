@@ -10,6 +10,7 @@ const ko: SiteStrings = {
       "브라우저 MIDI 스텝 시퀀서 PUNCHER를 알아보세요. 독립된 보이스, 조건부 점프, 모듈레이션, 녹음, 내보내기 가이드를 제공합니다.",
   },
   header: {
+    mainNavigation: "주 탐색",
     skipToContent: "본문으로 건너뛰기",
     home: "PUNCHER 지원 홈",
     fieldGuide: "사용 가이드",

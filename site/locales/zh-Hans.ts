@@ -10,6 +10,7 @@ const zhHans: SiteStrings = {
       "学习使用浏览器 MIDI 步进音序器 PUNCHER。指南涵盖独立声部、条件跳转、调制、录制和导出。",
   },
   header: {
+    mainNavigation: "主导航",
     skipToContent: "跳到正文",
     home: "PUNCHER 支持首页",
     fieldGuide: "使用指南",

@@ -2,12 +2,19 @@
 
 import { ArrowRight } from "lucide-react"
 import { track } from "../lib/analytics"
-import { appUrl } from "../lib/config"
+import { appUrlFor } from "../lib/config"
+import type { SiteLanguage } from "../lib/i18n"
 
-export function LaunchButton({ children }: { children: React.ReactNode }) {
+export function LaunchButton({
+  children,
+  lang,
+}: {
+  children: React.ReactNode
+  lang: SiteLanguage
+}) {
   return (
     <a
-      href={appUrl}
+      href={appUrlFor(lang)}
       className="primary-button"
       onClick={() => track("launch_app", { link_location: "home" })}
     >

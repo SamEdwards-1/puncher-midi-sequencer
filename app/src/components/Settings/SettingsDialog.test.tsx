@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react"
+import { Provider } from "jotai"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import fa from "../../localize/fa"
 import fr from "../../localize/fr"
@@ -374,10 +375,44 @@ describe("the settings dialog", () => {
       dialog.getByRole("combobox", { name: "Language" }) as HTMLSelectElement
 
     afterEach(() => {
+      window.history.replaceState(null, "", "/")
+      localStorage.removeItem("midiseq.settings")
       Object.defineProperty(globalThis.navigator, "language", {
         value: "en",
         writable: true,
       })
+    })
+
+    it("honors the site's launch language over a saved editor language and still lets it change", async () => {
+      localStorage.setItem(
+        "midiseq.settings",
+        JSON.stringify({ language: "en" }),
+      )
+      window.history.replaceState(null, "", "/?lang=fr")
+      rootStore = new RootStore({
+        ticker: new ManualTicker(),
+        storage: memoryStorage(),
+      })
+      render(
+        <Provider>
+          <App rootStore={rootStore} />
+        </Provider>,
+      )
+      await waitFor(() => expect(document.documentElement.lang).toBe("fr"))
+      expect(
+        JSON.parse(localStorage.getItem("midiseq.settings") ?? "{}").language,
+      ).toBe("fr")
+      fireEvent.click(
+        screen.getByRole("button", { name: fr["sequencer-settings"] }),
+      )
+      const dialog = within(await opened(fr["sequencer-settings"]))
+      fireEvent.change(
+        dialog.getByRole("combobox", { name: fr["sequencer-language"] }),
+        {
+          target: { value: "en" },
+        },
+      )
+      await waitFor(() => expect(document.documentElement.lang).toBe("en"))
     })
 
     // first, while nothing is chosen

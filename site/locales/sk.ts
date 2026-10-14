@@ -9,6 +9,7 @@ const sk: SiteStrings = {
       "Spoznajte PUNCHER, krokový MIDI sekvencér v prehliadači. Návody k nezávislým hlasom, podmieneným skokom, modulácii, nahrávaniu a exportu.",
   },
   header: {
+    mainNavigation: "Hlavná navigácia",
     skipToContent: "Preskočiť na obsah",
     home: "Domovská stránka podpory PUNCHER",
     fieldGuide: "Príručka",

@@ -14,7 +14,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { track } from "../lib/analytics"
-import { appUrl } from "../lib/config"
+import { appUrlFor } from "../lib/config"
 import {
   LANGUAGE_NAMES,
   localized,
@@ -167,12 +167,12 @@ export function Header({
             <span>{t.search}</span>
             <kbd>Ctrl K</kbd>
           </button>
-          <nav aria-label="Main" className="main-nav">
+          <nav aria-label={t.mainNavigation} className="main-nav">
             <Link href={localized(lang, "/")} className="support-link">
               {t.support}
             </Link>
             <a
-              href={appUrl}
+              href={appUrlFor(lang)}
               className="launch-link"
               onClick={() => track("launch_app", { link_location: "header" })}
             >

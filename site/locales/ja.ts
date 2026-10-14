@@ -10,6 +10,7 @@ const ja: SiteStrings = {
       "ブラウザーで動く MIDI ステップシーケンサー、PUNCHER の使い方。独立したボイス、条件付きジャンプ、モジュレーション、録音、書き出しのガイドです。",
   },
   header: {
+    mainNavigation: "メインナビゲーション",
     skipToContent: "本文へスキップ",
     home: "PUNCHER サポートのホーム",
     fieldGuide: "ガイド",

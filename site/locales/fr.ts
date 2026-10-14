@@ -10,6 +10,7 @@ const fr: SiteStrings = {
       "Apprenez à utiliser PUNCHER, le séquenceur pas à pas MIDI qui fonctionne dans le navigateur. Des guides sur les voix indépendantes, les sauts conditionnels, la modulation, l’enregistrement et l’export.",
   },
   header: {
+    mainNavigation: "Navigation principale",
     skipToContent: "Aller au contenu",
     home: "Accueil de l’aide PUNCHER",
     fieldGuide: "Guide pratique",
