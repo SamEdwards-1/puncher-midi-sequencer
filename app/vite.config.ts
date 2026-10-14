@@ -59,6 +59,8 @@ export default defineConfig(async ({ command }) => {
       tailwindcss(),
       uiFont(),
       tagManager("GTM-TGX7SPN4"),
+      // Sizes are reference figures, reported but never fatal; only
+      // notInitial fails the build (see scripts/bundleBudget.ts).
       // a few percent over the build of 2026-10-11, with the pattern editor
       // overhaul (#167) in: 758.4 kB of first-download code, up from 722.1
       // kB on 2026-10-01, 229.4 kB gzipped
