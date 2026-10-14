@@ -22,11 +22,12 @@ import { DotsHorizontalIcon } from "../ui/mdi"
 // its dots and the selected dot's options under them, and the sequencer's
 // settings over the grid.
 
-// a control's name over it, small and set apart, as the step editor's are,
-// 0.75rem tall and the scale's label step over its control (STRIP_NAMED),
+// A control's name over it: 10px at the default root size, medium weight
+// and secondary contrast so small capitals stay readable. The line remains
+// 0.75rem tall, with the scale's label step over its control (STRIP_NAMED),
 // which the open voice's name is set down by to sit level with the controls
 export const STRIP_LABEL =
-  "whitespace-nowrap text-micro leading-3 uppercase tracking-[0.08em] text-fg-tertiary"
+  "whitespace-nowrap text-[0.625rem] leading-3 font-medium uppercase tracking-[0.04em] text-fg-secondary"
 // a combobox as tall as the buttons beside it, border and all, at any
 // density
 export const COMPACT =

@@ -1,5 +1,5 @@
 body:has(.theme-studio) { margin: 0; overflow: hidden; background: #10151f; }
-.theme-studio { --te-border: #303a4e; --te-panel: #141a25; --te-accent: #7ba4f8; --te-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; font: 13px/1.5 Inter, system-ui, sans-serif; color: #c8d2e6; background: var(--te-panel); height: 100vh; height: 100dvh; display: flex; flex-direction: column; color-scheme: dark; }
+.theme-studio { --te-border: #303a4e; --te-panel: #141a25; --te-accent: #7ba4f8; --te-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; font: 13px/1.5 "Geist Sans", Inter, system-ui, sans-serif; color: #c8d2e6; background: var(--te-panel); height: 100vh; height: 100dvh; display: flex; flex-direction: column; color-scheme: dark; }
 .theme-studio * { box-sizing: border-box; }
 .theme-studio .te-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 28px; border-bottom: 1px solid var(--te-border); background: #10151f; }
 .theme-studio .te-brand { color: #f2abc8; text-decoration: none; letter-spacing: .04em; font-size: 22px; font-weight: 800; margin-right: 22px; }
