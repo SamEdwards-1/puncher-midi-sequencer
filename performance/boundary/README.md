@@ -96,4 +96,3 @@ Accepted-batch throughput uses a lower regression bound of `min(0.5×baseline me
 ```text
 node performance/boundary/combine.mjs <scratch>/engine-phase.json <scratch>/live-phase.json <scratch>/results.json <scratch>/app-stress.json
 ```
-
