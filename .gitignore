@@ -23,12 +23,9 @@ site/.env.local
 # MuseScore_General SoundFont, fetched at build time rather than kept in git
 app/public/soundfonts/
 
-# Agent tool state (Claude Code, Codex): local settings, hooks, worktrees.
-# Only each tool's launch.json is shared: AGENTS.md starts the preview from it.
-# Both spellings, since Codex's folder is .Codex on this checkout.
-.claude/*
-!.claude/launch.json
-.codex/*
-.Codex/*
-!.codex/launch.json
-!.Codex/launch.json
+# Agent tool state (Claude Code, Codex): settings, hooks, launch configs,
+# worktrees. All local; none of it is shared. Both spellings, since Codex's
+# folder is .Codex on this checkout.
+.claude/
+.codex/
+.Codex/
