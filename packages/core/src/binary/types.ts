@@ -1,0 +1,151 @@
+import type {
+  EngineActions,
+  EngineOptions,
+  EngineSnapshot,
+} from "../engine/Engine"
+import type { EngineEvent } from "../engine/events"
+import type { NoteCollision, StepDot, StepNote } from "../engine/stepPreview"
+import type {
+  EnvelopePointJSON,
+  PatchJSON,
+  StepIndex,
+  VoiceIndex,
+} from "../entities/types"
+import type { MidiExportOptions } from "../file/midiExport"
+
+export const BINARY_VERSION = 1
+export const BINARY_HEADER_BYTES = 64
+export const BINARY_LIMITS = Object.freeze({
+  bytes: 32 * 1024 * 1024,
+  records: 131072,
+  items: 1048576,
+  stringBytes: 1024 * 1024,
+  depth: 64,
+  inFlight: 2,
+  queuedBytes: 64 * 1024 * 1024,
+})
+
+export interface BinaryIdentity {
+  sequence: number
+  revision: number
+  run: number
+  job: number | null
+  engine: number | null
+}
+export interface BinaryWindow {
+  now: number
+  anchorTime: number
+  anchorBeat: number
+  tempo: number
+  lookaheadMs: number
+  budget: number
+}
+
+export type BinaryCommand =
+  | { kind: "create"; patch: PatchJSON; options: EngineOptions }
+  | { kind: "patch"; patch: PatchJSON }
+  | {
+      kind: "controls"
+      actions?: Partial<EngineActions>
+      selectedVoice?: VoiceIndex
+      accentAmount?: number
+    }
+  | { kind: "queue"; step: StepIndex | null }
+  | { kind: "start"; beat: number; from: StepIndex | null }
+  | { kind: "pause" | "resume" | "snapshot" | "dispose" }
+  | { kind: "stop"; beat: number }
+  | { kind: "render"; beat: number; budget: number }
+  | ({ kind: "window" } & BinaryWindow)
+  | { kind: "restore"; snapshot: EngineSnapshot }
+  | {
+      kind: "preview"
+      mode: "round" | "step" | "events"
+      patch?: PatchJSON
+      from?: EngineSnapshot
+      step?: StepIndex
+      accentAmount?: number
+      budget: number
+    }
+  | {
+      kind: "export"
+      patch: PatchJSON
+      options: MidiExportOptions
+      step?: StepIndex
+      from?: EngineSnapshot
+      budget: number
+    }
+  | { kind: "continue"; budget: number }
+  | { kind: "cancel" }
+  | {
+      kind: "envelopePoints"
+      baseRevision: number
+      step: StepIndex
+      envelopeId: number
+      points: EnvelopePointJSON[]
+    }
+
+export type BinaryResult =
+  | { kind: "created"; engine: number }
+  | { kind: "event"; event: EngineEvent }
+  | {
+      kind: "status"
+      position: StepIndex
+      isStarted: boolean
+      nextStepBeat: number
+    }
+  | {
+      kind: "rendered"
+      done: boolean
+      beat: number
+      spent: number
+      toBeat: number | null
+      ms: number | null
+    }
+  | { kind: "snapshot"; snapshot: EngineSnapshot }
+  | {
+      kind: "round"
+      beat: number
+      step: StepIndex | null
+      from: EngineSnapshot
+    }
+  | { kind: "previewNote"; note: StepNote }
+  | { kind: "previewDot"; dot: StepDot }
+  | { kind: "collision"; collision: NoteCollision }
+  | { kind: "previewStatus"; done: boolean; voiceDots: number[]; ms: number }
+  | { kind: "bytes"; bytes: Uint8Array }
+  | { kind: "ready"; backend: "typescript" | "wasm"; ms: number }
+
+export const BINARY_ERRORS = [
+  "malformed",
+  "version",
+  "limit",
+  "sequence",
+  "revision",
+  "stale",
+  "engine",
+  "cancelled",
+  "internal",
+] as const
+export type BinaryErrorCode = (typeof BINARY_ERRORS)[number]
+export interface BinaryErrorRecord {
+  kind: "error"
+  code: BinaryErrorCode
+  message: string
+  record: number | null
+}
+export type BinaryMessage = BinaryIdentity &
+  (
+    | { kind: "commands"; records: BinaryCommand[] }
+    | { kind: "results"; records: BinaryResult[] }
+    | { kind: "error"; records: [BinaryErrorRecord] }
+  )
+
+export class BinaryProtocolError extends Error {
+  constructor(
+    readonly code: BinaryErrorCode,
+    message: string,
+  ) {
+    super(message)
+    this.name = "BinaryProtocolError"
+  }
+}

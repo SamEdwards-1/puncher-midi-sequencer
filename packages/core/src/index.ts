@@ -1,3 +1,4 @@
+export * from "./binary"
 export * from "./commands"
 export * from "./engine"
 export * from "./entities"
