@@ -63,6 +63,8 @@ export class SoundFontSynth implements MIDISink {
   private synth: SynthLike | null = null
   private created: Promise<SynthLike> | null = null
   private loaded = false
+  // when each key's latest note-on was scheduled, by channel and note
+  private readonly lastNoteOn = new Map<number, number>()
 
   constructor(
     private readonly context: AudioContext,
@@ -104,19 +106,30 @@ export class SoundFontSynth implements MIDISink {
     }
     const status = data[0] & 0xf0
     const channel = data[0] & 0x0f
-    const options = { time: this.timeOf(timestamp) }
+    const time = this.timeOf(timestamp)
+    const options = { time }
     const [, first, second] = data
+    const key = channel * 128 + first
+
+    // a note-on with no velocity is a note-off
+    const noteOff = status === 0x80 || (status === 0x90 && !(second > 0))
 
     switch (status) {
       case 0x90:
-        if (second > 0) {
-          synth.noteOn(channel, first, second, options)
-        } else {
-          synth.noteOff(channel, first, options)
-        }
-        break
       case 0x80:
-        synth.noteOff(channel, first, options)
+        if (noteOff) {
+          // Never before its note-on: the synth ends the oldest note of a key
+          // and ignores a note-off with none sounding, so one that lands
+          // ahead of its note-on leaves that note sounding for good. The two
+          // can swap when they are scheduled close together, as the mapping
+          // from the clock the router uses to the audio clock drifts.
+          synth.noteOff(channel, first, {
+            time: Math.max(time, this.lastNoteOn.get(key) ?? 0),
+          })
+        } else {
+          this.lastNoteOn.set(key, time)
+          synth.noteOn(channel, first, second, options)
+        }
         break
       case 0xb0:
         synth.controllerChange(channel, first, second ?? 0, options)
