@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
+import { PRESET_CHOICES } from "../entities/rhythmModulation"
 import { enginePatch } from "../wasm/WasmEngine"
 import {
   BinaryTransferWindow,
@@ -363,5 +364,139 @@ describe("borrowed binary record lifetime", () => {
     const retained = borrowed
     structuredClone(packet, { transfer: [packet] })
     expect(() => decodeBinaryRecord(retained)).toThrow(BinaryProtocolError)
+  })
+})
+
+describe("derived rhythm patch validation", () => {
+  const derivedPatch = () => {
+    const patch = createDefaultPatch()
+    patch.modulations.push({
+      target: { kind: "voice", voice: 0, setting: "euclidHits" },
+      cc: 1,
+      from: 0,
+      to: 16,
+    })
+    patch.voices[1].pace = "16bar"
+    patch.voices[1].patternLength = 16
+    patch.modulations.push({
+      target: { kind: "voice", voice: 1, setting: "preset" },
+      cc: 2,
+      from: null,
+      to: PRESET_CHOICES[1],
+    })
+    return enginePatch(patch) as ReturnType<typeof enginePatch> & {
+      rhythms: ({ pattern: unknown[]; patternLength: number } | null)[][]
+      presets: ({
+        cc: number
+        dots: (unknown[] | null)[]
+        loops: number[]
+      } | null)[]
+    }
+  }
+  const uncheckedPacket = (patch: unknown) => {
+    const writer = new Writer()
+    writer.raw(new Uint8Array(encodeBinaryMessage(message([]))))
+    writer.u16(6)
+    writer.u16(0)
+    writer.u32(0)
+    const begin = writer.offset
+    writer.u16(2)
+    writer.u16(0)
+    writer.u32(0)
+    writeValue(writer, { patch }, new ValueBudget())
+    writer.lengthAt(begin + 4, writer.offset - begin - 8)
+    writer.align()
+    writer.lengthAt(8, writer.offset)
+    writer.lengthAt(12, 2)
+    return writer.finish()
+  }
+
+  it("rejects malformed Rust-consumed rhythm fields before any earlier command runs", () => {
+    const patch = derivedPatch()
+    const pattern = patch.voices[0].pattern
+    const invalid = [
+      { rhythms: [] },
+      { rhythms: Array.from({ length: 4 }, () => [null]) },
+      {
+        rhythms: Array.from({ length: 4 }, () =>
+          Array.from({ length: 64 }, () => ({ pattern, patternLength: 0 })),
+        ),
+      },
+      {
+        rhythms: Array.from({ length: 4 }, () =>
+          Array.from({ length: 64 }, () => ({
+            pattern: [],
+            patternLength: 16,
+          })),
+        ),
+      },
+      {
+        rhythms: Array.from({ length: 4 }, () =>
+          Array.from({ length: 64 }, () => ({
+            pattern: pattern.map(({ velocityOffset: _offset, ...dot }) => dot),
+            patternLength: 16,
+          })),
+        ),
+      },
+      { presets: [] },
+      {
+        presets: [
+          { cc: 128, dots: [pattern], loops: Array(64).fill(1) },
+          null,
+          null,
+          null,
+        ],
+      },
+      {
+        presets: [
+          { cc: 1, dots: [], loops: Array(64).fill(1) },
+          null,
+          null,
+          null,
+        ],
+      },
+      {
+        presets: [
+          { cc: 1, dots: [[]], loops: Array(64).fill(1) },
+          null,
+          null,
+          null,
+        ],
+      },
+      { presets: [{ cc: 1, dots: [pattern], loops: [1] }, null, null, null] },
+      {
+        presets: [
+          { cc: 1, dots: [pattern], loops: Array(64).fill(Infinity) },
+          null,
+          null,
+          null,
+        ],
+      },
+      {
+        presets: [
+          { cc: 1, dots: [pattern], loops: Array(64).fill(0) },
+          null,
+          null,
+          null,
+        ],
+      },
+    ]
+    for (const fields of invalid) {
+      const corrupt = { ...patch, ...fields }
+      expect(() =>
+        encodeBinaryMessage(message([{ kind: "patch", patch: corrupt }])),
+      ).toThrow(BinaryProtocolError)
+      const packet = uncheckedPacket(corrupt)
+      expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+      let applied = 0
+      expect(() =>
+        inspectBinaryMessage(packet).forEachRecord(() => applied++),
+      ).toThrow(BinaryProtocolError)
+      expect(applied).toBe(0)
+    }
+    expect(patch.presets[1]?.loops.some((loop) => loop > 64)).toBe(true)
+    const withMetadata = { ...patch, metadata: { literal: "#NaN" } }
+    const valid = message([{ kind: "patch", patch: withMetadata }])
+    expect(decodeBinaryMessage(encodeBinaryMessage(valid))).toEqual(valid)
   })
 })

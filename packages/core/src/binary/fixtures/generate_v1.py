@@ -84,11 +84,14 @@ def serializable(value):
 vectors = []
 
 
-def add(name, group, messages, records, identity=(1, 2, 3, None, None)):
+def add(name, group, messages, records, identity=(1, 2, 3, None, None), repeat=1):
     expected = dict(zip(["sequence", "revision", "run", "job", "engine"], identity))
     expected.update(kind={1: "commands", 2: "results", 3: "error"}[group], records=messages)
-    raw = packet(group, records, identity)
-    vectors.append({"name": name, "message": serializable(expected), "hex": raw.hex()})
+    raw = packet(group, records * repeat, identity)
+    vector = {"name": name, "message": serializable(expected), "hex": raw.hex()}
+    if repeat != 1:
+        vector["repeat"] = repeat
+    vectors.append(vector)
 
 
 add("empty", 1, [], [], (0, 0, 0, None, None))
@@ -141,6 +144,19 @@ add("heterogeneous-events-and-status", 2, results, [
     record(41, b"\x01" + f64(math.nan) + struct.pack("<I", 0) + b"\x00" + f64(0) + b"\x01" + f64(0.125)),
     record(40, bytes([63, 1]) + f64(math.inf)), record(49, b"\x01" + f64(0)), record(50, f64(2**53 - 1)),
 ])
+
+# Keep the JSON description small while storing the independently encoded full
+# 6144-record bytes. Both languages repeat this six-kind ordered seed 1024 times.
+dense_events = [events[index] for index in [0, 1, 2, 5, 6, 7]]
+add("dense-heterogeneous-events", 2,
+    [{"kind": "event", "event": value} for value in dense_events], [
+        record(33, f64(2**40 + 0.25) + b"\x03" + f64(60.5) + b"\x10"),
+        record(34, f64(2**40 + 0.25) + bytes([3, 16, 127])),
+        record(35, f64(-0.0) + b"\x7f" + f64(0.125) + bytes([1, 0, 0])),
+        record(36, f64(0) + bytes([63, 0, 0, 15, 2, 3])),
+        record(37, f64(0) + b"\x02" + struct.pack("<I", 0xffffffff)),
+        record(32, f64(0) + b"\x02" + f64(127) + f64(126.25) + b"\x01"),
+    ], repeat=1024)
 
 snapshot = {
     "runtime": {

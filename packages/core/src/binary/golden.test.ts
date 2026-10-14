@@ -31,7 +31,12 @@ const fixture = JSON.parse(
   version: number
   keys: string[]
   idKeys: { number: number; key: string }[]
-  vectors: { name: string; message: BinaryMessage; hex: string }[]
+  vectors: {
+    name: string
+    message: BinaryMessage
+    hex: string
+    repeat?: number
+  }[]
 }
 
 describe("language-neutral v1 golden vectors", () => {
@@ -41,12 +46,27 @@ describe("language-neutral v1 golden vectors", () => {
     for (const { number, key } of fixture.idKeys)
       expect(String(number)).toBe(key)
   })
+  it("includes an independently encoded dense mixed-event batch", () => {
+    expect(
+      fixture.vectors.some(
+        (vector) =>
+          vector.message.records.length * (vector.repeat ?? 1) >= 4096,
+      ),
+    ).toBe(true)
+  })
   for (const vector of fixture.vectors) {
     it("matches independent reference bytes: " + vector.name, () => {
       const expected = Uint8Array.from(Buffer.from(vector.hex, "hex"))
-      const encoded = new Uint8Array(encodeBinaryMessage(vector.message))
+      const message = {
+        ...vector.message,
+        records: Array.from(
+          { length: vector.repeat ?? 1 },
+          () => vector.message.records,
+        ).flat(),
+      } as BinaryMessage
+      const encoded = new Uint8Array(encodeBinaryMessage(message))
       expect(encoded).toEqual(expected)
-      expect(decodeBinaryMessage(expected)).toEqual(vector.message)
+      expect(decodeBinaryMessage(expected)).toEqual(message)
       expect(
         new Uint8Array(encodeBinaryMessage(decodeBinaryMessage(expected))),
       ).toEqual(expected)

@@ -110,6 +110,16 @@ for beats or IDs. The decoder preserves optional fields and extension data, and 
 the patch schema without rewriting the returned patch. This is a transport
 contract, not a saved-file migration entry point.
 
+The known Rust-consumed `rhythms` and `presets` extensions are validated too.
+`rhythms` has four voice rows, each with 64 null entries or objects containing
+`patternLength` (integer 1–16) and `pattern` (16 canonical PatternStepJSON dots).
+`presets` has four null entries or objects containing MIDI `cc`, a nonempty
+`dots` range of null entries or 16 canonical dots, and 64 positive finite
+`loops` beat lengths. The global value/byte limits bound these arrays; loop
+lengths are not capped to envelope point time. Both fields may be omitted.
+Other unknown extension metadata stays opaque and is preserved. An adapter
+must validate any additional fields it consumes before applying commands.
+
 EnvelopePoints is a compact replacement of one existing envelope's entire ordered
 point list, never a lossy coordinate increment. IDs are finite integral f64
 values, **not** i32/i64/usize: the current schema permits negative and very large
@@ -329,8 +339,11 @@ ends at the next invocation unless the ABI explicitly grants a longer one.
 These required copies must be included in later end-to-end measurements.
 
 #339 must consume the committed v1.json vectors in native Rust tests and compare
-encoded bytes and decoded semantics. Do not generate expectations from Rust's
-own codec. The independent Python writer is a readable fixture authoring aid;
+encoded bytes and decoded semantics. A fixture's optional `repeat` count expands
+its ordered `message.records` seed that many times; absent means one. Its hex
+always contains the full encoded packet, including the expanded header count.
+The dense vector contains 6144 heterogeneous ordered event records. Do not
+generate expectations from Rust's own codec. The independent Python writer is a readable fixture authoring aid;
 the versioned JSON is the cross-language contract. Decode and re-encode the
 canonical fixtures, cover malformed prefixes/lengths/padding/values, and replay
 snapshot continuations. Canonical fixtures contain one NaN representation; other

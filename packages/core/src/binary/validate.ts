@@ -1,5 +1,6 @@
 import { MAX_PACE_BEATS } from "../entities/paces"
-import { PatchSchema } from "../entities/schema"
+import { PatchSchema, PatternStepSchema } from "../entities/schema"
+import { MAX_PATTERN_LENGTH, MAX_STEPS } from "../entities/types"
 import { malformed } from "./values"
 
 export const record = (value: unknown): Record<string, unknown> => {
@@ -79,11 +80,54 @@ const sameKnownFields = (expected: unknown, actual: unknown): boolean => {
   }
   return Object.is(expected, actual)
 }
+const checkPattern = (value: unknown): void => {
+  const pattern = list(value)
+  if (pattern.length !== MAX_PATTERN_LENGTH)
+    malformed("Expected 16 derived rhythm dots")
+  for (const dot of pattern)
+    if (!sameKnownFields(PatternStepSchema(dot), dot))
+      malformed("Noncanonical derived rhythm dot")
+}
+const checkRhythms = (value: unknown): void => {
+  const rhythms = list(value)
+  if (rhythms.length !== 4) malformed("Expected four derived rhythm voices")
+  for (const voice of rhythms) {
+    const steps = list(voice)
+    if (steps.length !== MAX_STEPS)
+      malformed("Expected 64 derived rhythm steps")
+    for (const entry of steps) {
+      if (entry === null) continue
+      const rhythm = record(entry)
+      integer(rhythm.patternLength, 1, MAX_PATTERN_LENGTH)
+      checkPattern(rhythm.pattern)
+    }
+  }
+}
+const checkPresets = (value: unknown): void => {
+  const presets = list(value)
+  if (presets.length !== 4) malformed("Expected four derived preset voices")
+  for (const entry of presets) {
+    if (entry === null) continue
+    const preset = record(entry)
+    midi(preset.cc)
+    const dots = list(preset.dots)
+    if (dots.length === 0) malformed("Expected a derived preset range")
+    for (const pattern of dots) if (pattern !== null) checkPattern(pattern)
+    const loops = list(preset.loops)
+    if (loops.length !== MAX_STEPS)
+      malformed("Expected 64 derived preset loop lengths")
+    for (const loop of loops)
+      if (finite(loop) <= 0) malformed("Expected a positive preset loop")
+  }
+}
 export const checkPatch = (value: unknown): void => {
   try {
     const checked = PatchSchema(value)
     if (!sameKnownFields(checked, value))
       malformed("Noncanonical live binary patch")
+    const fields = record(value)
+    optional(fields, "rhythms", checkRhythms)
+    optional(fields, "presets", checkPresets)
   } catch {
     malformed("Invalid binary patch")
   }
