@@ -144,10 +144,14 @@ export const LaneTabs: FC<{
 
   const onTabKey = (event: KeyboardEvent<HTMLElement>, index: number) => {
     const at = shown.indexOf(index)
+    const forward =
+      getComputedStyle(event.currentTarget).direction === "rtl"
+        ? "ArrowLeft"
+        : "ArrowRight"
     const next =
-      event.key === "ArrowRight"
+      event.key === forward
         ? shown[(at + 1) % shown.length]
-        : event.key === "ArrowLeft"
+        : event.key === "ArrowLeft" || event.key === "ArrowRight"
           ? shown[(at - 1 + shown.length) % shown.length]
           : event.key === "Home"
             ? shown[0]
@@ -229,7 +233,7 @@ export const LaneTabs: FC<{
                   title={tab.remove.title}
                   className={cn(
                     // centred on the label, above the tab's underline
-                    "absolute top-[calc(50%-0.075rem)] right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg focus-visible:opacity-100",
+                    "absolute top-[calc(50%-0.075rem)] end-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg focus-visible:opacity-100",
                     // unseen, it lets a click through to its tab, so a
                     // touch, with no hover to show it first, selects the tab
                     selected

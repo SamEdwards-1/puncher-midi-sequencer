@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
+import { format } from "../../localize/format"
 import { ComboBox, filterOptions, scrollWithin } from "./ComboBox"
 
 const OPTIONS = [
@@ -41,6 +42,14 @@ const lit = () =>
     .find((option) => option.className.includes("bg-theme"))?.textContent
 
 describe("filterOptions", () => {
+  it("matches displayed Persian substrings across bidi isolate boundaries", () => {
+    const options = [
+      { value: 1, label: format("fa", "صدای {name}", { name: "پیانو" }) },
+    ]
+    expect(filterOptions(options, "صدای پیانو")).toEqual(options)
+    expect(filterOptions(options, "پیانو")).toEqual(options)
+    expect(filterOptions(options, "\u2068صدای پیانو\u2069")).toEqual(options)
+  })
   it("keeps the options holding the typed text, in their own order", () => {
     expect(filterOptions(OPTIONS, "bwd").map((each) => each.value)).toEqual([
       "fwdbwd",
@@ -78,6 +87,23 @@ describe("scrollWithin", () => {
 })
 
 describe("ComboBox", () => {
+  it("highlights the Persian prefix match despite leading bidi isolates", () => {
+    render(
+      <ComboBox
+        aria-label="Voice"
+        value={0}
+        onChange={vi.fn()}
+        options={[
+          { value: 0, label: "یک پیانو" },
+          { value: 1, label: format("fa", "{name} بزرگ", { name: "پیانو" }) },
+        ]}
+      />,
+    )
+    const field = screen.getByRole("combobox")
+    act(() => field.focus())
+    fireEvent.change(field, { target: { value: "پیانو" } })
+    expect(lit()).toBe(format("fa", "{name} بزرگ", { name: "پیانو" }))
+  })
   it("drags through the options, down the list as the mouse goes down", () => {
     const { field, onChange } = setup()
     fireEvent.mouseDown(field, { button: 0, clientY: 100 })

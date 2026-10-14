@@ -29,6 +29,53 @@ const tabs: LaneTab[] = [
 const shownTabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent)
 
 describe("lane tabs", () => {
+  it("places remove buttons at the logical end beside RTL end padding", () => {
+    render(
+      <div dir="rtl">
+        <LaneTabs
+          label="Lanes"
+          tabs={[
+            {
+              key: "cc",
+              label: "CC 74",
+              remove: {
+                label: "Remove CC",
+                title: "Remove CC",
+                onRemove: vi.fn(),
+              },
+            },
+          ]}
+          open={0}
+          onSelect={vi.fn()}
+          onAdd={vi.fn()}
+          addLabel="Add CC"
+        />
+      </div>,
+    )
+    expect(screen.getByLabelText("Remove CC")).toHaveClass("end-1")
+    expect(screen.getByLabelText("Remove CC")).not.toHaveClass("right-1")
+  })
+
+  it("moves RTL tabs in visual arrow order and wraps at both ends", () => {
+    restore()
+    restore = widths(80, 2000)
+    const { onSelect } = renderTabs()
+    const all = screen.getAllByRole("tab")
+    const [first, second] = all
+    // jsdom does not inherit direction from ancestors as browsers do.
+    first.style.direction = "rtl"
+    second.style.direction = "rtl"
+    all[5].style.direction = "rtl"
+    fireEvent.keyDown(first, { key: "ArrowLeft" })
+    expect(onSelect).toHaveBeenLastCalledWith(1)
+    fireEvent.keyDown(second, { key: "ArrowRight" })
+    expect(onSelect).toHaveBeenLastCalledWith(0)
+    fireEvent.keyDown(first, { key: "ArrowRight" })
+    expect(onSelect).toHaveBeenLastCalledWith(5)
+    fireEvent.keyDown(all[5], { key: "ArrowLeft" })
+    expect(onSelect).toHaveBeenLastCalledWith(0)
+  })
+
   let restore: () => void
   beforeEach(() => {
     // 300 less the + leaves 272; less the menu, 228: two tabs of 80

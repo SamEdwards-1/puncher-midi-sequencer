@@ -163,7 +163,7 @@ export const MenuBarMenu: FC<{
           role="menu"
           aria-label={label}
           className={cn(
-            "absolute top-[calc(100%+0.25rem)] left-0 z-30 w-max",
+            "absolute top-[calc(100%+0.25rem)] start-0 z-30 w-max",
             icon !== undefined &&
               "max-h-[calc(100dvh-4rem)] max-w-[calc(100vw-1rem)] overflow-y-auto",
             LIST,
