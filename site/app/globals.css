@@ -4,6 +4,8 @@
 /* The fonts have no Japanese, Chinese, Korean, Thai or Persian, so those
    languages name the system fonts that do before the generic fallback. */
 :root:lang(ko) { --font-body: "DM Sans Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"; --font-display: "Space Grotesk Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"; }
+:root:lang(ja) { --font-body: "DM Sans Variable", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP"; --font-display: "Space Grotesk Variable", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP"; }
+:root:lang(zh) { --font-body: "DM Sans Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC"; --font-display: "Space Grotesk Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC"; }
 :root:lang(th) { --font-body: "DM Sans Variable", Thonburi, "Leelawadee UI", "Noto Sans Thai"; --font-display: "Space Grotesk Variable", Thonburi, "Leelawadee UI", "Noto Sans Thai"; }
 :root:lang(fa) { --font-body: Vazirmatn, "Segoe UI", Tahoma, "Noto Sans Arabic", "DM Sans Variable"; --font-display: Vazirmatn, "Segoe UI", Tahoma, "Noto Sans Arabic", "Space Grotesk Variable"; }
 

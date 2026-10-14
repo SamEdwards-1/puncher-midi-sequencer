@@ -55,9 +55,16 @@ export const loadLanguage = async (language: Language): Promise<void> => {
   loaded.add(language)
 }
 
-// The languages the support site has guides in (site/content/i18n); the
-// rest of the editor's languages send readers to the English guides.
-const GUIDE_LANGUAGES: readonly Language[] = ["ko", "th", "fa"]
+// Every editor language has guides; English lives at the site's root.
+const GUIDE_LANGUAGES: readonly Language[] = [
+  "fr",
+  "sk",
+  "ja",
+  "ko",
+  "zh-Hans",
+  "th",
+  "fa",
+]
 
 /**
  * A page of the support site in a language: English at its root, the others
@@ -66,7 +73,7 @@ const GUIDE_LANGUAGES: readonly Language[] = ["ko", "th", "fa"]
  */
 export const docsPath = (language: Language, path: string) =>
   GUIDE_LANGUAGES.includes(language)
-    ? `/${language.toLowerCase()}${path === "/" ? "" : path}`
+    ? `/${language}${path === "/" ? "" : path}`
     : path
 
 /** Which way a language's text runs: Persian's from the right. */

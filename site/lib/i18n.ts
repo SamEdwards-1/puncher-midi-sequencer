@@ -1,19 +1,35 @@
 import en, { type SiteStrings } from "../locales/en"
 import fa from "../locales/fa"
+import fr from "../locales/fr"
+import ja from "../locales/ja"
 import ko from "../locales/ko"
+import sk from "../locales/sk"
 import th from "../locales/th"
+import zhHans from "../locales/zh-Hans"
 
-// The languages the guides are written in (the editor speaks more: only
-// these have guides, so the editor links to the guides in these alone), by the editor's tags for them,
+// The languages of both the editor and its guides, by the editor's tags,
 // in the order the language menu lists them. English is at the root of the
 // site, the rest under their tag: /ko/docs/voices, /fa/docs/voices.
-export const SITE_LANGUAGES = ["en", "ko", "th", "fa"] as const
+export const SITE_LANGUAGES = [
+  "en",
+  "fr",
+  "sk",
+  "ja",
+  "ko",
+  "zh-Hans",
+  "th",
+  "fa",
+] as const
 
 export type SiteLanguage = (typeof SITE_LANGUAGES)[number]
 
 // each by its own name, as someone looking for it would know it
 export const LANGUAGE_NAMES: Record<SiteLanguage, string> = {
   en: "English",
+  fr: "Français",
+  sk: "Slovenčina",
+  ja: "日本語",
+  "zh-Hans": "简体中文",
   ko: "한국어",
   th: "ไทย",
   fa: "فارسی",
@@ -21,6 +37,10 @@ export const LANGUAGE_NAMES: Record<SiteLanguage, string> = {
 
 const strings: Record<SiteLanguage, SiteStrings> = {
   en,
+  fr,
+  sk,
+  ja,
+  "zh-Hans": zhHans,
   ko,
   th,
   fa,
@@ -29,7 +49,7 @@ const strings: Record<SiteLanguage, SiteStrings> = {
 export const stringsFor = (language: SiteLanguage) => strings[language]
 
 /** The path segment a language lives under: "ko", "fa". */
-export const segmentOf = (language: SiteLanguage) => language.toLowerCase()
+export const segmentOf = (language: SiteLanguage) => language
 
 export const languageOfSegment = (segment: string) =>
   SITE_LANGUAGES.find((language) => segmentOf(language) === segment)
@@ -52,10 +72,10 @@ export const unlocalized = (path: string) => {
 
 /**
  * What runs two lines together where a phone drops the break between them.
- * Every language here spaces its phrases; a language that doesn't (Chinese,
- * Japanese) would return "" for itself.
+ * Chinese and Japanese join phrases without a space.
  */
-export const wordSpaceOf = (_language: SiteLanguage) => " "
+export const wordSpaceOf = (language: SiteLanguage) =>
+  language === "ja" || language === "zh-Hans" ? "" : " "
 
 /** Which way a language's text runs: Persian's from the right. */
 export const directionOf = (language: SiteLanguage) =>

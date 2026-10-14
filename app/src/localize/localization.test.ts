@@ -13,6 +13,7 @@ import en from "./en"
 import { format, templateParts } from "./format"
 import { instrumentName } from "./instrument"
 import localization, {
+  docsPath,
   LANGUAGE_ALIASES,
   LANGUAGES,
   loadLanguage,
@@ -20,6 +21,17 @@ import localization, {
 import { formatIn } from "./messages"
 
 describe("format", () => {
+  it("keeps French, Japanese, Slovak and Chinese help links in the editor language", () => {
+    for (const language of ["fr", "ja", "sk", "zh-Hans"] as const) {
+      const prefix = `/${language}`
+      expect(docsPath(language, "/")).toBe(prefix)
+      expect(docsPath(language, "/docs/voices")).toBe(`${prefix}/docs/voices`)
+      expect(docsPath(language, "/docs/introduction#browser-support")).toBe(
+        `${prefix}/docs/introduction#browser-support`,
+      )
+    }
+    expect(docsPath("en", "/docs/voices")).toBe("/docs/voices")
+  })
   it("fills in the blanks", () => {
     expect(
       format("en", "Fills steps {first}–{last} of {total}", {
