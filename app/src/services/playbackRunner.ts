@@ -17,6 +17,7 @@ const BEAT_EPSILON = 1e-9
 export class PlaybackRunner {
   private engine: EngineLike | null = null
   private paused = false
+  private seekBeat = 0
   constructor(private readonly factory: EngineFactory = createEngine) {}
 
   command(command: PlaybackCommand) {
@@ -45,6 +46,7 @@ export class PlaybackRunner {
         break
       case "start":
         this.paused = false
+        this.seekBeat = command.beat ?? 0
         engine.start(0, command.from)
         break
       case "pause":
@@ -83,6 +85,14 @@ export class PlaybackRunner {
       ms: performance.now() - start,
     })
     if (this.paused || !engine.isStarted) return result(true, toBeat)
+    // Replay in the worker with the same budget as ordinary playback. Drop
+    // the prefix rather than sending an entire song's notes after a locate.
+    if (this.seekBeat > 0) {
+      const skipped = engine.render(this.seekBeat - BEAT_EPSILON, budget)
+      budget -= skipped.spent
+      if (!skipped.done || budget <= 0) return result(false, this.seekBeat)
+      this.seekBeat = 0
+    }
     const render = (beat: number) => {
       const rendered = engine.render(beat, budget)
       budget -= rendered.spent

@@ -249,6 +249,9 @@ export class SequencerPlayer {
   private previewUntil = 0
   private lastScheduledTime = 0
   private sendClock = false
+  private sendTransport = false
+  private sendPosition = false
+  private externalSync = false
   // whether the envelopes whose CC drives a setting go out as well
   private sendModulationCCs = true
   private accentAmount = DEFAULT_ACCENT_AMOUNT
@@ -303,6 +306,7 @@ export class SequencerPlayer {
       // each publishes what it changes at once, so whatever reads several
       // of them hears of them together
       play: action,
+      startSynced: action,
       pause: action,
       stop: action,
       stopPreview: action,
@@ -571,7 +575,66 @@ export class SequencerPlayer {
   }
 
   setSendClock = (send: boolean) => {
+    if (send && !this.sendClock && this.isPlaying) {
+      this.clockSent = Math.floor(
+        Math.max(0, this.beatAt(this.now())) * CLOCKS_PER_BEAT,
+      )
+    }
     this.sendClock = send
+    this.sendTransport = send
+  }
+
+  setSendTransport = (send: boolean, position: boolean) => {
+    this.sendTransport = send
+    this.sendPosition = position
+  }
+
+  setExternalSync = (enabled: boolean) => {
+    if (enabled !== this.externalSync && this.isPlaying) this.stop()
+    this.externalSync = enabled
+  }
+
+  startSynced = (beat: number, time: number, offsetMs: number) => {
+    if (this.isPaused) {
+      this.resume(beat, time, offsetMs)
+      return
+    }
+    this.stop()
+    this.play(null, beat, time + offsetMs)
+  }
+
+  // Correct phase as well as tempo. Keep queued notes intact and bend future
+  // scheduling gently (at most 2 ms per pulse) to reject arrival jitter.
+  syncClock = (
+    beat: number,
+    time: number,
+    bpm: number | null,
+    offsetMs: number,
+  ) => {
+    if (!this.externalSync || !this.isPlaying || this.isPaused) return
+    const target = Math.max(
+      time + this.router.minimumLeadMs(time),
+      time + this.startDelay(time) + offsetMs,
+    )
+    const error = target - this.timeAt(beat)
+    const correction = Math.max(-2, Math.min(2, error * 0.2))
+    this.anchorBeat = this.beatAt(time)
+    this.anchorTime = time + correction
+    if (bpm !== null) this.tempo = bpm
+  }
+
+  private transportMessage(
+    message: "start" | "continue" | "stop",
+    time: number,
+  ) {
+    if (this.sendTransport && !this.externalSync)
+      this.router.clock(clockBytes(message), time)
+  }
+
+  private positionMessage(beat: number, time: number) {
+    if (!this.sendTransport || !this.sendPosition || this.externalSync) return
+    const position = Math.min(16383, Math.max(0, Math.floor(beat * 4)))
+    this.router.clock([0xf2, position & 0x7f, (position >> 7) & 0x7f], time)
   }
 
   // A modulation's CC still drives its setting either way; this is only
@@ -678,7 +741,8 @@ export class SequencerPlayer {
 
   // Starts the sequence from `from` (its start when that is null or a step
   // it doesn't play), or plays a paused one on.
-  play = (from: StepIndex | null = null) => {
+  play = (from: StepIndex | null = null, beat = 0, syncTime?: number) => {
+    if (this.externalSync && syncTime === undefined) return
     if (this.isPaused) {
       this.resume()
       return
@@ -689,8 +753,11 @@ export class SequencerPlayer {
     this.previewRequest++
     const now = this.now()
     this.tempo = this.patch.tempo
-    this.anchorTime = now + this.startDelay(now)
-    this.anchorBeat = 0
+    this.anchorTime = Math.max(
+      now + this.router.minimumLeadMs(now),
+      (syncTime ?? now) + this.startDelay(now),
+    )
+    this.anchorBeat = beat
     this.heldUntil = 0
     this.pending = []
     this.sent = []
@@ -702,14 +769,13 @@ export class SequencerPlayer {
     this.rounds = []
     this.round = null
     this.lastScheduledTime = now
-    this.clockSent = -1
+    this.clockSent = Math.ceil(beat * CLOCKS_PER_BEAT) - 1
     this.isPlaying = true
     this.ensureEngine()
     if (!this.isPlaying) return
-    this.command({ kind: "start", from })
-    if (this.sendClock) {
-      this.router.clock(clockBytes("start"), now)
-    }
+    this.command({ kind: "start", from, beat })
+    this.positionMessage(beat, now)
+    this.transportMessage(beat === 0 ? "start" : "continue", this.anchorTime)
     this.ticker.start(this.tick)
     this.tick()
   }
@@ -750,9 +816,7 @@ export class SequencerPlayer {
       (event): event is NoteOffEvent => event.type === "noteOff",
     )
     this.router.panic(now, this.silencedUntil, ending)
-    if (this.sendClock) {
-      this.router.clock(clockBytes("stop"), now)
-    }
+    this.transportMessage("stop", now)
     this.isPaused = true
     this.command({ kind: "pause" })
   }
@@ -762,10 +826,14 @@ export class SequencerPlayer {
    * silencing it sent is over: all that was to come lands as much later as
    * the pause lasted.
    */
-  private resume() {
+  private resume(syncBeat?: number, syncTime?: number, offsetMs = 0) {
     const now = this.now()
     const pausedAt = this.pausedAt ?? now
-    const resumeAt = Math.max(now + this.startDelay(now), this.silencedUntil)
+    const resumeAt = Math.max(
+      now + this.router.minimumLeadMs(now),
+      (syncTime ?? now) + this.startDelay(now) + offsetMs,
+      this.silencedUntil,
+    )
     const later = resumeAt - pausedAt
     for (const mark of [...this.stepMarks, ...this.dotMarks, ...this.rounds]) {
       if (mark.time > pausedAt) {
@@ -774,7 +842,12 @@ export class SequencerPlayer {
     }
     this.tempo = this.patch.tempo
     this.anchorTime = resumeAt
-    this.anchorBeat = this.pausedBeat
+    this.anchorBeat = syncBeat ?? this.pausedBeat
+    if (syncBeat !== undefined) {
+      this.pending = this.pending.filter(
+        (event) => event.type !== "noteOn" || event.beat >= syncBeat,
+      )
+    }
     this.heldUntil = resumeAt
     this.scheduledUntil = now
     this.behindAt = null
@@ -782,9 +855,8 @@ export class SequencerPlayer {
     this.pausedAt = null
     this.isPaused = false
     this.command({ kind: "resume" })
-    if (this.sendClock) {
-      this.router.clock(clockBytes("continue"), now)
-    }
+    this.positionMessage(this.pausedBeat, now)
+    this.transportMessage("continue", resumeAt)
     this.ticker.start(this.tick)
     this.tick()
   }
@@ -808,9 +880,7 @@ export class SequencerPlayer {
     )
     this.router.panic(now, this.horizon(now), sounding)
     // a paused sequence sent its stop when it paused
-    if (this.sendClock && !this.isPaused) {
-      this.router.clock(clockBytes("stop"), now)
-    }
+    if (!this.isPaused) this.transportMessage("stop", now)
     this.pending = []
     this.sent = []
     this.pausedAt = null
@@ -895,7 +965,7 @@ export class SequencerPlayer {
     }
     this.recoverFromStall(now)
     // a tempo change keeps the current beat and bends time from here on
-    if (this.patch.tempo !== this.tempo) {
+    if (!this.externalSync && this.patch.tempo !== this.tempo) {
       this.anchorBeat = this.beatAt(now)
       this.anchorTime = now
       this.tempo = this.patch.tempo
@@ -925,6 +995,7 @@ export class SequencerPlayer {
     const now = this.now()
     const deliveryStall = now - Math.max(requestedAt, this.scheduledUntil)
     if (
+      !this.externalSync &&
       !this.isPaused &&
       deliveryStall > (this.behindAt === null ? STALL_TOLERANCE_MS : 0)
     ) {
@@ -981,6 +1052,15 @@ export class SequencerPlayer {
       } else if (event.type === "dot") {
         this.dotMarks.push({ time, voice: event.voice, dot: event.dot })
       } else if (this.sends(event)) {
+        // An external timeline keeps moving during a scheduling stall. Skip
+        // missed attacks instead of playing a backlog as a chord; releases
+        // still go out so notes already sounding cannot get stuck.
+        if (
+          this.externalSync &&
+          event.type === "noteOn" &&
+          at < now - STALL_TOLERANCE_MS
+        )
+          continue
         this.router.route(event, this.sendTime(at, now))
         this.sent.push(event)
       }
@@ -1061,6 +1141,7 @@ export class SequencerPlayer {
    * the same, however little it fell behind by: it is sure to go on.
    */
   private recoverFromStall(now: number) {
+    if (this.externalSync) return
     const overdue = now - this.scheduledUntil
     if (overdue <= (this.behindAt === null ? STALL_TOLERANCE_MS : 0)) {
       return
@@ -1123,7 +1204,7 @@ export class SequencerPlayer {
 
   // 24 to the quarter note, on the same grid the notes are scheduled against
   private emitClock(toBeat: number, now: number) {
-    if (!this.sendClock) {
+    if (!this.sendClock || this.externalSync) {
       return
     }
     const due = Math.floor(toBeat * CLOCKS_PER_BEAT)

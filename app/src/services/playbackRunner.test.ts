@@ -25,6 +25,26 @@ describe("resident playback engine", () => {
     ["typescript", createEngine],
     ["wasm", wasm.createEngine],
   ] as const) {
+    it(`${name} seeks song position with bounded work and never emits skipped notes`, () => {
+      const runner = new PlaybackRunner(factory)
+      runner.command({ kind: "init", patch, seed: 19 })
+      runner.command({ kind: "start", from: null, beat: 16 })
+      const events = []
+      let batch: PlaybackBatch
+      let windows = 0
+      do {
+        batch = runner.render(17, 3)
+        events.push(...batch.events)
+        expect(++windows).toBeLessThan(10000)
+      } while (!batch.done)
+      const expected = new Engine(patch, { seed: 19 })
+      expected.start()
+      expected.render(16 - 1e-9)
+      expect(events).toEqual(expected.render(17).events)
+      expect(events.every((event) => event.beat >= 16)).toBe(true)
+      runner.dispose()
+    })
+
     it(`${name} preserves bounded continuation and snapshot rounds across ordered edits`, () => {
       const runner = new PlaybackRunner(factory)
       runner.command({ kind: "init", patch, seed: 19 })

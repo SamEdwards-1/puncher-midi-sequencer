@@ -42,18 +42,45 @@ describe("parseInputMessage", () => {
 
   it("ignores everything else", () => {
     expect(parseInputMessage([0xf1, 0x00])).toBeNull()
-    // start and stop are not ours to obey
-    expect(parseInputMessage([0xfa])).toBeNull()
-    expect(parseInputMessage([0xfc])).toBeNull()
     expect(parseInputMessage([])).toBeNull()
     // notes only, for the callers that want just those
     expect(parseNoteMessage([0xb0, 74, 10])).toBeNull()
     expect(parseNoteMessage([0xf8])).toBeNull()
     expect(parseNoteMessage([0x90, 60, 100])?.type).toBe("noteOn")
   })
+
+  it("decodes transport and 14-bit song position without treating them as notes", () => {
+    expect(parseInputMessage([0xfa])).toEqual({ type: "start" })
+    expect(parseInputMessage([0xfb])).toEqual({ type: "continue" })
+    expect(parseInputMessage([0xfc])).toEqual({ type: "stop" })
+    expect(parseInputMessage([0xf2, 1, 2])).toEqual({
+      type: "position",
+      position: 257,
+    })
+    expect(parseInputMessage([0xf2, 1])).toBeNull()
+    expect(parseInputMessage([0xf2, 128, 0])).toBeNull()
+    expect(parseNoteMessage([0xfa])).toBeNull()
+    expect(parseNoteMessage([0xf2, 1, 2])).toBeNull()
+  })
 })
 
 describe("MIDIInput", () => {
+  it("hears sync from a dedicated input without recording that port's notes", () => {
+    const input = new MIDIInput()
+    const notes = vi.fn()
+    const sync = vi.fn()
+    const port: MIDIInputPort = { onmidimessage: null }
+    input.on(notes)
+    input.onSync(sync)
+    input.setNotePorts([])
+    input.setPorts([port])
+    port.onmidimessage?.({ data: new Uint8Array([0x90, 60, 100]) })
+    expect(notes).not.toHaveBeenCalled()
+    port.onmidimessage?.({ data: new Uint8Array([0xfa]) })
+    expect(sync).toHaveBeenCalledWith({ type: "start" }, port)
+    input.dispose()
+    expect(port.onmidimessage).toBeNull()
+  })
   const openPort = (): MIDIInputPort => ({ onmidimessage: null })
 
   it("passes notes from every open port to listeners", () => {

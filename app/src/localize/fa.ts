@@ -1,7 +1,9 @@
 import type { Translation } from "./en"
+import { midiSyncMessages } from "./midiSync"
 
 // Persian (Farsi)
 const fa: Translation = {
+  ...midiSyncMessages("fa"),
   "sequencer-import-planning": "در حال آماده‌سازی برای وارد کردن…",
   "sequencer-import-applying": "در حال وارد کردن…",
   "sequencer-import-patch-changed":

@@ -39,6 +39,26 @@ const sameSinks = (a: MIDISink[], b: MIDISink[]) =>
 // that is both only gets the whole-sequence stream.
 export class OutputRouter {
   private assignment = emptyAssignment()
+  private clockOutputs: MIDISink[] | null = null
+  private readonly clockHorizons = new Map<MIDISink, number>()
+
+  setClockOutputs(outputs: MIDISink[] | null, now: number) {
+    const next = outputs === null ? null : [...new Set(outputs)]
+    for (const sink of this.clockOutputs ?? []) {
+      if (!(next ?? this.assignment.all).includes(sink)) {
+        try {
+          if (sink.clear !== undefined) {
+            sink.clear()
+            this.clockHorizons.delete(sink)
+          }
+        } catch {
+          /* optional Web MIDI operation */
+        }
+        this.stopClock(sink, now)
+      }
+    }
+    this.clockOutputs = next
+  }
   private readonly dedupe = new AllOutDedupe()
   private readonly sounding = new Map<
     string,
@@ -167,12 +187,27 @@ export class OutputRouter {
     }
   }
 
-  // System realtime goes to the ports taking the whole sequence: a clock is
-  // about the transport, which a single voice's port has no part in.
+  // Null retains the legacy shared-output routing for service callers.
   clock(bytes: number[], timestamp: number) {
-    for (const sink of this.assignment.all) {
-      sink.send(bytes, timestamp)
+    for (const sink of this.clockOutputs ?? this.assignment.all) {
+      if (bytes[0] === 0xfc) this.stopClock(sink, timestamp)
+      else {
+        sink.send(bytes, timestamp)
+        this.clockHorizons.set(
+          sink,
+          Math.max(timestamp, this.clockHorizons.get(sink) ?? 0),
+        )
+      }
     }
+  }
+
+  private stopClock(sink: MIDISink, timestamp: number) {
+    sink.send([0xfc], timestamp)
+    // A queued future Start/Continue must not leave hardware running after
+    // Stop, including in browsers where clear() is missing or throws.
+    const horizon = this.clockHorizons.get(sink) ?? timestamp
+    if (horizon > timestamp) sink.send([0xfc], horizon + 1)
+    this.clockHorizons.delete(sink)
   }
 
   // Silences every assigned port. Messages already queued with a future
@@ -187,9 +222,12 @@ export class OutputRouter {
     this.sounding.clear()
     const { all, voices } = this.assignment
     const sinks = sinksOf(this.assignment)
-    for (const sink of sinks) {
+    for (const sink of new Set([...sinks, ...(this.clockOutputs ?? [])])) {
       try {
-        sink.clear?.()
+        if (sink.clear !== undefined) {
+          sink.clear()
+          this.clockHorizons.delete(sink)
+        }
       } catch {
         // clear() is optional in some browsers
       }

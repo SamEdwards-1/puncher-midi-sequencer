@@ -20,7 +20,7 @@ Under **Settings → SoundFont**, you can add **SF2, SF3, or DLS** files. The se
 3. In PUNCHER, tick the same port under **Settings → MIDI → Outputs**.
 4. Match the receiving instruments to the voices' MIDI channels. Each voice has a different channel.
 
-A ticked output receives the whole sequence. **Voice outputs** can send individual voices to additional ports. To separate the voices completely, leave the shared outputs unticked and assign a port to each voice. Step CCs and clock go only to the shared, ticked outputs.
+A ticked output receives the whole sequence. **Voice outputs** can send individual voices to additional ports. To separate the voices completely, leave the shared outputs unticked and assign a port to each voice. Step CCs go only to shared outputs; clock and transport have their own routing under **Clock**.
 
 ![Shared outputs carry all voices. Voice outputs add individual routes.](/screenshots/settings-midi.png)
 
@@ -57,7 +57,27 @@ If the browser blocks access, allow MIDI devices in the site's browser permissio
 
 ## MIDI clock {#clock}
 
-PUNCHER can send MIDI clock, start, and stop to every ticked output. Pausing sends stop, and playing on sends continue. Clock sends 24 ticks per beat. You can disable this in **Settings → MIDI**.
+Open **Settings → MIDI → Clock** to choose how PUNCHER synchronizes with hardware or another sequencer. Ableton Link, MIDI Time Code, and MIDI Machine Control are not used.
 
-It can also follow the **tempo** of clock received on an enabled input. Incoming start and stop messages are ignored: you still control PUNCHER's transport.
+### Send clock and transport
+
+**Send MIDI clock** sends 24 ticks per quarter note while playing. **Send Start / Stop / Continue** controls the receiving sequencer independently: Play starts it, Pause stops it, and resuming sends Continue. Start and Continue are scheduled with playback, so the first clock shares the notes' timing.
+
+Enable **Send song position on start and resume** for receivers that support Song Position Pointer. Position is measured in sixteenth notes of elapsed playback, rather than grid step numbers: steps can have different lengths, jumps, and repeats. A fresh local Play defines position zero at the selected starting step.
+
+By default, sync uses the note outputs. Untick **Use note outputs for sync** to select dedicated sync outputs, including devices that receive no notes. The built-in synth does not receive MIDI sync.
+
+### Follow another sequencer
+
+Choose a **Sync input**. A named sync input works without enabling it for note recording. **First active enabled input** listens to the enabled note inputs and locks to the first one sending clock or transport; other sources are ignored until the sync settings change. This prevents two clocks from doubling the tempo.
+
+- Enable **Take tempo from MIDI clock** alone to follow BPM while controlling playback yourself.
+- Enable **Follow MIDI transport** alone to receive Start, Stop, and Continue while keeping the local tempo.
+- Enable both for phase and tempo synchronization, including Song Position Pointer while stopped. Start resets to the sequence's beginning. Stop holds position; Continue resumes from it. Start and Continue take effect on the next clock tick.
+
+While following tempo, the transport shows MIDI and the received BPM instead of an editable tempo field. The Clock settings show the source and whether clock is waiting, arriving, locked, or lost. **Sync offset** adjusts external playback by −100 to +100 ms; negative plays earlier and positive later, relative to PUNCHER's normal output buffering delay.
+
+If clock stops arriving for 500 ms or the source disconnects, externally synchronized playback pauses and silences its notes. Send a fresh Start or Continue to resume. Clock reception alone never restarts playback after a dropout. A changed sync mode or source resets the input lock.
+
+Sending clock is suspended while following tempo, and sending transport is suspended while following transport. This prevents a MIDI feedback loop. Local emergency Stop remains available.
 

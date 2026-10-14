@@ -105,23 +105,39 @@ const defaultQueryPermission = (): QueryMIDIPermission | null =>
         } as unknown as PermissionDescriptor)
     : null
 
-/**
- * midiseq keeps its own transport either way. It offers its clock unless that
- * is turned off, and can take a tempo — only a tempo — from a clock arriving
- * at one of its inputs.
- */
+/** Sync routing is independent from note recording and voice outputs. */
 export interface ClockSettings {
   send: boolean
   followTempo: boolean
+  sendTransport: boolean
+  sendPosition: boolean
+  followTransport: boolean
+  input: string | null
+  outputs: string[] | null
+  offsetMs: number
 }
 
 const loadClock = (storage: Storage | null): ClockSettings => {
   const saved = read(storage, CLOCK_STORAGE_KEY)
-  if (saved === null || typeof saved !== "object") {
-    return { send: true, followTempo: false }
+  const value = (
+    saved !== null && typeof saved === "object" ? saved : {}
+  ) as Partial<ClockSettings>
+  return {
+    send: value.send !== false,
+    followTempo: value.followTempo === true,
+    sendTransport:
+      value.sendTransport === undefined
+        ? value.send !== false
+        : value.sendTransport === true,
+    sendPosition: value.sendPosition === true,
+    followTransport: value.followTransport === true,
+    input: typeof value.input === "string" ? value.input : null,
+    outputs: Array.isArray(value.outputs) ? names(value.outputs) : null,
+    offsetMs:
+      typeof value.offsetMs === "number" && Number.isFinite(value.offsetMs)
+        ? Math.max(-100, Math.min(100, value.offsetMs))
+        : 0,
   }
-  const { send, followTempo } = saved as Partial<ClockSettings>
-  return { send: send !== false, followTempo: followTempo === true }
 }
 
 export const portName = (port: MIDIPort): string => port.name ?? port.id

@@ -1,7 +1,9 @@
 import type { Translation } from "./en"
+import { midiSyncMessages } from "./midiSync"
 
 // Thai
 const th: Translation = {
+  ...midiSyncMessages("th"),
   "sequencer-import-planning": "กำลังเตรียมนำเข้า…",
   "sequencer-import-applying": "กำลังนำเข้า…",
   "sequencer-import-patch-changed": "ซีเควนซ์เปลี่ยนไปแล้ว ตรวจดูตัวอย่างแล้วนำเข้าอีกครั้ง",
