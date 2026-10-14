@@ -621,6 +621,42 @@
   background-color: transparent;
 }
 
+/* While the lanes stretch out to the roll's width or gather back in, each
+   lane's ground and the line under it, and the header's line, are drawn by
+   a stand-in changing width under them (see laneMotion's relay), so their
+   own stand aside too; an open card's ground is its own stand-in's. A
+   closed lane's header's line, which moves with the header's width, waits
+   and fades back in once they have settled. */
+[data-lanes-widening] > [data-lane],
+[data-lanes-widening] > [data-lanes-header] {
+  border-color: transparent;
+}
+
+[data-lanes-widening] > [data-lane]:not([data-frame]) {
+  background-color: transparent;
+}
+
+[data-lane-gutter] {
+  transition: border-color 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-lanes-widening] [data-lane-gutter] {
+  border-color: transparent;
+  transition: none;
+}
+
+/* A dot laid out against the roll is as wide as its slot leaves room for;
+   too small for its number, it goes without. */
+[data-slot] {
+  container-type: inline-size;
+}
+
+@container (max-width: 20px) {
+  [data-slot] .ds-dot-index {
+    display: none;
+  }
+}
+
 @keyframes midiseq-collision-bounce {
   0%,
   100% {

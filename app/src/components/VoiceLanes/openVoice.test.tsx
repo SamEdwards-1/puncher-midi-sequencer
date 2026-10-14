@@ -320,6 +320,74 @@ describe("closing a voice", () => {
   })
 })
 
+describe("laid out against the roll", () => {
+  const expand = (voice: number) =>
+    fireEvent.click(
+      within(lane(voice)).getByRole("button", {
+        name: `Line voice ${voice} up with the roll`,
+      }),
+    )
+  const laidOut = () =>
+    screen
+      .getByRole("region", { name: "Patterns" })
+      .hasAttribute("data-laid-out")
+
+  it("closes the voices kept open as one expands, that one staying open", () => {
+    fireEvent.contextMenu(dot(1, 3))
+    fireEvent.contextMenu(dot(2, 1))
+    fireEvent.contextMenu(dot(3, 2))
+    // voice 3 open, 1 and 2 kept open beside it: expanding 2 keeps only 2
+    expand(2)
+    expect(laidOut()).toBe(true)
+    expect([isOpen(1), isOpen(2), isOpen(3)]).toEqual([
+      "false",
+      "true",
+      "false",
+    ])
+    expect(strip(2, 1)).toBeInTheDocument()
+  })
+
+  it("repeats a pattern shorter than the step, each pass at its own time", () => {
+    // a bar-long step of quarter-note dots round a pattern of three
+    const shorter = createDefaultPatch()
+    shorter.pace = "1bar"
+    shorter.voices[0] = { ...shorter.voices[0], pace: "4th", patternLength: 3 }
+    act(() => {
+      rootStore.sequencerStore.patch = shorter
+    })
+    fireEvent.contextMenu(dot(1, 1))
+    expand(1)
+    const passes = within(lane(1)).getAllByRole("button", {
+      name: /^Voice 1 Dot \d+, at /,
+    })
+    expect(passes.map((each) => each.getAttribute("aria-label"))).toEqual([
+      "Voice 1 Dot 1, at 1",
+      "Voice 1 Dot 2, at 1.2",
+      "Voice 1 Dot 3, at 1.3",
+      "Voice 1 Dot 1, at 1.4",
+    ])
+    // the keyboard tabs to the first pass; a seam where the second begins
+    expect(passes.map((each) => each.tabIndex)).toEqual([0, 0, 0, -1])
+    expect(lane(1).querySelectorAll("[data-timeline-seam]")).toHaveLength(1)
+  })
+
+  it("goes back to the columns on Escape before closing, and as it closes", () => {
+    fireEvent.contextMenu(dot(1, 1))
+    expand(1)
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect([laidOut(), isOpen(1)]).toEqual([false, "true"])
+
+    expand(1)
+    fireEvent.click(
+      within(lane(1)).getByRole("button", { name: "Close voice 1" }),
+    )
+    expect([laidOut(), isOpen(1)]).toEqual([false, "false"])
+    // opened again, in its columns
+    fireEvent.contextMenu(dot(1, 1))
+    expect(laidOut()).toBe(false)
+  })
+})
+
 describe("the keyboard", () => {
   it("moves the selection along the open voice's dots, round its sixteen", () => {
     fireEvent.contextMenu(dot(1, 2))

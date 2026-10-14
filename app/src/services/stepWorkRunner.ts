@@ -27,7 +27,7 @@ export const runStepWork = (
         kind: "preview",
         preview: {
           ...preview,
-          ...prepareNotes(preview.notes),
+          ...prepareNotes(preview.notes, preview.dots),
           revision: job.id,
         },
       }

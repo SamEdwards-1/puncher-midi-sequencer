@@ -151,6 +151,11 @@ export interface DotOptionsProps {
   dot: PatternStepJSON
   /** in a phone's bottom sheet: a row each, 44 px tall, the edits a grid */
   sheet?: boolean
+  /**
+   * The layout the lanes are in: a change of it is a new width to measure
+   * the strip against at once, before the lanes' motion measures them
+   */
+  layout?: string
 }
 
 /**
@@ -175,6 +180,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
   dotIndex,
   dot,
   sheet = false,
+  layout = "",
 }) => {
   const { editPatternSteps, rearrangePattern } = usePatchEditor()
   const { sequencerStore } = useStores()
@@ -222,7 +228,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
           length: patternLength,
         })
   // the edits in a row, or the ⋯ menu, opened under its button
-  const { strip, inline } = useStripFold(sheet, dotOfLength, {
+  const { strip, inline } = useStripFold(sheet, `${dotOfLength}|${layout}`, {
     end: "[data-dot-end]",
     inline: "[data-dot-edits]",
   })

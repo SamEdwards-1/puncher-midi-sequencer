@@ -34,6 +34,7 @@ export type ShownStepPreview = PreparedStepPreview & {
 const EMPTY_PENDING: ShownStepPreview = {
   notes: [],
   collisions: [],
+  dots: [],
   revision: null,
   voiceDots: [0, 0, 0, 0],
   status: "pending",
@@ -41,6 +42,7 @@ const EMPTY_PENDING: ShownStepPreview = {
 const EMPTY_UNAVAILABLE: ShownStepPreview = {
   notes: [],
   collisions: [],
+  dots: [],
   revision: null,
   voiceDots: [0, 0, 0, 0],
   status: "unavailable",

@@ -403,6 +403,9 @@ const sk: Translation = {
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# bodka} few {# bodky} other {# bodiek}} · {rule} · {cycles} za krok",
   "sequencer-voice-close": "Zavrieť hlas {voice}",
+  "sequencer-voice-expand": "Zarovnať hlas {voice} s piano rollom",
+  "sequencer-voice-collapse": "Zbaliť hlas {voice}",
+  "sequencer-voice-dot-at": "Hlas {voice}, bodka {dot}, na {position}",
   "sequencer-voice-settings-of": "Nastavenia hlasu {voice}",
   "sequencer-voice-more-panel": "Ďalšie nastavenia hlasu",
   "sequencer-presets": "Predvoľby",

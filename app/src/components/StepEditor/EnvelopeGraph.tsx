@@ -61,6 +61,8 @@ import {
   useEnvelopeTool,
   useFlashDot,
   useHoveredDot,
+  useRollView,
+  useRollWidth,
   useSelectedDot,
   useSetPointedNoteDot,
 } from "../../hooks/useSequencerView"
@@ -88,7 +90,6 @@ import {
   timeAtX,
   toX,
   toY,
-  View,
   valueAtY,
   WHOLE_STEP,
 } from "./envelopeGeometry"
@@ -96,7 +97,8 @@ import { envelopeKey } from "./envelopeKeys"
 import { observeDrag } from "./observeDrag"
 import { PianoKeys } from "./PianoKeys"
 import { Playhead } from "./Playhead"
-import { bandBeats, positionLabel } from "./rulerView"
+import { ROLL_AXIS, ROLL_KEYS, ROLL_PAD } from "./rollGrid"
+import { bandBeats, positionLabel, rollColumns } from "./rulerView"
 import {
   dotKey,
   hitLollipop,
@@ -130,7 +132,7 @@ const ROLL_RULER = 24
 // A key's row is no shorter than this; more keys than fit so scroll in the
 // roll, under its ruler.
 const MIN_KEY = 12
-const PAD = 6
+const PAD = ROLL_PAD
 // before the graph has been measured, and in tests
 const FALLBACK_WIDTH = 480
 // how far either side of a Draw press a note is caught
@@ -140,8 +142,6 @@ const REACH = 4
 const SIDEWAYS = 4
 // how far apart an Erase stroke is checked for points, so none is stepped over
 const ERASE_SAMPLE = 3
-// grid lines closer than this are left out, though points still snap to them
-const MIN_LINE_GAP = 4
 const AXIS = [127, 96, 64, 32, 0]
 // a point's square handle, this many pixels across
 const HANDLE = 6
@@ -151,7 +151,7 @@ const MIN_LABEL_GAP = 13
 const MIN_GUIDE_GAP = 5
 // The axis's width, whatever it names: a setting's names wider than it
 // reach left over the roll, as far as the second; a longer one is cut short.
-const AXIS_WIDTH = 36
+const AXIS_WIDTH = ROLL_AXIS
 const MAX_AXIS_WIDTH = 116
 
 // The Erase tool's mouse pointer: the eraser icon, 24 pixels square, drawn
@@ -414,8 +414,14 @@ export const EnvelopeGraph: FC<{
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
   // the stretch of the step zoomed in on, from the ruler; kept from step to
-  // step, as they all share one pace
-  const [view, setView] = useState<View>(WHOLE_STEP)
+  // step, as they all share one pace, and followed by the voice lanes laid
+  // out against the roll
+  const [view, setView] = useRollView()
+  // a roll drawn afresh — a phone's, back from another tab — shows the
+  // whole step, as it always has
+  useEffect(() => () => setView(WHOLE_STEP), [setView])
+  const [, setRollWidth] = useRollWidth()
+  useEffect(() => setRollWidth(width - 2 * PAD), [width, setRollWidth])
   // the time the ruler was pressed on, ruled through the roll while it drags
   const [mark, setMark] = useState<number | null>(null)
   const viewLength = view.end - view.start
@@ -590,25 +596,10 @@ export const EnvelopeGraph: FC<{
   const points: EnvelopePointJSON[] = envelopePoints
   const span = { x: width - 2 * PAD, y: height - 2 * PAD }
 
-  // Lines as close as the grid allows; failing that beats, failing that bars.
-  const lineGap = (beats: number) => (beats / stepBeats / viewLength) * span.x
-  const lines =
-    lineGap(gridBeats) >= MIN_LINE_GAP
-      ? grid
-      : gridTimes(stepBeats, lineGap(1) >= MIN_LINE_GAP ? 1 : 4)
-  // columns shaded in turn, by the bar or the beat as the zoom allows
-  const band = bandBeats(view, stepBeats, span.x)
-  const bands = Array.from(
-    { length: Math.ceil(stepBeats / band - 1e-9) },
-    (_, index) => index,
-  )
-    .filter((index) => index % 2 === 1)
-    .map((index) => ({
-      from: (index * band) / stepBeats,
-      to: Math.min(1, ((index + 1) * band) / stepBeats),
-    }))
-  const onBeat = (time: number) =>
-    Math.abs(time * stepBeats - Math.round(time * stepBeats)) < 1e-6
+  // Lines as close as the grid allows, failing that beats, failing that
+  // bars; and columns shaded in turn, by the bar or the beat as the zoom
+  // allows.
+  const { lines, bands } = rollColumns(view, stepBeats, gridBeats, span.x)
 
   const local = (event: MouseEvent) => {
     const rect = svg.current?.getBoundingClientRect()
@@ -1376,7 +1367,7 @@ export const EnvelopeGraph: FC<{
         // rest of the column
         style={{
           height: ROLL_RULER + height,
-          gridTemplateColumns: `auto minmax(0, 1fr) ${AXIS_WIDTH}px`,
+          gridTemplateColumns: `${ROLL_KEYS}px minmax(0, 1fr) ${AXIS_WIDTH}px`,
           gridTemplateRows: `${ROLL_RULER}px ${height}px`,
         }}
       >
@@ -1535,7 +1526,7 @@ export const EnvelopeGraph: FC<{
               />
             ))}
 
-            {lines.map((time) => (
+            {lines.map(({ time, onBeat }) => (
               <line
                 key={time}
                 x1={toX(plot, time)}
@@ -1543,7 +1534,7 @@ export const EnvelopeGraph: FC<{
                 y1={0}
                 y2={height}
                 stroke={
-                  onBeat(time)
+                  onBeat
                     ? "var(--midiseq-editor-grid)"
                     : "var(--midiseq-editor-grid-secondary)"
                 }

@@ -20,15 +20,12 @@ export interface PlayedRound extends PreparedNotes {
   revision: number
 }
 
-export const playJob = (job: RoundJob): PlayedRound => ({
-  id: job.id,
-  revision: job.revision,
-  ...prepareNotes(
-    playRound(
-      new Engine(job.patch, { accentAmount: job.accentAmount, from: job.from }),
-    ).notes,
-  ),
-})
+export const playJob = (job: RoundJob): PlayedRound => {
+  const { notes, dots } = playRound(
+    new Engine(job.patch, { accentAmount: job.accentAmount, from: job.from }),
+  )
+  return { id: job.id, revision: job.revision, ...prepareNotes(notes, dots) }
+}
 
 /**
  * The rounds waiting to be played ahead, as a previewer takes them: `next`
