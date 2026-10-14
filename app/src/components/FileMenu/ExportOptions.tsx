@@ -1,7 +1,6 @@
 import {
   CC_NAMES,
   ExportLayout,
-  gmProgramName,
   SequenceCC,
   VoiceIndex,
   voiceSwitchedOn,
@@ -10,6 +9,7 @@ import { CSSProperties, FC, ReactNode } from "react"
 import { exportsCC } from "../../actions/file"
 import { useExportSettings } from "../../hooks/useExportSettings"
 import { usePatch } from "../../hooks/usePatch"
+import { instrumentName } from "../../localize/instrument"
 import {
   Localized,
   useFormat,
@@ -122,7 +122,7 @@ export const ExportOptions: FC<{
                 disabled={!plays}
                 note={
                   plays
-                    ? `${format("sequencer-channel-short", { channel: voice.channel })} · ${gmProgramName(voice.program)}`
+                    ? `${format("sequencer-channel-short", { channel: voice.channel })} · ${instrumentName(localized, voice.program)}`
                     : localized["sequencer-export-voice-off"]
                 }
                 onChange={(on) => settings.setVoice(index, on)}

@@ -79,4 +79,5 @@ export type AudioWorkerReply =
   | { type: "progress"; progress: AudioRenderProgress }
   | { type: "piece"; bytes: Uint8Array<ArrayBuffer> }
   | { type: "done" }
-  | { type: "error"; message: string }
+  // wavTooLong: the page says so in its own language, not the worker's English
+  | { type: "error"; message: string; wavTooLong?: true }

@@ -1,9 +1,10 @@
-import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
+import { VoiceIndex, VoiceJSON } from "@midiseq/core"
 import { FC, ReactNode } from "react"
 import {
   VoiceNumber,
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
+import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
@@ -67,7 +68,8 @@ const VoiceButton: FC<{
   onSelect: (voice: VoiceIndex) => void
 }> = ({ voiceIndex, voice, selected, open, summary, onSelect }) => {
   const format = useFormat()
-  const instrument = GM_PROGRAMS[voice.program]
+  const localized = useLocalization()
+  const instrument = instrumentName(localized, voice.program)
   return (
     <button
       type="button"

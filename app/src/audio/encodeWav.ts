@@ -33,6 +33,20 @@ const SAMPLE_WRITERS: Record<
 }
 
 /**
+ * Thrown in the render worker, which has no language of its own: its message
+ * is the English the console records, and the worker tells the page (see
+ * renderAudio.worker.ts) to say it in the page's, as sequencer-wav-too-long.
+ */
+export class WavTooLong extends Error {
+  constructor() {
+    super(
+      "This render is too long for a WAV file, which can hold no more than 4 GB. MP3, a lower bit depth, or mono can hold it.",
+    )
+    this.name = "WavTooLong"
+  }
+}
+
+/**
  * A WAV file written a piece at a time: its header first, which says how
  * many samples follow, so it is told that up front; then the samples, a
  * chunk at a time, as they are made. 16- and 24-bit are PCM, 32 floating
@@ -51,9 +65,7 @@ export class WavWriter {
     this.bytesPerSample = bitDepth / 8
     this.dataSize = frames * channels * this.bytesPerSample
     if (HEADER - 8 + this.dataSize > MAX_RIFF_SIZE) {
-      throw new Error(
-        "This render is too long for a WAV file, which can hold no more than 4 GB. MP3, a lower bit depth, or mono can hold it.",
-      )
+      throw new WavTooLong()
     }
   }
 

@@ -1,4 +1,5 @@
 import {
+  GM_PROGRAMS,
   PACE_LABELS,
   PACES,
   RHYTHM_PRESET_GROUPS,
@@ -10,6 +11,7 @@ import { paceLabel } from "../components/ui/PaceIcon"
 import { SCALE_CHOICES, scaleNameLabel } from "../theory/scales"
 import en from "./en"
 import { format, templateParts } from "./format"
+import { instrumentName } from "./instrument"
 import localization, {
   LANGUAGE_ALIASES,
   LANGUAGES,
@@ -149,6 +151,27 @@ describe("languages", () => {
       ),
     ]
     expect(keys.filter((key) => !table[key]?.trim())).toEqual([])
+  })
+
+  // instrumentName builds the key from the program number and falls back to
+  // the core's English, so a program added to the core without its key would
+  // show in English in every language.
+  it.each(
+    LANGUAGES,
+  )("%s names every General MIDI program", async (language) => {
+    await loadLanguage(language)
+    const table: Record<string, string | undefined> = localization[language]
+    expect(
+      GM_PROGRAMS.map((_, program) => `sequencer-gm-program-${program}`).filter(
+        (key) => !table[key]?.trim(),
+      ),
+    ).toEqual([])
+    // the English must say what the core does, as the webmcp tools do
+    expect(
+      GM_PROGRAMS.filter(
+        (name, program) => instrumentName(localization.en, program) !== name,
+      ),
+    ).toEqual([])
   })
 
   // paceLabel builds a pace's name from parts, and scaleNameLabel looks the

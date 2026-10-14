@@ -1,5 +1,4 @@
 import {
-  GM_PROGRAMS,
   PatternStepJSON,
   playedVelocity,
   shownAccent,
@@ -22,6 +21,7 @@ import {
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useSelectedDot } from "../../hooks/useSequencerView"
+import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
@@ -128,7 +128,7 @@ const useDotSummary = (at: VoiceDot | null) => {
   ]
   return {
     dot,
-    instrument: GM_PROGRAMS[program],
+    instrument: instrumentName(localized, program),
     summary: parts.filter((part) => part !== null).join(" · "),
   }
 }

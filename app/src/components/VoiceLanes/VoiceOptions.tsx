@@ -12,6 +12,7 @@ import {
   Suspense,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react"
@@ -24,6 +25,7 @@ import {
   usePresetsPanel,
 } from "../../hooks/useSequencerView"
 import { useStores } from "../../hooks/useStores"
+import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
 import { FitSelect } from "../Scale/ScalePicker"
@@ -60,10 +62,12 @@ const PresetsPanel = lazy(() =>
   })),
 )
 
-const INSTRUMENT_OPTIONS = GM_PROGRAMS.map((label, value) => ({
-  value,
-  label,
-}))
+// the 128 General MIDI programs, named in the language shown
+const instrumentOptions = (localized: Parameters<typeof instrumentName>[0]) =>
+  GM_PROGRAMS.map((_, value) => ({
+    value,
+    label: instrumentName(localized, value),
+  }))
 
 // a control as tall as the strip's others, what it holds in its middle
 const ROW_HEIGHT = "flex h-[var(--midiseq-control-height,1.7rem)] items-center"
@@ -546,6 +550,7 @@ const ChannelInstrument: FC<{
   const voice = voices[voiceIndex]
   const { editVoice, editVoicesProgram, editVoicesPrograms } = usePatchEditor()
   const localized = useLocalization()
+  const options = useMemo(() => instrumentOptions(localized), [localized])
   // linked, a voice's instrument is every voice's; each voice's own from
   // before is kept, to give back when they are unlinked
   const [linkedFrom, setLinkedFrom] = useLinkedInstruments()
@@ -603,7 +608,7 @@ const ChannelInstrument: FC<{
                     aria-label={localized["sequencer-voice-instrument"]}
                     className={cn(COMPACT, "rounded-e-none")}
                     value={shown(voice.program)}
-                    options={INSTRUMENT_OPTIONS}
+                    options={options}
                     // muted, it has nothing to play the instrument
                     disabled={!playsBuiltIn}
                     onChange={setProgram}
