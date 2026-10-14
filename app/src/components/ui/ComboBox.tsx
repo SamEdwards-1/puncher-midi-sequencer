@@ -41,6 +41,13 @@ const POPOVER =
     ? "manual"
     : undefined
 
+// Isolates keep formatted RTL values in order, but are invisible when typed.
+const searchText = (text: string) =>
+  text
+    .replace(/[\u2066-\u2069]/g, "")
+    .trim()
+    .toLowerCase()
+
 /**
  * The options whose labels hold what is typed, in their own order, or all of
  * them when nothing is.
@@ -49,19 +56,19 @@ export const filterOptions = <T,>(
   options: readonly ComboOption<T>[],
   query: string | null,
 ): readonly ComboOption<T>[] => {
-  const text = query?.trim().toLowerCase() ?? ""
+  const text = searchText(query ?? "")
   return text === ""
     ? options
-    : options.filter((option) => option.label.toLowerCase().includes(text))
+    : options.filter((option) => searchText(option.label).includes(text))
 }
 
 // the option to light first among those a typed text leaves: the first that
 // starts with it, or else the first
 const firstMatch = <T,>(options: readonly ComboOption<T>[], query: string) => {
-  const text = query.trim().toLowerCase()
+  const text = searchText(query)
   return Math.max(
     0,
-    options.findIndex((option) => option.label.toLowerCase().startsWith(text)),
+    options.findIndex((option) => searchText(option.label).startsWith(text)),
   )
 }
 
