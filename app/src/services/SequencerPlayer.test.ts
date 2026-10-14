@@ -38,6 +38,31 @@ const makePatch = (): PatchJSON => {
 }
 
 describe("SequencerPlayer", () => {
+  it("does not burst old clock ticks when clock sending is enabled mid-play", () => {
+    player.play()
+    runFor(2000)
+    all.sent.length = 0
+    player.setSendClock(true)
+    runFor(25)
+    expect(all.sent.filter(({ data }) => data[0] === 0xf8).length).toBeLessThan(
+      8,
+    )
+  })
+
+  it("keeps external clock phase when the local ticker stalls", () => {
+    player.setExternalSync(true)
+    player.startSynced(0, clock.time, 0)
+    clock.time += 2000
+    player.syncClock(4, clock.time, 120, 0)
+    ticker.tick()
+    const future = all
+      .ofType(0x90)
+      .filter(({ time }) => (time ?? 0) > clock.time)
+    expect(future.at(-1)?.time).toBeCloseTo(3050, 1)
+    expect(
+      all.ofType(0x90).filter(({ time }) => time === clock.time),
+    ).toHaveLength(0)
+  })
   let clock: FakeClock
   let ticker: ManualTicker
   let all: FakeSink
@@ -1288,7 +1313,7 @@ describe("SequencerPlayer", () => {
 
       const sent = clockBytesSent()
       expect(sent[0].data).toEqual([0xfa])
-      expect(sent[0].time).toBe(1000)
+      expect(sent[0].time).toBe(1050)
 
       const ticks = sent.filter((message) => message.data[0] === 0xf8)
       // the first beat lands at 1050 ms, and a beat is 500 ms at 120 BPM
@@ -1320,7 +1345,7 @@ describe("SequencerPlayer", () => {
         .slice(before)
         .filter((message) => message.data[0] >= 0xf8)
       expect(sent[0]).toEqual(expect.objectContaining({ data: [0xfb] }))
-      expect(sent[0].time).toBe(3000)
+      expect(sent[0].time).toBe(3050)
       // tick 13 lands a 24th of a beat after the start delay, at 3050 ms
       const ticks = sent.filter((message) => message.data[0] === 0xf8)
       expect(ticks[0].time).toBeCloseTo(3050 + 500 / 24, 6)

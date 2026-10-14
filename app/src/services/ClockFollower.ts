@@ -10,9 +10,8 @@ const MIN_BPM = 20
 const MAX_BPM = 400
 
 /**
- * Reads a tempo out of an incoming MIDI clock, and nothing else: start and
- * stop are not obeyed, so the transport stays midiseq's own. Only the number
- * in the tempo field follows.
+ * Estimates tempo from incoming MIDI clock. MIDITransport handles transport
+ * commands and phase separately.
  */
 export class ClockFollower {
   private last: number | null = null

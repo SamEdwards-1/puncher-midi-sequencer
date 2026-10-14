@@ -1,7 +1,9 @@
 import type { Translation } from "./en"
+import { midiSyncMessages } from "./midiSync"
 
 // Japanese
 const ja: Translation = {
+  ...midiSyncMessages("ja"),
   "sequencer-import-planning": "インポートを準備中…",
   "sequencer-import-applying": "インポート中…",
   "sequencer-import-patch-changed":

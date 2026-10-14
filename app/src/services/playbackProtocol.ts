@@ -15,7 +15,7 @@ export type PlaybackCommand =
   | { kind: "selectedVoice"; voice: VoiceIndex }
   | { kind: "accent"; amount: number }
   | { kind: "queue"; step: number }
-  | { kind: "start"; from: StepIndex | null }
+  | { kind: "start"; from: StepIndex | null; beat?: number }
   | { kind: "pause" }
   | { kind: "resume" }
   | { kind: "stop"; beat: number }
