@@ -212,6 +212,7 @@ export class SequencerPlayer {
   private tempo: number
   private anchorTime = 0
   private anchorBeat = 0
+  private transportFrom = 0
   // rendered events not yet due for scheduling, in beat order
   private pending: EngineEvent[] = []
   // events handed to the router and not yet due, in beat order, to send
@@ -584,6 +585,26 @@ export class SequencerPlayer {
     this.sendTransport = send
   }
 
+  /** The sounding transport beat, independent of step loops and lookahead. */
+  transportBeat = (): number => {
+    if (!this.isPlaying) {
+      const preview = this.preview
+      return preview === null
+        ? 0
+        : Math.max(
+            0,
+            (Math.min(this.now(), preview.end) - preview.time) /
+              preview.msPerBeat,
+          )
+    }
+    return Math.max(
+      this.transportFrom,
+      this.isPaused
+        ? this.pausedBeat
+        : this.beatAt(Math.max(this.now(), this.heldUntil)),
+    )
+  }
+
   setSendTransport = (send: boolean, position: boolean) => {
     this.sendTransport = send
     this.sendPosition = position
@@ -758,6 +779,7 @@ export class SequencerPlayer {
       (syncTime ?? now) + this.startDelay(now),
     )
     this.anchorBeat = beat
+    this.transportFrom = beat
     this.heldUntil = 0
     this.pending = []
     this.sent = []

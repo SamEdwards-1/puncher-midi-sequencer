@@ -15,6 +15,7 @@ import { cn } from "../ui/cn"
 import { PauseIcon, PlayIcon, RecordIcon, StopIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
+import { ClockCounter } from "./ClockCounter"
 import { PlayStepIcon } from "./PlayStepIcon"
 import { StopStepIcon } from "./StopStepIcon"
 
@@ -63,6 +64,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
 
   return (
     <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
+      <ClockCounter phone={phone} />
       {/* to Play's left, so Play stays where it was */}
       {isPlaying && (
         <TransportButton
@@ -128,7 +130,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           toggleRecording()
         }}
       />
-      <div className={phone ? "w-[5.5rem]" : "w-32"}>
+      <div className={phone ? "w-[4.75rem] [&_input]:px-0" : "w-32"}>
         {clock.followTempo ? (
           <output
             aria-label={localized["sequencer-tempo"]}
