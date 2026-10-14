@@ -258,9 +258,10 @@ describe("modulating a setting", () => {
   it("keeps the axis at its width, its names reaching over the roll", () => {
     setup()
     modulatePace()
-    // so the roll keeps its width, however long the names
+    // the keys share the voice lanes' fixed gutter; long names do not
+    // widen the axis or shrink the roll
     const roll = document.querySelector("[data-roll] > div") as HTMLElement
-    expect(roll.style.gridTemplateColumns).toBe("auto minmax(0, 1fr) 36px")
+    expect(roll.style.gridTemplateColumns).toBe("57px minmax(0, 1fr) 36px")
     for (const name of document.querySelectorAll("[data-axis-value]")) {
       expect(name).toHaveClass("pointer-events-none", "right-0")
     }
