@@ -22,6 +22,7 @@
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
     "@midiseq/core": "workspace:*",
+    "geist": "^1.7.2",
     "jotai": "^2.18.0",
     "jotai-optics": "^0.4.0",
     "mdi-react": "^9.4.0",

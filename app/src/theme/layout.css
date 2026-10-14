@@ -7,7 +7,7 @@
    pnpm theme --all makes every theme again. */
 :root {
   --midiseq-font:
-    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
+    "Geist Sans", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato;
   --midiseq-mono-font: "Roboto Mono", monospace;
 
   --midiseq-theme: hsl(230, 70%, 55%);

@@ -19,10 +19,9 @@ import {
 const font = readFileSync(UI_FONT_FILE)
 
 describe("the UI font", () => {
-  it("is the protected .woff2, not the source font", () => {
+  it("serves the Geist Sans variable WOFF2", () => {
     expect(font.subarray(0, 4).toString("latin1")).toBe("wOF2")
-    const source = readFileSync(resolve(UI_FONT_FILE, "../booksss-VF.woff2"))
-    expect(font.length).toBeLessThan(source.length)
+    expect(UI_FONT_FILE).toMatch(/geist-sans[/\\]Geist-Variable\.woff2$/)
   })
 
   it("is served under its hash alone", () => {
@@ -32,7 +31,7 @@ describe("the UI font", () => {
   it("is preloaded, then named in an @font-face rule", () => {
     const css = uiFontFace("/edit/x.woff2")
     expect(css).toMatch(/^@font-face \{/)
-    expect(css).toContain('font-family: "booksss";')
+    expect(css).toContain('font-family: "Geist Sans";')
     expect(css).toContain('src: url(/edit/x.woff2) format("woff2");')
     expect(css).toContain("font-weight: 100 900;")
     expect(css).toContain("font-display: block;")

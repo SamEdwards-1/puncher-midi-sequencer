@@ -1,16 +1,38 @@
 # App fonts
 
-The app's own fonts: booksss, the UI's text face, and the PUNCHER Notes
+The app's fonts: Geist Sans, the UI's text face, and the PUNCHER Notes
 icon fonts for the pace glyphs. The mono font (`--midiseq-mono-font`) is a
 system stack, and the docs site (`site/`) sets its own.
 
 | Font family | Asset | Use |
 | --- | --- | --- |
-| booksss | `booksss-VF.woff2` | All UI text, through `--midiseq-font` |
+| Geist Sans | `geist/dist/fonts/geist-sans/Geist-Variable.woff2` | All UI text, through `--midiseq-font` |
 | PUNCHER Notes | `puncher-notes.woff2` | Pace glyphs |
 | PUNCHER Notes Pixel | `puncher-notes-pixel.woff2` | Optional pixel pace glyphs |
 
-## booksss
+## Geist Sans
+
+The UI uses the official `geist` package's variable WOFF2, self-hosted by
+`scripts/uiFont.ts` under its content hash. The same plugin preloads the
+font and injects its `@font-face` rule in the app, theme studio and Storybook.
+`src/uiFontReady.ts` waits for "Geist Sans" before the first render, for
+three seconds at most. There is no runtime font CDN request.
+
+The normal face covers weights 100–900. Kerning, standard ligatures,
+contextual alternates and tabular numbers are enabled through
+`--midiseq-font-features`; the mono stack retains its own features.
+Japanese and Chinese retain the system fallbacks in `styles.css`.
+
+Geist is by Vercel and Basement Studio, distributed under the
+[SIL Open Font License](https://github.com/vercel/geist-font/blob/main/LICENSE).
+Its licence ships at `public/fonts/Geist-LICENSE.txt` as well as in the
+installed package.
+
+## booksss (legacy assets)
+
+booksss is retained for the outlined PUNCHER logo and its rebuild script.
+The following describes its legacy embedding pipeline; the UI now serves
+Geist Sans instead of `ui-font.woff2`.
 
 A variable font from the font-generator project: one CFF2 outline set
 with a `wght` axis from 100 to 900 (400 by default) and nine named
@@ -72,8 +94,8 @@ the plugin rather than the face (`uiFont.test.ts`).
 The font has `kern` in GPOS, and `case`, `lnum`, `tnum`, `zero`, `ss01`,
 `dnom` and `ordn` in GSUB, all single substitutions.
 
-`--midiseq-font-features` turns on `kern`, `case`, `lnum`, `tnum`, `zero`
-and `ss01`, and the UI font's roots (`body`, `.midiseq-theme`) set
+The former `--midiseq-font-features` turned on `kern`, `case`, `lnum`, `tnum`, `zero`
+and `ss01`. The UI font's roots (`body`, `.midiseq-theme`) set
 `font-feature-settings` from it, so every element inherits them. A rule
 that sets its font with the `font` shorthand resets the features to
 `normal`, and has to set them again; the tooltip does.
