@@ -107,7 +107,9 @@ describe("the Presets panel", () => {
     const settings = within(lane()).getByRole("group", {
       name: "Voice 1 settings",
     })
-    const pattern = within(settings).getByRole("textbox", { name: "Pattern" })
+    const pattern = within(settings).getByRole("spinbutton", {
+      name: "Pattern",
+    })
     expect(
       wand().compareDocumentPosition(pattern) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -139,9 +141,9 @@ describe("the Presets panel", () => {
 
   it("reads the dots: hits, length, a turn of 0, and Custom", async () => {
     const panel = await openPanel()
-    expect(panel.getByRole("textbox", { name: "Hits" })).toHaveValue("4")
-    expect(panel.getByRole("textbox", { name: "Length" })).toHaveValue("8")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("0")
+    expect(panel.getByRole("spinbutton", { name: "Hits" })).toHaveValue("4")
+    expect(panel.getByRole("spinbutton", { name: "Length" })).toHaveValue("8")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("0")
     expect(current()).toBe("Custom")
     expect(selectedPresets()).toEqual([])
     expect(foot()).toBe(
@@ -163,7 +165,7 @@ describe("the Presets panel", () => {
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     expect(shape()).toBe(".x..x.x.")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("2")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("2")
     // the two steps of Rotate are one undo
     undo()
     expect(shape()).toBe("x..x..x.")
@@ -183,10 +185,10 @@ describe("the Presets panel", () => {
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     expect(shape()).toBe("x.x.x.x.")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("2")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("2")
     fireEvent.click(panel.getByRole("button", { name: "Rotate up" }))
     expect(shape()).toBe(".x.x.x.x")
-    expect(panel.getByRole("textbox", { name: "Rotate" })).toHaveValue("3")
+    expect(panel.getByRole("spinbutton", { name: "Rotate" })).toHaveValue("3")
   })
 
   it("reshapes the dots from the Edit buttons, each one undo", async () => {
@@ -337,7 +339,9 @@ describe("the Presets list", () => {
     // first in the panel, before the steppers
     expect(
       list().compareDocumentPosition(
-        within(dialog() as HTMLElement).getByRole("textbox", { name: "Hits" }),
+        within(dialog() as HTMLElement).getByRole("spinbutton", {
+          name: "Hits",
+        }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     // the list scrolls in a frame with its rows' actions
@@ -410,7 +414,7 @@ describe("the Presets list", () => {
       name: "Voice 1 settings",
     })
     expect(
-      within(settings).getByRole("textbox", { name: "Pattern" }),
+      within(settings).getByRole("spinbutton", { name: "Pattern" }),
     ).toHaveValue("8")
     expect(current()).toBe("Custom")
     expect(foot()).toMatch(/One step reaches 1 of 8 dots$/)
@@ -519,9 +523,12 @@ describe("the Presets list", () => {
 describe("pattern automation and dots selected together (#310)", () => {
   const dot = (index: number) =>
     lanes().getByRole("button", { name: `Voice 1 Dot ${index + 1}` })
+  // a modulated setting's gear goes on to name its CC (4.1.2)
   const gear = (setting: string) =>
     within(dialog() as HTMLElement).getByRole("button", {
-      name: `Modulation settings: Voice 1 · ${setting}`,
+      name: (accessible) =>
+        accessible === `Modulation settings: Voice 1 · ${setting}` ||
+        accessible.startsWith(`Modulation settings: Voice 1 · ${setting}, `),
     })
   const modulate = (setting: "preset" | "euclidHits") =>
     act(() => {
@@ -589,6 +596,16 @@ describe("pattern automation and dots selected together (#310)", () => {
     expect(gear("Pace")).not.toHaveAttribute("aria-disabled")
   })
 
+  // the dots of a voice drawn selected, ringed as the open dot is
+  const ringed = (voice: number) =>
+    Array.from(
+      lanes()
+        .getByRole("group", { name: `Voice ${voice + 1} pattern` })
+        .querySelectorAll("[data-dot-of]"),
+    ).flatMap((each, index) =>
+      each.getAttribute("data-selected") === "true" ? [index] : [],
+    )
+
   it("puts a preset on the dots shift-clicked through, and on those alone", async () => {
     // voice 1 open on its first dot, its Presets open, then through its
     // fourth, which leaves them open
@@ -597,11 +614,7 @@ describe("pattern automation and dots selected together (#310)", () => {
     fireEvent.click(dot(3), { shiftKey: true })
     expect(dialog()).not.toBeNull()
     expect(shape()).toBe("x..xx.x.")
-    expect(
-      lane()
-        .querySelector("[data-selected-dots]")
-        ?.getAttribute("data-selected-dots"),
-    ).toBe("0-3")
+    expect(ringed(0)).toEqual([0, 1, 2, 3])
     expect(
       (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
     ).toHaveTextContent("On the 4 selected dots only")
@@ -652,11 +665,6 @@ describe("pattern automation and dots selected together (#310)", () => {
     lanes().getByRole("button", {
       name: `Voice ${voice + 1} Dot ${index + 1}`,
     })
-  const framed = (voice: number) =>
-    lanes()
-      .getByRole("group", { name: `Voice ${voice + 1} pattern` })
-      .querySelector("[data-selected-dots]")
-      ?.getAttribute("data-selected-dots")
 
   it("selects the dots a plain drag crosses in a closed voice, opening it on the first once let go", () => {
     layOut()
@@ -666,13 +674,13 @@ describe("pattern automation and dots selected together (#310)", () => {
     // from dot 2 across to dot 5, along the row
     fireEvent.pointerDown(dotOf(1, 1), { ...mouse, clientX: 25, clientY: 44 })
     fireEvent.pointerMove(dotOf(1, 1), { ...mouse, clientX: 85, clientY: 46 })
-    // the pips framed while the box is held, the voice not yet open
-    expect(framed(1)).toBe("1-4")
+    // the pips ringed while the box is held, the voice not yet open
+    expect(ringed(1)).toEqual([1, 2, 3, 4])
     expect(voice2()).toHaveAttribute("data-open", "false")
     fireEvent.pointerUp(dotOf(1, 4), mouse)
     fireEvent.click(dotOf(1, 4))
     expect(voice2()).toHaveAttribute("data-open", "true")
-    expect(framed(1)).toBe("1-4")
+    expect(ringed(1)).toEqual([1, 2, 3, 4])
     // the click the box ended with switched nothing
     expect(patch().voices[1].pattern.map((dot) => dot.on)).toEqual(before)
   })
@@ -685,16 +693,17 @@ describe("pattern automation and dots selected together (#310)", () => {
     fireEvent.pointerUp(dot(4), mouse)
     fireEvent.click(dot(4))
     expect(shape()).toBe("x..x..x.")
-    expect(framed(0)).toBeUndefined()
+    // a click, which opens the dot it switched: none selected together
+    expect(ringed(0)).toEqual([4])
   })
 
   it("lets go of the dots selected together as any dot is selected, a right-click too", async () => {
     await openPanel()
     fireEvent.pointerDown(dot(3), { ...mouse, shiftKey: true })
     fireEvent.click(dot(3), { shiftKey: true })
-    expect(framed(0)).toBe("0-3")
+    expect(ringed(0)).toEqual([0, 1, 2, 3])
     fireEvent.contextMenu(dot(6))
-    expect(framed(0)).toBeUndefined()
+    expect(ringed(0)).toEqual([6])
     expect(
       (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
     ).toBeNull()
@@ -710,11 +719,80 @@ describe("pattern automation and dots selected together (#310)", () => {
     // a shift-click, which starts no box, still selects
     fireEvent.pointerDown(dot(3), { ...mouse, shiftKey: true })
     fireEvent.click(dot(3), { shiftKey: true })
+    expect(ringed(0)).toEqual([0, 1, 2, 3])
+  })
+
+  it("starts a box on the open card's own ground, beside its dots, ringing those it reaches and not the open dot", () => {
+    layOut()
+    fireEvent.contextMenu(dot(0))
+    expect(ringed(0)).toEqual([0])
+    // pressed on the card itself, not on its row of dots, then across
+    // dots 2 to 5
+    fireEvent.pointerDown(lane(), { ...mouse, clientX: 25, clientY: 2 })
+    fireEvent.pointerMove(lane(), { ...mouse, clientX: 85, clientY: 20 })
+    expect(ringed(0)).toEqual([1, 2, 3, 4])
+    expect(dot(0)).not.toHaveAttribute("aria-current")
+    fireEvent.pointerUp(lane(), mouse)
+    fireEvent.click(lane())
+    expect(ringed(0)).toEqual([1, 2, 3, 4])
+    expect(shape()).toBe("x..xx.x.")
+  })
+
+  it("lets go of the open dot's ring as a box starts, before it reaches a dot", () => {
+    layOut()
+    fireEvent.contextMenu(dot(0))
+    // between dots 2 and 3, not yet reaching either
+    fireEvent.pointerDown(lane(), { ...mouse, clientX: 33, clientY: 2 })
+    fireEvent.pointerMove(lane(), { ...mouse, clientX: 39, clientY: 2 })
+    expect(ringed(0)).toEqual([])
+    // let go of with none in it, the open dot is ringed again
+    fireEvent.pointerUp(lane(), mouse)
+    expect(ringed(0)).toEqual([0])
+  })
+
+  it("starts a box between the lanes, in the voice whose row it reaches", () => {
+    layOut()
+    const header = lanes()
+      .getByRole("heading", { name: "Patterns" })
+      .closest("[data-lanes-header]") as HTMLElement
+    // from the gap under voice 1's row down into voice 2's
+    fireEvent.pointerDown(header, { ...mouse, clientX: 25, clientY: 29 })
+    fireEvent.pointerMove(header, { ...mouse, clientX: 85, clientY: 45 })
+    expect(ringed(0)).toEqual([])
+    expect(ringed(1)).toEqual([1, 2, 3, 4])
+  })
+
+  it("starts no box from a control in the card, which keeps its own drag", () => {
+    layOut()
+    fireEvent.contextMenu(dot(0))
+    const length = within(lane()).getByRole("spinbutton", {
+      name: "Pattern",
+    })
+    fireEvent.pointerDown(length, { ...mouse, clientX: 25, clientY: 2 })
+    fireEvent.pointerMove(length, { ...mouse, clientX: 85, clientY: 20 })
+    expect(document.querySelector("[data-dot-block]")).toBeNull()
+    expect(ringed(0)).toEqual([0])
+  })
+
+  it("keeps the Presets panel open for a box started on the card's ground", async () => {
+    await openPanel()
+    layOut()
+    fireEvent.pointerDown(lane(), { ...mouse, clientX: 25, clientY: 2 })
+    fireEvent.pointerMove(lane(), { ...mouse, clientX: 85, clientY: 20 })
+    expect(dialog()).not.toBeNull()
+    expect(ringed(0)).toEqual([1, 2, 3, 4])
     expect(
-      lane()
-        .querySelector("[data-selected-dots]")
-        ?.getAttribute("data-selected-dots"),
-    ).toBe("0-3")
+      (dialog() as HTMLElement).querySelector("[data-presets-selection]"),
+    ).toHaveTextContent("On the 4 selected dots only")
+  })
+
+  it("selects no dot past the pattern's end with a box", () => {
+    layOut()
+    fireEvent.contextMenu(dot(0))
+    // voice 1's pattern is 8 long: across dots 6 to 11
+    fireEvent.pointerDown(lane(), { ...mouse, clientX: 105, clientY: 2 })
+    fireEvent.pointerMove(lane(), { ...mouse, clientX: 205, clientY: 20 })
+    expect(ringed(0)).toEqual([5, 6, 7])
   })
 })
 
@@ -730,7 +808,9 @@ describe("Preset's gear on the list's rows, and custom presets", () => {
       .closest("[data-preset-actions-of]")
       ?.getAttribute("data-preset-actions-of")
   const save = (name: string) => {
-    fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))
+    fireEvent.click(
+      panel().getByRole("button", { name: "Save current pattern as preset" }),
+    )
     const field = panel().getByRole("textbox", { name: "Preset name" })
     fireEvent.change(field, { target: { value: name } })
     fireEvent.submit(field)
@@ -816,7 +896,9 @@ describe("Preset's gear on the list's rows, and custom presets", () => {
 
   it("leaves the name on Escape, not the panel, and saves nothing", async () => {
     await openPanel()
-    fireEvent.click(panel().getByRole("button", { name: "Save as preset" }))
+    fireEvent.click(
+      panel().getByRole("button", { name: "Save current pattern as preset" }),
+    )
     const field = panel().getByRole("textbox", { name: "Preset name" })
     expect(field).toHaveValue("Pattern 1")
     expect(document.activeElement).toBe(field)

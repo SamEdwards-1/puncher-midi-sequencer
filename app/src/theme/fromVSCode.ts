@@ -39,6 +39,7 @@ import {
   withAlpha,
   withLightness,
 } from "./colour.ts"
+import { lift as liftToFloors } from "./contrast.ts"
 
 export type ThemeKind = "dark" | "light"
 
@@ -1348,6 +1349,29 @@ export const themeFromVSCode = (
     )
   }
 
+  // Last, the contrast floors (contrast.ts, WCAG 1.4.3 and 1.4.11): text
+  // lifted to 4.5:1 on its surfaces, field edges and the accent to 3:1,
+  // only as far as each falls short. Nothing set above, --set included,
+  // goes below them. The selected step's ring is the accent, so it follows.
+  {
+    const ringWasAccent = toHex(get("step-ring")) === toHex(get("theme"))
+    const sources = new Map(
+      [...made].map(([name, { source }]) => [name, source]),
+    )
+    const moved = liftToFloors(get, (name, colour) =>
+      set(
+        name,
+        colour,
+        toHex(colour) === toHex(get(name))
+          ? (made.get(name)?.source ?? "")
+          : `${sources.get(name)}, lifted for contrast`,
+      ),
+    )
+    if (ringWasAccent && moved.has("theme")) {
+      set("step-ring", get("theme"), "theme")
+    }
+  }
+
   // The playing step's spinner is the darkest of them all, translucent ones
   // aside, unless it's told otherwise. Darkened further where it would
   // vanish into the accent it spins over: the accent itself, say, in a
@@ -1403,10 +1427,18 @@ export const themeCSS = (
       ({ name, value }) => `  --midiseq-${name}: ${value};`.length,
     ),
   )
-  const lines = converted.colours.map(
-    ({ name, value, source }) =>
-      `  --midiseq-${name}: ${value};`.padEnd(width + 1) + `/* ${source} */`,
-  )
+  const lines = [
+    ...converted.colours.map(
+      ({ name, value, source }) =>
+        `  --midiseq-${name}: ${value};`.padEnd(width + 1) + `/* ${source} */`,
+    ),
+    // The voices are kept 3:1 against on-surface, so their text is
+    // on-surface. Written out because styles.css's default dark sets its
+    // own near-black voice-on-N on :root, which every theme would inherit.
+    ...[0, 1, 2, 3].map(
+      (voice) => `  --midiseq-voice-on-${voice}: var(--midiseq-on-surface);`,
+    ),
+  ]
   return `/* ${name}, a ${converted.type} theme made from a VS Code theme by
    \`pnpm theme\`. Beside each colour is where it came from: a VS Code
    colour, a syntax colour, or "derived" from the theme's background, text

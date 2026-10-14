@@ -554,7 +554,9 @@ const run = async (options: Options, cdp: Cdp, url: string) => {
   try {
     for (const action of options.actions) {
       if (action.kind === "open-voice") {
-        const lane = `[aria-label="Select voice ${action.value}"]`
+        // a lane's head is named "1 Violin, select voice": its number and
+        // instrument as shown, then what it does
+        const lane = `[aria-label^="${action.value} "][aria-label$=", select voice"]`
         // The phone layout keeps the voice lanes on its Step tab, behind
         // Grid. English labels: headless Edge runs the app in en-US.
         if ((await evaluate(cdp, locate(lane))) === null) {

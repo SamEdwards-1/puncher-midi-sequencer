@@ -1,5 +1,4 @@
 import { ModulationTarget } from "@midiseq/core"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
 import {
   FC,
   ReactNode,
@@ -17,6 +16,7 @@ import {
 } from "../Modulation/ModulatedField"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { DotsHorizontalIcon } from "../ui/mdi"
 
 // The strips of controls under a name each: the open voice's settings over
 // its dots and the selected dot's options under them, and the sequencer's
@@ -36,7 +36,7 @@ export const COMPACT =
 // control's name is beside it, at the size of the rest of the text.
 const ROW_LABEL = "min-w-0 text-body text-fg-secondary"
 export const STRIP_SHEET_ROW =
-  "grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-strip"
+  "ds-sheet-row grid min-h-12 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-strip"
 export const STRIP_SHEET_LABEL = ROW_LABEL
 
 // a control under its name, the scale's label step apart
@@ -50,10 +50,12 @@ export const STRIP_JOINED = "ds-joined flex min-w-0 items-end"
 // A strip laid out as a phone's sheet: a column of rows, every control 44 px
 // tall, a bar's buttons sharing its width, a stepper's buttons as wide as
 // they are tall, a slider's thumb as big as a fingertip, and the switch
-// scaled up to suit. A gear, drawn 20 px at its control's corner, takes a
-// press 32 px across.
+// scaled up to suit. A gear, 24 px at its control's left (GEAR_OFF_CONTROL),
+// takes a press 28 by 32 px, reaching up, down and left, never right onto
+// its control: 12 px off it, clear of a switch's own press, which reaches
+// 11 px out (2.5.8).
 export const STRIP_SHEET =
-  "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-1.5 [&_[data-modulated]]:before:content-['']"
+  "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-y-1 [&_[data-modulated]]:before:-left-1 [&_[data-modulated]]:before:right-0 [&_[data-modulated]]:before:content-['']"
 
 /** A control's name, then what it is set to, a shade brighter. */
 export const Named: FC<{ name: string; value: ReactNode }> = ({
@@ -86,15 +88,17 @@ export const StripRow: FC<{
 )
 
 /**
- * A control a CC can drive: with the gear for its setting at its corner
+ * A control a CC can drive: with the gear for its setting off its box
  * while it is hovered, showing the value a step's envelope has the setting
  * at, in the envelopes' colour. One of several under a name, or the one.
+ * `beside` is ModulatedControl's.
  */
 export const StripPart: FC<{
   target: ModulationTarget
   className?: string
+  beside?: boolean
   children: (shown: Shown) => ReactNode
-}> = ({ target, className, children }) => {
+}> = ({ target, className, beside, children }) => {
   const { showing, control } = useShownModulation(target)
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
@@ -104,6 +108,7 @@ export const StripPart: FC<{
       live={showing !== undefined}
       control={control}
       className={className}
+      beside={beside}
     >
       {children(shown)}
     </ModulatedControl>
@@ -146,7 +151,10 @@ export const StripControl: FC<{
 
 /**
  * Buttons in a bar, one of them lit: the value shown. An option with an
- * `icon` is drawn as it, its text its name and its tooltip.
+ * `icon` is drawn as it, its text its name and its tooltip. One drawn as a
+ * symbol or a bare number ("+", "3") gives a `name` in words, read out and
+ * its tooltip (1.3.1). A `value` of null lights none, as for several dots
+ * set differently, and any of them picked is a change.
  */
 export const Choices = <T extends string | number>({
   label,
@@ -155,8 +163,13 @@ export const Choices = <T extends string | number>({
   onPick,
 }: {
   label: string
-  value: T
-  options: readonly { value: T; text: string; icon?: ReactNode }[]
+  value: T | null
+  options: readonly {
+    value: T
+    text: string
+    icon?: ReactNode
+    name?: string
+  }[]
   onPick: (value: T) => void
 }) => (
   <ButtonGroup aria-label={label}>
@@ -166,8 +179,12 @@ export const Choices = <T extends string | number>({
         size={option.icon === undefined ? "sm" : "icon"}
         active={option.value === value}
         aria-pressed={option.value === value}
-        aria-label={option.icon === undefined ? undefined : option.text}
-        title={option.icon === undefined ? undefined : option.text}
+        aria-label={
+          option.name ?? (option.icon === undefined ? undefined : option.text)
+        }
+        title={
+          option.name ?? (option.icon === undefined ? undefined : option.text)
+        }
         className="justify-center"
         onClick={() => {
           if (option.value !== value) onPick(option.value)
@@ -218,22 +235,21 @@ export const StripMore: FC<{
 export const useStripPanelDismiss = (
   panel: RefObject<HTMLElement | null>,
   onClose: (refocus: boolean) => void,
-  // where else a press leaves it open: the Presets panel's voice's dots,
-  // which are selected for it (#310)
-  keepFor?: string,
+  // where else a press leaves it open: for the Presets panel, its voice's
+  // dots, or a box started in its lane, which select dots for it (#310)
+  keepFor?: (target: Element) => boolean,
 ) => {
   const close = useRef(onClose)
   close.current = onClose
+  // a ref, so a predicate made each render doesn't re-subscribe the effect
+  const keep = useRef(keepFor)
+  keep.current = keepFor
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (
         !panel.current?.contains(target) &&
-        !(
-          keepFor !== undefined &&
-          target instanceof Element &&
-          target.closest(keepFor) !== null
-        )
+        !(target instanceof Element && keep.current?.(target))
       ) {
         close.current(false)
       }
@@ -257,7 +273,7 @@ export const useStripPanelDismiss = (
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [panel, keepFor])
+  }, [panel])
 }
 
 /**

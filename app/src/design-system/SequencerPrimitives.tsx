@@ -1,13 +1,19 @@
-import CrosshairsGpsIcon from "mdi-react/CrosshairsGpsIcon"
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react"
 import { StepArcGraphic } from "../components/SequenceGrid/StepArcGraphic"
 import { cn } from "../components/ui/cn"
+import { CrosshairsGpsIcon } from "../components/ui/mdi"
 import { RestIcon } from "../components/ui/RestIcon"
 import type { TokenStyle } from "./tokens"
 
 export type VoiceIndex = 0 | 1 | 2 | 3
+/**
+ * A voice's colour, and the text drawn on it, as --midiseq-voice and
+ * --midiseq-voice-on for everything inside. A theme without voice-on-N
+ * (every one made before them) keeps on-surface text, as it had.
+ */
 export const voiceStyle = (voice: VoiceIndex): TokenStyle => ({
   "--midiseq-voice": `var(--midiseq-voice-${voice})`,
+  "--midiseq-voice-on": `var(--midiseq-voice-on-${voice}, var(--midiseq-on-surface))`,
 })
 
 export function VoiceNumber({
@@ -79,6 +85,13 @@ export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const MAX_DESTINATIONS = 4
+
+// One letter per colour of the jump palette (0–7), drawn beside a jump's
+// crosshairs and said in a step's name, so a source and its destination pair
+// up without telling their colours apart (WCAG 1.4.1).
+const JUMP_LETTERS = "ABCDEFGH"
+export const jumpLetter = (color: number) =>
+  JUMP_LETTERS[color % JUMP_LETTERS.length]
 
 /** Presentational pad: sequencing, keyboard shortcuts and playback stay with the caller. */
 export function StepPad({
@@ -169,21 +182,27 @@ export function StepPad({
         ) : null}
       </span>
       {jumpSource !== undefined && (
-        <CrosshairsGpsIcon
-          className="ds-step-jump ds-step-jump-source"
+        <span
+          className="ds-step-jump-source"
           aria-hidden="true"
           style={{ color: `var(--midiseq-jump-${jumpSource})` }}
-        />
+        >
+          <span className="ds-step-jump-letter">{jumpLetter(jumpSource)}</span>
+          <CrosshairsGpsIcon className="ds-step-jump" />
+        </span>
       )}
       {destinations.length > 0 && (
         <span className="ds-step-jump-destinations" aria-hidden="true">
           {destinations.map((color, place) => (
-            <CrosshairsGpsIcon
+            <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a place in the row is its identity
               key={place}
-              className="ds-step-jump ds-step-jump-destination"
+              className="ds-step-jump-tag"
               style={{ color: `var(--midiseq-jump-${color})` }}
-            />
+            >
+              <span className="ds-step-jump-letter">{jumpLetter(color)}</span>
+              <CrosshairsGpsIcon className="ds-step-jump ds-step-jump-destination" />
+            </span>
           ))}
         </span>
       )}

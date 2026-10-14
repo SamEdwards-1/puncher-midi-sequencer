@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef } from "react"
+import { memo, type PointerEvent, useRef } from "react"
 import { fromOKLCH, type OKLCH, toHex } from "../theme/colour"
 import type { PaletteColor } from "./model"
 
@@ -36,7 +36,8 @@ interface PaletteWheelProps extends DragHandlers {
  * to the colors that follow it. Drag a dot, or press empty space to move the
  * anchor there.
  */
-export function PaletteWheel({
+// memoised: hovering the wheel or the preview re-renders the editor alone
+export const PaletteWheel = memo(function PaletteWheel({
   size,
   palette,
   anchorId,
@@ -49,6 +50,7 @@ export function PaletteWheel({
   onHover,
 }: PaletteWheelProps) {
   const dragging = useRef<string | null>(null)
+  const pressed = useRef<DOMRect | null>(null)
   const center = size / 2
   const R = center - PAD
   // hue runs anticlockwise from the east, as on an OKLCH plot
@@ -61,7 +63,10 @@ export function PaletteWheel({
   const at = anchor ? place(anchor) : null
 
   const pointTo = (event: PointerEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect()
+    // measured at the press, not per move: a drag restyles the preview, and
+    // reading layout mid-drag forces that (~25 ms) to run inside the move
+    pressed.current ??= event.currentTarget.getBoundingClientRect()
+    const box = pressed.current
     const x = event.clientX - box.left - center
     const y = event.clientY - box.top - center
     return {
@@ -82,6 +87,7 @@ export function PaletteWheel({
   const end = () => {
     if (dragging.current) onDragEnd()
     dragging.current = null
+    pressed.current = null
   }
 
   // the anchor last, so it is drawn over the rest
@@ -101,6 +107,7 @@ export function PaletteWheel({
         aria-label="Palette hue and chroma"
         onPointerDown={(event) => {
           if (event.button !== 0) return
+          pressed.current = event.currentTarget.getBoundingClientRect()
           const target = (event.target as Element).closest("[data-id]")
           const id = target?.getAttribute("data-id") ?? anchorId
           start(event, id)
@@ -208,4 +215,4 @@ export function PaletteWheel({
       </svg>
     </div>
   )
-}
+})

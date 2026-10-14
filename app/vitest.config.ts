@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
+import { savedThemesPlugin } from "./scripts/savedThemes.ts"
 
 // Tests that render the whole app take half a second or so each, and there
 // are hundreds, so they're a project of their own that `pnpm test` leaves out:
@@ -16,7 +17,12 @@ const appTests = readdirSync(src, { recursive: true, encoding: "utf8" })
   .map((file) => `src/${file.replaceAll("\\", "/")}`)
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    savedThemesPlugin(
+      fileURLToPath(new URL("src/theme/themes", import.meta.url)),
+    ),
+  ],
   test: {
     globals: true,
     environment: "jsdom",

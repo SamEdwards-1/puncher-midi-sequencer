@@ -14,8 +14,6 @@ import {
   rhythmConflict,
   sameTarget,
 } from "@midiseq/core"
-import CogIcon from "mdi-react/CogIcon"
-import CogOutlineIcon from "mdi-react/CogOutlineIcon"
 import {
   createContext,
   FC,
@@ -38,12 +36,28 @@ import {
 import { trackModulationSet } from "../../services/analytics"
 import { Button } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { CogIcon, CogOutlineIcon } from "../ui/mdi"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { modulationTargetLabel, modulationValueLabel } from "./labels"
 
+// 24 px square, the least a pointer target may be (WCAG 2.5.8): a 14 px cog
+// in it, so the box is the target, and axe measures it as one
 const GEAR =
-  "flex h-5 w-5 items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
+  "flex size-6 flex-none items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
+
+/**
+ * Where the gear of one control among others goes: out of the control's
+ * box, never over it or a neighbour (2.5.8 counts an overlapped target as
+ * only what is left of it). Above the control, over its right end, in the
+ * name row a strip has there, and the gap over it; in a sheet's row, where
+ * the name is beside the control and the row above is right on top of it,
+ * at the control's left, at the end of the name's column. The places these
+ * go are checked by eye in headless Edge (#302): a new place for one needs
+ * the room, a name row's 16 px and 8 px of gap over it.
+ */
+export const GEAR_OFF_CONTROL =
+  "absolute right-1.5 bottom-full z-10 bg-background [.ds-sheet-row_&]:top-1/2 [.ds-sheet-row_&]:right-full [.ds-sheet-row_&]:bottom-auto [.ds-sheet-row_&]:mr-3 [.ds-sheet-row_&]:-translate-y-1/2"
 // Out of sight until its field's label is hovered, or it is itself, or it
 // has the keyboard's focus; where nothing can hover, always there.
 const UNTIL_HOVERED =
@@ -141,9 +155,17 @@ export const ModulationButton: FC<{
   const closing = useRef<(() => void) | undefined>(undefined)
   closing.current = open ? () => onOpenChange?.(false) : undefined
   useEffect(() => () => closing.current?.(), [])
-  const name = format("sequencer-modulation-settings", {
-    target: modulationTargetLabel(target, localized),
-  })
+  // a modulated setting's gear says so in its name, not only in its filled
+  // icon and its title (4.1.2)
+  const name =
+    modulation === undefined
+      ? format("sequencer-modulation-settings", {
+          target: modulationTargetLabel(target, localized),
+        })
+      : format("sequencer-modulation-settings-by", {
+          target: modulationTargetLabel(target, localized),
+          cc: modulation.cc,
+        })
 
   return (
     <>
@@ -166,11 +188,12 @@ export const ModulationButton: FC<{
         data-modulated={modulation !== undefined}
         data-blocked={blocked !== undefined}
         className={cn(
-          // blocked, it is the gear without its hover, faded
+          // blocked, it is the gear without its hover, faded; big, in a
+          // sheet's row (the Presets list on a phone), 44 px, not 24
           (blocked === undefined
             ? GEAR
             : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
-          ).replace("h-5 w-5", big ? "h-11 w-11" : "h-5 w-5"),
+          ).replace("size-6", big ? "size-11" : "size-6"),
           modulation !== undefined
             ? blocked === undefined
               ? "text-envelope"
@@ -348,11 +371,24 @@ const ModulationPopover: FC<{
         onClose()
       }
     }
+    // and once Tab takes the focus out of it and its gear, rather than stay
+    // open over the controls it went to (WCAG 2.4.11, 1.4.13)
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node
+      if (
+        !popup.current?.contains(target) &&
+        !anchor.current?.contains(target)
+      ) {
+        onClose()
+      }
+    }
     window.addEventListener("pointerdown", onPointerDown)
     window.addEventListener("keydown", onKeyDown)
+    document.addEventListener("focusin", onFocusIn)
     return () => {
       window.removeEventListener("pointerdown", onPointerDown)
       window.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("focusin", onFocusIn)
     }
   }, [anchor, onClose])
 
@@ -393,8 +429,10 @@ const ModulationPopover: FC<{
               onChange={(cc) => change({ ...shown, cc })}
             />
           </div>
+          {/* two lines before it is cut off, so a long name ("Sound
+              Controller 10") shows whole, not only in its tooltip */}
           <span
-            className="min-w-0 truncate text-small text-fg-tertiary"
+            className="line-clamp-2 min-w-0 text-small text-fg-tertiary"
             title={CC_NAMES[shown.cc]}
           >
             {CC_NAMES[shown.cc]}
@@ -518,6 +556,7 @@ const RangeSelect: FC<{
   onChange: (value: ModulationJSON["from"]) => void
 }> = ({ label, target, value, custom, onChange }) => {
   const localized = useLocalization()
+  const format = useFormat()
   const choices = modulationChoices(target)
   const at = Math.max(0, choiceIndex(choices, value))
   const offered: readonly ModulationValue[] =
@@ -526,7 +565,7 @@ const RangeSelect: FC<{
       : choices
   const option = (index: number) => (
     <option key={index} value={index}>
-      {modulationValueLabel(target, choices[index], localized, custom)}
+      {modulationValueLabel(target, choices[index], localized, custom, format)}
     </option>
   )
   return (

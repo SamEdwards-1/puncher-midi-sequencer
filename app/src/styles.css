@@ -14,10 +14,13 @@
    values with no rebuild, and a custom theme is a matter of writing these.
    Names follow Signal's Theme so the two stay comparable.
 
-   The two here, Default dark and Default light, are Deep Harbor and
-   Overcast, made from VS Code themes like the rest under theme/themes/.
-   Those are built on the layout in theme/layout.css: a colour added here
-   needs adding there too, and pnpm theme --all makes them again. */
+   The two here, Default dark and Default light, are Graphite Ink and
+   Inked Vellum, made in the theme studio (/theme): their projects are
+   theme/themes/graphite-ink.puncher.json and inked-vellum.puncher.json.
+   To change one, open its project there and copy the exported values in
+   here; they are written out whole, voice-on-N included, so no other
+   theme leans on them. theme/layout.css is the layout the VS Code
+   converter fills: a colour added here needs adding there too. */
 :root {
   /* booksss, the UI font, is preloaded from the page's head
      (scripts/uiFont.ts); the stack after it is what the UI was set in before */
@@ -29,45 +32,53 @@
      are the font-dnom and font-ordn utilities below instead. */
   --midiseq-font-features: "kern", "case", "lnum", "tnum", "zero", "ss01";
 
-  /* the accent: the logo's pink (its fourth row, #ec5ab0) a shade deeper,
-     so white on it and it on the ground read as well as the blue did */
-  --midiseq-theme: #d23f98;
+  /* the accent: a deep cyan, with white on it at 4.5:1 or more, and it on
+     the ground at 3:1.
+     Every theme keeps the contrast floors in theme/contrast.ts (text 4.5:1,
+     field edges and the accent 3:1, on the surfaces they sit on), and
+     themes.test.ts holds these two to them: a colour changed here has to
+     stay above them. */
+  --midiseq-theme: #0075a2;
   --midiseq-on-surface: #ffffff;
-  --midiseq-fg: #97a7c8;
-  --midiseq-fg-secondary: #818ca6;
-  --midiseq-fg-tertiary: #506686;
-  --midiseq-divider: #323b4e;
-  --midiseq-popup-border: #1a1f2e;
-  --midiseq-background: #212836;
-  --midiseq-background-secondary: #303b50;
-  --midiseq-background-dark: #1c212e;
-  --midiseq-editor-background: #1c212e;
-  --midiseq-ruler-background: #141820;
-  --midiseq-ruler-label: #818ca6;
-  --midiseq-roll-white: #222735;
-  --midiseq-roll-black: #1d222f;
+  --midiseq-fg: #b3b7c1;
+  --midiseq-fg-secondary: #9c9fa7;
+  --midiseq-fg-tertiary: #9aa0a8;
+  /* the only edge of a field, an empty step and an off dot, so 3:1 */
+  --midiseq-divider: #6b6e73;
+  --midiseq-popup-border: #1a1c20;
+  --midiseq-background: #222428;
+  --midiseq-background-secondary: #34373c;
+  --midiseq-background-dark: #1c1d21;
+  --midiseq-editor-background: #1c1d21;
+  --midiseq-ruler-background: #131417;
+  --midiseq-ruler-label: #9598a0;
+  --midiseq-roll-white: #25272c;
+  --midiseq-roll-black: #202226;
   --midiseq-roll-band: #00000024;
-  --midiseq-piano-octave: #2b303e;
-  --midiseq-piano-white: #444b5e;
-  --midiseq-piano-black: #383f4f;
-  --midiseq-piano-edge: #2f3544;
-  --midiseq-piano-label: #a5adc2;
-  --midiseq-editor-grid: #394055;
-  --midiseq-editor-grid-secondary: #293040;
+  --midiseq-piano-octave: #2e3035;
+  --midiseq-piano-white: #46494f;
+  --midiseq-piano-black: #3c3e43;
+  --midiseq-piano-edge: #33353a;
+  --midiseq-piano-label: #d1d4db;
+  --midiseq-editor-grid: #3e4147;
+  --midiseq-editor-grid-secondary: #2e3035;
   --midiseq-record: #f44747;
   --midiseq-shadow: #0000001a;
-  --midiseq-highlight: #818ca61a;
+  --midiseq-highlight: #86898f1a;
   --midiseq-green: #70ca8e;
   --midiseq-red: #ef596f;
   --midiseq-yellow: #e3c18a;
-  --midiseq-step: #3f4a60;
-  --midiseq-step-rest: #30394b;
-  --midiseq-step-skip: #2a3242;
+  --midiseq-step: #585b61;
+  /* an empty step's outline, its only edge: the divider's 3:1 (1.4.11),
+     unless a theme sets its own */
+  --midiseq-step-border: var(--midiseq-divider);
+  --midiseq-step-rest: #323539;
+  --midiseq-step-skip: #2c2e32;
   /* the dot pattern behind the grid of steps */
-  --midiseq-grid-dot: #323b4e;
-  --midiseq-step-ring: #d23f98;
+  --midiseq-grid-dot: #383b40;
+  --midiseq-step-ring: #ffbadd;
   /* the playing step's spinner: the darkest colour here */
-  --midiseq-step-progress: #141820;
+  --midiseq-step-progress: #16171a;
 
   /* translucent, so scrollbars float over the content, macOS style */
   --midiseq-scrollbar: #ffffff38;
@@ -96,19 +107,26 @@
   --midiseq-collision-5: #d0a1ff;
 
   /* One per voice, so a voice's dots, its tab and its row in the overview
-     read as the same thing. Filled dots carry ratchet counts in the on-surface
-     colour, so each stays legible under them. */
-  --midiseq-voice-0: #aa68f1;
-  --midiseq-voice-1: #d97d00;
-  --midiseq-voice-2: #00a975;
-  --midiseq-voice-3: #ec5ab0;
+     read as the same thing. Filled dots carry ratchet counts in the voice's
+     voice-on-N colour, so each stays legible under them. */
+  --midiseq-voice-0: #ac72f4;
+  --midiseq-voice-1: #e68100;
+  --midiseq-voice-2: #00b77e;
+  --midiseq-voice-3: #e75cb3;
+  /* the text on each voice's colour: near-black, as the voices are bright.
+     A theme that sets none inherits these, so a theme made outside the
+     studio should set its own. */
+  --midiseq-voice-on-0: #0a0c0e;
+  --midiseq-voice-on-1: #0a0c0e;
+  --midiseq-voice-on-2: #0a0c0e;
+  --midiseq-voice-on-3: #0a0c0e;
 
   /* a step's CC envelope, apart from every voice's colour since it lies over
      their notes */
-  --midiseq-envelope: #517dd6;
+  --midiseq-envelope: #80a985;
 
   /* the Puncher logo in the top bar */
-  --midiseq-logo: #fbbbd1;
+  --midiseq-logo: #c8c8c9;
 }
 
 /* The spacing scale: 16 px, and each step phi apart, 42 · 26 · 16 · 10 · 6 ·
@@ -157,64 +175,71 @@
 }
 
 :root[data-theme="light"] {
-  /* the logo's pink, deeper again on the light ground */
-  --midiseq-theme: #c2378a;
+  /* the accent: a deep magenta on the vellum ground */
+  --midiseq-theme: #a7006d;
   --midiseq-on-surface: #ffffff;
-  --midiseq-fg: #000000;
-  --midiseq-fg-secondary: #333333;
-  --midiseq-fg-tertiary: #9ba198;
-  --midiseq-divider: #b5bcc3;
-  --midiseq-popup-border: #d1d1d1;
-  --midiseq-background: #f0f0f0;
-  --midiseq-background-secondary: #dfe3e6;
-  --midiseq-background-dark: #dfe3e6;
-  --midiseq-editor-background: #f0f0f0;
-  --midiseq-ruler-background: #c5cbd1;
-  --midiseq-ruler-label: #333333;
-  --midiseq-roll-white: #f0f0f0;
-  --midiseq-roll-black: #e8e9eb;
-  --midiseq-roll-band: #0a133009;
-  --midiseq-piano-octave: #dbdee0;
-  --midiseq-piano-white: #e3e5e7;
-  --midiseq-piano-black: #d2d6da;
-  --midiseq-piano-edge: #bec4c9;
-  --midiseq-piano-label: #4f5363;
-  --midiseq-editor-grid: #c7ccd1;
-  --midiseq-editor-grid-secondary: #d8dbde;
-  --midiseq-record: #be5046;
-  --midiseq-shadow: #0000001a;
-  --midiseq-highlight: #e3e7eb;
-  --midiseq-green: #339e2f;
-  --midiseq-red: #ca1243;
-  --midiseq-yellow: #986801;
-  --midiseq-step: #c7ccd1;
-  --midiseq-step-rest: #d7dfe5;
-  --midiseq-step-skip: #dfe3e6;
-  --midiseq-grid-dot: #c7ccd1;
-  --midiseq-step-ring: #c2378a;
-  --midiseq-step-progress: #000000;
-  --midiseq-scrollbar: #00000040;
-  --midiseq-scrollbar-hover: #00000073;
-  --midiseq-jump-0: #a88700;
-  --midiseq-jump-1: #009b93;
-  --midiseq-jump-2: #e55598;
-  --midiseq-jump-3: #6c9800;
-  --midiseq-jump-4: #d86d00;
-  --midiseq-jump-5: #9959ff;
-  --midiseq-jump-6: #009f62;
-  --midiseq-jump-7: #0090e2;
-  --midiseq-collision-0: #d73b41;
-  --midiseq-collision-1: #007db3;
-  --midiseq-collision-2: #00847d;
-  --midiseq-collision-3: #628000;
-  --midiseq-collision-4: #596bde;
-  --midiseq-collision-5: #8f61b9;
-  --midiseq-voice-0: #4a3cc3;
-  --midiseq-voice-1: #c16f00;
-  --midiseq-voice-2: #0fa21f;
-  --midiseq-voice-3: #c54ebe;
-  --midiseq-envelope: #0079ca;
-  --midiseq-logo: #d94e88;
+  --midiseq-fg: #1a2135;
+  --midiseq-fg-secondary: #3f475b;
+  --midiseq-fg-tertiary: #4e5a6d;
+  --midiseq-divider: #877a69;
+  --midiseq-popup-border: #9e8f7f;
+  --midiseq-background: #efe5d4;
+  --midiseq-background-secondary: #decfba;
+  --midiseq-background-dark: #e6d9c5;
+  --midiseq-editor-background: #faf3e6;
+  --midiseq-ruler-background: #e1d2be;
+  --midiseq-ruler-label: #3f475b;
+  --midiseq-roll-white: #f7efe1;
+  --midiseq-roll-black: #efe5d4;
+  --midiseq-roll-band: #0000000f;
+  --midiseq-piano-octave: #ddcfbc;
+  --midiseq-piano-white: #f5eee0;
+  --midiseq-piano-black: #c4b5a1;
+  --midiseq-piano-edge: #d0c2ae;
+  --midiseq-piano-label: #3a4255;
+  --midiseq-editor-grid: #d7c8b4;
+  --midiseq-editor-grid-secondary: #e8dccb;
+  --midiseq-record: #dd2729;
+  --midiseq-shadow: #00000024;
+  --midiseq-highlight: #3f475b14;
+  --midiseq-green: #1a9951;
+  --midiseq-red: #cf2845;
+  --midiseq-yellow: #8a5f00;
+  --midiseq-step: #d8c8b2;
+  /* an empty step's outline, its only edge: the divider's 3:1 (1.4.11),
+     unless a theme sets its own */
+  --midiseq-step-border: var(--midiseq-divider);
+  --midiseq-step-rest: #e4d7c4;
+  --midiseq-step-skip: #ebe0ce;
+  --midiseq-grid-dot: #d0c2ae;
+  --midiseq-step-ring: #a7006d;
+  --midiseq-step-progress: #b3a28d;
+  --midiseq-scrollbar: #1a213540;
+  --midiseq-scrollbar-hover: #1a213573;
+  --midiseq-jump-0: #d2a900;
+  --midiseq-jump-1: #0bb6ae;
+  --midiseq-jump-2: #cf5684;
+  --midiseq-jump-3: #80b100;
+  --midiseq-jump-4: #e67502;
+  --midiseq-jump-5: #8441e4;
+  --midiseq-jump-6: #009f63;
+  --midiseq-jump-7: #0a96d6;
+  --midiseq-collision-0: #e64249;
+  --midiseq-collision-1: #d2a900;
+  --midiseq-collision-2: #0bb6ae;
+  --midiseq-collision-3: #61b000;
+  --midiseq-collision-4: #0086d3;
+  --midiseq-collision-5: #a066d6;
+  --midiseq-voice-0: #a462ea;
+  --midiseq-voice-1: #e38300;
+  --midiseq-voice-2: #00b07a;
+  --midiseq-voice-3: #e44aa7;
+  --midiseq-voice-on-0: #13192d;
+  --midiseq-voice-on-1: #13192d;
+  --midiseq-voice-on-2: #13192d;
+  --midiseq-voice-on-3: #13192d;
+  --midiseq-envelope: #2c56ae;
+  --midiseq-logo: #a72a68;
 }
 
 /* Tailwind's tokens point at those variables rather than copying them, so a
@@ -274,14 +299,17 @@
   /* whichever voice an element belongs to, set on it or an ancestor by
      voiceColor() */
   --color-voice: var(--midiseq-voice);
+  /* the text on it, the same way */
+  --color-voice-on: var(--midiseq-voice-on, var(--midiseq-on-surface));
   --color-envelope: var(--midiseq-envelope);
   --color-logo: var(--midiseq-logo);
 }
 
 @layer base {
-  /* The standalone shell. A host page brings its own. */
+  /* The standalone shell. A host page brings its own. 100%, not 16px: the
+     browser's default size is the reader's, and rem sizes follow it (1.4.4). */
   html {
-    font-size: 16px;
+    font-size: 100%;
   }
 
   html,

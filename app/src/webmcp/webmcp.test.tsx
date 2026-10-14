@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { App } from "../components/App/App"
 import RootStore from "../stores/RootStore"
 import { ManualTicker } from "../test/fakes"
+import { stepName, voiceHead } from "../test/names"
 import { ModelContext, ModelContextTool } from "./modelContext"
 
 // what the browser has registered, as it keeps them: by name, until the
@@ -101,13 +102,13 @@ describe("WebMCP", () => {
     expect(screen.getByLabelText("Note 1")).toHaveValue("E4")
     expect(
       within(screen.getByRole("region", { name: "Grid" })).getByRole("button", {
-        name: "Step 7",
+        name: stepName(7),
       }),
     ).toHaveAttribute("data-has-notes", "true")
 
     await run("set_voices", { voices: [{ voice: 3, enabled: true }] })
     // selected, its card open in the lanes with its settings in it
-    const voice3 = screen.getByRole("button", { name: "Select voice 3" })
+    const voice3 = screen.getByRole("button", { name: voiceHead(3) })
     expect(voice3).toHaveAttribute("aria-pressed", "true")
     expect(voice3).toHaveAttribute("aria-expanded", "true")
     expect(
@@ -123,7 +124,7 @@ describe("WebMCP", () => {
   it("reads what a person has selected", async () => {
     await show()
     await act(async () =>
-      screen.getByRole("button", { name: "Step 12" }).click(),
+      screen.getByRole("button", { name: stepName(12) }).click(),
     )
     const { selected } = await run("get_sequence", {})
     expect(selected.step).toBe(12)
@@ -137,11 +138,11 @@ describe("WebMCP", () => {
     // a person pastes it from a step's right-click menu
     fireEvent.contextMenu(
       within(screen.getByRole("region", { name: "Grid" })).getByRole("button", {
-        name: "Step 3",
+        name: stepName(3),
       }),
     )
     const menu = screen.getByRole("menu", { name: "Step 3" })
-    fireEvent.click(within(menu).getByRole("button", { name: "Paste" }))
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Paste" }))
     expect(rootStore.sequencerStore.patch.steps[2].notes).toEqual([60, 64])
   })
 })

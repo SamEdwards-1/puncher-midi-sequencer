@@ -119,18 +119,19 @@ const openMenu = () => {
   }
 }
 
-// the names in one of the menu's recent lists, top first; none when it's not shown
+// the names in one of the menu's recent lists, top first; none when it's not shown.
+// Leaves the menu open on purpose: closing it here changed the DOM on every
+// call, and inside waitFor each change re-ran the check from the
+// MutationObserver's microtask, so the timers never ran and a failing
+// expectation hung the file forever instead of timing out.
 const recent = (group: string) => {
   openMenu()
   const shown = screen.queryByRole("group", { name: group })
-  const names =
-    shown === null
-      ? []
-      : within(shown)
-          .queryAllByRole("button")
-          .map((each) => each.textContent)
-  fireEvent.click(screen.getByRole("button", { name: "File" }))
-  return names
+  return shown === null
+    ? []
+    : within(shown)
+        .queryAllByRole("menuitem")
+        .map((each) => each.textContent)
 }
 const recentPatches = () => recent("Recent patches")
 const recentMidi = () => recent("Recent MIDI imports")
@@ -180,7 +181,7 @@ describe("recent patches", () => {
     await waitFor(() => expect(recentPatches()).toHaveLength(2))
 
     openMenu()
-    fireEvent.click(screen.getByRole("button", { name: "a.midiseq.json" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "a.midiseq.json" }))
 
     await waitFor(() => expect(patch().tempo).toBe(90))
     expect(rootStore.sequencerStore.fileName).toBe("a.midiseq.json")
@@ -225,7 +226,7 @@ describe("recent patches", () => {
     files.files.delete("a.midiseq.json")
 
     openMenu()
-    fireEvent.click(screen.getByRole("button", { name: "a.midiseq.json" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "a.midiseq.json" }))
 
     await waitFor(() => expect(recentPatches()).toEqual([]))
     expect(vi.mocked(window.alert).mock.lastCall?.[0]).toMatch(
@@ -244,7 +245,7 @@ describe("recent patches", () => {
     vi.mocked(window.confirm).mockReturnValue(false)
 
     openMenu()
-    fireEvent.click(screen.getByRole("button", { name: "a.midiseq.json" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "a.midiseq.json" }))
     await act(async () => {})
 
     expect(patch().tempo).toBe(133)
@@ -273,7 +274,7 @@ describe("recent MIDI imports", () => {
     await waitFor(() => expect(recentMidi()).toHaveLength(1))
 
     openMenu()
-    fireEvent.click(screen.getByRole("button", { name: "groove.mid" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "groove.mid" }))
 
     await opened(/Import MIDI/)
     expect(files.picks).toEqual([])

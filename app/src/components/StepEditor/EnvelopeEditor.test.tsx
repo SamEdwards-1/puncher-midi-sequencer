@@ -23,6 +23,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { selectVoice, voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -86,19 +87,20 @@ describe("the envelope editor", () => {
 
     it("removes the open CC", () => {
       setup()
-      // a bare glyph, as every remove is
-      expect(screen.getByRole("button", { name: "Remove CC" })).toHaveAttribute(
-        "data-bare",
-        "true",
+      // a toolbar button, its title saying what it removes
+      expect(screen.getByRole("button", { name: "Clear all" })).toHaveAttribute(
+        "title",
+        "Remove CC",
       )
-      click("Remove CC")
+      click("Clear all")
       expect(envelopes()).toEqual([])
       expect(tab("CC 74")).toBeNull()
     })
 
     it("removes a CC from its tab's × as well", () => {
       setup()
-      click("Remove CC · CC 74")
+      // the × is the mouse's alone, hidden from the tablist
+      fireEvent.click(screen.getByLabelText("Remove CC · CC 74"))
       expect(envelopes()).toEqual([])
       expect(tab("CC 74")).toBeNull()
     })
@@ -120,14 +122,12 @@ describe("the envelope editor", () => {
           ],
         }
       })
-      const [modulated, plain] = screen.getAllByRole("button", {
-        name: /^Remove CC · /,
-      })
+      const [modulated, plain] = screen.getAllByLabelText(/^Remove CC · /)
       expect(modulated).toHaveAttribute(
         "title",
         expect.stringMatching(/^Remove CC, and the modulation of /),
       )
-      expect(plain).toHaveAccessibleName("Remove CC · CC 75")
+      expect(plain).toHaveAttribute("aria-label", "Remove CC · CC 75")
       expect(plain).toHaveAttribute("title", "Remove CC")
     })
 
@@ -135,7 +135,7 @@ describe("the envelope editor", () => {
       if (screen.queryByRole("menu", { name: "CC values" }) === null) {
         click("CC values")
       }
-      return screen.getByRole("button", { name })
+      return screen.getByRole("menuitem", { name })
     }
 
     it("copies a CC's values into another CC, on this step or another", () => {
@@ -162,7 +162,7 @@ describe("the envelope editor", () => {
       })
 
       // onto a step without the CC, which gets it
-      fireEvent.click(screen.getByRole("button", { name: "Step 2" }))
+      fireEvent.click(screen.getByRole("button", { name: stepName(2) }))
       fireEvent.click(valuesItem("Paste values"))
       expect(patch().steps[1].envelopes).toMatchObject([
         { cc: 10, channel: 1, shape: "ramps", points: ramp },
@@ -201,7 +201,7 @@ describe("the envelope editor", () => {
 
       const voices = voiceSettings(2)
       // the voice's own Velocity shows the same number
-      expect(voices.getByRole("textbox", { name: "Velocity" })).toHaveValue(
+      expect(voices.getByRole("spinbutton", { name: "Velocity" })).toHaveValue(
         "89",
       )
     })
@@ -252,7 +252,7 @@ describe("the envelope editor", () => {
     it("opens the working voice's velocity when a CC tab goes", () => {
       setup()
       selectVoice(3)
-      click("Remove CC")
+      click("Clear all")
       expect(tab("Velocity 3")).toHaveAttribute("aria-selected", "true")
     })
   })

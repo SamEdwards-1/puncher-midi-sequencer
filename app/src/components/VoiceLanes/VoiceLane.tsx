@@ -1,9 +1,4 @@
 import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
-import ArrowCollapseHorizontalIcon from "mdi-react/ArrowCollapseHorizontalIcon"
-import ArrowExpandHorizontalIcon from "mdi-react/ArrowExpandHorizontalIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import HeadphonesIcon from "mdi-react/HeadphonesIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import { CSSProperties, FC, MouseEvent, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
@@ -15,6 +10,13 @@ import { ROLL_AXIS, ROLL_KEYS } from "../StepEditor/rollGrid"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import {
+  ArrowCollapseHorizontalIcon,
+  ArrowExpandHorizontalIcon,
+  CloseIcon,
+  HeadphonesIcon,
+  VolumeOffIcon,
+} from "../ui/mdi"
 import { patternJoins } from "./joins"
 import { BRIDGE, MARKS, SLUR } from "./laneMarks"
 import { Cycles } from "./reach"
@@ -57,68 +59,28 @@ export const TIMELINE_COLUMNS: CSSProperties = {
   gridTemplateColumns: `${ROLL_KEYS}px minmax(0, 1fr) ${ROLL_AXIS}px`,
 }
 
-// The runs of next-door dots among `dots`, as [first, count], in order.
-const runsOf = (dots: readonly number[]): [number, number][] =>
-  [...dots]
-    .sort((a, b) => a - b)
-    .reduce<[number, number][]>((runs, dot) => {
-      const last = runs[runs.length - 1]
-      if (last !== undefined && last[0] + last[1] === dot) {
-        last[1] += 1
-      } else {
-        runs.push([dot, 1])
-      }
-      return runs
-    }, [])
-
 /**
  * The reach band, and the holds' bridges and the ties' slurs, behind a row
  * of a voice's dots: all sixteen, or on a phone, the `columns` from `from`.
  * A band or a join the row's edge breaks is square there, or half the
  * arch, as where the pattern's end breaks one. A join sits from the middle
- * of its dot to the middle of the next. The dots `selected` together
- * (#310) are framed, a dashed box round each run of them, as a box dragged
- * round them draws it.
+ * of its dot to the middle of the next. (The dots selected together, #310,
+ * are drawn by the dots themselves, ringed as the open dot is.)
  */
 export const RowMarks: FC<{
   voice: VoiceJSON
   runs: [number, number][]
   size: DotSize
   pointedDot: number | null
-  selected?: readonly number[]
   from?: number
   columns?: number
-}> = ({
-  voice,
-  runs,
-  size,
-  pointedDot,
-  selected = [],
-  from = 0,
-  columns = COLUMNS,
-}) => {
+}> = ({ voice, runs, size, pointedDot, from = 0, columns = COLUMNS }) => {
   const marks = MARKS[size]
   const to = from + columns
   const share = (count: number) => `${(count / columns) * 100}%`
   const inRow = (column: number) => column >= from && column < to
   return (
     <>
-      {runsOf(selected).map(([first, count]) => {
-        const a = Math.max(first, from)
-        const b = Math.min(first + count, to)
-        return b <= a ? null : (
-          <span
-            key={`selected-${first}`}
-            aria-hidden
-            data-selected-dots={`${a}-${b - 1}`}
-            className={cn(
-              "pointer-events-none absolute top-1/2 z-[1] box-border rounded-lg border-2 border-dashed border-fg/70 bg-fg/10",
-              marks.band,
-            )}
-            style={{ left: share(a - from), width: share(b - a) }}
-          />
-        )
-      })}
       {runs.map(([first, count], run) => {
         const a = Math.max(first, from)
         const b = Math.min(first + count, to)
@@ -240,8 +202,6 @@ export interface VoiceLaneProps {
   soloed: boolean
   /** the dot whose note is pointed at in the roll, which its join follows */
   pointedDot: number | null
-  /** the dots selected together in it, framed (#310) */
-  selectedDots?: readonly number[]
   /**
    * Open, the voice is a card in its colour, three rows on the lanes' own
    * columns: its settings, its name, mute and solo at their head; its 36 px
@@ -282,7 +242,6 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   cycles,
   soloed,
   pointedDot,
-  selectedDots,
   open = null,
   timeline = null,
   onSelect,
@@ -318,11 +277,12 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
     </IconToggleButton>
   )
   return (
-    // Open, a card: a darker ground, and a rounded border in the voice's
-    // colour drawn a group step inside its edges, over everything and in the
-    // way of nothing, what is in it a strip step further in, so it starts a
-    // panel step in, where a closed lane's name does. Either way the lane
-    // keeps the shared columns, so its dots stay over the other voices'.
+    // Open, a card: a darker ground, rounded as its border is, so nothing
+    // outside the border is painted, and a rounded border in the voice's
+    // colour drawn at the lane's edges, flush with the closed lanes' sides,
+    // over everything and in the way of nothing; what is in it starts a panel
+    // step in, where a closed lane's name does. Either way the lane keeps the
+    // shared columns, so its dots stay over the other voices'.
     <fieldset
       aria-label={format("sequencer-voice-pattern", { voice: voiceIndex + 1 })}
       aria-current={selected}
@@ -334,7 +294,13 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       // the card's pieces, which stand-ins draw while it moves
       data-frame={open === null ? undefined : "ground"}
       className={cn(
-        "relative m-0 min-w-0 border-x-0 border-t-0 border-b border-divider p-0",
+        "relative m-0 min-w-0 border-x-0 border-t-0 p-0",
+        // The ring is the card's bottom edge, so it has no divider of its
+        // own; nor has the last lane, the panel's foot, which nothing
+        // follows to divide it from.
+        open === null
+          ? "border-b border-divider last:border-b-0"
+          : "rounded-[10px] border-b-0",
         // closed, a lane lights under the mouse, as it opens on a click,
         // over the dots behind the lanes
         open === null
@@ -368,7 +334,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             // lanes' motion moves it up into the card. Open, it and the
             // pattern's length are placed in the card's rows themselves.
             open === null
-              ? "flex min-w-0 flex-col justify-center border-r border-divider pr-group pl-panel"
+              ? "flex min-w-0 flex-col justify-center pr-group pl-panel"
               : "contents"
           }
         >
@@ -395,8 +361,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 the lanes to come back to their columns. */}
             <button
               type="button"
+              // its visible "1 Violin" first, so a voice user can say it (2.5.3)
               aria-label={format("sequencer-voice-select", {
                 voice: voiceIndex + 1,
+                instrument,
               })}
               aria-pressed={selected}
               aria-expanded={open !== null}
@@ -518,7 +486,6 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                   runs={runs}
                   size={size}
                   pointedDot={pointedDot}
-                  selected={selectedDots}
                 />
                 {children}
               </>
@@ -579,7 +546,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           <span
             aria-hidden
             data-frame="ring"
-            className="pointer-events-none absolute inset-group z-[6] rounded-[10px] border border-voice"
+            className="pointer-events-none absolute inset-0 z-[6] rounded-[10px] border border-voice"
           />
         </>
       )}

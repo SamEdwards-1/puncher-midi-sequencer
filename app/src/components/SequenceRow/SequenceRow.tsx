@@ -4,10 +4,9 @@ import {
   NOTES_PER_STEP,
   stepCount,
 } from "@midiseq/core"
-import AutoFixIcon from "mdi-react/AutoFixIcon"
 import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
-import { useLocalization } from "../../localize/useLocalization"
+import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
 import {
   ModulatedControl,
@@ -17,6 +16,7 @@ import { FitSelect, ScaleSelects } from "../Scale/ScalePicker"
 import {
   Choices,
   Named,
+  STRIP_JOINED,
   StripControl,
   StripMore,
   StripPanel,
@@ -27,7 +27,8 @@ import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { DirectionIcon } from "../ui/icons"
-import { PACE_OPTIONS } from "../ui/PaceIcon"
+import { AutoFixIcon } from "../ui/mdi"
+import { paceOptions } from "../ui/PaceIcon"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import {
@@ -49,12 +50,17 @@ export const LIVE_IN_ENVELOPE =
 
 // The row's settings in its three groups, in the order a sequence is built:
 // its steps, its pitch, and the two set once and left.
-const GROUPS = [
-  ["size", "pace", "direction", "loop"],
-  ["scale", "transpose", "fit"],
-  ["notes", "sync"],
+const ORDER = [
+  "size",
+  "pace",
+  "direction",
+  "loop",
+  "sync",
+  "notes",
+  "scale",
+  "transpose",
 ] as const
-type RowControl = (typeof GROUPS)[number][number]
+type RowControl = (typeof ORDER)[number]
 
 // The order they go behind ⋯ as the row narrows, the least used first: the
 // two set once, the recording fit and transpose, then the loop, direction
@@ -62,7 +68,6 @@ type RowControl = (typeof GROUPS)[number][number]
 const FOLD_ORDER: readonly RowControl[] = [
   "sync",
   "notes",
-  "fit",
   "transpose",
   "loop",
   "direction",
@@ -71,29 +76,19 @@ const FOLD_ORDER: readonly RowControl[] = [
   "size",
 ]
 
-/**
- * A hairline between the row's groups, a group step clear of them past the
- * strip's own gap. Where all of a group on one side of it is behind ⋯ it
- * goes unseen, keeping its room, so the row measures the same either way.
- */
-const Rule: FC<{ hidden: boolean }> = ({ hidden }) => (
-  <span
-    aria-hidden
-    data-strip-rule
-    className={cn(
-      "mx-group h-7 w-px flex-none bg-divider",
-      hidden && "invisible",
-    )}
-  />
-)
+// Controls that go side by side as one joined bar in the strip; in ⋯'s panel
+// or a sheet they are plain rows, so they take no wrapper there.
+const Pair: FC<{ joined: boolean; children: ReactNode }> = ({
+  joined,
+  children,
+}) => (joined ? <div className={STRIP_JOINED}>{children}</div> : children)
 
 /**
  * The sequencer's settings, in a strip across the top of the grid's column,
  * built as the dot strip is: a small name over each control, what is lit in
- * the theme colour. In the order a sequence is built, in three groups with
- * a hairline between them: its steps (size, pace, direction, loop), its
- * pitch (scale, transpose, and the recording fit that goes with it), and
- * the two set once and left (step notes, sync voices). Where the strip
+ * the theme colour. In the order a sequence is built, with no hairlines:
+ * size, pace, direction, loop, sync voices, notes per step, then the pitch
+ * (scale joined to its wand, transpose joined to the recording fit). Where the strip
  * hasn't the room they go behind ⋯ one after another in FOLD_ORDER, so the
  * row stays one line: ⋯ opens a small panel of the same controls in the
  * row's order, gears and all. Every setting a CC can drive has its gear at
@@ -116,6 +111,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
   } = useSequencerSettings()
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
+  const format = useFormat()
   const { strip, folded } = useStripFolds(false, undefined, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
@@ -167,7 +163,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                 aria-label={localized["sequencer-pace"]}
                 withIcon
                 value={shown(settings.pace)}
-                options={PACE_OPTIONS}
+                options={paceOptions(format)}
                 onChange={(pace) => editSequencer({ pace })}
               />
             )}
@@ -272,6 +268,30 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                 onScale={editScale}
                 choices={SEQUENCER_SCALE_CHOICES}
                 detected={detected}
+                after={
+                  <IconButton
+                    aria-label={localized["sequencer-scale-detect"]}
+                    title={
+                      best
+                        ? localized["sequencer-scale-detect"]
+                        : localized["sequencer-scale-no-notes"]
+                    }
+                    disabled={!best}
+                    className={cn(
+                      "h-7 w-7 bg-background-secondary",
+                      // in the strip, the bar's last part: square where it
+                      // meets the name, bordered as the fields are
+                      !rows &&
+                        "rounded-l-none border border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                    )}
+                    onClick={detect}
+                  >
+                    <AutoFixIcon size={16} />
+                  </IconButton>
+                }
+                // the tonic and the name, one joined bar in the strip as
+                // Transpose's pair is; apart in a row, ⋯'s panel or a sheet
+                className={rows ? undefined : "ds-joined gap-0!"}
                 wrap={(part, select) => {
                   const shown = part === "tonic" ? tonicShown : nameShown
                   return (
@@ -279,66 +299,65 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                       target={target(part)}
                       live={shown.showing !== undefined}
                       control={shown.control}
-                      className={part === "tonic" ? "flex-none" : "w-[6rem]"}
+                      className={
+                        part === "tonic"
+                          ? "flex-none"
+                          : rows
+                            ? "w-[7.625rem]"
+                            : "w-[6rem]"
+                      }
+                      // in a row its gear left of it would sit on the
+                      // tonic's (2.5.8), so it goes after it, its 26 px
+                      // added to the select's 6rem
+                      beside={rows && part !== "tonic"}
                     >
                       {select}
                     </ModulatedControl>
                   )
                 }}
               />
-              <IconButton
-                aria-label={localized["sequencer-scale-detect"]}
-                title={
-                  best
-                    ? localized["sequencer-scale-detect"]
-                    : localized["sequencer-scale-no-notes"]
-                }
-                disabled={!best}
-                className="h-7 w-7 bg-background-secondary"
-                onClick={detect}
-              >
-                <AutoFixIcon size={16} />
-              </IconButton>
             </div>
           </StripRow>
         )
       case "transpose":
+        // the transpose and the scale its recording fits to, each under its
+        // own name, joined into one bar in the strip as Scale's parts are;
+        // apart, one row each, in ⋯'s panel or a sheet
         return (
-          <StripControl
-            label={localized["sequencer-transpose-amt"]}
-            target={target("transposeAmt")}
-            sheet={rows}
-            className="w-[5rem]"
-          >
-            {(shown) => (
-              <Stepper
-                label={localized["sequencer-transpose-amt"]}
-                value={shown(settings.transposeAmt)}
-                min={-24}
-                max={24}
-                onChange={(transposeAmt) =>
-                  editSequencer({ transposeAmt }, "transpose-amt")
-                }
-              />
-            )}
-          </StripControl>
-        )
-      case "fit":
-        return (
-          <StripControl
-            label={localized["sequencer-record-fit"]}
-            target={target("transposeFit")}
-            sheet={rows}
-            className="w-[5rem]"
-          >
-            {(shown) => (
-              <FitSelect
-                aria-label={localized["sequencer-record-fit"]}
-                value={shown(settings.transposeFit)}
-                onChange={(transposeFit) => editSequencer({ transposeFit })}
-              />
-            )}
-          </StripControl>
+          <Pair joined={!rows}>
+            <StripControl
+              label={localized["sequencer-transpose-amt"]}
+              target={target("transposeAmt")}
+              sheet={rows}
+              className="w-[5rem]"
+            >
+              {(shown) => (
+                <Stepper
+                  label={localized["sequencer-transpose-amt"]}
+                  value={shown(settings.transposeAmt)}
+                  min={-24}
+                  max={24}
+                  onChange={(transposeAmt) =>
+                    editSequencer({ transposeAmt }, "transpose-amt")
+                  }
+                />
+              )}
+            </StripControl>
+            <StripControl
+              label={localized["sequencer-record-fit"]}
+              target={target("transposeFit")}
+              sheet={rows}
+              className="w-[5rem]"
+            >
+              {(shown) => (
+                <FitSelect
+                  aria-label={localized["sequencer-record-fit"]}
+                  value={shown(settings.transposeFit)}
+                  onChange={(transposeFit) => editSequencer({ transposeFit })}
+                />
+              )}
+            </StripControl>
+          </Pair>
         )
       case "notes":
         return (
@@ -386,10 +405,6 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
     }
   }
 
-  // whether any of a group is in the row, not behind ⋯
-  const anyShown = (group: readonly RowControl[]) =>
-    group.some((name) => !foldedAway.has(name))
-
   return (
     // What is lit is in the theme colour; a control showing a step's value
     // is in the envelopes'.
@@ -404,26 +419,10 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
         className,
       )}
     >
-      {GROUPS.map((group, index) => (
-        <Fragment key={group[0]}>
-          {/* a hairline before each group but the first, seen while there
-              is something in the row on both sides of it */}
-          {index > 0 && (
-            <Rule
-              hidden={
-                !anyShown(GROUPS.slice(0, index).flat()) ||
-                !anyShown(GROUPS.slice(index).flat())
-              }
-            />
-          )}
-          {group
-            .filter((name) => !foldedAway.has(name))
-            .map((name) => (
-              <div key={name} data-fold={name}>
-                {control(name, false)}
-              </div>
-            ))}
-        </Fragment>
+      {ORDER.filter((name) => !foldedAway.has(name)).map((name) => (
+        <div key={name} data-fold={name}>
+          {control(name, false)}
+        </div>
       ))}
 
       {/* ⋯ at the end of the line, while it holds any */}
@@ -458,11 +457,9 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
             }
           }}
         >
-          {GROUPS.flat()
-            .filter((name) => foldedAway.has(name))
-            .map((name) => (
-              <Fragment key={name}>{control(name, true)}</Fragment>
-            ))}
+          {ORDER.filter((name) => foldedAway.has(name)).map((name) => (
+            <Fragment key={name}>{control(name, true)}</Fragment>
+          ))}
         </StripPanel>
       )}
     </fieldset>

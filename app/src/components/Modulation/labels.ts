@@ -13,8 +13,9 @@ import {
   SequencerSetting,
   VoiceRule,
 } from "@midiseq/core"
-import { LocalizationKey } from "../../localize/useLocalization"
+import { Format, LocalizationKey } from "../../localize/useLocalization"
 import { scaleNameLabel, TONICS } from "../../theory/scales"
+import { paceLabel } from "../ui/PaceIcon"
 import { shownPreset } from "../VoiceLanes/presets"
 
 type Localized = Record<LocalizationKey, string>
@@ -41,17 +42,22 @@ export const conditionLabel = (
 /**
  * One of a setting's values as its field shows it: "8th D", "35%", "+7". A
  * Preset's custom slot is named by the preset in it, from `custom` (the
- * patch's); an empty one plays the dots, so it reads As drawn.
+ * patch's); an empty one plays the dots, so it reads As drawn. `say` puts
+ * paces and scale names in the page's language; without it, as the webmcp
+ * tools call it, they stay the core's English.
  */
 export const modulationValueLabel = (
   target: ModulationTarget,
   value: ModulationValue,
   localized: Localized,
   custom?: readonly CustomPresetJSON[],
+  say?: Format,
 ): string => {
   switch (target.setting) {
     case "pace":
-      return PACE_LABELS[value as PaceId]
+      return say === undefined
+        ? PACE_LABELS[value as PaceId]
+        : paceLabel(say, value as PaceId)
     case "gate":
       return `${Math.round((value as number) * 100)}%`
     case "rule":
@@ -84,7 +90,7 @@ export const modulationValueLabel = (
     case "scale":
       return value === null
         ? localized["sequencer-scale-none"]
-        : scaleNameLabel(value as string)
+        : scaleNameLabel(value as string, say)
     case "program":
       return gmProgramName(value as number)
     case "articulation":

@@ -92,32 +92,38 @@
   .midiseq .ds-menu-item:disabled { color: var(--midiseq-fg-tertiary); }
   .midiseq .ds-dialog { border-radius: var(--midiseq-radius, 0.5rem); border-color: var(--midiseq-popover-border, var(--midiseq-popup-border)); background: var(--midiseq-dialog-bg, var(--midiseq-background)); box-shadow: 0 1rem 3rem var(--midiseq-shadow); }
   .midiseq .ds-dialog-backdrop { background: var(--midiseq-dialog-backdrop, #0008); }
-  .midiseq .ds-step { --step-fill: var(--midiseq-step); --step-edge: transparent; --step-edge-width: 2px; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 6.4rem; aspect-ratio: 1.618034; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--midiseq-step-label, var(--midiseq-fg)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; --step-number-size: clamp(0.9rem, 0.42rem + 0.8em, 1.1rem); }
+  /* The number is read off whatever fill the step has, so no theme can hide it: near-black on a fill lighter than OKLab L 0.56 (where black and white text tie for WCAG contrast, luminance ~0.18), near-white below, tinted with the fill's hue. The x1000 makes the clamp a switch: CSS can't compare the fill with a theme's own text colour, so step-label and step-selected-label still win when a theme sets them. */
+  .midiseq .ds-step { --step-fill: var(--midiseq-step); --step-edge: transparent; --step-edge-width: 2px; --step-on-fill: oklch(from var(--step-fill) clamp(0.2, (0.56 - l) * 1000, 0.97) min(c, 0.03) h); --step-text: var(--step-on-fill); box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 6.4rem; aspect-ratio: 1.618034; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--midiseq-step-label, var(--step-text)); font: 0.85rem/1 var(--midiseq-mono-font); text-align: center; cursor: pointer; --step-number-size: clamp(0.9rem, 0.42rem + 0.8em, 1.1rem); }
   .ds-step-surface { position: absolute; inset: 0; box-sizing: border-box; border-radius: 4px; pointer-events: none; background: var(--step-fill); border: var(--step-edge-width) solid var(--step-edge); outline: 0 solid transparent; outline-offset: 2px; transition: outline-color 150ms ease, outline-width 150ms ease, outline-offset 150ms ease; }
   /* The digits' cap height, inset 1/phi of the number size; the spinner centers on it. */
   .ds-step-label { position: absolute; top: calc(1em / 1.618034); left: calc(1em / 1.618034); width: 2ch; height: 1cap; font-size: var(--step-number-size); }
   .ds-step-notes { position: absolute; bottom: calc(var(--step-number-size) / 1.618034); left: calc(var(--step-number-size) / 1.618034); display: flex; align-items: center; gap: 0; line-height: 1; }
   .midiseq .ds-step[aria-pressed="true"] .ds-step-surface { border-color: transparent; outline: 3px solid var(--midiseq-step-ring, var(--step-edge)); outline-offset: 2px; }
-  .ds-step-jump { position: absolute; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
+  .ds-step-jump { display: block; flex: none; width: clamp(8px, 0.85em, 14px); height: clamp(8px, 0.85em, 14px); pointer-events: none; }
   /* The glyph starts 1/24 into its box; its top meets the number's cap height. */
-  .ds-step-jump-source { top: calc(var(--step-number-size) / 1.618034 - clamp(8px, 0.85em, 14px) / 24); right: 6%; }
+  .ds-step-jump-source { position: absolute; top: calc(var(--step-number-size) / 1.618034 - clamp(8px, 0.85em, 14px) / 24); right: 6%; display: flex; align-items: center; gap: 1px; pointer-events: none; }
+  /* A jump's letter beside each of its crosshairs, so a source and its destination pair up without their colour (WCAG 1.4.1). */
+  .ds-step-jump-tag { display: flex; flex: none; align-items: center; gap: 1px; }
+  .ds-step-jump-letter { font-size: clamp(7px, 0.75em, 12px); font-weight: 700; line-height: 1; }
   .ds-step-jump-destinations { position: absolute; bottom: 8%; right: 6%; display: flex; justify-content: flex-end; gap: 1px; pointer-events: none; }
-  .ds-step-jump-destination { position: static; flex: none; }
   /* The quarter rest's glyph spans 20.4 units (from 7.6, 2) of its 24-unit box; this sizes it to the digits' cap height. */
   .ds-step-rest { display: block; flex: none; font-size: var(--step-number-size); width: calc(1cap * 24 / 20.4); height: calc(1cap * 24 / 20.4); margin: calc(1cap * -2 / 20.4) 0 calc(1cap * -1.6 / 20.4) calc(1cap * -7.6 / 20.4); }
   /* --step-number-size tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
-  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: var(--midiseq-background); --step-edge: var(--midiseq-step); color: var(--midiseq-fg-secondary); }
+  .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: var(--midiseq-background); --step-edge: var(--midiseq-step-border, var(--midiseq-divider)); --step-text: var(--midiseq-fg); color: var(--midiseq-fg-secondary); }
   .midiseq .ds-step[data-state="rest"] { --step-fill: var(--midiseq-step-rest); }
   .midiseq .ds-step[data-state="skip"] { --step-fill: var(--midiseq-step-skip); color: var(--midiseq-fg-tertiary); }
-  .midiseq .ds-step[aria-pressed="true"] { --step-edge: var(--midiseq-step-selected, var(--midiseq-theme)); --step-edge-width: 1px; color: var(--midiseq-step-selected-label, var(--midiseq-fg)); font-weight: bold; }
-  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { --step-fill: var(--midiseq-step-playing, var(--midiseq-theme)); color: var(--midiseq-on-surface); }
+  .midiseq .ds-step[aria-pressed="true"] { --step-edge: var(--midiseq-step-selected, var(--midiseq-theme)); --step-edge-width: 1px; color: var(--midiseq-step-selected-label, var(--step-text)); font-weight: bold; }
+  /* An empty step that plays takes the playing fill, so its number follows that fill again. */
+  .midiseq .ds-step[data-playing="true"]:not([data-state="skip"]) { --step-fill: var(--midiseq-step-playing, var(--midiseq-theme)); --step-text: var(--step-on-fill); color: var(--step-text); }
   .midiseq .ds-step[data-state="rest"][data-playing="true"] { --step-fill: var(--midiseq-step-rest); }
   .midiseq .ds-step[data-recording-target="true"] { --step-edge: var(--midiseq-record); --step-edge-width: 3px; }
   .midiseq .ds-step:focus-visible { outline: none; }
-  .midiseq .ds-step:focus-visible .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
-  .midiseq .ds-step[data-playing="true"] .ds-step-surface { border-color: transparent; outline: none; }
+  /* Keyboard focus: the accent ring, and round it a text-coloured one, so a focused step reads apart from a selected one (whose ring is the accent alone) and holds while the playhead passes (2.4.7). The ground-coloured shadow is the gap between the two. */
+  .midiseq .ds-step:focus-visible .ds-step-surface { outline: 3px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; box-shadow: 0 0 0 6px var(--midiseq-background), 0 0 0 8px var(--midiseq-fg); }
+  .midiseq .ds-step[data-playing="true"] .ds-step-surface { border-color: transparent; }
+  .midiseq .ds-step[data-playing="true"]:not(:focus-visible) .ds-step-surface { outline: none; }
   .midiseq .ds-step[data-playing="true"][aria-pressed="true"] .ds-step-surface { outline: 3px solid var(--midiseq-step-ring, var(--midiseq-focus, var(--midiseq-theme))); outline-offset: 3px; }
   /* Centered on the digits, its inner edge clear of their corners. */
   .ds-step-progress { top: 50%; left: 50%; width: 2.2em; height: 2.2em; transform: translate(-50%, -50%); color: var(--midiseq-step-progress, currentColor); stroke-dashoffset: 7.5; }
@@ -137,9 +143,9 @@
   .ds-dot[data-accent="+"] .ds-dot-body { scale: 1.15; }
   .ds-dot[data-accent="-"] .ds-dot-body { scale: 0.8; }
   .ds-dot-fill { position: absolute; inset: 0; border-radius: 50%; background: var(--midiseq-voice); }
-  /* Off: a small grey pip, a third of the dot (all of a pip). */
-  .ds-dot[data-on="false"] .ds-dot-fill { background: radial-gradient(circle closest-side, var(--midiseq-step) 0 33.3%, transparent calc(33.3% + 0.5px)); }
-  .ds-dot[data-size="pip"][data-on="false"] .ds-dot-fill { background: var(--midiseq-step); }
+  /* Off: a small pip, a third of the dot (all of a pip), in the divider colour, which keeps 3:1 on the ground (1.4.11, theme/contrast.ts). */
+  .ds-dot[data-on="false"] .ds-dot-fill { background: radial-gradient(circle closest-side, var(--midiseq-divider) 0 33.3%, transparent calc(33.3% + 0.5px)); }
+  .ds-dot[data-size="pip"][data-on="false"] .ds-dot-fill { background: var(--midiseq-divider); }
   /* Played only sometimes: a wedge of the chance, never a hollow ring. */
   .ds-dot[data-on="true"][data-chance="true"] .ds-dot-fill { background: conic-gradient(var(--midiseq-voice) 0 var(--ds-dot-chance), color-mix(in srgb, var(--midiseq-voice) 28%, var(--midiseq-background)) 0); }
   /* A ratchet: its hits side by side, cut from whatever fill the dot has; whole while a music note stands over it. */
@@ -169,6 +175,9 @@
   /* above the dot and clear of a reach band's line, at the same height on every dot */
   .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
   .ds-dot-collisions > * + * { margin-left: -0.75rem; }
+  /* a collision's number at its chevron's left, in the chevron's colour; placed absolutely, so the chevrons stay centred over the dot and clear of the controls above the card's dots */
+  .ds-dot-collisions > * { position: relative; }
+  .ds-dot-collision-number { position: absolute; right: calc(100% - 3px); top: 50%; translate: 0 -50%; font: 700 9px/1 var(--midiseq-mono-font); }
   /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
   .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
   /* a pip draws nothing outside its 28 px row: no index, and its collisions as small marks in the room above it */
@@ -176,10 +185,9 @@
   .ds-dot[data-size="pip"] .ds-dot-collisions { bottom: calc(100% - 3px); }
   .ds-dot[data-size="pip"] .ds-dot-collisions svg { width: 12px; height: 12px; }
   .ds-dot[data-size="pip"] .ds-dot-collisions > * + * { margin-left: -6px; }
-  .ds-dot[data-dimmed="true"] { opacity: 0.25; }
-  /* With keyboard focus its parts are dimmed instead, so the ring round it is whole. */
-  .midiseq .ds-dot[data-dimmed="true"]:focus-visible { opacity: 1; }
-  .midiseq .ds-dot[data-dimmed="true"]:focus-visible :is(.ds-dot-body > *, .ds-dot-collisions, .ds-dot-index, .ds-dot-playhead) { opacity: 0.25; }
+  /* Past the pattern's end: its parts at a quarter, inside a dashed ring in the divider colour at full strength, so the dot keeps a 3:1 edge (1.4.11) and a focus ring round it is whole. Dimming the parts rather than the button is what keeps the ring. */
+  .ds-dot[data-dimmed="true"] :is(.ds-dot-body > *, .ds-dot-collisions, .ds-dot-index, .ds-dot-playhead) { opacity: 0.25; }
+  .ds-dot[data-dimmed="true"] .ds-dot-body::before { content: ""; position: absolute; inset: 0; border: 1px dashed var(--midiseq-divider); border-radius: 50%; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .ds-toggle-track, .ds-toggle-track::after, .ds-step-surface, .ds-dot-body { transition: none; } .ds-step-progress[data-animated="true"] { animation: none; } }
 }
 

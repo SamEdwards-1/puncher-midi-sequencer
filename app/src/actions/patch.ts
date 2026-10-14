@@ -164,6 +164,35 @@ export function usePatchEditor() {
         ),
       [apply, sequencerStore],
     ),
+    // Several of a voice's dots at once (the dots selected together, #310),
+    // as one undoable edit: `changes` to each, or worked out from each dot
+    // as it is. A key makes a held stepper's run one edit, as for one dot.
+    editPatternSteps: useCallback(
+      (
+        voiceIndex: number,
+        dotIndexes: readonly number[],
+        changes:
+          | Partial<PatternStepJSON>
+          | ((dot: PatternStepJSON) => Partial<PatternStepJSON>),
+        key?: string,
+      ) =>
+        apply(
+          dotIndexes.reduce(
+            (patch, dotIndex) =>
+              setPatternStep(
+                patch,
+                voiceIndex,
+                dotIndex,
+                typeof changes === "function"
+                  ? changes(patch.voices[voiceIndex].pattern[dotIndex])
+                  : changes,
+              ),
+            sequencerStore.patch,
+          ),
+          key,
+        ),
+      [apply, sequencerStore],
+    ),
     togglePatternDot: useCallback(
       (voiceIndex: number, dotIndex: number) =>
         apply(togglePatternStep(sequencerStore.patch, voiceIndex, dotIndex)),

@@ -1,6 +1,20 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
+  builtInPalettes,
+  commentedColours,
+  paletteOf,
+  parseJSONC,
+  themeCSS,
+  themeFromVSCode,
+} from "../theme/fromVSCode"
+import { applyClaudeFix, defaultDirection, directionText } from "./claudeFix"
+import { projectFromVSCode } from "./fromVSCodeProject"
+import {
+  addMissingTokens,
   changed,
+  contrastChecks,
   createProject,
   exportCSS,
   followers,
@@ -10,6 +24,7 @@ import {
   parseProject,
   resetColor,
   resolveTokens,
+  roleGroup,
   setLinked,
   slug,
   usage,
@@ -194,6 +209,57 @@ describe("native Puncher theme projects", () => {
       h: older.h,
     })
   })
+  it("gives a draft saved before grid-dot and step-ring its own colors for them", () => {
+    // make() predates both tokens, as an autosaved draft from before them does
+    const project = addMissingTokens(make(), {
+      "grid-dot": "#323b4e",
+      "step-ring": "#ff0000",
+    })
+    const css = exportCSS(project)
+    expect(css).toContain("--midiseq-grid-dot: #323b4e;")
+    // the ring starts as the draft's accent, not the default theme's
+    expect(css).toContain("--midiseq-step-ring: #4b76cf;")
+    expect(project.palette.find(({ id }) => id === "step-ring")?.group).toBe(
+      project.palette.find(({ id }) => id === "theme")?.group,
+    )
+    // a draft that has them is left as it is
+    expect(addMissingTokens(project, { "grid-dot": "#000000" })).toBe(project)
+  })
+  it("turns a pasted VS Code theme into the colors pnpm theme makes from it", () => {
+    const read = (path: string) =>
+      readFileSync(resolve(import.meta.dirname, path), "utf8")
+    const bases = builtInPalettes(read("../theme/layout.css"))
+    const convert = (text: string) =>
+      projectFromVSCode(text, bases, (type) => ({
+        ...bases[type],
+        radius: "0.25rem",
+      }))
+    const text = read("fixtures/abyss.vscode.json")
+    const { project } = convert(text)
+    expect(project.type).toBe("dark")
+    // the stylesheet pnpm theme writes for it, with its default options
+    const shipped = paletteOf(
+      themeCSS(
+        "abyss",
+        "Abyss",
+        themeFromVSCode(parseJSONC(text), bases, {
+          commented: commentedColours(text),
+        }),
+      ),
+      ':root[data-theme="abyss"]',
+    )
+    const made = resolveTokens(project)
+    for (const [name, value] of Object.entries(shipped))
+      expect([name, made[name as keyof typeof made]]).toEqual([
+        name,
+        // voice-on-N is var(--midiseq-on-surface) in the stylesheet
+        value.startsWith("var(") ? made["on-surface"] : value,
+      ])
+    // the converter makes colors only; the rest is the default theme's
+    expect(made.radius).toBe("0.25rem")
+    expect(() => convert('{ "name": "x" }')).toThrow(/colors/)
+    expect(() => convert("{ nope")).toThrow(/JSON/)
+  })
   it("exports the selector and metadata ID used by Puncher's theme loader", () => {
     const project = make()
     expect(slug(project.name)).toBe("custom-ocean-dusk")
@@ -202,5 +268,164 @@ describe("native Puncher theme projects", () => {
     )
     expect(exportCSS(project)).toContain("--midiseq-radius: 0.25rem;")
     expect(exportCSS(project)).toContain("color-scheme: dark;")
+  })
+  it("takes Claude's answer only for colors and tokens the draft has, kept in range", () => {
+    const project = make()
+    const next = applyClaudeFix(project, {
+      summary: "",
+      palette: [
+        { id: "background", l: 0.2, c: 0.02, h: 250 },
+        { id: "invented", l: 0.5, c: 0.1, h: 10 },
+        { id: "theme", l: 7, c: -1, h: 400 },
+      ],
+      roles: [
+        { token: "voice-0", source: "theme", lightness: 0.1, alpha: 0.5 },
+        { token: "not-a-token", source: "theme", lightness: 0, alpha: 1 },
+        { token: "fg", source: "invented", lightness: 0, alpha: 1 },
+      ],
+    })
+    expect(next.palette.map(({ id }) => id)).toEqual(
+      project.palette.map(({ id }) => id),
+    )
+    const theme = next.palette.find(({ id }) => id === "theme")
+    expect([theme?.l, theme?.c, theme?.h]).toEqual([1, 0, 40])
+    expect(next.roles["voice-0"]).toEqual({
+      source: "theme",
+      lightness: 0.1,
+      alpha: 0.5,
+    })
+    expect(next.roles.fg).toEqual(project.roles.fg)
+    expect("not-a-token" in next.roles).toBe(false)
+    // its name too: tidied to one plain line, and only if it has a letter
+    const rename = (name: unknown) =>
+      applyClaudeFix(project, {
+        name,
+        summary: "",
+        palette: [],
+        roles: [],
+      } as never).name
+    expect(rename("  Tidal\n  Glass  ")).toBe("Tidal Glass")
+    expect(rename('Dusk"; }<x')).toBe("Dusk x")
+    expect(rename("  ")).toBe(project.name)
+    expect(rename(42)).toBe(project.name)
+    expect(slug(rename("Tidal Glass"))).toBe("custom-tidal-glass")
+  })
+  it("starts each voice's text as on-surface, so a bright voice can be given dark text", () => {
+    const project = createProject("Bright", "dark", {
+      background: "#101010",
+      "on-surface": "#ffffff",
+      "voice-1": "#ffe14d",
+    })
+    expect(project.roles["voice-on-1"]).toEqual(project.roles["on-surface"])
+    // drafts saved before the tokens catch up the same way
+    const { "voice-on-1": _, ...older } = project.roles
+    expect(
+      addMissingTokens({ ...project, roles: older }, {}).roles["voice-on-1"],
+    ).toEqual(project.roles["on-surface"])
+    const check = (from: typeof project) =>
+      contrastChecks(resolveTokens(from)).find(
+        ({ label }) => label === "Voice 2 text",
+      )
+    expect(check(project)?.ratio).toBeLessThan(3)
+    const dark = {
+      ...project,
+      roles: {
+        ...project.roles,
+        "voice-on-1": { source: "background", lightness: 0, alpha: 1 },
+      },
+    }
+    expect(exportCSS(dark)).toContain("--midiseq-voice-on-1: #101010;")
+    expect(check(dark)?.ratio).toBeGreaterThan(3)
+  })
+  it("gives the step border a color of its own, starting at step's", () => {
+    // as the defaults in styles.css give it
+    const project = createProject("Borders", "dark", {
+      step: "#585b61",
+      "step-border": "var(--midiseq-step)",
+    })
+    const own = project.palette.find(({ id }) => id === "step-border")
+    expect(project.roles["step-border"]?.source).toBe("step-border")
+    expect(own?.group).toBe(roleGroup("step"))
+    expect(project.overrides["step-border"]).toBeUndefined()
+    expect(exportCSS(project)).toContain("--midiseq-step-border: #585b61;")
+    // a draft without one, or one sharing step's color, catches up
+    const { "step-border": _, ...older } = project.roles
+    const shared = {
+      ...project,
+      palette: project.palette.filter(({ id }) => id !== "step-border"),
+      roles: { ...older, "step-border": { ...project.roles.step } },
+    }
+    for (const draft of [{ ...shared, roles: older }, shared]) {
+      const caught = addMissingTokens(draft, {})
+      expect(caught.roles["step-border"]?.source).toBe("step-border")
+      expect(resolveTokens(caught)["step-border"]).toBe("#585b61")
+    }
+  })
+  it("keeps what the direction says to keep, whatever Claude returns", () => {
+    const project = make()
+    const fix = {
+      name: "Neon Pier",
+      type: "light",
+      summary: "",
+      palette: [
+        { id: "theme", l: 0.5, c: 0.2, h: 10 },
+        { id: "voice-0", l: 0.5, c: 0.2, h: 10 },
+        { id: "background", l: 0.9, c: 0.01, h: 90 },
+      ],
+      roles: [
+        { token: "theme", source: "background", lightness: 0, alpha: 1 },
+        { token: "voice-0", source: "background", lightness: 0, alpha: 1 },
+      ],
+    }
+    const color = (from: typeof project, id: string) =>
+      from.palette.find((each) => each.id === id)
+    const kept = applyClaudeFix(project, fix, {
+      accent: true,
+      voices: true,
+      name: true,
+    })
+    expect(color(kept, "theme")).toEqual(color(project, "theme"))
+    expect(color(kept, "voice-0")).toEqual(color(project, "voice-0"))
+    expect([kept.roles.theme, kept.roles["voice-0"]]).toEqual([
+      project.roles.theme,
+      project.roles["voice-0"],
+    ])
+    expect([kept.name, kept.type]).toEqual([project.name, "dark"])
+    // the rest still moves
+    expect(color(kept, "background")?.l).toBe(0.9)
+    // the kind is the designer's choice, not Claude's
+    const free = applyClaudeFix(project, fix, {})
+    expect(color(free, "theme")?.h).toBe(10)
+    expect([free.name, free.type]).toEqual(["Neon Pier", "dark"])
+    expect(applyClaudeFix(project, fix, {}, "light").type).toBe("light")
+  })
+  it("tells Claude each slider in words, with the moods, brief and keeps", () => {
+    const text = directionText(
+      {
+        ...defaultDirection,
+        change: 0,
+        drama: 100,
+        moods: ["Club", "not a mood"],
+        brief: "  a  1970s  Moog   panel ",
+      },
+      "dark",
+      { index: 1, of: 3 },
+      true,
+    )
+    expect(text).toContain("Polish only")
+    expect(text).toContain("Drama: theatrical")
+    expect(text).toContain("Mood: Club.")
+    expect(text).not.toContain("not a mood")
+    expect(text).toContain('brief: "a 1970s Moog panel"')
+    expect(text).toContain("reference image is attached")
+    expect(text).toContain("Keep the accent")
+    expect(text).toContain("It stays a dark theme.")
+    expect(text).toContain("take 2 of 3: a clearly different reading")
+    expect(
+      directionText({ ...defaultDirection, change: 100 }, "light"),
+    ).toContain("Reinvent")
+    expect(
+      directionText({ ...defaultDirection, kind: "light" }, "dark"),
+    ).toContain("Make it a light theme (it is dark now)")
   })
 })

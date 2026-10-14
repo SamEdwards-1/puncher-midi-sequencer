@@ -17,6 +17,8 @@ export function useSettings() {
     themeChoice: useAtomValue(themeChoiceAtom),
     setLanguage: useSetAtom(languageAtom),
     setThemeChoice: useSetAtom(themeChoiceAtom),
+    actionKeys: useAtomValue(actionKeysAtom),
+    setActionKeys: useSetAtom(actionKeysAtom),
   }
 }
 
@@ -31,6 +33,12 @@ const themeStorageAtom = atomWithStorage<unknown>(
   "midiseq.theme",
   DEFAULT_THEME_CHOICE,
 )
+
+// Whether H, Y, F and T alone hold the actions (ActionButtons). On unless
+// turned off: WCAG 2.1.4 asks that a single-key shortcut can be, as it fires
+// on a screen reader's or speech input's stray keys. A key of its own, so a
+// settings object saved before it existed needs no migration.
+const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
 
 // focused atoms
 const languageAtom = focusAtom(settingStorageAtom, (optic) =>

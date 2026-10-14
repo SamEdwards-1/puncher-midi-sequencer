@@ -1,8 +1,7 @@
 import type { Accent, PaceId } from "@midiseq/core"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import MusicNoteIcon from "mdi-react/MusicNoteIcon"
 import type { ButtonHTMLAttributes, CSSProperties, FC, ReactNode } from "react"
 import { cn } from "../components/ui/cn"
+import { ChevronDownIcon, MusicNoteIcon } from "../components/ui/mdi"
 import { PaceIcon } from "../components/ui/PaceIcon"
 import { type VoiceIndex, voiceStyle } from "./SequencerPrimitives"
 
@@ -154,15 +153,13 @@ export const PatternDot: FC<PatternDotProps> = ({
       {state.condition && <span className="ds-dot-condition" />}
       {state.pointed && (
         // over any ratchet's hits while it shows, in a colour that stands
-        // out on the dot: the on-surface colour on a filled one, otherwise
+        // out on the dot: the voice's text colour on a filled one, otherwise
         // the text's, the panel showing through round a wedge or a pip
         <span
           data-note-mark
           className={cn(
             "ds-dot-note",
-            state.on && state.probability >= 100
-              ? "text-on-surface"
-              : "text-fg",
+            state.on && state.probability >= 100 ? "text-voice-on" : "text-fg",
           )}
         >
           {pace === undefined ? (
@@ -185,6 +182,13 @@ export const PatternDot: FC<PatternDotProps> = ({
             className={cn("flex", bouncing && "collision-bounce")}
             style={{ color: collisionColor(collision) }}
           >
+            {/* its number over its chevron on a big dot, so the dots of
+                one collision pair up without their colour (1.4.1) */}
+            {size === "big" && (
+              <span data-collision-number className="ds-dot-collision-number">
+                {collision + 1}
+              </span>
+            )}
             <ChevronDownIcon
               size={22}
               stroke="currentColor"

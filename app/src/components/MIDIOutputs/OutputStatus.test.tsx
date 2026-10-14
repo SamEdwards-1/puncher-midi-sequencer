@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker, noOutputsChosen } from "../../test/fakes"
@@ -13,7 +13,16 @@ const createStore = ({ midi = true } = {}) =>
     storage: noOutputsChosen(),
   })
 
-const status = () => screen.queryByRole("status")
+// The toast's live regions stay mounted while it's closed, empty, so the
+// toast is whichever of them has something to say.
+const status = () =>
+  [...screen.queryAllByRole("status"), ...screen.queryAllByRole("alert")].find(
+    (region) => region.textContent !== "",
+  ) ?? null
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe("OutputStatus", () => {
   it("says why nothing can be heard until an output is chosen", () => {
@@ -126,5 +135,66 @@ describe("OutputStatus", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Play" }))
     expect(status()).toHaveTextContent(/Nothing is routed/)
+  })
+
+  it("announces its first error from an alert region already in place", () => {
+    const rootStore = createStore()
+    render(<App rootStore={rootStore} />)
+    act(() => {
+      rootStore.midiDeviceStore.toggleOutput("loopMIDI Port", true)
+    })
+    // mounted, and empty, before there is anything wrong
+    const alert = screen.getByRole("alert")
+    expect(alert.textContent).toBe("")
+
+    act(() => {
+      rootStore.synthStore.state = "error"
+      rootStore.synthStore.error = "Couldn't fetch the SoundFont (503)"
+    })
+    expect(alert).toHaveTextContent(/SoundFont \(503\)/)
+  })
+
+  it("is dismissed with Escape", () => {
+    localStorage.clear()
+    render(<App rootStore={createStore()} />)
+    expect(status()).toHaveTextContent(/Nothing is routed/)
+
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(status()).toBeNull()
+  })
+
+  it("leaves Escape to the open voice before it takes one itself", () => {
+    localStorage.clear()
+    render(<App rootStore={createStore()} />)
+    const lanes = within(screen.getByRole("region", { name: "Patterns" }))
+    const lane = () => lanes.getByRole("group", { name: "Voice 1 pattern" })
+    fireEvent.contextMenu(lanes.getByRole("button", { name: "Voice 1 Dot 1" }))
+    expect(lane()).toHaveAttribute("data-open", "true")
+
+    // the innermost thing first: the voice closes, the toast stays
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(lane()).toHaveAttribute("data-open", "false")
+    expect(status()).toHaveTextContent(/Nothing is routed/)
+
+    // with nothing else to close, the next one is the toast's
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(status()).toBeNull()
+  })
+
+  it("moves to the top rather than cover the focused control", () => {
+    localStorage.clear()
+    render(<App rootStore={createStore()} />)
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40)
+    const toast = document.querySelector<HTMLElement>("[data-tone]")
+    expect(toast).toHaveAttribute("data-side", "bottom")
+
+    // a control in the bottom-left corner, where the toast sits
+    const play = screen.getByRole("button", { name: "Play" })
+    vi.spyOn(play, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(10, window.innerHeight - 30, 80, 24),
+    )
+    act(() => play.focus())
+    expect(toast).toHaveAttribute("data-side", "top")
   })
 })

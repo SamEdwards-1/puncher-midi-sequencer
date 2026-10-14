@@ -1,11 +1,18 @@
 import { VoiceIndex } from "@midiseq/core"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
-import CloseIcon from "mdi-react/CloseIcon"
-import PlusIcon from "mdi-react/PlusIcon"
-import { FC, useEffect, useLayoutEffect, useRef, useState } from "react"
+import {
+  FC,
+  KeyboardEvent,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useLocalization } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
+import { ContextMenu, MenuItem, Point } from "../ui/Menu"
+import { ChevronDownIcon, CloseIcon, PlusIcon } from "../ui/mdi"
 import { fitTabs } from "./fitTabs"
 
 export interface LaneTab {
@@ -45,6 +52,12 @@ const Dot: FC = () => (
 /**
  * The lane tabs on one row. As many as fit are shown, the open one always
  * among them; the rest wait in a menu at the row's end, before the +.
+ *
+ * The WAI-ARIA tabs pattern (WCAG 2.1.1, 4.1.2): the open tab alone is a Tab
+ * stop, and the arrow keys, Home and End choose among those shown. A tab
+ * that can be removed goes with Delete; its × is for the mouse only, so the
+ * tablist holds nothing but tabs. The overflow menu takes the focus as it
+ * opens and gives it back as it closes.
  */
 export const LaneTabs: FC<{
   label: string
@@ -53,16 +66,31 @@ export const LaneTabs: FC<{
   onSelect: (index: number) => void
   onAdd: () => void
   addLabel: string
+  // the id of what the open tab shows, for the tabs' aria-controls
+  controls?: string
   // for the row itself: its padding, say
   className?: string
-}> = ({ label, tabs, open, onSelect, onAdd, addLabel, className }) => {
+}> = ({
+  label,
+  tabs,
+  open,
+  onSelect,
+  onAdd,
+  addLabel,
+  controls,
+  className,
+}) => {
   const localized = useLocalization()
+  // An off tab says so in its description, as well as being drawn dimmed
+  // and slanted (1.4.1); its name stays the lane's own.
+  const offId = useId()
   const row = useRef<HTMLDivElement>(null)
   const measurer = useRef<HTMLDivElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState({ widths: [] as number[], available: 0 })
-  const [menuOpen, setMenuOpen] = useState(false)
-  // once a tab's × has taken its tab away, the focus goes to the open one
+  // where the overflow menu opens, while it is open
+  const [menuAt, setMenuAt] = useState<Point | null>(null)
+  // Once a tab has been chosen from the keys, or its × or Delete has taken
+  // it away, the focus goes to the open one, as it renders.
   const refocus = useRef(false)
   useEffect(() => {
     if (refocus.current) {
@@ -114,28 +142,28 @@ export const LaneTabs: FC<{
     .map((_, index) => index)
     .filter((index) => !shown.includes(index))
 
-  // the menu closes on a click anywhere else, or Escape
-  useEffect(() => {
-    if (!menuOpen) {
-      return
+  const onTabKey = (event: KeyboardEvent<HTMLElement>, index: number) => {
+    const at = shown.indexOf(index)
+    const next =
+      event.key === "ArrowRight"
+        ? shown[(at + 1) % shown.length]
+        : event.key === "ArrowLeft"
+          ? shown[(at - 1 + shown.length) % shown.length]
+          : event.key === "Home"
+            ? shown[0]
+            : event.key === "End"
+              ? shown[shown.length - 1]
+              : null
+    if (next !== null) {
+      event.preventDefault()
+      refocus.current = true
+      onSelect(next)
+    } else if (event.key === "Delete" && tabs[index].remove !== undefined) {
+      event.preventDefault()
+      refocus.current = true
+      tabs[index].remove?.onRemove()
     }
-    const onDown = (event: MouseEvent) => {
-      if (!menu.current?.contains(event.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false)
-      }
-    }
-    document.addEventListener("mousedown", onDown)
-    document.addEventListener("keydown", onKey)
-    return () => {
-      document.removeEventListener("mousedown", onDown)
-      document.removeEventListener("keydown", onKey)
-    }
-  }, [menuOpen])
+  }
 
   const tabClass = (tab: LaneTab, selected: boolean) =>
     cn(
@@ -146,7 +174,8 @@ export const LaneTabs: FC<{
           ? "border-voice text-fg"
           : "border-envelope text-fg"
         : "border-transparent text-fg-secondary hover:text-fg",
-      tab.off && "opacity-55",
+      // dimmed, and slanted so it isn't told by its shade alone (1.4.1)
+      tab.off && "italic opacity-55",
     )
 
   return (
@@ -157,6 +186,9 @@ export const LaneTabs: FC<{
         className,
       )}
     >
+      <span id={offId} hidden>
+        {localized["sequencer-lane-off"]}
+      </span>
       <div
         role="tablist"
         aria-label={label}
@@ -171,16 +203,28 @@ export const LaneTabs: FC<{
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                aria-controls={controls}
+                aria-keyshortcuts={
+                  tab.remove !== undefined ? "Delete" : undefined
+                }
+                tabIndex={selected ? 0 : -1}
+                aria-describedby={tab.off ? offId : undefined}
                 className={tabClass(tab, selected)}
                 style={tabColor(tab)}
                 onClick={() => onSelect(index)}
+                onKeyDown={(event) => onTabKey(event, index)}
               >
                 {tab.dot !== undefined && <Dot />}
                 {tab.label}
               </button>
               {tab.remove !== undefined && (
+                // The mouse's way to remove the tab; the keyboard's is
+                // Delete on the tab. Out of the Tab order and hidden from
+                // screen readers, so the tablist holds tabs alone.
                 <button
                   type="button"
+                  tabIndex={-1}
+                  aria-hidden="true"
                   aria-label={tab.remove.label}
                   title={tab.remove.title}
                   className={cn(
@@ -192,6 +236,8 @@ export const LaneTabs: FC<{
                       ? "opacity-100"
                       : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
                   )}
+                  // a press doesn't take the focus from the tab it was on
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     refocus.current = true
                     tab.remove?.onRemove()
@@ -206,60 +252,82 @@ export const LaneTabs: FC<{
       </div>
 
       {hidden.length > 0 && (
-        <div ref={menu} className="relative mb-label flex-none">
+        <div className="relative mb-label flex-none">
           <button
             type="button"
             aria-label={localized["sequencer-step-more-lanes"]}
             title={localized["sequencer-step-more-lanes"]}
             aria-haspopup="menu"
-            aria-expanded={menuOpen}
+            aria-expanded={menuAt !== null}
             className={cn(
               "flex h-6 items-center justify-center gap-[0.1rem] rounded-control text-small text-fg-secondary hover:bg-highlight hover:text-fg",
-              menuOpen && "bg-highlight text-fg",
+              menuAt !== null && "bg-highlight text-fg",
             )}
             style={{ width: MORE }}
-            onClick={() => setMenuOpen(!menuOpen)}
+            // A press while it is open closes it here, not in the menu's own
+            // press-elsewhere listener on the window, which the click after
+            // would undo by opening it again.
+            onPointerDown={(event) => {
+              if (menuAt !== null) {
+                event.stopPropagation()
+              }
+            }}
+            onClick={(event) => {
+              if (menuAt !== null) {
+                setMenuAt(null)
+                return
+              }
+              // under the button, its right edge at the button's
+              const edges = event.currentTarget.getBoundingClientRect()
+              setMenuAt({ x: edges.right - 128, y: edges.bottom + GAP })
+            }}
           >
             {hidden.length}
             <ChevronDownIcon size={14} />
           </button>
-          {menuOpen && (
-            <div
-              role="menu"
-              aria-label={localized["sequencer-step-more-lanes"]}
-              className="absolute top-[calc(100%+var(--midiseq-space-label))] right-0 z-20 flex max-h-64 min-w-[8rem] flex-col overflow-y-auto ds-popover border py-1 shadow-[0_1rem_3rem_var(--midiseq-shadow)]"
+          {menuAt !== null && (
+            <ContextMenu
+              label={localized["sequencer-step-more-lanes"]}
+              at={menuAt}
+              onClose={() => setMenuAt(null)}
             >
-              {hidden.map((index) => {
-                const tab = tabs[index]
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="menuitem"
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-[0.35rem] text-left text-small text-fg hover:bg-highlight",
-                      tab.off && "opacity-55",
-                    )}
-                    style={tabColor(tab)}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      onSelect(index)
-                    }}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "h-2 w-2 flex-none rounded-full",
-                        tab.voice !== undefined || tab.dot !== undefined
-                          ? "bg-voice"
-                          : "bg-envelope",
-                      )}
-                    />
-                    {tab.label}
-                  </button>
-                )
-              })}
-            </div>
+              {(close) =>
+                hidden.map((index) => {
+                  const tab = tabs[index]
+                  return (
+                    <MenuItem
+                      key={tab.key}
+                      close={close}
+                      describedBy={tab.off ? offId : undefined}
+                      onSelect={() => {
+                        // to the tab chosen, now on the row
+                        refocus.current = true
+                        onSelect(index)
+                      }}
+                    >
+                      <span
+                        className={cn(
+                          "flex items-center gap-2 text-small",
+                          tab.off && "italic opacity-55",
+                        )}
+                        style={tabColor(tab)}
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "h-2 w-2 flex-none rounded-full",
+                            tab.voice !== undefined || tab.dot !== undefined
+                              ? "bg-voice"
+                              : "bg-envelope",
+                          )}
+                        />
+                        {tab.label}
+                      </span>
+                    </MenuItem>
+                  )
+                })
+              }
+            </ContextMenu>
           )}
         </div>
       )}

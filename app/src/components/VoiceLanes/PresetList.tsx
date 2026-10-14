@@ -1,13 +1,10 @@
 import {
   ModulationTarget,
-  PACE_LABELS,
   RHYTHM_PRESET_SECTIONS,
   RHYTHM_PRESETS,
   RhythmPresetGroup,
   VoiceIndex,
 } from "@midiseq/core"
-import CheckIcon from "mdi-react/CheckIcon"
-import DeleteOutlineIcon from "mdi-react/DeleteOutlineIcon"
 import {
   FC,
   KeyboardEvent,
@@ -23,7 +20,8 @@ import { usePatchEditor } from "../../actions/patch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ModulationButton } from "../Modulation/ModulationButton"
 import { cn } from "../ui/cn"
-import { PaceIcon } from "../ui/PaceIcon"
+import { CheckIcon, DeleteOutlineIcon } from "../ui/mdi"
+import { PaceIcon, paceLabel } from "../ui/PaceIcon"
 import { RhythmDots } from "../ui/PassDots"
 import { useCustomPresets } from "./PresetsControls"
 import {
@@ -481,7 +479,7 @@ export const PresetList: FC<{
                             )}
                           >
                             <PaceIcon pace={preset.pace} />
-                            {PACE_LABELS[preset.pace]}
+                            {paceLabel(format, preset.pace)}
                             {preset.rule && (
                               <>
                                 {" "}

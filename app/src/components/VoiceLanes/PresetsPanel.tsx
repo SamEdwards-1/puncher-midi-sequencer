@@ -20,6 +20,7 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { GearBlocksContext } from "../Modulation/ModulationButton"
 import { STRIP_LABEL, StripRow, useStripPanelDismiss } from "../Strip/Strip"
 import { cn } from "../ui/cn"
+import { canStartBox } from "./dotSelection"
 import { PRESET_LIST_HEIGHT, PresetList } from "./PresetList"
 import {
   EuclidSteppers,
@@ -51,13 +52,14 @@ const POPOVER =
  * neither side. At the top, the named rhythms under Percussion and Melody,
  * and the patch's own under Custom (PresetList), the one the dots are
  * checked and named beside Preset, or Custom; the one looked at is drawn on
- * the card's dots until it is chosen. Under the list, the button that saves
- * the dots as a custom preset (SavePreset). Preset, Hits, Length, Rotate
+ * the card's dots until it is chosen. Preset, Hits, Length, Rotate
  * and Pace each have a gear, so a CC can drive them per step
  * (rhythmModulation.ts says how a step plays them): Preset's on the list's
  * row pointed at or lit.
  * Below it the Euclidean steppers, Hits, Length and Rotate, which redraw
- * the dots as E(hits, length) turned as soon as one changes; then the
+ * the dots as E(hits, length) turned as soon as one changes, and at their
+ * row's right end the button that saves the dots as a custom preset
+ * (SavePreset); then the
  * voice's own pace (`pace`, the strip's control), and the edits that
  * reshape what is there. A footer says what the dots are, and how many of
  * them one step reaches (`reach`). Nothing has an Apply: each change lands
@@ -80,8 +82,16 @@ export const PresetsPanel: FC<{
   const localized = useLocalization()
   const format = useFormat()
   const panel = useRef<HTMLDivElement>(null)
-  // a press on the voice's dots, to select some for it, leaves it open
-  useStripPanelDismiss(panel, onClose, `[data-dot-row="${voiceIndex}"]`)
+  // A press on the voice's dots, or anywhere in its lane but a control,
+  // leaves it open: either may start a box selecting dots for it.
+  useStripPanelDismiss(
+    panel,
+    onClose,
+    (target) =>
+      target.closest(`[data-dot-row="${voiceIndex}"]`) !== null ||
+      (target.closest(`[data-lane="${voiceIndex}"]`) !== null &&
+        canStartBox(target)),
+  )
   const { reading, redraw } = useEuclid(voiceIndex)
   const shownPreset = useShownPreset(voiceIndex, reading)
 
@@ -227,7 +237,6 @@ export const PresetsPanel: FC<{
             }
           />
         </div>
-        <SavePreset voiceIndex={voiceIndex} />
         <PresetsNotes
           voiceIndex={voiceIndex}
           automated={automated}
@@ -242,6 +251,8 @@ export const PresetsPanel: FC<{
               redraw={redraw}
             />
           </div>
+          {/* at the row's right end (SavePreset) */}
+          <SavePreset voiceIndex={voiceIndex} />
         </div>
         <div className="flex flex-wrap items-end gap-strip">
           {pace}

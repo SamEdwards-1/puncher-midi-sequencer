@@ -6,6 +6,7 @@ import {
   SEQUENCER_SCALES,
 } from "@midiseq/core"
 import { detectKey, SCALE_DEFINITIONS, scalesContaining } from "musictheoryjs"
+import type { Format, LocalizationKey } from "../localize/useLocalization"
 
 /** A scale to choose from, as MusicTheoryJS names and builds it. */
 export interface ScaleChoice {
@@ -90,12 +91,42 @@ export const makeScale = (
     : { tonic, name, steps: [...choice.steps], fit }
 }
 
-/** "dorian"; a scale from a file the library doesn't know keeps its name. */
-export const scaleNameLabel = (name: string) => choiceOf(name)?.label ?? name
+// The common scales' names in each language (3.1.2). The library's long
+// tail ("hirajoshi", "lydian #2") keeps its English names on purpose: they
+// are names of the scales themselves, with no usual translation.
+const SCALE_NAME_KEYS: Record<string, LocalizationKey> = {
+  major: "sequencer-scale-name-major",
+  minor: "sequencer-scale-name-minor",
+  dorian: "sequencer-scale-name-dorian",
+  phrygian: "sequencer-scale-name-phrygian",
+  lydian: "sequencer-scale-name-lydian",
+  mixolydian: "sequencer-scale-name-mixolydian",
+  locrian: "sequencer-scale-name-locrian",
+  harmonicMinor: "sequencer-scale-name-harmonic-minor",
+  melodicMinor: "sequencer-scale-name-melodic-minor",
+  majorPentatonic: "sequencer-scale-name-major-pentatonic",
+  minorPentatonic: "sequencer-scale-name-minor-pentatonic",
+  minorBlues: "sequencer-scale-name-minor-blues",
+  majorBlues: "sequencer-scale-name-major-blues",
+}
+
+/**
+ * "dorian"; a scale from a file the library doesn't know keeps its name.
+ * With `say`, a common scale's name is in the page's language; without, as
+ * the webmcp tools use it, the library's English.
+ */
+export const scaleNameLabel = (name: string, say?: Format) => {
+  const key = SCALE_NAME_KEYS[name]
+  return say !== undefined && key !== undefined
+    ? say(key)
+    : (choiceOf(name)?.label ?? name)
+}
 
 /** "D dorian", with its tonic. */
-export const scaleLabel = (scale: Pick<ScaleJSON, "tonic" | "name">) =>
-  `${TONICS[scale.tonic]} ${scaleNameLabel(scale.name)}`
+export const scaleLabel = (
+  scale: Pick<ScaleJSON, "tonic" | "name">,
+  say?: Format,
+) => `${TONICS[scale.tonic]} ${scaleNameLabel(scale.name, say)}`
 
 export const sameScale = (
   a: Pick<ScaleJSON, "tonic" | "name"> | null,

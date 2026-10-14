@@ -7,7 +7,7 @@ order: 17
 
 ## There is no sound {#no-sound}
 
-1. Read the note in the bottom-left corner of the app, if there is one.
+1. Read the note in the bottom-left corner of the app (or the top-left, if it moved clear of the control you are on), if there is one.
 2. Check **Settings → MIDI → Outputs**. Enable the built-in synth or the intended MIDI port.
 3. If using the synth, wait for its SoundFont to load, then click Play.
 4. Make sure a voice is enabled, has active pattern dots, and reads a step with notes. Check its velocity.
@@ -23,7 +23,7 @@ Use a browser that [supports Web MIDI](/docs/introduction#browser-support). Safa
 
 ## Recording does not advance {#recording}
 
-A step advances only after it reaches **Step notes**. Playing the same key again does not fill another slot. Check the input filter and selected scale, which may reject or merge the notes you play. Lower Step notes if you want fewer notes in each step.
+A step advances only after it reaches **Notes per step**. Playing the same key again does not fill another slot. Check the input filter and selected scale, which may reject or merge the notes you play. Lower Notes per step if you want fewer notes in each step.
 
 ## The rhythm changes between steps {#unexpected-rhythm}
 

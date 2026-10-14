@@ -16,18 +16,13 @@ import {
   VoiceIndex,
 } from "@midiseq/core"
 import type { MdiReactIconComponentType } from "mdi-react"
-import ContentCopyIcon from "mdi-react/ContentCopyIcon"
-import ContentPasteIcon from "mdi-react/ContentPasteIcon"
-import DotsHorizontalIcon from "mdi-react/DotsHorizontalIcon"
-import MenuLeftIcon from "mdi-react/MenuLeftIcon"
-import MenuRightIcon from "mdi-react/MenuRightIcon"
-import RestoreIcon from "mdi-react/RestoreIcon"
-import { FC, Fragment, useState } from "react"
+import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { usePatchSelector } from "../../hooks/usePatch"
-import { useCopiedDot } from "../../hooks/useSequencerView"
+import { useCopiedDot, useSelectedDotsOf } from "../../hooks/useSequencerView"
+import { useStores } from "../../hooks/useStores"
 import { Format } from "../../localize/messages"
 import {
   LocalizationKey,
@@ -35,6 +30,7 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { conditionLabel } from "../Modulation/labels"
+import type { Shown } from "../Modulation/ModulatedField"
 import {
   Choices,
   COMPACT,
@@ -51,9 +47,18 @@ import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
+import {
+  ContentCopyIcon,
+  ContentPasteIcon,
+  DotsHorizontalIcon,
+  MenuLeftIcon,
+  MenuRightIcon,
+  RestoreIcon,
+} from "../ui/mdi"
 import { conditionPasses, PassDots } from "../ui/PassDots"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
+import { Tooltip } from "../ui/Tooltip"
 
 // digits are all a typed velocity means; the stepper clamps it to 1-127
 const parseNumber = (text: string) => {
@@ -88,15 +93,30 @@ interface DotEdit {
 // The edits in their groups, as the strip shows them in a row: the
 // clipboard, each move to the left and to the right under its name, and the
 // reset. The menu sets the clipboard and the reset apart from the moves.
+// `name` is drawn over a group; `label` is what every group is read as,
+// drawn name or not (1.3.1).
 const EDIT_GROUPS: {
   name?: LocalizationKey
+  label: LocalizationKey
   keys: DotEdit["key"][]
 }[] = [
-  { keys: ["copy", "paste"] },
-  { name: "sequencer-dot-shift", keys: ["shift-left", "shift-right"] },
-  { name: "sequencer-dot-swap", keys: ["swap-left", "swap-right"] },
-  { name: "sequencer-dot-insert", keys: ["insert-before", "insert-after"] },
-  { keys: ["reset"] },
+  { label: "sequencer-dot-clipboard", keys: ["copy", "paste"] },
+  {
+    name: "sequencer-dot-shift",
+    label: "sequencer-dot-shift",
+    keys: ["shift-left", "shift-right"],
+  },
+  {
+    name: "sequencer-dot-swap",
+    label: "sequencer-dot-swap",
+    keys: ["swap-left", "swap-right"],
+  },
+  {
+    name: "sequencer-dot-insert",
+    label: "sequencer-dot-insert",
+    keys: ["insert-before", "insert-after"],
+  },
+  { label: "sequencer-dot-reset", keys: ["reset"] },
 ]
 
 // each edit's glyph in the strip, a move's the way it goes
@@ -146,6 +166,14 @@ export interface DotOptionsProps {
  * has the room, otherwise behind the ⋯ button. Everything takes the voice's colour, and nothing needs a
  * right-click. In a phone's `sheet` they are a column of rows, and the
  * edits a grid of buttons under them.
+ *
+ * With dots selected together in the voice (#310), the options are theirs:
+ * each one set sets every dot selected, as one undo, and shows what they
+ * share — a mix lights no choice, leaves a select empty, says Mixed by the
+ * switch, and shows the velocity as the range they span, which a step or a
+ * drag moves together (an offset to each) and a typed velocity moves the
+ * lowest to. No gear: a CC drives one dot. Of the edits, paste and reset
+ * act on every dot selected; copy and the moves, on one dot, wait for one.
  */
 export const DotOptions: FC<DotOptionsProps> = ({
   voiceIndex,
@@ -154,7 +182,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
   sheet = false,
   layout = "",
 }) => {
-  const { editPatternStep, rearrangePattern } = usePatchEditor()
+  const { editPatternSteps, rearrangePattern } = usePatchEditor()
+  const { sequencerStore } = useStores()
   const [copiedDot, setCopiedDot] = useCopiedDot()
   const { accentAmount } = useAccentAmount()
   const voiceVelocity = usePatchSelector(
@@ -165,12 +194,39 @@ export const DotOptions: FC<DotOptionsProps> = ({
     (patch) => patch.voices[voiceIndex].patternLength,
     [voiceIndex],
   )
+  const pattern = usePatchSelector(
+    (patch) => patch.voices[voiceIndex].pattern,
+    [voiceIndex],
+  )
   const localized = useLocalization()
   const format = useFormat()
-  const dotOfLength = format("sequencer-dot-of-length", {
-    dot: dotIndex + 1,
-    length: patternLength,
-  })
+
+  // The dots selected together, which the options set (#310), or
+  // undefined for the dot's own; the dots every change goes to, and what
+  // each of them is now.
+  const selected = useSelectedDotsOf(voiceIndex)
+  const many =
+    selected !== undefined && selected.length > 0 ? selected : undefined
+  const targets = many ?? [dotIndex]
+  const dots = many?.map((index) => pattern[index]) ?? [dot]
+  // what every dot has, or null where they differ
+  const shared = <T,>(read: (each: PatternStepJSON) => T): T | null => {
+    const first = read(dots[0])
+    return dots.every((each) => Object.is(read(each), first)) ? first : null
+  }
+  // a mix in a field that shows one value
+  const mixed = localized["sequencer-dots-mixed"]
+
+  const dotOfLength =
+    many === undefined
+      ? format("sequencer-dot-of-length", {
+          dot: dotIndex + 1,
+          length: patternLength,
+        })
+      : format("sequencer-dots-of-length", {
+          count: many.length,
+          length: patternLength,
+        })
   // the edits in a row, or the ⋯ menu, opened under its button
   const { strip, inline } = useStripFold(sheet, `${dotOfLength}|${layout}`, {
     end: "[data-dot-end]",
@@ -186,8 +242,47 @@ export const DotOptions: FC<DotOptionsProps> = ({
     setting,
   })
 
-  const change = (changes: Partial<PatternStepJSON>) =>
-    editPatternStep(voiceIndex, dotIndex, changes)
+  // to the dot, or every dot selected, as one undo
+  const change = (
+    changes:
+      | Partial<PatternStepJSON>
+      | ((each: PatternStepJSON) => Partial<PatternStepJSON>),
+    key?: string,
+  ) => editPatternSteps(voiceIndex, targets, changes, key)
+
+  // One of the options, under its name: for the one dot, with the gear that
+  // lets a CC drive it, showing the value a step's envelope has it at; for
+  // dots selected together, which no one CC drives, without.
+  const own: Shown = (value) => value
+  const option = (
+    label: string,
+    setting: DotSetting,
+    className: string | undefined,
+    control: (shown: Shown) => ReactNode,
+  ) =>
+    many === undefined ? (
+      <StripControl
+        label={label}
+        target={target(setting)}
+        sheet={sheet}
+        className={className}
+      >
+        {control}
+      </StripControl>
+    ) : (
+      <StripRow label={label} sheet={sheet}>
+        <div className={cn("grid min-w-0", className)}>{control(own)}</div>
+      </StripRow>
+    )
+
+  // the velocities the dots play at, shown as the range they span
+  const velocities = dots.map((each) =>
+    playedVelocity(voiceVelocity, accentAmount, each),
+  )
+  const lowest = Math.min(...velocities)
+  const highest = Math.max(...velocities)
+  const allOn = dots.every((each) => each.on)
+  const someOn = !allOn && dots.some((each) => each.on)
 
   const rearrange = (action: PatternEdit) =>
     rearrangePattern(voiceIndex, dotIndex, action)
@@ -215,7 +310,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
     {
       key: "copy",
       label: localized["sequencer-dot-copy"],
-      disabled: false,
+      disabled: many !== undefined,
       run: () => setCopiedDot({ ...dot }),
     },
     {
@@ -229,7 +324,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
     ...moves.map(([action, name, disabled]) => ({
       key: action,
       label: localized[name],
-      disabled,
+      disabled: disabled || many !== undefined,
       run: () => rearrange(action),
     })),
     {
@@ -237,7 +332,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
       label: localized["sequencer-dot-reset"],
       disabled: false,
       // everything but whether it is on
-      run: () => change({ ...createDefaultPatternStep(), on: dot.on }),
+      run: () =>
+        change((each) => ({ ...createDefaultPatternStep(), on: each.on })),
     },
   ]
   const more = localized["sequencer-dot-more"]
@@ -247,18 +343,26 @@ export const DotOptions: FC<DotOptionsProps> = ({
     // In the voice's colour: what is lit, and the switch when it is on.
     <fieldset
       ref={strip}
-      aria-label={format("sequencer-voice-dot-of", {
-        voice: voiceIndex + 1,
-        dot: dotIndex + 1,
-      })}
+      aria-label={
+        many === undefined
+          ? format("sequencer-voice-dot-of", {
+              voice: voiceIndex + 1,
+              dot: dotIndex + 1,
+            })
+          : format("sequencer-voice-dots-of", {
+              voice: voiceIndex + 1,
+              count: many.length,
+            })
+      }
       data-dot-options
+      data-dots={targets.length}
       className={cn(
         "relative z-[5] m-0 flex min-w-0 border-0",
         sheet
           ? STRIP_SHEET
           : // placed, and padded, by the card it is in
             "flex-wrap items-end gap-strip p-0",
-        "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-toggle-active:var(--midiseq-voice)]",
+        "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-button-active-fg:var(--midiseq-voice-on)] [--midiseq-toggle-active:var(--midiseq-voice)]",
         // a control showing a step's value is in the envelopes' colour
         "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",
       )}
@@ -269,32 +373,47 @@ export const DotOptions: FC<DotOptionsProps> = ({
           {dotOfLength}
         </span>
         {/* as tall as the controls beside it, the switch in its middle */}
-        <span className="flex h-[1.7rem] items-center">
+        <span className="flex h-[1.7rem] items-center gap-label">
           <Toggle
-            checked={dot.on}
-            label={format("sequencer-dot-on", { dot: dotIndex + 1 })}
+            checked={allOn}
+            label={
+              many === undefined
+                ? format("sequencer-dot-on", { dot: dotIndex + 1 })
+                : someOn
+                  ? `${localized["sequencer-dots-on"]} (${mixed})`
+                  : localized["sequencer-dots-on"]
+            }
             onChange={(on) => change({ on })}
           />
+          {/* some on, some off: the switch shows off, and turns all on */}
+          {someOn && (
+            <span aria-hidden className="text-tiny text-fg-tertiary">
+              {mixed}
+            </span>
+          )}
         </span>
       </div>
 
-      <StripControl
-        label={localized["sequencer-dot-articulation"]}
-        target={target("articulation")}
-        sheet={sheet}
-      >
-        {(shown) => (
+      {option(
+        localized["sequencer-dot-articulation"],
+        "articulation",
+        undefined,
+        (shown) => (
           <Choices
             label={localized["sequencer-dot-articulation"]}
-            value={shown(dot.articulation)}
+            value={
+              many === undefined
+                ? shown(dot.articulation)
+                : shared((each) => each.articulation)
+            }
             options={ARTICULATIONS.map((value) => ({
               value,
               text: localized[`sequencer-dot-articulation-${value}`],
             }))}
             onPick={(articulation) => change({ articulation })}
           />
-        )}
-      </StripControl>
+        ),
+      )}
 
       {/* The accent and velocity are the dot's alone: no CC drives them,
           so they have no gear. */}
@@ -302,7 +421,9 @@ export const DotOptions: FC<DotOptionsProps> = ({
         <div className="grid min-w-0">
           <Choices
             label={localized["sequencer-dot-accent"]}
-            value={shownAccent(voiceVelocity, accentAmount, dot)}
+            value={shared((each) =>
+              shownAccent(voiceVelocity, accentAmount, each),
+            )}
             options={ACCENTS.map((value) => ({
               value,
               text:
@@ -311,6 +432,12 @@ export const DotOptions: FC<DotOptionsProps> = ({
                   : value === "-"
                     ? "−"
                     : value,
+              name:
+                value === "-"
+                  ? localized["sequencer-dot-accent-softer"]
+                  : value === "+"
+                    ? localized["sequencer-dot-accent-louder"]
+                    : undefined,
             }))}
             // an accent picked here is exactly that accent, so it clears
             // any velocity of the dot's own
@@ -323,93 +450,127 @@ export const DotOptions: FC<DotOptionsProps> = ({
         <div className={cn("grid min-w-0", sheet ? "w-44" : "w-[6.5rem]")}>
           <Stepper
             label={localized["sequencer-voice-velocity"]}
-            value={playedVelocity(voiceVelocity, accentAmount, dot)}
+            value={lowest}
+            // several dots apart: the range they span
+            format={
+              lowest === highest ? undefined : () => `${lowest}–${highest}`
+            }
             min={1}
             max={127}
             parse={parseNumber}
-            // exactly as typed or stepped: an accent only where it lands on
-            // one, and one undo entry for a run of steps
-            onChange={(velocity) =>
-              editPatternStep(
-                voiceIndex,
-                dotIndex,
-                typedVelocityToDot(voiceVelocity, accentAmount, velocity),
-                `dot-velocity-${voiceIndex}-${dotIndex}`,
+            // Exactly as typed or stepped: an accent only where it lands on
+            // one, and one undo entry for a run of steps. Several dots move
+            // together, each by what the lowest of them moves, so they keep
+            // apart as they were (alike, they all go to exactly that), each
+            // held to 1-127. Read from the patch as it is now: a held
+            // stepper's run calls this from the render it began in.
+            onChange={(velocity) => {
+              const now = sequencerStore.patch.voices[voiceIndex]
+              const played = (each: PatternStepJSON) =>
+                playedVelocity(now.velocity, accentAmount, each)
+              const from = Math.min(
+                ...targets.map((index) => played(now.pattern[index])),
               )
-            }
+              change(
+                (each) =>
+                  typedVelocityToDot(
+                    now.velocity,
+                    accentAmount,
+                    played(each) + velocity - from,
+                  ),
+                `dot-velocity-${voiceIndex}-${targets.join("-")}`,
+              )
+            }}
           />
         </div>
       </StripRow>
 
-      <StripControl
-        label={localized["sequencer-dot-ratchet"]}
-        target={target("ratchet")}
-        sheet={sheet}
-      >
-        {(shown) => (
+      {option(
+        localized["sequencer-dot-ratchet"],
+        "ratchet",
+        undefined,
+        (shown) => (
           <Choices
             label={localized["sequencer-dot-ratchet"]}
-            value={shown(dot.ratchet)}
-            options={RATCHETS.map((value) => ({ value, text: String(value) }))}
+            value={
+              many === undefined
+                ? shown(dot.ratchet)
+                : shared((each) => each.ratchet)
+            }
+            options={RATCHETS.map((value) => ({
+              value,
+              text: String(value),
+              name: format("sequencer-dot-ratchet-count", { count: value }),
+            }))}
             onPick={(ratchet) => change({ ratchet })}
           />
-        )}
-      </StripControl>
+        ),
+      )}
 
-      <StripControl
-        label={localized["sequencer-dot-probability"]}
-        target={target("probability")}
-        sheet={sheet}
-        className={sheet ? undefined : "w-[5.5rem]"}
-      >
-        {(shown) => (
+      {option(
+        localized["sequencer-dot-probability"],
+        "probability",
+        sheet ? undefined : "w-[5.5rem]",
+        (shown) => (
           <ComboBox
             aria-label={localized["sequencer-dot-probability"]}
             className={COMPACT}
-            value={shown(dot.probability)}
+            placeholder={mixed}
+            value={
+              many === undefined
+                ? shown(dot.probability)
+                : shared((each) => each.probability)
+            }
             options={PROBABILITIES.map((value) => ({
               value,
               label: `${value}%`,
             }))}
             onChange={(probability) => change({ probability })}
           />
-        )}
-      </StripControl>
+        ),
+      )}
 
-      <StripControl
-        label={localized["sequencer-dot-condition"]}
-        target={target("condition")}
-        sheet={sheet}
-        className={sheet ? undefined : "w-[7.5rem]"}
-      >
-        {(shown) => {
-          const condition = shown(dot.condition)
+      {option(
+        localized["sequencer-dot-condition"],
+        "condition",
+        sheet ? undefined : "w-[7.5rem]",
+        (shown) => {
+          const condition =
+            many === undefined
+              ? shown(dot.condition)
+              : shared((each) => each.condition)
           return (
-            <div
-              className="grid min-w-0"
-              title={conditionHint(condition, format)}
+            // the hint shown as the field takes the keyboard's focus too,
+            // not only in a title the mouse alone can find (3.3.2)
+            <Tooltip
+              content={
+                condition === null ? mixed : conditionHint(condition, format)
+              }
             >
-              <ComboBox
-                aria-label={localized["sequencer-dot-condition"]}
-                className={COMPACT}
-                value={condition}
-                options={PATTERN_CONDITIONS.map((value) => {
-                  const passes = conditionPasses(value)
-                  return {
-                    value,
-                    label: conditionLabel(value, localized),
-                    hint:
-                      passes === null ? undefined : (
-                        <PassDots passes={passes} />
-                      ),
-                  }
-                })}
-                onChange={(next) => change({ condition: next })}
-              />
-            </div>
+              <div className="grid w-full min-w-0">
+                <ComboBox
+                  aria-label={localized["sequencer-dot-condition"]}
+                  className={COMPACT}
+                  placeholder={mixed}
+                  value={condition}
+                  options={PATTERN_CONDITIONS.map((value) => {
+                    const passes = conditionPasses(value)
+                    return {
+                      value,
+                      label: conditionLabel(value, localized),
+                      hint:
+                        passes === null ? undefined : (
+                          <PassDots passes={passes} />
+                        ),
+                    }
+                  })}
+                  onChange={(next) => change({ condition: next })}
+                />
+              </div>
+            </Tooltip>
           )
-        }}
-      </StripControl>
+        },
+      )}
 
       {sheet ? (
         // in a sheet, in three columns: the moves in pairs, left and
@@ -439,18 +600,14 @@ export const DotOptions: FC<DotOptionsProps> = ({
           {inline ? (
             // a bar for each group, a move's under its name
             <div className="flex items-end gap-group" data-dot-edits>
-              {EDIT_GROUPS.map(({ name, keys }) => (
+              {EDIT_GROUPS.map(({ name, label, keys }) => (
                 <div key={keys[0]} className={STRIP_NAMED}>
                   {name !== undefined && (
                     <span aria-hidden className={STRIP_LABEL}>
                       {localized[name]}
                     </span>
                   )}
-                  <ButtonGroup
-                    aria-label={
-                      name === undefined ? undefined : localized[name]
-                    }
-                  >
+                  <ButtonGroup aria-label={localized[label]}>
                     {keys.map((key) => {
                       const edit = editOf(key)
                       const Icon = EDIT_ICONS[key]

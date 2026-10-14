@@ -6,7 +6,6 @@ import {
   modulatedVoice,
   NoteCollision,
   noteNumberToName,
-  PACE_LABELS,
   PatchJSON,
   PatternStepJSON,
   paceBeats,
@@ -18,8 +17,6 @@ import {
   withPreset,
   withPresetOnDots,
 } from "@midiseq/core"
-import ArrowCollapseDownIcon from "mdi-react/ArrowCollapseDownIcon"
-import ArrowExpandUpIcon from "mdi-react/ArrowExpandUpIcon"
 import { comparer } from "mobx"
 import {
   FC,
@@ -29,6 +26,7 @@ import {
   ReactNode,
   PointerEvent as ReactPointerEvent,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -70,6 +68,9 @@ import { Sheet } from "../Sheet/Sheet"
 import { positionLabel } from "../StepEditor/rulerView"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { focusAfter } from "../ui/focusAfter"
+import { ArrowCollapseDownIcon, ArrowExpandUpIcon } from "../ui/mdi"
+import { paceLabel } from "../ui/PaceIcon"
 import { conditionPasses, passesText } from "../ui/PassDots"
 import { DotOptions } from "./DotOptions"
 import { SelectionMarks, useDotSelecting } from "./dotSelection"
@@ -327,6 +328,25 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const { exportPatterns, importPatterns } = usePatternFileActions()
   const localized = useLocalization()
   const format = useFormat()
+  // what a closed voice's dot does, and that a dot is past its pattern's
+  // end, described once for all of them
+  const describedBy = useId()
+  const dotDescriptions = (
+    <>
+      <span id={`${describedBy}-on`} hidden>
+        {localized["sequencer-voice-dot-opens-on"]}
+      </span>
+      <span id={`${describedBy}-off`} hidden>
+        {localized["sequencer-voice-dot-opens-off"]}
+      </span>
+      <span id={`${describedBy}-beyond`} hidden>
+        {localized["sequencer-voice-dot-beyond"]}
+      </span>
+      <span id={`${describedBy}-selected`} hidden>
+        {localized["sequencer-voice-dot-selected"]}
+      </span>
+    </>
+  )
 
   // The dot selected for editing, whose voice is open: its dots big, its
   // options under them. Clicking, right-clicking or long-pressing a dot
@@ -407,7 +427,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const {
     selection: dotSelection,
     clearSelection,
-    selectionOf,
+    selectedOf,
     shiftSelect,
     startStroke,
     swallowBoxClick,
@@ -469,6 +489,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     setPhoneOpen(null)
     // the lanes back in their columns as the voice goes
     setExpanded(false)
+    // with no dot to go back to, to the voice's own button, not the page
+    const closed = openVoice
+    focusAfter(() =>
+      lanes.current?.querySelector(`[data-voice-button="${closed}"]`),
+    )
   }
   // Laying the lanes out against the roll from a voice's card: that voice
   // the one open, on the dot it last had, the others kept open closing.
@@ -507,6 +532,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       ) {
         return
       }
+      // used: the toast (Toast.tsx) leaves an Escape that something took
+      event.preventDefault()
       closeRef.current()
     }
     window.addEventListener("keydown", onKeyDown)
@@ -532,7 +559,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // In the open voice the arrows move the selection from dot to dot, round
   // the pattern's sixteen, and Home and End to its first and last. Against
   // the roll they go from one time the voice comes to a dot to the next, as
-  // the dots are drawn, and Home and End to the step's first and last.
+  // the dots are drawn, and Home and End to the step's first and last. A
+  // closed voice's arrows only move the focus: each lane is one Tab stop (a
+  // roving tabindex), its dots reached with the arrows, and Enter opens the
+  // voice on the dot focused, as a click does.
   const onDotKey = (
     event: ReactKeyboardEvent<HTMLElement>,
     voice: VoiceIndex,
@@ -578,13 +608,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             : event.key === "End"
               ? COLUMNS - 1
               : null
-    if (next === null || !isOpen(voice)) {
+    if (next === null) {
       return
     }
     event.preventDefault()
-    // with Shift, the dots from the open one to the next are selected, and
-    // the keyboard goes on to it, leaving the open dot where it is
-    if (!shiftSelect(event, voice, next)) {
+    // In the open voice, with Shift, the dots from the open one to the next
+    // are selected, and the keyboard goes on to it, leaving the open dot
+    // where it is; a closed voice's arrows only move the focus.
+    if (isOpen(voice) && !shiftSelect(event, voice, next)) {
       clearSelection()
       openDot(voice, next)
     }
@@ -782,7 +813,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const summaryOf = (voiceIndex: VoiceIndex) => {
     const voice = voices[voiceIndex]
     return format("sequencer-voice-summary", {
-      pace: PACE_LABELS[voice.pace],
+      pace: paceLabel(format, voice.pace),
       length: voice.patternLength,
       rule: localized[`sequencer-rule-${voice.rule}`],
       cycles: landings[voiceIndex].cycles.shown,
@@ -817,20 +848,32 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         ? pointedIn(voiceIndex)
         : null
     const previewing = presetPreview?.voice === voiceIndex
+    const beyond = dotIndex >= voice.patternLength
+    // the dots selected together, drawn selected in place of the open one
+    const group = selectedOf(voiceIndex)
+    const grouped = group?.includes(dotIndex) ?? false
+    const stop =
+      selectedDot?.voice === voiceIndex
+        ? selectedDot.dot
+        : (lastDots.current[voiceIndex] ?? 0)
     const state = dotState({
       on: dot.on,
       probability: dot.probability,
       accent,
       ratchet: dot.ratchet,
       condition: dot.condition !== "always",
-      // a voice kept open rings the dot it last had, whose options it shows
-      // a preset looked at hides which dot's options are open
+      // a voice kept open rings the dot it last had, whose options it shows;
+      // a preset looked at hides which dot's options are open; with dots
+      // selected together, or a box being drawn, those are ringed instead
       selected:
         !previewing &&
-        ((selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex) ||
-          (kept.includes(voiceIndex) &&
-            (lastDots.current[voiceIndex] ?? 0) === dotIndex)),
-      beyond: dotIndex >= voice.patternLength,
+        (group !== undefined
+          ? grouped
+          : (selectedDot?.voice === voiceIndex &&
+              selectedDot.dot === dotIndex) ||
+            (kept.includes(voiceIndex) &&
+              (lastDots.current[voiceIndex] ?? 0) === dotIndex)),
+      beyond,
       pointed: pointedDot === dotIndex,
       previewed:
         previewing &&
@@ -885,13 +928,31 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 position: positionLabel(slot.start * stepBeats),
               })
         }
-        // on or off, which a click switches as it opens the voice
-        aria-pressed={dot.on}
+        // Only an open voice's dot is a toggle: a closed voice's opens the
+        // voice and leaves the dot as it was, so it says on or off, and
+        // that it opens the voice, in its description instead (4.1.2). The
+        // dot whose options are open is the current one, unless dots are
+        // selected together, which say they are; and a dot past the
+        // pattern's end, drawn faint, says so in its description too.
+        aria-pressed={big ? dot.on : undefined}
+        aria-current={
+          big && state.selected && group === undefined ? "true" : undefined
+        }
+        aria-describedby={
+          [
+            big ? null : `${describedBy}-${dot.on ? "on" : "off"}`,
+            grouped ? `${describedBy}-selected` : null,
+            beyond ? `${describedBy}-beyond` : null,
+          ]
+            .filter((id) => id !== null)
+            .join(" ") || undefined
+        }
         data-dot-of={`${voiceIndex}:${dotIndex}`}
         data-dot-slot={slot?.slot}
         data-dot-repeat={slot?.repeat || undefined}
-        // the keyboard tabs to the first time, and arrows on to the others
-        tabIndex={slot?.repeat ? -1 : undefined}
+        // one Tab stop a lane, on the dot it is on, and against the roll on
+        // the first time it comes; the arrows reach the rest
+        tabIndex={!slot?.repeat && dotIndex === stop ? 0 : -1}
         data-reached={
           slot !== null ||
           runs.some(
@@ -1038,6 +1099,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
           }}
         >
           {motion}
+          {dotDescriptions}
           {selectionMarks}
           {VOICES.map((voiceIndex) => {
             const voice = voices[voiceIndex]
@@ -1064,7 +1126,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 soloed={soloed(voiceIndex)}
                 settingsOpen={settingsOf === voiceIndex}
                 presetsOpen={presetsOf === voiceIndex}
-                selectedDots={selectionOf(voiceIndex)}
                 onSelect={onSelect}
                 onSettings={setSettingsOf}
                 onPresets={setPresetsOf}
@@ -1146,19 +1207,18 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       {/* the roll's zoom, before the motion measures where things are */}
       {laidOut && <TimelineView target={lanes} />}
       {motion}
+      {dotDescriptions}
       {selectionMarks}
       {/* the lanes' own header, a section step tall, in the same columns as
           the lanes */}
       <div
         data-lanes-header
-        className={cn(
-          "grid h-section items-center border-b border-divider",
-          LANE_COLUMNS,
-        )}
+        className={cn("grid h-section items-center", LANE_COLUMNS)}
       >
-        <span className="truncate pl-panel text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
+        {/* the panel's heading, drawn as a label */}
+        <h2 className="m-0 ml-[calc(var(--midiseq-space-panel)-var(--midiseq-space-label))] min-w-0 justify-self-start truncate bg-background px-label text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
           <Localized name="sequencer-voice-patterns" />
-        </span>
+        </h2>
         <div className="col-span-2 flex min-w-0 items-center gap-label pr-group pl-strip">
           {/* the step's preview, while it is worked out or can't be */}
           <span className="min-w-0 flex-1 truncate text-tiny text-fg-tertiary">
@@ -1207,7 +1267,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             cycles={cycles}
             soloed={soloed(voiceIndex)}
             pointedDot={pointedIn(voiceIndex)}
-            selectedDots={selectionOf(voiceIndex)}
             open={
               opened === null
                 ? null

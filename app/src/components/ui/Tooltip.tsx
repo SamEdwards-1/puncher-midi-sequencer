@@ -98,6 +98,15 @@ export function Tooltip({
       }}
       onFocus={show}
       onBlur={close}
+      // Escape on the control dismisses the tooltip alone (WCAG 1.4.13):
+      // preventDefault tells a dialog or sheet around it to stay open. React
+      // runs this before any window listener, a dialog's included.
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault()
+          close()
+        }
+      }}
     >
       {cloneElement(children, {
         title: undefined,

@@ -5,10 +5,6 @@ import {
   VoiceIndex,
   VoiceSetting,
 } from "@midiseq/core"
-import LinkVariantIcon from "mdi-react/LinkVariantIcon"
-import LinkVariantOffIcon from "mdi-react/LinkVariantOffIcon"
-import VolumeHighIcon from "mdi-react/VolumeHighIcon"
-import VolumeOffIcon from "mdi-react/VolumeOffIcon"
 import {
   FC,
   Fragment,
@@ -46,7 +42,13 @@ import {
 import { Button } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
-import { PACE_OPTIONS } from "../ui/PaceIcon"
+import {
+  LinkVariantIcon,
+  LinkVariantOffIcon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from "../ui/mdi"
+import { paceOptions } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
 import { PresetsWand } from "./PresetsWand"
@@ -252,10 +254,10 @@ export const VoiceOptions: FC<{
         )
       case "transpose":
         // the transpose and the scale it fits to, a pair under one name,
-        // joined in the strip; in a row, ⋯'s panel or a sheet, a pair apart
-        // as before, the gears at their corners (a joined bar's go up into
-        // a name row a row hasn't); in a sheet too narrow for them side by
-        // side, one over the other
+        // joined in the strip; in a row, ⋯'s panel or a sheet, a pair apart,
+        // the first's gear at the row's name, the second's after it, as the
+        // gear left of it would sit on the first (2.5.8); in a sheet too
+        // narrow for them side by side, one over the other
         return (
           <StripRow label={localized["sequencer-transpose-amt"]} sheet={rows}>
             <div
@@ -292,6 +294,7 @@ export const VoiceOptions: FC<{
               <StripPart
                 target={target("transposeFit")}
                 className={sheet ? "min-w-[5.5rem] flex-1" : "w-[5.5rem]"}
+                beside={rows}
               >
                 {(shown) => (
                   <FitSelect
@@ -467,6 +470,7 @@ export const VoicePace: FC<{
   )
   const { editVoice } = usePatchEditor()
   const localized = useLocalization()
+  const format = useFormat()
   return (
     <StripControl
       label={localized["sequencer-pace"]}
@@ -485,7 +489,7 @@ export const VoicePace: FC<{
           )}
           withIcon
           value={shown(pace)}
-          options={PACE_OPTIONS}
+          options={paceOptions(format)}
           onChange={(next) => editVoice(voiceIndex, { pace: next })}
         />
       )}

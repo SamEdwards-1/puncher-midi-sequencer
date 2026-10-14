@@ -1,6 +1,7 @@
-import { PACE_LABELS, PACES, PaceId } from "@midiseq/core"
+import { PACES, PaceId } from "@midiseq/core"
 import type { CSSProperties } from "react"
 import glyphs from "../../assets/fonts/pace-glyphs.json"
+import type { Format, LocalizationKey } from "../../localize/useLocalization"
 import "../../assets/fonts/notes.css"
 
 // The private-use characters belong only to PUNCHER Notes. The mapping is
@@ -70,9 +71,38 @@ export const PaceIcon = ({
   )
 }
 
+// each note value's name; a pace id is one of these, or a count of bars,
+// with D after it for dotted or T for a triplet ("8thD", "16thT", "4bar")
+const NOTE_NAMES = {
+  "2nd": "sequencer-pace-half",
+  "4th": "sequencer-pace-4th",
+  "8th": "sequencer-pace-8th",
+  "16th": "sequencer-pace-16th",
+  "32nd": "sequencer-pace-32nd",
+} as const satisfies Record<string, LocalizationKey>
+
+/**
+ * A pace in the page's language (3.1.2): in English exactly the core's
+ * PACE_LABELS ("8th D", "16 Bars"), which the webmcp tools keep using.
+ */
+export const paceLabel = (say: Format, pace: PaceId): string => {
+  const bars = /^(\d+)bar$/.exec(pace)
+  if (bars !== null) {
+    return say("sequencer-pace-bars", { count: Number(bars[1]) })
+  }
+  const [, note, kind] = /^(\d+(?:nd|th))([DT]?)$/.exec(pace) ?? []
+  const name = say(NOTE_NAMES[note as keyof typeof NOTE_NAMES])
+  return kind === "D"
+    ? say("sequencer-pace-dotted", { note: name })
+    : kind === "T"
+      ? say("sequencer-pace-triplet", { note: name })
+      : name
+}
+
 // the paces as a ComboBox lists them, each with its note
-export const PACE_OPTIONS = PACES.map((pace) => ({
-  value: pace,
-  label: PACE_LABELS[pace],
-  icon: <PaceIcon pace={pace} />,
-}))
+export const paceOptions = (say: Format) =>
+  PACES.map((pace) => ({
+    value: pace,
+    label: paceLabel(say, pace),
+    icon: <PaceIcon pace={pace} />,
+  }))

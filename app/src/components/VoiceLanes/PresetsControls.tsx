@@ -10,7 +10,6 @@ import {
   RhythmSetting,
   VoiceIndex,
 } from "@midiseq/core"
-import ContentSaveOutlineIcon from "mdi-react/ContentSaveOutlineIcon"
 import {
   FC,
   FormEvent,
@@ -32,6 +31,7 @@ import { GearBlocks } from "../Modulation/ModulationButton"
 import { StripControl } from "../Strip/Strip"
 import { Button, ButtonGroup } from "../ui/Button"
 import { cn } from "../ui/cn"
+import { ContentSaveOutlineIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import {
   PatternReading,
@@ -363,7 +363,10 @@ export const PresetsNotes: FC<{
  * as Pattern n; Save (or Enter) puts it under Custom in the list, each one
  * undo, Cancel or Escape leaves it. With every slot held the button stays
  * in the tab order, aria-disabled, its tooltip saying to delete one first.
- * In a phone's `sheet`, 44 px tall.
+ * In the panel it shares the Euclidean steppers' row, `contents` so its
+ * pieces are that row's own: the button at the row's right end, and the
+ * name field, once open, on a line of its own under the row, at its right
+ * too. In a phone's `sheet`, a row of its own at the right, 44 px tall.
  */
 export const SavePreset: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   voiceIndex,
@@ -402,11 +405,14 @@ export const SavePreset: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
   }
   const tall = sheet && "h-11 rounded-[10px]"
   return (
-    <div data-preset-save className="flex flex-col gap-label">
+    <div
+      data-preset-save
+      className={sheet ? "flex flex-col items-end gap-label" : "contents"}
+    >
       <Button
         id={openerId}
         size="sm"
-        className={cn("self-start", tall)}
+        className={cn(!sheet && "ml-auto", tall)}
         aria-expanded={naming}
         aria-controls={naming ? fieldId : undefined}
         aria-disabled={full || undefined}
@@ -423,7 +429,10 @@ export const SavePreset: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
       {naming && (
         <form
           id={fieldId}
-          className="flex flex-wrap items-center gap-group"
+          className={cn(
+            "flex flex-wrap items-center justify-end gap-group",
+            sheet ? "self-stretch" : "basis-full",
+          )}
           onSubmit={save}
         >
           <input

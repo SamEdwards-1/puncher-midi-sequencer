@@ -1,4 +1,4 @@
-import { FC, useRef, useState } from "react"
+import { FC, useEffect, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useMobxSelector } from "../../hooks/useMobxSelector"
 import { useStores } from "../../hooks/useStores"
@@ -7,7 +7,8 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 /**
  * The patch's name, in the grid's bar where its title would be. A click
  * edits it in place: Enter or leaving the field keeps it, one undoable edit,
- * and Escape lets it be. A name left empty keeps the one it had.
+ * and Escape lets it be. A name left empty keeps the one it had. After Enter
+ * or Escape the focus goes back to the name, not to the page (WCAG 2.4.3).
  */
 export const PatchName: FC = () => {
   const { sequencerStore } = useStores()
@@ -22,6 +23,15 @@ export const PatchName: FC = () => {
   const [draft, setDraft] = useState<string | null>(null)
   // whether this edit is over, so the blur as the field goes adds nothing
   const done = useRef(false)
+  // the name, given the focus back once Enter or Escape ends the edit
+  const button = useRef<HTMLButtonElement>(null)
+  const refocus = useRef(false)
+  useEffect(() => {
+    if (draft === null && refocus.current) {
+      refocus.current = false
+      button.current?.focus()
+    }
+  }, [draft])
 
   const start = () => {
     done.current = false
@@ -58,8 +68,10 @@ export const PatchName: FC = () => {
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
+            refocus.current = true
             commit()
           } else if (event.key === "Escape") {
+            refocus.current = true
             cancel()
           }
         }}
@@ -70,6 +82,7 @@ export const PatchName: FC = () => {
 
   return (
     <button
+      ref={button}
       type="button"
       title={localized["sequencer-patch-rename"]}
       aria-label={format("sequencer-patch-name-of", { name })}

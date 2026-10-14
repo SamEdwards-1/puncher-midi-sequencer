@@ -48,6 +48,6 @@ export const moreItem = (options: DotOptions, item: string) => {
     }),
   )
   fireEvent.click(
-    within(screen.getByRole("menu")).getByRole("button", { name: item }),
+    within(screen.getByRole("menu")).getByRole("menuitem", { name: item }),
   )
 }

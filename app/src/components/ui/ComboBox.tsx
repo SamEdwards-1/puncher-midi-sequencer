@@ -1,5 +1,3 @@
-import CheckIcon from "mdi-react/CheckIcon"
-import ChevronDownIcon from "mdi-react/ChevronDownIcon"
 import {
   CSSProperties,
   KeyboardEvent,
@@ -15,6 +13,7 @@ import { useStores } from "../../hooks/useStores"
 import { observeDrag } from "../StepEditor/observeDrag"
 import { cn } from "./cn"
 import { dragTravel } from "./dragSpeed"
+import { CheckIcon, ChevronDownIcon } from "./mdi"
 
 export interface ComboOption<T> {
   value: T
@@ -83,11 +82,14 @@ export const scrollWithin = (container: HTMLElement, item: HTMLElement) => {
 }
 
 export interface ComboBoxProps<T> {
-  value: T
+  // null for none of the options, as for several dots set differently,
+  // the field then showing `placeholder`
+  value: T | null
   options: readonly ComboOption<T>[]
   onChange: (value: T) => void
   // its name, where no label around it gives it one
   "aria-label"?: string
+  placeholder?: string
   disabled?: boolean
   // the value's icon drawn before it in the field too, as a pace's note
   withIcon?: boolean
@@ -106,6 +108,7 @@ export const ComboBox = <T,>({
   options,
   onChange,
   "aria-label": label,
+  placeholder,
   disabled = false,
   withIcon = false,
   className,
@@ -142,6 +145,14 @@ export const ComboBox = <T,>({
     setQuery(null)
     setOpen(false)
   }
+
+  // once the query is cleared and the value shows as itself again
+  const reselect = (field: HTMLInputElement) =>
+    requestAnimationFrame(() => {
+      if (document.activeElement === field) {
+        field.select()
+      }
+    })
 
   const pick = (option: ComboOption<T> | undefined) => {
     if (option !== undefined && !Object.is(option.value, value)) {
@@ -269,21 +280,24 @@ export const ComboBox = <T,>({
           setActive(Math.min(shown.length - 1, Math.max(0, active + by)))
         }
         break
+      // Neither Enter nor Escape blurs the field: the focus would fall to
+      // the page (WCAG 2.4.3). The value shows all selected again instead,
+      // so typing replaces it.
       case "Enter":
         event.preventDefault()
         if (open) {
           pick(shown[active])
         }
-        field.blur()
+        reselect(field)
         break
       case "Escape":
-        // closes the list, and only the list, before it leaves the field
+        // closes the list, and only the list; with the list shut, Escape is
+        // the dialog's or sheet's around it
         if (open) {
           event.preventDefault()
           event.stopPropagation()
           close()
-        } else {
-          field.blur()
+          reselect(field)
         }
         break
     }
@@ -324,6 +338,7 @@ export const ComboBox = <T,>({
         disabled={disabled}
         autoComplete="off"
         spellCheck={false}
+        placeholder={placeholder}
         className="w-full min-w-0 grow cursor-ns-resize truncate bg-transparent pl-[0.4rem] font-normal outline-none focus:cursor-text disabled:cursor-default"
         value={query ?? options[selected]?.label ?? ""}
         onMouseDown={disabled ? undefined : onMouseDown}
@@ -421,7 +436,9 @@ export const ComboBox = <T,>({
                   onMouseMove={() => index !== active && setActive(index)}
                   onClick={() => {
                     pick(option)
-                    input.current?.blur()
+                    if (input.current !== null) {
+                      reselect(input.current)
+                    }
                   }}
                 >
                   <CheckIcon

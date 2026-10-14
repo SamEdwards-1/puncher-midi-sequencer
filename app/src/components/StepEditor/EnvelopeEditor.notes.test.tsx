@@ -10,15 +10,14 @@ import {
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
+import { frame } from "../../test/envelopeEditor"
 import { FakeClock, immediateStepWork, ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
 let rootStore: RootStore
 
-const svg = () =>
-  screen
-    .getByRole("application", { name: "Envelope" })
-    .querySelector("svg") as SVGSVGElement
+const svg = () => frame().querySelector("svg") as SVGSVGElement
 const dot = (voice: number, number: number) =>
   screen.getByRole("button", { name: `Voice ${voice} Dot ${number}` })
 // the dots showing a music note
@@ -72,7 +71,7 @@ const setup = (
     setStepNotes({ ...createDefaultPatch(), pace: "4th" }, 0, [60, 64]),
   )
   render(<App rootStore={rootStore} />)
-  fireEvent.click(screen.getByRole("button", { name: "Step 1" }))
+  fireEvent.click(screen.getByRole("button", { name: stepName(1) }))
   fireEvent.click(screen.getByRole("tab", { name: tab }))
   fireEvent.click(screen.getByRole("button", { name: "Edit points" }))
 }
@@ -283,7 +282,7 @@ describe("pointing at a note in the piano roll", () => {
     pointAt(middle(first))
     const filled = dot(1, 1).querySelector("[data-note-mark]")
     // on the voice's colour, as a ratchet count is
-    expect(filled).toHaveClass("text-on-surface")
+    expect(filled).toHaveClass("text-voice-on")
     expect(filled?.querySelector(".puncher-note")).not.toBeNull()
 
     pointAt(middle(second))

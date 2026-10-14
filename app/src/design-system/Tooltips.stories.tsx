@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import HandBackRightIcon from "mdi-react/HandBackRightIcon"
-import InformationOutlineIcon from "mdi-react/InformationOutlineIcon"
-import PencilIcon from "mdi-react/PencilIcon"
 import { expect, userEvent, within } from "storybook/test"
 import { Button, IconButton } from "../components/ui/Button"
+import {
+  HandBackRightIcon,
+  InformationOutlineIcon,
+  PencilIcon,
+} from "../components/ui/mdi"
 import { Tooltip } from "../components/ui/Tooltip"
 import { StoryLayout } from "./StoryLayout"
 

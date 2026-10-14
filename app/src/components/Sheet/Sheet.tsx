@@ -1,5 +1,4 @@
 import { VoiceIndex } from "@midiseq/core"
-import CloseIcon from "mdi-react/CloseIcon"
 import {
   FC,
   HTMLAttributes,
@@ -15,11 +14,8 @@ import {
 } from "../../design-system/SequencerPrimitives"
 import { useLocalization } from "../../localize/useLocalization"
 import { Button, IconButton } from "../ui/Button"
-
-// What a sheet's own popups are — a list, a menu, a gear's popover — which
-// Escape closes before the sheet; not a list a sheet holds as its content.
-const POPUP =
-  "[role='listbox']:not([data-sheet-list]), [role='menu'], [role='dialog']:not([data-sheet])"
+import { CloseIcon } from "../ui/mdi"
+import { modalOver, popupIn, wrapTab } from "../ui/modal"
 
 /**
  * A phone's sheet, from the bottom of the screen over the rest dimmed: its
@@ -97,41 +93,26 @@ export const Sheet: FC<
     const onKeyDown = (event: KeyboardEvent) => {
       // a sheet opened from this one, over it, has the keys
       const sheets = document.querySelectorAll("[data-sheet]")
-      if (sheets[sheets.length - 1] !== panel.current) {
+      // and so does a dialog opened over it, which is not inside the panel
+      if (
+        sheets[sheets.length - 1] !== panel.current ||
+        modalOver(panel.current)
+      ) {
         return
       }
-      // a list, a menu or a gear's popover open in it closes first
-      if (event.key === "Escape" && document.querySelector(POPUP) === null) {
-        close.current()
-      }
       // modal: Tab goes round the sheet rather than out to what it covers
-      const sheet = panel.current
-      if (event.key === "Tab" && sheet !== null) {
-        const stops = [
-          ...sheet.querySelectorAll<HTMLElement>(
-            "button, input:not([type='hidden']), select, textarea, a[href], [tabindex]:not([tabindex='-1'])",
-          ),
-        ].filter((each) => !each.matches(":disabled") && each.tabIndex >= 0)
-        const first = stops[0]
-        const last = stops[stops.length - 1]
-        const inside = sheet.contains(document.activeElement)
-        if (first === undefined) {
-          event.preventDefault()
-        } else if (
-          event.shiftKey &&
-          (!inside ||
-            document.activeElement === first ||
-            document.activeElement === sheet)
-        ) {
-          event.preventDefault()
-          last.focus()
-        } else if (
-          !event.shiftKey &&
-          (!inside || document.activeElement === last)
-        ) {
-          event.preventDefault()
-          first.focus()
-        }
+      if (panel.current !== null) {
+        wrapTab(event, panel.current)
+      }
+      // a list, a menu or a gear's popover open in it closes first, and
+      // Escape a control has used itself (preventDefault) is not for it
+      if (popupIn(panel.current)) {
+        return
+      }
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        // used: the toast (Toast.tsx) leaves an Escape that something took
+        event.preventDefault()
+        close.current()
       }
     }
     window.addEventListener("keydown", onKeyDown)
@@ -189,7 +170,10 @@ export const Sheet: FC<
             />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            <b className="truncate text-title font-semibold text-fg">{title}</b>
+            {/* the sheet's heading (1.3.1), drawn as its title */}
+            <h2 className="m-0 truncate text-title font-semibold text-fg">
+              {title}
+            </h2>
             <small className="truncate font-mono text-tiny text-fg-tertiary">
               {summary}
             </small>

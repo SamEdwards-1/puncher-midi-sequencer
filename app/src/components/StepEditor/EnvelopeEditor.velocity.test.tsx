@@ -19,6 +19,7 @@ import {
   Y,
 } from "../../test/envelopeEditor"
 import { editItem } from "../../test/menus"
+import { stepName } from "../../test/names"
 import { voiceSettings } from "../../test/voices"
 import { App } from "../App/App"
 
@@ -65,10 +66,10 @@ describe("the envelope editor", () => {
       // the grid's lowest key at the bottom, its highest at the top
       expect(keys()).toBe("60-76")
 
-      fireEvent.click(screen.getByRole("button", { name: "Step 6" }))
+      fireEvent.click(screen.getByRole("button", { name: stepName(6) }))
       expect(keys()).toBe("60-76")
       // and a step with nothing on it doesn't close them up either
-      fireEvent.click(screen.getByRole("button", { name: "Step 9" }))
+      fireEvent.click(screen.getByRole("button", { name: stepName(9) }))
       expect(keys()).toBe("60-76")
     })
 
@@ -405,7 +406,7 @@ describe("the envelope editor", () => {
     it("follows an accent picked on the dot", () => {
       setup(null, withNotes)
       fireEvent.contextMenu(dot(2))
-      pick(dotOptions(1, 2), "Accent", "−")
+      pick(dotOptions(1, 2), "Accent", "Softer")
       expect(velocities()).toEqual([64, 44])
     })
 
@@ -413,7 +414,7 @@ describe("the envelope editor", () => {
       setup(null, withNotes)
       fireEvent.contextMenu(dot(2))
       const options = dotOptions(1, 2)
-      const field = options.getByRole("textbox", { name: "Velocity" })
+      const field = options.getByRole("spinbutton", { name: "Velocity" })
       expect(field).toHaveValue("64")
 
       // near the + accent's 84, but kept as typed
@@ -435,7 +436,7 @@ describe("the envelope editor", () => {
       expect(
         within(options.getByRole("group", { name: "Accent" })).getByRole(
           "button",
-          { name: "+" },
+          { name: "Louder" },
         ),
       ).toHaveAttribute("aria-pressed", "true")
     })

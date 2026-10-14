@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
+import { stepName } from "../../test/names"
 import { openVoice } from "../../test/voices"
 import { App } from "./App"
 
@@ -24,8 +25,36 @@ describe("App", () => {
       expect(screen.getByRole("button", { name: action })).toBeInTheDocument()
     }
     // the first patch, Bitter Flare, has a grid of 16 steps
-    expect(screen.getByRole("button", { name: "Step 16" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Step 17" })).toBeNull()
+    expect(
+      screen.getByRole("button", { name: stepName(16) }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: stepName(17) })).toBeNull()
+  })
+
+  it("has a main landmark, an h1, and a heading on each panel", () => {
+    render(<App rootStore={createStore()} />)
+    const main = screen.getByRole("main")
+    expect(
+      within(main).getByRole("heading", { level: 1, name: "Puncher" }),
+    ).toBeInTheDocument()
+    for (const panel of ["Grid", "Patterns"]) {
+      expect(
+        within(screen.getByRole("region", { name: panel })).getByRole(
+          "heading",
+          { level: 2, name: panel },
+        ),
+      ).toBeInTheDocument()
+    }
+  })
+
+  it("names a voice's head by what it shows first, so it can be spoken", () => {
+    render(<App rootStore={createStore()} />)
+    // Bitter Flare's first voice
+    const head = screen.getByRole("button", { name: /^1 .+, select voice$/ })
+    const shown = head.textContent ?? ""
+    expect(head).toHaveAccessibleName(
+      `${shown.replace(/^1/, "1 ")}, select voice`,
+    )
   })
 
   it("plays, pauses and plays on, and stops", () => {
@@ -66,7 +95,7 @@ describe("App", () => {
     const previewStep = vi.spyOn(rootStore.player, "previewStep")
     const playStep = () => screen.getByRole("button", { name: "Step" })
 
-    fireEvent.click(screen.getByRole("button", { name: "Step 3" }))
+    fireEvent.click(screen.getByRole("button", { name: stepName(3) }))
     previewStep.mockClear()
     fireEvent.click(playStep())
     expect(previewStep).toHaveBeenCalledWith(2)
@@ -80,7 +109,7 @@ describe("App", () => {
     render(<App rootStore={rootStore} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Record" }))
-    fireEvent.click(screen.getByRole("button", { name: "Step 3" }))
+    fireEvent.click(screen.getByRole("button", { name: stepName(3) }))
 
     act(() => {
       for (const note of [60, 64, 67, 71]) {
@@ -133,14 +162,15 @@ describe("App", () => {
     expect(screen.queryByRole("menu", { name: "File" })).toBeNull()
 
     fireEvent.click(file)
-    fireEvent.keyDown(window, { key: "Escape" })
+    // from the item the menu focuses as it opens, where a key press lands
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" })
     expect(screen.queryByRole("menu", { name: "File" })).toBeNull()
   })
 
   it("drags a typed-in number up and down, as one undo", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
-    const tempo = screen.getByRole("textbox", { name: "Tempo" })
+    const tempo = screen.getByRole("spinbutton", { name: "Tempo" })
 
     vi.useFakeTimers({ toFake: ["performance"] })
     try {
@@ -183,7 +213,7 @@ describe("App", () => {
     render(<App rootStore={rootStore} />)
     // at the head of the open voice's dots
     openVoice(1)
-    const pattern = screen.getByRole("textbox", { name: "Pattern" })
+    const pattern = screen.getByRole("spinbutton", { name: "Pattern" })
     const dragging = () => "midiseqDragging" in document.documentElement.dataset
     expect(rootStore.sequencerStore.patch.voices[0].patternLength).toBe(16)
 
@@ -210,7 +240,7 @@ describe("App", () => {
     render(<App rootStore={rootStore} />)
     const transpose = within(
       screen.getByRole("group", { name: "Sequencer" }),
-    ).getByRole("textbox", { name: "Transpose" })
+    ).getByRole("spinbutton", { name: "Transpose" })
 
     const type = (text: string) => {
       fireEvent.focus(transpose)
@@ -228,7 +258,7 @@ describe("App", () => {
 
   it("focuses a typed-in number on a press that doesn't move", () => {
     render(<App rootStore={createStore()} />)
-    const tempo = screen.getByRole("textbox", { name: "Tempo" })
+    const tempo = screen.getByRole("spinbutton", { name: "Tempo" })
 
     fireEvent.mouseDown(tempo, { button: 0, clientY: 100 })
     fireEvent.mouseUp(document, { clientY: 100 })
