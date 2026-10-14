@@ -233,7 +233,7 @@ export const VoiceOptions: FC<{
                   <span
                     aria-hidden
                     className={cn(
-                      "flex-none text-right font-mono text-fg",
+                      "flex-none text-end font-mono text-fg",
                       sheet ? "w-12 text-title" : "w-10",
                     )}
                   >
@@ -415,7 +415,7 @@ export const VoiceOptions: FC<{
           ))}
           {/* ⋯ at the end of the last line, while it holds any */}
           {folded > 0 && (
-            <div className="ml-auto flex flex-none items-end" data-fold-more>
+            <div className="ms-auto flex flex-none items-end" data-fold-more>
               <StripMore
                 label={localized["sequencer-voice-more-panel"]}
                 open={moreOpen}
@@ -601,7 +601,7 @@ const ChannelInstrument: FC<{
                 {(shown) => (
                   <ComboBox
                     aria-label={localized["sequencer-voice-instrument"]}
-                    className={cn(COMPACT, "rounded-r-none")}
+                    className={cn(COMPACT, "rounded-e-none")}
                     value={shown(voice.program)}
                     options={INSTRUMENT_OPTIONS}
                     // muted, it has nothing to play the instrument
@@ -621,7 +621,7 @@ const ChannelInstrument: FC<{
                 disabled={!playsBuiltIn}
                 data-instrument-link
                 className={cn(
-                  "h-auto rounded-none border border-l-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                  "h-auto rounded-none border border-s-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
                   button,
                 )}
                 onClick={() => {
@@ -669,7 +669,7 @@ const ChannelInstrument: FC<{
                 title={localized["sequencer-synth-mute-hint"]}
                 active={!builtInOn}
                 className={cn(
-                  "h-auto rounded-l-none border border-l-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                  "h-auto rounded-s-none border border-s-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
                   button,
                 )}
                 onClick={() =>

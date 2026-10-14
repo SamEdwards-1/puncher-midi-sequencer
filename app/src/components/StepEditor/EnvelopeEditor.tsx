@@ -341,7 +341,7 @@ export const EnvelopeEditor: FC<{
           addLabel={localized["sequencer-step-add-cc"]}
           controls={laneToolsId}
           // on the dots that run down from the lanes, which show through it
-          className={cn("bg-dots bg-top pl-panel", GUTTER_RIGHT)}
+          className={cn("bg-dots bg-top ps-panel", GUTTER_RIGHT)}
         />
 
         {/* the lane's own settings and the tools, over the roll's ruler */}
@@ -349,7 +349,7 @@ export const EnvelopeEditor: FC<{
           className={cn(
             // one row where the column is wide enough, wrapping only when
             // it must
-            "flex flex-wrap items-end gap-strip border-b border-divider py-strip pl-panel",
+            "flex flex-wrap items-end gap-strip border-b border-divider py-strip ps-panel",
             GUTTER_RIGHT,
           )}
           id={laneToolsId}

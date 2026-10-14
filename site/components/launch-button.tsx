@@ -11,7 +11,7 @@ export function LaunchButton({ children }: { children: React.ReactNode }) {
       className="primary-button"
       onClick={() => track("launch_app", { link_location: "home" })}
     >
-      {children} <ArrowRight size={18} />
+      {children} <ArrowRight size={18} className="flip-rtl" />
     </a>
   )
 }

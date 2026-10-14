@@ -62,6 +62,17 @@ describe("format", () => {
     expect(format("en", "round {times}×", { times: 1.5 })).toBe("round 1.5×")
     expect(format("fr", "tour {times}×", { times: 1.5 })).toBe("tour 1,5×")
     expect(format("en", "{n} notes", { n: 1234 })).toBe("1234 notes")
+    expect(format("en", "{n} samples", { n: 100000 })).toBe("100,000 samples")
+    // in Latin digits, as every other number in the app is
+    expect(format("fa", "{times}×", { times: 1.5 })).toBe("⁨1.5⁩×")
+  })
+
+  it("keeps a value whole in right-to-left text", () => {
+    // isolated, "+3" can't come out "3+" among Persian words
+    expect(format("fa", "{amount} نیم‌پرده", { amount: "+3" })).toBe(
+      "⁨+3⁩ نیم‌پرده",
+    )
+    expect(format("en", "{amount} st", { amount: "+3" })).toBe("+3 st")
   })
 })
 
@@ -170,6 +181,9 @@ describe("languages", () => {
     expect(languageOf("fr-CA")).toBe("fr")
     expect(languageOf("sk-SK")).toBe("sk")
     expect(languageOf("ja-JP")).toBe("ja")
+    expect(languageOf("ko-KR")).toBe("ko")
+    expect(languageOf("th-TH")).toBe("th")
+    expect(languageOf("fa-IR")).toBe("fa")
     expect(languageOf("zh-CN")).toBe("zh-Hans")
     expect(languageOf("zh-Hans-HK")).toBe("zh-Hans")
     expect(languageOf("zh")).toBe("zh-Hans")

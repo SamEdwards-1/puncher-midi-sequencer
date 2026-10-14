@@ -590,7 +590,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
         // The strip's far end, one element whichever it holds, so the
         // lanes' motion drops it in with the rest even when it changes
         // from one to the other as the strip is first measured.
-        <div className="ml-auto flex flex-none items-end" data-dot-end>
+        <div className="ms-auto flex flex-none items-end" data-dot-end>
           {inline ? (
             // a bar for each group, a move's under its name
             <div className="flex items-end gap-group" data-dot-edits>

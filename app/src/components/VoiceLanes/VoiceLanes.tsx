@@ -1063,10 +1063,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         className={cn("grid h-section items-center", LANE_COLUMNS)}
       >
         {/* the panel's heading, drawn as a label */}
-        <h2 className="m-0 ml-[calc(var(--midiseq-space-panel)-var(--midiseq-space-label))] min-w-0 justify-self-start truncate bg-background px-label text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
+        <h2 className="m-0 ms-[calc(var(--midiseq-space-panel)-var(--midiseq-space-label))] min-w-0 justify-self-start truncate bg-background px-label text-tiny font-semibold uppercase tracking-[0.06em] text-fg-tertiary">
           <Localized name="sequencer-voice-patterns" />
         </h2>
-        <div className="col-span-2 flex min-w-0 items-center gap-label pr-group pl-strip">
+        <div className="col-span-2 flex min-w-0 items-center gap-label pe-group ps-strip">
           {/* the step's preview, while it is worked out or can't be */}
           <span className="min-w-0 flex-1 truncate text-tiny text-fg-tertiary">
             {preview.status !== undefined &&

@@ -25,7 +25,7 @@ export const Accordion: FC<{
       aria-expanded={open}
       onClick={() => onOpen(!open)}
       className={cn(
-        "flex min-w-0 items-center gap-2 px-3 py-2 text-left text-body hover:bg-highlight",
+        "flex min-w-0 items-center gap-2 px-3 py-2 text-start text-body hover:bg-highlight",
         open ? "bg-highlight font-medium text-fg" : "text-fg-secondary",
       )}
     >
@@ -39,9 +39,9 @@ export const Accordion: FC<{
         </span>
       )}
       {open ? (
-        <ChevronUpIcon size={18} className="ml-auto flex-none" />
+        <ChevronUpIcon size={18} className="ms-auto flex-none" />
       ) : (
-        <ChevronDownIcon size={18} className="ml-auto flex-none" />
+        <ChevronDownIcon size={18} className="ms-auto flex-none" />
       )}
     </button>
     {open && <div className="flex flex-col gap-1 px-3 py-3">{children}</div>}

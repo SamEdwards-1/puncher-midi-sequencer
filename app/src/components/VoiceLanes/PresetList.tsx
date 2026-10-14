@@ -440,7 +440,7 @@ export const PresetList: FC<{
                           data-preset={preset.id}
                           data-custom={preset.custom || undefined}
                           className={cn(
-                            "col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-sm py-[0.2rem] pl-[0.3rem] text-body",
+                            "col-span-full grid cursor-pointer grid-cols-subgrid items-center rounded-sm py-[0.2rem] ps-[0.3rem] text-body",
                             sheet && "min-h-11 py-[0.4rem]",
                             lit ? "bg-theme text-on-surface" : "text-fg",
                           )}
@@ -465,7 +465,7 @@ export const PresetList: FC<{
                               "flex items-center",
                               sheet
                                 ? "col-start-2 row-start-2 pt-[0.3rem]"
-                                : "pl-2",
+                                : "ps-2",
                             )}
                           >
                             <RhythmDots dots={preset.dots} />
@@ -473,7 +473,7 @@ export const PresetList: FC<{
                           <span
                             data-preset-pace
                             className={cn(
-                              "flex items-center justify-end gap-[0.3rem] whitespace-nowrap pl-3",
+                              "flex items-center justify-end gap-[0.3rem] whitespace-nowrap ps-3",
                               sheet && "col-start-3 row-start-1",
                               !lit && "text-fg-secondary",
                             )}
@@ -534,7 +534,7 @@ export const PresetList: FC<{
               key={id}
               data-preset-actions-of={id}
               className={cn(
-                "absolute z-[1] flex items-center justify-end gap-[2px] pr-1",
+                "absolute z-[1] flex items-center justify-end gap-[2px] pe-1",
                 onLit && "[&_button]:text-on-surface",
                 isAnchor
                   ? cn(

@@ -121,9 +121,9 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
   return (
     <div
       className={cn(
-        "-ml-panel",
+        "-ms-panel",
         BLEED_RIGHT,
-        "flex flex-col gap-group border-t border-divider pl-panel",
+        "flex flex-col gap-group border-t border-divider ps-panel",
         GUTTER_RIGHT,
         "pt-group",
       )}

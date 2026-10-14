@@ -14,13 +14,13 @@ import { GUTTER_RIGHT } from "./Panel"
 const ROW =
   "group/field flex items-center py-[0.3rem] text-body text-fg-secondary"
 const LABEL = "order-1 min-w-0 max-w-[5.5rem]"
-const ASIDE = "order-2 mr-0.5 flex flex-none items-center"
+const ASIDE = "order-2 me-0.5 flex flex-none items-center"
 // a grid of one, so the control is stretched across it as it always was
 const CONTROL =
-  "ds-field-control order-3 ml-auto grid w-[calc(100%-6rem)] flex-none"
+  "ds-field-control order-3 ms-auto grid w-[calc(100%-6rem)] flex-none"
 
 export const Fields: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className={cn("flex flex-col pl-4", GUTTER_RIGHT, "pt-2 pb-3")}>
+  <div className={cn("flex flex-col ps-4", GUTTER_RIGHT, "pt-2 pb-3")}>
     {children}
   </div>
 )
@@ -36,7 +36,7 @@ const LiveMark: FC<{ live: boolean; label?: string }> = ({ live, label }) =>
         aria-hidden
         size={12}
         data-live-mark
-        className="ml-1 inline align-[-0.1em] text-envelope"
+        className="ms-1 inline align-[-0.1em] text-envelope"
       />
       {label !== undefined && <span className="sr-only"> {label}</span>}
     </>

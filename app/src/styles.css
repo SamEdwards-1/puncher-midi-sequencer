@@ -158,9 +158,9 @@
   --midiseq-control-radius: 3px;
 }
 
-/* booksss and Inter have no Japanese or Chinese, so those languages name
-   the system fonts that do, rather than leave the browser to pick one per
-   character. */
+/* booksss and Inter have no Japanese, Chinese, Korean, Thai or Persian, so
+   those languages name the system fonts that do, rather than leave the
+   browser to pick one per character. */
 :root:lang(ja) {
   --midiseq-font:
     "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
@@ -172,6 +172,23 @@
     "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
     "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
     sans-serif;
+}
+:root:lang(ko) {
+  --midiseq-font:
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+:root:lang(th) {
+  --midiseq-font:
+    "booksss", Inter, -apple-system, BlinkMacSystemFont, Avenir, Lato,
+    Thonburi, "Leelawadee UI", "Noto Sans Thai", sans-serif;
+}
+/* Persian: the system UI fonts first, which draw Persian as well as Latin,
+   so a label mixing the two (MIDI, CC, note names) reads as one */
+:root:lang(fa) {
+  --midiseq-font:
+    Vazirmatn, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma,
+    "Noto Sans Arabic", sans-serif;
 }
 
 :root[data-theme="light"] {
@@ -364,6 +381,16 @@
 
   .midiseq button:disabled {
     cursor: default;
+  }
+
+  /* A field or a button runs the way its own text does, so in Persian
+     "120 BPM", "+12", "1 Bar" and "16-bit" don't come out as "BPM 120",
+     "12+", "Bar 1" and "bit-16". */
+  .midiseq input,
+  .midiseq select,
+  .midiseq textarea,
+  .midiseq button {
+    unicode-bidi: plaintext;
   }
 
   /* While a number is dragged (see Stepper) the mouse is hidden, and nothing

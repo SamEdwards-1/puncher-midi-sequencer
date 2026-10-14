@@ -29,10 +29,10 @@ export interface LaneTab {
 
 // a tab has a ground of its own, over the dots behind the row
 const TAB =
-  "flex h-7 flex-none items-center gap-group whitespace-nowrap rounded-t-control border-b-[0.15rem] bg-background-secondary pl-2 text-small"
+  "flex h-7 flex-none items-center gap-group whitespace-nowrap rounded-t-control border-b-[0.15rem] bg-background-secondary ps-2 text-small"
 // a little room on the right, more where the × sits
-const TAB_RIGHT = "pr-3"
-const TAB_RIGHT_REMOVE = "pr-7"
+const TAB_RIGHT = "pe-3"
+const TAB_RIGHT_REMOVE = "pe-7"
 // the row's gap, the spacing scale's label step, and the overflow and add
 // buttons' widths
 const GAP = 4

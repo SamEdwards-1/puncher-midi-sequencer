@@ -1367,6 +1367,8 @@ export const EnvelopeGraph: FC<{
       ref={scroller}
       data-roll
       className="overflow-x-hidden overflow-y-auto"
+      // time runs left to right, as in any DAW, whichever way the text runs
+      dir="ltr"
       style={{ height: ROLL_RULER + height }}
       onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
     >
@@ -1382,7 +1384,7 @@ export const EnvelopeGraph: FC<{
       >
         {/* the ruler's corner, over the keys */}
         <div
-          className="flex items-center justify-center border-r border-b border-divider"
+          className="flex items-center justify-center border-e border-b border-divider"
           style={{ background: "var(--midiseq-ruler-background)" }}
           data-ruler-corner
         >
@@ -1415,14 +1417,14 @@ export const EnvelopeGraph: FC<{
             view={view}
             stepBeats={stepBeats}
             onView={setView}
-            className="absolute top-0 right-0 h-full bg-[var(--midiseq-ruler-background)] pl-1"
+            className="absolute top-0 right-0 h-full bg-[var(--midiseq-ruler-background)] ps-1"
           />
         </div>
         <div
           className="border-b border-divider"
           style={{ background: "var(--midiseq-ruler-background)" }}
         />
-        <div className="border-r border-divider">
+        <div className="border-e border-divider">
           <PianoKeys
             rows={rows}
             collapsed={collapsed}
@@ -1943,7 +1945,7 @@ export const EnvelopeGraph: FC<{
                 <span
                   key={cc}
                   data-axis-value={cc}
-                  className="pointer-events-none absolute right-0 -translate-y-1/2 truncate whitespace-nowrap rounded-sm pr-0.5 pl-1"
+                  className="pointer-events-none absolute right-0 -translate-y-1/2 truncate whitespace-nowrap rounded-sm pe-0.5 ps-1"
                   style={{
                     top: toY(plot, cc),
                     maxWidth: MAX_AXIS_WIDTH,

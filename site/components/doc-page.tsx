@@ -4,31 +4,37 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import Markdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { Navigation } from "../../../components/navigation"
-import { Screenshot } from "../../../components/screenshot"
-import { docs, getDoc } from "../../../lib/docs"
+import { docsFor } from "../lib/docs"
+import {
+  localized,
+  SITE_LANGUAGES,
+  type SiteLanguage,
+  stringsFor,
+} from "../lib/i18n"
+import { Navigation } from "./navigation"
+import { Screenshot } from "./screenshot"
 
-export function generateStaticParams() {
-  return docs.map(({ slug }) => ({ slug }))
+/** A guide's title and description, and where it is in each language. */
+export function docMetadata(lang: SiteLanguage, slug: string): Metadata {
+  const doc = docsFor(lang).find((each) => each.slug === slug)
+  return {
+    title: doc?.title,
+    description: doc?.description,
+    alternates: {
+      languages: Object.fromEntries(
+        SITE_LANGUAGES.map((each) => [each, localized(each, `/docs/${slug}`)]),
+      ),
+    },
+  }
 }
-export const dynamicParams = false
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
-  const doc = getDoc((await params).slug)
-  return { title: doc?.title, description: doc?.description }
-}
-
-export default async function DocPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}) {
-  const doc = getDoc((await params).slug)
+/** A guide, in a language, with the guides around it. */
+export function DocPage({ lang, slug }: { lang: SiteLanguage; slug: string }) {
+  const docs = docsFor(lang)
+  const doc = docs.find((each) => each.slug === slug)
   if (!doc) notFound()
+  const t = stringsFor(lang).guide
+  const guide = (each: string) => localized(lang, `/docs/${each}`)
   const position = docs.indexOf(doc)
   const previous = docs[position - 1]
   const next = docs[position + 1]
@@ -36,12 +42,15 @@ export default async function DocPage({
     <div className="docs-layout">
       <aside className="sidebar">
         <Navigation
+          lang={lang}
           items={docs.map(({ slug, title, group }) => ({ slug, title, group }))}
         />
       </aside>
-      <main id="main" className="doc-main">
+      <main id="main" className="doc-main" lang={lang}>
         <div className="doc-breadcrumb">
-          <Link href="/">Support</Link>
+          <Link href={localized(lang, "/")}>
+            {stringsFor(lang).header.support}
+          </Link>
           <span>/</span>
           <span>{doc.group}</span>
         </div>
@@ -51,8 +60,8 @@ export default async function DocPage({
           <p>{doc.description}</p>
         </header>
         <details className="mobile-toc">
-          <summary>On this page</summary>
-          <nav aria-label="Page contents">
+          <summary>{t.onThisPage}</summary>
+          <nav aria-label={t.pageContents}>
             {doc.sections.map((section) => (
               <a key={section.id} href={`#${section.id}`}>
                 {section.title}
@@ -73,12 +82,19 @@ export default async function DocPage({
                 <Markdown
                   remarkPlugins={[remarkGfm]}
                   components={{
+                    // a link to another guide stays in this language
+                    a: ({ href, children }) =>
+                      href?.startsWith("/docs/") ? (
+                        <Link href={localized(lang, href)}>{children}</Link>
+                      ) : (
+                        <a href={href}>{children}</a>
+                      ),
                     table: ({ children }) => (
                       <section
                         className="table-scroll"
                         // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll this overflow region.
                         tabIndex={0}
-                        aria-label={`${section.title} reference table`}
+                        aria-label={t.referenceTable(section.title)}
                       >
                         <table>{children}</table>
                       </section>
@@ -91,17 +107,18 @@ export default async function DocPage({
               {section.image && (
                 <Screenshot
                   src={section.image}
+                  lang={lang}
                   caption={section.caption || section.title}
                 />
               )}
             </section>
           ))}
         </article>
-        <nav aria-label="Adjacent guides" className="page-pagination">
+        <nav aria-label={t.adjacentGuides} className="page-pagination">
           {previous ? (
-            <Link href={`/docs/${previous.slug}`}>
+            <Link href={guide(previous.slug)}>
               <span>
-                <ArrowLeft size={14} /> Previous
+                <ArrowLeft size={14} className="flip-rtl" /> {t.previous}
               </span>
               <strong>{previous.title}</strong>
             </Link>
@@ -109,21 +126,21 @@ export default async function DocPage({
             <span />
           )}
           {next && (
-            <Link href={`/docs/${next.slug}`} className="next">
+            <Link href={guide(next.slug)} className="next">
               <span>
-                Next <ArrowRight size={14} />
+                {t.next} <ArrowRight size={14} className="flip-rtl" />
               </span>
               <strong>{next.title}</strong>
             </Link>
           )}
         </nav>
         <div className="doc-bottom">
-          PUNCHER <span>/ Support & documentation</span>
+          PUNCHER <span>/ {t.supportAndDocs}</span>
         </div>
       </main>
       <aside className="toc">
-        <p>On this page</p>
-        <nav aria-label="On this page">
+        <p>{t.onThisPage}</p>
+        <nav aria-label={t.onThisPage}>
           {doc.sections.map((section) => (
             <a key={section.id} href={`#${section.id}`}>
               {section.title}
@@ -131,10 +148,10 @@ export default async function DocPage({
           ))}
         </nav>
         <div className="toc-help">
-          <span className="eyebrow">NEED A HAND?</span>
-          <p>Start with the signal path.</p>
-          <Link href="/docs/troubleshooting">
-            Troubleshooting <ArrowUpRight size={13} />
+          <span className="eyebrow">{t.needAHand}</span>
+          <p>{t.signalPath}</p>
+          <Link href={guide("troubleshooting")}>
+            {t.troubleshooting} <ArrowUpRight size={13} className="flip-rtl" />
           </Link>
         </div>
       </aside>

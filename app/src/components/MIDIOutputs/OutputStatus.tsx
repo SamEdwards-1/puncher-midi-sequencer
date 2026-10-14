@@ -4,12 +4,19 @@ import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
 import { useStores } from "../../hooks/useStores"
-import { Localized, useLocalization } from "../../localize/useLocalization"
+import { docsPath } from "../../localize/localization"
+import {
+  Language,
+  Localized,
+  useCurrentLanguage,
+  useLocalization,
+} from "../../localize/useLocalization"
 import { Toast, ToastAction, ToastLink, ToastTone } from "../ui/Toast"
 
-// The docs' list of browsers with Web MIDI, and what to do in Safari
-const BROWSER_SUPPORT_URL =
-  "https://www.punchermidi.app/docs/introduction#browser-support"
+// The docs' list of browsers with Web MIDI, and what to do in Safari, in
+// the reader's language
+const browserSupportUrl = (language: Language) =>
+  `https://www.punchermidi.app${docsPath(language, "/docs/introduction")}#browser-support`
 
 /**
  * Why nothing is happening, said in a toast rather than inside the
@@ -27,6 +34,7 @@ export const OutputStatus: FC = () => {
   const { isRecording } = useRecorder()
   const { isPlaying } = usePlayer()
   const localized = useLocalization()
+  const language = useCurrentLanguage()
   // dismissed until it's something else that's wrong, or play is pressed
   // with it still wrong
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -85,7 +93,7 @@ export const OutputStatus: FC = () => {
             <Localized name="sequencer-status-open-settings" />
           </ToastAction>
         ) : shown === "midi-unsupported" ? (
-          <ToastLink href={BROWSER_SUPPORT_URL}>
+          <ToastLink href={browserSupportUrl(language)}>
             <Localized name="sequencer-midi-unsupported-browsers" />
           </ToastLink>
         ) : undefined

@@ -186,7 +186,7 @@ export const Toast: FC<{
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "fixed left-4 z-40 flex max-w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-lg border py-2 pl-4 pr-2 text-small leading-5 text-white shadow-[0_1rem_3rem_var(--midiseq-shadow)]",
+          "fixed start-4 z-40 flex max-w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-lg border py-2 ps-4 pe-2 text-small leading-5 text-white shadow-[0_1rem_3rem_var(--midiseq-shadow)]",
           side === "bottom" ? "bottom-4" : "top-4",
           // A phone's sheet can live inside a lower stacking layer. Keep
           // the toast behind its backdrop while a modal is open.

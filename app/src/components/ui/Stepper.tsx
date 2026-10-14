@@ -252,7 +252,7 @@ export const Stepper: FC<StepperProps> = ({
       {inlineLabel !== undefined && (
         <span
           aria-hidden
-          className="pointer-events-none flex flex-none items-center pl-1 text-small text-fg-tertiary"
+          className="pointer-events-none flex flex-none items-center ps-1 text-small text-fg-tertiary"
         >
           {inlineLabel}
         </span>

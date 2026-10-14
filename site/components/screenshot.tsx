@@ -4,24 +4,28 @@ import { Expand, X } from "lucide-react"
 import Image from "next/image"
 import { useRef } from "react"
 import { track } from "../lib/analytics"
+import { type SiteLanguage, stringsFor } from "../lib/i18n"
 import { screenshots } from "../lib/screenshots"
 
 export function Screenshot({
   src,
   caption,
+  lang,
   hero = false,
 }: {
   src: keyof typeof screenshots
   caption: string
+  lang: SiteLanguage
   hero?: boolean
 }) {
+  const t = stringsFor(lang).screenshot
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <figure className={hero ? "screenshot hero-screenshot" : "screenshot"}>
       <button
         type="button"
         className="screenshot-button"
-        aria-label={`Enlarge screenshot: ${caption}`}
+        aria-label={t.enlarge(caption)}
         onClick={() => {
           dialog.current?.showModal()
           track("screenshot_open", { screenshot: src })
@@ -49,7 +53,7 @@ export function Screenshot({
         <button
           type="button"
           className="image-close icon-button"
-          aria-label="Close screenshot"
+          aria-label={t.close}
           onClick={() => dialog.current?.close()}
         >
           <X size={22} />

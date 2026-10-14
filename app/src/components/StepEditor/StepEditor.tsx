@@ -262,7 +262,7 @@ export const StepEditor: FC<{
             stays one row, the scale giving way. */}
             <div
               className={cn(
-                "box-border flex min-h-10 items-center gap-x-strip gap-y-label py-label pl-panel",
+                "box-border flex min-h-10 items-center gap-x-strip gap-y-label py-label ps-panel",
                 phone ? "border-b border-divider" : "@max-[30rem]:flex-wrap",
                 GUTTER_RIGHT,
               )}
@@ -275,7 +275,7 @@ export const StepEditor: FC<{
                   they are. It starts at the pane's edge, as the Patterns
                   pane under it does, the chevron where it was. */}
               <div
-                className="relative -my-label -ml-panel flex min-w-0 items-center gap-x-strip self-stretch rounded-r-control py-label pr-strip pl-panel hover:bg-highlight has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-[var(--midiseq-focus,var(--midiseq-theme))] has-[button:focus-visible]:outline-solid"
+                className="relative -my-label -ms-panel flex min-w-0 items-center gap-x-strip self-stretch rounded-e-control py-label pe-strip ps-panel hover:bg-highlight has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-[var(--midiseq-focus,var(--midiseq-theme))] has-[button:focus-visible]:outline-solid"
                 data-step-editor-toggle
               >
                 <button
@@ -300,7 +300,7 @@ export const StepEditor: FC<{
                   // The glyph's left edge is the Patterns label's: the button is as wide as
                   // the glyph and pulled in by its own padding, and the margin
                   // keeps the title where it was.
-                  className="-ml-1 mr-[0.65rem] flex h-[1.4rem] w-4 flex-none items-center justify-center text-fg-secondary outline-none after:absolute after:inset-0 after:content-['']"
+                  className="-ms-1 me-[0.65rem] flex h-[1.4rem] w-4 flex-none items-center justify-center text-fg-secondary outline-none after:absolute after:inset-0 after:content-['']"
                   onClick={() => setOpen(!open)}
                 >
                   <ChevronDownIcon
@@ -377,7 +377,7 @@ export const StepEditor: FC<{
               </div>
               <div
                 className={cn(
-                  "ml-auto flex flex-none items-center justify-end gap-strip",
+                  "ms-auto flex flex-none items-center justify-end gap-strip",
                   !phone && "@max-[30rem]:shrink @max-[30rem]:flex-wrap",
                 )}
               >
@@ -463,7 +463,7 @@ export const StepEditor: FC<{
                 >
                   {/* the scale's keys, and how many notes the step has of those
                 the voices can play */}
-                  <div className="flex flex-col items-start gap-strip border-r border-divider px-panel py-strip @min-[36rem]:flex-row">
+                  <div className="flex flex-col items-start gap-strip border-e border-divider px-panel py-strip @min-[36rem]:flex-row">
                     {scale !== null && <ScaleKeys scale={scale} />}
                     <dl className="m-0 flex flex-col gap-label">
                       <dt className={LABEL}>
@@ -487,7 +487,7 @@ export const StepEditor: FC<{
                   <div
                     ref={noteList}
                     className={cn(
-                      "flex min-w-0 flex-col gap-label pl-panel",
+                      "flex min-w-0 flex-col gap-label ps-panel",
                       GUTTER_RIGHT,
                       "py-strip text-fg-secondary",
                     )}
@@ -653,7 +653,7 @@ export const StepEditor: FC<{
                       )}
                       {/* the whole step up or down, at the far end */}
                       <ButtonGroup
-                        className="ml-auto"
+                        className="ms-auto"
                         aria-label={localized["sequencer-step-transpose"]}
                       >
                         {TRANSPOSES.map(([semitones, name]) => (

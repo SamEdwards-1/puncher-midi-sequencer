@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   ArrowUpRight,
+  Languages,
   Menu,
   Moon,
   Search,
@@ -14,7 +15,19 @@ import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { track } from "../lib/analytics"
 import { appUrl } from "../lib/config"
+import {
+  LANGUAGE_NAMES,
+  localized,
+  SITE_LANGUAGES,
+  type SiteLanguage,
+  stringsFor,
+  unlocalized,
+} from "../lib/i18n"
+
 import { Navigation } from "./navigation"
+
+// the language chosen in the menu, which the page's first script reads
+const LANGUAGE_KEY = "puncher-docs-language"
 
 type SearchDoc = {
   slug: string
@@ -24,7 +37,14 @@ type SearchDoc = {
   sections: { id: string; title: string; body: string }[]
 }
 
-export function Header({ index }: { index: SearchDoc[] }) {
+export function Header({
+  index,
+  lang,
+}: {
+  index: SearchDoc[]
+  lang: SiteLanguage
+}) {
+  const t = stringsFor(lang).header
   const pathname = usePathname()
   const previousPath = useRef(pathname)
   const searchDialog = useRef<HTMLDialogElement>(null)
@@ -76,17 +96,31 @@ export function Header({ index }: { index: SearchDoc[] }) {
       /* Theme still works if storage is unavailable. */
     }
   }
+  // The same page in another language, loaded afresh: its words, and for
+  // Persian its direction, are set as the page loads.
+  const changeLanguage = (value: SiteLanguage) => {
+    try {
+      localStorage.setItem(LANGUAGE_KEY, value)
+    } catch {
+      /* The menu still works if storage is unavailable. */
+    }
+    track("language_change", { value })
+    window.location.assign(
+      localized(value, unlocalized(pathname)) + window.location.hash,
+    )
+  }
+  const guide = (slug: string) => localized(lang, `/docs/${slug}`)
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const results = index
     .flatMap((doc) => {
       if (!terms.length)
-        return [{ ...doc, href: `/docs/${doc.slug}`, excerpt: doc.description }]
+        return [{ ...doc, href: guide(doc.slug), excerpt: doc.description }]
       if (
         terms.every((term) =>
           `${doc.title} ${doc.description}`.toLowerCase().includes(term),
         )
       ) {
-        return [{ ...doc, href: `/docs/${doc.slug}`, excerpt: doc.description }]
+        return [{ ...doc, href: guide(doc.slug), excerpt: doc.description }]
       }
       const section = doc.sections.find((section) =>
         terms.every((term) =>
@@ -97,7 +131,7 @@ export function Header({ index }: { index: SearchDoc[] }) {
         ? [
             {
               ...doc,
-              href: `/docs/${doc.slug}#${section.id}`,
+              href: `${guide(doc.slug)}#${section.id}`,
               excerpt: section.title,
             },
           ]
@@ -111,52 +145,70 @@ export function Header({ index }: { index: SearchDoc[] }) {
         <div className="header-inner">
           <div className="brand">
             <Link
-              href="/"
-              aria-label="PUNCHER support home"
+              href={localized(lang, "/")}
+              aria-label={t.home}
               className="brand-logo"
             />
             <span className="brand-divider" />
-            <Link href="/docs/introduction" className="brand-label">
-              Field guide
+            <Link href={guide("introduction")} className="brand-label">
+              {t.fieldGuide}
             </Link>
           </div>
           <button
             type="button"
             className="header-search"
-            aria-label="Search documentation"
+            aria-label={t.search}
             onClick={() => {
               searchDialog.current?.showModal()
               input.current?.focus()
             }}
           >
             <Search size={16} />
-            <span>Search documentation</span>
+            <span>{t.search}</span>
             <kbd>Ctrl K</kbd>
           </button>
           <nav aria-label="Main" className="main-nav">
-            <Link href="/" className="support-link">
-              Support
+            <Link href={localized(lang, "/")} className="support-link">
+              {t.support}
             </Link>
             <a
               href={appUrl}
               className="launch-link"
               onClick={() => track("launch_app", { link_location: "header" })}
             >
-              Launch app <ArrowUpRight size={15} />
+              {t.launchApp} <ArrowUpRight size={15} />
             </a>
             <span className="header-separator" />
+            {/* the menu beside its icon; on a phone, just the icon */}
+            <label className="language-picker">
+              <Languages size={17} aria-hidden />
+              <select
+                className="language-select"
+                aria-label={t.language}
+                value={lang}
+                onChange={(event) =>
+                  changeLanguage(event.target.value as SiteLanguage)
+                }
+              >
+                {SITE_LANGUAGES.map((each) => (
+                  <option key={each} value={each} lang={each}>
+                    {LANGUAGE_NAMES[each]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="icon-button"
               onClick={() => changeMode(mode === "dark" ? "light" : "dark")}
-              aria-label={`Switch to ${mode === "dark" ? "light" : "dark"} mode`}
+              aria-label={mode === "dark" ? t.lightMode : t.darkMode}
             >
               {mode === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
             <button
               type="button"
               className="icon-button mobile-menu-button"
-              aria-label="Open documentation menu"
+              aria-label={t.openMenu}
               onClick={() => menuDialog.current?.showModal()}
             >
               <Menu size={21} />
@@ -167,7 +219,7 @@ export function Header({ index }: { index: SearchDoc[] }) {
       <dialog
         ref={searchDialog}
         className="search-dialog"
-        aria-label="Search documentation"
+        aria-label={t.search}
         onClick={(event) => {
           if (event.target === event.currentTarget)
             searchDialog.current?.close()
@@ -187,15 +239,15 @@ export function Header({ index }: { index: SearchDoc[] }) {
             <Search size={21} />
             <input
               ref={input}
-              aria-label="Search documentation"
-              placeholder="Search steps, voices, MIDI…"
+              aria-label={t.search}
+              placeholder={t.searchPlaceholder}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
             <button
               type="button"
               className="icon-button"
-              aria-label="Close search"
+              aria-label={t.closeSearch}
               onClick={() => searchDialog.current?.close()}
             >
               <X size={19} />
@@ -204,8 +256,8 @@ export function Header({ index }: { index: SearchDoc[] }) {
           <div className="search-results">
             <p className="eyebrow" aria-live="polite">
               {terms.length
-                ? `${results.length} matching guides`
-                : "Popular guides"}
+                ? t.matchingGuides(results.length)
+                : t.popularGuides}
             </p>
             {results.map((result) => (
               <Link
@@ -223,32 +275,26 @@ export function Header({ index }: { index: SearchDoc[] }) {
               </Link>
             ))}
             {!results.length && (
-              <p className="empty-search">
-                No guides match “{query}”. Try “MIDI”, “velocity”, or “export”.
-              </p>
+              <p className="empty-search">{t.noMatches(query)}</p>
             )}
           </div>
           <div className="search-footer">
             <span>
-              <kbd>Tab</kbd> move through results
+              <kbd>Tab</kbd> {t.moveThroughResults}
             </span>
             <span>
-              <kbd>Esc</kbd> close
+              <kbd>Esc</kbd> {t.close}
             </span>
           </div>
         </div>
       </dialog>
-      <dialog
-        ref={menuDialog}
-        className="menu-dialog"
-        aria-label="Documentation menu"
-      >
+      <dialog ref={menuDialog} className="menu-dialog" aria-label={t.menu}>
         <div className="flex items-center justify-between border-b border-line p-5">
-          <strong>Documentation</strong>
+          <strong>{t.documentation}</strong>
           <button
             type="button"
             className="icon-button"
-            aria-label="Close menu"
+            aria-label={t.closeMenu}
             onClick={() => menuDialog.current?.close()}
           >
             <X size={20} />
@@ -256,6 +302,7 @@ export function Header({ index }: { index: SearchDoc[] }) {
         </div>
         <Navigation
           items={index}
+          lang={lang}
           onNavigate={() => menuDialog.current?.close()}
         />
       </dialog>
@@ -263,7 +310,7 @@ export function Header({ index }: { index: SearchDoc[] }) {
   )
 }
 
-export function SearchTrigger() {
+export function SearchTrigger({ lang }: { lang: SiteLanguage }) {
   return (
     <button
       type="button"
@@ -271,7 +318,7 @@ export function SearchTrigger() {
       onClick={() => window.dispatchEvent(new Event("puncher-search"))}
     >
       <Search size={18} />
-      <span>Find something specific…</span>
+      <span>{stringsFor(lang).header.findSomething}</span>
       <kbd>Ctrl K</kbd>
     </button>
   )

@@ -963,6 +963,9 @@ export const SequenceGrid: FC<{
             <div
               ref={grid}
               className="relative grid content-center"
+              // the steps read left to right, like the patterns and the
+              // envelopes, whichever way the text runs
+              dir="ltr"
               style={{
                 width: gridSpan,
                 height: `calc(var(--grid-step-height) * ${rows} + ${rows - 1} * ${GAP})`,

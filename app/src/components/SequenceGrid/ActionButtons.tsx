@@ -71,7 +71,7 @@ const LiveMark: FC<{ live: boolean }> = ({ live }) => {
         aria-hidden
         size={12}
         data-live-mark
-        className="ml-1 inline align-[-0.1em]"
+        className="ms-1 inline align-[-0.1em]"
       />
       <span className="sr-only"> {localized["sequencer-field-live"]}</span>
     </>
@@ -242,7 +242,7 @@ export const ActionButtons: FC = memo(() => {
     <div
       data-action-buttons
       className={cn(
-        "flex flex-wrap items-center justify-center gap-strip pl-panel",
+        "flex flex-wrap items-center justify-center gap-strip ps-panel",
         GUTTER_RIGHT,
         "py-strip",
       )}
@@ -264,7 +264,7 @@ const Latch: FC = () => {
     // a div, not a label: a label wrapping the switch would double-fire
     // clicks. Its hint a tooltip, shown as the switch takes the focus.
     <Tooltip content={localized["sequencer-action-latch-hint"]}>
-      <div className="ml-group flex items-center gap-group text-small font-normal text-fg-secondary">
+      <div className="ms-group flex items-center gap-group text-small font-normal text-fg-secondary">
         <Toggle
           label={localized["sequencer-action-latch"]}
           checked={latch}
