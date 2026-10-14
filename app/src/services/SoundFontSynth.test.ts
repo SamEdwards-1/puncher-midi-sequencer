@@ -79,6 +79,28 @@ describe("SoundFontSynth", () => {
     expect(synth.noteOff).toHaveBeenCalledWith(0, 60, { time: 10 })
   })
 
+  it("keeps a note from sticking when clock drift puts its note off before its note on", async () => {
+    const { sound, synth } = await setup()
+    const output = { contextTime: 10.5, performanceTime: 1000 }
+    const context = (sound as unknown as { context: AudioContext }).context
+    context.getOutputTimestamp = () => output
+
+    sound.send([0x90, 60, 100], 1200)
+    // the clock mapping drifts back 5 ms before the 2 ms note is let go
+    output.contextTime = 10.495
+    sound.send([0x80, 60, 0], 1202)
+
+    const on = synth.noteOn.mock.calls[0][3].time
+    const off = synth.noteOff.mock.calls[0][2].time
+    expect(off).toBeGreaterThanOrEqual(on)
+  })
+
+  it("does not delay a note off for a key that was never played", async () => {
+    const { sound, synth } = await setup()
+    sound.send([0x80, 61, 0])
+    expect(synth.noteOff).toHaveBeenCalledWith(0, 61, { time: 10 })
+  })
+
   it("turns the player's timestamps into audio time", async () => {
     const { sound, synth } = await setup(10)
 
