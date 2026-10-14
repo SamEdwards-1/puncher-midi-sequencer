@@ -1192,7 +1192,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       // width it has. As far over the roll as the step editor is over it;
       // laid out against the roll, as wide as the roll.
       className={cn(
-        "@container relative isolate mb-group @min-[48rem]:mb-strip",
+        "@container relative isolate mb-section",
         laidOut ? "w-full" : LANES_WIDTH,
       )}
       data-laid-out={laidOut || undefined}
