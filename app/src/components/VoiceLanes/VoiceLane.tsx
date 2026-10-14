@@ -295,12 +295,12 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       data-frame={open === null ? undefined : "ground"}
       className={cn(
         "relative m-0 min-w-0 border-x-0 border-t-0 p-0",
-        // The ring is the card's bottom edge, so it has no divider of its
-        // own; nor has the last lane, the panel's foot, which nothing
-        // follows to divide it from.
+        // The ring frames an open card. Remove its fieldset border styles
+        // and the facing edges of neighbouring lanes, so their dividers
+        // do not run into its rounded corners.
         open === null
-          ? "border-b border-divider last:border-b-0"
-          : "rounded-[10px] border-b-0",
+          ? "border-b border-divider last:border-b-0 has-[+fieldset[data-open=true]]:[border-bottom-style:none] [[data-open=true]+&]:[border-top-style:none]"
+          : "rounded-[10px] border-none",
         // closed, a lane lights under the mouse, as it opens on a click,
         // over the dots behind the lanes
         open === null
