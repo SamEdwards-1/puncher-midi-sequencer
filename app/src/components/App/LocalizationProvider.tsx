@@ -28,11 +28,24 @@ const DocumentLanguage: FC = () => {
 // app keeps to the one it was in, or at the start, waits rather than flash
 // English.
 export const LocalizationProvider: FC<PropsWithChildren> = ({ children }) => {
-  const { language } = useSettings()
-  const wanted = resolveLanguage(language)
+  const { language, setLanguage } = useSettings()
+  // A launch from the guides is an explicit choice, even if Settings saved
+  // another language. Apply it once so the editor's picker still works.
+  const [linkedLanguage, setLinkedLanguage] = useState<Language | null>(() =>
+    new URL(location.href).searchParams.has("lang")
+      ? resolveLanguage(null)
+      : null,
+  )
+  const wanted = resolveLanguage(linkedLanguage ?? language)
   const [shown, setShown] = useState<Language | null>(() =>
     isLoaded(wanted) ? wanted : null,
   )
+
+  useEffect(() => {
+    if (linkedLanguage === null) return
+    setLanguage(linkedLanguage)
+    setLinkedLanguage(null)
+  }, [linkedLanguage, setLanguage])
 
   useEffect(() => {
     let current = true

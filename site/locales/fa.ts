@@ -10,6 +10,7 @@ const fa: SiteStrings = {
       "با PUNCHER، استپ سکوئنسر MIDI در مرورگر، آشنا شوید. راهنمای وویس‌های مستقل، پرش‌های شرطی، مدولاسیون، ضبط و صدور.",
   },
   header: {
+    mainNavigation: "پیمایش اصلی",
     skipToContent: "رفتن به محتوا",
     home: "صفحهٔ اصلی پشتیبانی PUNCHER",
     fieldGuide: "راهنمای عملی",

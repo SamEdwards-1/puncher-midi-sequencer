@@ -54,7 +54,7 @@ export function HomePage({ lang }: { lang: SiteLanguage }) {
             </h1>
             <p className="hero-description">{t.description}</p>
             <div className="hero-actions">
-              <LaunchButton>{t.firstSequence}</LaunchButton>
+              <LaunchButton lang={lang}>{t.firstSequence}</LaunchButton>
               <span className="time-label">{t.startHere}</span>
             </div>
             <SearchTrigger lang={lang} />

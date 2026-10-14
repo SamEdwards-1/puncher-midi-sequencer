@@ -48,6 +48,10 @@ function setLanguage(segments: Record<string, string>, slugs: string[]) {
     } catch {}
     const tag = chosen || navigator.language || ""
     const aliases: [RegExp, string][] = [
+      [/^fr\b/i, "fr"],
+      [/^sk\b/i, "sk"],
+      [/^ja\b/i, "ja"],
+      [/^zh\b(?!-(hant|tw|hk|mo)\b)/i, "zh-Hans"],
       [/^ko\b/i, "ko"],
       [/^th\b/i, "th"],
       [/^fa\b/i, "fa"],
