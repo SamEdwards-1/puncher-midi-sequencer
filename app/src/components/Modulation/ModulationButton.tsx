@@ -456,7 +456,8 @@ const ModulationPopover: FC<{
       </div>
 
       <div className="text-small text-fg-tertiary" data-modulation-count>
-        {format("sequencer-modulation-values", { count })} · CC 0–127
+        {format("sequencer-modulation-values", { count })} ·{" "}
+        {localized["sequencer-modulation-cc-range"]}
       </div>
       {existing !== undefined && (
         <div className="text-small text-fg-tertiary" data-modulation-steps>

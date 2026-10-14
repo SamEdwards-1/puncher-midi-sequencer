@@ -1,10 +1,11 @@
-import { GM_PROGRAMS, VoiceIndex, VoiceJSON } from "@midiseq/core"
+import { VoiceIndex, VoiceJSON } from "@midiseq/core"
 import { FC, MouseEvent, ReactNode } from "react"
 import { DotSize } from "../../design-system/PatternDot"
 import {
   VoiceNumber,
   voiceStyle,
 } from "../../design-system/SequencerPrimitives"
+import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
@@ -245,7 +246,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   const format = useFormat()
   const size: DotSize = open === null ? "pip" : "big"
   const marks = MARKS[size]
-  const instrument = GM_PROGRAMS[voice.program]
+  const instrument = instrumentName(localized, voice.program)
   const close = format("sequencer-voice-close", { voice: voiceIndex + 1 })
   const mute = (enabled: boolean) => (
     <IconToggleButton

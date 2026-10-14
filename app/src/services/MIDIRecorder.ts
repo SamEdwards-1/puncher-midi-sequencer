@@ -22,6 +22,7 @@ import {
   updateEnvelope,
 } from "@midiseq/core"
 import { makeObservable, observable } from "mobx"
+import { formatInPage } from "../localize/messages"
 import { SequencerStore } from "../stores/SequencerStore"
 import { MIDICCMessage, MIDIInput, MIDIInputMessage } from "./MIDIInput"
 import type { StepProgress } from "./SequencerPlayer"
@@ -329,7 +330,12 @@ export class MIDIRecorder {
       this.takeSamples >= this.limits.takeSamples
     ) {
       this.setRecording(false)
-      this.recordingError = `CC recording stopped at the supported limit (${this.limits.laneSamples.toLocaleString()} samples per lane, ${this.limits.takeSamples.toLocaleString()} per take). The captured samples were kept.`
+      // numbers grouped as the page's language groups them; it is read out
+      // in the page's language when it is set (the status line's tooltip)
+      this.recordingError = formatInPage("sequencer-recording-limit", {
+        lane: this.limits.laneSamples.toLocaleString(),
+        take: this.limits.takeSamples.toLocaleString(),
+      })
       return
     }
     const index = collection.count++

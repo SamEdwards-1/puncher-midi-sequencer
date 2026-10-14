@@ -13,6 +13,7 @@ import {
   SequencerSetting,
   VoiceRule,
 } from "@midiseq/core"
+import { instrumentName } from "../../localize/instrument"
 import { Format, LocalizationKey } from "../../localize/useLocalization"
 import { scaleNameLabel, TONICS } from "../../theory/scales"
 import { paceLabel } from "../ui/PaceIcon"
@@ -92,7 +93,10 @@ export const modulationValueLabel = (
         ? localized["sequencer-scale-none"]
         : scaleNameLabel(value as string, say)
     case "program":
-      return gmProgramName(value as number)
+      // without `say`, as the webmcp tools call it, the core's English
+      return say === undefined
+        ? gmProgramName(value as number)
+        : instrumentName(localized, value as number)
     case "articulation":
       return localized[`sequencer-dot-articulation-${value as Articulation}`]
     case "ratchet":

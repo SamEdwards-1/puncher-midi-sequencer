@@ -2,7 +2,6 @@ import {
   Accent,
   applyRhythmPreset,
   dotsPerStep,
-  GM_PROGRAMS,
   modulatedVoice,
   NoteCollision,
   noteNumberToName,
@@ -57,6 +56,7 @@ import {
 } from "../../hooks/useSequencerView"
 import { useStepPreview } from "../../hooks/useStepPreview"
 import { useStores } from "../../hooks/useStores"
+import { instrumentName } from "../../localize/instrument"
 import {
   Format,
   Localized,
@@ -1010,7 +1010,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             voice={settingsOf}
             title={format("sequencer-voice-name", {
               voice: settingsOf + 1,
-              instrument: GM_PROGRAMS[voices[settingsOf].program],
+              instrument: instrumentName(localized, voices[settingsOf].program),
             })}
             summary={summaryOf(settingsOf)}
             closeLabel={localized["sequencer-voice-settings-close"]}
