@@ -512,24 +512,42 @@ export const EnvelopeEditor: FC<{
                   )}
                 </ContextMenu>
               )}
-              {envelope !== null && (
-                <IconButton
-                  bare
-                  aria-label={localized["sequencer-step-remove-cc"]}
-                  title={removes}
-                  onClick={() => {
-                    removeEnvelope(stepIndex, envelope.id)
-                    setSelected({ kind: "velocity", voice: selectedVoice })
-                  }}
-                >
-                  <TrashCanOutlineIcon size={16} />
-                </IconButton>
-              )}
             </div>
           )}
 
           {(lane.kind === "velocity" || lane.kind === "cc") && (
             <div className="flex flex-[1_1_auto] items-center gap-strip">
+              {lane.kind === "cc" && envelope !== null && (
+                <ButtonGroup>
+                  <Button
+                    type="button"
+                    size="sm"
+                    active={envelopeShape(envelope) === "steps"}
+                    aria-pressed={envelopeShape(envelope) === "steps"}
+                    title={localized["sequencer-envelope-steps-hint"]}
+                    onClick={() =>
+                      editEnvelope(stepIndex, envelope.id, { shape: "steps" })
+                    }
+                  >
+                    <SquareWaveIcon size={14} />
+                    <Localized name="sequencer-envelope-steps" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    active={envelopeShape(envelope) === "ramps"}
+                    aria-pressed={envelopeShape(envelope) === "ramps"}
+                    title={localized["sequencer-envelope-ramps-hint"]}
+                    onClick={() =>
+                      editEnvelope(stepIndex, envelope.id, { shape: "ramps" })
+                    }
+                  >
+                    <SlopeUphillIcon size={14} />
+                    <Localized name="sequencer-envelope-ramps" />
+                  </Button>
+                </ButtonGroup>
+              )}
+              <div className="grow" />
               <ButtonGroup>
                 <Button
                   type="button"
@@ -571,37 +589,19 @@ export const EnvelopeEditor: FC<{
                   </Button>
                 )}
               </ButtonGroup>
-              {lane.kind === "cc" && envelope !== null && (
-                <ButtonGroup>
-                  <Button
-                    type="button"
-                    size="sm"
-                    active={envelopeShape(envelope) === "steps"}
-                    aria-pressed={envelopeShape(envelope) === "steps"}
-                    title={localized["sequencer-envelope-steps-hint"]}
-                    onClick={() =>
-                      editEnvelope(stepIndex, envelope.id, { shape: "steps" })
-                    }
-                  >
-                    <SquareWaveIcon size={14} />
-                    <Localized name="sequencer-envelope-steps" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    active={envelopeShape(envelope) === "ramps"}
-                    aria-pressed={envelopeShape(envelope) === "ramps"}
-                    title={localized["sequencer-envelope-ramps-hint"]}
-                    onClick={() =>
-                      editEnvelope(stepIndex, envelope.id, { shape: "ramps" })
-                    }
-                  >
-                    <SlopeUphillIcon size={14} />
-                    <Localized name="sequencer-envelope-ramps" />
-                  </Button>
-                </ButtonGroup>
+              {envelope !== null && (
+                <IconButton
+                  bare
+                  aria-label={localized["sequencer-step-remove-cc"]}
+                  title={removes}
+                  onClick={() => {
+                    removeEnvelope(stepIndex, envelope.id)
+                    setSelected({ kind: "velocity", voice: selectedVoice })
+                  }}
+                >
+                  <TrashCanOutlineIcon size={16} />
+                </IconButton>
               )}
-              <div className="grow" />
               <label className="text-small" htmlFor="envelope-grid">
                 <Localized name="sequencer-envelope-grid" />
               </label>
