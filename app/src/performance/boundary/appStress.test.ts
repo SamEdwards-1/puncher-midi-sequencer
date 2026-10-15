@@ -2,6 +2,7 @@ import { createDemoPatch } from "@midiseq/core"
 import { afterEach, expect, it, vi } from "vitest"
 import type RootStore from "../../stores/RootStore"
 import { attachAppStress } from "./appStress"
+import { liveSnapshotReply } from "./transportObservation.fixtures"
 
 function packet(tags = [18], revision = 1, run = 0, sequence = revision) {
   const buffer = new ArrayBuffer(64 + tags.length * 16),
@@ -350,4 +351,43 @@ it("rejects a wrong-revision acknowledgement without hiding lag or releasing pen
     revisionLagHighWater: 3,
     transport: { pendingBinaryPacketHighWater: 3, identityMismatchReplies: 1 },
   })
+})
+
+it.each([
+  0, 1, 2,
+])("observes app-stress MSQR mode%s frames without snapshot graph materialization", async (mode) => {
+  const reply = liveSnapshotReply(mode),
+    bytes = reply.byteLength,
+    { outcome, posted } = await capture(
+      (worker) => {
+        const request = packet([18, 10])
+        worker.postMessage(request, [request])
+      },
+      1,
+      (emit) => emit(reply),
+    )
+  expect(posted).toHaveLength(1)
+  expect("value" in outcome ? outcome.value.traffic : undefined).toMatchObject({
+    transport: {
+      binaryReplies: 1,
+      replyBinaryBytes: bytes,
+      replySnapshotFrames: 1,
+      replySnapshotRounds: 1,
+    },
+  })
+})
+it("fails app capture on an unsupported inner MSQR version while preserving original command transfer", async () => {
+  const { outcome, posted } = await capture(
+    (worker) => {
+      const request = packet([18, 10])
+      worker.postMessage(request, [request])
+    },
+    1,
+    (emit) => emit(liveSnapshotReply(0, 99)),
+  )
+  expect(posted).toHaveLength(1)
+  expect((posted[0].data as ArrayBuffer).byteLength).toBe(0)
+  expect("error" in outcome ? String(outcome.error) : "").toMatch(
+    /Unsupported playback transport/,
+  )
 })

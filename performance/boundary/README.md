@@ -110,8 +110,8 @@ Harness compatibility is explicit: original curated plans/gates use schema 1; re
 
 ## Versioned app transport observation
 
-New schema2 app captures require `appStressPlan.transportSchema: 1` and a
-validated `traffic.transport.schema: 1`. Analyzer and phase combiner reject
+New schema2 app captures require `appStressPlan.transportSchema: 2` and a
+validated `traffic.transport.schema: 2`. Analyzer and phase combiner reject
 missing, unknown or inconsistent transport observations before freezing or
 comparing. Historical schema1 raw/gates stay unchanged and self-check with their
 original semantics. A final comparison must use the identical reviewed probe
@@ -122,9 +122,12 @@ The observer scopes transport inspection to the actual playback worker URL.
 Legacy object messages retain their packet/command counts and patch native-post
 samples. Binary sends inspect only MSQB magic/version/group/length, exact outer
 identity, reserved bytes, bounded record prefixes/tags/flags and alignment
-padding: at most512 ingress or131072 reply records and32MiB. No payload decoding,
-patch/event graph construction or JSON serialization occurs in the timed binary
-path. This is shallow observation, not a replacement for production payload
+padding: at most512 ingress or131072 reply records and32MiB. For reply tag48,
+the reader checks the inner MSQRv1 frame header and at most128 round prefixes,
+including declared lengths, IDs and the cumulative32MiB reconstructed-record
+budget. It skips opaque snapshot values and changed-run payloads; it never
+reconstructs a snapshot or retains a base. No patch/event graph construction or
+JSON serialization occurs in the timed binary path. This is shallow observation, not a replacement for production payload
 validation. Unknown traffic, bad framing or unobservable ownership fails the
 capture, including startup/warmup/drain, after preserving original dispatch.
 Metadata/transfer-list accessors are unsupported and never evaluated by the
@@ -134,9 +137,13 @@ inspector; native cloning still performs its own normal reads.
 commands. `commandTags`, `patchCommands` and `renderCommands` describe those
 records; object commands contribute one record each. Reply bytes/records/tags
 are separate, so one object batch counts as one observation while binary event,
-status and rendered records count individually. These are not interchangeable
-event totals. Actual ArrayBuffer lengths and transfer identity are captured
-before detachment; transferred/detached/cloned counts remain distinct. Transfer
+status and rendered records count individually. `replySnapshotFrames` and
+`replySnapshotRounds` count inner MSQR frames and their declared rounds separately
+from outer reply records; they are descriptive binary-only counters. These are
+not interchangeable event totals. Actual ArrayBuffer lengths and transfer identity are captured
+before detachment; transferred/detached/cloned sender counts remain distinct.
+The receive API exposes buffer length but not the sender transfer list, so
+received bytes do not establish sender ownership. Transfer
 options are forwarded unchanged and native postMessage executes exactly once.
 
 `inspectionMs` is separate from `synchronousPatchPostMs`, which times only native
@@ -173,7 +180,7 @@ pretend to be fully valid engine command payloads.
 
 ## Versioned service-live transport observation
 
-New schema2 plans also require `serviceTransportSchema: 1`, with `audit.schema: 1`
+New schema2 plans also require `serviceTransportSchema: 2`, with `audit.schema: 2`
 and the shared strict transport counters. Normal/dense/contention scenarios need
 observed traffic, while scalar/drag additionally require patch-bearing commands.
 Historical schema1 raw and its legacy JSON-shape gates remain unchanged.
@@ -189,7 +196,8 @@ bytes or total binary traffic. Format-specific sizes are descriptive raw values,
 not frozen against a pre-binary baseline's zero binary byte count. Common message
 counts and observed pending render packets retain operational gates in new plans.
 
-The shared shallow header/tag reader performs no payload decoding. Native dispatch
+The shared shallow header/tag reader also checks inner MSQR frame metadata as
+described above, without snapshot reconstruction or domain-value decoding. Native dispatch
 receives the original data/options exactly once even when observation rejects
 unsupported framing or ownership. Playback pending identities require exact
 sequence/run/revision before release; a resync's reported resident revision is an
@@ -200,8 +208,19 @@ Legacy object controls have no ack contract and are not retained as expectations
 Inspection time is separate from native post duration, and both still affect real
 cadence. All-worker timings include ticker/preview traffic; playback tags/ownership
 are separately scoped. Observed pending packets are not exact unsent command queue
-or native memory. Current production counters cannot separate main-thread payload
-decode and consumer dispatch, so those measurements remain explicitly unavailable
-rather than zero. Actual export lifecycle, retained memory and final gesture gates
+or native memory. The service audit does not independently time main-thread
+payload decode or consumer dispatch; those audit fields remain explicitly null.
+Optional newer production worker metrics are retained as descriptive raw fields
+when present, without manufacturing zeros for older production. They cannot
+substitute for a matched baseline measurement. Actual export lifecycle, retained memory and final gesture gates
 remain final #343 work. Before/after must use this identical reviewed service probe
 and plan version; older schema2 captures lacking it cannot be substituted.
+
+Component transport schema2 adds the inner-frame checks and descriptive snapshot
+counters to component schema1. The overall harness plan remains schema2, but
+component schema1 captures cannot freeze or compare current gates: recapture both
+production revisions with the identical reviewed component schema2 observer.
+Synthetic unit-test payloads intentionally contain opaque values that would fail
+full engine validation; they test framing and unchanged dispatch only. Real
+production smoke must additionally pass worker/runtime health and final-state
+checks. Historical overall schema1 results/gates remain unchanged.

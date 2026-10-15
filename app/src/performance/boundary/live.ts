@@ -79,6 +79,8 @@ export function observeLiveWorkers(requirePatch = false) {
         transport[info.format === "msqb" ? "binaryReplies" : "objectReplies"]++
         transport.replyRecords += info.records
         transport.replyBinaryBytes += info.bytes ?? 0
+        transport.replySnapshotFrames += info.snapshotFrames
+        transport.replySnapshotRounds += info.snapshotRounds
         addTags(transport.replyTags, info.tags)
         if (
           info.sequence === undefined ||

@@ -1,6 +1,6 @@
 /** Observation only: reads headers and record prefixes, never command/event payloads. */
-export const TRANSPORT_SCHEMA = 1
-export const SERVICE_TRANSPORT_SCHEMA = 1
+export const TRANSPORT_SCHEMA = 2
+export const SERVICE_TRANSPORT_SCHEMA = 2
 const commandTags = new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 18, 22, 23])
 const replyTags = new Set([
   32, 33, 34, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
@@ -30,6 +30,8 @@ export interface PacketObservation {
   records: number
   patches: number
   renders: number
+  snapshotFrames: number
+  snapshotRounds: number
   tags: Record<string, number>
 }
 export type Observation = PacketObservation | { error: string }
@@ -41,6 +43,92 @@ const own = (object: unknown, key: string): unknown => {
   if (property && !("value" in property))
     throw new Error("Accessor transport metadata")
   return property?.value
+}
+/** Inspect only MSQR framing/prefixes. Never reconstruct a base, decode a
+ * snapshot/event, or read changed-run contents. Production owns domain checks. */
+function snapshotRounds(
+  view: DataView,
+  payload: number,
+  length: number,
+): number {
+  if (length < 28 || view.getUint32(payload, true) !== length - 4)
+    throw Error("MSQR byte framing")
+  const start = payload + 4,
+    end = payload + length,
+    count = view.getUint32(start + 8, true),
+    base = view.getFloat64(start + 16, true)
+  if (
+    view.getUint32(start, true) !== 0x5251534d ||
+    view.getUint16(start + 4, true) !== 1 ||
+    view.getUint16(start + 6, true) ||
+    view.getUint32(start + 12, true) ||
+    count < 1 ||
+    count > 128 ||
+    !identity(base)
+  )
+    throw Error("Unsupported MSQR header")
+  let at = start + 24,
+    total = 0,
+    previousLength: number | null = null
+  for (let i = 0; i < count; i++) {
+    if (at > end - 36) throw Error("MSQR round prefix")
+    const beat = view.getFloat64(at, true),
+      step = view.getUint8(at + 8),
+      mode = view.getUint8(at + 9),
+      id = view.getFloat64(at + 12, true),
+      prefix = view.getUint32(at + 20, true),
+      suffix = view.getUint32(at + 24, true),
+      middle = view.getUint32(at + 28, true),
+      full = view.getUint32(at + 32, true)
+    if (
+      !Number.isFinite(beat) ||
+      (step !== 255 && step > 63) ||
+      mode > 2 ||
+      view.getUint16(at + 10, true) ||
+      !identity(id) ||
+      id !== base + i + 1 ||
+      full < 8 ||
+      full % 8 ||
+      full > 32 * 1024 * 1024 - 64
+    )
+      throw Error("Unsupported MSQR round header")
+    total += full
+    if (total > 32 * 1024 * 1024) throw Error("MSQR cumulative snapshot budget")
+    at += 36
+    if (middle > end - at || (mode !== 0 && base + i === 0))
+      throw Error("MSQR round length/base")
+    if (mode === 2) {
+      if (
+        prefix ||
+        suffix ||
+        middle < 4 ||
+        (previousLength !== null && full !== previousLength)
+      )
+        throw Error("MSQR run framing")
+    } else {
+      if (
+        prefix + suffix + middle !== full ||
+        (mode === 0 && (prefix || suffix)) ||
+        (previousLength !== null && prefix + suffix > previousLength)
+      )
+        throw Error("MSQR prefix framing")
+      if (mode === 0) {
+        if (
+          middle < 8 ||
+          view.getUint16(at, true) !== 42 ||
+          view.getUint16(at + 2, true)
+        )
+          throw Error("Unsupported MSQR full snapshot tag")
+        const recordEnd = 8 + view.getUint32(at + 4, true)
+        if (Math.ceil(recordEnd / 8) * 8 !== full)
+          throw Error("MSQR snapshot record length")
+      }
+    }
+    at += middle
+    previousLength = full
+  }
+  if (at !== end) throw Error("Trailing MSQR framing")
+  return count
 }
 export function inspectPlaybackTransport(
   data: unknown,
@@ -78,6 +166,8 @@ export function inspectPlaybackTransport(
         records: control ? 0 : 1,
         patches: kind === "patch" ? 1 : 0,
         renders: kind === "render" ? 1 : 0,
+        snapshotFrames: 0,
+        snapshotRounds: 0,
         tags: { [kind]: 1 },
       }
     }
@@ -106,7 +196,9 @@ export function inspectPlaybackTransport(
       throw new Error("Invalid binary transport identity")
     let at = 64,
       patches = 0,
-      renders = 0
+      renders = 0,
+      frames = 0,
+      rounds = 0
     const tags: Record<string, number> = {}
     for (let i = 0; i < count; i++) {
       if (at > bytes - 8) throw new Error("Truncated binary record prefix")
@@ -124,8 +216,13 @@ export function inspectPlaybackTransport(
       tags[tag] = (tags[tag] ?? 0) + 1
       if (direction === "send" && patchTags.has(tag)) patches++
       if (direction === "send" && tag === 10) renders++
+      const payload = at + 8
       at += 8 + length
       if (at > bytes) throw new Error("Binary record length")
+      if (direction === "reply" && group === 2 && tag === 48) {
+        frames++
+        rounds += snapshotRounds(view, payload, length)
+      }
       const aligned = Math.ceil(at / 8) * 8
       if (aligned > bytes) throw new Error("Binary record padding length")
       while (at < aligned)
@@ -142,6 +239,8 @@ export function inspectPlaybackTransport(
       records: count,
       patches,
       renders,
+      snapshotFrames: frames,
+      snapshotRounds: rounds,
       tags,
     }
   } catch (error) {
@@ -196,6 +295,8 @@ export const transportCounters = () => ({
   binaryReplies: 0,
   replyRecords: 0,
   replyBinaryBytes: 0,
+  replySnapshotFrames: 0,
+  replySnapshotRounds: 0,
   unsupportedMessages: 0,
   ownershipFailures: 0,
   pendingBinaryPacketHighWater: 0,
@@ -280,7 +381,11 @@ export function validateTransportObservation(
       n("patchCommands") ||
     sum(command, ["render", "10"]) !== n("renderCommands") ||
     sum(reply) - sum(reply, ["ready", "error"]) !== n("replyRecords") ||
-    sum(reply, replyKinds) !== n("objectReplies")
+    sum(reply, replyKinds) !== n("objectReplies") ||
+    n("replySnapshotFrames") !== (reply[48] ?? 0) ||
+    n("replySnapshotFrames") > n("binaryReplies") ||
+    n("replySnapshotRounds") < n("replySnapshotFrames") ||
+    n("replySnapshotRounds") > 128 * n("replySnapshotFrames")
   )
     throw new Error("Inconsistent playback transport record counts")
 }

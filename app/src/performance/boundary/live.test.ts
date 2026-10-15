@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { observeLiveWorkers } from "./live"
+import { liveSnapshotReply } from "./transportObservation.fixtures"
 
 function packet(tags: number[], revision = 1) {
   const data = new ArrayBuffer(64 + tags.length * 16),
@@ -147,5 +148,41 @@ it("keeps legacy object render revisions and shape surrogates separate from unre
       identityMismatchReplies: 1,
     },
   })
+  audit.restore()
+})
+
+it.each([
+  0, 1, 2,
+])("observes service-live MSQR mode%s pre-detachment bytes and releases exact render credit", (mode) => {
+  const { audit, worker, posts } = setup(),
+    request = packet([18, 10]),
+    options = { transfer: [request] },
+    reply = liveSnapshotReply(mode),
+    bytes = reply.byteLength
+  worker.postMessage(request, options)
+  worker.emit(reply)
+  expect(posts).toHaveLength(1)
+  expect(posts[0].options).toBe(options)
+  expect(audit.report()).toMatchObject({
+    receivedArrayBufferBytes: bytes,
+    receivedObjectJSONShapeBytes: 0,
+    pendingAtEnd: 0,
+    transport: {
+      binaryReplies: 1,
+      replyBinaryBytes: bytes,
+      replySnapshotFrames: 1,
+      replySnapshotRounds: 1,
+    },
+  })
+  audit.restore()
+})
+it("rejects unsupported inner MSQR service replies after preserving exactly one native command dispatch", () => {
+  const { audit, worker, posts } = setup(),
+    request = packet([18, 10])
+  worker.postMessage(request, [request])
+  worker.emit(liveSnapshotReply(0, 99))
+  expect(posts).toHaveLength(1)
+  expect(request.byteLength).toBe(0)
+  expect(() => audit.report()).toThrow(/Unsupported playback transport/)
   audit.restore()
 })
