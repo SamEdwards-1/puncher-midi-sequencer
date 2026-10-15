@@ -1,0 +1,38 @@
+{
+  "schema": "supplement343-portable-retention-binding-v1",
+  "availability": "Local only; no external/private archive uploaded; not publicly downloadable",
+  "archive": {
+    "name": "supplement-evidence.tar",
+    "bytes": 1312308736,
+    "sha256": "85312d556c2700d92947fa55d5b6901d7a61d885f13a9601765216efa6c796fe"
+  },
+  "payloadManifest": {
+    "name": "payload-manifest.json",
+    "sha256": "6a80ef178b4f99cb875bcba06139a2c4b173eb364b19d17d2d9e7b60561efa8d",
+    "fileCount": 1427,
+    "totalBytes": 1310837069
+  },
+  "archiveMemberListVerified": true,
+  "inputPrePostHashesVerified": true,
+  "readOnlySealApplied": true,
+  "scope": "Supplemental raw/artifacts/failures/tooling/build/transform/harness/native/browser provenance; canonical benchmark and PR356 result archives separately owned; one continuation reviewer proof separately retained locally",
+  "excluded": [
+    "Owned temporary browser profiles remain in their original local locations.",
+    "Browser executables are not duplicated; full308-file inventory is retained.",
+    "Dependency/VCS/cache directories are not captured evidence."
+  ],
+  "mutableStatusPolicy": "Original STATUS files are frozen archive snapshots; they are not part of the original immutable launch prefix.",
+  "originalImmutablePrefixSHA256": "c9607f75e3a1ba3d06ae713189066730d8d0442ebffddc48600e0a16dcceec6b",
+  "originalPlanSHA256": "07b956380ec3ec6cd62ce68cf4d6cbf9e276afb18f1b434cb22b6d92e98d10b0",
+  "continuationPlanSHA256": "acddf2883317cb0d371415a463aca2beaf3bdf7c8dc2ea9d7684e82f81a99b02",
+  "fullMatrixPassed": false,
+  "final343Acceptance": false,
+  "separatelyRetainedProofs": [
+    {
+      "name": "reviewer-memory-continuation-final.json",
+      "bytes": 2080,
+      "sha256": "15ee5c1e70f29ae13fbb5bd7408b8d3fe6f6f5470cddf1689ec1f5c967858b59",
+      "availability": "Retained separately locally; absent from sealed archive"
+    }
+  ]
+}

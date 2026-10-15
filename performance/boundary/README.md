@@ -1,5 +1,7 @@
 # Current object/JSON boundary baseline for #343
 
+The later [supplemental validation report](validation-343/README.md) records the pinned schema2 collection, its two failed memory cells, portable reproduction inputs and local evidence hashes. It does not complete #343 or supersede the historical baseline below.
+
 This is the **baseline and reproduction phase**, not completion of #343. No production runtime, engine defaults, or opt-in flags change. TypeScript stays the default; `VITE_PLAYBACK_ENGINE=wasm` and `VITE_BATCH_ENGINE=wasm` remain independent.
 
 ## Reproduction

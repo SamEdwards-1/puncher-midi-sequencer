@@ -1,0 +1,41 @@
+{
+  "schema": "supplement343-curated-integrity-v1",
+  "scope": "Curated files only; excludes this manifest. Archive payload bytes are bound separately in retention.json and payload-manifest.json.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7780,
+      "sha256": "153c469a6c4cc844c4768baf2cedb6a175e8248dde6ee5307599760bb0355e62"
+    },
+    {
+      "path": "case-index.json",
+      "bytes": 140451,
+      "sha256": "a29f425928b4875bd7bdf87ea0e6dc44bc31c3972f9948e4760b91b93e777d47"
+    },
+    {
+      "path": "configuration.example.json",
+      "bytes": 64568,
+      "sha256": "49983d2f89cb9c2d5cc24ef4cda68305a9e7dd3c24da6a8f687a963b07b528ad"
+    },
+    {
+      "path": "payload-manifest.json",
+      "bytes": 371593,
+      "sha256": "6a80ef178b4f99cb875bcba06139a2c4b173eb364b19d17d2d9e7b60561efa8d"
+    },
+    {
+      "path": "reproduction.md",
+      "bytes": 4846,
+      "sha256": "7198e420c72e81960c234c8676d51e70bdc4ed30eb553e591be5147478550d81"
+    },
+    {
+      "path": "retention.json",
+      "bytes": 1895,
+      "sha256": "c2c3efddc042083ed169379318c3781c7ee7b7d59df7aba842172728e9f230a1"
+    },
+    {
+      "path": "source-and-fixtures.json",
+      "bytes": 4212,
+      "sha256": "18096870bc9aa4d8e16568993a00ad847b99d7e199af383e377e6de1bba4ed53"
+    }
+  ]
+}
