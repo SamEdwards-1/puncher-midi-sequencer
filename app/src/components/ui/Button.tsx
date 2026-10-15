@@ -63,8 +63,9 @@ const GROUP_HEIGHTS: Record<NonNullable<ButtonGroupProps["size"]>, string> = {
 }
 
 /**
- * Buttons that belong together, joined into one bar with a seam between
- * each. The bar keeps the height of a lone button, its border inside it. A
+ * Buttons that belong together, joined into one borderless bar filled like
+ * a stepper or select (see .ds-button-group in components.css). The bar
+ * keeps the height of a lone button. A
  * disabled button dims its label, not its fill, so the bar stays whole.
  */
 export const ButtonGroup: FC<ButtonGroupProps> = ({
@@ -74,7 +75,7 @@ export const ButtonGroup: FC<ButtonGroupProps> = ({
 }) => (
   <fieldset
     className={cn(
-      "m-0 box-border flex min-w-0 flex-none divide-x divide-fg/15 overflow-hidden rounded-control border border-fg/15 bg-background-secondary p-0",
+      "ds-button-group m-0 box-border flex min-w-0 flex-none overflow-hidden rounded-control border-0 p-0",
       "*:h-full *:rounded-none *:disabled:text-fg/40 *:disabled:opacity-100",
       // the focus ring inside a button, where the bar's edge can't clip it,
       // and on a lit one a gap in the ground's colour inside it, as the ring

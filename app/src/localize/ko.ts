@@ -359,6 +359,8 @@ const ko: Translation = {
   "sequencer-action-latch": "래치",
   "sequencer-preview": "스텝 미리 듣기",
   "sequencer-preview-step": "스텝 {step} 미리 듣기",
+  "sequencer-previous-step": "이전 스텝",
+  "sequencer-next-step": "다음 스텝",
   "sequencer-sequence-scale": "시퀀스가 쓰는 노트",
   "sequencer-sequence-scale-hint":
     "스텝에서 쓰는 모든 노트를 한 옥타브에 표시합니다. 시퀀스에 설정된 스케일 밖의 노트는 빨간색으로 표시됩니다.",
@@ -388,7 +390,6 @@ const ko: Translation = {
   "sequencer-voice-solo-of": "보이스 {voice} 솔로",
   "sequencer-patterns-export": "패턴 내보내기",
   "sequencer-patterns-import": "패턴 가져오기",
-  "sequencer-voice-cycles": "패턴이 한 스텝에 {cycles} 재생됩니다",
   "sequencer-voice-summary":
     "{pace} · 도트 {length}개 · {rule} · 스텝당 {cycles}",
   "sequencer-voice-close": "보이스 {voice} 닫기",

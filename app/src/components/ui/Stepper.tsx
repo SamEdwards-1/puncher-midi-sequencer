@@ -13,22 +13,22 @@ import { cn } from "./cn"
 import { dragTravel } from "./dragSpeed"
 import { MinusIcon, PlusIcon } from "./mdi"
 
-// The buttons and the value are one bordered field, the buttons inside it at
-// either end: bare glyphs, lit only while hovered.
+// The value and the buttons are one tinted, borderless field, the buttons
+// side by side at its right end: bare glyphs, lit only while hovered.
 const STEP =
   "ds-stepper-button flex w-[1.6rem] flex-none items-center justify-center"
 
-// The value fills the field between the buttons, centred. Hovered, the whole
+// The value fills the field left of the buttons, centred. Hovered, the whole
 // field is faintly lit, as something that can be pressed; typed in, its
 // border takes the focus colour. A label around the stepper passes its hover
 // on to the value, so a hovered button doesn't light the field too.
 const VALUE =
   "ds-stepper-value box-border flex min-w-0 grow items-center justify-center bg-transparent text-center font-mono text-body outline-none"
 
-// A marker drawn over the value's left end, just past the down button. It
+// A marker drawn over the value's left end, the field's own. It
 // lets the mouse through to the value.
 const MARKER =
-  "pointer-events-none absolute top-1/2 left-[2.1rem] flex -translate-y-1/2 items-center"
+  "pointer-events-none absolute top-1/2 left-[0.4rem] flex -translate-y-1/2 items-center"
 
 // A plain number is typed as one: "3", "+3" and "3.2" all read as 3.
 const parseWhole = (text: string) => {
@@ -233,22 +233,12 @@ export const Stepper: FC<StepperProps> = ({
   } as const
 
   return (
-    // Down, the value, up: the DOM in the order they are drawn (1.3.2). The
+    // The value, down, up: the DOM in the order they are drawn (1.3.2). The
     // buttons are no Tab stops, as Up and Down step the value, so a stepper
-    // is one stop. A <Field> label around it would press the down button,
-    // its first labelable control, so Field sends a click on its text to
+    // is one stop. A <Field> label around it could press a button, a
+    // labelable control, so Field sends a click on its text to
     // the spinbutton instead; see Field.
     <div className="ds-stepper relative box-border flex items-stretch border">
-      <button
-        type="button"
-        tabIndex={-1}
-        className={STEP}
-        aria-label={say("sequencer-stepper-down", { label })}
-        disabled={value <= min}
-        onClick={() => onChange(clamp(value - step))}
-      >
-        <MinusIcon size={14} />
-      </button>
       {inlineLabel !== undefined && (
         <span
           aria-hidden
@@ -321,6 +311,16 @@ export const Stepper: FC<StepperProps> = ({
           }}
         />
       )}
+      <button
+        type="button"
+        tabIndex={-1}
+        className={STEP}
+        aria-label={say("sequencer-stepper-down", { label })}
+        disabled={value <= min}
+        onClick={() => onChange(clamp(value - step))}
+      >
+        <MinusIcon size={14} />
+      </button>
       <button
         type="button"
         tabIndex={-1}
