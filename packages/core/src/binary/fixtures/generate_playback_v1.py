@@ -20,7 +20,7 @@ def add(name,messages,records):
 scalars=[{"kind":"savedScalarPatch","baseRevision":1,"voice":None,"field":"transposeAmt","value":-24},{"kind":"savedScalarPatch","baseRevision":2,"voice":3,"field":"enabled","value":0}]
 add("strict-saved-scalars",scalars,[record(22,f64(1)+bytes([255,2])+f64(-24)),record(22,f64(2)+bytes([3,3])+f64(0))])
 dot={"on":True,"articulation":"none","accent":"none","velocityOffset":0,"ratchet":1,"probability":100,"condition":"always"}
-changes=[{"kind":"root","fields":{"name":"delta 🎹","tempo":120,"scale":None}},
+changes=[{"kind":"modOut","index":7,"fields":{"source":"phase","min":12,"max":100,"smoothing":.25}}, {"kind":"root","fields":{"name":"delta 🎹","tempo":120,"scale":None}},
  {"kind":"voice","index":0,"fields":{"pace":"16th","pattern":[dict(dot) for _ in range(16)]}},
  {"kind":"step","index":63,"fields":{"notes":[60,64,67],"state":"normal","jump":{"rule":{"kind":"times","n":7},"probability":100,"dest":0,"normal":None}}},
  {"kind":"envelopes","step":0,"value":[{"id":-1e100,"cc":74,"channel":16,"points":[{"time":0,"value":0},{"time":0,"value":127}]}]}]

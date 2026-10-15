@@ -375,3 +375,24 @@ value:f64. Field indexes are defined by BINARY_SCALAR_FIELDS. These extensions
 are rejected by default worker ingress. Selecting receiver wasm also enforces
 an engine-command allowlist; worker-only job/transport records never execute in
 Rust. Full binary snapshots remain portable continuation data between workers.
+
+## Saved incremental extensions (#340)
+
+Tag22/savedScalarPatch shares tag21's fixed payload (baseRevision:f64,
+voice:u8, field:u8, value:f64), with canonical saved-field bounds. It is accepted
+by strict worker and WASM receivers; runtime-only tag21 remains worker-rejected.
+Tag23/patchDelta contains baseRevision and 1..64 ordered targeted changes in the
+cold value codec. Changed root/voice/modOut/step fields and complete affected
+envelope lists are validated before execution. Unknown changed fields reject.
+Point replacement retains fixed tag18. Targets and derived dependencies require
+resident preflight; revisions and later point IDs are checked against the entire
+projected batch before mutation. Native rollback moves changed fields rather
+than cloning the resident patch. Four independently written playback-v1 vectors
+cover these extensions, dense point data and a resident export without patch.
+
+Export's cold worker command may omit patch when its receiver already owns the
+matching patch/session/revision. A cold receiver must reject/resync missing state.
+A present patch is always strictly validated. WASM Session rejects export either
+way; formatting and job lifecycle belong to worker adapters.
+
+See app/src/services/PLAYBACK_INGRESS.md for admission, ordering and recovery.

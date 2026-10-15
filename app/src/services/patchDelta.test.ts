@@ -130,4 +130,20 @@ describe("proportional immutable playback updates", () => {
     ).toBeNull()
     expect(diffPatch(before, { ...next, customPresets: [] })).toBeNull()
   })
+  it("keeps mod-output scalar edits proportional instead of falling back to a recorded patch", () => {
+    const before = createDefaultPatch(),
+      next = {
+        ...before,
+        modOuts: before.modOuts.map((out, i) =>
+          i ? out : { ...out, min: 12, smoothing: 0.25 },
+        ),
+      }
+    const delta = diffPatch(before, next)
+    expect(delta?.changes).toEqual([
+      { kind: "modOut", index: 0, fields: { min: 12, smoothing: 0.25 } },
+    ])
+    if (!delta) throw new Error("missing delta")
+    expect(applyPatchDelta(before, delta)).toEqual(next)
+    expect(applyPatchDelta(before, delta).steps).toBe(before.steps)
+  })
 })

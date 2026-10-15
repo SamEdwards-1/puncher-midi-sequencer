@@ -63,7 +63,8 @@ export const diffPatch = (
   if (
     before.version !== next.version ||
     before.modulations !== next.modulations ||
-    before.modOuts !== next.modOuts ||
+    before.modOuts.length !== 8 ||
+    next.modOuts.length !== 8 ||
     before.customPresets !== next.customPresets ||
     before.steps.length !== 64 ||
     next.steps.length !== 64 ||
@@ -111,6 +112,17 @@ export const diffPatch = (
       if (!Object.is(a[key], b[key])) fields[key] = b[key]
     if (Object.keys(fields).length)
       changes.push({ kind: "voice", index: index as VoiceIndex, fields })
+  }
+  for (let index = 0; index < 8; index++) {
+    const a = before.modOuts[index],
+      b = next.modOuts[index]
+    if (a === b) continue
+    const keys = ["source", "enabled", "cc", "min", "max", "smoothing"] as const
+    if (changedUnknown(a, b, keys)) return null
+    const fields: Record<string, unknown> = {}
+    for (const key of keys) if (!Object.is(a[key], b[key])) fields[key] = b[key]
+    if (Object.keys(fields).length)
+      changes.push({ kind: "modOut", index, fields })
   }
   for (let index = 0; index < 64; index++) {
     const a = before.steps[index],

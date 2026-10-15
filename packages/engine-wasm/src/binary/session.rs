@@ -399,9 +399,12 @@ impl Session {
                     }
                     let p = patch.unwrap();
                     if (!p.rhythms.is_empty() || !p.presets.is_empty())
-                        && changes
-                            .iter()
-                            .any(|c| !matches!(c, super::patch::Change::Root(_)))
+                        && changes.iter().any(|c| {
+                            !matches!(
+                                c,
+                                super::patch::Change::Root(_) | super::patch::Change::ModOut(..)
+                            )
+                        })
                     {
                         return Err(err(4, "Derived patch requires full replacement"));
                     }
@@ -856,6 +859,24 @@ mod tests {
             ]),
             Value::object([
                 ("kind", Value::String("root".encode_utf16().collect())),
+                (
+                    "fields",
+                    Value::object([(
+                        "scale",
+                        Value::object([
+                            ("tonic", Value::Number(0.)),
+                            ("name", Value::String("x".encode_utf16().collect())),
+                            ("fit", Value::String("up".encode_utf16().collect())),
+                            (
+                                "steps",
+                                Value::Array(vec![Value::Number(7.), Value::Number(0.)]),
+                            ),
+                        ]),
+                    )]),
+                ),
+            ]),
+            Value::object([
+                ("kind", Value::String("root".encode_utf16().collect())),
                 ("extra", Value::Bool(true)),
                 ("fields", Value::object([("tempo", Value::Number(120.))])),
             ]),
@@ -879,7 +900,7 @@ mod tests {
             vec![Change::Envelopes(
                 0,
                 vec![Envelope {
-                    id: "new".into(),
+                    id: "-1e+100".into(),
                     cc: 75,
                     channel: 2,
                     shape: None,
@@ -895,7 +916,7 @@ mod tests {
             Command::Points {
                 base: 0.,
                 step: 0,
-                id: "new".into(),
+                id: "-1e+100".into(),
                 points: vec![],
             },
         ];

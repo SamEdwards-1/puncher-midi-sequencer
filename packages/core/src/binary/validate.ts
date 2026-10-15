@@ -468,7 +468,13 @@ export const checkDelta = (value: unknown): void => {
   if (changes.length < 1 || changes.length > 64) malformed("Patch change limit")
   for (const value of changes) {
     const change = record(value)
-    const kind = choice(change.kind, ["root", "voice", "step", "envelopes"])
+    const kind = choice(change.kind, [
+      "root",
+      "voice",
+      "step",
+      "envelopes",
+      "modOut",
+    ])
     const keys =
       kind === "root"
         ? ["kind", "fields"]
@@ -483,11 +489,30 @@ export const checkDelta = (value: unknown): void => {
       continue
     }
     if (kind === "voice") voice(change.index)
+    if (kind === "modOut") integer(change.index, 0, 7)
     if (kind === "step") step(change.index)
     const fields = record(change.fields)
     if (!Object.keys(fields).length) malformed("Empty patch fields")
     for (const [key, value] of Object.entries(fields)) {
-      if (kind === "voice") {
+      if (kind === "modOut") {
+        if (key === "source")
+          choice(value, [
+            "seqX",
+            "seqY",
+            "phase",
+            "actionOr",
+            "voice1Random",
+            "voice2Random",
+            "voice3Random",
+            "voice4Random",
+          ])
+        else if (key === "enabled") boolean(value)
+        else if (["cc", "min", "max"].includes(key)) midi(value)
+        else if (key === "smoothing") {
+          const n = finite(value)
+          if (n < 0 || n > 1) malformed("Smoothing")
+        } else malformed("Unknown mod-output field")
+      } else if (kind === "voice") {
         if (!Object.hasOwn(VOICE_FIELDS, key)) malformed("Unknown voice field")
         checked(VOICE_FIELDS[key as keyof typeof VOICE_FIELDS], value)
       } else if (kind === "step") {

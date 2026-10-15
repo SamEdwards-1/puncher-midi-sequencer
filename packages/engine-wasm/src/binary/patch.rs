@@ -40,7 +40,16 @@ pub struct StepFields {
     pub state: Option<String>,
     pub jump: Option<Jump>,
 }
+#[derive(Default, serde::Deserialize)]
+pub struct ModOutFields {
+    pub source: Option<String>,
+    pub enabled: Option<bool>,
+    pub cc: Option<usize>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+}
 pub enum Change {
+    ModOut(usize, ModOutFields),
     Root(Box<RootFields>),
     Voice(usize, Box<VoiceFields>),
     Step(usize, StepFields),
@@ -64,6 +73,10 @@ pub fn changes(value: Value) -> Result<Vec<Change>> {
                 "voice" => {
                     let index = v.get("index")?.number()? as usize;
                     Change::Voice(index, Box::new(value::from_value(v.take("fields")?)?))
+                }
+                "modOut" => {
+                    let index = v.get("index")?.number()? as usize;
+                    Change::ModOut(index, value::from_value(v.take("fields")?)?)
                 }
                 "step" => {
                     let index = v.get("index")?.number()? as usize;
@@ -124,6 +137,12 @@ pub fn apply(index: &mut Index, change: Change) -> Change {
                 program
             );
             Change::Voice(i, Box::new(old))
+        }
+        Change::ModOut(i, mut f) => {
+            let p = &mut index.patch.mod_outs[i];
+            let mut old = ModOutFields::default();
+            exchange!(f, p, old, source, enabled, cc, min, max);
+            Change::ModOut(i, old)
         }
         Change::Step(i, mut f) => {
             let p = &mut index.patch.steps[i];

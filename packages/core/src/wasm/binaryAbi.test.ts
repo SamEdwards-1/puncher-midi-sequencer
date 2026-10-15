@@ -304,6 +304,9 @@ describe("binary resident WASM ABI", () => {
       ts = new Engine(patch)
     const updated = {
       ...patch,
+      modOuts: patch.modOuts.map((m, i) =>
+        i ? m : { ...m, enabled: true, cc: 76, min: 12, max: 96 },
+      ),
       voices: patch.voices.map((v, i) =>
         i ? v : { ...v, pace: "16th" as const },
       ),
@@ -332,13 +335,18 @@ describe("binary resident WASM ABI", () => {
           changes: [
             { kind: "voice", index: 0, fields: { pace: "16th" } },
             { kind: "step", index: 0, fields: { notes: [67] } },
+            {
+              kind: "modOut",
+              index: 0,
+              fields: { enabled: true, cc: 76, min: 12, max: 96 },
+            },
             { kind: "envelopes", step: 0, value: updated.steps[0].envelopes },
           ],
         },
       ],
       1,
     )
-    expect(runtime.lastMeasurement.inputBytes).toBeLessThan(512)
+    expect(runtime.lastMeasurement.inputBytes).toBeLessThan(768)
     expect(rust.getPatch()).toEqual(updated)
     ts.setPatch(updated)
     rust.start()

@@ -43,6 +43,8 @@ self.onmessage = ({ data }: MessageEvent<PlaybackMessage>) => {
   if (
     !(data instanceof ArrayBuffer) ||
     data.byteLength > BINARY_LIMITS.bytes ||
+    data.byteLength < 64 ||
+    new DataView(data).getUint32(12, true) > 512 ||
     queuedPackets >= 2 ||
     queuedBytes + data.byteLength > BINARY_LIMITS.queuedBytes
   ) {

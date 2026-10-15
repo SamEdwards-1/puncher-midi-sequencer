@@ -109,6 +109,41 @@ describe("playback worker initialization ordering", () => {
       })
     })
   }
+  it("rejects oversized record batches before constructing a resident engine", async () => {
+    const factory = vi.fn(createEngine)
+    vi.doMock("@midiseq/core", async (original) => ({
+      ...(await original<object>()),
+      createEngine: factory,
+    }))
+    const replies: PlaybackReply[] = []
+    const worker = {
+      onmessage: (_event: { data: PlaybackMessage }) => {},
+      postMessage: (reply: PlaybackReply) => replies.push(reply),
+    }
+    vi.stubGlobal("self", worker)
+    await import("./playback.worker")
+    worker.onmessage({
+      data: encodeBinaryMessage({
+        kind: "commands",
+        sequence: 1,
+        revision: 1,
+        run: 0,
+        job: null,
+        engine: 0,
+        records: [
+          { kind: "create", patch: createDefaultPatch(), options: { seed: 1 } },
+          ...Array.from(
+            { length: 512 },
+            (): BinaryCommand => ({ kind: "controls" }),
+          ),
+        ],
+      }),
+    })
+    await vi.waitFor(() =>
+      expect(replies.some((reply) => reply.kind === "error")).toBe(true),
+    )
+    expect(factory).not.toHaveBeenCalled()
+  })
   it("reports opted-in initialization failure without replaying queued commands", async () => {
     vi.stubEnv("VITE_PLAYBACK_ENGINE", "wasm")
     vi.doMock("@midiseq/core", async (original) => ({

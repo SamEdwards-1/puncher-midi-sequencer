@@ -18,6 +18,14 @@ export const applyBinaryPatchChanges = (
           ),
         }
         break
+      case "modOut":
+        patch = {
+          ...patch,
+          modOuts: patch.modOuts.map((out, i) =>
+            i === change.index ? { ...out, ...change.fields } : out,
+          ),
+        }
+        break
       case "step":
         patch = {
           ...patch,

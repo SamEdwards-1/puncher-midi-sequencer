@@ -132,7 +132,11 @@ export class PlaybackRunner {
         )
           throw new PlaybackResync(this.revision)
         if (
-          (record.kind === "envelopePoints" || record.kind === "patchDelta") &&
+          (record.kind === "envelopePoints" ||
+            (record.kind === "patchDelta" &&
+              record.changes.some(
+                (change) => change.kind !== "root" && change.kind !== "modOut",
+              ))) &&
           projected.modulations.some(
             (m) =>
               m.target.kind === "voice" &&

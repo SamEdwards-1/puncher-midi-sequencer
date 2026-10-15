@@ -460,7 +460,9 @@ pub fn delta(v: &Value) -> Result<()> {
             }
             continue;
         }
-        if kind == "voice" {
+        if kind == "modOut" {
+            index(c.get("index")?, 7.)?;
+        } else if kind == "voice" {
             index(c.get("index")?, 3.)?
         } else if kind == "step" {
             index(c.get("index")?, 63.)?
@@ -476,6 +478,13 @@ pub fn delta(v: &Value) -> Result<()> {
         for (key, value) in fields {
             let key = String::from_utf16(key).map_err(|_| err(0, "Patch key"))?;
             match (kind.as_str(), key.as_str()) {
+                ("modOut", "source") => choice(
+                    value,
+                    "seqX|seqY|phase|actionOr|voice1Random|voice2Random|voice3Random|voice4Random",
+                )?,
+                ("modOut", "enabled") => boolean(value)?,
+                ("modOut", "cc" | "min" | "max") => index(value, 127.)?,
+                ("modOut", "smoothing") => bounded(value, 0., 1.)?,
                 ("root", "name") => string(value)?,
                 ("root", "tempo") => bounded(value, 20., 400.)?,
                 ("root", "size") => {
@@ -534,8 +543,14 @@ fn scale(v: &Value) -> Result<()> {
     if steps.is_empty() || steps.len() > 12 {
         return Err(err(0, "Scale size"));
     }
+    let mut previous = -1.;
     for s in steps {
         index(s, 11.)?;
+        let current = s.number()?;
+        if current <= previous {
+            return Err(err(0, "Noncanonical scale"));
+        }
+        previous = current;
     }
     Ok(())
 }
