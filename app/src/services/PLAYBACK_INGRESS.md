@@ -71,3 +71,5 @@ Local production measurements are reported separately. Fewer bytes alone do not
 prove uninterrupted playback; inspect accepted render progress during edits,
 queue/revision bounds, send duration and scheduler behavior. This change makes
 no claim about native styling/animation or physical MIDI latency.
+
+See [PLAYBACK_INGRESS_MEASUREMENTS.md](PLAYBACK_INGRESS_MEASUREMENTS.md) for the scoped production observations and their limits.
