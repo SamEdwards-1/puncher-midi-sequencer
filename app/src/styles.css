@@ -528,7 +528,7 @@
   /* The collision marks of the dot under the mouse, and their partners on
      the other voices' dots: a small, steady bob so the group stands out. */
   .collision-bounce {
-    animation: midiseq-collision-bounce 0.9s ease-in-out infinite;
+    animation: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
