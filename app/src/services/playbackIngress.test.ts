@@ -10,10 +10,23 @@ import { ManualTicker } from "../test/fakes"
 import type { PlaybackWorkerMetrics } from "./PlaybackWorker"
 import { createPlaybackWorkerClient } from "./PlaybackWorkerClient"
 import type { PlaybackReply } from "./playbackProtocol"
+import { createPlaybackResultState, packPlaybackBatch } from "./playbackResult"
+
+const nativeClone = structuredClone
+const ownClone = (value: unknown, options?: StructuredSerializeOptions) => {
+  const cloned = nativeClone(value, options)
+  if (Object.prototype.toString.call(value) === "[object ArrayBuffer]") {
+    const own = new ArrayBuffer((cloned as ArrayBuffer).byteLength)
+    new Uint8Array(own).set(new Uint8Array(cloned as ArrayBuffer))
+    return own
+  }
+  return cloned
+}
 
 class Wire {
   static latest: Wire
   sent: ArrayBuffer[] = []
+  private readonly resultState = createPlaybackResultState()
   onmessage: ((e: { data: PlaybackReply }) => void) | null = null
   onerror: (() => void) | null = null
   onmessageerror: (() => void) | null = null
@@ -36,26 +49,21 @@ class Wire {
     return decodeBinaryMessage(this.sent[i])
   }
   ack(message = this.packet(), batch = false) {
-    this.onmessage?.({
-      data: {
-        kind: batch ? "batch" : "ack",
+    const reply = packPlaybackBatch(
+      batch
+        ? { events: [], rounds: [], done: true, beat: 0.1, toBeat: 0.1, ms: 1 }
+        : null,
+      {
         sequence: message.sequence,
         revision: message.revision,
         run: message.run,
-        ...(batch
-          ? {
-              batch: {
-                events: [],
-                rounds: [],
-                done: true,
-                beat: 0.1,
-                toBeat: 0.1,
-                ms: 1,
-              },
-            }
-          : {}),
-      } as PlaybackReply,
-    })
+        engine: 0,
+        job: null,
+      },
+      this.resultState,
+      { position: 0, isStarted: true, nextStepBeat: 1 },
+    )
+    this.onmessage?.({ data: reply })
   }
 }
 const report = (): PlaybackWorkerMetrics => ({
@@ -82,6 +90,7 @@ const flush = async () => {
 }
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.stubGlobal("structuredClone", ownClone)
   vi.stubGlobal("Worker", Wire)
 })
 afterEach(() => {
@@ -158,6 +167,7 @@ describe("bounded playback binary admission", () => {
         .map((r) => (r.kind === "savedScalarPatch" ? r.value : null)),
     ).toEqual([7, 9])
     Wire.latest.ack(message, true)
+    await flush()
     expect(received).toHaveBeenCalledOnce()
     client.dispose()
   })

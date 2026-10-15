@@ -421,11 +421,7 @@ export class WasmEngine {
           },
         ]
   }
-  /** Public operation boundary for worker adapters. Invalid batches leave local and Rust state unchanged. */
-  applyBatch(
-    commands: BinaryCommand[],
-    revision = this.revision,
-  ): BinaryResult[] {
+  private validateBatch(commands: BinaryCommand[]): void {
     if (this.disposed) throw new Error("Sequencer engine was disposed")
     if (
       commands.some(
@@ -437,7 +433,8 @@ export class WasmEngine {
         "engine",
         "Create through WasmRuntime, not a resident facade",
       )
-    const records = this.wasm.batch(commands, { engine: this.id, revision })
+  }
+  private commitBatch(commands: BinaryCommand[], revision: number): void {
     for (const command of commands)
       switch (command.kind) {
         case "controls":
@@ -498,8 +495,106 @@ export class WasmEngine {
           break
       }
     this.revision = revision
-    this.accept(records)
-    return records
+  }
+  /** Runtime already validates the whole native packet. Read only its fixed
+   * terminal status here, without another event/snapshot object decode. */
+  private bufferStatus(
+    buffer: ArrayBuffer,
+    revision: number,
+    disposed: boolean,
+  ): Status | null {
+    const view = new DataView(buffer)
+    if (
+      view.byteLength < BINARY_HEADER_BYTES ||
+      view.getUint32(8, true) !== view.byteLength ||
+      view.getUint16(6, true) !== 2 ||
+      view.getFloat64(24, true) !== revision ||
+      view.getFloat64(32, true) !== 0 ||
+      view.getFloat64(40, true) !== -1 ||
+      view.getFloat64(48, true) !== this.id
+    )
+      throw new BinaryProtocolError(
+        "sequence",
+        "Resident raw response identity mismatch",
+      )
+    let offset = BINARY_HEADER_BYTES,
+      status: Status | null = null
+    const count = view.getUint32(12, true)
+    if (count > BINARY_LIMITS.records)
+      throw new BinaryProtocolError("limit", "Resident result count")
+    for (let i = 0; i < count; i++) {
+      if (offset > view.byteLength - 8)
+        throw new BinaryProtocolError("malformed", "Resident result prefix")
+      const tag = view.getUint16(offset, true),
+        length = view.getUint32(offset + 4, true),
+        payload = offset + 8
+      const end = payload + length,
+        aligned = end + ((8 - (end % 8)) % 8)
+      if (aligned > view.byteLength)
+        throw new BinaryProtocolError("malformed", "Resident result bounds")
+      if (tag === 40) {
+        if (
+          status !== null ||
+          length !== 10 ||
+          i !== count - 1 ||
+          view.getUint8(payload) > 63 ||
+          view.getUint8(payload + 1) > 1
+        )
+          throw new BinaryProtocolError("malformed", "Resident terminal status")
+        status = {
+          position: view.getUint8(payload),
+          isStarted: view.getUint8(payload + 1) === 1,
+          nextStepBeat: view.getFloat64(payload + 2, true),
+        }
+      }
+      offset = aligned
+    }
+    if (
+      offset !== view.byteLength ||
+      (disposed ? status !== null : status === null)
+    )
+      throw new BinaryProtocolError(
+        "malformed",
+        "Resident status missing or misplaced",
+      )
+    return status
+  }
+  /** Owned raw operations for worker egress. Native success/identity/status must
+   * validate before local facade state commits. Never transfer linear memory. */
+  applyBatchBuffer(
+    commands: BinaryCommand[],
+    revision = this.revision,
+  ): ArrayBuffer {
+    this.validateBatch(commands)
+    // Native headers alone do not mutate resident revision. An explicitly
+    // requested empty revision barrier therefore carries a no-op control.
+    const native =
+      commands.length === 0 && revision !== this.revision
+        ? [{ kind: "controls" } as const]
+        : commands
+    const buffer = this.wasm.batchBuffer(native, { engine: this.id, revision })
+    const status = this.bufferStatus(
+      buffer,
+      revision,
+      commands.some((command) => command.kind === "dispose"),
+    )
+    this.commitBatch(commands, revision)
+    if (status !== null) this.status = status
+    return buffer
+  }
+  /** Object convenience facade, sharing exactly the raw operation commit. */
+  applyBatch(
+    commands: BinaryCommand[],
+    revision = this.revision,
+  ): BinaryResult[] {
+    const bytes = this.applyBatchBuffer(commands, revision)
+    const start = this.wasm.measureCalls ? performance.now() : 0
+    const decoded = decodeBinaryMessage(bytes, { receiver: "wasm" })
+    if (this.wasm.measureCalls)
+      this.wasm.lastMeasurement.decodeMs += performance.now() - start
+    if (decoded.kind !== "results")
+      throw new BinaryProtocolError("internal", "Expected resident results")
+    return decoded.records
   }
   get position(): StepIndex {
     return this.status.position
