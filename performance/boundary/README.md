@@ -149,9 +149,13 @@ JSON shape-size surrogates, not structured-clone wire bytes. Binary buffer bytes
 are actual lengths. Binary-only counts/bytes are descriptive raw evidence and
 are not frozen against an object baseline's zero binary traffic.
 
-Revision pressure advances on matching current-run control acknowledgements as
-well as render replies. Obsolete-run or unsolicited replies cannot advance its
-baseline. The existing `staleReplies` metric continues to mean a render reply
+Revision pressure advances on exact sequence/run/revision matches for current-run
+control acknowledgements and render replies. Wrong-revision or unsolicited replies
+increment identityMismatchReplies without clearing expected pending identities;
+obsolete-run replies cannot advance the current baseline. Object resync replies
+report resident revision, so matching sequence/run releases credit without
+certifying that the request revision was applied. Legacy object controls have no
+acknowledgements; expected legacy identities are retained for render requests. The existing `staleReplies` metric continues to mean a render reply
 older than the latest posted patch, including replies valid for their accepted
 request. Pending binary packet high water observes unacknowledged outer
 identities; it is not exact native command queue depth or retained memory.

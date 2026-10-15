@@ -199,6 +199,7 @@ export const transportCounters = () => ({
   ownershipFailures: 0,
   pendingBinaryPacketHighWater: 0,
   runMismatchReplies: 0,
+  identityMismatchReplies: 0,
   commandTags: {} as Record<string, number>,
   replyTags: {} as Record<string, number>,
 })

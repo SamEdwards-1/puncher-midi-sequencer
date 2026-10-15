@@ -335,3 +335,19 @@ it("rejects unsupported startup traffic even when active edits are supported", a
     /Unsupported playback transport/,
   )
 })
+it("rejects a wrong-revision acknowledgement without hiding lag or releasing pending identity", async () => {
+  const { outcome } = await capture(
+    (worker, edit) => {
+      const buffer = packet([22], edit)
+      worker.postMessage(buffer, [buffer])
+    },
+    3,
+    (emit, edit) => {
+      if (edit === 2) emit({ kind: "ack", sequence: 1, revision: 999, run: 0 })
+    },
+  )
+  expect("value" in outcome ? outcome.value.traffic : undefined).toMatchObject({
+    revisionLagHighWater: 3,
+    transport: { pendingBinaryPacketHighWater: 3, identityMismatchReplies: 1 },
+  })
+})

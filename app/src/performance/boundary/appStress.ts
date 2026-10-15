@@ -103,7 +103,7 @@ export function attachAppStress(root: RootStore) {
         replied: number
         run: number
         pending: Map<string, number>
-        binary: Set<string>
+        binary: Map<string, number>
       }
     >()
     class ObservedWorker extends Native {
@@ -115,7 +115,7 @@ export function attachAppStress(root: RootStore) {
           replied: 0,
           run: 0,
           pending: new Map<string, number>(),
-          binary: new Set<string>(),
+          binary: new Map<string, number>(),
         }
         states.set(this, state)
         this.addEventListener("message", ({ data }) => {
@@ -149,12 +149,19 @@ export function attachAppStress(root: RootStore) {
             info.format === "object" ? !!info.tags.batch : !!info.tags[41]
           if (rendered && active && info.revision < state.revision)
             staleReplies++
-          // A matching control ack releases revision pressure too. Obsolete-run
-          // or unsolicited replies must not advance the current-run baseline.
+          const expected = state.pending.get(key) ?? state.binary.get(key)
+          const resync = info.format === "object" && !!info.tags.resync
+          // Resync reports the worker's resident revision instead of echoing the
+          // request, so it releases credit without certifying an applied revision.
           if (
-            info.run === state.run &&
-            (state.pending.has(key) || state.binary.has(key))
-          )
+            expected === undefined ||
+            (!resync && info.revision !== expected)
+          ) {
+            if (active) transport.identityMismatchReplies++
+            return
+          }
+          // Exact ack/render identity is required before pressure/credit changes.
+          if (!resync && info.run === state.run)
             state.replied = Math.max(state.replied, info.revision)
           state.pending.delete(key)
           state.binary.delete(key)
@@ -239,7 +246,7 @@ export function attachAppStress(root: RootStore) {
             pendingHighWater = Math.max(pendingHighWater, state.pending.size)
         }
         if (info.format === "msqb") {
-          state.binary.add(key)
+          state.binary.set(key, info.revision)
           if (active)
             transport.pendingBinaryPacketHighWater = Math.max(
               transport.pendingBinaryPacketHighWater,
