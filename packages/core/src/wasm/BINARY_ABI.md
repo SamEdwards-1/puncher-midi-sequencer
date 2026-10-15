@@ -13,18 +13,19 @@ whole batch and rolls back its state; event records require finite values.
 
 | Export | Contract |
 | --- | --- |
-| `alloc(len) -> pointer` | Registered zero-filled input, 1 byte–32 MiB per allocation, at most 64 MiB outstanding input storage; zero signals refusal. |
+| `alloc(len) -> pointer` | Registered zero-filled input, 1 byte–32 MiB per allocation, at most 64 MiB combined registered input and reserved IO capacity; zero signals refusal. |
 | `invoke(pointer, len) -> pointer` | Validates an exact registered input allocation, executes one ordered MSQB command batch, returns a borrowed result/error packet. |
 | `response_len() -> len` | Length of the most recent response. |
 | `dealloc(pointer, len) -> 0/1` | Frees only an exact live pair; wrong length, unknown pointer and double free return zero without dereferencing. |
 | `invoke_json_debug(pointer, len)` | Explicit legacy diagnostic/comparison surface. No normal facade operation calls it. |
 
 Input remains owned by the caller until deallocation. Response storage belongs
-to the module and expires at the next invocation (including a debug invocation).
-Allocating/freeing inputs does not invalidate a response. The TS adapter copies
-input into linear memory, invokes, reacquires the memory buffer, validates bounds
-and copies output into an ordinary owned ArrayBuffer, then frees input exactly
-once in `finally`. It never transfers linear memory or retains pre-growth views.
+to the module and expires at the next invocation (including a debug invocation),
+reserve or release. Allocating/freeing legacy inputs does not invalidate a response.
+The TS adapter copies input into linear memory, invokes, reacquires the memory
+buffer, validates bounds and copies output into an ordinary owned ArrayBuffer.
+Its legacy path frees input exactly once in `finally`; bounded batches reuse
+reserved storage. It never transfers linear memory or retains pre-growth views.
 WASM pages are a high-water mark; freeing allocation records need not shrink memory.
 
 `WasmRuntime.batch(commands, identity)` is the object convenience API.
@@ -37,6 +38,51 @@ single-handle facade: controls, queue, start, render, snapshot and restore can
 share one invocation. Create engines through `WasmRuntime`; dispose each owner.
 There is no new resident-count cap; monotonically allocated u32 handles are never
 reused, exhaustion is explicit, and temporary input/result/value limits remain enforced.
+
+## Reserved boundary IO
+
+The additive `reserve_io(inputBytes, outputBytes)` configures retained per-module
+input and final response-writer storage while idle. `input_ptr()` exposes its
+input; `invoke_reserved(inputLength)` executes the unchanged validated ABI2
+transaction, and `response_ptr()` / `response_len()` expose only a completed
+borrowed packet. `release_io()` frees the reservation while idle (idempotent).
+Statuses are 0 completed response (including semantic ABI errors), 1 invalid input
+length, 2 capacity refusal, 3 busy owner and 4 allocation refusal. Every reserve,
+release or invocation first invalidates the prior publication; nonzero status
+publishes pointer/length zero. Busy access uses fallible borrowing, without a trap.
+
+Each side is at most 32 MiB. The 64 MiB joint admission budget counts actual retained
+input/output capacities and every legacy registered input. Reserve failure keeps
+both previous storage owners intact. Configured invocation never grows IO storage
+or retries. Late output overflow runs inside transaction rollback, publishes no
+partial packet and consumes an already structurally admitted sequence; invalid
+input length or insufficient minimum header capacity before admission consumes
+none. Other native command/model/event/rollback allocations can still grow memory.
+Reacquire views after every invoke, even when the IO pointers have stayed stable.
+
+`WasmRuntime` rounds actual input and a checked fixed-record output budget to 64 KiB
+pages. Every fixed framed/aligned event/result record is at most 40 bytes. Per
+render work unit, sequence ticks emit at most N+4 events, envelope ticks at most N,
+voice ticks at most 11 (ratchet<=4), and note-off ticks at most 1; N is the largest
+step-envelope count conservatively tracked across this runtime's full-patch and
+envelope-replacement delta commands/handles. Native encoding independently rejects
+an actual result above 131072 records inside rollback. The output budget also
+covers the bounded semantic-error packet. No 32 MiB default reservation is made.
+Snapshot-containing batches and any runtime used through `debugJSON` retain the
+legacy owned exchange, because their variable output/model state has no fixed
+budget here. Failed proposals/disposed handles may leave a conservative larger N.
+`ioStorage` reports actual reserved input/output bytes and observed high-water
+usage separately from linear capacity or allocator-live memory. `WasmEngine`
+disposal releases the module IO reservation, even when other handles share it; direct `WasmRuntime.batch` owners call `releaseIO()` when
+finished. Other engines in that module remain valid and reserve again on their next
+call; interleaving disposal can therefore cause new IO allocation for those engines.
+
+After reserve/warmup, the IO-storage test observes zero allocation, reallocation
+and free operations for input reuse and final-writer reuse. That excludes cold
+reserve/release, nested command/model/event/rollback storage, legacy snapshots/
+debug and owned JavaScript output copies. This is not a heap-free callback or a
+cold-construction performance claim. Caller-provided fixed-layout `render_into`
+event storage and bounded native scratch remain separate follow-on work.
 
 ## Records and receiver boundaries
 

@@ -133,6 +133,13 @@ interface EngineExports extends WebAssembly.Exports {
   invoke(pointer: number, length: number): number
   invoke_json_debug(pointer: number, length: number): number
   response_len(): number
+  reserve_io(input: number, output: number): number
+  input_ptr(): number
+  invoke_reserved(length: number): number
+  response_ptr(): number
+  io_input_capacity(): number
+  io_output_capacity(): number
+  release_io(): number
 }
 interface Status {
   position: number
@@ -166,6 +173,11 @@ const emptyMeasurement = (): AbiMeasurement => ({
 export class WasmRuntime {
   private readonly exports: EngineExports
   private sequence = 0
+  private invocationStarted = false
+  private inputHighWater = 0
+  private outputHighWater = 0
+  private envelopeBound = 0
+  private debugUsed = false
   readonly measureCalls: boolean
   lastMeasurement = emptyMeasurement()
   constructor(
@@ -180,7 +192,136 @@ export class WasmRuntime {
   private clock() {
     return this.measureCalls ? performance.now() : 0
   }
-  private exchange(input: ArrayBuffer, debug = false): ArrayBuffer {
+  /** Actual retained IO bytes and observed usage, distinct from total linear memory/live heap. */
+  get ioStorage() {
+    return {
+      inputReservedBytes: this.exports.io_input_capacity(),
+      outputReservedBytes: this.exports.io_output_capacity(),
+      inputHighWaterBytes: this.inputHighWater,
+      outputHighWaterBytes: this.outputHighWater,
+    }
+  }
+  releaseIO(): void {
+    if (this.exports.release_io() !== 0)
+      throw new BinaryProtocolError("sequence", "WASM IO owner busy")
+  }
+  private outputBudget(records: BinaryCommand[]): number | undefined {
+    // Track a conservative maximum across all this session's handles and failed proposals.
+    // Full patches/delta replacements can add envelopes; point/scalar edits cannot add them.
+    for (const record of records) {
+      if (
+        record.kind === "create" ||
+        record.kind === "runtimeCreate" ||
+        record.kind === "patch" ||
+        record.kind === "runtimePatch"
+      ) {
+        for (const step of record.patch.steps)
+          this.envelopeBound = Math.max(
+            this.envelopeBound,
+            step.envelopes.length,
+          )
+      } else if (record.kind === "patchDelta") {
+        for (const change of record.changes)
+          if (change.kind === "envelopes")
+            this.envelopeBound = Math.max(
+              this.envelopeBound,
+              change.value.length,
+            )
+      }
+    }
+    // Snapshot sent-map size and model changes made through debug are data-dependent.
+    if (this.debugUsed || records.some((record) => record.kind === "snapshot"))
+      return undefined
+    // engine.rs: sequence tick <= envelopes+4; envelope tick <= envelopes;
+    // voice tick <=11 (ratchet<=4); note-off tick <=1. Use 16+envelopes conservatively.
+    // All fixed records, including headers/alignment, are <=40 bytes (status<=24).
+    let count = 1
+    for (const record of records) {
+      let addition = 0
+      if (record.kind === "render") {
+        if (!Number.isSafeInteger(record.budget) || record.budget < 0)
+          return undefined
+        // Native rejects larger budgets before applying any commands (no clamp).
+        if (record.budget > 4096) return 32768
+        addition = record.budget * (16 + this.envelopeBound) + 1
+      } else if (record.kind === "stop") addition = 4
+      else if (record.kind === "create" || record.kind === "runtimeCreate")
+        addition = 1
+      if (
+        !Number.isSafeInteger(addition) ||
+        !Number.isSafeInteger(count + addition)
+      )
+        return undefined
+      count = Math.min(BINARY_LIMITS.records, count + addition)
+    }
+    // Native encode_into independently rejects >MAX_RECORDS inside transaction rollback.
+    // The largest semantic error string is 4096 chars (at most 8192 UTF16 units).
+    return Math.max(32768, BINARY_HEADER_BYTES + count * 40)
+  }
+  private reservedExchange(
+    input: ArrayBuffer,
+    outputBudget: number,
+  ): ArrayBuffer {
+    const sample = this.lastMeasurement
+    sample.inputBytes = input.byteLength
+    const page = (bytes: number) => Math.ceil(bytes / 65536) * 65536
+    let start = this.clock()
+    const status = this.exports.reserve_io(
+      page(input.byteLength),
+      page(outputBudget),
+    )
+    sample.allocMs = this.clock() - start
+    if (status !== 0)
+      throw new BinaryProtocolError(
+        "limit",
+        `WASM IO reserve refused (${status})`,
+      )
+    const pointer = this.exports.input_ptr() >>> 0
+    const memory = this.exports.memory.buffer
+    if (!pointer || pointer > memory.byteLength - input.byteLength)
+      throw new BinaryProtocolError("malformed", "WASM input bounds")
+    start = this.clock()
+    new Uint8Array(memory, pointer, input.byteLength).set(new Uint8Array(input))
+    sample.copyInMs = this.clock() - start
+    this.inputHighWater = Math.max(this.inputHighWater, input.byteLength)
+    start = this.clock()
+    this.invocationStarted = true
+    const invoked = this.exports.invoke_reserved(input.byteLength)
+    sample.invokeMs = this.clock() - start
+    if (invoked !== 0) {
+      if (invoked === 1 || invoked === 3 || invoked === 4)
+        this.invocationStarted = false
+      throw new BinaryProtocolError(
+        invoked === 2 ? "limit" : "malformed",
+        `WASM IO invoke refused (${invoked})`,
+      )
+    }
+    // Command/model/event allocations may grow memory even with fixed IO storage.
+    const memoryAfter = this.exports.memory.buffer,
+      output = this.exports.response_ptr() >>> 0,
+      length = this.exports.response_len() >>> 0
+    if (
+      !output ||
+      length < BINARY_HEADER_BYTES ||
+      length > BINARY_LIMITS.bytes ||
+      output > memoryAfter.byteLength - length
+    )
+      throw new BinaryProtocolError("malformed", "WASM response bounds")
+    sample.outputBytes = length
+    this.outputHighWater = Math.max(this.outputHighWater, length)
+    start = this.clock()
+    const result = new Uint8Array(memoryAfter, output, length).slice().buffer
+    sample.copyOutMs = this.clock() - start
+    return result
+  }
+  private exchange(
+    input: ArrayBuffer,
+    debug = false,
+    outputBudget?: number,
+  ): ArrayBuffer {
+    this.invocationStarted = false
+    if (!debug && outputBudget !== undefined)
+      return this.reservedExchange(input, outputBudget)
     const sample = this.lastMeasurement
     sample.inputBytes = input.byteLength
     let start = this.clock()
@@ -201,6 +342,7 @@ export class WasmRuntime {
       )
       sample.copyInMs = this.clock() - start
       start = this.clock()
+      this.invocationStarted = true
       const output =
         (debug
           ? this.exports.invoke_json_debug(pointer, input.byteLength)
@@ -254,13 +396,9 @@ export class WasmRuntime {
     this.sequence = fields.sequence
     let output: ArrayBuffer
     try {
-      output = this.exchange(input)
+      output = this.exchange(input, false, this.outputBudget(records))
     } catch (error) {
-      if (
-        this.lastMeasurement.invokeMs === 0 &&
-        error instanceof BinaryProtocolError &&
-        error.code === "limit"
-      )
+      if (!this.invocationStarted && error instanceof BinaryProtocolError)
         this.sequence = previous
       throw error
     }
@@ -303,6 +441,7 @@ export class WasmRuntime {
   }
   /** Explicit diagnostic baseline only; never called by WasmEngine hot/cold paths. */
   debugJSON(request: unknown): unknown {
+    this.debugUsed = true
     this.lastMeasurement = emptyMeasurement()
     let start = this.clock()
     const input = new TextEncoder().encode(encodeEngineJSON(request))
@@ -800,7 +939,10 @@ export class WasmEngine {
     }
   }
   dispose(): void {
-    if (!this.disposed) this.applyBatch([{ kind: "dispose" }])
+    if (!this.disposed) {
+      this.applyBatch([{ kind: "dispose" }])
+      this.wasm.releaseIO()
+    }
   }
 }
 
