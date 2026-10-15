@@ -95,6 +95,7 @@ export interface StepProgress {
  */
 interface Round {
   id: number
+  beat: number
   time: number
   step: StepIndex | null
   from: EngineSnapshot
@@ -243,7 +244,12 @@ export class SequencerPlayer {
   private stepMarks: StepMark[] = []
   // the last step that has sounded, for recording onto it
   private landed: StepMark | null = null
-  private dotMarks: { time: number; voice: number; dot: number }[] = []
+  private dotMarks: {
+    time: number
+    beat: number
+    voice: number
+    dot: number
+  }[] = []
   // the rounds rendered ahead and not yet reached, and the one sounding
   private rounds: Round[] = []
   private round: Round | null = null
@@ -867,16 +873,18 @@ export class SequencerPlayer {
       (syncTime ?? now) + this.startDelay(now) + offsetMs,
       this.silencedUntil,
     )
-    const later = resumeAt - pausedAt
-    for (const mark of [...this.stepMarks, ...this.dotMarks, ...this.rounds]) {
-      if (mark.time > pausedAt) {
-        mark.time += later
-      }
-    }
+    const futureMarks = [
+      ...this.stepMarks,
+      ...this.dotMarks,
+      ...this.rounds,
+    ].filter((mark) => mark.time > pausedAt)
     this.tempo = this.patch.tempo
     this.clockHistory = []
     this.anchorTime = resumeAt
     this.anchorBeat = syncBeat ?? this.pausedBeat
+    // Pause cancels queued notes. Resume remaps their visual marks onto the
+    // same new beat clock as the replayed events; a hold is not wall time.
+    for (const mark of futureMarks) mark.time = this.timeAt(mark.beat)
     if (syncBeat !== undefined) {
       this.pending = this.pending.filter(
         (event) => event.type !== "noteOn" || event.beat >= syncBeat,
@@ -1090,6 +1098,7 @@ export class SequencerPlayer {
     for (const round of rendered.rounds) {
       this.rounds.push({
         id: this.roundCount++,
+        beat: round.beat,
         time: this.isPaused
           ? this.timeAt(round.beat)
           : Math.max(this.timeAt(round.beat), now),
@@ -1133,7 +1142,12 @@ export class SequencerPlayer {
           voiceDots: event.voiceDots,
         })
       } else if (event.type === "dot") {
-        this.dotMarks.push({ time, voice: event.voice, dot: event.dot })
+        this.dotMarks.push({
+          time,
+          beat: event.beat,
+          voice: event.voice,
+          dot: event.dot,
+        })
       } else if (this.sends(event)) {
         // An external timeline keeps moving during a scheduling stall. Skip
         // missed attacks instead of playing a backlog as a chord; releases

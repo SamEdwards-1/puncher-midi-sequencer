@@ -1566,6 +1566,7 @@ it("keeps a late worker reply's step playhead behind the buffered synth's audibl
   clock.time = audibleAt - 1
   expect(player.playhead(1)).toBeNull()
   clock.time = audibleAt
+  expect(player.playhead(1)).not.toBeNull()
   expect(player.playhead(1)).toBeCloseTo(0)
   player.dispose()
 })
@@ -1586,7 +1587,8 @@ const lateBufferedPlayback = async (deliveredAt = 1650) => {
 }
 
 it("holds buffered transport at the dispatched horizon instead of running ahead while a reply waits", async () => {
-  const { clock, player, flush } = await lateBufferedPlayback(1700)
+  const { clock, context, synth, player, flush } =
+    await lateBufferedPlayback(1700)
   expect(player.transportBeat()).toBeCloseTo(0.95)
   flush()
   expect(player.transportBeat()).toBeCloseTo(0.95)
@@ -1594,7 +1596,12 @@ it("holds buffered transport at the dispatched horizon instead of running ahead 
   expect(player.transportBeat()).toBeCloseTo(0.95)
   clock.time = 1850
   expect(player.transportBeat()).toBeCloseTo(0.95)
-  clock.time = 1875
+  const stamp = context.getOutputTimestamp()
+  const audioTime = synth.noteOn.mock.calls.find((call) => call[1] === 62)?.[3]
+    .time
+  clock.time = stamp.performanceTime + (audioTime - stamp.contextTime) * 1000
+  expect(clock.time).toBeCloseTo(1875)
+  expect(player.playhead(1)).not.toBeNull()
   expect(player.playhead(1)).toBeCloseTo(0)
   player.dispose()
 })
@@ -1634,6 +1641,7 @@ for (const gate of [0.9, 0.95]) {
       stamp.performanceTime + (attack - stamp.contextTime) * 1000
     expect(audibleAt).toBeCloseTo(1725)
     clock.time = audibleAt
+    expect(player.playhead(1)).not.toBeNull()
     expect(player.playhead(1)).toBeCloseTo(0)
     clock.time += 25
     expect(player.playhead(1)).toBeCloseTo(0.1)
@@ -1643,7 +1651,8 @@ for (const gate of [0.9, 0.95]) {
 
 for (const pausedAt of [1700, 1800]) {
   it(`resumes the still-unheard attack after pausing a buffered hold at ${pausedAt}ms`, async () => {
-    const { clock, player, synth, flush } = await lateBufferedPlayback()
+    const { clock, context, player, synth, flush } =
+      await lateBufferedPlayback()
     flush()
     clock.time = pausedAt
     player.pause()
@@ -1655,7 +1664,10 @@ for (const pausedAt of [1700, 1800]) {
     expect(attacks).toHaveLength(2)
     const audioTime = attacks[1][3].time
     expect(audioTime).toBeCloseTo(11.05)
-    clock.time = 2200
+    const stamp = context.getOutputTimestamp()
+    clock.time = stamp.performanceTime + (audioTime - stamp.contextTime) * 1000
+    expect(clock.time).toBeCloseTo(2200)
+    expect(player.playhead(1)).not.toBeNull()
     expect(player.playhead(1)).toBeCloseTo(0)
     player.dispose()
   })
