@@ -1,4 +1,15 @@
-import { Engine, EngineSnapshot, PatchJSON, playRound } from "@midiseq/core"
+import {
+  Engine,
+  EngineSnapshot,
+  inspectBinaryMessage,
+  PatchJSON,
+  playRound,
+} from "@midiseq/core"
+import {
+  BatchPatchSender,
+  BatchResultReader,
+  continueBatch,
+} from "./batchTransport"
 import { type PreparedNotes, prepareNotes } from "./previewResult"
 import { RoundStats } from "./RoundStats"
 
@@ -117,6 +128,8 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
     return createInThreadRoundPreviewer(queue, stats)
   }
   let worker: Worker | null = null
+  let sender = new BatchPatchSender()
+  let reader: BatchResultReader | null = null
   // the round under way, when it was asked for, and how long posting it took
   let underWay: { job: RoundJob; asked: number; post: number } | null = null
   // what the worker has been sent of the patch
@@ -135,6 +148,8 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
       worker = null
     }
     sent = null
+    sender = new BatchPatchSender()
+    reader = null
   }
 
   const fail = () => {
@@ -161,18 +176,35 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
       { type: "module" },
     )
     stats.started()
-    started.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
+    started.onmessage = ({ data: packet }: MessageEvent<ArrayBuffer>) => {
       if (disposed || worker !== started || underWay === null) return
-      if (
-        data.id !== underWay.job.id ||
-        data.revision !== underWay.job.revision
-      )
-        return
-      if (!Array.isArray(data.collisions)) {
+      let round: PlayedRound
+      let ms: number
+      try {
+        const header = inspectBinaryMessage(packet).header
+        if (
+          header.job !== underWay.job.id ||
+          header.revision !== underWay.job.revision
+        )
+          return
+        if (!reader) throw new Error("Missing round reader")
+        if (!reader.accept(packet)) {
+          const next = continueBatch(reader.identity, reader.nextRun)
+          started.postMessage(next, [next])
+          return
+        }
+        round = {
+          id: underWay.job.id,
+          revision: underWay.job.revision,
+          notes: reader.notes,
+          dots: reader.dots,
+          collisions: reader.collisions,
+        }
+        ms = reader.ms
+      } catch {
         fail()
         return
       }
-      const { ms, ...round } = data
       if (underWay !== null) {
         const { asked, post } = underWay
         stats.cameBack(post, ms, performance.now() - asked)
@@ -214,7 +246,18 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
     try {
       worker ??= start()
       const posting = performance.now()
-      worker.postMessage(message)
+      const packet = sender.encode(job.id, job.revision, patch, {
+        kind: "preview",
+        mode: "round",
+        from: job.from,
+        accentAmount,
+        budget: 256,
+      })
+      reader = new BatchResultReader(
+        inspectBinaryMessage(packet).header,
+        "preview",
+      )
+      worker.postMessage(packet, [packet])
       underWay.post = performance.now() - posting
     } catch {
       // a worker that cannot be made, or a round that cannot be sent, is a

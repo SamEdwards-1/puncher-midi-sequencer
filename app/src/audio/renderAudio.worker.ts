@@ -1,58 +1,66 @@
 import { loadBatchEngine } from "../services/batchEngine"
-import type { AudioWorkerMessage, AudioWorkerReply } from "./audioExport"
+import { BatchPatchReceiver } from "../services/batchTransport"
+import type { AudioBatchMessage, AudioBatchReply } from "./audioBatchProtocol"
 import { WavTooLong } from "./encodeWav"
 import { renderAudio } from "./renderAudio"
 
-// Pieces of the file sent to the page and not yet written, at most: the
-// render waits for the page to catch up, so it never holds more than these.
 const UNWRITTEN = 4
-
+const patches = new BatchPatchReceiver()
+let job: number | null = null
 let unwritten = 0
 let caughtUp: () => void = () => {}
-
-const reply = (message: AudioWorkerReply, transfer: Transferable[] = []) =>
+const reply = (message: AudioBatchReply, transfer: Transferable[] = []) =>
   self.postMessage(message, { transfer })
-
-// A piece of the file, moved to the page, not copied: each is a buffer of
-// its own, made for it.
-const send = async (bytes: Uint8Array<ArrayBuffer>) => {
-  const own =
-    bytes.byteLength === bytes.buffer.byteLength ? bytes : bytes.slice()
-  reply({ type: "piece", bytes: own }, [own.buffer])
-  unwritten++
-  while (unwritten >= UNWRITTEN) {
+const waitForWrites = async (limit: number) => {
+  while (unwritten >= limit)
     await new Promise<void>((resolve) => {
       caughtUp = resolve
     })
-  }
 }
-
-/**
- * A render on a thread of its own, so the page carries on while it runs. It
- * takes one request, tells its progress as it goes, and hands back the file
- * a piece at a time, then that it is done, or why it stopped.
- */
-self.onmessage = async ({ data }: MessageEvent<AudioWorkerMessage>) => {
+const send = async (bytes: Uint8Array<ArrayBuffer>) => {
+  const own =
+    bytes.byteLength === bytes.buffer.byteLength ? bytes : bytes.slice()
+  if (job === null) throw new Error("Audio job missing")
+  reply({ job, type: "piece", bytes: own }, [own.buffer])
+  unwritten++
+  await waitForWrites(UNWRITTEN)
+}
+self.onmessage = async ({ data }: MessageEvent<AudioBatchMessage>) => {
   if (data.type === "written") {
+    if (data.job !== job) return
+    if (unwritten <= 0) throw new Error("Unexpected audio write credit")
     unwritten--
     caughtUp()
     return
   }
+  if (job !== null) throw new Error("Audio render worker busy")
+  const decoded = patches.accept(data.packet)
+  if (decoded.identity.job !== data.job || decoded.operation.kind !== "export")
+    throw new Error("Invalid audio batch identity")
+  job = data.job
+  unwritten = 0
   try {
     const { factory } = await loadBatchEngine()
     await renderAudio(
-      data.request,
+      { ...data.request, patch: decoded.patch },
       send,
-      (progress) => reply({ type: "progress", progress }),
+      (progress) => reply({ job: data.job, type: "progress", progress }),
       undefined,
       factory,
     )
-    reply({ type: "done" })
+    await waitForWrites(1)
+    reply({ job: data.job, type: "done" })
   } catch (error) {
     reply({
+      job: data.job,
       type: "error",
       message: error instanceof Error ? error.message : String(error),
       ...(error instanceof WavTooLong ? { wavTooLong: true as const } : {}),
     })
+  } finally {
+    job = null
   }
+}
+self.onmessageerror = () => {
+  throw new Error("Audio export batch could not be read")
 }

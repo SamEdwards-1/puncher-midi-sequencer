@@ -1,10 +1,40 @@
-import { exportMidi, exportStepMidi, sequenceCCs } from "@midiseq/core"
-import { describe, expect, it, vi } from "vitest"
+import {
+  decodeBinaryMessage,
+  encodeBinaryMessage,
+  exportMidi,
+  exportStepMidi,
+  sequenceCCs,
+} from "@midiseq/core"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { playbackFixture, SEED } from "../performance/fixtures"
+import { BatchPatchReceiver } from "./batchTransport"
 import { FileService, FileStream } from "./FileService"
 import { MidiExportCancelled, MidiExporter } from "./MidiExporter"
-import type { MidiExportReply, MidiExportRequest } from "./midiExportProtocol"
+import type {
+  MidiExportRequest,
+  MidiExportWireReply,
+} from "./midiExportProtocol"
 import { runMidiExport } from "./midiExportRunner"
+
+const originalClone = globalThis.structuredClone
+const browserRealm = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? Array.from(value, browserRealm)
+    : value !== null &&
+        typeof value === "object" &&
+        Object.prototype.toString.call(value) === "[object Object]"
+      ? Object.fromEntries(
+          Object.entries(value).map(([key, each]) => [key, browserRealm(each)]),
+        )
+      : value
+beforeEach(() =>
+  vi.stubGlobal(
+    "structuredClone",
+    (value: unknown, options?: StructuredSerializeOptions) =>
+      browserRealm(originalClone(value, options)),
+  ),
+)
+afterEach(() => vi.unstubAllGlobals())
 
 const request = (): MidiExportRequest => {
   const patch = playbackFixture("fast", 32)
@@ -30,12 +60,23 @@ const deferred = <T>() => {
 }
 const setup = () => {
   const jobs: MidiExportRequest[] = []
+  const packets: ArrayBuffer[] = []
+  const receiver = new BatchPatchReceiver()
   const worker = {
-    onmessage: null as ((event: MessageEvent<MidiExportReply>) => void) | null,
+    onmessage: null as
+      | ((event: MessageEvent<MidiExportWireReply>) => void)
+      | null,
     onerror: null as ((event: ErrorEvent) => void) | null,
     onmessageerror: null as (() => void) | null,
-    postMessage: vi.fn((job: MidiExportRequest) => {
-      jobs.push(job)
+    postMessage: vi.fn((packet: ArrayBuffer) => {
+      packets.push(packet)
+      const { patch, operation } = receiver.accept(packet)
+      if (operation.kind !== "export") throw new Error("Expected export")
+      jobs.push({
+        patch,
+        options: operation.options,
+        ...(operation.step !== undefined ? { step: operation.step } : {}),
+      })
     }),
     terminate: vi.fn(),
   }
@@ -49,14 +90,66 @@ const setup = () => {
   const pick = vi
     .spyOn(fileService, "streamCopyLater")
     .mockResolvedValue(stream)
-  const reply = () =>
+  const reply = () => {
+    const sent = packets.at(-1)
+    const job = jobs.at(-1)
+    if (!sent || !job) throw new Error("Missing export job")
+    const identity = decodeBinaryMessage(sent)
+    const result = runMidiExport(job)
+    const packet = encodeBinaryMessage(
+      result.kind === "done"
+        ? {
+            ...identity,
+            kind: "results",
+            records: [
+              {
+                kind: "previewStatus",
+                done: true,
+                voiceDots: [0, 0, 0, 0],
+                ms: 0,
+              },
+            ],
+          }
+        : {
+            ...identity,
+            kind: "error",
+            records: [
+              {
+                kind: "error",
+                code: "internal",
+                message: result.message,
+                record: null,
+              },
+            ],
+          },
+    )
     worker.onmessage?.({
-      data: runMidiExport(jobs[0]),
-    } as MessageEvent<MidiExportReply>)
-  return { exporter, worker, stream, fileService, pick, jobs, reply }
+      data: {
+        packet,
+        ...(result.kind === "done" ? { buffer: result.buffer } : {}),
+      },
+    } as MessageEvent<MidiExportWireReply>)
+  }
+  return { exporter, worker, stream, fileService, pick, jobs, packets, reply }
 }
 
 describe("menu MIDI export worker", () => {
+  it("transfers binary export requests and reuses its idle worker until disposal", async () => {
+    const s = setup()
+    for (let i = 0; i < 2; i++) {
+      const saved = s.exporter.save(s.fileService, "song.mid", request())
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(s.packets[i]).toBeInstanceOf(ArrayBuffer)
+      expect(s.worker.postMessage.mock.calls[i][0]).toBe(s.packets[i])
+      s.reply()
+      expect(await saved).toBe("kept.mid")
+      expect(s.worker.terminate).not.toHaveBeenCalled()
+    }
+    s.exporter.dispose()
+    expect(s.worker.terminate).toHaveBeenCalledOnce()
+  })
+
   it("preserves seeded sequence and step bytes across layouts and modulation selection", () => {
     for (const layout of ["perVoice", "combined"] as const) {
       for (const modulationCCs of [false, true]) {
@@ -180,7 +273,7 @@ describe("menu MIDI export worker", () => {
     await Promise.resolve()
     s.worker.onmessage?.({
       data: { kind: "done" },
-    } as MessageEvent<MidiExportReply>)
+    } as unknown as MessageEvent<MidiExportWireReply>)
     await rejected
     expect(s.stream.write).not.toHaveBeenCalled()
     expect(s.stream.abort).toHaveBeenCalledOnce()
@@ -271,7 +364,7 @@ describe("menu MIDI export worker", () => {
     if (failure === "render")
       s.worker.onmessage?.({
         data: { kind: "error", message: "render failure" },
-      } as MessageEvent<MidiExportReply>)
+      } as unknown as MessageEvent<MidiExportWireReply>)
     if (failure === "write") s.reply()
     await rejected
     expect(s.stream.abort).toHaveBeenCalledOnce()

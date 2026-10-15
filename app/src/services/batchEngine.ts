@@ -4,6 +4,7 @@ import {
   loadWasmRuntime,
   type WasmRuntime,
 } from "@midiseq/core"
+import { ResidentBatchEngines } from "./residentBatchEngine"
 
 export type BatchEngine =
   | { kind: "typescript"; factory: EngineFactory }
@@ -18,7 +19,7 @@ export const loadBatchEngine = (): Promise<BatchEngine> => {
     import.meta.env.VITE_BATCH_ENGINE === "wasm"
       ? loadWasmRuntime().then((runtime) => ({
           kind: "wasm",
-          factory: runtime.createEngine,
+          factory: new ResidentBatchEngines(runtime).factory,
           runtime,
         }))
       : Promise.resolve({ kind: "typescript", factory: createEngine })

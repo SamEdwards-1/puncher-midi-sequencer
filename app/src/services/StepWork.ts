@@ -1,10 +1,16 @@
 import {
   EngineEvent,
+  inspectBinaryMessage,
   MidiExportOptions,
   PatchJSON,
   previewsAlike,
   StepIndex,
 } from "@midiseq/core"
+import {
+  BatchPatchSender,
+  BatchResultReader,
+  continueBatch,
+} from "./batchTransport"
 import type { PreparedStepPreview } from "./previewResult"
 
 export type StepWorkJob =
@@ -55,8 +61,16 @@ type MidiJob = Extract<StepWorkJob, { kind: "midi" }>
 export class StepWork {
   private worker: Worker | null = null
   private failed = false
+  private failures = 0
+  private retryAt = 0
+  private recover() {
+    if (this.failed && !this.disposed && performance.now() >= this.retryAt)
+      this.failed = false
+  }
   private disposed = false
   private nextId = 0
+  private sender = new BatchPatchSender()
+  private reader: BatchResultReader | null = null
   private active: StepWorkJob | null = null
   private pendingPreview: PreviewJob | null = null
   private pendingEvents: PreviewJob | null = null
@@ -113,6 +127,7 @@ export class StepWork {
   }
 
   requestPreview(patch: PatchJSON, step: StepIndex, accentAmount: number) {
+    this.recover()
     if (
       this.disposed ||
       this.failed ||
@@ -142,6 +157,7 @@ export class StepWork {
 
   /** A newer audition replaces an older queued one. The player also checks its token. */
   prepareEvents(patch: PatchJSON, step: StepIndex, accentAmount: number) {
+    this.recover()
     if (this.disposed || this.failed) return Promise.resolve(null)
     this.eventReply?.resolve(null)
     return new Promise<EngineEvent[] | null>((resolve) => {
@@ -160,6 +176,7 @@ export class StepWork {
 
   /** Only the most recently approached step is prepared for drag-out. */
   prepareMidi(patch: PatchJSON, step: StepIndex, options: MidiExportOptions) {
+    this.recover()
     if (this.disposed || this.failed) return Promise.resolve(null)
     this.midiReply?.resolve(null)
     return new Promise<Uint8Array | null>((resolve) => {
@@ -180,8 +197,40 @@ export class StepWork {
     if (this.worker !== null) return this.worker
     try {
       const worker = this.createWorker()
-      worker.onmessage = ({ data }: MessageEvent<StepWorkResult>) => {
-        if (this.disposed || this.active?.id !== data.id) return
+      worker.onmessage = ({ data: packet }: MessageEvent<ArrayBuffer>) => {
+        if (this.disposed || this.worker !== worker || this.active === null)
+          return
+        const active = this.active
+        let data: StepWorkResult
+        try {
+          if (inspectBinaryMessage(packet).header.job !== active.id) return
+          const reader = this.reader
+          if (!reader) throw new Error("Missing batch reader")
+          if (!reader.accept(packet)) {
+            const next = continueBatch(reader.identity, reader.nextRun)
+            worker.postMessage(next, [next])
+            return
+          }
+          data =
+            active.kind === "preview"
+              ? {
+                  id: active.id,
+                  kind: "preview",
+                  preview: {
+                    notes: reader.notes,
+                    dots: reader.dots,
+                    collisions: reader.collisions,
+                    voiceDots: reader.voiceDots,
+                    revision: active.id,
+                  },
+                }
+              : active.kind === "events"
+                ? { id: active.id, kind: "events", events: reader.events }
+                : { id: active.id, kind: "midi", bytes: reader.midiBytes() }
+        } catch {
+          this.fail()
+          return
+        }
         const job = this.active
         if (
           job.kind === "preview" &&
@@ -193,6 +242,7 @@ export class StepWork {
           return
         }
         this.active = null
+        this.failures = 0
         if (job.kind === "preview" && data.kind === "preview") {
           this.made++
           this.kept.unshift({
@@ -219,9 +269,11 @@ export class StepWork {
       }
       worker.onerror = (event) => {
         event.preventDefault()
-        this.fail()
+        if (this.worker === worker && !this.disposed) this.fail()
       }
-      worker.onmessageerror = () => this.fail()
+      worker.onmessageerror = () => {
+        if (this.worker === worker && !this.disposed) this.fail()
+      }
       this.worker = worker
       return worker
     } catch {
@@ -241,7 +293,29 @@ export class StepWork {
     if (worker === null) return
     this.active = job
     try {
-      worker.postMessage(job)
+      const operation =
+        job.kind === "midi"
+          ? {
+              kind: "export" as const,
+              patch: job.patch,
+              step: job.step,
+              options: job.options,
+              budget: 256,
+            }
+          : {
+              kind: "preview" as const,
+              mode:
+                job.kind === "events" ? ("events" as const) : ("step" as const),
+              step: job.step,
+              accentAmount: job.accentAmount,
+              budget: 256,
+            }
+      const packet = this.sender.encode(job.id, job.id, job.patch, operation)
+      this.reader = new BatchResultReader(
+        inspectBinaryMessage(packet).header,
+        job.kind,
+      )
+      worker.postMessage(packet, [packet])
     } catch {
       this.fail()
     }
@@ -249,9 +323,14 @@ export class StepWork {
 
   private fail() {
     this.failed = true
+    this.retryAt =
+      performance.now() +
+      Math.min(30_000, 250 * 2 ** Math.min(this.failures++, 10))
     this.worker?.terminate()
     this.worker = null
     this.active = null
+    this.reader = null
+    this.sender = new BatchPatchSender()
     this.pendingPreview = null
     this.pendingEvents = null
     this.pendingMidi = null

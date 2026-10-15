@@ -9,7 +9,13 @@ import {
 } from "./audioExport"
 import { Mp3Writer } from "./encodeMp3"
 import { WavWriter } from "./encodeWav"
-import { audioTimeline, CHUNK, normalGain, renderAudio } from "./renderAudio"
+import {
+  audioTimeline,
+  CHUNK,
+  normalGain,
+  playThrough,
+  renderAudio,
+} from "./renderAudio"
 
 // There is no SoundFont to play in a test, so the synth is a stand-in that
 // plays a quiet tone whatever it is sent, adding it to what is there, as
@@ -445,4 +451,22 @@ describe("opt-in audio profiling", () => {
     }
     if (format === "mp3") expect(stages.mp3Encoding.length).toBeGreaterThan(0)
   })
+})
+
+it("releases the timeline lease when the sample window ends before the last scheduled message", async () => {
+  let released = false
+  function* pending() {
+    try {
+      yield { time: 100, data: [0x90, 60, 64] }
+    } finally {
+      released = true
+    }
+  }
+  await playThrough(
+    pending(),
+    new ArrayBuffer(0),
+    { sampleRate: 44100, frames: 1, channels: 2 },
+    () => {},
+  )
+  expect(released).toBe(true)
 })
