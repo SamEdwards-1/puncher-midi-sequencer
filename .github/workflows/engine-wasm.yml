@@ -1,7 +1,7 @@
 name: Engine WASM parity
 on:
   push:
-    branches: [main]
+    branches: [main, rust-threads]
   pull_request:
 permissions:
   contents: read
