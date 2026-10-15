@@ -157,7 +157,7 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
         string(s.get("name")?)?;
         fit(s.get("fit")?)?;
         let steps = s.get("steps")?.array()?;
-        if steps.is_empty() || steps.len() > 12 {
+        if steps.is_empty() || steps.len() > 12 || steps[0].number()? != 0. {
             return Err(err(0, "Scale size"));
         }
         for step in steps {
@@ -365,6 +365,7 @@ pub fn cold(tag: u16, v: &Value) -> Result<()> {
         return Err(err(0, "Unexpected discriminator"));
     }
     match tag {
+        23 => delta(v),
         1 | 19 => {
             patch(v.get("patch")?, tag == 1)?;
             let options = v.get("options")?;
@@ -402,7 +403,7 @@ pub fn cold(tag: u16, v: &Value) -> Result<()> {
             }
         }
         15 => {
-            patch(v.get("patch")?, true)?;
+            opt(v, "patch", |p| patch(p, true))?;
             integer(v.get("budget")?, 0., u32::MAX as f64)?;
             let o = v.get("options")?;
             for voice in o.get("voices")?.array()? {
@@ -428,4 +429,165 @@ pub fn cold(tag: u16, v: &Value) -> Result<()> {
         }
         _ => Err(err(0, "Unknown cold tag")),
     }
+}
+
+pub fn delta(v: &Value) -> Result<()> {
+    super::identity(v.get("baseRevision")?.number()?)?;
+    let changes = v.get("changes")?.array()?;
+    if changes.is_empty() || changes.len() > 64 {
+        return Err(err(0, "Patch change limit"));
+    }
+    for c in changes {
+        let kind = c.get("kind")?.string()?;
+        let allowed = match kind.as_str() {
+            "root" => &["kind", "fields"][..],
+            "envelopes" => &["kind", "step", "value"][..],
+            _ => &["kind", "index", "fields"][..],
+        };
+        let Value::Object(entries) = c else {
+            return Err(err(0, "Patch change object"));
+        };
+        for key in entries.keys() {
+            let key = String::from_utf16(key).map_err(|_| err(0, "Patch change key"))?;
+            if !allowed.contains(&key.as_str()) {
+                return Err(err(0, "Unknown patch change key"));
+            }
+        }
+        if kind == "envelopes" {
+            index(c.get("step")?, 63.)?;
+            for e in c.get("value")?.array()? {
+                envelope(e, true)?;
+            }
+            continue;
+        }
+        if kind == "modOut" {
+            index(c.get("index")?, 7.)?;
+        } else if kind == "voice" {
+            index(c.get("index")?, 3.)?
+        } else if kind == "step" {
+            index(c.get("index")?, 63.)?
+        } else if kind != "root" {
+            return Err(err(0, "Patch change kind"));
+        }
+        let Value::Object(fields) = c.get("fields")? else {
+            return Err(err(0, "Patch fields"));
+        };
+        if fields.is_empty() {
+            return Err(err(0, "Empty patch fields"));
+        }
+        for (key, value) in fields {
+            let key = String::from_utf16(key).map_err(|_| err(0, "Patch key"))?;
+            match (kind.as_str(), key.as_str()) {
+                ("modOut", "source") => choice(
+                    value,
+                    "seqX|seqY|phase|actionOr|voice1Random|voice2Random|voice3Random|voice4Random",
+                )?,
+                ("modOut", "enabled") => boolean(value)?,
+                ("modOut", "cc" | "min" | "max") => index(value, 127.)?,
+                ("modOut", "smoothing") => bounded(value, 0., 1.)?,
+                ("root", "name") => string(value)?,
+                ("root", "tempo") => bounded(value, 20., 400.)?,
+                ("root", "size") => {
+                    integer(value, 1., 64.)?;
+                }
+                ("root", "maxNotesPerStep") => {
+                    integer(value, 1., 4.)?;
+                }
+                ("root", "syncVoices") | ("voice", "enabled") => boolean(value)?,
+                ("root" | "voice", "pace") => choice(value, PACES)?,
+                ("root", "direction") => choice(value, DIRECTIONS)?,
+                ("root" | "voice", "transposeAmt") => {
+                    integer(value, -24., 24.)?;
+                }
+                ("root" | "voice", "transposeFit") => fit(value)?,
+                ("root", "loop") => {
+                    choice(value.get("mode")?, "recorded|all|custom")?;
+                    index(value.get("end")?, 63.)?;
+                }
+                ("root", "scale") => nullable(value, scale)?,
+                ("voice", "gate") => bounded(value, 0.1, 1.)?,
+                ("voice", "velocity") => {
+                    integer(value, 1., 127.)?;
+                }
+                ("voice", "channel") => {
+                    integer(value, 1., 16.)?;
+                }
+                ("voice", "program") => index(value, 127.)?,
+                ("voice", "patternLength") => {
+                    integer(value, 1., 16.)?;
+                }
+                ("voice", "rule") => choice(value, RULES)?,
+                ("voice", "pattern") => pattern(value, true)?,
+                ("step", "notes") => {
+                    let a = value.array()?;
+                    if a.len() > 16 {
+                        return Err(err(0, "Notes limit"));
+                    }
+                    for n in a {
+                        index(n, 127.)?;
+                    }
+                }
+                ("step", "state") => choice(value, "normal|rest|skip")?,
+                ("step", "jump") => jump(value, true)?,
+                _ => return Err(err(0, "Unknown patch field")),
+            }
+        }
+    }
+    Ok(())
+}
+fn scale(v: &Value) -> Result<()> {
+    index(v.get("tonic")?, 11.)?;
+    string(v.get("name")?)?;
+    fit(v.get("fit")?)?;
+    let steps = v.get("steps")?.array()?;
+    if steps.is_empty() || steps.len() > 12 || steps[0].number()? != 0. {
+        return Err(err(0, "Scale size"));
+    }
+    let mut previous = -1.;
+    for s in steps {
+        index(s, 11.)?;
+        let current = s.number()?;
+        if current <= previous {
+            return Err(err(0, "Noncanonical scale"));
+        }
+        previous = current;
+    }
+    Ok(())
+}
+fn jump(v: &Value, strict: bool) -> Result<()> {
+    let rule = v.get("rule")?;
+    let kind = rule.get("kind")?.string()?;
+    choice(rule.get("kind")?, "always|times|every")?;
+    if kind != "always" {
+        integer(
+            rule.get("n")?,
+            if strict && kind == "every" { 2. } else { 1. },
+            if strict && kind == "times" { 7. } else { 8. },
+        )?;
+    }
+    let p = finite(v.get("probability")?)?;
+    if strict && ![10., 25., 33., 50., 67., 75., 90., 100.].contains(&p) {
+        return Err(err(0, "Jump probability"));
+    }
+    nullable(v.get("dest")?, |v| index(v, 63.))?;
+    nullable(v.get("normal")?, |v| index(v, 63.))
+}
+fn envelope(v: &Value, strict: bool) -> Result<()> {
+    integer(v.get("id")?, -f64::MAX, f64::MAX)?;
+    index(v.get("cc")?, 127.)?;
+    integer(v.get("channel")?, 1., 16.)?;
+    opt(v, "shape", |s| choice(s, "steps|ramps"))?;
+    let mut previous = f64::NEG_INFINITY;
+    for p in v.get("points")?.array()? {
+        let time = finite(p.get("time")?)?;
+        let value = finite(p.get("value")?)?;
+        if time < previous
+            || time < 0.
+            || strict && (time > 64. || !(0.0..=127.).contains(&value) || value.fract() != 0.)
+        {
+            return Err(err(0, "Envelope point"));
+        }
+        previous = time;
+    }
+    Ok(())
 }

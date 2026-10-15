@@ -73,3 +73,13 @@ describe("language-neutral v1 golden vectors", () => {
     })
   }
 })
+
+const playbackFixture = JSON.parse(
+  readFileSync(new URL("./fixtures/playback-v1.json", import.meta.url), "utf8"),
+) as { vectors: { name: string; message: BinaryMessage; hex: string }[] }
+for (const vector of playbackFixture.vectors)
+  it("matches independent playback extension bytes: " + vector.name, () => {
+    const bytes = Uint8Array.from(Buffer.from(vector.hex, "hex"))
+    expect(new Uint8Array(encodeBinaryMessage(vector.message))).toEqual(bytes)
+    expect(decodeBinaryMessage(bytes)).toEqual(vector.message)
+  })

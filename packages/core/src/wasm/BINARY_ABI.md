@@ -170,3 +170,18 @@ engine/export suites exercise numerical behavior.
 See [ABI_MEASUREMENTS.md](ABI_MEASUREMENTS.md) for local phase evidence. Explicit
 JSON debug exists to make the old JSON boundary measurable and diagnosable; it
 is not a fallback for errors or the normal engine/worker interface.
+
+## Live saved deltas (#340)
+
+Strict saved tag22 provides compact scalar fields without admitting runtime tags
+at worker boundaries. Targeted tag23 changes root/voice/modOut/step fields or a
+complete affected envelope list. The native preflight verifies every revision,
+field, index and projected envelope target before applying any command. Changed
+fields are moved into undo and reversed on output failure; untouched patch/index
+storage stays resident. Local point, scalar and targeted calls do not serialize
+JSON or deep-clone the resident patch. Root name/tempo and modOut smoothing are
+retained by the facade, matching the existing native engine's metadata behavior.
+
+#340's app helper is shared with #342; #341 keeps its packet-credit and outer
+identity checks when adopting binary egress. An optional export.patch is solely
+for resident worker adapters; Session continues to reject export commands.

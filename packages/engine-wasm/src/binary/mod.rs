@@ -1,4 +1,5 @@
 mod keys;
+mod patch;
 mod session;
 mod validation;
 pub mod value;
@@ -411,7 +412,7 @@ fn fixed(tag: u16, r: &mut Reader, w: &mut Writer, b: &mut Budget) -> Result<()>
                 previous = t;
             }
         }
-        21 => {
+        21 | 22 => {
             identity(double(r, w, true)?)?;
             let voice = r.u8()?;
             w.u8(voice)?;
@@ -434,6 +435,18 @@ fn fixed(tag: u16, r: &mut Reader, w: &mut Writer, b: &mut Budget) -> Result<()>
                 7 => (1.0..=64.).contains(&value) && value.fract() == 0.,
                 _ => false,
             };
+            if tag == 22 {
+                let valid = match field {
+                    0 => (0.1..=1.).contains(&value),
+                    1 => (1.0..=127.).contains(&value) && value.fract() == 0.,
+                    2 => (-24.0..=24.).contains(&value) && value.fract() == 0.,
+                    9 => (1.0..=4.).contains(&value) && value.fract() == 0.,
+                    _ => true,
+                };
+                if !valid {
+                    return Err(err(0, "Saved scalar domain"));
+                }
+            }
             if !allowed || !valid {
                 return Err(err(0, "Scalar target/value"));
             }
@@ -550,11 +563,11 @@ fn fixed(tag: u16, r: &mut Reader, w: &mut Writer, b: &mut Budget) -> Result<()>
     r.end()
 }
 fn cold_tag(tag: u16) -> bool {
-    matches!(tag, 1 | 2 | 12 | 14 | 15 | 19 | 20 | 42 | 43)
+    matches!(tag, 1 | 2 | 12 | 14 | 15 | 19 | 20 | 23 | 42 | 43)
 }
 fn group_tag(tag: u16) -> u16 {
     match tag {
-        1..=21 => 1,
+        1..=23 => 1,
         32..=37 | 40..=50 => 2,
         63 => 3,
         _ => 0,
@@ -736,6 +749,21 @@ mod tests {
             let actual = super::roundtrip(&bytes)
                 .unwrap_or_else(|error| panic!("vector {index}: {error:?}"));
             assert_eq!(actual, bytes, "vector {index}");
+        }
+    }
+    #[test]
+    fn shared_playback_delta_and_resident_export_vectors_match_reference_bytes() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../core/src/binary/fixtures/playback-v1.json"
+        ))
+        .unwrap();
+        for vector in fixture["vectors"].as_array().unwrap() {
+            let hex = vector["hex"].as_str().unwrap();
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            assert_eq!(super::roundtrip(&bytes).unwrap(), bytes);
         }
     }
 }

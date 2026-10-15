@@ -1,10 +1,16 @@
-import { createDefaultPatch, createEngine } from "@midiseq/core"
+import {
+  type BinaryCommand,
+  createDefaultPatch,
+  createEngine,
+  encodeBinaryMessage,
+} from "@midiseq/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
-  PLAYBACK_PROTOCOL,
+  type PlaybackCommand,
   type PlaybackMessage,
   type PlaybackReply,
 } from "./playbackProtocol"
+import { playbackRecord } from "./playbackWire"
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -38,7 +44,20 @@ describe("playback worker initialization ordering", () => {
       await import("./playback.worker")
       const patch = createDefaultPatch()
       patch.steps[0].notes = [60]
-      const commands: PlaybackMessage["command"][] = [
+      const commands: (
+        | PlaybackCommand
+        | {
+            kind: "render"
+            window: {
+              now: number
+              anchorTime: number
+              anchorBeat: number
+              tempo: number
+              lookaheadMs: number
+              budget: number
+            }
+          }
+      )[] = [
         { kind: "init", patch, seed: 3 },
         { kind: "start", from: null },
         { kind: "actions", actions: { hold: true } },
@@ -56,16 +75,22 @@ describe("playback worker initialization ordering", () => {
           },
         },
       ]
-      for (const [index, command] of commands.entries())
-        worker.onmessage({
-          data: {
-            version: PLAYBACK_PROTOCOL,
-            sequence: index + 1,
-            run: 0,
-            revision: 1,
-            command,
-          },
-        })
+      const records: BinaryCommand[] = commands.map((command) =>
+        command.kind === "render"
+          ? { kind: "window", ...command.window }
+          : playbackRecord(command),
+      )
+      worker.onmessage({
+        data: encodeBinaryMessage({
+          kind: "commands",
+          sequence: 1,
+          revision: 1,
+          run: 0,
+          job: null,
+          engine: 0,
+          records,
+        }),
+      })
       if (backend === "wasm") {
         expect(replies).toEqual([])
         initialized({ createEngine })
@@ -77,13 +102,48 @@ describe("playback worker initialization ordering", () => {
       expect(replies[0]).toMatchObject({ kind: "ready", backend })
       const batch = replies.find((reply) => reply.kind === "batch")
       expect(batch).toMatchObject({
-        sequence: 6,
+        sequence: 1,
         revision: 1,
         run: 0,
         batch: { toBeat: 0.2, rounds: [{ from: { actions: { hold: true } } }] },
       })
     })
   }
+  it("rejects oversized record batches before constructing a resident engine", async () => {
+    const factory = vi.fn(createEngine)
+    vi.doMock("@midiseq/core", async (original) => ({
+      ...(await original<object>()),
+      createEngine: factory,
+    }))
+    const replies: PlaybackReply[] = []
+    const worker = {
+      onmessage: (_event: { data: PlaybackMessage }) => {},
+      postMessage: (reply: PlaybackReply) => replies.push(reply),
+    }
+    vi.stubGlobal("self", worker)
+    await import("./playback.worker")
+    worker.onmessage({
+      data: encodeBinaryMessage({
+        kind: "commands",
+        sequence: 1,
+        revision: 1,
+        run: 0,
+        job: null,
+        engine: 0,
+        records: [
+          { kind: "create", patch: createDefaultPatch(), options: { seed: 1 } },
+          ...Array.from(
+            { length: 512 },
+            (): BinaryCommand => ({ kind: "controls" }),
+          ),
+        ],
+      }),
+    })
+    await vi.waitFor(() =>
+      expect(replies.some((reply) => reply.kind === "error")).toBe(true),
+    )
+    expect(factory).not.toHaveBeenCalled()
+  })
   it("reports opted-in initialization failure without replaying queued commands", async () => {
     vi.stubEnv("VITE_PLAYBACK_ENGINE", "wasm")
     vi.doMock("@midiseq/core", async (original) => ({

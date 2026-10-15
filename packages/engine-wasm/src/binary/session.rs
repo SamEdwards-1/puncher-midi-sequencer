@@ -14,6 +14,10 @@ struct Options {
     from: Option<Snapshot>,
 }
 enum Command {
+    Delta {
+        base: f64,
+        changes: Vec<super::patch::Change>,
+    },
     Create(Box<Engine>),
     Patch(Box<Patch>),
     Controls {
@@ -121,7 +125,15 @@ fn command(mut record: Record) -> Result<Command> {
                 points,
             }
         }
-        21 => Command::Scalar {
+        23 => {
+            let mut cold = record.cold.take().unwrap();
+            let base = cold.get("baseRevision")?.number()?;
+            Command::Delta {
+                base,
+                changes: super::patch::changes(cold.take("changes")?)?,
+            }
+        }
+        21 | 22 => Command::Scalar {
             base: r.f64()?,
             voice: step(&mut r)?,
             field: r.u8()?,
@@ -281,6 +293,7 @@ fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64
     }
 }
 enum Undo {
+    Changes(u32, Vec<super::patch::Change>),
     Index(u32, Box<Index>),
     Points(u32, usize, usize, Vec<Point>, bool),
     Scalar(u32, Option<usize>, u8, f64),
@@ -331,6 +344,7 @@ impl Session {
             .and_then(|id| self.revisions.get(&id))
             .copied()
             .unwrap_or(header.revision);
+        let mut envelope_ids: HashMap<usize, Vec<String>> = HashMap::new();
         let mut next = self.next;
         let mut records = 1usize;
         for command in commands {
@@ -340,6 +354,7 @@ impl Session {
                     .ok_or_else(|| err(6, "Engine handles exhausted"))?;
                 target = Some(next);
                 patch = Some(&engine.index.patch);
+                envelope_ids.clear();
                 revision = header.revision;
                 records += 1;
                 continue;
@@ -353,6 +368,7 @@ impl Session {
             match command {
                 Command::Patch(p) => {
                     patch = Some(p);
+                    envelope_ids.clear();
                     revision = header.revision;
                 }
                 Command::Points { base, step, id, .. } => {
@@ -363,14 +379,40 @@ impl Session {
                     if !p.rhythms.is_empty() || !p.presets.is_empty() {
                         return Err(err(4, "Expanded rhythm patch requires full replacement"));
                     }
-                    if p.steps[*step]
-                        .envelopes
-                        .iter()
-                        .filter(|e| e.id == *id)
-                        .count()
-                        != 1
-                    {
+                    let matches = if let Some(ids) = envelope_ids.get(step) {
+                        ids.iter().filter(|own| *own == id).count()
+                    } else {
+                        p.steps[*step]
+                            .envelopes
+                            .iter()
+                            .filter(|e| e.id == *id)
+                            .count()
+                    };
+                    if matches != 1 {
                         return Err(err(4, "Missing or ambiguous envelope"));
+                    }
+                    revision = header.revision;
+                }
+                Command::Delta { base, changes } => {
+                    if *base != revision {
+                        return Err(err(4, "Patch delta base revision mismatch"));
+                    }
+                    let p = patch.unwrap();
+                    if (!p.rhythms.is_empty() || !p.presets.is_empty())
+                        && changes.iter().any(|c| {
+                            !matches!(
+                                c,
+                                super::patch::Change::Root(_) | super::patch::Change::ModOut(..)
+                            )
+                        })
+                    {
+                        return Err(err(4, "Derived patch requires full replacement"));
+                    }
+                    for c in changes {
+                        if let super::patch::Change::Envelopes(step, values) = c {
+                            envelope_ids
+                                .insert(*step, values.iter().map(|e| e.id.clone()).collect());
+                        }
                     }
                     revision = header.revision;
                 }
@@ -533,6 +575,13 @@ impl Session {
                             .iter()
                             .any(|e| !e.points.is_empty());
                     }
+                    Command::Delta { changes, .. } => {
+                        let originals = changes
+                            .into_iter()
+                            .map(|change| super::patch::apply(&mut e.index, change))
+                            .collect();
+                        undo.push(Undo::Changes(id, originals));
+                    }
                     Command::Scalar {
                         voice,
                         field,
@@ -567,6 +616,12 @@ impl Session {
         if result.is_err() {
             for change in undo.into_iter().rev() {
                 match change {
+                    Undo::Changes(id, changes) => {
+                        let e = self.engines.get_mut(&id).unwrap();
+                        for change in changes.into_iter().rev() {
+                            super::patch::apply(&mut e.index, change);
+                        }
+                    }
                     Undo::Index(id, index) => self.engines.get_mut(&id).unwrap().index = *index,
                     Undo::Points(id, step, index, points, has) => {
                         let e = self.engines.get_mut(&id).unwrap();
@@ -783,5 +838,135 @@ mod tests {
         let result = decode(&s.binary(&bytes)).unwrap();
         assert_eq!(result.header.group, 3);
         assert!(!s.engines[&1].state.actions.hold);
+    }
+
+    #[test]
+    fn changed_schema_rejects_unknown_keys_indices_and_noncanonical_fields_before_mutation() {
+        let cases = [
+            Value::object([
+                ("kind", Value::String("voice".encode_utf16().collect())),
+                ("index", Value::Number(4.)),
+                ("fields", Value::object([("gate", Value::Number(0.5))])),
+            ]),
+            Value::object([
+                ("kind", Value::String("voice".encode_utf16().collect())),
+                ("index", Value::Number(0.)),
+                ("fields", Value::object([("gate", Value::Number(9.))])),
+            ]),
+            Value::object([
+                ("kind", Value::String("root".encode_utf16().collect())),
+                ("fields", Value::object([("bogus", Value::Number(1.))])),
+            ]),
+            Value::object([
+                ("kind", Value::String("root".encode_utf16().collect())),
+                (
+                    "fields",
+                    Value::object([(
+                        "scale",
+                        Value::object([
+                            ("tonic", Value::Number(0.)),
+                            ("name", Value::String("x".encode_utf16().collect())),
+                            ("fit", Value::String("up".encode_utf16().collect())),
+                            ("steps", Value::Array(vec![Value::Number(7.)])),
+                        ]),
+                    )]),
+                ),
+            ]),
+            Value::object([
+                ("kind", Value::String("root".encode_utf16().collect())),
+                ("extra", Value::Bool(true)),
+                ("fields", Value::object([("tempo", Value::Number(120.))])),
+            ]),
+        ];
+        for change in cases {
+            let value = Value::object([
+                ("baseRevision", Value::Number(0.)),
+                ("changes", Value::Array(vec![change])),
+            ]);
+            assert!(super::super::validation::delta(&value).is_err());
+        }
+    }
+    #[test]
+    fn targeted_replacements_preflight_against_projected_ids_and_rollback_storage_on_output_failure(
+    ) {
+        use super::super::patch::{Change, StepFields, VoiceFields};
+        let mut s = session();
+        let ptr = s.engines[&1].index.patch.steps.as_ptr();
+        let old_envelopes = s.engines[&1].index.patch.steps[0].envelopes.as_ptr();
+        let replacements = || {
+            vec![Change::Envelopes(
+                0,
+                vec![Envelope {
+                    id: "-1e+100".into(),
+                    cc: 75,
+                    channel: 2,
+                    shape: None,
+                    points: vec![],
+                }],
+            )]
+        };
+        let valid = vec![
+            Command::Delta {
+                base: 0.,
+                changes: replacements(),
+            },
+            Command::Points {
+                base: 0.,
+                step: 0,
+                id: "-1e+100".into(),
+                points: vec![],
+            },
+        ];
+        assert!(s.preflight(&header(), &valid).is_ok());
+        let invalid = vec![
+            Command::Delta {
+                base: 0.,
+                changes: replacements(),
+            },
+            Command::Points {
+                base: 0.,
+                step: 0,
+                id: "-1".into(),
+                points: vec![],
+            },
+        ];
+        assert!(s.preflight(&header(), &invalid).is_err());
+        let voice = VoiceFields {
+            pace: Some("16th".into()),
+            ..Default::default()
+        };
+        let step = StepFields {
+            notes: Some(vec![67.]),
+            ..Default::default()
+        };
+        let old_pace = s.engines[&1].index.patch.voices[0].pace.clone();
+        let old_notes = s.engines[&1].index.patch.steps[0].notes.clone();
+        s.engines.get_mut(&1).unwrap().state.runtime.voices[0].active_note = Some(ActiveNote {
+            note: f64::NAN,
+            channel: 1,
+            off_beat: 1.,
+        });
+        let mut changes = replacements();
+        changes.push(Change::Voice(0, Box::new(voice)));
+        changes.push(Change::Step(0, step));
+        assert!(s
+            .apply_binary(
+                &header(),
+                vec![Command::Delta { base: 0., changes }, Command::Stop(0.)]
+            )
+            .is_err());
+        assert_eq!(ptr, s.engines[&1].index.patch.steps.as_ptr());
+        assert_eq!(
+            old_envelopes,
+            s.engines[&1].index.patch.steps[0].envelopes.as_ptr()
+        );
+        assert_eq!(old_pace, s.engines[&1].index.patch.voices[0].pace);
+        assert_eq!(old_notes, s.engines[&1].index.patch.steps[0].notes);
+        assert!(s.engines[&1].state.runtime.voices[0]
+            .active_note
+            .as_ref()
+            .unwrap()
+            .note
+            .is_nan());
     }
 }

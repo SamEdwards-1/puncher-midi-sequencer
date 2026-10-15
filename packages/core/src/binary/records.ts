@@ -51,6 +51,8 @@ const definitions: Definition[] = [
   { tag: 19, kind: "runtimeCreate", group: 1, cold: true },
   { tag: 20, kind: "runtimePatch", group: 1, cold: true },
   { tag: 21, kind: "scalarPatch", group: 1 },
+  { tag: 22, kind: "savedScalarPatch", group: 1 },
+  { tag: 23, kind: "patchDelta", group: 1, cold: true },
   { tag: 1, kind: "create", group: 1, cold: true },
   { tag: 2, kind: "patch", group: 1, cold: true },
   { tag: 3, kind: "controls", group: 1 },
@@ -456,8 +458,10 @@ export const writeRecord = (
       case "controls":
         writeControls(writer, fields)
         break
+      case "savedScalarPatch":
       case "scalarPatch": {
-        v.checkScalar(fields)
+        if (definition.kind === "savedScalarPatch") v.checkSavedScalar(fields)
+        else v.checkScalar(fields)
         writer.f64(fields.baseRevision as number)
         writer.u8(fields.voice === null ? 255 : (fields.voice as number))
         writer.u8(BINARY_SCALAR_FIELDS.indexOf(fields.field as never))
@@ -554,19 +558,21 @@ export const readRecord = (
       case "controls":
         result = readControls(reader, materialize)
         break
+      case "savedScalarPatch":
       case "scalarPatch": {
         const baseRevision = reader.f64(),
           rawVoice = reader.u8(),
           field = BINARY_SCALAR_FIELDS[reader.u8()],
           value = reader.f64()
         const fields = {
-          kind: "scalarPatch",
+          kind: definition.kind,
           baseRevision,
           voice: rawVoice === 255 ? null : rawVoice,
           field,
           value,
         }
-        v.checkScalar(fields)
+        if (definition.kind === "savedScalarPatch") v.checkSavedScalar(fields)
+        else v.checkScalar(fields)
         if (materialize) result = fields
         break
       }

@@ -1,30 +1,34 @@
-import { createDefaultPatch } from "@midiseq/core"
+import {
+  type BinaryIdentity,
+  createDefaultPatch,
+  decodeBinaryMessage,
+} from "@midiseq/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { PlaybackWorkerMetrics } from "./PlaybackWorker"
 import { createPlaybackWorkerClient as createPlaybackWorker } from "./PlaybackWorkerClient"
-import {
-  PLAYBACK_PROTOCOL,
-  type PlaybackMessage,
-  type PlaybackReply,
-} from "./playbackProtocol"
+import type { PlaybackReply } from "./playbackProtocol"
 
 class Wire {
   static latest: Wire
-  onmessage: ((event: { data: PlaybackReply }) => void) | null = null
+  sent: ArrayBuffer[] = []
+  onmessage: ((e: { data: PlaybackReply }) => void) | null = null
   onerror: (() => void) | null = null
   onmessageerror: (() => void) | null = null
-  sent: PlaybackMessage[] = []
   terminate = vi.fn()
   constructor() {
     Wire.latest = this
   }
-  postMessage(message: PlaybackMessage) {
-    this.sent.push(structuredClone(message))
+  postMessage(message: ArrayBuffer, transfer: Transferable[]) {
+    expect(transfer).toEqual([message])
+    const clone = structuredClone(message, { transfer: [message] })
+    const own = new ArrayBuffer(clone.byteLength)
+    new Uint8Array(own).set(new Uint8Array(clone))
+    this.sent.push(own)
   }
   last() {
-    const message = this.sent.at(-1)
-    if (message === undefined) throw new Error("No playback command")
-    return message
+    const bytes = this.sent.at(-1)
+    if (!bytes) throw new Error("No playback command")
+    return decodeBinaryMessage(bytes)
   }
   reply(message: PlaybackReply) {
     this.onmessage?.({ data: message })
@@ -56,6 +60,27 @@ const metrics = (): PlaybackWorkerMetrics => ({
   dropped: 0,
   failures: 0,
 })
+const flush = async () => {
+  await Promise.resolve()
+  await Promise.resolve()
+}
+const ready = async () => {
+  Wire.latest.reply({ kind: "ready", backend: "typescript", ms: 1 })
+  await flush()
+  const m = Wire.latest.last()
+  Wire.latest.reply({
+    kind: "ack",
+    sequence: m.sequence,
+    revision: m.revision,
+    run: m.run,
+  })
+  await flush()
+}
+const identity = (m: BinaryIdentity) => ({
+  sequence: m.sequence,
+  revision: m.revision,
+  run: m.run,
+})
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal("Worker", Wire)
@@ -65,59 +90,54 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 describe("playback wire safety", () => {
-  it("orders rapid edits and transport commands without resending unchanged patches", () => {
+  it("orders rapid edits and transport records in one packet without resending unchanged patches", async () => {
     const client = createPlaybackWorker(
       createDefaultPatch(),
       1,
       vi.fn(),
       metrics(),
     )
+    await ready()
     client.command({ kind: "actions", actions: { hold: true } })
     client.command({ kind: "pause" })
     client.command({ kind: "accent", amount: 30 })
     client.command({ kind: "resume" })
     client.render(window, vi.fn())
-    expect(
-      Wire.latest.sent.map((m) => [
-        m.version,
-        m.sequence,
-        m.revision,
-        m.command.kind,
-      ]),
-    ).toEqual([
-      [PLAYBACK_PROTOCOL, 1, 0, "init"],
-      [PLAYBACK_PROTOCOL, 2, 1, "actions"],
-      [PLAYBACK_PROTOCOL, 3, 1, "pause"],
-      [PLAYBACK_PROTOCOL, 4, 2, "accent"],
-      [PLAYBACK_PROTOCOL, 5, 2, "resume"],
-      [PLAYBACK_PROTOCOL, 6, 2, "render"],
+    await flush()
+    const message = Wire.latest.last()
+    expect(message.records.map((r) => r.kind)).toEqual([
+      "controls",
+      "pause",
+      "controls",
+      "resume",
+      "window",
     ])
-    expect(Wire.latest.sent.slice(1).some((m) => "patch" in m.command)).toBe(
-      false,
-    )
+    expect(Wire.latest.sent).toHaveLength(2)
+    expect(message).toMatchObject({ sequence: 2, revision: 2, run: 0 })
+    expect(
+      message.records.some((r) => r.kind === "patch" || r.kind === "create"),
+    ).toBe(false)
     client.dispose()
   })
-  it("drops a stopped run's delayed batch even after another Play", () => {
-    const report = metrics()
-    const client = createPlaybackWorker(
-      createDefaultPatch(),
-      1,
-      vi.fn(),
-      report,
-    )
-    const old = vi.fn()
-    const current = vi.fn()
+  it("drops a stopped run's delayed batch, releases its credit and delivers only the next Play", async () => {
+    const report = metrics(),
+      client = createPlaybackWorker(createDefaultPatch(), 1, vi.fn(), report)
+    await ready()
+    const old = vi.fn(),
+      current = vi.fn()
     client.render(window, old)
+    await flush()
     const obsolete = Wire.latest.last()
     client.cancel()
     client.command({ kind: "stop", beat: 0 })
     client.command({ kind: "start", from: null })
     client.render(window, current)
+    Wire.latest.reply({ kind: "batch", ...identity(obsolete), batch })
+    await flush()
     const live = Wire.latest.last()
-    Wire.latest.reply({ kind: "batch", ...obsolete, batch })
     expect(old).not.toHaveBeenCalled()
     expect(current).not.toHaveBeenCalled()
-    Wire.latest.reply({ kind: "batch", ...live, batch })
+    Wire.latest.reply({ kind: "batch", ...identity(live), batch })
     expect(current).toHaveBeenCalledOnce()
     expect(report.dropped).toBe(1)
     client.dispose()
@@ -127,27 +147,28 @@ describe("playback wire safety", () => {
     "messageerror",
     "timeout",
     "dispose",
-  ] as const) {
-    it(`${failure} releases an outstanding render and never delivers late notes`, () => {
-      const failed = vi.fn()
-      const received = vi.fn()
-      const client = createPlaybackWorker(
-        createDefaultPatch(),
-        1,
-        failed,
-        metrics(),
-      )
+  ] as const)
+    it(`${failure} releases outstanding work and never delivers late notes`, async () => {
+      const failed = vi.fn(),
+        received = vi.fn(),
+        client = createPlaybackWorker(
+          createDefaultPatch(),
+          1,
+          failed,
+          metrics(),
+        )
+      await ready()
       client.render(window, received)
+      await flush()
       const request = Wire.latest.last()
       if (failure === "error") Wire.latest.onerror?.()
       if (failure === "messageerror") Wire.latest.onmessageerror?.()
       if (failure === "timeout") vi.advanceTimersByTime(5000)
       if (failure === "dispose") client.dispose()
-      Wire.latest.reply({ kind: "batch", ...request, batch })
+      Wire.latest.reply({ kind: "batch", ...identity(request), batch })
       expect(received).not.toHaveBeenCalled()
       expect(Wire.latest.terminate).toHaveBeenCalledOnce()
       expect(failed).toHaveBeenCalledTimes(failure === "dispose" ? 0 : 1)
       expect(vi.getTimerCount()).toBe(0)
     })
-  }
 })
