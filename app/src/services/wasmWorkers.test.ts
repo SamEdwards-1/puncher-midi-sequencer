@@ -176,6 +176,31 @@ describe("batch consumers with the compiled Rust engine", () => {
       expect(reply.records[0]).toMatchObject({ message: "WASM unavailable" })
     })
   }
+  for (const file of ["midiExport", "audio"] as const) {
+    it(`fails ${file} worker malformed packets through Worker.onerror instead of an unhandled promise`, async () => {
+      vi.useFakeTimers()
+      const worker = {
+        postMessage: vi.fn(),
+        onmessage: undefined as unknown as (event: {
+          data: unknown
+        }) => Promise<void>,
+      }
+      vi.stubGlobal("self", worker)
+      if (file === "midiExport") await import("./midiExport.worker")
+      else await import("../audio/renderAudio.worker")
+      const packet = new ArrayBuffer(0)
+      await worker
+        .onmessage({
+          data:
+            file === "midiExport"
+              ? packet
+              : { type: "render", job: 1, packet, request: {} },
+        })
+        .catch(() => {})
+      expect(() => vi.runAllTimers()).toThrow()
+      expect(worker.postMessage).not.toHaveBeenCalled()
+    })
+  }
   it("reports audio worker initialization failure before synthesis or encoding", async () => {
     const worker = {
       postMessage: vi.fn(),

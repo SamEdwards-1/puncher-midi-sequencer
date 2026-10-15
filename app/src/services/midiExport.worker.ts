@@ -6,7 +6,7 @@ import { runMidiExport } from "./midiExportRunner"
 
 const patches = new BatchPatchReceiver()
 let busy = false
-self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
+const receive = async (data: ArrayBuffer) => {
   // A malformed packet fails the worker; a validated engine/export failure is a reply.
   const { patch, operation, identity } = patches.accept(data)
   try {
@@ -48,6 +48,13 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
     busy = false
   }
 }
+self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) =>
+  receive(data).catch((error) => {
+    // Event dispatch does not forward rejected async handlers to Worker.onerror.
+    setTimeout(() => {
+      throw error
+    }, 0)
+  })
 self.onmessageerror = () => {
   throw new Error("MIDI export batch could not be read")
 }

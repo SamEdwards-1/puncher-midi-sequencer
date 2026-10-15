@@ -25,7 +25,7 @@ const send = async (bytes: Uint8Array<ArrayBuffer>) => {
   unwritten++
   await waitForWrites(UNWRITTEN)
 }
-self.onmessage = async ({ data }: MessageEvent<AudioBatchMessage>) => {
+const receive = async (data: AudioBatchMessage) => {
   if (data.type === "written") {
     if (data.job !== job) return
     if (unwritten <= 0) throw new Error("Unexpected audio write credit")
@@ -61,6 +61,13 @@ self.onmessage = async ({ data }: MessageEvent<AudioBatchMessage>) => {
     job = null
   }
 }
+self.onmessage = ({ data }: MessageEvent<AudioBatchMessage>) =>
+  receive(data).catch((error) => {
+    // Event dispatch does not forward rejected async handlers to Worker.onerror.
+    setTimeout(() => {
+      throw error
+    }, 0)
+  })
 self.onmessageerror = () => {
   throw new Error("Audio export batch could not be read")
 }
