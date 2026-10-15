@@ -150,6 +150,25 @@ describe("menu MIDI export worker", () => {
     expect(s.worker.terminate).toHaveBeenCalledOnce()
   })
 
+  it("evicts a finished MIDI worker at the idle deadline", async () => {
+    vi.useFakeTimers()
+    try {
+      const s = setup()
+      const saved = s.exporter.save(s.fileService, "song.mid", request())
+      await Promise.resolve()
+      await Promise.resolve()
+      s.reply()
+      await saved
+      await vi.advanceTimersByTimeAsync(29_999)
+      expect(s.worker.terminate).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(s.worker.terminate).toHaveBeenCalledOnce()
+      s.exporter.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("preserves seeded sequence and step bytes across layouts and modulation selection", () => {
     for (const layout of ["perVoice", "combined"] as const) {
       for (const modulationCCs of [false, true]) {
