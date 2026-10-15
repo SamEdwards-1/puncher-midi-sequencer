@@ -175,6 +175,11 @@ export class RawPlaybackResult {
     packet.forEachRecord((record) => {
       if (record.tag >= 32 && record.tag <= 37) {
         if (retain) {
+          if (this.eventCount >= BINARY_LIMITS.records)
+            throw new BinaryProtocolError(
+              "limit",
+              "Live playback event limit; consume bounded windows",
+            )
           this.events.push(recordBytes(record))
           this.eventCount++
         }

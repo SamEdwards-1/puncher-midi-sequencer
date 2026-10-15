@@ -1,4 +1,5 @@
 import {
+  BINARY_LIMITS,
   type BinaryIdentity,
   createDefaultPatch,
   Engine,
@@ -13,6 +14,7 @@ import {
   decodePlaybackResult,
   decodePlaybackResultAsync,
   packPlaybackBatch,
+  RawPlaybackResult,
 } from "./playbackResult"
 
 const nativeClone = structuredClone
@@ -64,6 +66,38 @@ const sample = (
   ms: 2,
 })
 describe("transferable live playback results", () => {
+  it("bounds raw event accumulation before a nonfinite budget can retain an unbounded packet graph", () => {
+    const events: import("@midiseq/core").BinaryResult[] = Array.from(
+      { length: 8192 },
+      (_, i) => ({
+        kind: "event",
+        event: { type: "dot", beat: i / 8192, voice: 0, dot: i },
+      }),
+    )
+    const packet = encodeBinaryMessage({
+        ...id(),
+        kind: "results",
+        records: [
+          ...events,
+          { kind: "status", ...status },
+          {
+            kind: "rendered",
+            done: false,
+            beat: 0,
+            spent: 4096,
+            toBeat: null,
+            ms: null,
+          },
+        ],
+      }),
+      state = createPlaybackResultState(),
+      builder = new RawPlaybackResult(id(), state)
+    for (let i = 0; i < BINARY_LIMITS.records / 8192; i++)
+      builder.append(packet)
+    expect(() => builder.append(packet)).toThrow(/event limit/i)
+    expect(state.snapshot).toBeNull()
+  })
+
   it("preserves all event kinds, ordering, signed times, partial progress and portable numeric continuation", () => {
     const from = snapshot()
     from.actions.hold = true

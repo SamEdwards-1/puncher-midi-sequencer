@@ -33,7 +33,9 @@ No recycling pool or unacknowledged buffer reuse exists.
 The whole shared packet is validated by the core codec before chunked object
 materialization; this first bounded scan and one cold snapshot's domain decode
 can still consume a task. Chunk timing is measured, not promised to have an
-absolute time ceiling. Each packet is at most32MiB/131072 records. A response
+absolute time ceiling. Each packet is at most32MiB/131072 records. Native event accumulation also
+stops at the record limit before retaining further packet fragments, including
+when a NaN budget requests continued work. A response
 has at most128 rounds; further work returns done=false and resumes through the
 existing beat/budget continuation. Fractional budgets preserve ceiling behavior,
 negative/-Infinity budgets do zero work, and NaN continues with native calls
