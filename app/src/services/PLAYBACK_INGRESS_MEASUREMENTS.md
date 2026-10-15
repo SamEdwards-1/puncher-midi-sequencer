@@ -113,3 +113,24 @@ checks main-store final state and post-drain health, not a private resident patc
 readback. Dedicated binary-wire regressions assert final admitted state,
 acknowledgement order, undo/redo and cancellation. Both owned development previews
 also played successfully with TypeScript default and WASM opt-in.
+
+## Subsequent review fixes and applicability
+
+The independent review reproduced and fixed two defects after the e12fa72
+capture: initialization did not establish the native revision before a compact
+edit when no native control/start command intervened, and individually finite
+window inputs could produce a nonfinite playback horizon after arithmetic.
+Initialization now adds one empty control revision barrier to the existing native
+batch, and complete packet preflight rejects a nonfinite derived horizon before
+allocation or mutation. Four new TS/WASM regression cases failed before repair
+and passed afterwards, including create-only, create/pause/resume followed by a
+compact edit and overflow rejection.
+
+The captured cases started playback and warmed up before timing, so the original
+start already established their native revision. Their normal finite windows do
+not exercise overflow. The additional initialization record occurs before the
+active measurement; the new finite check runs for every window and its overhead
+has not been measured. These tables remain observations of e12fa72, not timings
+or a performance acceptance claim for the repaired head. Focused checks validate
+the repairs; matched final-head measurements and sustained queue/memory evidence
+remain part of #343. Historical raw files are unchanged.

@@ -23,6 +23,16 @@ export class PlaybackResync extends Error {
 
 const BEAT_EPSILON = 1e-9
 
+function playbackHorizon(window: PlaybackWindow): number {
+  const beat =
+    window.anchorBeat +
+    ((window.now + window.lookaheadMs - window.anchorTime) * window.tempo) /
+      60000
+  if (!Number.isFinite(beat))
+    throw new Error("Expected finite playback horizon")
+  return beat
+}
+
 /** Live mutation stays here. Snapshots leave only for round previews. */
 export class PlaybackRunner {
   private engine: EngineLike | null = null
@@ -117,6 +127,7 @@ export class PlaybackRunner {
       if (record.kind === "window") {
         if (i !== records.length - 1 || record.budget > 4096)
           throw new Error("Playback window must end a bounded batch")
+        playbackHorizon(record)
         continue
       }
       if (
@@ -168,6 +179,9 @@ export class PlaybackRunner {
           seed: record.options.seed ?? 1,
         })
         current = record.patch
+        // Creation uses a separate native handle allocation. Establish the
+        // admitted revision before any compact edits in this or a later packet.
+        native.push({ kind: "controls" })
         continue
       }
       if (record.kind === "pause") {
@@ -236,11 +250,7 @@ export class PlaybackRunner {
   }
 
   window(window: PlaybackWindow): PlaybackBatch {
-    const toBeat =
-      window.anchorBeat +
-      ((window.now + window.lookaheadMs - window.anchorTime) * window.tempo) /
-        60000
-    return this.render(toBeat, window.budget)
+    return this.render(playbackHorizon(window), window.budget)
   }
 
   render(toBeat: number, budget: number): PlaybackBatch {

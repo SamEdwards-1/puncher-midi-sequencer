@@ -20,6 +20,89 @@ const wasm = new WasmRuntime(
   ).instance,
 )
 describe("resident playback engine", () => {
+  for (const mode of ["create-only", "pause", "resume"] as const) {
+    it(`keeps TS/WASM compact-edit revisions aligned after ${mode} initialization`, () => {
+      const patch = createDefaultPatch()
+      patch.steps[0].notes = [60]
+      for (const factory of [createEngine, wasm.createEngine]) {
+        const runner = new PlaybackRunner(factory)
+        const create = { kind: "create" as const, patch, options: { seed: 17 } }
+        const edit = {
+          kind: "savedScalarPatch" as const,
+          baseRevision: 1,
+          voice: 0 as const,
+          field: "velocity" as const,
+          value: 90,
+        }
+        try {
+          if (mode === "create-only") {
+            runner.batch([create], 1)
+            runner.batch([edit], 2)
+          } else {
+            runner.batch([create, { kind: mode }, edit], 1)
+          }
+          runner.batch(
+            [{ kind: "start", beat: 0, from: null }],
+            mode === "create-only" ? 2 : 1,
+          )
+          expect(runner.render(0.1, 4096).events).toContainEqual(
+            expect.objectContaining({ type: "noteOn", voice: 0, velocity: 90 }),
+          )
+        } finally {
+          runner.dispose()
+        }
+      }
+    })
+  }
+  it("rejects overflowed playback horizons before allocating or mutating either backend", () => {
+    for (const factory of [createEngine, wasm.createEngine]) {
+      const create = vi.fn(factory),
+        runner = new PlaybackRunner(create),
+        patch = createDefaultPatch()
+      expect(() =>
+        runner.batch(
+          [
+            { kind: "create", patch, options: { seed: 17 } },
+            { kind: "controls", actions: { hold: true } },
+            {
+              kind: "window",
+              now: Number.MAX_VALUE,
+              anchorTime: 0,
+              anchorBeat: 0,
+              tempo: 120,
+              lookaheadMs: Number.MAX_VALUE,
+              budget: 1,
+            },
+          ],
+          1,
+        ),
+      ).toThrow(/finite playback horizon/)
+      expect(create).not.toHaveBeenCalled()
+      runner.batch([{ kind: "create", patch, options: { seed: 17 } }], 1)
+      const engine = create.mock.results[0].value
+      const before = engine.snapshot()
+      expect(() =>
+        runner.batch(
+          [
+            { kind: "controls", actions: { hold: true } },
+            {
+              kind: "window",
+              now: Number.MAX_VALUE,
+              anchorTime: 0,
+              anchorBeat: 0,
+              tempo: 120,
+              lookaheadMs: Number.MAX_VALUE,
+              budget: 1,
+            },
+          ],
+          2,
+        ),
+      ).toThrow(/finite playback horizon/)
+      expect(engine.snapshot()).toStrictEqual(before)
+      runner.dispose()
+    }
+  })
+
   const patch = createDefaultPatch()
   patch.steps[0].notes = [60, 64]
 
