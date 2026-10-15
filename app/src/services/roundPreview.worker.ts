@@ -1,63 +1,38 @@
-import {
-  DEFAULT_ACCENT_AMOUNT,
-  type PatchJSON,
-  playRound,
-  type WasmEngine,
-} from "@midiseq/core"
+import { playRound } from "@midiseq/core"
 import { loadBatchEngine } from "./batchEngine"
+import { preparedRecords } from "./batchResultRecords"
+import { BatchWorkerEndpoint } from "./batchWorkerEndpoint"
 import { prepareNotes } from "./previewResult"
-import { type WorkerJob, type WorkerReply } from "./RoundPreviewer"
 
-let patch: PatchJSON | null = null
-let accentAmount = DEFAULT_ACCENT_AMOUNT
-let engine: WasmEngine | null = null
-
-/**
- * Plays rounds of the sequencer ahead for their notes, one per message, off
- * the page's thread, and says how long each took. The patch comes with a
- * round only when it has changed, and holds for the rounds after.
- */
-self.onmessage = async ({ data }: MessageEvent<WorkerJob>) => {
-  try {
-    const batch = await loadBatchEngine()
-    patch = data.patch ?? patch
-    accentAmount = data.accentAmount ?? accentAmount
-    if (patch === null) {
-      throw new Error("A round came before any patch")
+const endpoint = new BatchWorkerEndpoint(
+  async ({ patch, operation }) => {
+    if (
+      operation.kind !== "preview" ||
+      operation.mode !== "round" ||
+      !operation.from
+    )
+      throw new Error("Invalid round job")
+    const { factory } = await loadBatchEngine()
+    const engine = factory(patch, {
+      accentAmount: operation.accentAmount,
+      from: operation.from,
+    })
+    try {
+      const round = playRound(engine)
+      return { records: preparedRecords(prepareNotes(round.notes, round.dots)) }
+    } finally {
+      engine.dispose?.()
     }
-    const start = performance.now()
-    let round: ReturnType<typeof playRound>
-    if (batch.kind === "wasm") {
-      if (engine === null) {
-        engine = batch.runtime.createEngine(patch, {
-          accentAmount,
-          from: data.from,
-        })
-      } else {
-        if (data.patch !== undefined) engine.setPatch(patch)
-        engine.accentAmount = accentAmount
-        engine.restore(data.from)
-      }
-      round = playRound(engine)
-    } else {
-      round = playRound(batch.factory(patch, { accentAmount, from: data.from }))
-    }
-    const reply: WorkerReply = {
-      id: data.id,
-      revision: data.revision,
-      ...prepareNotes(round.notes, round.dots),
-      ms: performance.now() - start,
-    }
-    self.postMessage(reply)
-  } catch (error) {
-    // Route download/compile errors to the existing backed-off worker restart.
+  },
+  (buffer) => self.postMessage(buffer, { transfer: [buffer] }),
+)
+self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+  return endpoint.receive(data).catch((error) => {
     setTimeout(() => {
       throw error
     }, 0)
-  }
+  })
 }
-
-// A round that cannot be read fails the worker, as one that throws does.
 self.onmessageerror = () => {
-  throw new Error("A round could not be read")
+  throw new Error("Round batch could not be read")
 }

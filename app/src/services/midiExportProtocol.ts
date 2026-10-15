@@ -10,3 +10,9 @@ export interface MidiExportRequest {
 export type MidiExportReply =
   | { kind: "done"; buffer: ArrayBuffer }
   | { kind: "error"; message: string }
+
+/** Small identity packet plus the original independently transferable MIDI file. */
+export interface MidiExportWireReply {
+  packet: ArrayBuffer
+  buffer?: ArrayBuffer
+}
