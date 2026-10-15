@@ -293,4 +293,72 @@ describe("binary resident WASM ABI", () => {
     runtime.batch([{ kind: "dispose" }], { engine: own.engine })
     expect(new Uint8Array(buffer)).toEqual(copy)
   })
+  it("applies targeted voice, step and envelope updates through native batches without rebuilding recorded patches", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    patch.steps[0].notes = [60, 64]
+    patch.steps[0].envelopes = [
+      { id: 1, cc: 74, channel: 1, points: [{ time: 0, value: 50 }] },
+    ]
+    const rust = runtime.createEngine(patch),
+      ts = new Engine(patch)
+    const updated = {
+      ...patch,
+      voices: patch.voices.map((v, i) =>
+        i ? v : { ...v, pace: "16th" as const },
+      ),
+      steps: patch.steps.map((s, i) =>
+        i
+          ? s
+          : {
+              ...s,
+              notes: [67],
+              envelopes: [
+                {
+                  id: -1e100,
+                  cc: 75,
+                  channel: 2,
+                  points: [{ time: 0, value: 80 }],
+                },
+              ],
+            },
+      ),
+    }
+    rust.applyBatch(
+      [
+        {
+          kind: "patchDelta",
+          baseRevision: 0,
+          changes: [
+            { kind: "voice", index: 0, fields: { pace: "16th" } },
+            { kind: "step", index: 0, fields: { notes: [67] } },
+            { kind: "envelopes", step: 0, value: updated.steps[0].envelopes },
+          ],
+        },
+      ],
+      1,
+    )
+    expect(runtime.lastMeasurement.inputBytes).toBeLessThan(512)
+    expect(rust.getPatch()).toEqual(updated)
+    ts.setPatch(updated)
+    rust.start()
+    ts.start()
+    expect(rust.render(0.5)).toStrictEqual(ts.render(0.5))
+    expect(rust.snapshot()).toStrictEqual(ts.snapshot())
+    expect(() =>
+      rust.applyBatch(
+        [
+          {
+            kind: "savedScalarPatch",
+            baseRevision: 1,
+            voice: null,
+            field: "transposeAmt",
+            value: 25,
+          },
+        ],
+        2,
+      ),
+    ).toThrow()
+    rust.dispose()
+  })
 })

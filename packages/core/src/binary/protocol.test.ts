@@ -202,4 +202,22 @@ describe("binary engine contract", () => {
       encodeBinaryMessage({ ...commands([]), sequence: 2 ** 53 }),
     ).toThrow()
   })
+  it("allows resident export requests without a patch while strictly validating every present patch", () => {
+    const options = {
+      voices: [0] as (0 | 1 | 2 | 3)[],
+      ccs: [],
+      layout: "combined" as const,
+      passes: 1,
+    }
+    const message = commands([{ kind: "export", options, budget: 128 }])
+    expect(decodeBinaryMessage(encodeBinaryMessage(message))).toEqual(message)
+    const patch = createDefaultPatch()
+    patch.voices[0].gate = 9
+    expect(() =>
+      encodeBinaryMessage(
+        commands([{ kind: "export", patch, options, budget: 128 }]),
+      ),
+    ).toThrow()
+    expect(() => encodeBinaryMessage(message, { receiver: "wasm" })).toThrow()
+  })
 })

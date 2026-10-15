@@ -1,8 +1,12 @@
 import {
+  applyBinaryPatchCommand,
+  type BinaryCommand,
   createEngine,
   type EngineEvent,
   type EngineFactory,
   type EngineLike,
+  enginePatch,
+  type PatchJSON,
   type StepAdvanceEvent,
 } from "@midiseq/core"
 import type {
@@ -11,18 +15,27 @@ import type {
   PlaybackWindow,
 } from "./playbackProtocol"
 
+export class PlaybackResync extends Error {
+  constructor(readonly revision: number) {
+    super("Playback patch base mismatch")
+  }
+}
+
 const BEAT_EPSILON = 1e-9
 
 /** Live mutation stays here. Snapshots leave only for round previews. */
 export class PlaybackRunner {
   private engine: EngineLike | null = null
   private paused = false
+  private patch: PatchJSON | null = null
+  private revision = 0
   constructor(private readonly factory: EngineFactory = createEngine) {}
 
   command(command: PlaybackCommand) {
     if (command.kind === "init") {
       this.dispose()
       this.engine = this.factory(command.patch, { seed: command.seed })
+      this.patch = command.patch
       return
     }
     const engine = this.engine
@@ -30,6 +43,7 @@ export class PlaybackRunner {
     switch (command.kind) {
       case "patch":
         engine.setPatch(command.patch)
+        this.patch = command.patch
         break
       case "actions":
         engine.setActions(command.actions)
@@ -58,6 +72,153 @@ export class PlaybackRunner {
         engine.stop(command.beat)
         break
     }
+  }
+
+  /** Validate a complete admitted packet before mutating engine/transport state. */
+  batch(records: BinaryCommand[], revision: number): PlaybackBatch | undefined {
+    let projected = this.patch,
+      base = this.revision,
+      created = false
+    for (const [i, record] of records.entries()) {
+      if (
+        ![
+          "create",
+          "patch",
+          "controls",
+          "queue",
+          "start",
+          "pause",
+          "resume",
+          "stop",
+          "window",
+          "savedScalarPatch",
+          "patchDelta",
+          "envelopePoints",
+        ].includes(record.kind)
+      )
+        throw new Error("Unsupported playback ingress record")
+      if (record.kind === "create") {
+        if (
+          i !== 0 ||
+          this.engine !== null ||
+          created ||
+          Object.keys(record.options).some((key) => key !== "seed")
+        )
+          throw new Error("Invalid playback initialization")
+        projected = record.patch
+        created = true
+        base = revision
+        continue
+      }
+      if (projected === null)
+        throw new Error("Playback engine has not initialized")
+      if (record.kind === "window") {
+        if (i !== records.length - 1 || record.budget > 4096)
+          throw new Error("Playback window must end a bounded batch")
+        continue
+      }
+      if (
+        record.kind === "savedScalarPatch" ||
+        record.kind === "patchDelta" ||
+        record.kind === "envelopePoints"
+      ) {
+        if (record.baseRevision !== base)
+          throw new PlaybackResync(this.revision)
+        if (
+          record.kind === "envelopePoints" &&
+          projected.steps[record.step].envelopes.filter(
+            (e) => String(e.id) === String(record.envelopeId),
+          ).length !== 1
+        )
+          throw new PlaybackResync(this.revision)
+        if (
+          (record.kind === "envelopePoints" || record.kind === "patchDelta") &&
+          projected.modulations.some(
+            (m) =>
+              m.target.kind === "voice" &&
+              ["preset", "euclidHits", "euclidLength", "euclidRotate"].includes(
+                m.target.setting,
+              ),
+          )
+        )
+          throw new PlaybackResync(this.revision)
+      }
+      projected = applyBinaryPatchCommand(projected, record)
+      if (!["pause", "resume"].includes(record.kind)) base = revision
+    }
+    if (projected === null) throw new Error("Missing playback patch")
+    const native: BinaryCommand[] = []
+    let nextPaused = this.paused,
+      current = this.patch
+    for (const record of records) {
+      if (record.kind === "create") {
+        this.command({
+          kind: "init",
+          patch: record.patch,
+          seed: record.options.seed ?? 1,
+        })
+        current = record.patch
+        continue
+      }
+      if (record.kind === "pause") {
+        nextPaused = true
+        continue
+      }
+      if (record.kind === "resume") {
+        nextPaused = false
+        continue
+      }
+      if (record.kind === "window") continue
+      if (record.kind === "start" || record.kind === "stop") nextPaused = false
+      if (record.kind === "patch")
+        native.push({ kind: "runtimePatch", patch: enginePatch(record.patch) })
+      else native.push(record)
+    }
+    const engine = this.engine
+    if (engine === null) throw new Error("Playback engine has not initialized")
+    const wasm = engine as EngineLike & {
+      applyBatch?: (commands: BinaryCommand[], revision: number) => unknown
+    }
+    if (wasm.applyBatch) wasm.applyBatch(native, revision)
+    else
+      for (const record of records) {
+        if (
+          record.kind === "create" ||
+          record.kind === "pause" ||
+          record.kind === "resume" ||
+          record.kind === "window"
+        )
+          continue
+        if (current === null) throw new Error("Missing playback patch")
+        const next = applyBinaryPatchCommand(current, record)
+        if (next !== current) {
+          engine.setPatch(next)
+          current = next
+        }
+        switch (record.kind) {
+          case "controls":
+            if (record.actions) engine.setActions(record.actions)
+            if (record.selectedVoice !== undefined)
+              engine.selectedVoice = record.selectedVoice
+            if (record.accentAmount !== undefined)
+              engine.accentAmount = record.accentAmount
+            break
+          case "queue":
+            engine.queueStep(record.step)
+            break
+          case "start":
+            engine.start(record.beat, record.from)
+            break
+          case "stop":
+            engine.stop(record.beat)
+            break
+        }
+      }
+    this.patch = projected
+    this.revision = revision
+    this.paused = nextPaused
+    const window = records.at(-1)
+    return window?.kind === "window" ? this.window(window) : undefined
   }
 
   window(window: PlaybackWindow): PlaybackBatch {
@@ -109,5 +270,6 @@ export class PlaybackRunner {
   dispose() {
     this.engine?.dispose?.()
     this.engine = null
+    this.patch = null
   }
 }

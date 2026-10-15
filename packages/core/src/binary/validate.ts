@@ -1,8 +1,11 @@
 import { MAX_PACE_BEATS, PACE_BEATS } from "../entities/paces"
 import {
+  EnvelopeSchema,
+  JumpSchema,
   ModulationTargetSchema,
   PatchSchema,
   PatternStepSchema,
+  ScaleSchema,
   VOICE_FIELDS,
 } from "../entities/schema"
 import {
@@ -237,6 +240,9 @@ export const checkExportOptions = (value: unknown): void => {
 export const checkCold = (kind: string, value: unknown): void => {
   const fields = record(value)
   switch (kind) {
+    case "patchDelta":
+      checkDelta(fields)
+      break
     case "runtimeCreate":
       checkRuntimePatch(fields.patch)
       checkOptions(fields.options)
@@ -273,7 +279,7 @@ export const checkCold = (kind: string, value: unknown): void => {
         malformed("Step preview needs a step")
       break
     case "export":
-      checkPatch(fields.patch)
+      optional(fields, "patch", checkPatch)
       checkExportOptions(fields.options)
       u32(fields.budget)
       optional(fields, "step", step)
@@ -434,4 +440,109 @@ export const checkScalar = (fields: Record<string, unknown>): void => {
   if (field === "size") integer(value, 1, 64)
   if (field === "patternLength" || field === "maxNotesPerStep")
     integer(value, 1, 16)
+}
+
+// Only changed saved fields are inspected; never validate/clone the resident patch.
+export const checkSavedScalar = (fields: Record<string, unknown>): void => {
+  checkScalar(fields)
+  const field = fields.field as string,
+    value = fields.value
+  if (fields.voice !== null) {
+    const check = VOICE_FIELDS[field as keyof typeof VOICE_FIELDS]
+    const actual = field === "enabled" ? value === 1 : value
+    if (!sameKnownFields(check(actual), actual))
+      malformed("Noncanonical saved scalar")
+  } else {
+    if (field === "transposeAmt") integer(value, -24, 24)
+    if (field === "maxNotesPerStep") integer(value, 1, 4)
+  }
+}
+const checked = (check: (v: unknown) => unknown, value: unknown) => {
+  if (!sameKnownFields(check(value), value))
+    malformed("Noncanonical saved delta field")
+}
+export const checkDelta = (value: unknown): void => {
+  const delta = record(value)
+  identity(delta.baseRevision)
+  const changes = list(delta.changes)
+  if (changes.length < 1 || changes.length > 64) malformed("Patch change limit")
+  for (const value of changes) {
+    const change = record(value)
+    const kind = choice(change.kind, ["root", "voice", "step", "envelopes"])
+    const keys =
+      kind === "root"
+        ? ["kind", "fields"]
+        : kind === "envelopes"
+          ? ["kind", "step", "value"]
+          : ["kind", "index", "fields"]
+    if (Object.keys(change).some((key) => !keys.includes(key)))
+      malformed("Unknown patch change field")
+    if (kind === "envelopes") {
+      step(change.step)
+      for (const env of list(change.value)) checked(EnvelopeSchema, env)
+      continue
+    }
+    if (kind === "voice") voice(change.index)
+    if (kind === "step") step(change.index)
+    const fields = record(change.fields)
+    if (!Object.keys(fields).length) malformed("Empty patch fields")
+    for (const [key, value] of Object.entries(fields)) {
+      if (kind === "voice") {
+        if (!Object.hasOwn(VOICE_FIELDS, key)) malformed("Unknown voice field")
+        checked(VOICE_FIELDS[key as keyof typeof VOICE_FIELDS], value)
+      } else if (kind === "step") {
+        if (key === "notes") {
+          const notes = list(value)
+          if (notes.length > 16) malformed("Notes limit")
+          notes.forEach(midi)
+        } else if (key === "state") choice(value, ["normal", "rest", "skip"])
+        else if (key === "jump") checked(JumpSchema, value)
+        else malformed("Unknown step field")
+      } else
+        switch (key) {
+          case "name":
+            if (typeof value !== "string") malformed("Patch name")
+            break
+          case "tempo": {
+            const n = finite(value)
+            if (n < 20 || n > 400) malformed("Tempo")
+            break
+          }
+          case "size":
+            integer(value, 1, 64)
+            break
+          case "maxNotesPerStep":
+            integer(value, 1, 4)
+            break
+          case "transposeAmt":
+            integer(value, -24, 24)
+            break
+          case "syncVoices":
+            boolean(value)
+            break
+          case "pace":
+            checked(VOICE_FIELDS.pace, value)
+            break
+          case "direction":
+            choice(value, directions)
+            break
+          case "transposeFit":
+            checked(VOICE_FIELDS.transposeFit, value)
+            break
+          case "scale":
+            nullable(value, (v) => checked(ScaleSchema, v))
+            break
+          case "loop": {
+            const loop = record(value)
+            choice(loop.mode, ["recorded", "all", "custom"])
+            step(loop.end)
+            if (Object.keys(loop).some((k) => !["mode", "end"].includes(k)))
+              malformed("Loop field")
+            break
+          }
+          default:
+            malformed("Unknown root field")
+        }
+    }
+  }
 }

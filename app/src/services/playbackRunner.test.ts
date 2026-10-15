@@ -6,9 +6,9 @@ import {
   Engine,
   WasmRuntime,
 } from "@midiseq/core"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { PlaybackBatch } from "./playbackProtocol"
-import { PlaybackRunner } from "./playbackRunner"
+import { PlaybackResync, PlaybackRunner } from "./playbackRunner"
 
 const wasm = new WasmRuntime(
   (
@@ -50,4 +50,124 @@ describe("resident playback engine", () => {
       runner.dispose()
     })
   }
+
+  for (const [name, factory] of [
+    ["typescript", createEngine],
+    ["wasm", wasm.createEngine],
+  ] as const) {
+    it(`${name} preflights compact edits and retains render continuation across barriers`, () => {
+      const patch = createDefaultPatch()
+      patch.steps[0].notes = [60, 64]
+      patch.steps[0].envelopes = [
+        { id: 1, cc: 74, channel: 1, points: [{ time: 0, value: 50 }] },
+      ]
+      const runner = new PlaybackRunner(factory),
+        reference = new PlaybackRunner()
+      runner.batch(
+        [
+          { kind: "create", patch, options: { seed: 17 } },
+          { kind: "start", beat: 0, from: null },
+        ],
+        1,
+      )
+      reference.command({ kind: "init", patch, seed: 17 })
+      reference.command({ kind: "start", from: null })
+      expect(runner.render(0.1, 4096)).toMatchObject({
+        ...reference.render(0.1, 4096),
+        ms: expect.any(Number),
+      })
+      expect(() =>
+        runner.batch(
+          [
+            { kind: "controls", actions: { hold: true } },
+            {
+              kind: "envelopePoints",
+              baseRevision: 0,
+              step: 0,
+              envelopeId: 1,
+              points: [],
+            },
+          ],
+          2,
+        ),
+      ).toThrow(PlaybackResync)
+      const next = {
+        ...patch,
+        transposeAmt: 7,
+        steps: patch.steps.map((s, i) => (i ? s : { ...s, notes: [67] })),
+      }
+      runner.batch(
+        [
+          {
+            kind: "savedScalarPatch",
+            baseRevision: 1,
+            voice: null,
+            field: "transposeAmt",
+            value: 7,
+          },
+          { kind: "pause" },
+          {
+            kind: "patchDelta",
+            baseRevision: 2,
+            changes: [{ kind: "step", index: 0, fields: { notes: [67] } }],
+          },
+          { kind: "resume" },
+        ],
+        2,
+      )
+      reference.command({ kind: "patch", patch: next })
+      const actual = runner.render(0.5, 4096),
+        expected = reference.render(0.5, 4096)
+      // jsdom structuredClone and binary decoding allocate in different realms.
+      // Compare type/own keys and Object.is primitives, retaining -0/undefined.
+      const compare = (a: unknown, b: unknown, path = "root"): void => {
+        expect(typeof a, path).toBe(typeof b)
+        if (
+          a === null ||
+          b === null ||
+          typeof a !== "object" ||
+          typeof b !== "object"
+        ) {
+          expect(Object.is(a, b), path).toBe(true)
+          return
+        }
+        expect(Object.prototype.toString.call(a), path).toBe(
+          Object.prototype.toString.call(b),
+        )
+        const keys = Object.keys(a).sort()
+        expect(keys, path).toEqual(Object.keys(b).sort())
+        for (const key of keys)
+          compare(
+            (a as Record<string, unknown>)[key],
+            (b as Record<string, unknown>)[key],
+            path + "." + key,
+          )
+      }
+      compare({ ...actual, ms: 0 }, { ...expected, ms: 0 })
+      runner.dispose()
+      reference.dispose()
+    })
+  }
+  it("rejects invalid later targets before allocating the initial resident engine", () => {
+    const factory = vi.fn(createEngine),
+      runner = new PlaybackRunner(factory),
+      patch = createDefaultPatch()
+    expect(() =>
+      runner.batch(
+        [
+          { kind: "create", patch, options: { seed: 1 } },
+          { kind: "controls", actions: { hold: true } },
+          {
+            kind: "envelopePoints",
+            baseRevision: 1,
+            step: 0,
+            envelopeId: 999,
+            points: [],
+          },
+        ],
+        1,
+      ),
+    ).toThrow(PlaybackResync)
+    expect(factory).not.toHaveBeenCalled()
+  })
 })

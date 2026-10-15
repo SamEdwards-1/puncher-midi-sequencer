@@ -1,14 +1,15 @@
-import { createEngine, loadWasmRuntime } from "@midiseq/core"
 import {
-  PLAYBACK_PROTOCOL,
-  type PlaybackMessage,
-  type PlaybackReply,
-} from "./playbackProtocol"
-import { PlaybackRunner } from "./playbackRunner"
+  BINARY_LIMITS,
+  createEngine,
+  decodeBinaryMessage,
+  loadWasmRuntime,
+} from "@midiseq/core"
+import type { PlaybackMessage, PlaybackReply } from "./playbackProtocol"
+import { PlaybackResync, PlaybackRunner } from "./playbackRunner"
 
-const start = performance.now()
-const backend =
-  import.meta.env.VITE_PLAYBACK_ENGINE === "wasm" ? "wasm" : "typescript"
+const start = performance.now(),
+  backend =
+    import.meta.env.VITE_PLAYBACK_ENGINE === "wasm" ? "wasm" : "typescript"
 const initializing = (
   backend === "wasm"
     ? loadWasmRuntime().then((runtime) => runtime.createEngine)
@@ -21,11 +22,13 @@ const initializing = (
   } satisfies PlaybackReply)
   return new PlaybackRunner(factory)
 })
-// Install the handler before initialization completes. A single chain prevents
-// async WASM startup from reordering rapid edits and transport commands.
-let queue = Promise.resolve()
-let sequence = 0
-let failed = false
+let queue = Promise.resolve(),
+  sequence = 0,
+  run = 0,
+  revision = 0,
+  failed = false,
+  queuedBytes = 0,
+  queuedPackets = 0
 const fail = (error: unknown) => {
   if (failed) return
   failed = true
@@ -36,22 +39,67 @@ const fail = (error: unknown) => {
 }
 void initializing.catch(fail)
 self.onmessage = ({ data }: MessageEvent<PlaybackMessage>) => {
+  if (failed) return
+  if (
+    !(data instanceof ArrayBuffer) ||
+    data.byteLength > BINARY_LIMITS.bytes ||
+    queuedPackets >= 2 ||
+    queuedBytes + data.byteLength > BINARY_LIMITS.queuedBytes
+  ) {
+    fail(new Error("Playback ingress limit or invalid buffer"))
+    return
+  }
+  queuedBytes += data.byteLength
+  queuedPackets++
   queue = queue
     .then(async () => {
-      if (failed) return
-      if (data.version !== PLAYBACK_PROTOCOL || data.sequence !== sequence + 1)
-        throw new Error("Out-of-order playback command")
-      sequence = data.sequence
-      const runner = await initializing
-      if (data.command.kind === "render") {
-        self.postMessage({
-          kind: "batch",
-          sequence,
-          revision: data.revision,
-          run: data.run,
-          batch: runner.window(data.command.window),
-        } satisfies PlaybackReply)
-      } else runner.command(data.command)
+      try {
+        if (failed) return
+        const message = decodeBinaryMessage(data)
+        if (
+          message.kind !== "commands" ||
+          message.engine !== 0 ||
+          message.job !== null ||
+          message.sequence !== sequence + 1 ||
+          message.run < run
+        )
+          throw new Error("Out-of-order playback command")
+        sequence = message.sequence
+        run = message.run
+        const runner = await initializing
+        try {
+          if (message.revision < revision) throw new PlaybackResync(revision)
+          const batch = runner.batch(message.records, message.revision)
+          revision = message.revision
+          if (batch)
+            self.postMessage({
+              kind: "batch",
+              sequence,
+              revision,
+              run,
+              batch,
+            } satisfies PlaybackReply)
+          else
+            self.postMessage({
+              kind: "ack",
+              sequence,
+              revision,
+              run,
+            } satisfies PlaybackReply)
+        } catch (error) {
+          if (error instanceof PlaybackResync)
+            self.postMessage({
+              kind: "resync",
+              sequence,
+              revision: error.revision,
+              run,
+            } satisfies PlaybackReply)
+          else throw error
+        }
+      } finally {
+        queuedBytes -= data.byteLength
+        queuedPackets--
+      }
     })
     .catch(fail)
 }
