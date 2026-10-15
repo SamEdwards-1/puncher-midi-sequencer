@@ -3,6 +3,9 @@ import {
   FilterableMessage,
   filterMIDIMessage,
   MIDI_CLOCK,
+  MIDI_CONTINUE,
+  MIDI_START,
+  MIDI_STOP,
   MIDIFilterJSON,
 } from "@midiseq/core"
 
@@ -24,12 +27,15 @@ export interface MIDIClockTick {
   type: "clock"
 }
 
-export type MIDIInputMessage = MIDINoteMessage | MIDICCMessage | MIDIClockTick
+export type MIDISyncMessage =
+  | MIDIClockTick
+  | { type: "start" | "continue" | "stop" }
+  | { type: "position"; position: number }
+export type MIDIInputMessage = MIDINoteMessage | MIDICCMessage | MIDISyncMessage
 
 export type MIDIInputListener = (message: MIDIInputMessage) => void
 
-// Notes, controllers, and the clock tick a tempo can be read from. Start and
-// stop are deliberately left alone: midiseq keeps its own transport.
+// System messages have no channel and bypass the note/controller filter.
 
 export const parseInputMessage = (
   data: Uint8Array | number[],
@@ -41,8 +47,16 @@ export const parseInputMessage = (
   if (data[0] === MIDI_CLOCK) {
     return { type: "clock" }
   }
+  if (data[0] === MIDI_START) return { type: "start" }
+  if (data[0] === MIDI_CONTINUE) return { type: "continue" }
+  if (data[0] === MIDI_STOP) return { type: "stop" }
   if (data.length < 3) {
     return null
+  }
+  if (data[0] === 0xf2) {
+    return data[1] < 128 && data[2] < 128 && data[1] >= 0 && data[2] >= 0
+      ? { type: "position", position: data[1] | (data[2] << 7) }
+      : null
   }
   const status = data[0] & 0xf0
   const channel = (data[0] & 0x0f) + 1
@@ -64,7 +78,10 @@ export const parseNoteMessage = (
   data: Uint8Array | number[],
 ): MIDINoteMessage | null => {
   const message = parseInputMessage(data)
-  if (message === null || message.type === "cc" || message.type === "clock") {
+  if (
+    message === null ||
+    (message.type !== "noteOn" && message.type !== "noteOff")
+  ) {
     return null
   }
   return message
@@ -79,6 +96,23 @@ export class MIDIInput {
   private ports: MIDIInputPort[] = []
   private filter: MIDIFilterJSON = createDefaultMIDIFilter()
   private readonly listeners = new Set<MIDIInputListener>()
+  private readonly syncListeners = new Set<
+    (message: MIDISyncMessage, port: MIDIInputPort | null) => void
+  >()
+  private notePorts: MIDIInputPort[] | null = null
+
+  setNotePorts(ports: MIDIInputPort[]) {
+    this.notePorts = ports
+  }
+
+  onSync(
+    listener: (message: MIDISyncMessage, port: MIDIInputPort | null) => void,
+  ) {
+    this.syncListeners.add(listener)
+    return () => {
+      this.syncListeners.delete(listener)
+    }
+  }
 
   setPorts(ports: MIDIInputPort[]) {
     for (const port of this.ports) {
@@ -88,7 +122,7 @@ export class MIDIInput {
     }
     for (const port of ports) {
       if (!this.ports.includes(port)) {
-        port.onmidimessage = (event) => this.handleMessage(event.data)
+        port.onmidimessage = (event) => this.handleMessage(event.data, port)
       }
     }
     this.ports = [...ports]
@@ -109,9 +143,13 @@ export class MIDIInput {
   dispose() {
     this.setPorts([])
     this.listeners.clear()
+    this.syncListeners.clear()
   }
 
-  handleMessage(data: Uint8Array | number[] | null) {
+  handleMessage(
+    data: Uint8Array | number[] | null,
+    port: MIDIInputPort | null = null,
+  ) {
     if (data === null) {
       return
     }
@@ -120,12 +158,19 @@ export class MIDIInput {
       return
     }
     // a filter is about channels, notes and controllers; a clock has none
-    if (parsed.type === "clock") {
+    if (!("channel" in parsed)) {
+      for (const listener of this.syncListeners) listener(parsed, port)
       for (const listener of this.listeners) {
         listener(parsed)
       }
       return
     }
+    if (
+      port !== null &&
+      this.notePorts !== null &&
+      !this.notePorts.includes(port)
+    )
+      return
     const allowed = filterMIDIMessage(
       parsed as FilterableMessage,
       this.filter,

@@ -1,6 +1,6 @@
 import { reaction } from "mobx"
 import { useEffect } from "react"
-import { useSetFollowedStep } from "./useSequencerView"
+import { useSetFollowedStep, useSetSelectedStep } from "./useSequencerView"
 import { useStores } from "./useStores"
 
 /**
@@ -8,12 +8,13 @@ import { useStores } from "./useStores"
  * sounds is shown as it lands, so its notes and envelopes are shown with
  * the playhead crossing them. The lane open in the envelope editor is left
  * as it is, as it is when a step is clicked. Following leaves the step
- * selected alone, so Stop takes the editor back to it; a pause holds it on
- * the step it paused on.
+ * selected alone while playing; Stop selects step 01 and a pause holds the
+ * step it paused on.
  */
 export function useFollowPlayback() {
   const { player } = useStores()
   const setFollowed = useSetFollowedStep()
+  const selectStep = useSetSelectedStep()
   useEffect(() => {
     const dispose = reaction(
       () => player.step,
@@ -21,9 +22,16 @@ export function useFollowPlayback() {
       // mounted mid-sequence, it goes straight to the step sounding
       { fireImmediately: true },
     )
+    const stopFollowing = reaction(
+      () => player.isPlaying,
+      (playing) => {
+        if (!playing) selectStep(0)
+      },
+    )
     return () => {
       dispose()
+      stopFollowing()
       setFollowed(null)
     }
-  }, [player, setFollowed])
+  }, [player, setFollowed, selectStep])
 }

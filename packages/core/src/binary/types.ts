@@ -6,10 +6,14 @@ import type {
 import type { EngineEvent } from "../engine/events"
 import type { NoteCollision, StepDot, StepNote } from "../engine/stepPreview"
 import type {
+  EnvelopeJSON,
   EnvelopePointJSON,
+  ModOutJSON,
   PatchJSON,
   StepIndex,
+  StepJSON,
   VoiceIndex,
+  VoiceJSON,
 } from "../entities/types"
 import type { MidiExportOptions } from "../file/midiExport"
 
@@ -54,7 +58,52 @@ export const BINARY_SCALAR_FIELDS = [
   "maxNotesPerStep",
 ] as const
 export type BinaryScalarField = (typeof BINARY_SCALAR_FIELDS)[number]
+export type BinaryRootFields = Partial<
+  Pick<
+    PatchJSON,
+    | "name"
+    | "tempo"
+    | "size"
+    | "loop"
+    | "maxNotesPerStep"
+    | "syncVoices"
+    | "pace"
+    | "direction"
+    | "transposeAmt"
+    | "transposeFit"
+    | "scale"
+  >
+>
+export type BinaryPatchChange =
+  | { kind: "root"; fields: BinaryRootFields }
+  | { kind: "voice"; index: VoiceIndex; fields: Partial<VoiceJSON> }
+  | { kind: "modOut"; index: number; fields: Partial<ModOutJSON> }
+  | {
+      kind: "step"
+      index: StepIndex
+      fields: Partial<Pick<StepJSON, "notes" | "state" | "jump">>
+    }
+  | { kind: "envelopes"; step: StepIndex; value: EnvelopeJSON[] }
+  | {
+      kind: "points"
+      step: StepIndex
+      envelopeId: number
+      points: EnvelopePointJSON[]
+    }
+
 export type BinaryCommand =
+  | {
+      kind: "savedScalarPatch"
+      baseRevision: number
+      voice: VoiceIndex | null
+      field: BinaryScalarField
+      value: number
+    }
+  | {
+      kind: "patchDelta"
+      baseRevision: number
+      changes: Exclude<BinaryPatchChange, { kind: "points" }>[]
+    }
   | { kind: "runtimeCreate"; patch: PatchJSON; options: EngineOptions }
   | { kind: "runtimePatch"; patch: PatchJSON }
   | {
@@ -90,7 +139,7 @@ export type BinaryCommand =
     }
   | {
       kind: "export"
-      patch: PatchJSON
+      patch?: PatchJSON
       options: MidiExportOptions
       step?: StepIndex
       from?: EngineSnapshot

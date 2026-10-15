@@ -1,0 +1,105 @@
+import type { PatchJSON } from "../entities/types"
+import type { BinaryPatchChange } from "./types"
+export const applyBinaryPatchChanges = (
+  before: PatchJSON,
+  changes: BinaryPatchChange[],
+): PatchJSON => {
+  let patch = before
+  for (const change of changes)
+    switch (change.kind) {
+      case "root":
+        patch = { ...patch, ...change.fields }
+        break
+      case "voice":
+        patch = {
+          ...patch,
+          voices: patch.voices.map((v, i) =>
+            i === change.index ? { ...v, ...change.fields } : v,
+          ),
+        }
+        break
+      case "modOut":
+        patch = {
+          ...patch,
+          modOuts: patch.modOuts.map((out, i) =>
+            i === change.index ? { ...out, ...change.fields } : out,
+          ),
+        }
+        break
+      case "step":
+        patch = {
+          ...patch,
+          steps: patch.steps.map((s, i) =>
+            i === change.index ? { ...s, ...change.fields } : s,
+          ),
+        }
+        break
+      case "envelopes":
+        patch = {
+          ...patch,
+          steps: patch.steps.map((s, i) =>
+            i === change.step ? { ...s, envelopes: change.value } : s,
+          ),
+        }
+        break
+      case "points":
+        patch = {
+          ...patch,
+          steps: patch.steps.map((s, i) =>
+            i === change.step
+              ? {
+                  ...s,
+                  envelopes: s.envelopes.map((e) =>
+                    String(e.id) === String(change.envelopeId)
+                      ? { ...e, points: change.points }
+                      : e,
+                  ),
+                }
+              : s,
+          ),
+        }
+        break
+    }
+  return patch
+}
+
+/** Apply only patch-bearing validated commands, retaining unrelated branches. */
+export const applyBinaryPatchCommand = (
+  patch: PatchJSON,
+  command: import("./types").BinaryCommand,
+): PatchJSON => {
+  switch (command.kind) {
+    case "patch":
+    case "runtimePatch":
+      return command.patch
+    case "patchDelta":
+      return applyBinaryPatchChanges(patch, command.changes)
+    case "envelopePoints":
+      return applyBinaryPatchChanges(patch, [
+        {
+          kind: "points",
+          step: command.step,
+          envelopeId: command.envelopeId,
+          points: command.points,
+        },
+      ])
+    case "savedScalarPatch":
+    case "scalarPatch": {
+      const value =
+        command.field === "enabled" || command.field === "syncVoices"
+          ? command.value !== 0
+          : command.value
+      return applyBinaryPatchChanges(patch, [
+        command.voice === null
+          ? { kind: "root", fields: { [command.field]: value } }
+          : {
+              kind: "voice",
+              index: command.voice,
+              fields: { [command.field]: value },
+            },
+      ])
+    }
+    default:
+      return patch
+  }
+}

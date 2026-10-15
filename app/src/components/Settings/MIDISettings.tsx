@@ -13,6 +13,7 @@ import { Button } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
 import { Select } from "../ui/Select"
 import { MIDIFilterSettings } from "./MIDIFilterSettings"
+import { MIDISyncSettings } from "./MIDISyncSettings"
 
 const MESSAGE = "py-1 text-body text-fg-secondary"
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
@@ -45,8 +46,6 @@ export const MIDISettings: FC = () => {
     toggleInput,
     toggleOutput,
     setVoiceOutput,
-    clock,
-    setClock,
     sendModulationCCs,
     setSendModulationCCs,
     requestMIDIAccess,
@@ -202,22 +201,7 @@ export const MIDISettings: FC = () => {
       </Section>
 
       <Section name={localized["sequencer-clock"]}>
-        <p className="m-0 pb-1 text-tiny text-fg-tertiary">
-          <Localized name="sequencer-clock-hint" />
-        </p>
-        <Checkbox
-          label={localized["sequencer-clock-send"]}
-          checked={clock.send}
-          onChange={(send) => setClock({ send })}
-        />
-        <Checkbox
-          label={localized["sequencer-clock-follow"]}
-          checked={clock.followTempo}
-          onChange={(followTempo) => setClock({ followTempo })}
-        />
-        <p className="m-0 pt-1 text-tiny text-fg-tertiary">
-          <Localized name="sequencer-clock-follow-hint" />
-        </p>
+        <MIDISyncSettings />
       </Section>
 
       <MIDIFilterSettings />

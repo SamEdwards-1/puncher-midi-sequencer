@@ -1,7 +1,7 @@
 name: Engine WASM parity
 on:
   push:
-    branches: [main]
+    branches: [main, rust-threads]
   pull_request:
 permissions:
   contents: read
@@ -26,6 +26,10 @@ jobs:
         working-directory: packages/engine-wasm
       - run: pnpm test:wasm
       - run: pnpm typecheck && pnpm check
+      - name: Boundary harness regressions
+        run: |
+          pnpm --dir app exec vitest run src/performance/boundary/diagnostics.test.ts src/performance/boundary/model.test.ts
+          node --test performance/boundary/analyze.test.mjs
       - run: pnpm --dir app build
       - run: pnpm --dir app build
         env:

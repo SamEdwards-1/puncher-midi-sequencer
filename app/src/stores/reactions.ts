@@ -2,7 +2,7 @@ import { reaction } from "mobx"
 import type { MIDIInputPort } from "../services/MIDIInput"
 import { MIDISink } from "../services/MIDISink"
 import { OutputAssignment } from "../services/OutputRouter"
-import { BUILTIN_OUTPUT } from "./MIDIDeviceStore"
+import { BUILTIN_OUTPUT, portName } from "./MIDIDeviceStore"
 import type RootStore from "./RootStore"
 import { registerUsageReactions } from "./usageReactions"
 
@@ -20,7 +20,7 @@ const sameAssignment = (a: OutputAssignment, b: OutputAssignment) =>
  */
 export const registerReactions = (rootStore: RootStore): (() => void) => {
   const {
-    clockFollower,
+    midiTransport,
     midiDeviceStore,
     midiInput,
     player,
@@ -112,13 +112,31 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
 
   disposers.push(
     reaction(
-      () => midiDeviceStore.inputPorts,
+      () => {
+        const notes = midiDeviceStore.inputPorts
+        const source = midiDeviceStore.clock.input
+        const sync =
+          source === null
+            ? []
+            : midiDeviceStore.inputs.filter(
+                (port) =>
+                  port.state === "connected" && portName(port) === source,
+              )
+        return { notes, ports: [...new Set([...notes, ...sync])] }
+      },
       // a Web MIDI input is a wider type than the service needs
-      (ports) => midiInput.setPorts(ports as MIDIInputPort[]),
+      ({ notes, ports }) => {
+        midiInput.setNotePorts(notes as MIDIInputPort[])
+        midiInput.setPorts(ports as MIDIInputPort[])
+        midiTransport.disconnect(ports.map(portName))
+      },
       {
         fireImmediately: true,
         equals: (a, b) =>
-          a.length === b.length && a.every((port, index) => port === b[index]),
+          a.ports.length === b.ports.length &&
+          a.ports.every((port, index) => port === b.ports[index]) &&
+          a.notes.length === b.notes.length &&
+          a.notes.every((port, index) => port === b.notes[index]),
       },
     ),
   )
@@ -150,8 +168,29 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
 
   disposers.push(
     reaction(
-      () => midiDeviceStore.clock.send,
-      (send) => player.setSendClock(send),
+      () => !player.isPlaying || player.isPaused,
+      (stopped) => {
+        if (stopped) midiTransport.halt()
+      },
+    ),
+  )
+
+  disposers.push(
+    reaction(
+      () => midiDeviceStore.clock,
+      (clock) => {
+        player.setSendClock(clock.send && !clock.followTempo)
+        player.setSendTransport(
+          clock.sendTransport && !clock.followTransport,
+          clock.sendPosition,
+        )
+        midiTransport.configure({
+          followTempo: clock.followTempo,
+          followTransport: clock.followTransport,
+          input: clock.input,
+          offsetMs: clock.offsetMs,
+        })
+      },
       { fireImmediately: true },
     ),
   )
@@ -172,30 +211,44 @@ export const registerReactions = (rootStore: RootStore): (() => void) => {
     ),
   )
 
-  // what has been heard so far says nothing about a clock just switched on
   disposers.push(
     reaction(
-      () => midiDeviceStore.clock.followTempo,
-      () => clockFollower.reset(),
+      () => {
+        const { clock, outputNames, outputs } = midiDeviceStore
+        const names = clock.outputs ?? outputNames.all
+        return outputs.filter(
+          (port) =>
+            port.state === "connected" &&
+            names.includes(portName(port)) &&
+            !(
+              clock.followTempo &&
+              portName(port) === (clock.input ?? midiTransport.source)
+            ),
+        )
+      },
+      (outputs) => {
+        // Cancel queued messages on the old route before changing sync ports.
+        if (player.isPlaying) player.stop()
+        rootStore.outputRouter.setClockOutputs(outputs, performance.now())
+      },
+      {
+        fireImmediately: true,
+        equals: (a, b) =>
+          a.length === b.length && a.every((port, index) => port === b[index]),
+      },
     ),
   )
 
   /**
-   * An incoming clock sets the tempo and nothing else: start and stop are
-   * ignored, so the transport stays midiseq's own. The tempo lands in the
-   * patch, where the field shows it, but only when the number actually
-   * changes — a steady clock writes once and then says nothing.
+   * The dedicated sync listener receives its source independently from notes.
    */
   disposers.push(
-    midiInput.on((message) => {
-      if (message.type !== "clock" || !midiDeviceStore.clock.followTempo) {
-        return
-      }
-      const tempo = clockFollower.onTick()
-      if (tempo !== null && tempo !== sequencerStore.patch.tempo) {
-        sequencerStore.patch = { ...sequencerStore.patch, tempo }
-      }
-    }),
+    midiInput.onSync((message, port) =>
+      midiTransport.receive(
+        message,
+        port === null ? "MIDI" : portName(port as MIDIInput),
+      ),
+    ),
   )
 
   disposers.push(

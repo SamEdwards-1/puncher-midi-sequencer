@@ -1,7 +1,9 @@
 import type { Translation } from "./en"
+import { midiSyncMessages } from "./midiSync"
 
 // Korean
 const ko: Translation = {
+  ...midiSyncMessages("ko"),
   "sequencer-import-planning": "가져오기 준비 중…",
   "sequencer-import-applying": "가져오는 중…",
   "sequencer-import-patch-changed":

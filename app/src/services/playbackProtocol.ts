@@ -15,7 +15,7 @@ export type PlaybackCommand =
   | { kind: "selectedVoice"; voice: VoiceIndex }
   | { kind: "accent"; amount: number }
   | { kind: "queue"; step: number }
-  | { kind: "start"; from: StepIndex | null }
+  | { kind: "start"; from: StepIndex | null; beat?: number }
   | { kind: "pause" }
   | { kind: "resume" }
   | { kind: "stop"; beat: number }
@@ -38,14 +38,9 @@ export interface PlaybackBatch {
   toBeat: number
   ms: number
 }
-export interface PlaybackMessage {
-  version: typeof PLAYBACK_PROTOCOL
-  sequence: number
-  revision: number
-  run: number
-  command: PlaybackCommand | { kind: "render"; window: PlaybackWindow }
-}
+export type PlaybackMessage = ArrayBuffer
 export type PlaybackReply =
+  | { kind: "ack" | "resync"; sequence: number; revision: number; run: number }
   | { kind: "ready"; backend: "typescript" | "wasm"; ms: number }
   | {
       kind: "batch"

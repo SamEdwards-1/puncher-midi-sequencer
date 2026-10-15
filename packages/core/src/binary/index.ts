@@ -1,3 +1,4 @@
+export * from "./patch"
 export * from "./protocol"
 export { BINARY_RECORDS } from "./records"
 export * from "./types"

@@ -89,4 +89,33 @@ describe("lazy playback startup", () => {
     expect(metrics.failures).toBe(1)
     client.dispose()
   })
+  it("bounds startup edit volume before loading and preserves the final immutable patch", async () => {
+    const { createPlaybackWorker, wire, metrics, failed } = await setup()
+    const patch = createDefaultPatch(),
+      client = createPlaybackWorker(patch, 1, failed, metrics)
+    let latest = patch
+    for (let i = 0; i < 100; i++) {
+      latest = { ...latest, transposeAmt: i % 24 }
+      client.command({ kind: "patch", patch: latest })
+    }
+    await vi.waitFor(() => expect(wire.command).toHaveBeenCalledOnce())
+    expect(wire.command).toHaveBeenCalledWith({ kind: "patch", patch: latest })
+    client.dispose()
+  })
+  it("fails closed on noncoalescible startup overload before creating a worker", async () => {
+    const { createPlaybackWorker, factory, metrics, failed } = await setup()
+    const client = createPlaybackWorker(
+      createDefaultPatch(),
+      1,
+      failed,
+      metrics,
+    )
+    for (let i = 0; i < 100; i++)
+      client.command({ kind: "actions", actions: { hold: !!(i % 2) } })
+    expect(failed).toHaveBeenCalledOnce()
+    await import("./PlaybackWorkerClient")
+    await Promise.resolve()
+    expect(factory).not.toHaveBeenCalled()
+    client.dispose()
+  })
 })

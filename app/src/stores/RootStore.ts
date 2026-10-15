@@ -1,10 +1,10 @@
 import { withPatchName } from "@midiseq/core"
 import { AudioRenderer, workerAudioRenderer } from "../services/AudioRenderer"
 import { AutoSaveService } from "../services/AutoSaveService"
-import { ClockFollower } from "../services/ClockFollower"
 import { FileService } from "../services/FileService"
 import { MIDIInput } from "../services/MIDIInput"
 import { MIDIRecorder } from "../services/MIDIRecorder"
+import { MIDITransport } from "../services/MIDITransport"
 import { MidiExporter } from "../services/MidiExporter"
 import { MidiImportSession } from "../services/MidiImportSession"
 import { OutputRouter } from "../services/OutputRouter"
@@ -51,7 +51,7 @@ export default class RootStore {
   readonly history = new HistoryStore(this.sequencerStore)
   readonly outputRouter = new OutputRouter()
   readonly midiInput = new MIDIInput()
-  readonly clockFollower: ClockFollower
+  readonly midiTransport: MIDITransport
   readonly midiDeviceStore: MIDIDeviceStore
   readonly playbackSettings: PlaybackSettingsStore
   readonly exportSettings: ExportSettingsStore
@@ -124,7 +124,15 @@ export default class RootStore {
     )
     // step entry moves on in the order the sequence plays the steps
     this.recorder.flipped = () => this.player.actions.flip
-    this.clockFollower = new ClockFollower(options.now)
+    this.midiTransport = new MIDITransport(
+      this.player,
+      (tempo) => {
+        if (tempo !== this.sequencerStore.patch.tempo) {
+          this.sequencerStore.patch = { ...this.sequencerStore.patch, tempo }
+        }
+      },
+      options.now,
+    )
     this.ownsSynthStore = options.synthStore === undefined
     this.synthStore = options.synthStore ?? new SynthStore()
     this.soundFonts =
@@ -173,6 +181,7 @@ export default class RootStore {
     this.disposed = true
     this.recorder.dispose()
     this.unregisterReactions()
+    this.midiTransport.dispose()
     this.player.dispose()
     if (this.ownsStepWork) {
       this.stepWork.dispose()
