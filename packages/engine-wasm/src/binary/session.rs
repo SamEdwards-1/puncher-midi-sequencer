@@ -1,5 +1,5 @@
 use super::{
-    decode, encode, err, error_packet,
+    encode, err, error_packet,
     value::{self, Value},
     Header, Packet, Reader, Record, Result, Writer,
 };
@@ -301,7 +301,10 @@ enum Undo {
 }
 impl Session {
     pub fn binary(&mut self, input: &[u8]) -> Vec<u8> {
-        let packet = match decode(input) {
+        self.binary_decoded(super::decode_session(input))
+    }
+    pub(super) fn binary_decoded(&mut self, packet: Result<Packet>) -> Vec<u8> {
+        let packet = match packet {
             Ok(p) => p,
             Err(e) => return error_packet(Header::default(), e, None),
         };
@@ -661,6 +664,7 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
+    use super::super::decode;
     use super::*;
     fn patch_value() -> Value {
         let source = include_str!("../../../core/src/binary/fixtures/v1.json");

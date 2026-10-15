@@ -200,19 +200,7 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
             index(envelope.get("cc")?, 127.)?;
             integer(envelope.get("channel")?, 1., 16.)?;
             opt(envelope, "shape", |s| choice(s, "steps|ramps"))?;
-            let mut previous = f64::NEG_INFINITY;
-            for point in envelope.get("points")?.array()? {
-                let time = finite(point.get("time")?)?;
-                let value = finite(point.get("value")?)?;
-                if time < previous
-                    || time < 0.
-                    || strict
-                        && (time > 64. || !(0.0..=127.).contains(&value) || value.fract() != 0.)
-                {
-                    return Err(err(0, "Invalid envelope points"));
-                }
-                previous = time;
-            }
+            points(envelope.get("points")?, strict)?;
         }
     }
     for value in array(v.get("voices")?, 4)? {
@@ -588,6 +576,34 @@ fn envelope(v: &Value, strict: bool) -> Result<()> {
             return Err(err(0, "Envelope point"));
         }
         previous = time;
+    }
+    Ok(())
+}
+
+// Keep domain checks at cold validation, after the entire graph has parsed.
+fn points(v: &Value, strict: bool) -> Result<()> {
+    let mut previous = f64::NEG_INFINITY;
+    let mut check = |time: f64, value: f64| {
+        if time < previous
+            || time < 0.
+            || strict && (time > 64. || !(0.0..=127.).contains(&value) || value.fract() != 0.)
+        {
+            return Err(err(0, "Invalid envelope points"));
+        }
+        previous = time;
+        Ok(())
+    };
+    if let Value::Points(points) = v {
+        for [time, value] in points {
+            check(
+                finite(&Value::Number(*time))?,
+                finite(&Value::Number(*value))?,
+            )?;
+        }
+    } else {
+        for point in v.array()? {
+            check(finite(point.get("time")?)?, finite(point.get("value")?)?)?;
+        }
     }
     Ok(())
 }
