@@ -160,7 +160,13 @@ export function transferOwnership(
         : []
     if (transfers === undefined) return false
     if (!Array.isArray(transfers) || transfers.length > 64) return null
-    return transfers.includes(data)
+    let matched = false
+    for (let i = 0; i < transfers.length; i++) {
+      const entry = Object.getOwnPropertyDescriptor(transfers, String(i))
+      if (!entry || !("value" in entry)) return null
+      if (entry.value === data) matched = true
+    }
+    return matched
   } catch {
     return null
   }
@@ -232,16 +238,41 @@ export function validateTransportObservation(value: unknown): void {
     (n("binaryReplies") === 0 && n("replyBinaryBytes") !== 0)
   )
     throw new Error("Inconsistent playback transport ownership/bytes")
-  const tags = own.commandTags
+  const tags = (value: unknown, allowed: Set<string>) => {
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      throw new Error("Inconsistent playback transport record counts")
+    const entries = Object.entries(value)
+    if (
+      entries.some(
+        ([key, count]) =>
+          !allowed.has(key) ||
+          typeof count !== "number" ||
+          !Number.isSafeInteger(count) ||
+          count < 0,
+      )
+    )
+      throw new Error("Inconsistent playback transport record counts")
+    return value as Record<string, number>
+  }
+  const command = tags(
+    own.commandTags,
+    new Set([...kinds, ...[...commandTags].map(String)]),
+  )
+  const replyKinds = ["ready", "batch", "ack", "resync", "error"]
+  const reply = tags(
+    own.replyTags,
+    new Set([...replyKinds, ...[...replyTags, 63].map(String)]),
+  )
+  const sum = (values: Record<string, number>, keys = Object.keys(values)) =>
+    keys.reduce((total, key) => total + (values[key] ?? 0), 0)
   if (
-    !tags ||
-    typeof tags !== "object" ||
-    Object.values(tags).some(
-      (count) =>
-        typeof count !== "number" || !Number.isSafeInteger(count) || count < 0,
-    ) ||
-    Object.values(tags).reduce((sum, count) => sum + count, 0) !==
-      n("commandRecords")
+    sum(command) !== n("commandRecords") ||
+    sum(command, [...kinds]) !== n("objectPackets") ||
+    sum(command, ["patch", ...[...patchTags].map(String)]) !==
+      n("patchCommands") ||
+    sum(command, ["render", "10"]) !== n("renderCommands") ||
+    sum(reply) - sum(reply, ["ready", "error"]) !== n("replyRecords") ||
+    sum(reply, replyKinds) !== n("objectReplies")
   )
     throw new Error("Inconsistent playback transport record counts")
 }

@@ -106,3 +106,62 @@ The original service capture did not retain caught round-preview worker failure 
 Final controlled comparisons must use identical reviewed harness code for both pinned pre-binary production and candidate production. The current immutable capture predates the comparator/health-counter review fixes; its frozen timing gates remain useful exploratory guardrails, but it is not a controlled comparison against a future capture made with changed harness bookkeeping. Retain this evidence and document any paired recapture before evaluating the candidate; do not silently rewrite or relax these thresholds.
 
 Harness compatibility is explicit: original curated plans/gates use schema 1; reviewed future plans use harness schema 2, and new frozen gates use gate schema 2 plus `harnessSchema`. The analyzer accepts legacy schema 1 gates only with schema 1 input, rejects unknown gate schemas and mismatched harness semantics, and refuses to freeze new gates from legacy input. After a fresh schema 2 pre-binary capture, compare its paired candidate against that fresh gate file instead of the schema 1 path in the historical reproduction example. Existing schema 1 gates remain immutable and can still self-check the original evidence.
+
+
+## Versioned app transport observation
+
+New schema2 app captures require `appStressPlan.transportSchema: 1` and a
+validated `traffic.transport.schema: 1`. Analyzer and phase combiner reject
+missing, unknown or inconsistent transport observations before freezing or
+comparing. Historical schema1 raw/gates stay unchanged and self-check with their
+original semantics. A final comparison must use the identical reviewed probe
+code/version on both pinned pre-binary production and candidate production;
+transport metadata cannot make mismatched harness captures comparable.
+
+The observer scopes transport inspection to the actual playback worker URL.
+Legacy object messages retain their packet/command counts and patch native-post
+samples. Binary sends inspect only MSQB magic/version/group/length, exact outer
+identity, reserved bytes, bounded record prefixes/tags/flags and alignment
+padding: at most512 ingress or131072 reply records and32MiB. No payload decoding,
+patch/event graph construction or JSON serialization occurs in the timed binary
+path. This is shallow observation, not a replacement for production payload
+validation. Unknown traffic, bad framing or unobservable ownership fails the
+capture, including startup/warmup/drain, after preserving original dispatch.
+Metadata/transfer-list accessors are unsupported and never evaluated by the
+inspector; native cloning still performs its own normal reads.
+
+`binaryPackets` differs from `commandRecords`: one packet can hold several
+commands. `commandTags`, `patchCommands` and `renderCommands` describe those
+records; object commands contribute one record each. Reply bytes/records/tags
+are separate, so one object batch counts as one observation while binary event,
+status and rendered records count individually. These are not interchangeable
+event totals. Actual ArrayBuffer lengths and transfer identity are captured
+before detachment; transferred/detached/cloned counts remain distinct. Transfer
+options are forwarded unchanged and native postMessage executes exactly once.
+
+`inspectionMs` is separate from `synchronousPatchPostMs`, which times only native
+postMessage for patch-bearing packets. Inspector/bookkeeping overhead still
+affects the real edit cadence. Diff planning, encoding and queue admission occur
+before this native-post timer and are not measured by it. Object
+`lastObjectPatchPacketJSONShapeBytes` is computed after active capture from the
+last patch-bearing object packet; it and retained `patchJSONShapeBytes` are UTF-8
+JSON shape-size surrogates, not structured-clone wire bytes. Binary buffer bytes
+are actual lengths. Binary-only counts/bytes are descriptive raw evidence and
+are not frozen against an object baseline's zero binary traffic.
+
+Revision pressure advances on matching current-run control acknowledgements as
+well as render replies. Obsolete-run or unsolicited replies cannot advance its
+baseline. The existing `staleReplies` metric continues to mean a render reply
+older than the latest posted patch, including replies valid for their accepted
+request. Pending binary packet high water observes unacknowledged outer
+identities; it is not exact native command queue depth or retained memory.
+Counters describe the active edit stream; unsupported traffic anywhere in the
+whole trial rejects acceptance. A fresh navigation/worker is required per run,
+as provided by the runner. Neither this probe nor its short functional smoke
+completes sustained stress, native memory, physical-device or field INP gates.
+
+Focused guard checks now include `appStress.test.ts` and
+`transportObservation.test.ts` alongside model/diagnostics and the analyzer
+regressions in Engine WASM parity CI. Their native structuredClone fixtures prove
+unchanged dispatch/detachment; shallow synthetic prefixes deliberately do not
+pretend to be fully valid engine command payloads.

@@ -84,6 +84,7 @@ export function attachAppStress(root: RootStore) {
       gaps: number[] = [],
       frames: number[] = []
     let active = false,
+      unsupported = false,
       sequence = 0,
       staleReplies = 0,
       supersededRenders = 0,
@@ -93,7 +94,7 @@ export function attachAppStress(root: RootStore) {
       pendingHighWater = 0
     const transport = transportCounters(),
       inspectionMs: number[] = []
-    let lastObjectPacket: unknown = null
+    let lastObjectPatchPacket: unknown = null
     const states = new Map<
       Worker,
       {
@@ -124,6 +125,7 @@ export function attachAppStress(root: RootStore) {
             info = inspectPlaybackTransport(data, "reply")
           if (active) inspectionMs.push(performance.now() - start)
           if ("error" in info) {
+            unsupported = true
             if (active) transport.unsupportedMessages++
             return
           }
@@ -145,10 +147,15 @@ export function attachAppStress(root: RootStore) {
           if (active && info.run !== state.run) transport.runMismatchReplies++
           const rendered =
             info.format === "object" ? !!info.tags.batch : !!info.tags[41]
-          if (rendered) {
-            if (active && info.revision < state.revision) staleReplies++
+          if (rendered && active && info.revision < state.revision)
+            staleReplies++
+          // A matching control ack releases revision pressure too. Obsolete-run
+          // or unsolicited replies must not advance the current-run baseline.
+          if (
+            info.run === state.run &&
+            (state.pending.has(key) || state.binary.has(key))
+          )
             state.replied = Math.max(state.replied, info.revision)
-          }
           state.pending.delete(key)
           state.binary.delete(key)
         })
@@ -172,6 +179,7 @@ export function attachAppStress(root: RootStore) {
         const nativeMs = performance.now() - start
         if (!state || !info) return
         if ("error" in info) {
+          unsupported = true
           if (active) transport.unsupportedMessages++
           return
         }
@@ -180,10 +188,17 @@ export function attachAppStress(root: RootStore) {
           info.revision === undefined ||
           info.run === undefined
         ) {
+          unsupported = true
           if (active) transport.unsupportedMessages++
           return
         }
         const key = `${info.run}:${info.sequence}`
+        const ownershipFailure =
+          info.format === "msqb" &&
+          (transferred === null ||
+            transferred !==
+              (data instanceof ArrayBuffer && data.byteLength === 0))
+        if (ownershipFailure) unsupported = true
         if (active) {
           messages++
           transport[
@@ -199,13 +214,8 @@ export function attachAppStress(root: RootStore) {
             else if (transferred === false) transport.clonedBinaryPackets++
             if (data instanceof ArrayBuffer && data.byteLength === 0)
               transport.detachedBinaryPackets++
-            if (
-              transferred === null ||
-              transferred !==
-                (data instanceof ArrayBuffer && data.byteLength === 0)
-            )
-              transport.ownershipFailures++
-          } else lastObjectPacket = data
+            if (ownershipFailure) transport.ownershipFailures++
+          } else if (info.patches) lastObjectPatchPacket = data
         }
         if (info.patches) {
           if (active) {
@@ -338,6 +348,8 @@ export function attachAppStress(root: RootStore) {
       await wait(APP_STRESS_PLAN.drainMs)
       const afterDrain = snapshot()
       if (root.player.workerError) throw new Error(root.player.workerError)
+      if (unsupported)
+        throw new Error("Unsupported playback transport observation")
       validateTransportObservation(transport)
       return {
         points,
@@ -363,8 +375,10 @@ export function attachAppStress(root: RootStore) {
           transport: {
             ...transport,
             inspectionMs: optional(inspectionMs),
-            objectPacketJSONShapeBytes:
-              lastObjectPacket === null ? null : jsonBytes(lastObjectPacket),
+            lastObjectPatchPacketJSONShapeBytes:
+              lastObjectPatchPacket === null
+                ? null
+                : jsonBytes(lastObjectPatchPacket),
           },
           observedWorkerReplies: replies,
           pendingRenderHighWater: pendingHighWater,
