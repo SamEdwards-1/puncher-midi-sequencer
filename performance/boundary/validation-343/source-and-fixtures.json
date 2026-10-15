@@ -1,0 +1,106 @@
+{
+  "schema": "supplement343-source-fixture-pins-v1",
+  "productionHeads": {
+    "baseline": "2ca8dd4d8f4252f62bf313d20c13d3554494dc55",
+    "candidate": "0322b97eafc813476e879d5c986abb4e442ae516"
+  },
+  "harnessHead": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+  "toolingCriticalSHA256": "0ac1ac5f2eb0839d79bdf5d9097cc4cd13daef0f9d70c169b7a72b4550e7cffc",
+  "toolingCheckpointSHA256": "c19d8bc7b54e9a4a26405689c400f63ec4db7e8e0da931d4367f16d793e89cf2",
+  "sourceManifests": {
+    "baseline": {
+      "sha256": "fec64438dc72f0734a4d1ccfffcae4138788b155126552195a6a2e6663cabee6",
+      "browserBridgeSHA256": "a38b5437d92d767648f043746b3bc17e743c224e3caaf2e990961cb55c219e7a",
+      "wasmSHA256": "4d15d6f2a80f1b84eb5c2fedcc124d9e7127db43c54fe125a6d0e83bfc3d4776",
+      "soundFontSHA256": "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3",
+      "nativeSourceTree": "c6dfad3869630c60b69114be15501ca293824430"
+    },
+    "candidate": {
+      "sha256": "aac8d67b302f8c25783863b880b6d5922dacff0b1337d35f331e817fc7574d43",
+      "browserBridgeSHA256": "e6be151377f9316ef577ac4f2e923e071ca0648b1d56c93e9e6be90c5a3bb0fb",
+      "wasmSHA256": "d1bf17a7b02770f589cd3aae9a92c5f87295f4217dc32ce4633f74792f4cd0db",
+      "soundFontSHA256": "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3",
+      "nativeSourceTree": "0c36094345157d0f5d2ca04d68c0ee2942921ca4"
+    }
+  },
+  "fixture": {
+    "origin": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+    "path": "app/src/services/batchBench/probe.mjs",
+    "originalSHA256": "a454a44448c66b3b43c17acc16f575563efb0a16c002e2ced8007e95012dad06",
+    "derivedSHA256": "2717f820c66dba393b5a43d680c8a00e85dc6b0c9a9d7a2a21ad4c77f5a2c4b2",
+    "method": "Exact existing exported fixture function extraction"
+  },
+  "supplementFixtureModuleSHA256": "8818d343f48eafc0feeae2b81035a3194c51ba3943c64780c3d5a09deccdf522",
+  "browser": {
+    "product": "Chrome/151.0.7922.34",
+    "executableSHA256": "409805a16d6416087e6b2f778df1cf8f7bbb267d6b99f6b5bb0a618eace234f2",
+    "runtimeFiles": 308,
+    "runtimeBytes": 447417940,
+    "fullRuntimeInventoryArtifactSHA256": "5d44cb83be0a1bff553c1b135286b187b3f925047d193cf668343977f09dd506",
+    "requiredFlags": [
+      "--disable-extensions",
+      "--disable-component-extensions-with-background-pages"
+    ]
+  },
+  "requiredHistoricalReports": [
+    {
+      "label": "Original performance review",
+      "sha256": "a9210e5f8a1b61167a45b4e0330bfbcb890154c6ebc792efefed1fb438cbb495",
+      "availability": "Retained locally; original source read and applied; historical measurements are not current controlled comparisons"
+    },
+    {
+      "label": "Performance handoff",
+      "sha256": "b9c93988d9d2d3139a23bea769dc8177e0ad74d00b93c5ad85e8cbc555f0c2fd",
+      "availability": "Retained locally; original source read and applied; historical measurements are not current controlled comparisons"
+    }
+  ],
+  "sourceRevalidation": {
+    "head": "0322b97eafc813476e879d5c986abb4e442ae516",
+    "anchors": [
+      {
+        "path": "app/src/services/PlaybackWorkerClient.ts",
+        "lines": [
+          184,
+          449
+        ],
+        "meaning": "Existing 5000ms worker watchdog; failure origin phase remains unknown.",
+        "gitBlob": "688e79c94bf63e6098c0ba6404ddcb239715842b"
+      },
+      {
+        "path": "packages/engine-wasm/src/engine.rs",
+        "lines": [
+          43,
+          85,
+          189,
+          226,
+          356,
+          394,
+          462,
+          463,
+          602
+        ],
+        "meaning": "Event Vec creation/push, helper allocation, map/string insertion and note clone/sort remain.",
+        "gitBlob": "536c3052a03e80de4b515654fd6ba92fc37f9f01"
+      },
+      {
+        "path": "packages/engine-wasm/src/lib.rs",
+        "lines": [
+          90,
+          93,
+          193,
+          198,
+          199,
+          206,
+          207
+        ],
+        "meaning": "Engine/revision maps, JSON Vec serialization, output Vec and allocation tracking remain.",
+        "gitBlob": "9f35290b41543c4c3a7e46ceaf968c312b88283d"
+      }
+    ]
+  },
+  "fullSuite": {
+    "head": "0322b97eafc813476e879d5c986abb4e442ae516",
+    "ciRun": 38692987052,
+    "exitCode": 0
+  }
+}
