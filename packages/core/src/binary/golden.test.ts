@@ -64,12 +64,18 @@ describe("language-neutral v1 golden vectors", () => {
           () => vector.message.records,
         ).flat(),
       } as BinaryMessage
-      const encoded = new Uint8Array(encodeBinaryMessage(message))
-      expect(encoded).toEqual(expected)
-      expect(decodeBinaryMessage(expected)).toEqual(message)
+      const encoded = Buffer.from(encodeBinaryMessage(message))
       expect(
-        new Uint8Array(encodeBinaryMessage(decodeBinaryMessage(expected))),
-      ).toEqual(expected)
+        encoded.equals(expected),
+        `${vector.name}: complete encoded bytes differ from the independent golden`,
+      ).toBe(true)
+      const decoded = decodeBinaryMessage(expected)
+      expect(decoded).toEqual(message)
+      const reencoded = Buffer.from(encodeBinaryMessage(decoded))
+      expect(
+        reencoded.equals(expected),
+        `${vector.name}: complete re-encoded bytes differ from the independent golden`,
+      ).toBe(true)
     })
   }
 })
@@ -80,6 +86,9 @@ const playbackFixture = JSON.parse(
 for (const vector of playbackFixture.vectors)
   it("matches independent playback extension bytes: " + vector.name, () => {
     const bytes = Uint8Array.from(Buffer.from(vector.hex, "hex"))
-    expect(new Uint8Array(encodeBinaryMessage(vector.message))).toEqual(bytes)
+    expect(
+      Buffer.from(encodeBinaryMessage(vector.message)).equals(bytes),
+      `${vector.name}: complete playback bytes differ from the independent golden`,
+    ).toBe(true)
     expect(decodeBinaryMessage(bytes)).toEqual(vector.message)
   })
