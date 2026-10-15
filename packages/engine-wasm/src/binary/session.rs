@@ -867,10 +867,7 @@ mod tests {
                             ("tonic", Value::Number(0.)),
                             ("name", Value::String("x".encode_utf16().collect())),
                             ("fit", Value::String("up".encode_utf16().collect())),
-                            (
-                                "steps",
-                                Value::Array(vec![Value::Number(7.), Value::Number(0.)]),
-                            ),
+                            ("steps", Value::Array(vec![Value::Number(7.)])),
                         ]),
                     )]),
                 ),

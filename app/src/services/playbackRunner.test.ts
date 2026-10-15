@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import {
   createDefaultPatch,
   createEngine,
+  defaultModulation,
   Engine,
   WasmRuntime,
 } from "@midiseq/core"
@@ -191,6 +192,35 @@ describe("resident playback engine", () => {
     )
     runner.dispose()
     reference.dispose()
+  })
+  it("resyncs a direct derived pattern-length delta before initialization or controls mutate", () => {
+    const patch = createDefaultPatch()
+    patch.modulations = [
+      defaultModulation(
+        patch,
+        { kind: "voice", voice: 0, setting: "euclidHits" },
+        74,
+      ),
+    ]
+    const factory = vi.fn(createEngine),
+      runner = new PlaybackRunner(factory)
+    expect(() =>
+      runner.batch(
+        [
+          { kind: "create", patch, options: { seed: 1 } },
+          { kind: "controls", actions: { hold: true } },
+          {
+            kind: "savedScalarPatch",
+            baseRevision: 1,
+            voice: 0,
+            field: "patternLength",
+            value: 8,
+          },
+        ],
+        1,
+      ),
+    ).toThrow(PlaybackResync)
+    expect(factory).not.toHaveBeenCalled()
   })
   it("rejects invalid later targets before allocating the initial resident engine", () => {
     const factory = vi.fn(createEngine),

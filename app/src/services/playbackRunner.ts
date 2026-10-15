@@ -135,6 +135,9 @@ export class PlaybackRunner {
           throw new PlaybackResync(this.revision)
         if (
           (record.kind === "envelopePoints" ||
+            (record.kind === "savedScalarPatch" &&
+              record.voice !== null &&
+              record.field === "patternLength") ||
             (record.kind === "patchDelta" &&
               record.changes.some(
                 (change) => change.kind !== "root" && change.kind !== "modOut",

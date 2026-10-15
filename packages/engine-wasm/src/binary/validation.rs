@@ -157,7 +157,7 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
         string(s.get("name")?)?;
         fit(s.get("fit")?)?;
         let steps = s.get("steps")?.array()?;
-        if steps.is_empty() || steps.len() > 12 {
+        if steps.is_empty() || steps.len() > 12 || steps[0].number()? != 0. {
             return Err(err(0, "Scale size"));
         }
         for step in steps {
@@ -540,7 +540,7 @@ fn scale(v: &Value) -> Result<()> {
     string(v.get("name")?)?;
     fit(v.get("fit")?)?;
     let steps = v.get("steps")?.array()?;
-    if steps.is_empty() || steps.len() > 12 {
+    if steps.is_empty() || steps.len() > 12 || steps[0].number()? != 0. {
         return Err(err(0, "Scale size"));
     }
     let mut previous = -1.;
