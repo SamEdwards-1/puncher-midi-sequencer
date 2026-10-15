@@ -45,7 +45,8 @@ bounded to4096 work units, matching the existing convenience facade.
 
 Snapshot frequency and musical round boundaries are preserved. The first
 snapshot of a run is full. Later snapshots retain only changed middle bytes
-between a common prefix and suffix of the previous tag42 encoded snapshot.
+between a common prefix and suffix of the previous tag42 encoded snapshot,
+or smaller changed-byte runs for equal-length records with dispersed changes.
 Worker and client each retain one encoded base, keyed by run and a consecutive
 safe-integer snapshot ID. There is one outstanding reply, and the next command
 is admitted only after the client validates/commits its base. Failure is fatal;
@@ -57,11 +58,15 @@ There are no unresolved worker-local continuation handles.
 The bytes48 payload is little-endian. Its24-byte header contains magic MSQR
 (u32 0x5251534d), version1(u16), reserved0(u16), round count(u32,1..128),
 reserved0(u32), and base snapshot ID(f64,0 for none). Each36-byte round prefix
-contains beat(f64), step(u8,255=null), delta(u8,0|1), reserved0(u16), new
+contains beat(f64), step(u8,255=null), delta(u8,0|1|2), reserved0(u16), new
 snapshot ID(f64), prefix length(u32), suffix length(u32), changed-middle
 length(u32), and full encoded tag42 record length(u32), followed immediately by
-the middle bytes. Full records use zero prefix/suffix and delta0. Delta bounds
-cannot overlap, IDs are consecutive, complete records are8-byte aligned and
+the middle bytes. Full records use zero prefix/suffix and delta0. Delta1 bounds
+cannot overlap. Delta2 requires an equal-length base and zero prefix/suffix;
+its middle contains a u32 run count followed by (u32 offset, u32 length, bytes)
+for each nonempty ordered, nonoverlapping in-bounds run. Trailing data rejects.
+The writer chooses runs only when smaller than the prefix/suffix middle.
+For all modes, IDs are consecutive, complete records are8-byte aligned and
 validate as exactly one shared snapshot42. Trailing bytes and unsupported live
 records/versions reject. This private frame does not extend the native ABI.
 

@@ -66,6 +66,63 @@ const sample = (
   ms: 2,
 })
 describe("transferable live playback results", () => {
+  it("compresses dispersed continuation changes and rejects out-of-bounds changed-byte runs atomically", () => {
+    const sender = createPlaybackResultState(),
+      receiver = createPlaybackResultState(),
+      first = sample(),
+      second = sample()
+    second.rounds[0].from.runtime.seqBeat = 1
+    second.rounds[0].from.rng = 123
+    second.rounds[0].from.selectedVoice = 3
+    decodePlaybackResult(
+      packPlaybackBatch(first, id(), sender, status),
+      id(),
+      receiver,
+    )
+    const buffer = packPlaybackBatch(second, id(2), sender, status),
+      before = receiver.snapshot
+    let runOffset = 0
+    inspectBinaryMessage(buffer).forEachRecord((record) => {
+      if (record.tag === 48) {
+        expect(record.payload.getUint8(4 + 24 + 9)).toBe(2)
+        runOffset = record.payload.byteOffset + 4 + 24 + 36 + 4
+      }
+    })
+    const firstSize = new DataView(buffer).getUint32(runOffset + 4, true)
+    for (const corrupt of [
+      (view: DataView) => view.setUint32(runOffset, 0xffffffff, true),
+      (view: DataView) => view.setUint32(runOffset + 4, 0, true),
+      (view: DataView) => view.setUint32(runOffset - 4, 0, true),
+      (view: DataView) => view.setUint32(runOffset - 4, 0xffffffff, true),
+      (view: DataView) =>
+        view.setUint32(
+          runOffset + 8 + firstSize,
+          view.getUint32(runOffset, true),
+          true,
+        ),
+      (view: DataView) => view.setUint8(runOffset - 31, 3),
+      (view: DataView) => view.setUint32(runOffset - 20, 1, true),
+      (view: DataView) =>
+        view.setUint32(
+          runOffset - 8,
+          view.getUint32(runOffset - 8, true) + 8,
+          true,
+        ),
+    ]) {
+      const broken = buffer.slice(0)
+      corrupt(new DataView(broken))
+      expect(() => decodePlaybackResult(broken, id(2), receiver)).toThrow(
+        /run|bounds|metadata/i,
+      )
+      expect(receiver.snapshot).toBe(before)
+    }
+    const actual = decodePlaybackResult(buffer, id(2), receiver)
+    expect(actual.batch).toEqual(second)
+    expect(actual.stats.snapshotWireBytes).toBeLessThan(
+      actual.stats.snapshotFullBytes / 2,
+    )
+  })
+
   it("bounds raw event accumulation before a nonfinite budget can retain an unbounded packet graph", () => {
     const events: import("@midiseq/core").BinaryResult[] = Array.from(
       { length: 8192 },

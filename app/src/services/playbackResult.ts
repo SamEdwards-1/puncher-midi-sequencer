@@ -83,6 +83,45 @@ const FRAME_MAGIC = 0x5251534d // MSQR; private live framing inside shared bytes
 export const MAX_PLAYBACK_ROUNDS = 128
 const FRAME_HEADER = 24,
   ROUND_HEADER = 36
+// Equal-length snapshots often change fields at both ends (RNG/voice state).
+// Retain only changed byte runs, merging gaps <=8 bytes to amortize run headers.
+const changedRuns = (
+  old: Uint8Array,
+  next: Uint8Array,
+  maximum: number,
+): Uint8Array | null => {
+  if (old.length !== next.length || maximum <= 4) return null
+  const runs: { start: number; end: number }[] = []
+  let start = -1,
+    end = 0,
+    size = 4
+  const finish = () => {
+    runs.push({ start, end })
+    size += 8 + end - start
+    start = -1
+    return size < maximum
+  }
+  for (let i = 0; i < next.length; i++) {
+    if (old[i] !== next[i]) {
+      if (start < 0) start = i
+      end = i + 1
+    } else if (start >= 0 && i - end >= 8 && !finish()) return null
+  }
+  if (start >= 0 && !finish()) return null
+  if (!runs.length) return null
+  const bytes = new Uint8Array(size),
+    view = new DataView(bytes.buffer)
+  view.setUint32(0, runs.length, true)
+  let offset = 4
+  for (const run of runs) {
+    view.setUint32(offset, run.start, true)
+    view.setUint32(offset + 4, run.end - run.start, true)
+    offset += 8
+    bytes.set(next.subarray(run.start, run.end), offset)
+    offset += run.end - run.start
+  }
+  return bytes
+}
 const frameRounds = (
   rounds: RoundBytes[],
   identity: BinaryIdentity,
@@ -96,7 +135,7 @@ const frameRounds = (
       prefix: number
       suffix: number
       middle: Uint8Array
-      delta: boolean
+      delta: number
     }[] = []
   let length = FRAME_HEADER
   for (const round of rounds) {
@@ -122,12 +161,19 @@ const frameRounds = (
       )
         suffix++
     }
-    const delta = base !== null && prefix + suffix > 0
+    let delta = base !== null && prefix + suffix > 0 ? 1 : 0
     if (!delta) {
       prefix = 0
       suffix = 0
     }
-    const middle = bytes.subarray(prefix, bytes.length - suffix)
+    let middle = bytes.subarray(prefix, bytes.length - suffix)
+    const sparse = base ? changedRuns(base.record, bytes, middle.length) : null
+    if (sparse) {
+      delta = 2
+      prefix = 0
+      suffix = 0
+      middle = sparse
+    }
     plans.push({ round, id, prefix, suffix, middle, delta })
     length = checkedLength(length + ROUND_HEADER + middle.length)
     base = { run: identity.run, id, record: bytes }
@@ -411,7 +457,7 @@ function* decodeRounds(
     if (
       !Number.isFinite(beat) ||
       (step !== 255 && step > 63) ||
-      delta > 1 ||
+      delta > 2 ||
       view.getUint16(offset + 10, true) ||
       !Number.isSafeInteger(id) ||
       id !== (base?.id ?? 0) + 1 ||
@@ -420,23 +466,59 @@ function* decodeRounds(
     )
       fail("Playback round metadata")
     offset += ROUND_HEADER
-    if (
-      middle > view.byteLength - offset ||
-      prefix + suffix + middle !== length ||
-      (!delta && (prefix !== 0 || suffix !== 0)) ||
-      (delta && (!base || prefix + suffix > base.record.length))
-    )
+    if (middle > view.byteLength - offset)
       fail("Playback snapshot delta bounds")
     const record = new Uint8Array(length)
-    if (delta && base) {
-      record.set(base.record.subarray(0, prefix))
-      record.set(
-        base.record.subarray(base.record.length - suffix),
-        length - suffix,
+    if (delta === 2) {
+      if (
+        !base ||
+        base.record.length !== length ||
+        prefix ||
+        suffix ||
+        middle < 4
       )
-      stats.deltaSnapshots++
-    } else stats.fullSnapshots++
-    record.set(frame.subarray(offset, offset + middle), prefix)
+        fail("Playback snapshot run bounds")
+      record.set(base.record)
+      const count = view.getUint32(offset, true),
+        limit = offset + middle
+      if (count === 0 || count > length) fail("Playback snapshot run count")
+      let cursor = offset + 4,
+        lastEnd = 0
+      for (let run = 0; run < count; run++) {
+        if (cursor > limit - 8) fail("Playback snapshot run prefix")
+        const start = view.getUint32(cursor, true),
+          size = view.getUint32(cursor + 4, true)
+        cursor += 8
+        if (
+          size === 0 ||
+          start < lastEnd ||
+          start > length - size ||
+          size > limit - cursor
+        )
+          fail("Playback snapshot run bounds")
+        record.set(frame.subarray(cursor, cursor + size), start)
+        cursor += size
+        lastEnd = start + size
+      }
+      if (cursor !== limit) fail("Playback snapshot run trailing bytes")
+    } else {
+      if (
+        prefix + suffix + middle !== length ||
+        (!delta && (prefix !== 0 || suffix !== 0)) ||
+        (delta && (!base || prefix + suffix > base.record.length))
+      )
+        fail("Playback snapshot delta bounds")
+      if (delta && base) {
+        record.set(base.record.subarray(0, prefix))
+        record.set(
+          base.record.subarray(base.record.length - suffix),
+          length - suffix,
+        )
+      }
+      record.set(frame.subarray(offset, offset + middle), prefix)
+    }
+    if (delta) stats.deltaSnapshots++
+    else stats.fullSnapshots++
     offset += middle
     const snapshotPacket = new ArrayBuffer(BINARY_HEADER_BYTES + length),
       bytes = new Uint8Array(snapshotPacket),
