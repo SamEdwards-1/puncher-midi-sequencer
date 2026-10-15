@@ -1,3 +1,4 @@
+import { validateDiagnostic } from "../../app/src/performance/boundary/diagnosticFormat.ts"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import {
   distribution,
@@ -11,6 +12,15 @@ if (!file)
 const data = JSON.parse(readFileSync(file, "utf8"))
 if (!data.complete || data.failure || data.errors.length)
   throw new Error("Incomplete or failed measurement")
+if (
+  (data.info.plan.schema === 2 && data.info.plan.diagnosticSchema !== 1) ||
+  (data.info.plan.diagnosticSchema !== undefined && data.info.plan.diagnosticSchema !== 1)
+) throw new Error("Unsupported diagnostic adapter schema")
+if (data.info.plan.diagnosticSchema === 1) {
+  const wasm = data.engine.filter((row) => row.mode === "wasm")
+  for (const row of wasm) validateDiagnostic(row)
+  if (new Set(wasm.map((row) => row.abiVersion)).size > 1) throw new Error("Mixed diagnostic ABI versions")
+}
 const groups = new Map()
 const add = (key, value) => {
   if (!Number.isFinite(value)) throw new Error(`Invalid metric ${key}`)

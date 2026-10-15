@@ -1,3 +1,4 @@
+import { validateDiagnostic } from "./diagnosticFormat"
 import { benchmarkFixture, FIXTURES, type Fixture } from "./fixtures"
 import { runLive, SCENARIOS } from "./live"
 import {
@@ -13,6 +14,9 @@ interface Reply {
   ready?: boolean
   error?: string
   value?: unknown
+  diagnosticFormat?: unknown
+  diagnosticSetupMs?: unknown
+  diagnostic?: Record<string, unknown>
   [key: string]: unknown
 }
 function ask(worker: Worker, data: unknown): Promise<Reply> {
@@ -108,6 +112,8 @@ async function runEngineCase(pair: number, fixture: Fixture, task: Task) {
         mode === "wasm"
           ? await ask(worker, { op: "run", task, diagnostic: true })
           : null
+      if (diagnostic)
+        validateDiagnostic({ abiVersion: init.abiVersion, diagnostic })
       if (diagnostic && canonical(diagnostic.value) !== expected[0])
         throw new Error(`Diagnostic changed results ${fixture}/${task}`)
       const { value: _value, ...diagnosticMetrics } = diagnostic ?? {}
