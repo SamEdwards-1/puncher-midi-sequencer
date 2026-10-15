@@ -185,3 +185,27 @@ retained by the facade, matching the existing native engine's metadata behavior.
 #340's app helper is shared with #342; #341 keeps its packet-credit and outer
 identity checks when adopting binary egress. An optional export.patch is solely
 for resident worker adapters; Session continues to reject export commands.
+
+
+## Owned resident result bridge (#341)
+
+`WasmEngine.applyBatchBuffer(commands, revision?)` shares command validation and
+local commit logic with `applyBatch`. It returns the `WasmRuntime.batchBuffer`
+standalone owned packet, never a view of linear memory. Runtime validates native
+success, packet identity and the entire schema; the facade then reads the fixed
+terminal status without materializing event or snapshot records. Only then do
+local patch, actions, selected voice, accent, revision and status commit. An
+explicit empty revision advance carries a native no-op controls command so the
+native and facade revisions cannot diverge. Native failure leaves local state
+unchanged. `applyBatch` remains the decoded convenience adapter.
+
+The live runner consumes bounded native render packets through this bridge,
+retains fixed event bytes and copies them into its final worker-owned response.
+Snapshot calls extract their already validated tag42 bytes rather than decode
+and re-encode them. The existing Runtime cold tag42 validator still creates one
+temporary snapshot validation graph; this bridge does not claim to remove that
+allocation. Input copying into WASM and output copying out of WASM also remain.
+
+#342 may consume this owned bridge after review. Its batch response framing and
+job/session validation remain owned by the batch worker adapters; the live-only
+MSQR snapshot frame must not be sent into Session or treated as a generic ABI.

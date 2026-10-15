@@ -1,4 +1,5 @@
 import {
+  BINARY_HEADER_BYTES,
   BINARY_LIMITS,
   type BinaryCommand,
   type BinaryIdentity,
@@ -14,6 +15,10 @@ import {
   type PlaybackReply,
   type PlaybackWindow,
 } from "./playbackProtocol"
+import {
+  createPlaybackResultState,
+  decodePlaybackResultAsync,
+} from "./playbackResult"
 import {
   MAX_PLAYBACK_COMMANDS,
   MAX_PLAYBACK_PATCHES,
@@ -33,6 +38,8 @@ type Flight = {
   at: number
   bytes: number
   retried: boolean
+  rendered: boolean
+  decoding: boolean
 }
 export const createPlaybackWorkerClient = (
   patch: PatchJSON,
@@ -49,6 +56,7 @@ export const createPlaybackWorkerClient = (
     run = 0,
     ackedRevision = 0,
     residentPatch = patch
+  const resultState = createPlaybackResultState()
   let queue: Entry[] = [],
     flight: Flight | null = null,
     timeout: ReturnType<typeof setTimeout> | undefined,
@@ -75,6 +83,7 @@ export const createPlaybackWorkerClient = (
     clearTimer()
     queue = []
     flight = null
+    resultState.snapshot = null
     worker?.terminate()
     metrics.failures++
     failed(message)
@@ -162,6 +171,8 @@ export const createPlaybackWorkerClient = (
         at: performance.now(),
         bytes: buffer.byteLength,
         retried: retrying,
+        rendered: entries.some((entry) => "received" in entry),
+        decoding: false,
       }
       retrying = false
       metrics.encodedBytes = (metrics.encodedBytes ?? 0) + buffer.byteLength
@@ -211,6 +222,101 @@ export const createPlaybackWorkerClient = (
     metrics.maxQueued = Math.max(metrics.maxQueued ?? 0, queue.length)
     schedule()
   }
+  const settle = (job: Flight, batch: PlaybackBatch | null) => {
+    if (disposed || flight !== job) return
+    clearTimer()
+    flight = null
+    ackedRevision = job.identity.revision
+    residentPatch = job.patch
+    try {
+      if (batch) {
+        const requested = job.entries.find((entry) => "received" in entry)
+        if (job.identity.run === run && requested && "received" in requested) {
+          const elapsed = performance.now() - job.at
+          metrics.batches++
+          metrics.workerMs += batch.ms
+          metrics.roundTripMs += elapsed
+          metrics.maxRoundTripMs = Math.max(metrics.maxRoundTripMs, elapsed)
+          requested.received(batch)
+        } else metrics.dropped++
+      }
+    } finally {
+      schedule()
+    }
+  }
+  const receiveBinary = async (buffer: ArrayBuffer) => {
+    try {
+      if (buffer.byteLength < BINARY_HEADER_BYTES)
+        throw Error("Malformed playback reply header")
+      const header = new DataView(buffer),
+        job = flight
+      // Identity peek only rejects stale work. The claimed buffer then receives
+      // complete shared-codec validation before any acceptance/output dispatch.
+      if (
+        !job ||
+        job.decoding ||
+        header.getFloat64(16, true) !== job.identity.sequence ||
+        header.getFloat64(24, true) !== job.identity.revision ||
+        header.getFloat64(32, true) !== job.identity.run ||
+        header.getFloat64(48, true) !== 0 ||
+        header.getFloat64(40, true) !== -1
+      ) {
+        metrics.dropped++
+        return
+      }
+      job.decoding = true
+      clearTimer()
+      timeout = setTimeout(
+        () => fail("Playback result decoding timed out"),
+        5000,
+      )
+      metrics.replyMessages = (metrics.replyMessages ?? 0) + 1
+      metrics.replyBytes = (metrics.replyBytes ?? 0) + buffer.byteLength
+      metrics.maxReplyBytes = Math.max(
+        metrics.maxReplyBytes ?? 0,
+        buffer.byteLength,
+      )
+      if (job.identity.run !== run) {
+        metrics.dropped++
+        settle(job, null)
+        return
+      }
+      const result = await decodePlaybackResultAsync(
+        buffer,
+        job.identity,
+        resultState,
+        () => !disposed && flight === job && job.identity.run === run,
+      )
+      if (disposed || flight !== job) return
+      if (result === null) {
+        metrics.dropped++
+        settle(job, null)
+        return
+      }
+      if (Boolean(result.batch) !== job.rendered)
+        throw Error("Unexpected playback acknowledgement or render result")
+      const stats = result.stats
+      metrics.replyEvents = (metrics.replyEvents ?? 0) + stats.events
+      metrics.roundSnapshots = (metrics.roundSnapshots ?? 0) + stats.rounds
+      metrics.fullSnapshots = (metrics.fullSnapshots ?? 0) + stats.fullSnapshots
+      metrics.deltaSnapshots =
+        (metrics.deltaSnapshots ?? 0) + stats.deltaSnapshots
+      metrics.snapshotFullBytes =
+        (metrics.snapshotFullBytes ?? 0) + stats.snapshotFullBytes
+      metrics.snapshotWireBytes =
+        (metrics.snapshotWireBytes ?? 0) + stats.snapshotWireBytes
+      metrics.decodeMs = (metrics.decodeMs ?? 0) + stats.decodeActiveMs
+      metrics.decodeWaitMs = (metrics.decodeWaitMs ?? 0) + stats.decodeWaitMs
+      metrics.maxDecodeChunkMs = Math.max(
+        metrics.maxDecodeChunkMs ?? 0,
+        stats.maxChunkMs,
+      )
+      metrics.decodeYields = (metrics.decodeYields ?? 0) + stats.yields
+      settle(job, result.batch)
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error))
+    }
+  }
   const client: PlaybackEngineClient = {
     command(command) {
       admit({ command })
@@ -226,6 +332,7 @@ export const createPlaybackWorkerClient = (
     },
     cancel() {
       run++
+      resultState.snapshot = null
       queue = queue.filter((e) => e.command.kind !== "render")
       if (flight)
         flight.entries = flight.entries.filter(
@@ -239,6 +346,7 @@ export const createPlaybackWorkerClient = (
       clearTimer()
       queue = []
       flight = null
+      resultState.snapshot = null
       worker?.terminate()
       worker = null
     },
@@ -249,13 +357,33 @@ export const createPlaybackWorkerClient = (
     })
     worker.onmessage = ({ data }: MessageEvent<PlaybackReply>) => {
       if (disposed) return
+      if (data instanceof ArrayBuffer) {
+        void receiveBinary(data)
+        return
+      }
+      if (!data || typeof data !== "object") {
+        fail("Malformed playback control reply")
+        return
+      }
       if (data.kind === "error") {
-        fail(data.message)
+        fail(
+          typeof data.message === "string"
+            ? data.message
+            : "Malformed playback error",
+        )
         return
       }
       if (data.kind === "ready") {
         if (ready) {
           metrics.dropped++
+          return
+        }
+        if (
+          !["typescript", "wasm"].includes(data.backend) ||
+          !Number.isFinite(data.ms) ||
+          data.ms < 0
+        ) {
+          fail("Malformed playback readiness")
           return
         }
         clearTimer()
@@ -265,19 +393,27 @@ export const createPlaybackWorkerClient = (
         schedule()
         return
       }
+      if (data.kind !== "resync") {
+        fail("Unsupported object playback result")
+        return
+      }
       const job = flight
       if (
         !job ||
+        job.decoding ||
         data.sequence !== job.identity.sequence ||
-        data.run !== job.identity.run ||
-        (data.kind !== "resync" && data.revision !== job.identity.revision)
+        data.run !== job.identity.run
       ) {
         metrics.dropped++
         return
       }
+      if (!Number.isSafeInteger(data.revision) || data.revision < 0) {
+        fail("Malformed playback recovery revision")
+        return
+      }
       clearTimer()
       flight = null
-      if (data.kind === "resync") {
+      {
         if (job.retried) {
           fail("Playback state resynchronization failed")
           return
@@ -307,20 +443,6 @@ export const createPlaybackWorkerClient = (
         schedule()
         return
       }
-      ackedRevision = job.identity.revision
-      residentPatch = job.patch
-      if (data.kind === "batch") {
-        const requested = job.entries.find((e) => "received" in e)
-        if (job.identity.run === run && requested && "received" in requested) {
-          const elapsed = performance.now() - job.at
-          metrics.batches++
-          metrics.workerMs += data.batch.ms
-          metrics.roundTripMs += elapsed
-          metrics.maxRoundTripMs = Math.max(metrics.maxRoundTripMs, elapsed)
-          requested.received(data.batch)
-        } else metrics.dropped++
-      }
-      schedule()
     }
     worker.onerror = () => fail("Playback worker failed")
     worker.onmessageerror = () => fail("Playback batch could not be read")

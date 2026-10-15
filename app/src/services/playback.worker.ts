@@ -71,23 +71,15 @@ self.onmessage = ({ data }: MessageEvent<PlaybackMessage>) => {
         const runner = await initializing
         try {
           if (message.revision < revision) throw new PlaybackResync(revision)
-          const batch = runner.batch(message.records, message.revision)
+          const output = runner.batchBuffer(message.records, {
+            sequence,
+            revision: message.revision,
+            run,
+            job: null,
+            engine: 0,
+          })
           revision = message.revision
-          if (batch)
-            self.postMessage({
-              kind: "batch",
-              sequence,
-              revision,
-              run,
-              batch,
-            } satisfies PlaybackReply)
-          else
-            self.postMessage({
-              kind: "ack",
-              sequence,
-              revision,
-              run,
-            } satisfies PlaybackReply)
+          self.postMessage(output, { transfer: [output] })
         } catch (error) {
           if (error instanceof PlaybackResync)
             self.postMessage({

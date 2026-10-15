@@ -9,9 +9,17 @@ import {
 } from "@midiseq/core"
 import { describe, expect, it, vi } from "vitest"
 import type { PlaybackBatch } from "./playbackProtocol"
+import {
+  createPlaybackResultState,
+  decodePlaybackResult,
+} from "./playbackResult"
 import { PlaybackResync, PlaybackRunner } from "./playbackRunner"
 import { playbackRecord } from "./playbackWire"
 
+const required = <T>(value: T | null | undefined): T => {
+  if (value == null) throw Error("Missing test result")
+  return value
+}
 const wasm = new WasmRuntime(
   (
     await WebAssembly.instantiate(
@@ -304,6 +312,199 @@ describe("resident playback engine", () => {
       ),
     ).toThrow(PlaybackResync)
     expect(factory).not.toHaveBeenCalled()
+  })
+  for (const [backend, factory] of [
+    ["typescript", createEngine],
+    ["wasm", wasm.createEngine],
+  ] as const) {
+    it(`${backend} returns ordered binary budget continuations and portable rounds without native object rendering`, () => {
+      const local = (value: unknown): unknown =>
+        Array.isArray(value)
+          ? Array.from(value, local)
+          : value !== null && typeof value === "object"
+            ? Object.fromEntries(
+                Object.entries(value).map(([key, value]) => [
+                  key,
+                  local(value),
+                ]),
+              )
+            : value
+      const ownFactory: typeof createEngine = (patch, options) => {
+        const engine = factory(patch, options)
+        if (backend === "wasm") {
+          vi.spyOn(engine, "render").mockImplementation(() => {
+            throw Error("Object native render")
+          })
+          vi.spyOn(engine, "snapshot").mockImplementation(() => {
+            throw Error("Object native snapshot")
+          })
+          vi.spyOn(
+            engine as import("@midiseq/core").WasmEngine,
+            "applyBatch",
+          ).mockImplementation(() => {
+            throw Error("Object native batch")
+          })
+        } else {
+          const snapshot = engine.snapshot.bind(engine)
+          engine.snapshot = () =>
+            local(snapshot()) as import("@midiseq/core").EngineSnapshot
+        }
+        return engine
+      }
+      const runner = new PlaybackRunner(ownFactory),
+        reference = new PlaybackRunner(factory),
+        state = createPlaybackResultState(),
+        patch = createDefaultPatch()
+      patch.steps[0].notes = [60, 64]
+      patch.steps[0].envelopes = [
+        { id: -1e100, cc: 74, channel: 1, points: [{ time: 0, value: 64 }] },
+      ]
+      let done = false
+      for (let sequence = 1; sequence <= 32 && !done; sequence++) {
+        const records: import("@midiseq/core").BinaryCommand[] =
+          sequence === 1
+            ? [
+                { kind: "create", patch, options: { seed: 17 } },
+                { kind: "start", beat: 0, from: null },
+              ]
+            : []
+        records.push({
+          kind: "window",
+          now: 0,
+          anchorTime: 0,
+          anchorBeat: 0,
+          tempo: 120,
+          lookaheadMs: 500,
+          budget: 2,
+        })
+        const identity = {
+            sequence,
+            revision: 1,
+            run: 0,
+            job: null,
+            engine: 0,
+          },
+          buffer = (
+            runner as unknown as {
+              batchBuffer(
+                records: import("@midiseq/core").BinaryCommand[],
+                identity: import("@midiseq/core").BinaryIdentity,
+              ): ArrayBuffer
+            }
+          ).batchBuffer(records, identity)
+        const actual = decodePlaybackResult(buffer, identity, state),
+          expected = required(reference.batch(records, 1))
+        expect(required(actual.batch).events).toEqual(expected.events)
+        expect(required(actual.batch).rounds).toEqual(expected.rounds)
+        expect(actual.batch).toMatchObject({
+          done: expected.done,
+          beat: expected.beat,
+          toBeat: expected.toBeat,
+        })
+        expect(actual.spent).toBeLessThanOrEqual(2)
+        done = required(actual.batch).done
+      }
+      expect(done).toBe(true)
+      runner.dispose()
+      reference.dispose()
+    })
+  }
+  it("caps binary round replies and resumes the exact remaining horizon without losing events", () => {
+    const runner = new PlaybackRunner(wasm.createEngine),
+      reference = new PlaybackRunner(wasm.createEngine),
+      patch = createDefaultPatch(),
+      state = createPlaybackResultState(),
+      all: import("@midiseq/core").EngineEvent[] = []
+    const create: import("@midiseq/core").BinaryCommand[] = [
+        { kind: "create", patch, options: { seed: 17 } },
+        { kind: "start", beat: 0, from: null },
+      ],
+      window: import("@midiseq/core").BinaryCommand = {
+        kind: "window",
+        now: 0,
+        anchorTime: 0,
+        anchorBeat: 0,
+        tempo: 120,
+        lookaheadMs: 300000,
+        budget: 4096,
+      }
+    try {
+      const first = required(
+        decodePlaybackResult(
+          runner.batchBuffer([...create, window], {
+            sequence: 1,
+            revision: 1,
+            run: 0,
+            job: null,
+            engine: 0,
+          }),
+          { sequence: 1, revision: 1, run: 0, job: null, engine: 0 },
+          state,
+        ).batch,
+      )
+      expect(first.rounds).toHaveLength(128)
+      expect(first.done).toBe(false)
+      all.push(...first.events)
+      let done = false
+      for (let sequence = 2; sequence < 16 && !done; sequence++) {
+        const id = { sequence, revision: 1, run: 0, job: null, engine: 0 },
+          batch = required(
+            decodePlaybackResult(runner.batchBuffer([window], id), id, state)
+              .batch,
+          )
+        expect(batch.rounds.length).toBeLessThanOrEqual(128)
+        all.push(...batch.events)
+        done = batch.done
+      }
+      expect(done).toBe(true)
+      reference.batch(create, 1)
+      expect(all).toEqual(reference.render(600, NaN).events)
+    } finally {
+      runner.dispose()
+      reference.dispose()
+    }
+  })
+  it("keeps raw native nonfinite and fractional window budgets aligned with the object facade", () => {
+    for (const budget of [NaN, -Infinity, 2.5]) {
+      const runner = new PlaybackRunner(wasm.createEngine),
+        reference = new PlaybackRunner(wasm.createEngine),
+        state = createPlaybackResultState(),
+        patch = createDefaultPatch(),
+        identity = { sequence: 1, revision: 1, run: 0, job: null, engine: 0 }
+      const records: import("@midiseq/core").BinaryCommand[] = [
+        { kind: "create", patch, options: { seed: 17 } },
+        { kind: "start", beat: 0, from: null },
+        {
+          kind: "window",
+          now: 0,
+          anchorTime: 0,
+          anchorBeat: 0,
+          tempo: 120,
+          lookaheadMs: 500,
+          budget,
+        },
+      ]
+      try {
+        const actual = required(
+            decodePlaybackResult(
+              runner.batchBuffer(records, identity),
+              identity,
+              state,
+            ).batch,
+          ),
+          expected = required(reference.batch(records, 1))
+        expect(actual.events).toEqual(expected.events)
+        expect(actual.rounds).toEqual(expected.rounds)
+        expect(actual).toMatchObject({
+          done: expected.done,
+          beat: expected.beat,
+          toBeat: expected.toBeat,
+        })
+      } finally {
+        runner.dispose()
+        reference.dispose()
+      }
+    }
   })
   it("rejects invalid later targets before allocating the initial resident engine", () => {
     const factory = vi.fn(createEngine),
