@@ -1,11 +1,14 @@
 import {
   applyBinaryPatchCommand,
+  BINARY_LIMITS,
   type BinaryCommand,
   type BinaryIdentity,
+  BinaryProtocolError,
   createEngine,
   type EngineEvent,
   type EngineFactory,
   type EngineLike,
+  type EngineSnapshot,
   enginePatch,
   type PatchJSON,
   type StepIndex,
@@ -18,6 +21,7 @@ import type {
 } from "./playbackProtocol"
 import {
   createPlaybackResultState,
+  encodePlaybackSnapshotRecord,
   MAX_PLAYBACK_ROUNDS,
   nativeSnapshotRecord,
   packPlaybackBatch,
@@ -324,7 +328,12 @@ export class PlaybackRunner {
     const rest = advance(toBeat)
     return result(rest.done, rest.beat)
   }
-  private objectRender(toBeat: number, budget: number, maxRounds = Infinity) {
+  private objectRender(
+    toBeat: number,
+    budget: number,
+    maxRounds = Infinity,
+    admitSnapshot?: (snapshot: EngineSnapshot) => void,
+  ) {
     const engine = this.engine
     if (!engine) throw Error("Playback engine has not initialized")
     const start = performance.now(),
@@ -342,7 +351,11 @@ export class PlaybackRunner {
           step: landed?.type === "step" ? landed.step : null,
         }
       },
-      () => engine.snapshot(),
+      () => {
+        const snapshot = engine.snapshot()
+        admitSnapshot?.(snapshot)
+        return snapshot
+      },
       (beat, step, from) => rounds.push({ beat, step, from }),
       maxRounds,
     )
@@ -377,13 +390,32 @@ export class PlaybackRunner {
     // Bound snapshot assembly/decoding per response; an incomplete horizon is
     // continued through ordinary done/beat semantics, without dropping events.
     if (!native.applyBatchBuffer) {
-      const result = this.objectRender(toBeat, budget, MAX_PLAYBACK_ROUNDS)
+      const snapshots: Uint8Array[] = []
+      let snapshotBytes = 0
+      const result = this.objectRender(
+        toBeat,
+        budget,
+        MAX_PLAYBACK_ROUNDS,
+        (snapshot) => {
+          // Bound object-snapshot retention as it is produced, not only after all
+          // rounds have accumulated. Final packing reuses this one encoding.
+          const record = encodePlaybackSnapshotRecord(snapshot, identity)
+          if (record.byteLength > BINARY_LIMITS.bytes - snapshotBytes)
+            throw new BinaryProtocolError(
+              "limit",
+              "Playback snapshot byte budget",
+            )
+          snapshotBytes += record.byteLength
+          snapshots.push(record)
+        },
+      )
       return packPlaybackBatch(
         result.batch,
         identity,
         this.resultState,
         status(),
         result.spent,
+        snapshots,
       )
     }
     const start = performance.now(),

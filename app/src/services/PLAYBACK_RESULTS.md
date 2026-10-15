@@ -36,7 +36,11 @@ can still consume a task. Chunk timing is measured, not promised to have an
 absolute time ceiling. Each packet is at most32MiB/131072 records. Native event accumulation also
 stops at the record limit before retaining further packet fragments, including
 when a NaN budget requests continued work. A response
-has at most128 rounds; further work returns done=false and resumes through the
+has at most128 rounds and at most32MiB of cumulative reconstructed snapshot
+record bytes, irrespective of delta compression. Sender retention and receiver
+allocation enforce that cumulative budget before each added record; the TS live
+renderer encodes/admit-checks each snapshot before retaining its round object and
+reuses those bytes for final packing; further work returns done=false and resumes through the
 existing beat/budget continuation. Fractional budgets preserve ceiling behavior,
 negative/-Infinity budgets do zero work, and NaN continues with native calls
 bounded to4096 work units, matching the existing convenience facade.
@@ -91,3 +95,14 @@ production evidence is separate from the final canonical #343 acceptance gates.
 This work addresses worker delivery and continuation cost. It does not claim to
 resolve React/native styling or animation costs, and keeps TypeScript default
 and the independent playback/batch WASM opt-ins unchanged.
+
+TS live worker render timing includes snapshot admission encoding. Final packet
+framing remains outside that field; WASM timing includes its native boundary work.
+These are worker-stage timings, not isolated engine computation. Pre-review
+captures retain their original timing scope and source SHA.
+
+The cumulative budget measures expanded encoded record bytes, not JavaScript
+heap/RSS. One just-created TS snapshot graph/encoded record, or one native cold
+validation graph, can exist before admission rejects that record. Those individual
+allocations and object overhead remain bounded separately by the shared schema;
+this does not claim exact heap accounting or a maximum decode task duration.

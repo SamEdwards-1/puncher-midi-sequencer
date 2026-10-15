@@ -28,7 +28,7 @@ jobs:
         run: pnpm test:wasm
       - run: pnpm typecheck && pnpm check
       - name: Live ingress and binary egress regressions
-        run: pnpm --dir app exec vitest run src/services/playbackResult.test.ts src/services/PlaybackWorker.test.ts src/services/playbackIngress.test.ts src/services/playback.worker.test.ts src/services/playbackRunner.test.ts src/services/SequencerPlayer.test.ts
+        run: pnpm --dir app exec vitest run src/services/playbackResult.test.ts src/services/playbackResultBounds.test.ts src/services/PlaybackWorker.test.ts src/services/playbackIngress.test.ts src/services/playback.worker.test.ts src/services/playbackRunner.test.ts src/services/SequencerPlayer.test.ts
       - name: Boundary harness regressions
         run: |
           pnpm --dir app exec vitest run src/performance/boundary/diagnostics.test.ts src/performance/boundary/model.test.ts src/performance/boundary/appStress.test.ts src/performance/boundary/transportObservation.test.ts

@@ -61,7 +61,7 @@ const recordBytes = (record: BinaryRecordView) => {
     end + ((8 - (end % 8)) % 8) - offset,
   )
 }
-const fullSnapshot = (
+export const encodePlaybackSnapshotRecord = (
   snapshot: EngineSnapshot,
   identity: BinaryIdentity,
 ): Uint8Array =>
@@ -137,7 +137,9 @@ const frameRounds = (
       middle: Uint8Array
       delta: number
     }[] = []
-  let length = FRAME_HEADER
+  checkedLength(rounds.length, MAX_PLAYBACK_ROUNDS)
+  let length = FRAME_HEADER,
+    snapshotBytes = 0
   for (const round of rounds) {
     if (
       !Number.isFinite(round.beat) ||
@@ -148,7 +150,7 @@ const frameRounds = (
     const bytes = round.record,
       id = (base?.id ?? 0) + 1
     checkedLength(id, Number.MAX_SAFE_INTEGER)
-    checkedLength(bytes.byteLength)
+    snapshotBytes = checkedLength(snapshotBytes + bytes.byteLength)
     let prefix = 0,
       suffix = 0
     if (base) {
@@ -207,6 +209,7 @@ export class RawPlaybackResult {
   private readonly events: Uint8Array[] = []
   private readonly rounds: RoundBytes[] = []
   private eventCount = 0
+  private snapshotBytes = 0
   constructor(
     private readonly identity: BinaryIdentity,
     private readonly state: PlaybackResultState,
@@ -248,6 +251,8 @@ export class RawPlaybackResult {
     }
   }
   round(beat: number, step: StepIndex | null, record: Uint8Array) {
+    checkedLength(this.rounds.length + 1, MAX_PLAYBACK_ROUNDS)
+    this.snapshotBytes = checkedLength(this.snapshotBytes + record.byteLength)
     this.rounds.push({ beat, step, record })
   }
   finish(
@@ -316,6 +321,7 @@ export const packPlaybackBatch = (
   state: PlaybackResultState,
   status?: PlaybackStatus,
   spent = 0,
+  preparedSnapshots?: readonly Uint8Array[],
 ): ArrayBuffer => {
   if (batch === null) {
     const buffer = encodeBinaryMessage({
@@ -327,10 +333,17 @@ export const packPlaybackBatch = (
     return buffer
   }
   if (!status) fail("Playback status missing")
-  const rounds = batch.rounds.map((round) => ({
-      ...round,
-      record: fullSnapshot(round.from, identity),
-    })),
+  checkedLength(batch.rounds.length, MAX_PLAYBACK_ROUNDS)
+  if (preparedSnapshots && preparedSnapshots.length !== batch.rounds.length)
+    fail("Playback prepared snapshot count")
+  let snapshotBytes = 0
+  const rounds = batch.rounds.map((round, index) => {
+      const record =
+        preparedSnapshots?.[index] ??
+        encodePlaybackSnapshotRecord(round.from, identity)
+      snapshotBytes = checkedLength(snapshotBytes + record.byteLength)
+      return { ...round, record }
+    }),
     packed = frameRounds(rounds, identity, state)
   const records: BinaryResult[] = [
     ...batch.events.map((event): BinaryResult => ({ kind: "event", event })),
@@ -468,6 +481,7 @@ function* decodeRounds(
     offset += ROUND_HEADER
     if (middle > view.byteLength - offset)
       fail("Playback snapshot delta bounds")
+    const snapshotBytes = checkedLength(stats.snapshotFullBytes + length)
     const record = new Uint8Array(length)
     if (delta === 2) {
       if (
@@ -541,7 +555,7 @@ function* decodeRounds(
         .snapshot,
     })
     base = { run: identity.run, id, record }
-    stats.snapshotFullBytes += length
+    stats.snapshotFullBytes = snapshotBytes
     if ((i + 1) % 4 === 0 && i + 1 < count) yield
   }
   if (offset !== view.byteLength) fail("Playback snapshot trailing bytes")
