@@ -169,3 +169,39 @@ Focused guard checks now include `appStress.test.ts` and
 regressions in Engine WASM parity CI. Their native structuredClone fixtures prove
 unchanged dispatch/detachment; shallow synthetic prefixes deliberately do not
 pretend to be fully valid engine command payloads.
+
+
+## Versioned service-live transport observation
+
+New schema2 plans also require `serviceTransportSchema: 1`, with `audit.schema: 1`
+and the shared strict transport counters. Normal/dense/contention scenarios need
+observed traffic, while scalar/drag additionally require patch-bearing commands.
+Historical schema1 raw and its legacy JSON-shape gates remain unchanged.
+
+The service observer preserves all-worker native post/reply counts and sender
+post timings, but scopes MSQB command/window/reply identity inspection to the
+playback worker. All-worker ArrayBuffer lengths are captured before detachment
+separately from non-buffer JSON shape-size surrogates computed after observation
+stops. Detached buffers are never retained for JSON serialization. The latter
+fields are now explicitly `sentObjectJSONShapeBytes` and
+`receivedObjectJSONShapeBytes`; neither describes actual structured-clone wire
+bytes or total binary traffic. Format-specific sizes are descriptive raw values,
+not frozen against a pre-binary baseline's zero binary byte count. Common message
+counts and observed pending render packets retain operational gates in new plans.
+
+The shared shallow header/tag reader performs no payload decoding. Native dispatch
+receives the original data/options exactly once even when observation rejects
+unsupported framing or ownership. Playback pending identities require exact
+sequence/run/revision before release; a resync's reported resident revision is an
+explicit retry-credit exception. Old-run acknowledgements can release their own
+credit, and mismatched replies remain counted without clearing current identities.
+Legacy object controls have no ack contract and are not retained as expectations.
+
+Inspection time is separate from native post duration, and both still affect real
+cadence. All-worker timings include ticker/preview traffic; playback tags/ownership
+are separately scoped. Observed pending packets are not exact unsent command queue
+or native memory. Current production counters cannot separate main-thread payload
+decode and consumer dispatch, so those measurements remain explicitly unavailable
+rather than zero. Actual export lifecycle, retained memory and final gesture gates
+remain final #343 work. Before/after must use this identical reviewed service probe
+and plan version; older schema2 captures lacking it cannot be substituted.

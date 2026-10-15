@@ -17,7 +17,7 @@ const baseline = JSON.parse(
   readFileSync(join(root, "baseline/results.json"), "utf8"),
 )
 const gates = join(root, "baseline/gates.json")
-const compare = (data, gateOverride) => {
+const compare = (data, gateOverride, analyzeOnly = false) => {
   const directory = mkdtempSync(join(tmpdir(), "midiseq-gate-review-"))
   const input = join(directory, "results.json")
   const gateInput = join(directory, "gates.json")
@@ -29,8 +29,7 @@ const compare = (data, gateOverride) => {
       [
         join(root, "analyze.mjs"),
         input,
-        "--compare",
-        gateOverride ? gateInput : gates,
+        ...(analyzeOnly ? [] : ["--compare", gateOverride ? gateInput : gates]),
       ],
       { encoding: "utf8", timeout: 30000, maxBuffer: 2 * 1024 * 1024 },
     )
@@ -133,4 +132,20 @@ test("rejects unsupported transport schema rather than reusing old metric semant
   const result = compare(data)
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /Unsupported playback transport schema/)
+})
+
+
+test("rejects missing service-live transport evidence instead of reporting detached buffers as objects", () => {
+  const data = structuredClone(baseline)
+  data.info.plan.serviceTransportSchema = 1
+  const result = compare(data, undefined, true)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Missing or unsupported service transport observation/)
+})
+test("rejects unknown service transport versions before deriving misleading metrics", () => {
+  const data = structuredClone(baseline)
+  data.info.plan.serviceTransportSchema = 99
+  const result = compare(data, undefined, true)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Unsupported service transport schema/)
 })

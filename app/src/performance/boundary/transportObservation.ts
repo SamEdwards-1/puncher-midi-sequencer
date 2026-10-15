@@ -1,5 +1,6 @@
 /** Observation only: reads headers and record prefixes, never command/event payloads. */
 export const TRANSPORT_SCHEMA = 1
+export const SERVICE_TRANSPORT_SCHEMA = 1
 const commandTags = new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 18, 22, 23])
 const replyTags = new Set([
   32, 33, 34, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
@@ -212,7 +213,10 @@ export const addTags = (
 }
 
 /** New schema2 captures fail closed; legacy schema1 evidence is handled by callers. */
-export function validateTransportObservation(value: unknown): void {
+export function validateTransportObservation(
+  value: unknown,
+  { requirePatch = true }: { requirePatch?: boolean } = {},
+): void {
   if (!value || typeof value !== "object")
     throw new Error("Missing playback transport observation")
   const own = value as Record<string, unknown>
@@ -227,7 +231,10 @@ export function validateTransportObservation(value: unknown): void {
   const n = (key: string) => own[key] as number
   if (n("unsupportedMessages") || n("ownershipFailures"))
     throw new Error("Unsupported playback transport observation")
-  if ((!n("objectPackets") && !n("binaryPackets")) || !n("patchCommands"))
+  if (
+    (!n("objectPackets") && !n("binaryPackets")) ||
+    (requirePatch && !n("patchCommands"))
+  )
     throw new Error("Unobserved playback transport edits")
   if (
     n("transferredBinaryPackets") + n("clonedBinaryPackets") !==
@@ -276,4 +283,44 @@ export function validateTransportObservation(value: unknown): void {
     sum(reply, replyKinds) !== n("objectReplies")
   )
     throw new Error("Inconsistent playback transport record counts")
+}
+
+/** Versioned service audit: all-worker lengths and shape surrogates remain separate. */
+export function validateServiceObservation(
+  value: unknown,
+  requirePatch = false,
+): void {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    (value as Record<string, unknown>).schema !== SERVICE_TRANSPORT_SCHEMA
+  )
+    throw new Error("Missing or unsupported service transport observation")
+  const audit = value as Record<string, unknown>
+  for (const key of [
+    "sentMessages",
+    "receivedMessages",
+    "sentObjectJSONShapeBytes",
+    "receivedObjectJSONShapeBytes",
+    "sentArrayBufferBytes",
+    "receivedArrayBufferBytes",
+    "pendingRenderHighWater",
+    "pendingAtEnd",
+  ]) {
+    const value = audit[key]
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+      throw new Error(`Missing service transport counter ${key}`)
+  }
+  validateTransportObservation(audit.transport, { requirePatch })
+  const transport = audit.transport as ReturnType<typeof transportCounters>
+  if (
+    (audit.sentMessages as number) <
+      transport.objectPackets + transport.binaryPackets ||
+    (audit.receivedMessages as number) <
+      transport.objectReplies + transport.binaryReplies ||
+    (audit.sentArrayBufferBytes as number) < transport.binaryBytes ||
+    (audit.receivedArrayBufferBytes as number) < transport.replyBinaryBytes ||
+    (audit.pendingAtEnd as number) > (audit.pendingRenderHighWater as number)
+  )
+    throw new Error("Inconsistent service transport totals")
 }
