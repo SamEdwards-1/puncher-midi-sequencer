@@ -1,0 +1,502 @@
+import { describe, expect, it } from "vitest"
+import { Engine } from "../engine/Engine"
+import { createDefaultPatch } from "../entities/defaults"
+import { PRESET_CHOICES } from "../entities/rhythmModulation"
+import { enginePatch } from "../wasm/WasmEngine"
+import {
+  BinaryTransferWindow,
+  decodeBinaryMessage,
+  decodeBinaryRecord,
+  encodeBinaryMessage,
+  inspectBinaryMessage,
+} from "./protocol"
+import { type BinaryMessage, BinaryProtocolError } from "./types"
+import { Reader, readValue, ValueBudget, Writer, writeValue } from "./values"
+
+const identity = { sequence: 1, revision: 2, run: 3, job: 4, engine: 5 }
+const message = (
+  records: BinaryMessage["records"],
+  kind: BinaryMessage["kind"] = "commands",
+) => ({ ...identity, kind, records }) as BinaryMessage
+
+describe("binary variable data and consumer boundaries", () => {
+  it("distinguishes numeric sentinels, literal strings, negative zero, undefined and arbitrary UTF-16", () => {
+    const value = {
+      number: NaN,
+      infinity: Infinity,
+      negative: -Infinity,
+      zero: -0,
+      nil: null,
+      absent: undefined,
+      strings: ["#NaN", "#Infinity", "\ud800", "🎹", "\u0000"],
+      bytes: new Uint8Array([0, 255]),
+      array: [undefined, NaN, -0],
+    }
+    const writer = new Writer()
+    writeValue(writer, value, new ValueBudget())
+    expect(
+      readValue(new Reader(new Uint8Array(writer.finish())), new ValueBudget()),
+    ).toEqual(value)
+  })
+
+  it("rejects impossible array/map/string sizes, duplicate keys, unknown tags and nesting bombs", () => {
+    for (const raw of [
+      [5, 255, 255, 255, 255],
+      [6, 1, 0, 0, 0],
+      [4, 255, 255, 255, 255],
+      [255],
+      [6, 2, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      [6, 1, 0, 0, 0, 255, 255, 0],
+    ]) {
+      expect(() =>
+        readValue(new Reader(Uint8Array.from(raw)), new ValueBudget()),
+      ).toThrow(BinaryProtocolError)
+    }
+    let nested: unknown = null
+    for (let i = 0; i < 66; i++) nested = [nested]
+    expect(() => writeValue(new Writer(), nested, new ValueBudget())).toThrow(
+      /limit/i,
+    )
+    const cycle: unknown[] = []
+    cycle.push(cycle)
+    expect(() => writeValue(new Writer(), cycle, new ValueBudget())).toThrow(
+      /limit/i,
+    )
+    expect(() =>
+      writeValue(
+        new Writer(),
+        JSON.parse('{"__proto__":null}'),
+        new ValueBudget(),
+      ),
+    ).toThrow()
+  })
+
+  it("round trips prepared preview, export bytes, partial controls and cross-worker snapshots", () => {
+    const patch = createDefaultPatch(),
+      snapshot = new Engine(patch).snapshot()
+    const requests = message([
+      { kind: "preview", mode: "round", from: snapshot, budget: 4096 },
+      {
+        kind: "preview",
+        mode: "step",
+        patch,
+        step: 63,
+        budget: 1,
+        accentAmount: 0,
+      },
+      { kind: "preview", mode: "events", patch, step: 0, budget: 4096 },
+      {
+        kind: "export",
+        patch,
+        options: {
+          voices: [0, 3],
+          ccs: [{ cc: 127, channel: 16 }],
+          layout: "combined",
+          passes: 1,
+          modulationCCs: false,
+        },
+        step: 63,
+        from: snapshot,
+        budget: 4096,
+      },
+      { kind: "snapshot" },
+      { kind: "dispose" },
+      {
+        kind: "window",
+        now: 0.25,
+        anchorTime: 0,
+        anchorBeat: 2 ** 40,
+        tempo: 120,
+        lookaheadMs: 100,
+        budget: 4096,
+      },
+      { kind: "controls" },
+      { kind: "controls", actions: {} },
+      {
+        kind: "envelopePoints",
+        baseRevision: 2,
+        step: 63,
+        envelopeId: -1e100,
+        points: [
+          { time: 0, value: 0 },
+          { time: 0, value: 127 },
+        ],
+      },
+    ])
+    expect(decodeBinaryMessage(encodeBinaryMessage(requests))).toEqual(requests)
+    const replies = message(
+      [
+        { kind: "round", beat: 0.25, step: null, from: snapshot },
+        { kind: "snapshot", snapshot },
+        {
+          kind: "previewNote",
+          note: {
+            voice: 3,
+            note: 60.25,
+            velocity: 127,
+            dot: 15,
+            start: 0.125,
+            end: 1,
+          },
+        },
+        { kind: "previewDot", dot: { voice: 3, dot: 15, start: 0.125 } },
+        {
+          kind: "collision",
+          collision: {
+            note: 60.25,
+            start: 0,
+            end: 1,
+            dots: [
+              { voice: 0, dot: 0 },
+              { voice: 3, dot: 15 },
+            ],
+          },
+        },
+        {
+          kind: "previewStatus",
+          done: false,
+          voiceDots: [0, 1, 2, 3],
+          ms: 0.125,
+        },
+        { kind: "bytes", bytes: new Uint8Array([0, 127, 128, 255]) },
+        { kind: "ready", backend: "wasm", ms: 0 },
+      ],
+      "results",
+    )
+    const decoded = decodeBinaryMessage(encodeBinaryMessage(replies))
+    expect(decoded).toEqual(replies)
+    if (decoded.kind !== "results") throw new Error("Expected results")
+    const bytes = decoded.records.find((record) => record.kind === "bytes")
+    if (bytes?.kind !== "bytes") throw new Error("Expected bytes")
+    bytes.bytes[0] = 255
+    expect((replies.records[6] as { bytes: Uint8Array }).bytes[0]).toBe(0)
+  })
+
+  it("preserves expanded rhythm patch data without JSON sentinels or object-key collisions", () => {
+    const patch = createDefaultPatch()
+    patch.modulations.push({
+      target: { kind: "voice", voice: 0, setting: "euclidHits" },
+      cc: 1,
+      from: 0,
+      to: 16,
+    })
+    const expanded = enginePatch(patch)
+    expect(expanded).not.toBe(patch)
+    const request = message([{ kind: "patch", patch: expanded }])
+    expect(decodeBinaryMessage(encodeBinaryMessage(request))).toEqual(request)
+  })
+
+  it("validates the entire packet before streaming any record, including malformed final records", () => {
+    const packet = encodeBinaryMessage(
+      message([{ kind: "pause" }, { kind: "queue", step: 0 }]),
+    )
+    const view = inspectBinaryMessage(packet)
+    const visited: number[] = []
+    view.forEachRecord((record) => {
+      visited.push(record.tag)
+      expect(decodeBinaryRecord(record)).toBeDefined()
+    })
+    expect(visited).toEqual([6, 4])
+    new Uint8Array(packet)[80] = 254
+    visited.length = 0
+    expect(() =>
+      view.forEachRecord((record) => visited.push(record.tag)),
+    ).toThrow()
+    expect(visited).toEqual([])
+  })
+
+  it("rejects padding, flags, enum, control-mask and cold shape corruption", () => {
+    const commands = [
+      { records: [{ kind: "queue", step: null }], offset: 73, value: 1 },
+      {
+        records: [{ kind: "controls", actions: { hold: true } }],
+        offset: 73,
+        value: 255,
+      },
+      { records: [{ kind: "queue", step: null }], offset: 72, value: 64 },
+    ] as const
+    for (const item of commands) {
+      const packet = encodeBinaryMessage(message([...item.records]))
+      new Uint8Array(packet)[item.offset] = item.value
+      expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+    }
+    const packet = encodeBinaryMessage(
+      message([{ kind: "patch", patch: createDefaultPatch() }]),
+    )
+    // Map tag -> null; no valid patch can be reconstructed.
+    new Uint8Array(packet)[72] = 0
+    expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+    expect(() =>
+      encodeBinaryMessage(
+        message([
+          {
+            kind: "envelopePoints",
+            baseRevision: 1,
+            step: 0,
+            envelopeId: 0,
+            points: [
+              { time: 1, value: 0 },
+              { time: 0, value: 0 },
+            ],
+          },
+        ]),
+      ),
+    ).toThrow()
+  })
+
+  it("decodes offset subviews and rejects shared or resizable storage", () => {
+    const packet = encodeBinaryMessage(message([]))
+    const larger = new Uint8Array(packet.byteLength + 7)
+    larger.set(new Uint8Array(packet), 3)
+    expect(
+      decodeBinaryMessage(larger.subarray(3, 3 + packet.byteLength)),
+    ).toEqual(message([]))
+    expect(() =>
+      decodeBinaryMessage(new Uint8Array(new SharedArrayBuffer(64))),
+    ).toThrow()
+    expect(() =>
+      decodeBinaryMessage(
+        Reflect.construct(ArrayBuffer, [64, { maxByteLength: 128 }]),
+      ),
+    ).toThrow()
+  })
+
+  it("retains bounded transfer credits after detachment and ignores stale acknowledgements", () => {
+    const window = new BinaryTransferWindow()
+    const packet = encodeBinaryMessage(message([]))
+    const header = inspectBinaryMessage(packet).header
+    expect(window.acquire(header)).toBe(true)
+    structuredClone(packet, { transfer: [packet] })
+    expect(window.byteLength).toBe(64)
+    expect(() => window.acquire(header)).toThrow(/sequence/i)
+    expect(window.acquire({ ...header, sequence: 2 })).toBe(true)
+    expect(window.acquire({ ...header, sequence: 3 })).toBe(false)
+    expect(window.release({ ...header, run: 99 })).toBe(false)
+    expect(window.inFlight).toBe(2)
+    expect(window.release(header)).toBe(true)
+    expect(window.release(header)).toBe(false)
+    expect(window.acquire({ ...header, sequence: 3 })).toBe(true)
+    window.reset()
+    expect(window.inFlight).toBe(0)
+    expect(window.byteLength).toBe(0)
+  })
+})
+
+describe("binary rejection codes", () => {
+  it("reports unsupported versions before parsing malformed record counts", () => {
+    const packet = encodeBinaryMessage(message([]))
+    const bytes = new DataView(packet)
+    bytes.setUint16(4, 2, true)
+    bytes.setUint32(12, 0xffffffff, true)
+    try {
+      decodeBinaryMessage(packet)
+      throw new Error("Expected rejection")
+    } catch (error) {
+      expect(error).toBeInstanceOf(BinaryProtocolError)
+      expect((error as BinaryProtocolError).code).toBe("version")
+    }
+  })
+
+  it("rejects invalid cold snapshot lengths and detached export byte arrays", () => {
+    const snapshot = new Engine(createDefaultPatch()).snapshot()
+    snapshot.runtime.jumpCounts.pop()
+    expect(() =>
+      encodeBinaryMessage(message([{ kind: "restore", snapshot }])),
+    ).toThrow(BinaryProtocolError)
+    const bytes = new Uint8Array([1, 2, 3])
+    structuredClone(bytes.buffer, { transfer: [bytes.buffer] })
+    expect(() =>
+      encodeBinaryMessage(message([{ kind: "bytes", bytes }], "results")),
+    ).toThrow(BinaryProtocolError)
+  })
+
+  it("rejects invalid event enums and header changes before a consumer callback", () => {
+    const packet = encodeBinaryMessage(
+      message(
+        [
+          {
+            kind: "event",
+            event: {
+              type: "cc",
+              beat: 0,
+              cc: 0,
+              value: 0,
+              channel: 1,
+              output: "all",
+              source: "step",
+            },
+          },
+        ],
+        "results",
+      ),
+    )
+    new Uint8Array(packet)[90] = 255
+    expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+    const empty = encodeBinaryMessage(message([]))
+    const view = inspectBinaryMessage(empty)
+    new DataView(empty).setFloat64(16, 2, true)
+    expect(() =>
+      view.forEachRecord(() => {
+        throw new Error("Consumer called")
+      }),
+    ).toThrow(/header changed/i)
+  })
+})
+
+describe("binary canonical patch validation", () => {
+  it("rejects saved-file migrations on a live wire instead of returning unchecked original fields", () => {
+    const patch = createDefaultPatch()
+    patch.maxNotesPerStep = 500
+    expect(() =>
+      encodeBinaryMessage(message([{ kind: "patch", patch }])),
+    ).toThrow(BinaryProtocolError)
+  })
+})
+
+describe("borrowed binary record lifetime", () => {
+  it("rejects detached borrowed record views with a protocol error", () => {
+    const packet = encodeBinaryMessage(message([{ kind: "pause" }]))
+    let borrowed: Parameters<typeof decodeBinaryRecord>[0] | undefined
+    inspectBinaryMessage(packet).forEachRecord((record) => {
+      borrowed = record
+    })
+    if (borrowed === undefined) throw new Error("Expected borrowed record")
+    const retained = borrowed
+    structuredClone(packet, { transfer: [packet] })
+    expect(() => decodeBinaryRecord(retained)).toThrow(BinaryProtocolError)
+  })
+})
+
+describe("derived rhythm patch validation", () => {
+  const derivedPatch = () => {
+    const patch = createDefaultPatch()
+    patch.modulations.push({
+      target: { kind: "voice", voice: 0, setting: "euclidHits" },
+      cc: 1,
+      from: 0,
+      to: 16,
+    })
+    patch.voices[1].pace = "16bar"
+    patch.voices[1].patternLength = 16
+    patch.modulations.push({
+      target: { kind: "voice", voice: 1, setting: "preset" },
+      cc: 2,
+      from: null,
+      to: PRESET_CHOICES[1],
+    })
+    return enginePatch(patch) as ReturnType<typeof enginePatch> & {
+      rhythms: ({ pattern: unknown[]; patternLength: number } | null)[][]
+      presets: ({
+        cc: number
+        dots: (unknown[] | null)[]
+        loops: number[]
+      } | null)[]
+    }
+  }
+  const uncheckedPacket = (patch: unknown) => {
+    const writer = new Writer()
+    writer.raw(new Uint8Array(encodeBinaryMessage(message([]))))
+    writer.u16(6)
+    writer.u16(0)
+    writer.u32(0)
+    const begin = writer.offset
+    writer.u16(2)
+    writer.u16(0)
+    writer.u32(0)
+    writeValue(writer, { patch }, new ValueBudget())
+    writer.lengthAt(begin + 4, writer.offset - begin - 8)
+    writer.align()
+    writer.lengthAt(8, writer.offset)
+    writer.lengthAt(12, 2)
+    return writer.finish()
+  }
+
+  it("rejects malformed Rust-consumed rhythm fields before any earlier command runs", () => {
+    const patch = derivedPatch()
+    const pattern = patch.voices[0].pattern
+    const invalid = [
+      { rhythms: [] },
+      { rhythms: Array.from({ length: 4 }, () => [null]) },
+      {
+        rhythms: Array.from({ length: 4 }, () =>
+          Array.from({ length: 64 }, () => ({ pattern, patternLength: 0 })),
+        ),
+      },
+      {
+        rhythms: Array.from({ length: 4 }, () =>
+          Array.from({ length: 64 }, () => ({
+            pattern: [],
+            patternLength: 16,
+          })),
+        ),
+      },
+      {
+        rhythms: Array.from({ length: 4 }, () =>
+          Array.from({ length: 64 }, () => ({
+            pattern: pattern.map(({ velocityOffset: _offset, ...dot }) => dot),
+            patternLength: 16,
+          })),
+        ),
+      },
+      { presets: [] },
+      {
+        presets: [
+          { cc: 128, dots: [pattern], loops: Array(64).fill(1) },
+          null,
+          null,
+          null,
+        ],
+      },
+      {
+        presets: [
+          { cc: 1, dots: [], loops: Array(64).fill(1) },
+          null,
+          null,
+          null,
+        ],
+      },
+      {
+        presets: [
+          { cc: 1, dots: [[]], loops: Array(64).fill(1) },
+          null,
+          null,
+          null,
+        ],
+      },
+      { presets: [{ cc: 1, dots: [pattern], loops: [1] }, null, null, null] },
+      {
+        presets: [
+          { cc: 1, dots: [pattern], loops: Array(64).fill(Infinity) },
+          null,
+          null,
+          null,
+        ],
+      },
+      {
+        presets: [
+          { cc: 1, dots: [pattern], loops: Array(64).fill(0) },
+          null,
+          null,
+          null,
+        ],
+      },
+    ]
+    for (const fields of invalid) {
+      const corrupt = { ...patch, ...fields }
+      expect(() =>
+        encodeBinaryMessage(message([{ kind: "patch", patch: corrupt }])),
+      ).toThrow(BinaryProtocolError)
+      const packet = uncheckedPacket(corrupt)
+      expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+      let applied = 0
+      expect(() =>
+        inspectBinaryMessage(packet).forEachRecord(() => applied++),
+      ).toThrow(BinaryProtocolError)
+      expect(applied).toBe(0)
+    }
+    expect(patch.presets[1]?.loops.some((loop) => loop > 64)).toBe(true)
+    const withMetadata = { ...patch, metadata: { literal: "#NaN" } }
+    const valid = message([{ kind: "patch", patch: withMetadata }])
+    expect(decodeBinaryMessage(encodeBinaryMessage(valid))).toEqual(valid)
+  })
+})
