@@ -135,6 +135,8 @@ export function attachAppStress(root: RootStore) {
             ]++
             transport.replyRecords += info.records
             transport.replyBinaryBytes += info.bytes ?? 0
+            transport.replySnapshotFrames += info.snapshotFrames
+            transport.replySnapshotRounds += info.snapshotRounds
             addTags(transport.replyTags, info.tags)
           }
           if (

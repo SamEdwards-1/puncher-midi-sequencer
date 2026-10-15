@@ -1,4 +1,4 @@
-import { TRANSPORT_SCHEMA, validateTransportObservation } from "../../app/src/performance/boundary/transportObservation.ts"
+import { SERVICE_TRANSPORT_SCHEMA, TRANSPORT_SCHEMA, validateServiceObservation, validateTransportObservation } from "../../app/src/performance/boundary/transportObservation.ts"
 import { validateDiagnostic } from "../../app/src/performance/boundary/diagnosticFormat.ts"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import {
@@ -58,7 +58,9 @@ for (const row of data.engine) {
   for (const metric of ["bootMs", "initMs", "initRoundTripMs"])
     add(`${key}/${metric}`, row[metric])
 }
+if ((data.info.plan.schema === 2 && data.info.plan.serviceTransportSchema !== SERVICE_TRANSPORT_SCHEMA) || (data.info.plan.serviceTransportSchema !== undefined && data.info.plan.serviceTransportSchema !== SERVICE_TRANSPORT_SCHEMA)) throw new Error("Unsupported service transport schema")
 for (const row of data.live) {
+  if (data.info.plan.serviceTransportSchema === SERVICE_TRANSPORT_SCHEMA) validateServiceObservation(row.audit, ["scalar", "drag"].includes(row.scenario))
   const key = `live/${row.scenario}/${row.mode}`
   if (
     (data.info.plan.schema === 2 && !row.rounds) ||
@@ -84,8 +86,8 @@ for (const row of data.live) {
     "pendingRenderHighWater",
     "sentMessages",
     "receivedMessages",
-    "sentObjectJSONBytes",
-    "receivedObjectJSONBytes",
+    // Historical schema1 object-shape gates retain their original meaning.
+    ...(data.info.plan.serviceTransportSchema === SERVICE_TRANSPORT_SCHEMA ? [] : ["sentObjectJSONBytes", "receivedObjectJSONBytes"]),
   ])
     add(`${key}/${metric}`, row.audit[metric])
 }

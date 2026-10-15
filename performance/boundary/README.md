@@ -33,7 +33,8 @@ Preview and MIDI jobs use the actual `previewStep`/`exportStepMidi` entry points
 
 - Uninstrumented engine worker timings separate construction, render/API work and patch-call work. Request/reply round trip includes worker execution, output cloning, queueing and delivery; it is **not pure transport**. Full-value parity comparison and object-size serialization occur afterwards.
 - Separate diagnostic jobs use adapter schema1 with explicit ABI/encoding metadata, validated before accepting results. ABI1 retains its JSON/UTF-8 phases and legacy invocation label. ABI2 lazily fetches/instantiates a separately owned `WasmRuntime(instance, { measureCalls: true })` before job timing; `diagnosticSetupMs` reports that setup and excludes it from `workerMs`, construction/render and normal boot/init claims. Normal jobs retain the original unmeasured singleton. The diagnostic runtime is retained only within that worker and disposed when the worker terminates.
-- ABI2 wraps public `batch` once and aggregates `lastMeasurement`: binary encoding, allocation, input copy, invocation including validation/conversion/rollback/compute/output encoding, owned output copy, binary inspection plus object decoding, and free. Input/output/copy bytes are actual ABI bytes; mixed-command labels count one invocation, not one invocation per record. Object decoding is counted once. No binary phase is labeled JSON or pure Rust compute. A missing/unsupported ABI, unmeasured/shared runtime, invalid metadata or missing byte/phase records fails explicitly.
+- ABI2 wraps both public `batch` and `batchBuffer`. A nesting guard counts a convenience call that delegates to the raw method as one native invocation. It aggregates `lastMeasurement` for binary encoding, allocation, input copy, invocation including validation/conversion/rollback/compute/output encoding, owned output copy, binary inspection plus object decoding, and free. Input/output/copy bytes are actual ABI bytes; mixed-command labels count one invocation rather than one per record.
+- The adapter pins the destination stage **before invocation**. It defers aggregation until the next outer call or explicit `flush()`, after the facade has added its post-return object decode time. Worker flushes precede stage resets, excluded final snapshots/disposal and the worker timing endpoint. Initialization, excluded calls and earlier jobs cannot move into a later render destination, and inspection/object decoding is counted once. No binary phase is labeled JSON or pure Rust compute. Missing raw/convenience APIs, unsupported ABI, an unmeasured/shared runtime, or missing/invalid byte and phase records fail explicitly.
 - Diagnostic jobs remain separate instrumented evidence and must exactly match normal full values. ABI2 diagnostics start in a separate module, so their first native call is cold even after normal warmups; setup and instrumentation overhead cannot establish cold-start or end-to-end speedup. The committed historical ABI1 raw/labels/gates are unchanged. Future schema2 plans include `diagnosticSchema: 1`; exact plan comparison rejects older captures lacking this adapter identity, requiring a matched pre-binary/candidate recapture.
 - Object message counts are actual observed posts/replies. Browser structured-clone wire byte size is not exposed. `*ObjectJSONBytes`/`initialPatchJSONBytes` are UTF-8 JSON **shape-size surrogates**, never real wire sizes. Actual WASM input/output/copy byte counts are recorded in diagnostics. Binary adapters after #339–#342 must record real buffer byte lengths/transfers separately.
 - Live worker/request metrics come from production counters. Router duration is explicitly instrumented and includes real MIDI message formatting/dispatch to the timestamp sink. Native `postMessage` wall duration measures sender-side work, not delivery. Pending render high water is observed from render posts/batch replies; it is not command queue occupancy and does not establish edit boundedness.
@@ -110,8 +111,8 @@ Harness compatibility is explicit: original curated plans/gates use schema 1; re
 
 ## Versioned app transport observation
 
-New schema2 app captures require `appStressPlan.transportSchema: 1` and a
-validated `traffic.transport.schema: 1`. Analyzer and phase combiner reject
+New schema2 app captures require `appStressPlan.transportSchema: 2` and a
+validated `traffic.transport.schema: 2`. Analyzer and phase combiner reject
 missing, unknown or inconsistent transport observations before freezing or
 comparing. Historical schema1 raw/gates stay unchanged and self-check with their
 original semantics. A final comparison must use the identical reviewed probe
@@ -122,9 +123,12 @@ The observer scopes transport inspection to the actual playback worker URL.
 Legacy object messages retain their packet/command counts and patch native-post
 samples. Binary sends inspect only MSQB magic/version/group/length, exact outer
 identity, reserved bytes, bounded record prefixes/tags/flags and alignment
-padding: at most512 ingress or131072 reply records and32MiB. No payload decoding,
-patch/event graph construction or JSON serialization occurs in the timed binary
-path. This is shallow observation, not a replacement for production payload
+padding: at most512 ingress or131072 reply records and32MiB. For reply tag48,
+the reader checks the inner MSQRv1 frame header and at most128 round prefixes,
+including declared lengths, IDs and the cumulative32MiB reconstructed-record
+budget. It skips opaque snapshot values and changed-run payloads; it never
+reconstructs a snapshot or retains a base. No patch/event graph construction or
+JSON serialization occurs in the timed binary path. This is shallow observation, not a replacement for production payload
 validation. Unknown traffic, bad framing or unobservable ownership fails the
 capture, including startup/warmup/drain, after preserving original dispatch.
 Metadata/transfer-list accessors are unsupported and never evaluated by the
@@ -134,9 +138,13 @@ inspector; native cloning still performs its own normal reads.
 commands. `commandTags`, `patchCommands` and `renderCommands` describe those
 records; object commands contribute one record each. Reply bytes/records/tags
 are separate, so one object batch counts as one observation while binary event,
-status and rendered records count individually. These are not interchangeable
-event totals. Actual ArrayBuffer lengths and transfer identity are captured
-before detachment; transferred/detached/cloned counts remain distinct. Transfer
+status and rendered records count individually. `replySnapshotFrames` and
+`replySnapshotRounds` count inner MSQR frames and their declared rounds separately
+from outer reply records; they are descriptive binary-only counters. These are
+not interchangeable event totals. Actual ArrayBuffer lengths and transfer identity are captured
+before detachment; transferred/detached/cloned sender counts remain distinct.
+The receive API exposes buffer length but not the sender transfer list, so
+received bytes do not establish sender ownership. Transfer
 options are forwarded unchanged and native postMessage executes exactly once.
 
 `inspectionMs` is separate from `synchronousPatchPostMs`, which times only native
@@ -169,3 +177,63 @@ Focused guard checks now include `appStress.test.ts` and
 regressions in Engine WASM parity CI. Their native structuredClone fixtures prove
 unchanged dispatch/detachment; shallow synthetic prefixes deliberately do not
 pretend to be fully valid engine command payloads.
+
+
+## Versioned service-live transport observation
+
+New schema2 plans also require `serviceTransportSchema: 2`, with `audit.schema: 2`
+and the shared strict transport counters. Normal/dense/contention scenarios need
+observed traffic, while scalar/drag additionally require patch-bearing commands.
+Historical schema1 raw and its legacy JSON-shape gates remain unchanged.
+
+The service observer preserves all-worker native post/reply counts and sender
+post timings, but scopes MSQB command/window/reply identity inspection to the
+playback worker. All-worker ArrayBuffer lengths are captured before detachment
+separately from non-buffer JSON shape-size surrogates computed after observation
+stops. Detached buffers are never retained for JSON serialization. The latter
+fields are now explicitly `sentObjectJSONShapeBytes` and
+`receivedObjectJSONShapeBytes`; neither describes actual structured-clone wire
+bytes or total binary traffic. Format-specific sizes are descriptive raw values,
+not frozen against a pre-binary baseline's zero binary byte count. Common message
+counts and observed pending render packets retain operational gates in new plans.
+
+The shared shallow header/tag reader also checks inner MSQR frame metadata as
+described above, without snapshot reconstruction or domain-value decoding. Native dispatch
+receives the original data/options exactly once even when observation rejects
+unsupported framing or ownership. Playback pending identities require exact
+sequence/run/revision before release; a resync's reported resident revision is an
+explicit retry-credit exception. Old-run acknowledgements can release their own
+credit, and mismatched replies remain counted without clearing current identities.
+Legacy object controls have no ack contract and are not retained as expectations.
+
+Inspection time is separate from native post duration, and both still affect real
+cadence. All-worker timings include ticker/preview traffic; playback tags/ownership
+are separately scoped. Observed pending packets are not exact unsent command queue
+or native memory. The service audit does not independently time main-thread
+payload decode or consumer dispatch; those audit fields remain explicitly null.
+Optional newer production worker metrics are retained as descriptive raw fields
+when present, without manufacturing zeros for older production. They cannot
+substitute for a matched baseline measurement. Actual export lifecycle, retained memory and final gesture gates
+remain final #343 work. Before/after must use this identical reviewed service probe
+and plan version; older schema2 captures lacking it cannot be substituted.
+
+Component transport schema2 adds the inner-frame checks and descriptive snapshot
+counters to component schema1. The overall harness plan remains schema2, but
+component schema1 captures cannot freeze or compare current gates: recapture both
+production revisions with the identical reviewed component schema2 observer.
+Synthetic unit-test payloads intentionally contain opaque values that would fail
+full engine validation; they test framing and unchanged dispatch only. Real
+production smoke must additionally pass worker/runtime health and final-state
+checks. Historical overall schema1 results/gates remain unchanged.
+
+## Bounded functional smoke is not a gate capture
+
+A one-pair smoke can exercise service-live (10 scenario/backend rows), eight-edit
+app stress (4 fixture/backend rows), and sparse engine diagnostics (14 task/backend
+rows) on each production revision. Passing these checks establishes the requested
+functional submatrix and real ABI1 JSON/ABI2 binary diagnostic execution only.
+The runner's raw `complete: true` means that its requested submatrix finished; it
+does not certify the full #343 matrix. A combined smoke handoff must label itself
+`smokeOnly: true` and `complete: false`, retain every failed attempt, and keep
+production revisions, harness overlay manifest and any later docs-only head
+separate. Do not freeze gates or derive performance claims from this smoke.

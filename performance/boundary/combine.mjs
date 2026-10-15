@@ -1,4 +1,4 @@
-import { TRANSPORT_SCHEMA, validateTransportObservation } from "../../app/src/performance/boundary/transportObservation.ts"
+import { SERVICE_TRANSPORT_SCHEMA, TRANSPORT_SCHEMA, validateServiceObservation, validateTransportObservation } from "../../app/src/performance/boundary/transportObservation.ts"
 /** Joins separately captured engine/live phases without hiding setup failures. */
 import { readFileSync, writeFileSync } from "node:fs"
 import { basename } from "node:path"
@@ -19,6 +19,8 @@ const { flags: liveFlags, ...liveEnvironment } = live.environment
 if (JSON.stringify(engineEnvironment) !== JSON.stringify(liveEnvironment))
   throw new Error("Different environments")
 if (!engine.complete || engine.failure) throw new Error("Invalid engine phase")
+if ((engine.info.plan.schema === 2 && engine.info.plan.serviceTransportSchema !== SERVICE_TRANSPORT_SCHEMA) || (engine.info.plan.serviceTransportSchema !== undefined && engine.info.plan.serviceTransportSchema !== SERVICE_TRANSPORT_SCHEMA)) throw new Error("Unsupported service transport schema")
+if (engine.info.plan.serviceTransportSchema === SERVICE_TRANSPORT_SCHEMA) for (const row of live.live) validateServiceObservation(row.audit, ["scalar", "drag"].includes(row.scenario))
 if (
   live.live.some(
     (row) =>

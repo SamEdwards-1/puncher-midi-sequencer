@@ -31,7 +31,7 @@ jobs:
         run: pnpm --dir app exec vitest run src/services/playbackResult.test.ts src/services/playbackResultBounds.test.ts src/services/PlaybackWorker.test.ts src/services/playbackIngress.test.ts src/services/playback.worker.test.ts src/services/playbackRunner.test.ts src/services/SequencerPlayer.test.ts
       - name: Boundary harness regressions
         run: |
-          pnpm --dir app exec vitest run src/performance/boundary/diagnostics.test.ts src/performance/boundary/model.test.ts src/performance/boundary/appStress.test.ts src/performance/boundary/transportObservation.test.ts
+          pnpm --dir app exec vitest run src/performance/boundary/diagnostics.test.ts src/performance/boundary/model.test.ts src/performance/boundary/appStress.test.ts src/performance/boundary/transportObservation.test.ts src/performance/boundary/live.test.ts
           node --test performance/boundary/analyze.test.mjs
       - name: Batch worker regressions
         run: pnpm --dir app exec vitest run src/services/batchAdmission.test.ts src/services/batchTransport.test.ts src/services/residentBatchEngine.test.ts src/services/StepWork.test.ts src/services/RoundPreviewer.test.ts src/services/MidiExporter.test.ts src/services/AudioRenderer.test.ts src/services/wasmWorkers.test.ts src/audio/renderAudio.test.ts src/components/FileMenu/renderAudio.test.tsx src/hooks/useStepPreview.test.tsx src/components/FileMenu/exportMidi.test.tsx src/services/snapshotExportPatch.test.ts

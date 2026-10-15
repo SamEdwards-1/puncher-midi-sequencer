@@ -82,6 +82,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       calls = 0,
       events = 0
     let value: unknown
+    diagnostics?.flush()
     stages = data.diagnostic ? {} : null
     const options = { seed: PLAN.seed, accentAmount: 20 }
     if (data.task === "preview" || data.task === "midi") {
@@ -118,6 +119,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       try {
         engine.start()
         // Exclude initial construction and startup from edit/render boundary diagnosis.
+        diagnostics?.flush()
         if (data.diagnostic) stages = {}
         const outputs = []
         if (
@@ -149,17 +151,20 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
             if (++attempts > 128) throw new Error("Unbounded render")
           }
         }
+        diagnostics?.flush()
         const boundary = stages
         stages = null
         value = { outputs, snapshot: engine.snapshot() }
         stages = boundary
       } finally {
+        diagnostics?.flush()
         const boundary = stages
         stages = null
         engine.dispose?.()
         stages = boundary
       }
     }
+    diagnostics?.flush()
     const workerMs = performance.now() - start
     const diagnostic = stages
     stages = null
@@ -181,8 +186,14 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       memoryBytes: (selected?.runtime ?? runtime)?.memoryBytes ?? null,
     })
   } catch (error) {
+    let failure = error
+    try {
+      diagnostics?.flush()
+    } catch (measurementError) {
+      failure = measurementError
+    }
     stages = null
-    self.postMessage({ error: String(error) })
+    self.postMessage({ error: String(failure) })
   }
 }
 self.postMessage({ ready: true })
