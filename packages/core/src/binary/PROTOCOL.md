@@ -396,3 +396,13 @@ A present patch is always strictly validated. WASM Session rejects export either
 way; formatting and job lifecycle belong to worker adapters.
 
 See app/src/services/PLAYBACK_INGRESS.md for admission, ordering and recovery.
+
+## Cold writer implementation
+
+Numeric cold values reserve their tag and canonical IEEE754 value together.
+Already ordered object keys skip a redundant sort; arbitrary keys retain the
+same UTF-16 canonical ordering. Every property is read once during writing.
+Schema checks, depth/item/byte limits, unknown-field behavior, parser validation
+and ownership remain unchanged. Wire version/dictionary/goldens are unchanged.
+See [encoderBench/README.md](encoderBench/README.md) for measured partial cold
+mitigation and remaining schema/export snapshot costs. This does not clear #343.
