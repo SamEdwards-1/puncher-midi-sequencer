@@ -77,9 +77,6 @@ const TRANSPOSES: [number, LocalizationKey][] = [
 // always has room for
 const MAX_NOTES = 4
 
-// the dot pattern's tile, as bg-dots draws it
-const DOT_TILE = 12
-
 // The gutter beside the notes is as wide as the voice lanes' headers, so the
 // notes line up with the lanes' dots below; in a narrow column it is only as
 // wide as it needs to be, its keys over its labels.
@@ -182,34 +179,9 @@ export const StepEditor: FC<{
     trimToLimit,
   } = usePatchEditor()
 
-  // What the dots under the actions and the step need below them to end on
-  // a whole 12 px tile (bg-dots' size, in styles.css), so no row of them
-  // is cut off against the lanes' header.
-  const dotted = useRef<HTMLDivElement>(null)
   // the step's notes, Add note and the jump, where the focus goes once a
   // note's or the jump's × has taken its own control away
   const noteList = useRef<HTMLDivElement>(null)
-  const [dotsRest, setDotsRest] = useState(0)
-  useLayoutEffect(() => {
-    const element = dotted.current
-    if (phone || element == null) {
-      return
-    }
-    // not `fit`: Biome reads a bare fit() call as a focused test
-    const fitDots = () => {
-      const height = element.getBoundingClientRect().height
-      const rest = (DOT_TILE - (height % DOT_TILE)) % DOT_TILE
-      // a hair past a whole tile is a whole tile, not another row of dots
-      setDotsRest(rest > DOT_TILE - 0.5 ? 0 : Math.round(rest * 100) / 100)
-    }
-    fitDots()
-    if (typeof ResizeObserver === "undefined") {
-      return
-    }
-    const observer = new ResizeObserver(fitDots)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [phone])
 
   // the step whose "Jump rule" was just clicked, so its jump shows before
   // it is set to anything
@@ -241,14 +213,11 @@ export const StepEditor: FC<{
 
   return (
     <>
-      {/* Beside the grid, on its dots, which run on to the lanes' header
-          with no line across them, ending on a whole row, across the
-          column however wide the step is; a phone's has a tab of its own. */}
-      <div
-        className={cn(!phone && "bg-dots bg-top")}
-        style={phone ? undefined : { paddingBottom: dotsRest }}
-      >
-        <div ref={dotted}>
+      {/* Beside the grid, running on to the lanes' header with no line
+          across it, across the column however wide the step is; a phone's
+          has a tab of its own. */}
+      <div>
+        <div>
           {lead}
           <section
             aria-label={localized["sequencer-step-editor"]}
@@ -699,10 +668,8 @@ export const StepEditor: FC<{
       <div style={phone ? { minHeight: column?.view } : undefined}>
         <div ref={timeline} data-timeline>
           {/* every voice's pattern, across the column, between the step
-              and the roll, its headers in line with the step's gutter; the
-              dots carry on from the step's, which end on a whole row, behind
-              the lanes' header and under the lanes to the roll */}
-          <div className={cn(!phone && "@container flow-root bg-dots bg-top")}>
+              and the roll, its headers in line with the step's gutter */}
+          <div className={cn(!phone && "@container flow-root")}>
             <VoiceLanes phone={phone} />
           </div>
 

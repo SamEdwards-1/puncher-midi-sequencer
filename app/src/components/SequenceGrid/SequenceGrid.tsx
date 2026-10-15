@@ -44,6 +44,7 @@ import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
+import { ChevronLeftIcon, ChevronRightIcon } from "../ui/mdi"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { useLongPress } from "../VoiceLanes/longPress"
@@ -310,8 +311,7 @@ const useOuterHeight = (ref: RefObject<HTMLElement | null>) => {
 }
 
 /**
- * Something pinned in the grid's pane, on the pane's ground, so the dots stop
- * behind it; each says how far in its content sits.
+ * Something pinned in the grid's pane, on the pane's ground; each says how far in its content sits.
  */
 const CHIP =
   "pointer-events-auto box-border flex max-w-full items-center rounded-md bg-background py-bar"
@@ -711,7 +711,7 @@ export const SequenceGrid: FC<{
   const frame = useRef<HTMLDivElement>(null)
   const actionRow = useRef<HTMLDivElement>(null)
   const [actionsAway, setActionsAway] = useState(false)
-  // the actions over the step editor, on its dots: the one element from
+  // the actions over the step editor: the one element from
   // render to render, so the step editor still sits out the grid drawing
   // again
   const actionsLead = useMemo(
@@ -771,43 +771,77 @@ export const SequenceGrid: FC<{
   // Audition step is on, with the grid scrolled out of view. Not on a phone,
   // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
+  // < and > beside it select the step before or after, so the steps can be
+  // gone through with the step editor hidden. They select only, as the
+  // grid's arrow keys do: nothing sounds, and stopped, the record target
+  // follows as a click on the step moves it.
+  const stepTo = (to: number) => {
+    setSelected(to)
+    if (!player.isPlaying) {
+      recorder.setTarget(to)
+    }
+  }
+  const STEP_NAV =
+    "flex w-6 flex-none items-center justify-center self-stretch border-0 bg-transparent p-0 text-fg-secondary hover:text-fg disabled:opacity-40"
   const toolbarStep = (() => {
     const { source, dests, autoRest, state, hasNotes } = drawn(marks[shownStep])
     return (
-      <StepPad
-        step={shownStep + 1}
-        state={state}
-        hasNotes={hasNotes}
-        playing={!isPlaying && auditioned === shownStep}
-        recordingTarget={isRecording && target === shownStep}
-        playbackIndicator={<StepArc />}
-        jumpSource={source}
-        jumpDestination={dests.length > 0 ? dests : undefined}
-        autoRest={autoRest}
-        aria-label={stepName(
-          format("sequencer-preview-step", { step: padStep(shownStep) }),
-          marks[shownStep],
-          isRecording && target === shownStep,
-        )}
-        title={format("sequencer-preview-step", { step: padStep(shownStep) })}
-        // with no `selected`, a button that sounds the step, not one
-        // pressed or not: always the step selected, it has no ring to
-        // tell it from the rest
-        data-toolbar-step
-        disabled={isPlaying}
-        // the row's controls are 1.7rem tall under their names
-        style={{ width: "3.6rem", fontSize: "0.6rem" }}
-        // as a click on the step in the grid does, the sequence stopped;
-        // while any step sounds from a click, a press cuts it short
-        onClick={() => {
-          if (auditioned !== null) {
-            player.stopPreview()
-            return
-          }
-          player.previewStep(shownStep)
-          recorder.setTarget(shownStep)
-        }}
-      />
+      <div className="flex items-stretch gap-0.5" data-toolbar-step-nav>
+        <button
+          type="button"
+          className={STEP_NAV}
+          aria-label={localized["sequencer-previous-step"]}
+          title={localized["sequencer-previous-step"]}
+          disabled={shownStep <= 0}
+          onClick={() => stepTo(shownStep - 1)}
+        >
+          <ChevronLeftIcon size={18} />
+        </button>
+        <StepPad
+          step={shownStep + 1}
+          state={state}
+          hasNotes={hasNotes}
+          playing={!isPlaying && auditioned === shownStep}
+          recordingTarget={isRecording && target === shownStep}
+          playbackIndicator={<StepArc />}
+          jumpSource={source}
+          jumpDestination={dests.length > 0 ? dests : undefined}
+          autoRest={autoRest}
+          aria-label={stepName(
+            format("sequencer-preview-step", { step: padStep(shownStep) }),
+            marks[shownStep],
+            isRecording && target === shownStep,
+          )}
+          title={format("sequencer-preview-step", { step: padStep(shownStep) })}
+          // with no `selected`, a button that sounds the step, not one
+          // pressed or not: always the step selected, it has no ring to
+          // tell it from the rest
+          data-toolbar-step
+          disabled={isPlaying}
+          // the row's controls are 1.7rem tall under their names
+          style={{ width: "3.6rem", fontSize: "0.6rem" }}
+          // as a click on the step in the grid does, the sequence stopped;
+          // while any step sounds from a click, a press cuts it short
+          onClick={() => {
+            if (auditioned !== null) {
+              player.stopPreview()
+              return
+            }
+            player.previewStep(shownStep)
+            recorder.setTarget(shownStep)
+          }}
+        />
+        <button
+          type="button"
+          className={STEP_NAV}
+          aria-label={localized["sequencer-next-step"]}
+          title={localized["sequencer-next-step"]}
+          disabled={shownStep >= last}
+          onClick={() => stepTo(shownStep + 1)}
+        >
+          <ChevronRightIcon size={18} />
+        </button>
+      </div>
     )
   })()
 
@@ -857,11 +891,13 @@ export const SequenceGrid: FC<{
         }
         onScroll={onScroll}
       >
-        {/* stuck to the column's top, over the grid as it goes up */}
+        {/* stuck to the column's top, over the grid as it goes up; in place
+            of an edge line, it casts a faint shadow on what scrolls under
+            it, from a pseudo-element that lets clicks through to it */}
         <div
           ref={row}
           data-sticky-row
-          className="sticky top-0 z-20 bg-background"
+          className="sticky top-0 z-20 bg-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-[linear-gradient(to_bottom,rgb(0_0_0/0.3),transparent)] after:content-['']"
         >
           {sequenceRow ? (
             <SequenceRow end={toolbarStep} />
@@ -883,12 +919,10 @@ export const SequenceGrid: FC<{
             ref={frame}
             data-grid-frame
             // without Preflight, padding would add to the height it is given
-            // its dots run on into the actions and the step editor under
-            // it, with a line between only once they have gone under it
-            className={cn(
-              "pointer-events-auto relative box-border flex select-none items-center justify-center bg-background bg-dots bg-bottom",
-              actionsAway && "shadow-[0_1px_0_var(--midiseq-divider)]",
-            )}
+            // it runs on into the actions and the step editor under it, and
+            // draws no edge line even once they have gone under it: the
+            // sticky row's shadow marks where they pass under
+            className="pointer-events-auto relative box-border flex select-none items-center justify-center bg-background"
             style={
               {
                 minWidth: minimumGridWidth + (2 * minStepWidth) / PHI,
@@ -1121,14 +1155,11 @@ export const SequenceGrid: FC<{
             at its smallest and the lanes and the roll filling the view */}
         <div ref={editors} data-column-editors>
           {stepEditor ? (
-            // the actions on the grid's dots, the step editor's with them
+            // the actions under the grid, the step editor's with them
             <StepEditor column={column} lead={actionsLead} />
           ) : (
-            // a phone's dots end under the actions, at a line
-            <div
-              ref={actionRow}
-              className="border-b border-divider bg-dots bg-top"
-            >
+            // a phone's actions end at a line
+            <div ref={actionRow} className="border-b border-divider">
               <ActionButtons />
             </div>
           )}
