@@ -169,6 +169,7 @@ export const playThrough = async (
     eventsEnabled: false,
     maxBufferSize: BLOCK,
   })
+  let pending: Iterator<TimedMessage> | undefined
   try {
     synth.soundBankManager.addSoundBank(
       SoundBankLoader.fromArrayBuffer(soundFont),
@@ -185,7 +186,7 @@ export const playThrough = async (
     const left = new Float32Array(CHUNK + BLOCK)
     const right = new Float32Array(CHUNK + BLOCK)
     const due = ({ time }: TimedMessage) => Math.round(time * sampleRate)
-    const pending = messages[Symbol.iterator]()
+    pending = messages[Symbol.iterator]()
     let next = pending.next()
     let filled = 0
     let told = -1
@@ -220,7 +221,11 @@ export const playThrough = async (
       }
     }
   } finally {
-    synth.destroySynthProcessor()
+    try {
+      pending?.return?.()
+    } finally {
+      synth.destroySynthProcessor()
+    }
   }
 }
 

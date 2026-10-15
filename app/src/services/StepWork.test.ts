@@ -1,24 +1,69 @@
 import {
   createDefaultPatch,
+  decodeBinaryMessage,
   exportStepMidi,
+  inspectBinaryMessage,
   noteCollisions,
   setSequencer,
   setStepNotes,
   setVoice,
 } from "@midiseq/core"
-import { describe, expect, it } from "vitest"
-import { StepWork, StepWorkJob, StepWorkResult } from "./StepWork"
+import { describe, expect, it, vi } from "vitest"
+import { stepResultRecords } from "./batchResultRecords"
+import { BatchPatchReceiver, BatchResultStream } from "./batchTransport"
+import { StepWork, StepWorkJob } from "./StepWork"
 import { runStepWork } from "./stepWorkRunner"
 
 class ManualWorker {
-  onmessage: ((event: MessageEvent<StepWorkResult>) => void) | null = null
+  onmessage: ((event: MessageEvent<ArrayBuffer>) => void) | null = null
   onerror: ((event: ErrorEvent) => void) | null = null
   onmessageerror: ((event: MessageEvent) => void) | null = null
   jobs: StepWorkJob[] = []
+  packets: ArrayBuffer[] = []
+  transfers: Transferable[][] = []
+  identities: ReturnType<typeof inspectBinaryMessage>["header"][] = []
+  receiver = new BatchPatchReceiver()
+  stream: BatchResultStream | null = null
   terminated = false
 
-  postMessage(job: StepWorkJob) {
-    this.jobs.push(job)
+  postMessage(packet: ArrayBuffer, transfer: Transferable[]) {
+    this.packets.push(packet)
+    this.transfers.push(transfer)
+    const message = decodeBinaryMessage(packet)
+    if (
+      message.kind === "commands" &&
+      message.records[0]?.kind === "continue"
+    ) {
+      this.emit(message.run)
+      return
+    }
+    const { patch, operation } = this.receiver.accept(packet)
+    const id = message.job
+    if (id === null) throw new Error("Missing job")
+    if (operation.step === undefined) throw new Error("Missing step")
+    this.jobs.push(
+      operation.kind === "export"
+        ? {
+            id,
+            kind: "midi",
+            patch,
+            step: operation.step,
+            options: operation.options,
+          }
+        : {
+            id,
+            kind: operation.mode === "events" ? "events" : "preview",
+            patch,
+            step: operation.step,
+            accentAmount: operation.accentAmount ?? 20,
+          },
+    )
+    this.identities.push(inspectBinaryMessage(packet).header)
+  }
+  emit(run: number) {
+    if (!this.stream) throw new Error("Missing stream")
+    const next = this.stream.next(run)
+    this.onmessage?.({ data: next.buffer } as MessageEvent<ArrayBuffer>)
   }
   terminate() {
     this.terminated = true
@@ -26,11 +71,33 @@ class ManualWorker {
   finish() {
     const job = this.jobs.shift()
     if (job === undefined) throw new Error("No worker job")
-    this.onmessage?.({ data: runStepWork(job) } as MessageEvent<StepWorkResult>)
+    const result = runStepWork(job)
+    const identity = this.identities.shift()
+    if (!identity) throw new Error("Missing identity")
+    this.stream = new BatchResultStream(
+      identity,
+      stepResultRecords(result),
+      result.kind === "preview" ? result.preview.voiceDots : [0, 0, 0, 0],
+      0,
+    )
+    this.emit(0)
   }
 }
 
 describe("StepWork", () => {
+  it("transfers binary requests and avoids resending an unchanged admitted patch", () => {
+    const { worker, work } = setup()
+    const patch = setStepNotes(createDefaultPatch(), 0, [60])
+    work.requestPreview(patch, 0, 20)
+    expect(worker.packets[0]).toBeInstanceOf(ArrayBuffer)
+    expect(worker.transfers[0]).toEqual([worker.packets[0]])
+    const cold = worker.packets[0].byteLength
+    worker.finish()
+    work.requestPreview(patch, 1, 20)
+    expect(worker.packets[1].byteLength).toBeLessThan(cold / 10)
+    worker.finish()
+    work.dispose()
+  })
   const setup = () => {
     const worker = new ManualWorker()
     return { worker, work: new StepWork(() => worker as unknown as Worker) }
@@ -71,8 +138,16 @@ describe("StepWork", () => {
     work.requestPreview(edited, 0, 20)
     const result = runStepWork(worker.jobs[0])
     if (result.kind !== "preview") throw new Error("Expected a preview")
-    result.preview.revision = first.revision
-    worker.onmessage?.({ data: result } as MessageEvent<StepWorkResult>)
+    const identity = { ...worker.identities[0], revision: first.revision ?? 0 }
+    const stream = new BatchResultStream(
+      identity,
+      stepResultRecords(result),
+      result.preview.voiceDots,
+      0,
+    )
+    worker.onmessage?.({
+      data: stream.next(0).buffer,
+    } as unknown as MessageEvent<ArrayBuffer>)
     expect(work.readPreview(edited, 0, 20)).toBe(first)
     expect(worker.terminated).toBe(true)
   })
@@ -96,7 +171,7 @@ describe("StepWork", () => {
     work.requestPreview(latest, 0, 20)
     worker.finish()
     expect(worker.jobs).toHaveLength(1)
-    expect(worker.jobs[0].patch).toBe(latest)
+    expect(worker.jobs[0].patch).toEqual(latest)
     expect(work.readPreview(latest, 0, 20).notes[0]?.velocity).toBe(64)
     worker.finish()
     expect(work.readPreview(latest, 0, 20).notes[0]?.velocity).toBe(100)
@@ -148,4 +223,33 @@ describe("StepWork", () => {
     expect(work.readPreview(patch, 0, 20).status).toBe("unavailable")
     expect(work.made).toBe(0)
   })
+})
+
+it("restarts failed optional step work on a later request without reviving stale replies", () => {
+  let now = 0
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now)
+  const workers: ManualWorker[] = []
+  const work = new StepWork(() => {
+    const worker = new ManualWorker()
+    workers.push(worker)
+    return worker as unknown as Worker
+  })
+  const patch = setStepNotes(createDefaultPatch(), 0, [60])
+  try {
+    work.requestPreview(patch, 0, 20)
+    workers[0].onerror?.({ preventDefault() {} } as ErrorEvent)
+    now = 249
+    work.requestPreview(patch, 0, 20)
+    expect(workers).toHaveLength(1)
+    now = 250
+    work.requestPreview(patch, 0, 20)
+    expect(workers).toHaveLength(2)
+    workers[0].finish()
+    expect(work.made).toBe(0)
+    workers[1].finish()
+    expect(work.readPreview(patch, 0, 20).notes).not.toEqual([])
+  } finally {
+    work.dispose()
+    clock.mockRestore()
+  }
 })
