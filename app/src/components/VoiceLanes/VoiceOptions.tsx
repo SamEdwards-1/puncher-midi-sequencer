@@ -41,7 +41,7 @@ import {
   StripRow,
   useStripFolds,
 } from "../Strip/Strip"
-import { Button } from "../ui/Button"
+import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import {
@@ -596,7 +596,8 @@ const ChannelInstrument: FC<{
             )}
           >
             {/* the instrument, the link that gives it to every voice and the
-              built-in synth's mute, one field: square where they meet */}
+              built-in synth's mute, one filled field as the others are (a
+              ds-field-button, components.css): square where they meet */}
             <div
               className={cn(
                 "flex min-w-0 items-stretch",
@@ -626,18 +627,14 @@ const ChannelInstrument: FC<{
               </StripPart>
               {/* a broken link while each voice has its own, as they do to
                 begin with */}
-              <Button
-                size="icon"
+              <IconButton
                 aria-label={localized["sequencer-voice-sync-instruments"]}
                 aria-pressed={syncInstruments}
                 title={localized["sequencer-voice-sync-instruments"]}
                 active={syncInstruments}
                 disabled={!playsBuiltIn}
                 data-instrument-link
-                className={cn(
-                  "h-auto rounded-none border border-s-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
-                  button,
-                )}
+                className={cn("ds-field-button h-auto rounded-none", button)}
                 onClick={() => {
                   if (linkedFrom === null) {
                     // linked, the voices take this one's instrument, keeping
@@ -674,18 +671,14 @@ const ChannelInstrument: FC<{
                 ) : (
                   <LinkVariantOffIcon size={icon} />
                 )}
-              </Button>
+              </IconButton>
               {/* the built-in synth muted, the group's last part */}
-              <Button
-                size="icon"
+              <IconButton
                 aria-label={localized["sequencer-synth-mute"]}
                 aria-pressed={!builtInOn}
                 title={localized["sequencer-synth-mute-hint"]}
                 active={!builtInOn}
-                className={cn(
-                  "h-auto rounded-s-none border border-s-0 border-solid border-[var(--midiseq-field-border,var(--midiseq-divider))]",
-                  button,
-                )}
+                className={cn("ds-field-button h-auto rounded-s-none", button)}
                 onClick={() =>
                   midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
                 }
@@ -695,7 +688,7 @@ const ChannelInstrument: FC<{
                 ) : (
                   <VolumeOffIcon size={icon} />
                 )}
-              </Button>
+              </IconButton>
             </div>
           </div>
         </StripRow>

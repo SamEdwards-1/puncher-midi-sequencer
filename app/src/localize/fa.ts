@@ -360,6 +360,8 @@ const fa: Translation = {
   "sequencer-action-latch": "قفل",
   "sequencer-preview": "شنیدن استپ",
   "sequencer-preview-step": "شنیدن استپ {step}",
+  "sequencer-previous-step": "استپ قبلی",
+  "sequencer-next-step": "استپ بعدی",
   "sequencer-sequence-scale": "نت‌هایی که سکوئنس به کار می‌برد",
   "sequencer-sequence-scale-hint":
     "همهٔ نت‌هایی که استپ‌ها به کار می‌برند، روی یک اکتاو روشن شده‌اند. نت‌های خارج از گامی که برای سکوئنس تنظیم شده با رنگ قرمز روشن می‌شوند.",
@@ -389,7 +391,6 @@ const fa: Translation = {
   "sequencer-voice-solo-of": "سولو کردن وویس {voice}",
   "sequencer-patterns-export": "صادر کردن پترن‌ها",
   "sequencer-patterns-import": "وارد کردن پترن‌ها",
-  "sequencer-voice-cycles": "پترن آن در هر استپ {cycles} پخش می‌شود",
   "sequencer-voice-summary":
     "{pace} · {length} نقطه · {rule} · {cycles} در هر استپ",
   "sequencer-voice-close": "بستن وویس {voice}",

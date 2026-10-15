@@ -368,6 +368,8 @@ const en = {
   "sequencer-action-latch": "Latch",
   "sequencer-preview": "Audition step",
   "sequencer-preview-step": "Audition step {step}",
+  "sequencer-previous-step": "Previous step",
+  "sequencer-next-step": "Next step",
   "sequencer-sequence-scale": "The notes the sequence uses",
   "sequencer-sequence-scale-hint":
     "Every note the steps use, lit on one octave. Notes outside the scale set for the sequence are lit in red.",
@@ -397,7 +399,6 @@ const en = {
   "sequencer-voice-solo-of": "Solo Voice {voice}",
   "sequencer-patterns-export": "Export patterns",
   "sequencer-patterns-import": "Import patterns",
-  "sequencer-voice-cycles": "Its pattern plays {cycles} a step",
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# dot} other {# dots}} · {rule} · {cycles} a step",
   "sequencer-voice-close": "Close voice {voice}",
