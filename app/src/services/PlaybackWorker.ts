@@ -25,6 +25,21 @@ export interface PlaybackWorkerMetrics {
   maxQueued?: number
   coalesced?: number
   resyncs?: number
+  replyMessages?: number
+  replyBytes?: number
+  maxReplyBytes?: number
+  replyEvents?: number
+  roundSnapshots?: number
+  fullSnapshots?: number
+  deltaSnapshots?: number
+  snapshotFullBytes?: number
+  snapshotWireBytes?: number
+  decodeMs?: number
+  decodeWaitMs?: number
+  maxDecodeChunkMs?: number
+  decodeYields?: number
+  dispatchMs?: number
+  maxDispatchMs?: number
 }
 
 /** Defer the wire and worker download until Play. The player keeps only its

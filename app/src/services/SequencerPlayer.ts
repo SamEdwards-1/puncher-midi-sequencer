@@ -1008,7 +1008,18 @@ export class SequencerPlayer {
         runInAction(() => {
           this.rendering = false
           if (this.disposed || !this.isPlaying) return
-          this.receive(rendered, now)
+          const dispatchAt = performance.now()
+          try {
+            this.receive(rendered, now)
+          } finally {
+            const elapsed = performance.now() - dispatchAt
+            this.workerMetrics.dispatchMs =
+              (this.workerMetrics.dispatchMs ?? 0) + elapsed
+            this.workerMetrics.maxDispatchMs = Math.max(
+              this.workerMetrics.maxDispatchMs ?? 0,
+              elapsed,
+            )
+          }
         }),
     )
   }
@@ -1039,7 +1050,7 @@ export class SequencerPlayer {
         askedRevision: -1,
       })
     }
-    this.pending.push(...rendered.events)
+    for (const event of rendered.events) this.pending.push(event)
     this.pending.sort((a, b) => a.beat - b.beat)
     // A pause may overtake this reply. Keep the rendered continuation for
     // resume, but hand no notes or clock ticks to an output while paused.

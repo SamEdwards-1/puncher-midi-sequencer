@@ -1,19 +1,28 @@
 import {
   applyBinaryPatchCommand,
   type BinaryCommand,
+  type BinaryIdentity,
   createEngine,
   type EngineEvent,
   type EngineFactory,
   type EngineLike,
   enginePatch,
   type PatchJSON,
-  type StepAdvanceEvent,
+  type StepIndex,
+  type WasmEngine,
 } from "@midiseq/core"
 import type {
   PlaybackBatch,
   PlaybackCommand,
   PlaybackWindow,
 } from "./playbackProtocol"
+import {
+  createPlaybackResultState,
+  MAX_PLAYBACK_ROUNDS,
+  nativeSnapshotRecord,
+  packPlaybackBatch,
+  RawPlaybackResult,
+} from "./playbackResult"
 
 export class PlaybackResync extends Error {
   constructor(readonly revision: number) {
@@ -40,6 +49,7 @@ export class PlaybackRunner {
   private patch: PatchJSON | null = null
   private revision = 0
   private seekBeat = 0
+  private readonly resultState = createPlaybackResultState()
   constructor(private readonly factory: EngineFactory = createEngine) {}
 
   command(command: PlaybackCommand) {
@@ -88,6 +98,18 @@ export class PlaybackRunner {
 
   /** Validate a complete admitted packet before mutating engine/transport state. */
   batch(records: BinaryCommand[], revision: number): PlaybackBatch | undefined {
+    const window = this.apply(records, revision)
+    return window ? this.window(window) : undefined
+  }
+  batchBuffer(records: BinaryCommand[], identity: BinaryIdentity): ArrayBuffer {
+    const window = this.apply(records, identity.revision)
+    if (!window) return packPlaybackBatch(null, identity, this.resultState)
+    return this.renderBuffer(playbackHorizon(window), window.budget, identity)
+  }
+  private apply(
+    records: BinaryCommand[],
+    revision: number,
+  ): PlaybackWindow | undefined {
     let projected = this.patch,
       base = this.revision,
       created = false
@@ -205,8 +227,13 @@ export class PlaybackRunner {
     if (engine === null) throw new Error("Playback engine has not initialized")
     const wasm = engine as EngineLike & {
       applyBatch?: (commands: BinaryCommand[], revision: number) => unknown
+      applyBatchBuffer?: (
+        commands: BinaryCommand[],
+        revision: number,
+      ) => ArrayBuffer
     }
-    if (wasm.applyBatch) wasm.applyBatch(native, revision)
+    if (wasm.applyBatchBuffer) wasm.applyBatchBuffer(native, revision)
+    else if (wasm.applyBatch) wasm.applyBatch(native, revision)
     else
       for (const record of records) {
         if (
@@ -246,62 +273,187 @@ export class PlaybackRunner {
     this.paused = nextPaused
     this.seekBeat = nextSeek
     const window = records.at(-1)
-    return window?.kind === "window" ? this.window(window) : undefined
+    return window?.kind === "window" ? window : undefined
   }
 
   window(window: PlaybackWindow): PlaybackBatch {
     return this.render(playbackHorizon(window), window.budget)
   }
 
-  render(toBeat: number, budget: number): PlaybackBatch {
+  private progress<S>(
+    toBeat: number,
+    budget: number,
+    render: (
+      beat: number,
+      budget: number,
+      retain: boolean,
+    ) => { done: boolean; beat: number; spent: number; step: StepIndex | null },
+    snapshot: () => S,
+    round: (beat: number, step: StepIndex | null, from: S) => void,
+    maxRounds = Infinity,
+  ) {
     const engine = this.engine
-    if (engine === null) throw new Error("Playback engine has not initialized")
-    const start = performance.now()
-    const events: EngineEvent[] = []
-    const rounds: PlaybackBatch["rounds"] = []
-    const result = (done: boolean, beat: number): PlaybackBatch => ({
-      events,
-      rounds,
-      done,
-      beat,
-      toBeat,
-      ms: performance.now() - start,
-    })
+    if (!engine) throw Error("Playback engine has not initialized")
+    let spent = 0,
+      rounds = 0
+    const result = (done: boolean, beat: number) => ({ done, beat, spent })
     if (this.paused || !engine.isStarted) return result(true, toBeat)
-    // Replay in the worker with the same budget as ordinary playback. Drop
-    // the prefix rather than sending an entire song's notes after a locate.
+    const advance = (beat: number, retain = true) => {
+      const value = render(beat, budget, retain)
+      budget -= value.spent
+      spent += value.spent
+      return value
+    }
     if (this.seekBeat > 0) {
-      const skipped = engine.render(this.seekBeat - BEAT_EPSILON, budget)
-      budget -= skipped.spent
+      const skipped = advance(this.seekBeat - BEAT_EPSILON, false)
       if (!skipped.done || budget <= 0) return result(false, this.seekBeat)
       this.seekBeat = 0
     }
-    const render = (beat: number) => {
-      const rendered = engine.render(beat, budget)
-      budget -= rendered.spent
-      events.push(...rendered.events)
-      return rendered
-    }
     while (engine.isStarted && engine.nextStepBeat <= toBeat) {
-      const beat = engine.nextStepBeat
-      const before = render(beat - BEAT_EPSILON)
+      if (rounds >= maxRounds) return result(false, engine.nextStepBeat)
+      const beat = engine.nextStepBeat,
+        before = advance(beat - BEAT_EPSILON)
       if (!before.done) return result(false, before.beat)
       if (budget <= 0) return result(false, beat)
-      const from = engine.snapshot()
-      const landing = render(beat)
-      const landed = landing.events.find(
-        (event): event is StepAdvanceEvent => event.type === "step",
-      )
-      rounds.push({ beat, step: landed?.step ?? null, from })
+      const from = snapshot(),
+        landing = advance(beat)
+      round(beat, landing.step, from)
+      rounds++
       if (!landing.done) return result(false, landing.beat)
     }
-    const rest = render(toBeat)
+    const rest = advance(toBeat)
     return result(rest.done, rest.beat)
+  }
+  private objectRender(toBeat: number, budget: number, maxRounds = Infinity) {
+    const engine = this.engine
+    if (!engine) throw Error("Playback engine has not initialized")
+    const start = performance.now(),
+      events: EngineEvent[] = [],
+      rounds: PlaybackBatch["rounds"] = []
+    const result = this.progress(
+      toBeat,
+      budget,
+      (beat, budget, retain) => {
+        const rendered = engine.render(beat, budget)
+        if (retain) events.push(...rendered.events)
+        const landed = rendered.events.find((event) => event.type === "step")
+        return {
+          ...rendered,
+          step: landed?.type === "step" ? landed.step : null,
+        }
+      },
+      () => engine.snapshot(),
+      (beat, step, from) => rounds.push({ beat, step, from }),
+      maxRounds,
+    )
+    return {
+      spent: result.spent,
+      batch: {
+        events,
+        rounds,
+        done: result.done,
+        beat: result.beat,
+        toBeat,
+        ms: performance.now() - start,
+      },
+    }
+  }
+  render(toBeat: number, budget: number): PlaybackBatch {
+    return this.objectRender(toBeat, budget).batch
+  }
+  private renderBuffer(
+    toBeat: number,
+    budget: number,
+    identity: BinaryIdentity,
+  ): ArrayBuffer {
+    const engine = this.engine
+    if (!engine) throw Error("Playback engine has not initialized")
+    const native = engine as EngineLike & Pick<WasmEngine, "applyBatchBuffer">
+    const status = () => ({
+      position: engine.position,
+      isStarted: engine.isStarted,
+      nextStepBeat: engine.nextStepBeat,
+    })
+    // Bound snapshot assembly/decoding per response; an incomplete horizon is
+    // continued through ordinary done/beat semantics, without dropping events.
+    if (!native.applyBatchBuffer) {
+      const result = this.objectRender(toBeat, budget, MAX_PLAYBACK_ROUNDS)
+      return packPlaybackBatch(
+        result.batch,
+        identity,
+        this.resultState,
+        status(),
+        result.spent,
+      )
+    }
+    const start = performance.now(),
+      builder = new RawPlaybackResult(identity, this.resultState)
+    const controls = (): BinaryCommand => ({
+      kind: "controls",
+      actions: { ...engine.actions },
+      selectedVoice: engine.selectedVoice,
+      accentAmount: engine.accentAmount,
+    })
+    const render = (beat: number, budget: number, retain: boolean) => {
+      // Match the convenience facade's JS budget semantics; the native ABI only
+      // accepts bounded u32 work. NaN continues until the horizon is complete.
+      const maximum =
+        Number.isNaN(budget) || budget === Infinity
+          ? Infinity
+          : Math.max(0, Math.ceil(budget))
+      let spent = 0,
+        step: StepIndex | null = null
+      for (;;) {
+        const rendered = builder.append(
+          native.applyBatchBuffer(
+            [
+              controls(),
+              { kind: "render", beat, budget: Math.min(4096, maximum - spent) },
+            ],
+            this.revision,
+          ),
+          retain,
+        )
+        spent += rendered.spent
+        step ??= rendered.step
+        if (rendered.done || spent >= maximum)
+          return { ...rendered, spent, step }
+      }
+    }
+    const result = this.progress(
+      toBeat,
+      budget,
+      render,
+      () =>
+        nativeSnapshotRecord(
+          native.applyBatchBuffer(
+            [controls(), { kind: "snapshot" }],
+            this.revision,
+          ),
+        ),
+      (beat, step, record) => builder.round(beat, step, record),
+      MAX_PLAYBACK_ROUNDS,
+    )
+    return builder.finish(
+      {
+        done: result.done,
+        beat: result.beat,
+        toBeat,
+        ms: performance.now() - start,
+      },
+      status(),
+      result.spent,
+    )
   }
 
   dispose() {
-    this.engine?.dispose?.()
+    const raw = this.engine as
+      | (EngineLike & Partial<Pick<WasmEngine, "applyBatchBuffer">>)
+      | null
+    if (raw?.applyBatchBuffer) raw.applyBatchBuffer([{ kind: "dispose" }])
+    else this.engine?.dispose?.()
     this.engine = null
     this.patch = null
+    this.resultState.snapshot = null
   }
 }

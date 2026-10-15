@@ -265,6 +265,137 @@ describe("binary resident WASM ABI", () => {
     ).toStrictEqual(from)
     engine.dispose()
   })
+  it("keeps raw resident batches free of object-facade calls and preserves revision, status and transferred lifetime", async () => {
+    const native = await instance(),
+      runtime = new WasmRuntime(native),
+      patch = createDefaultPatch()
+    patch.steps[0].notes = [60]
+    const engine = runtime.createEngine(patch)
+    const convenience = vi.spyOn(runtime, "batch").mockImplementation(() => {
+      throw new Error("Object result materialization")
+    })
+    const raw = (
+      engine as unknown as {
+        applyBatchBuffer(
+          commands: import("../binary").BinaryCommand[],
+          revision?: number,
+        ): ArrayBuffer
+      }
+    ).applyBatchBuffer.bind(engine)
+    const buffer = raw(
+      [
+        { kind: "controls", actions: { hold: false } },
+        { kind: "start", beat: 0, from: null },
+        { kind: "render", beat: 0.25, budget: 4096 },
+      ],
+      7,
+    )
+    const packet = decodeBinaryMessage(buffer)
+    expect(packet.kind).toBe("results")
+    expect(packet.records.some((record) => record.kind === "event")).toBe(true)
+    expect(engine.isStarted).toBe(true)
+    expect(engine.position).toBe(0)
+    expect(engine.nextStepBeat).toBe(0.5)
+    const moved = structuredClone(buffer, { transfer: [buffer] }),
+      copy = new Uint8Array(moved).slice()
+    expect(buffer.byteLength).toBe(0)
+    ;(native.exports.memory as WebAssembly.Memory).grow(4)
+    raw(
+      [
+        {
+          kind: "savedScalarPatch",
+          baseRevision: 7,
+          voice: null,
+          field: "transposeAmt",
+          value: 3,
+        },
+      ],
+      8,
+    )
+    expect(engine.getPatch().transposeAmt).toBe(3)
+    expect(new Uint8Array(moved)).toEqual(copy)
+    expect(() =>
+      raw(
+        [
+          { kind: "controls", actions: { hold: true } },
+          {
+            kind: "savedScalarPatch",
+            baseRevision: 0,
+            voice: null,
+            field: "transposeAmt",
+            value: 9,
+          },
+        ],
+        9,
+      ),
+    ).toThrow(/revision/i)
+    expect(engine.actions.hold).toBe(false)
+    expect(engine.getPatch().transposeAmt).toBe(3)
+    raw(
+      [
+        {
+          kind: "savedScalarPatch",
+          baseRevision: 8,
+          voice: null,
+          field: "transposeAmt",
+          value: 4,
+        },
+      ],
+      9,
+    )
+    expect(engine.getPatch().transposeAmt).toBe(4)
+    raw([], 10)
+    raw(
+      [
+        {
+          kind: "savedScalarPatch",
+          baseRevision: 10,
+          voice: null,
+          field: "transposeAmt",
+          value: 5,
+        },
+      ],
+      11,
+    )
+    expect(engine.getPatch().transposeAmt).toBe(5)
+    expect(convenience).not.toHaveBeenCalled()
+    const beforeActions = engine.actions
+    const missingStatus = encodeBinaryMessage({
+      kind: "results",
+      sequence: 99,
+      revision: 10,
+      run: 0,
+      job: null,
+      engine: packet.engine,
+      records: [],
+    })
+    const malformed = vi
+      .spyOn(runtime, "batchBuffer")
+      .mockReturnValue(missingStatus)
+    expect(() =>
+      raw([{ kind: "controls", actions: { hold: true } }], 10),
+    ).toThrow(/status/i)
+    expect(engine.actions).toBe(beforeActions)
+    malformed.mockReturnValue(
+      encodeBinaryMessage({
+        kind: "results",
+        sequence: 99,
+        revision: 11,
+        run: 0,
+        job: null,
+        engine: packet.engine,
+        records: [
+          { kind: "status", position: 0, isStarted: true, nextStepBeat: 1 },
+        ],
+      }),
+    )
+    expect(() =>
+      raw([{ kind: "controls", actions: { hold: true } }], 10),
+    ).toThrow(/identity/i)
+    expect(engine.actions).toBe(beforeActions)
+    malformed.mockRestore()
+    engine.dispose()
+  })
   it("returns an owned raw result packet for worker egress without materializing event objects", async () => {
     const runtime = new WasmRuntime(await instance())
     const patch = createDefaultPatch()
