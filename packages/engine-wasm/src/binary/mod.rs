@@ -166,7 +166,7 @@ impl Writer {
         self.u16(0)?;
         self.u32(payload.len() as u32)?;
         self.raw(payload)?;
-        while self.bytes.len() % 8 != 0 {
+        while !self.bytes.len().is_multiple_of(8) {
             self.u8(0)?
         }
         Ok(())
@@ -297,7 +297,7 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
     }
 }
 pub fn identity(n: f64) -> Result<f64> {
-    if n.is_finite() && n >= 0. && n <= 9007199254740991. && n.fract() == 0. {
+    if n.is_finite() && (0.0..=9007199254740991.).contains(&n) && n.fract() == 0. {
         Ok(n)
     } else {
         Err(err(0, "Invalid identity"))
@@ -401,7 +401,11 @@ fn fixed(tag: u16, r: &mut Reader, w: &mut Writer, b: &mut Budget) -> Result<()>
             for _ in 0..n {
                 let t = double(r, w, true)?;
                 let v = double(r, w, true)?;
-                if t < previous || t < 0. || t > 64. || v < 0. || v > 127. || v.fract() != 0. {
+                if t < previous
+                    || !(0.0..=64.).contains(&t)
+                    || !(0.0..=127.).contains(&v)
+                    || v.fract() != 0.
+                {
                     return Err(err(0, "Invalid point"));
                 }
                 previous = t;
@@ -422,7 +426,7 @@ fn fixed(tag: u16, r: &mut Reader, w: &mut Writer, b: &mut Budget) -> Result<()>
                 field <= 6
             };
             let valid = match field {
-                0 | 1 | 2 => true,
+                0..=2 => true,
                 3 | 8 => value == 0. || value == 1.,
                 4 => (1.0..=16.).contains(&value) && value.fract() == 0.,
                 5 => (0.0..=127.).contains(&value) && value.fract() == 0.,
@@ -621,7 +625,7 @@ pub fn decode(input: &[u8]) -> Result<Packet> {
             payload: if cold.is_some() { Vec::new() } else { w.bytes },
             cold,
         });
-        while r.at % 8 != 0 {
+        while !r.at.is_multiple_of(8) {
             if r.u8()? != 0 {
                 return Err(err(0, "Nonzero padding"));
             }

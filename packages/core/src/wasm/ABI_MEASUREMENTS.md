@@ -5,8 +5,10 @@ Run `node scripts/build-engine-wasm.mjs`, then
 [abiMeasurements.json](abiMeasurements.json) contains the full sample counts,
 min/median/p95/max for each phase and module memory high-water marks.
 
-This capture used Node 24.21.0, Windows x64 and an Intel i7-10750H. It is a local
-microbenchmark, not the schema2 production boundary harness or a performance
+This capture used implementation head `1af1e75e21e5c220c3c7fe2b26196170c3f38b8a`,
+Node 24.21.0, Windows x64 and an Intel i7-10750H. The later review corrections
+(native nonfinite-event rollback and Clippy cleanup) have not been recaptured.
+This is a local microbenchmark, not the schema2 production boundary harness or a performance
 gate. Binary and explicit legacy JSON-debug use separate module instances and
 identical finite fixtures. Each fixture has 64 steps, four notes per step and one
 CC envelope per step with 2 or 256 points. Render state is reset identically before

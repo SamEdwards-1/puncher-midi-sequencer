@@ -206,7 +206,8 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
                 let value = finite(point.get("value")?)?;
                 if time < previous
                     || time < 0.
-                    || strict && (time > 64. || value < 0. || value > 127. || value.fract() != 0.)
+                    || strict
+                        && (time > 64. || !(0.0..=127.).contains(&value) || value.fract() != 0.)
                 {
                     return Err(err(0, "Invalid envelope points"));
                 }

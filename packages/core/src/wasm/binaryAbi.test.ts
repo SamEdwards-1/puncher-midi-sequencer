@@ -239,6 +239,32 @@ describe("binary resident WASM ABI", () => {
     expect(Object.is(rust.snapshot().runtime.seqBeat, -0)).toBe(true)
     rust.dispose()
   })
+  it("rolls back controls and stop when a restored nonfinite note cannot be encoded as an event", async () => {
+    const engine = new WasmRuntime(await instance()).createEngine(
+      createDefaultPatch(),
+    )
+    const from = engine.snapshot()
+    from.runtime.started = true
+    from.runtime.voices[0].activeNote = {
+      note: NaN,
+      channel: 1,
+      offBeat: Infinity,
+    }
+    engine.restore(from)
+    expect(() =>
+      engine.applyBatch([
+        { kind: "controls", actions: { hold: true } },
+        { kind: "stop", beat: 0 },
+      ]),
+    ).toThrow(/Nonfinite event number/)
+    const saved = engine
+      .applyBatch([{ kind: "snapshot" }])
+      .find((record) => record.kind === "snapshot")
+    expect(
+      saved?.kind === "snapshot" ? saved.snapshot : undefined,
+    ).toStrictEqual(from)
+    engine.dispose()
+  })
   it("returns an owned raw result packet for worker egress without materializing event objects", async () => {
     const runtime = new WasmRuntime(await instance())
     const patch = createDefaultPatch()

@@ -3,7 +3,11 @@
 This implements issue #339 on the version 1 MSQB packet contract. The exported
 `abi_version()` is **2**; the packet header remains version **1**. An ABI 1 module
 fails initialization explicitly. TypeScript remains the default engine.
-`VITE_ENGINE_WASM` and `VITE_EXPORT_WASM` retain their independent opt-ins.
+`VITE_PLAYBACK_ENGINE` and `VITE_BATCH_ENGINE` retain their independent opt-ins.
+
+Snapshot continuation fields retain nonfinite values where the schema permits them.
+If engine work would emit a nonfinite event scalar, native encoding rejects the
+whole batch and rolls back its state; event records require finite values.
 
 ## Entry points and ownership
 

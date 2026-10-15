@@ -14,8 +14,8 @@ struct Options {
     from: Option<Snapshot>,
 }
 enum Command {
-    Create(Engine),
-    Patch(Patch),
+    Create(Box<Engine>),
+    Patch(Box<Patch>),
     Controls {
         presence: u8,
         values: u8,
@@ -27,7 +27,7 @@ enum Command {
     Stop(f64),
     Render(f64, usize),
     Snapshot,
-    Restore(Snapshot),
+    Restore(Box<Snapshot>),
     Dispose,
     Points {
         base: f64,
@@ -60,16 +60,16 @@ fn command(mut record: Record) -> Result<Command> {
             let mut cold = record.cold.take().unwrap();
             let patch = value::from_value(cold.take("patch")?)?;
             let options: Options = value::from_value(cold.take("options")?)?;
-            Command::Create(Engine::new(
+            Command::Create(Box::new(Engine::new(
                 patch,
                 seed(options.seed.unwrap_or(1.)),
                 options.accent_amount.unwrap_or(20.),
                 options.from,
-            ))
+            )))
         }
-        2 | 20 => Command::Patch(value::from_value(
+        2 | 20 => Command::Patch(Box::new(value::from_value(
             record.cold.as_mut().unwrap().take("patch")?,
-        )?),
+        )?)),
         3 => {
             let flags = r.u8()?;
             let presence = r.u8()?;
@@ -98,9 +98,9 @@ fn command(mut record: Record) -> Result<Command> {
             Command::Render(beat, budget)
         }
         11 => Command::Snapshot,
-        12 => Command::Restore(value::from_value(
+        12 => Command::Restore(Box::new(value::from_value(
             record.cold.as_mut().unwrap().take("snapshot")?,
-        )?),
+        )?)),
         13 => Command::Dispose,
         18 => {
             let base = r.f64()?;
@@ -149,6 +149,14 @@ fn cold_record(tag: u16, key: &'static str, value: Value) -> Record {
         cold: Some(Value::object([(key, value)])),
     }
 }
+// Snapshots preserve nonfinite continuation fields, but v1 event scalars are finite.
+// Reject within the transaction so its state and all earlier commands roll back.
+fn event_number(writer: &mut Writer, value: f64) -> Result<()> {
+    if !value.is_finite() {
+        return Err(err(0, "Nonfinite event number"));
+    }
+    writer.f64(value)
+}
 fn event_record(event: Event) -> Result<Record> {
     let mut w = Writer::new();
     let tag = match event {
@@ -159,10 +167,10 @@ fn event_record(event: Event) -> Result<Record> {
             velocity,
             channel,
         } => {
-            w.f64(beat)?;
+            event_number(&mut w, beat)?;
             w.u8(voice as u8)?;
-            w.f64(note)?;
-            w.f64(velocity)?;
+            event_number(&mut w, note)?;
+            event_number(&mut w, velocity)?;
             w.u8(channel as u8)?;
             32
         }
@@ -172,9 +180,9 @@ fn event_record(event: Event) -> Result<Record> {
             note,
             channel,
         } => {
-            w.f64(beat)?;
+            event_number(&mut w, beat)?;
             w.u8(voice as u8)?;
-            w.f64(note)?;
+            event_number(&mut w, note)?;
             w.u8(channel as u8)?;
             33
         }
@@ -184,7 +192,7 @@ fn event_record(event: Event) -> Result<Record> {
             channel,
             program,
         } => {
-            w.f64(beat)?;
+            event_number(&mut w, beat)?;
             w.u8(voice as u8)?;
             w.u8(channel as u8)?;
             w.u8(program as u8)?;
@@ -198,9 +206,9 @@ fn event_record(event: Event) -> Result<Record> {
             output: _,
             source,
         } => {
-            w.f64(beat)?;
+            event_number(&mut w, beat)?;
             w.u8(cc as u8)?;
-            w.f64(value)?;
+            event_number(&mut w, value)?;
             w.u8(channel as u8)?;
             w.u8(0)?;
             w.u8(match source {
@@ -216,7 +224,7 @@ fn event_record(event: Event) -> Result<Record> {
             step,
             voice_dots,
         } => {
-            w.f64(beat)?;
+            event_number(&mut w, beat)?;
             w.u8(position as u8)?;
             w.u8(step as u8)?;
             for dot in voice_dots {
@@ -225,7 +233,7 @@ fn event_record(event: Event) -> Result<Record> {
             36
         }
         Event::Dot { beat, voice, dot } => {
-            w.f64(beat)?;
+            event_number(&mut w, beat)?;
             w.u8(voice as u8)?;
             w.u32(dot as u32)?;
             37
@@ -273,10 +281,10 @@ fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64
     }
 }
 enum Undo {
-    Index(u32, Index),
+    Index(u32, Box<Index>),
     Points(u32, usize, usize, Vec<Point>, bool),
     Scalar(u32, Option<usize>, u8, f64),
-    Disposed(u32, Engine),
+    Disposed(u32, Box<Engine>),
 }
 impl Session {
     pub fn binary(&mut self, input: &[u8]) -> Vec<u8> {
@@ -422,7 +430,7 @@ impl Session {
                 if let Command::Create(engine) = command {
                     self.next += 1;
                     let id = self.next;
-                    self.engines.insert(id, engine);
+                    self.engines.insert(id, *engine);
                     self.revisions.insert(id, header.revision);
                     target = Some(id);
                     let mut w = Writer::new();
@@ -439,7 +447,10 @@ impl Session {
                     );
                 }
                 if let Command::Dispose = command {
-                    undo.push(Undo::Disposed(id, self.engines.remove(&id).unwrap()));
+                    undo.push(Undo::Disposed(
+                        id,
+                        Box::new(self.engines.remove(&id).unwrap()),
+                    ));
                     self.revisions.remove(&id);
                     target = None;
                     continue;
@@ -448,7 +459,7 @@ impl Session {
                 match command {
                     Command::Patch(patch) => undo.push(Undo::Index(
                         id,
-                        std::mem::replace(&mut e.index, Index::new(patch)),
+                        Box::new(std::mem::replace(&mut e.index, Index::new(*patch))),
                     )),
                     Command::Controls {
                         presence,
@@ -500,7 +511,7 @@ impl Session {
                     Command::Snapshot => {
                         output.push(cold_record(42, "snapshot", value::to_value(&e.state)?))
                     }
-                    Command::Restore(snapshot) => e.state = snapshot,
+                    Command::Restore(snapshot) => e.state = *snapshot,
                     Command::Points {
                         step,
                         id: envelope_id,
@@ -556,7 +567,7 @@ impl Session {
         if result.is_err() {
             for change in undo.into_iter().rev() {
                 match change {
-                    Undo::Index(id, index) => self.engines.get_mut(&id).unwrap().index = index,
+                    Undo::Index(id, index) => self.engines.get_mut(&id).unwrap().index = *index,
                     Undo::Points(id, step, index, points, has) => {
                         let e = self.engines.get_mut(&id).unwrap();
                         e.index.patch.steps[step].envelopes[index].points = points;
@@ -571,7 +582,7 @@ impl Session {
                         );
                     }
                     Undo::Disposed(id, engine) => {
-                        self.engines.insert(id, engine);
+                        self.engines.insert(id, *engine);
                     }
                 }
             }
@@ -632,8 +643,10 @@ mod tests {
     }
     fn session() -> Session {
         let p: Patch = value::from_value(patch_value()).unwrap();
-        let mut s = Session::default();
-        s.next = 1;
+        let mut s = Session {
+            next: 1,
+            ..Session::default()
+        };
         s.engines.insert(1, Engine::new(p, 123, 20., None));
         s.revisions.insert(1, 0.);
         s
