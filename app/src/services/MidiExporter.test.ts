@@ -391,3 +391,48 @@ describe("menu MIDI export worker", () => {
     expect(s.exporter.snapshot()).toBeNull()
   })
 })
+
+it("does not cache a caller patch mutated while the MIDI destination was pending as already resident", async () => {
+  const s = setup()
+  const picker = deferred<FileStream>()
+  s.pick.mockReturnValueOnce(picker.promise)
+  const job = request()
+  const initialVelocity = job.patch.voices[0].velocity
+  const first = s.exporter.save(s.fileService, "first.mid", job)
+  job.patch.voices[0].velocity = initialVelocity === 101 ? 102 : 101
+  picker.resolve(s.stream)
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(s.jobs[0].patch.voices[0].velocity).toBe(initialVelocity)
+  s.reply()
+  await first
+  const next = s.exporter.save(s.fileService, "next.mid", job)
+  await Promise.resolve()
+  await Promise.resolve()
+  try {
+    expect(s.jobs[1].patch.voices[0].velocity).toBe(
+      job.patch.voices[0].velocity,
+    )
+    s.reply()
+    await next
+    job.patch.steps[0].notes[0] = 72
+    job.patch.steps[0].envelopes[0].points[0].value = 99
+    const nested = s.exporter.save(s.fileService, "nested.mid", job)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(s.jobs[2].patch.steps[0].notes[0]).toBe(72)
+    expect(s.jobs[2].patch.steps[0].envelopes[0].points[0].value).toBe(99)
+    s.reply()
+    await nested
+    const warm = s.exporter.save(s.fileService, "warm.mid", job)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(decodeBinaryMessage(s.packets[3]).records).toHaveLength(1)
+    s.reply()
+    await warm
+  } finally {
+    s.exporter.cancel()
+    await next.catch(() => {})
+    s.exporter.dispose()
+  }
+})

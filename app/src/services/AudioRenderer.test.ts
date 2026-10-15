@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { AudioRenderRequest } from "../audio/audioExport"
 import { LocalizedError } from "../localize/messages"
 import { createWorkerAudioRenderer, workerAudioRenderer } from "./AudioRenderer"
+import { BatchPatchReceiver } from "./batchTransport"
 
 class FakeWorker {
   static last: FakeWorker
@@ -151,4 +152,79 @@ describe("audio worker ownership", () => {
     await expect(d.result).rejects.toThrow(/piece/)
     owner.dispose()
   })
+})
+
+it("evicts an idle audio owner after a worker error before accepting another render", async () => {
+  const workers: FakeWorker[] = []
+  const owner = createWorkerAudioRenderer(() => {
+    const worker = new FakeWorker()
+    workers.push(worker)
+    return worker as unknown as Worker
+  })
+  try {
+    const first = owner.render(
+      request(),
+      () => {},
+      async () => {},
+    )
+    workers[0].reply("done")
+    await first.result
+    workers[0].onerror?.({
+      preventDefault() {},
+      message: "idle worker failed",
+    } as ErrorEvent)
+    expect(workers[0].terminate).toHaveBeenCalledOnce()
+    const next = owner.render(
+      request(),
+      () => {},
+      async () => {},
+    )
+    expect(workers).toHaveLength(2)
+    workers[1].reply("piece", { bytes: new Uint8Array([7]) })
+    workers[1].reply("done")
+    await next.result
+    expect(workers[1].postMessage.mock.calls[1][0].type).toBe("written")
+  } finally {
+    owner.dispose()
+  }
+})
+
+it("does not reuse stale audio patches after a caller mutates the same request between completed jobs", async () => {
+  const workers: FakeWorker[] = []
+  const owner = createWorkerAudioRenderer(() => {
+    const worker = new FakeWorker()
+    workers.push(worker)
+    return worker as unknown as Worker
+  })
+  const input = request()
+  const receiver = new BatchPatchReceiver()
+  try {
+    const first = owner.render(
+      input,
+      () => {},
+      async () => {},
+    )
+    receiver.accept(workers[0].postMessage.mock.calls[0][0].packet)
+    workers[0].reply("done")
+    await first.result
+    input.patch.voices[0].velocity = 101
+    const second = owner.render(
+      input,
+      () => {},
+      async () => {},
+    )
+    const stopped = second.result.catch(() => {})
+    try {
+      expect(workers).toHaveLength(1)
+      expect(
+        receiver.accept(workers[0].postMessage.mock.calls[1][0].packet).patch
+          .voices[0].velocity,
+      ).toBe(101)
+    } finally {
+      second.cancel()
+      await stopped
+    }
+  } finally {
+    owner.dispose()
+  }
 })

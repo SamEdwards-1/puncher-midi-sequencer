@@ -1,4 +1,4 @@
-import { inspectBinaryMessage } from "@midiseq/core"
+import type { PatchJSON } from "@midiseq/core"
 import type {
   AudioBatchMessage,
   AudioBatchReply,
@@ -9,6 +9,7 @@ import type {
 } from "../audio/audioExport"
 import { LocalizedError } from "../localize/messages"
 import { BatchPatchSender } from "./batchTransport"
+import { snapshotExportPatch } from "./snapshotExportPatch"
 
 export interface AudioRenderJob {
   result: Promise<void>
@@ -37,6 +38,7 @@ export const createWorkerAudioRenderer = (
   type Owner = {
     worker: Worker
     sender: BatchPatchSender
+    patchSnapshot: PatchJSON | null
     active: boolean
     idle: ReturnType<typeof setTimeout> | null
     cancel?: () => void
@@ -60,6 +62,7 @@ export const createWorkerAudioRenderer = (
         owner = {
           worker: createWorker(),
           sender: new BatchPatchSender(),
+          patchSnapshot: null,
           active: false,
           idle: null,
         }
@@ -91,6 +94,13 @@ export const createWorkerAudioRenderer = (
           reject(error)
         } else {
           leased.active = false
+          worker.onerror = (event) => {
+            event.preventDefault()
+            if (!leased.active && owners.has(leased)) drop(leased)
+          }
+          worker.onmessageerror = () => {
+            if (!leased.active && owners.has(leased)) drop(leased)
+          }
           leased.idle = setTimeout(() => drop(leased), 30_000)
           resolve()
         }
@@ -150,7 +160,8 @@ export const createWorkerAudioRenderer = (
     })
     try {
       const { patch, ...settings } = request
-      const packet = leased.sender.encode(job, job, patch, {
+      const patchSnapshot = snapshotExportPatch(patch, leased.patchSnapshot)
+      const prepared = leased.sender.prepare(job, job, patchSnapshot, {
         kind: "export",
         patch,
         options: {
@@ -164,12 +175,13 @@ export const createWorkerAudioRenderer = (
         },
         budget: 256,
       })
-      if (inspectBinaryMessage(packet).header.job !== job)
-        throw new Error("Invalid audio request")
+      const packet = prepared.buffer
       tell({ type: "render", job, packet, request: settings }, [
         packet,
         request.soundFont,
       ])
+      prepared.commit()
+      leased.patchSnapshot = patchSnapshot
     } catch (error) {
       fail(error instanceof Error ? error : new Error(String(error)))
     }

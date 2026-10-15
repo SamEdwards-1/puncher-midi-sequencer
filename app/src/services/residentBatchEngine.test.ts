@@ -232,3 +232,31 @@ it("applies scalar and envelope deltas to the resident native handle without res
   expect(kinds).not.toContain("runtimePatch")
   pool.dispose()
 })
+
+it("snapshots pending mutable controls before preserving a resident continuation", async () => {
+  const pool = new ResidentBatchEngines(await runtime())
+  const patch = fixture()
+  const engine = pool.factory(patch)
+  const reference = new Engine(patch)
+  try {
+    for (const each of [engine, reference]) {
+      each.actions.hold = true
+      each.actions.sync = true
+      each.selectedVoice = 2
+    }
+    const from = engine.snapshot()
+    expect(from).toStrictEqual(reference.snapshot())
+    engine.dispose?.()
+    const next = pool.factory(patch, { from })
+    try {
+      expect(playRound(next)).toStrictEqual(
+        playRound(new Engine(patch, { from: reference.snapshot() })),
+      )
+    } finally {
+      next.dispose?.()
+    }
+  } finally {
+    engine.dispose?.()
+    pool.dispose()
+  }
+})

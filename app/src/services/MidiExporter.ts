@@ -1,10 +1,11 @@
-import { decodeBinaryMessage, inspectBinaryMessage } from "@midiseq/core"
+import { decodeBinaryMessage, type PatchJSON } from "@midiseq/core"
 import { BatchPatchSender } from "./batchTransport"
 import { FileService, FileStream, MIDI_FILE } from "./FileService"
 import type {
   MidiExportRequest,
   MidiExportWireReply,
 } from "./midiExportProtocol"
+import { snapshotExportPatch } from "./snapshotExportPatch"
 
 export class MidiExportCancelled extends Error {}
 
@@ -14,6 +15,7 @@ export class MidiExporter {
   private disposed = false
   private worker: Worker | null = null
   private sender = new BatchPatchSender()
+  private patchSnapshot: PatchJSON | null = null
   private nextId = 0
   private idle: ReturnType<typeof setTimeout> | null = null
   private endWorker() {
@@ -22,6 +24,7 @@ export class MidiExporter {
     this.worker?.terminate()
     this.worker = null
     this.sender = new BatchPatchSender()
+    this.patchSnapshot = null
   }
   private listeners = new Set<() => void>()
   private name: string | null = null
@@ -104,7 +107,11 @@ export class MidiExporter {
       const preparedWorker = this.worker
       if (this.idle !== null) clearTimeout(this.idle)
       this.idle = null
-      const prepared = sender.prepare(id, id, request.patch, {
+      const patchSnapshot = snapshotExportPatch(
+        request.patch,
+        this.patchSnapshot,
+      )
+      const prepared = sender.prepare(id, id, patchSnapshot, {
         kind: "export",
         patch: request.patch,
         options: request.options,
@@ -112,7 +119,7 @@ export class MidiExporter {
         budget: 256,
       })
       const packet = prepared.buffer
-      const identity = inspectBinaryMessage(packet).header
+      const identity = prepared.identity
       stream = await Promise.race([destination, cancellation])
       if (cancelled) throw new MidiExportCancelled("Export cancelled")
       if (stream === null) return null
@@ -167,6 +174,7 @@ export class MidiExporter {
             reject(new Error("MIDI export reply could not be read"))
           worker.postMessage(packet, [packet])
           prepared.commit()
+          this.patchSnapshot = patchSnapshot
         }),
         cancellation,
       ])

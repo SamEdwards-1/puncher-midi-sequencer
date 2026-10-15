@@ -310,12 +310,11 @@ export class StepWork {
               accentAmount: job.accentAmount,
               budget: 256,
             }
-      const packet = this.sender.encode(job.id, job.id, job.patch, operation)
-      this.reader = new BatchResultReader(
-        inspectBinaryMessage(packet).header,
-        job.kind,
-      )
+      const prepared = this.sender.prepare(job.id, job.id, job.patch, operation)
+      const packet = prepared.buffer
+      this.reader = new BatchResultReader(prepared.identity, job.kind)
       worker.postMessage(packet, [packet])
+      prepared.commit()
     } catch {
       this.fail()
     }

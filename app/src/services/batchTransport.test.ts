@@ -194,3 +194,23 @@ it("does not let a cancelled prepared packet commit over a newer dispatched patc
   const warm = decodeBinaryMessage(sender.encode(3, 3, next, operation))
   expect(warm.records).toHaveLength(1)
 })
+
+it("does not expose partial preview metadata when a late result record has the wrong domain", () => {
+  const identity = { sequence: 1, revision: 1, job: 1, engine: null, run: 0 }
+  const reader = new BatchResultReader(identity, "preview")
+  const packet = encodeBinaryMessage({
+    ...identity,
+    kind: "results",
+    records: [
+      {
+        kind: "previewNote",
+        note: { voice: 0, note: 60, velocity: 64, dot: 0, start: 0, end: 1 },
+      },
+      { kind: "bytes", bytes: new Uint8Array([1]) },
+      { kind: "previewStatus", done: true, voiceDots: [0, 0, 0, 0], ms: 0 },
+    ],
+  })
+  expect(() => reader.accept(packet)).toThrow(/record/)
+  expect(reader.notes).toEqual([])
+  expect(reader.nextRun).toBe(0)
+})

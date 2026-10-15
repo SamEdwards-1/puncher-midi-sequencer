@@ -249,7 +249,7 @@ class NativeBatchEngine {
           r.kind === "event" ? [r.event] : [],
         ),
       snapshot: () => {
-        const found = call([{ kind: "snapshot" }]).find(
+        const found = call([...controls(), { kind: "snapshot" }]).find(
           (r) => r.kind === "snapshot",
         )
         if (found?.kind !== "snapshot")

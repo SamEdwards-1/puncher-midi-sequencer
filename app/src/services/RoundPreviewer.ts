@@ -246,18 +246,17 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
     try {
       worker ??= start()
       const posting = performance.now()
-      const packet = sender.encode(job.id, job.revision, patch, {
+      const prepared = sender.prepare(job.id, job.revision, patch, {
         kind: "preview",
         mode: "round",
         from: job.from,
         accentAmount,
         budget: 256,
       })
-      reader = new BatchResultReader(
-        inspectBinaryMessage(packet).header,
-        "preview",
-      )
+      const packet = prepared.buffer
+      reader = new BatchResultReader(prepared.identity, "preview")
       worker.postMessage(packet, [packet])
+      prepared.commit()
       underWay.post = performance.now() - posting
     } catch {
       // a worker that cannot be made, or a round that cannot be sent, is a

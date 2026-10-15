@@ -53,17 +53,22 @@ export class BatchPatchSender {
     const { patch: _patch, ...request } = operation
     records.push(request)
     const sequence = ++this.sequence
-    const buffer = encodeBinaryMessage({
-      kind: "commands",
+    const identity: BinaryIdentity = {
       sequence,
       revision,
       run: 0,
       job,
       engine: null,
+    }
+    const buffer = encodeBinaryMessage({
+      kind: "commands",
+      ...identity,
       records,
     })
     return {
       buffer,
+      // Encoding validates these fields. Reading them never rescans the cold payload.
+      identity: Object.freeze(identity),
       commit: () => {
         if (this.sequence !== sequence) return
         this.patch = patch
@@ -237,6 +242,15 @@ export class BatchResultReader {
       this.bytes + buffer.byteLength > BINARY_LIMITS.bytes
     )
       throw new Error("Batch result limit exceeded")
+    // Domain validation is transactional too: a valid early note cannot escape a
+    // packet containing a late record from another consumer domain.
+    for (const record of packet.records.slice(0, -1)) {
+      const allowed =
+        this.mode === "preview"
+          ? ["previewNote", "previewDot", "collision"].includes(record.kind)
+          : record.kind === (this.mode === "events" ? "event" : "bytes")
+      if (!allowed) throw new Error("Unexpected batch result record")
+    }
     for (const record of packet.records.slice(0, -1)) {
       if (record.kind === "previewNote" && this.mode === "preview")
         this.notes.push(record.note)
