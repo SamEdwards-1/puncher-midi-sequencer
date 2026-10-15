@@ -1,3 +1,4 @@
+import { TRANSPORT_SCHEMA, validateTransportObservation } from "../../app/src/performance/boundary/transportObservation.ts"
 /** Joins separately captured engine/live phases without hiding setup failures. */
 import { readFileSync, writeFileSync } from "node:fs"
 import { basename } from "node:path"
@@ -101,6 +102,8 @@ if (appPath) {
       engine.environment.browserVersion.product
   )
     throw new Error("Invalid app stress phase")
+  if ((engine.info.plan.schema === 2 && app.appStressPlan.transportSchema !== TRANSPORT_SCHEMA) || (app.appStressPlan.transportSchema !== undefined && app.appStressPlan.transportSchema !== TRANSPORT_SCHEMA)) throw new Error("Unsupported playback transport schema")
+  if (app.appStressPlan.transportSchema === TRANSPORT_SCHEMA) for (const row of app.appStress) validateTransportObservation(row.traffic?.transport)
   const seen = new Set(
     app.appStress.map((row) => `${row.pair}/${row.points}/${row.mode}`),
   )
