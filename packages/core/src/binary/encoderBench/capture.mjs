@@ -25,8 +25,10 @@ const output = resolve(
 const result = {
   schema: "cold343-attribution-v1",
   scope:
-    "Matched same-parent baseline vs writer-only optimization; exploratory, not final343 gates",
+    "Matched main-thread writer override with identical candidate workers; exploratory admission evidence, not a full-runtime comparison or final343 gates",
   source,
+  comparisonQualification:
+    "Main-thread values.ts control override only. Identical candidate worker bundles are held constant in both variants. Synchronous main encoder/admission comparison is matched; total times are inclusive diagnostics, not full-runtime baseline/candidate performance.",
   plan: {
     pairs,
     fixtures: [2, 256],

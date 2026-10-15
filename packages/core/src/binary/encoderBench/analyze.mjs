@@ -114,6 +114,7 @@ export const summarize = (data) => {
   }
   return {
     source: data.source,
+    comparisonQualification: data.comparisonQualification ?? null,
     sampleSupport: `${pairs} independent pages per variant/fixture; page medians of3 fresh-owner jobs or5 additive diagnostics; samples withinpage correlated`,
     measurements,
   }

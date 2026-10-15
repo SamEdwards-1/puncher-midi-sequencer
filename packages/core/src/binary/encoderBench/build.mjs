@@ -50,7 +50,7 @@ const source = {
   candidate: git(["rev-parse", "HEAD"]),
   lane: repo,
   controlMethod:
-    "Same clean candidate tree with only values.ts replaced in-memory by git show exact base; all other runtime sources equal baseline",
+    "Main-thread values.ts only is replaced in-memory by git show exact base; both variants retain identical candidate worker bundles and the same native artifact",
   baselineValuesSHA256: createHash("sha256").update(baseline).digest("hex"),
   wasmSHA256: createHash("sha256")
     .update(readFileSync(resolve(repo, "packages/core/src/wasm/engine.wasm")))
