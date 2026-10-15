@@ -195,3 +195,40 @@ it("caches only an immutable reset snapshot with the same patch and seed", async
   ).toHaveLength(2)
   pool.dispose()
 })
+
+it("applies scalar and envelope deltas to the resident native handle without resending the patch", async () => {
+  const wasm = await runtime()
+  const invoke = vi.spyOn(wasm, "batchBuffer")
+  const pool = new ResidentBatchEngines(wasm)
+  const patch = fixture()
+  patch.steps[0].envelopes = [
+    { id: 1, cc: 74, channel: 1, points: [{ time: 0, value: 50 }] },
+  ]
+  previewStep(patch, 0, {}, pool.factory)
+  const scalar = setVoice(patch, 0, { velocity: 99 })
+  expect(previewStep(scalar, 0, {}, pool.factory)).toEqual(
+    previewStep(scalar, 0),
+  )
+  const edited = {
+    ...scalar,
+    steps: scalar.steps.map((step, i) =>
+      i
+        ? step
+        : {
+            ...step,
+            envelopes: step.envelopes.map((e) => ({
+              ...e,
+              points: [{ time: 0, value: 70 }],
+            })),
+          },
+    ),
+  }
+  expect(stepEvents(edited, 0, {}, pool.factory)).toEqual(stepEvents(edited, 0))
+  const kinds = invoke.mock.calls.flatMap(([commands]) =>
+    commands.map((c) => c.kind),
+  )
+  expect(kinds).toContain("savedScalarPatch")
+  expect(kinds).toContain("envelopePoints")
+  expect(kinds).not.toContain("runtimePatch")
+  pool.dispose()
+})

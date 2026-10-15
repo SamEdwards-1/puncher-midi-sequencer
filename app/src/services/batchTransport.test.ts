@@ -91,3 +91,106 @@ describe("batch worker binary transport", () => {
     expect(() => reader.accept(unexpected)).toThrow(/record/)
   })
 })
+
+it("sends only a changed dense envelope and rejects stale bases before changing resident references", () => {
+  const sender = new BatchPatchSender()
+  const receiver = new BatchPatchReceiver()
+  const patch = createDefaultPatch()
+  patch.size = 64
+  patch.steps.forEach((step, index) => {
+    step.envelopes = [
+      {
+        id: index,
+        cc: 74,
+        channel: 1,
+        points: Array.from({ length: 256 }, (_, point) => ({
+          time: point / 255,
+          value: point % 128,
+        })),
+      },
+    ]
+  })
+  const operation = {
+    kind: "preview",
+    mode: "events",
+    step: 0,
+    budget: 256,
+  } as const
+  const first = receiver.accept(sender.encode(1, 7, patch, operation))
+  const steps = patch.steps.map((step, index) =>
+    index === 7
+      ? {
+          ...step,
+          envelopes: step.envelopes.map((e) => ({
+            ...e,
+            points: e.points.map((point, i) =>
+              i === 3 ? { ...point, value: 99 } : point,
+            ),
+          })),
+        }
+      : step,
+  )
+  const edited = { ...patch, steps }
+  const next = sender.encode(2, 8, edited, operation)
+  expect(next.byteLength).toBeLessThan(5000)
+  const message = decodeBinaryMessage(next)
+  expect(message.records[0].kind).toBe("envelopePoints")
+  if (
+    message.kind !== "commands" ||
+    message.records[0].kind !== "envelopePoints"
+  )
+    throw new Error("Expected envelope delta")
+  const stale = encodeBinaryMessage({
+    ...message,
+    records: [
+      { ...message.records[0], baseRevision: 6 },
+      ...message.records.slice(1),
+    ],
+  })
+  expect(() => receiver.accept(stale)).toThrow(/revision/)
+  const second = receiver.accept(next)
+  expect(second.patch.steps[7].envelopes[0].points[3].value).toBe(99)
+  expect(second.patch.voices).toBe(first.patch.voices)
+  expect(second.patch.steps[0]).toBe(first.patch.steps[0])
+})
+
+it("installs exports once, preserves warm patch identity and requires a cold patch after worker restart", () => {
+  const sender = new BatchPatchSender()
+  const receiver = new BatchPatchReceiver()
+  const patch = createDefaultPatch()
+  const operation = {
+    kind: "export",
+    options: {
+      voices: [0] as const,
+      ccs: [],
+      layout: "combined" as const,
+      passes: 1,
+    },
+    budget: 256,
+  } as const
+  const first = sender.encode(1, 1, patch, operation)
+  const cold = receiver.accept(first)
+  const warm = sender.encode(2, 2, patch, operation)
+  expect(warm.byteLength).toBeLessThan(first.byteLength / 10)
+  expect(receiver.accept(warm).patch).toBe(cold.patch)
+  expect(() => new BatchPatchReceiver().accept(warm)).toThrow(/patch/)
+  const restarted = new BatchPatchSender().encode(3, 3, patch, operation)
+  expect(new BatchPatchReceiver().accept(restarted).patch).toEqual(patch)
+})
+
+it("does not let a cancelled prepared packet commit over a newer dispatched patch", () => {
+  const sender = new BatchPatchSender()
+  const patch = createDefaultPatch()
+  const next = setVoice(patch, 0, { velocity: 101 })
+  const operation = {
+    kind: "preview",
+    mode: "step",
+    step: 0,
+    budget: 256,
+  } as const
+  const abandoned = sender.prepare(1, 1, patch, operation)
+  sender.encode(2, 2, next, operation)
+  abandoned.commit()
+  const warm = decodeBinaryMessage(sender.encode(3, 3, next, operation))
+  expect(warm.records).toHaveLength(1)
+})

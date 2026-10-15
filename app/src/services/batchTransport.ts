@@ -1,4 +1,5 @@
 import {
+  applyBinaryPatchCommand,
   BINARY_LIMITS,
   type BinaryCommand,
   type BinaryIdentity,
@@ -12,6 +13,8 @@ import {
   type StepNote,
 } from "@midiseq/core"
 
+import { deltaCommands, diffPatch } from "./patchDelta"
+
 export type BatchOperation = Extract<
   BinaryCommand,
   { kind: "preview" | "export" }
@@ -22,6 +25,7 @@ export const BATCH_CHUNK = 256
 export class BatchPatchSender {
   private patch: PatchJSON | null = null
   private sequence = 0
+  private revision = 0
   encode(
     job: number,
     revision: number,
@@ -39,12 +43,19 @@ export class BatchPatchSender {
     operation: BatchOperation,
   ) {
     const records: BinaryCommand[] = []
-    if (operation.kind === "preview" && patch !== this.patch)
-      records.push({ kind: "patch", patch })
-    records.push(operation)
+    if (patch !== this.patch) {
+      const delta = this.patch ? diffPatch(this.patch, patch) : null
+      if (!delta) records.push({ kind: "patch", patch })
+      else if (delta.changes.length)
+        records.push(...deltaCommands(delta, this.revision, revision))
+    }
+    // The patch argument is the sole source of patch identity for every job kind.
+    const { patch: _patch, ...request } = operation
+    records.push(request)
+    const sequence = ++this.sequence
     const buffer = encodeBinaryMessage({
       kind: "commands",
-      sequence: ++this.sequence,
+      sequence,
       revision,
       run: 0,
       job,
@@ -54,7 +65,9 @@ export class BatchPatchSender {
     return {
       buffer,
       commit: () => {
+        if (this.sequence !== sequence) return
         this.patch = patch
+        this.revision = revision
       },
     }
   }
@@ -64,6 +77,7 @@ export class BatchPatchSender {
 export class BatchPatchReceiver {
   private patch: PatchJSON | null = null
   private sequence = 0
+  private revision = 0
   accept(buffer: ArrayBuffer) {
     const packet = decodeBinaryMessage(buffer)
     if (
@@ -76,11 +90,39 @@ export class BatchPatchReceiver {
     if (packet.sequence <= this.sequence)
       throw new Error("Invalid batch request sequence")
     let patch = this.patch
+    let revision = this.revision
     let operation: BatchOperation | undefined
     for (const record of packet.records) {
-      if (record.kind === "patch" && operation === undefined)
+      if (record.kind === "patch" && operation === undefined) {
         patch = record.patch
-      else if (
+        revision = packet.revision
+      } else if (
+        ["savedScalarPatch", "patchDelta", "envelopePoints"].includes(
+          record.kind,
+        ) &&
+        operation === undefined
+      ) {
+        if (
+          !patch ||
+          !("baseRevision" in record) ||
+          record.baseRevision !== revision
+        )
+          throw new Error("Batch patch revision mismatch; cold resync required")
+        if (
+          record.kind === "envelopePoints" &&
+          patch.steps[record.step].envelopes.filter(
+            (e) => String(e.id) === String(record.envelopeId),
+          ).length !== 1
+        )
+          throw new Error(
+            "Batch envelope identity mismatch; cold resync required",
+          )
+        const next = applyBinaryPatchCommand(patch, record)
+        if (diffPatch(patch, next) === null)
+          throw new Error("Batch patch requires cold resync")
+        patch = next
+        revision = packet.revision
+      } else if (
         (record.kind === "preview" || record.kind === "export") &&
         operation === undefined
       ) {
@@ -99,6 +141,7 @@ export class BatchPatchReceiver {
       throw new Error("Incomplete batch preview")
     this.patch = patch
     this.sequence = packet.sequence
+    this.revision = packet.revision
     const { kind: _kind, records: _records, ...identity } = packet
     return { patch, operation, identity: { ...identity, job: packet.job } }
   }

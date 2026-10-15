@@ -18,6 +18,8 @@ import {
   type WasmRuntime,
 } from "@midiseq/core"
 
+import { deltaCommands, diffPatch } from "./patchDelta"
+
 export type BatchEngineProfile = (
   sample:
     | (AbiMeasurement & {
@@ -136,8 +138,7 @@ class NativeBatchEngine {
     const from = options.from ?? this.initial?.snapshot
     if (!from) throw new Error("Batch reset snapshot missing")
     const commands: BinaryCommand[] = []
-    if (this.patch !== patch)
-      commands.push({ kind: "runtimePatch", patch: enginePatch(patch) })
+    if (this.patch !== patch) commands.push(...this.patchCommands(patch))
     commands.push(
       { kind: "restore", snapshot: from },
       {
@@ -228,10 +229,8 @@ class NativeBatchEngine {
       },
       setPatch: (next) => {
         check()
-        this.invoke(
-          [{ kind: "runtimePatch", patch: enginePatch(next) }],
-          this.revision + 1,
-        )
+        if (next === this.patch) return
+        this.invoke(this.patchCommands(next), this.revision + 1)
         this.patch = next
       },
       setActions: (actions) => {
@@ -282,6 +281,13 @@ class NativeBatchEngine {
       },
     }
   }
+  private patchCommands(next: PatchJSON): BinaryCommand[] {
+    const delta = diffPatch(this.patch, next)
+    return delta
+      ? deltaCommands(delta, this.revision, this.revision + 1)
+      : [{ kind: "runtimePatch", patch: enginePatch(next) }]
+  }
+
   dispose() {
     if (this.dead) return
     try {
