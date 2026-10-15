@@ -3,7 +3,7 @@ import type RootStore from "../../stores/RootStore"
 import { distribution, jsonBytes, PLAN } from "./model"
 
 export const APP_STRESS_PLAN = {
-  schema: 1,
+  schema: PLAN.schema,
   points: [2, 256],
   edits: 256,
   cadenceMs: 8,
@@ -169,6 +169,7 @@ export function attachAppStress(root: RootStore) {
       }
       const firstBatchMs = performance.now() - playAt
       await wait(APP_STRESS_PLAN.warmupMs)
+      const roundsBefore = root.player.roundStats.report()
       root.player.stats.reset()
       root.player.roundStats.reset()
       const workerBefore = { ...root.player.workerMetrics }
@@ -254,6 +255,7 @@ export function attachAppStress(root: RootStore) {
         actualEditIntervalsMs: optional(gaps),
         frameIntervalsMs: framesAtEnd,
         workerBefore,
+        roundsBefore,
         workerAtEnd,
         whileEditing,
         afterDrain,

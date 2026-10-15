@@ -184,6 +184,7 @@ export async function runLive(scenario: Scenario) {
       maxLateMs,
       routeMs,
       worker: { ...player.workerMetrics },
+      rounds: player.roundStats.report(),
       scheduler: player.stats.report(),
       frameIntervalsMs: optionalDistribution(frames),
       syntheticInputDelayMs: optionalDistribution(inputDelay),

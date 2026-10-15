@@ -1,16 +1,41 @@
-/** Compare the complete consumer value outside timing; no lossy hash comparison. */
-export const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, item) => {
-    if (typeof item === "number" && !Number.isFinite(item))
-      return { $number: String(item) }
-    if (item !== null && typeof item === "object" && !Array.isArray(item))
-      return Object.fromEntries(
-        Object.keys(item)
+/** Compare complete consumer values outside timing, including JS value distinctions. */
+export const canonical = (value: unknown): string => {
+  const tagged = (item: unknown): unknown => {
+    if (item === null) return ["null"]
+    if (typeof item === "number")
+      return [
+        "number",
+        Object.is(item, -0)
+          ? "-0"
+          : Number.isFinite(item)
+            ? item
+            : String(item),
+      ]
+    if (typeof item === "undefined") return ["undefined"]
+    if (typeof item === "string" || typeof item === "boolean")
+      return [typeof item, item]
+    if (ArrayBuffer.isView(item))
+      return [
+        "view",
+        item.constructor.name,
+        Array.from(
+          new Uint8Array(item.buffer, item.byteOffset, item.byteLength),
+        ),
+      ]
+    if (Array.isArray(item)) return ["array", item.map(tagged)]
+    if (typeof item === "object") {
+      const object = item as Record<string, unknown>
+      return [
+        "object",
+        Object.keys(object)
           .sort()
-          .map((key) => [key, item[key]]),
-      )
-    return item
-  })
+          .map((key) => [key, tagged(object[key])]),
+      ]
+    }
+    throw new Error("Unsupported parity value")
+  }
+  return JSON.stringify(tagged(value))
+}
 export const median = (values: number[]): number => {
   if (values.length === 0) throw new Error("Empty sample")
   const sorted = [...values].sort((a, b) => a - b)
@@ -54,7 +79,7 @@ export const TASKS: Task[] = [
   "audioEvents",
 ]
 export const PLAN = {
-  schema: 1,
+  schema: 2,
   seed: 17,
   workers: 5,
   warmups: 3,

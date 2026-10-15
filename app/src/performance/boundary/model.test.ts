@@ -14,8 +14,16 @@ describe("boundary benchmark safeguards", () => {
     expect(distribution(Array.from({ length: 100 }, (_, i) => i)).p99).toBe(98)
     expect(summarizeWorkers([[1, 1, 1], [9]])).toBe(5)
   })
-  it("does not let JSON hide nonfinite parity mismatches", () => {
+  it("does not let serialization hide full-value parity mismatches", () => {
     expect(canonical({ value: NaN })).not.toBe(canonical({ value: null }))
+    expect(canonical({ value: -0 })).not.toBe(canonical({ value: 0 }))
+    expect(canonical({ value: undefined })).not.toBe(canonical({}))
+    expect(canonical(new Uint8Array([1, 2]))).not.toBe(
+      canonical({ 0: 1, 1: 2 }),
+    )
+    expect(canonical({ value: NaN })).not.toBe(
+      canonical({ value: { $number: "NaN" } }),
+    )
     expect(canonical({ a: Infinity, b: new Uint8Array([1, 2]) })).toBe(
       canonical({ b: new Uint8Array([1, 2]), a: Infinity }),
     )

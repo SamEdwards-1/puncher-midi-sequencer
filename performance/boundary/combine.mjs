@@ -21,7 +21,11 @@ if (!engine.complete || engine.failure) throw new Error("Invalid engine phase")
 if (
   live.live.some(
     (row) =>
-      row.visibilityAtStart !== "visible" || row.visibilityAtEnd !== "visible",
+      (engine.info.plan.schema === 2 && !row.rounds) ||
+      row.worker.backend !== row.mode ||
+      row.rounds?.failures ||
+      row.visibilityAtStart !== "visible" ||
+      row.visibilityAtEnd !== "visible",
   )
 )
   throw new Error("Live visibility was not controlled")
@@ -41,6 +45,13 @@ const liveSeen = new Set(
   live.live.map((r) => `${r.pair}/${r.scenario}/${r.mode}`),
 )
 if (
+  engine.engine.length !==
+    engine.independentWorkerPairs *
+      2 *
+      engine.info.fixtures.length *
+      engine.info.tasks.length ||
+  live.live.length !==
+    live.independentWorkerPairs * 2 * live.info.scenarios.length ||
   engineSeen.size !== engine.engine.length ||
   liveSeen.size !== live.live.length
 )
@@ -83,6 +94,7 @@ if (appPath) {
     app.failure ||
     app.errors.length ||
     app.revision !== engine.revision ||
+    app.appStressPlan.schema !== engine.info.plan.schema ||
     app.independentWorkerPairs !== engine.independentWorkerPairs ||
     app.environment.cpu !== engine.environment.cpu ||
     app.environment.browserVersion.product !==
@@ -93,9 +105,17 @@ if (appPath) {
     app.appStress.map((row) => `${row.pair}/${row.points}/${row.mode}`),
   )
   if (
+    app.appStress.length !==
+      app.independentWorkerPairs * 2 * app.appStressPlan.points.length ||
     seen.size !== app.appStress.length ||
     app.appStress.some(
       (row) =>
+        (engine.info.plan.schema === 2 && !row.roundsBefore) ||
+        row.workerAtEnd.backend !== row.mode ||
+        row.roundsBefore?.failures ||
+        row.whileEditing.rounds.failures ||
+        row.afterDrain.rounds.failures ||
+        row.requestedCadenceMs !== app.appStressPlan.cadenceMs ||
         row.visibilityAtStart !== "visible" ||
         row.visibilityAtEnd !== "visible" ||
         row.edits !== app.appStressPlan.edits ||

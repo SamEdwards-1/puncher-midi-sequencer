@@ -50,8 +50,11 @@ for (const row of data.engine) {
 for (const row of data.live) {
   const key = `live/${row.scenario}/${row.mode}`
   if (
+    (data.info.plan.schema === 2 && !row.rounds) ||
+    row.worker.backend !== row.mode ||
     !row.worker.batches ||
     row.worker.failures ||
+    row.rounds?.failures ||
     row.ticks !== data.info.plan.liveTicks
   )
     throw new Error("Failed live workload")
@@ -78,8 +81,15 @@ for (const row of data.live) {
 for (const row of data.appStress ?? []) {
   const key = `appStress/${row.points}/${row.mode}`
   if (
+    (data.info.plan.schema === 2 && !row.roundsBefore) ||
     row.edits !== data.appStressPlan.edits ||
+    row.requestedCadenceMs !== data.appStressPlan.cadenceMs ||
+    row.finalValue !== data.appStressPlan.edits % 128 ||
+    row.workerAtEnd.backend !== row.mode ||
     row.workerAtEnd.failures ||
+    row.roundsBefore?.failures ||
+    row.whileEditing.rounds.failures ||
+    row.afterDrain.rounds.failures ||
     row.visibilityAtStart !== "visible" ||
     row.visibilityAtEnd !== "visible"
   )
@@ -131,6 +141,16 @@ if (freeze || compare) {
     )
   )
     throw new Error("Uncontrolled live-page visibility")
+  if (
+    data.engine.length !==
+      data.independentWorkerPairs *
+        2 *
+        data.info.fixtures.length *
+        data.info.tasks.length ||
+    data.live.length !==
+      data.independentWorkerPairs * 2 * data.info.scenarios.length
+  )
+    throw new Error("Unexpected worker matrix size")
   const seen = new Set()
   for (const row of data.engine) {
     const key = `${row.pair}/${row.fixture}/${row.task}/${row.mode}`
@@ -156,6 +176,11 @@ if (freeze || compare) {
           throw new Error("Incomplete live matrix")
     }
   if (data.appStressPlan) {
+    if (
+      data.appStress.length !==
+      data.independentWorkerPairs * 2 * data.appStressPlan.points.length
+    )
+      throw new Error("Unexpected app stress matrix size")
     const seenApp = new Set(
       (data.appStress ?? []).map(
         (row) => `${row.pair}/${row.points}/${row.mode}`,
@@ -173,6 +198,13 @@ if (freeze || compare) {
     throw new Error("Duplicate live workers")
 }
 if (freeze) {
+  if (
+    data.info.plan.schema !== 2 ||
+    (data.appStressPlan && data.appStressPlan.schema !== 2)
+  )
+    throw new Error(
+      "Freeze requires reviewed harness schema 2; retain legacy evidence and recapture a paired baseline",
+    )
   if (existsSync(freeze))
     throw new Error(
       "Refusing to overwrite frozen gates; choose a fresh timestamped file",
@@ -215,7 +247,8 @@ if (freeze) {
     freeze,
     JSON.stringify(
       {
-        schema: 1,
+        schema: 2,
+        harnessSchema: data.info.plan.schema,
         baselineRevision: data.revision,
         environment: data.environment,
         appStressPlan: data.appStressPlan ?? null,
@@ -236,6 +269,16 @@ if (freeze) {
 }
 if (compare) {
   const gates = JSON.parse(readFileSync(compare, "utf8"))
+  if (gates.schema !== 1 && gates.schema !== 2)
+    throw new Error("Unsupported comparison gate schema")
+  const harnessSchema = gates.schema === 1 ? 1 : gates.harnessSchema
+  if (
+    harnessSchema !== data.info.plan.schema ||
+    (data.appStressPlan && data.appStressPlan.schema !== harnessSchema)
+  )
+    throw new Error(
+      "Incompatible harness schema; retain the old gates and recapture a paired pre-binary baseline",
+    )
   if (
     JSON.stringify(gates.appStressPlan ?? null) !==
       JSON.stringify(data.appStressPlan ?? null) ||
@@ -279,6 +322,7 @@ process.stdout.write(
   JSON.stringify(
     {
       revision: data.revision,
+      harnessSchema: data.info.plan.schema,
       independentWorkerPairs: data.independentWorkerPairs,
       aggregation:
         "median of per-worker medians; live metrics median of independent runs; p95 >=20 independent workers, p99 >=100; exploratory order statistics",
