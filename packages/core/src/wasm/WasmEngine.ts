@@ -1,4 +1,5 @@
 import {
+  applyBinaryPatchChanges,
   BINARY_HEADER_BYTES,
   BINARY_LIMITS,
   BINARY_SCALAR_FIELDS,
@@ -467,6 +468,10 @@ export class WasmEngine {
         case "patch":
           this.patch = command.patch
           break
+        case "patchDelta":
+          this.patch = applyBinaryPatchChanges(this.patch, command.changes)
+          break
+        case "savedScalarPatch":
         case "scalarPatch":
           this.patch = patchScalar(
             this.patch,

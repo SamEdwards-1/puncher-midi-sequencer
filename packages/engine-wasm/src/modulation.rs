@@ -181,6 +181,15 @@ impl Index {
         }
         s
     }
+    pub fn refresh_step(&mut self, step: usize) {
+        let own = &self.patch.steps[step];
+        let mut by_cc = HashMap::new();
+        for (i, e) in own.envelopes.iter().enumerate() {
+            by_cc.entry(e.cc).or_insert(i);
+        }
+        self.envelopes[step] = by_cc;
+        self.has_points[step] = own.envelopes.iter().any(|e| !e.points.is_empty());
+    }
     fn value(&self, i: usize, step: usize, time: f64) -> Option<&Value> {
         let m = &self.patch.modulations[i];
         let e = self.envelopes[step].get(&m.cc)?;

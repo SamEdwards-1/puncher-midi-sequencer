@@ -44,6 +44,8 @@ const assertReceiver = (
       "dispose",
       "envelopePoints",
       "scalarPatch",
+      "savedScalarPatch",
+      "patchDelta",
     ].includes(kind)
   )
     malformed("Worker-only record rejected by WASM receiver")
