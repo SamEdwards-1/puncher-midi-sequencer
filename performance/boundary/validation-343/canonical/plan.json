@@ -1,0 +1,1133 @@
+{
+  "schema": "canonical343-orchestration-v1",
+  "captureId": "canonical-final343-20261015T081443Z",
+  "orchestrationSHA256": "9c3c107b06b237a038c2dd06b336fbfd1c83f4cb2521fdc3eb39789f0a2dc391",
+  "productionRefs": {
+    "baseline": "2ca8dd4d8f4252f62bf313d20c13d3554494dc55",
+    "candidate": "0322b97eafc813476e879d5c986abb4e442ae516"
+  },
+  "harnessRef": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+  "manifestSHA256": "a74a12c37c217ce5416ff5efa7aa11cbe118484524027732e2e595d5beb566ca",
+  "sourceCounterbalance": "blocks2/2/1; engine+short B,B,C,C,B first; service+long C,C,B,B,C first;10/10 across phases",
+  "entries": [
+    {
+      "id": "engine-b0-baseline",
+      "phase": "engine",
+      "variant": "baseline",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--engine-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-baseline.json"
+    },
+    {
+      "id": "engine-b0-candidate",
+      "phase": "engine",
+      "variant": "candidate",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--engine-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json"
+    },
+    {
+      "id": "engine-b1-candidate",
+      "phase": "engine",
+      "variant": "candidate",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--engine-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-candidate.json"
+    },
+    {
+      "id": "engine-b1-baseline",
+      "phase": "engine",
+      "variant": "baseline",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--engine-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-baseline.json"
+    },
+    {
+      "id": "engine-b2-baseline",
+      "phase": "engine",
+      "variant": "baseline",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-baseline.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--engine-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-baseline.json"
+    },
+    {
+      "id": "engine-b2-candidate",
+      "phase": "engine",
+      "variant": "candidate",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-candidate.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--engine-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-candidate.json"
+    },
+    {
+      "id": "service-b0-candidate",
+      "phase": "service",
+      "variant": "candidate",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--live-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-candidate.json"
+    },
+    {
+      "id": "service-b0-baseline",
+      "phase": "service",
+      "variant": "baseline",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--live-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-baseline.json"
+    },
+    {
+      "id": "service-b1-baseline",
+      "phase": "service",
+      "variant": "baseline",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--live-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-baseline.json"
+    },
+    {
+      "id": "service-b1-candidate",
+      "phase": "service",
+      "variant": "candidate",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--live-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-candidate.json"
+    },
+    {
+      "id": "service-b2-candidate",
+      "phase": "service",
+      "variant": "candidate",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-candidate.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--live-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-candidate.json"
+    },
+    {
+      "id": "service-b2-baseline",
+      "phase": "service",
+      "variant": "baseline",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-baseline.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--live-only"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-baseline.json"
+    },
+    {
+      "id": "short-b0-baseline",
+      "phase": "short",
+      "variant": "baseline",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "256",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-baseline.json"
+    },
+    {
+      "id": "short-b0-candidate",
+      "phase": "short",
+      "variant": "candidate",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "256",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-candidate.json"
+    },
+    {
+      "id": "short-b1-candidate",
+      "phase": "short",
+      "variant": "candidate",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "256",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-candidate.json"
+    },
+    {
+      "id": "short-b1-baseline",
+      "phase": "short",
+      "variant": "baseline",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "256",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-baseline.json"
+    },
+    {
+      "id": "short-b2-baseline",
+      "phase": "short",
+      "variant": "baseline",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-baseline.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "256",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-baseline.json"
+    },
+    {
+      "id": "short-b2-candidate",
+      "phase": "short",
+      "variant": "candidate",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-candidate.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "256",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-candidate.json"
+    },
+    {
+      "id": "long-b0-candidate",
+      "phase": "long",
+      "variant": "candidate",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "3750",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-candidate.json"
+    },
+    {
+      "id": "long-b0-baseline",
+      "phase": "long",
+      "variant": "baseline",
+      "block": 0,
+      "count": 2,
+      "offset": 0,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 0,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 1,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "3750",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-baseline.json"
+    },
+    {
+      "id": "long-b1-baseline",
+      "phase": "long",
+      "variant": "baseline",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-baseline.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "3750",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-baseline.json"
+    },
+    {
+      "id": "long-b1-candidate",
+      "phase": "long",
+      "variant": "candidate",
+      "block": 1,
+      "count": 2,
+      "offset": 2,
+      "sourceOrder": [
+        "baseline",
+        "candidate"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 2,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        },
+        {
+          "localPair": 1,
+          "derivedPair": 3,
+          "backendOrder": [
+            "wasm",
+            "typescript"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-candidate.json",
+        "--workers",
+        "2",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "3750",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-candidate.json"
+    },
+    {
+      "id": "long-b2-candidate",
+      "phase": "long",
+      "variant": "candidate",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${CANDIDATE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${CANDIDATE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-candidate.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "3750",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-candidate.json"
+    },
+    {
+      "id": "long-b2-baseline",
+      "phase": "long",
+      "variant": "baseline",
+      "block": 2,
+      "count": 1,
+      "offset": 4,
+      "sourceOrder": [
+        "candidate",
+        "baseline"
+      ],
+      "pairMapping": [
+        {
+          "localPair": 0,
+          "derivedPair": 4,
+          "backendOrder": [
+            "typescript",
+            "wasm"
+          ]
+        }
+      ],
+      "cwd": "${BASELINE_REPO}",
+      "command": [
+        "${NODE_HOME}\\node.exe",
+        "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+        "--source-repo",
+        "${BASELINE_REPO}",
+        "--build",
+        "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build",
+        "--out",
+        "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-baseline.json",
+        "--workers",
+        "1",
+        "--browser",
+        "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+        "--app-stress",
+        "--app-edits",
+        "3750",
+        "--app-cadence-ms",
+        "8"
+      ],
+      "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-baseline.json"
+    }
+  ],
+  "rowsPerRevision": {
+    "engine": 280,
+    "service": 50,
+    "short": 20,
+    "long": 20
+  },
+  "complete": false
+}

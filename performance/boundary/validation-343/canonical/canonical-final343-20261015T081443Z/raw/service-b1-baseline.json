@@ -1,0 +1,3358 @@
+{
+  "schema": 1,
+  "capturedAt": "2026-10-15T09:03:05.660Z",
+  "revision": "2ca8dd4d8f4252f62bf313d20c13d3554494dc55",
+  "dirty": [
+    "?? app/src/performance/boundary/",
+    "?? performance/boundary/"
+  ],
+  "environment": {
+    "platform": "win32",
+    "osRelease": "10.0.26200",
+    "cpu": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "logicalCPUs": 12,
+    "totalMemoryBytes": 34166222848,
+    "node": "v24.21.0",
+    "browser": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+    "browserLaunch": {
+      "schema": 1,
+      "executable": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+      "argv": [
+        "--headless=new",
+        "--disable-extensions",
+        "--disable-component-extensions-with-background-pages",
+        "--remote-debugging-port=0",
+        "--user-data-dir=${PROFILE_019}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--autoplay-policy=no-user-gesture-required",
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "about:blank"
+      ],
+      "profile": "${PROFILE_019}",
+      "freshTaskOwnedProfile": true,
+      "extensionsDisabledByFlag": true
+    },
+    "flags": "headless; --disable-extensions; --disable-component-extensions-with-background-pages; fresh task-owned temporary process/profile; no CPU/network throttling; background throttling disabled; live phase active-page focus emulation",
+    "browserVersion": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/151.0.7922.34",
+      "revision": "@782af9cb30a53f54487e5d2e44738645a8ec457c",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+      "jsVersion": "15.1.206.8"
+    },
+    "browserIsolation": {
+      "schema": 1,
+      "inspected": true,
+      "contexts": [
+        {
+          "id": 1,
+          "origin": "://",
+          "name": ""
+        },
+        {
+          "id": 2,
+          "origin": "http://127.0.0.1:56314",
+          "name": ""
+        },
+        {
+          "id": 3,
+          "origin": "http://127.0.0.1:56314",
+          "name": ""
+        },
+        {
+          "id": 4,
+          "origin": "http://127.0.0.1:56314",
+          "name": ""
+        },
+        {
+          "id": 5,
+          "origin": "http://127.0.0.1:56314",
+          "name": ""
+        },
+        {
+          "id": 6,
+          "origin": "http://127.0.0.1:56314",
+          "name": ""
+        }
+      ],
+      "targets": [
+        {
+          "targetId": "E44C46DDFF3E025496981B0D505FDC16",
+          "type": "page",
+          "url": "about:blank"
+        },
+        {
+          "targetId": "F6211723B868162F670A11C0FBDFD9B2",
+          "type": "page",
+          "url": "http://127.0.0.1:56314/typescript/"
+        }
+      ]
+    }
+  },
+  "independentWorkerPairs": 2,
+  "engine": [],
+  "live": [
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "scenario": "normal",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 28,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 5,
+        "roundTripMs": 16.899999976158142,
+        "maxRoundTripMs": 16.899999976158142,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2257.800000011921,
+      "messages": 4759,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 4.8000001311302185,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 90,
+        "workerMs": 20.79999989271164,
+        "roundTripMs": 48.80000001192093,
+        "maxRoundTripMs": 2.300000011920929,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 183,
+        "patchesSent": 1,
+        "current": 183,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 0.5
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 1,
+          "max": 3.300000011920929
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "p99": 0.7999999523162842,
+          "max": 10.699999988079071
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 0.699999988079071,
+          "p99": 1.5,
+          "max": 14.5
+        }
+      },
+      "scheduler": {
+        "ticks": 90,
+        "p50": 0.699999988079071,
+        "p95": 1.199999988079071,
+        "p99": 3.800000011920929,
+        "max": 3.800000011920929,
+        "maxGap": 26.600000023841858,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.60000000000002,
+        "p95": 101.20000000000005,
+        "p99": null,
+        "max": 101.40000000000009
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0.09999996423721313,
+        "p95": null,
+        "p99": null,
+        "max": 0.20000004768371582
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 284,
+        "receivedMessages": 376,
+        "sentObjectJSONShapeBytes": 526356,
+        "receivedObjectJSONShapeBytes": 873913,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 284,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 0.7000000476837158
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.2999999523162842
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 96,
+          "binaryPackets": 0,
+          "commandRecords": 96,
+          "patchCommands": 0,
+          "renderCommands": 91,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 91,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 91
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 91
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "scenario": "dense",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 59.19999998807907,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 3.400000035762787,
+        "roundTripMs": 33.60000002384186,
+        "maxRoundTripMs": 33.60000002384186,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2257.5,
+      "messages": 4785,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 2.6000001430511475,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 90,
+        "workerMs": 21,
+        "roundTripMs": 50.1000000834465,
+        "maxRoundTripMs": 1,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 184,
+        "patchesSent": 1,
+        "current": 184,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 10.400000035762787
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.5,
+          "max": 2.900000035762787
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.3999999761581421,
+          "max": 30.299999952316284
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 0.5,
+          "p99": 0.699999988079071,
+          "max": 43.60000002384186
+        }
+      },
+      "scheduler": {
+        "ticks": 90,
+        "p50": 0.699999988079071,
+        "p95": 1,
+        "p99": 1.199999988079071,
+        "max": 1.199999988079071,
+        "maxGap": 26.19999998807907,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.5,
+        "p95": 101.19999999999982,
+        "p99": null,
+        "max": 101.20000000000073
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0,
+        "p95": null,
+        "p99": null,
+        "max": 0.10000002384185791
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 285,
+        "receivedMessages": 381,
+        "sentObjectJSONShapeBytes": 5639118,
+        "receivedObjectJSONShapeBytes": 891905,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 285,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 12.100000023841858
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 96,
+          "binaryPackets": 0,
+          "commandRecords": 96,
+          "patchCommands": 0,
+          "renderCommands": 91,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 91,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 91
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 91
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "scenario": "scalar",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 56.40000003576279,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 3,
+        "roundTripMs": 31.5,
+        "maxRoundTripMs": 31.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2284.800000011921,
+      "messages": 4261,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.20000022649765,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 86,
+        "workerMs": 20.000000178813934,
+        "roundTripMs": 133.89999997615814,
+        "maxRoundTripMs": 14,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 206,
+        "patchesSent": 9,
+        "current": 198,
+        "stale": 0,
+        "dropped": 8,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 9.699999988079071,
+          "max": 10.5
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.5999999642372131,
+          "max": 2.800000011920929
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 3.599999964237213,
+          "p99": 22.80000001192093,
+          "max": 30.899999976158142
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 3.800000011920929,
+          "p99": 32.09999996423721,
+          "max": 44.19999998807907
+        }
+      },
+      "scheduler": {
+        "ticks": 86,
+        "p50": 0.699999988079071,
+        "p95": 10.5,
+        "p99": 14.200000047683716,
+        "max": 14.200000047683716,
+        "maxGap": 47.39999997615814,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 23,
+        "p50": 100.69999999999982,
+        "p95": 101.09999999999945,
+        "p99": null,
+        "max": 101.10000000000036
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 19.100000023841858,
+        "p95": null,
+        "p99": null,
+        "max": 26.19999998807907
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 311,
+        "receivedMessages": 400,
+        "sentObjectJSONShapeBytes": 48274176,
+        "receivedObjectJSONShapeBytes": 817651,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 311,
+          "p50": 0,
+          "p95": 9.100000023841858,
+          "p99": 10.5,
+          "max": 16.5
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 100,
+          "binaryPackets": 0,
+          "commandRecords": 100,
+          "patchCommands": 8,
+          "renderCommands": 87,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 88,
+          "binaryReplies": 0,
+          "replyRecords": 87,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 87,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 87
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "scenario": "drag",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 55.39999997615814,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 3.100000023841858,
+        "roundTripMs": 30.69999998807907,
+        "maxRoundTripMs": 30.69999998807907,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2276,
+      "messages": 4833,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 2.6999998688697815,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 86,
+        "workerMs": 20.300000369548798,
+        "roundTripMs": 127.79999995231628,
+        "maxRoundTripMs": 13.199999988079071,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 233,
+        "patchesSent": 9,
+        "current": 225,
+        "stale": 0,
+        "dropped": 8,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 9.800000011920929,
+          "max": 10.899999976158142
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.2999999523162842,
+          "p99": 0.30000001192092896,
+          "max": 2.800000011920929
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 2.5,
+          "p99": 23.500000059604645,
+          "max": 27.80000001192093
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 2.800000011920929,
+          "p99": 33,
+          "max": 40.40000003576279
+        }
+      },
+      "scheduler": {
+        "ticks": 86,
+        "p50": 0.699999988079071,
+        "p95": 9.900000035762787,
+        "p99": 13.300000011920929,
+        "max": 13.300000011920929,
+        "maxGap": 41.39999997615814,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 21,
+        "p50": 100.89999999999964,
+        "p95": 200.90000000000146,
+        "p99": null,
+        "max": 201.1999999999989
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 19.30000001192093,
+        "p95": null,
+        "p99": null,
+        "max": 21.099999964237213
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 338,
+        "receivedMessages": 427,
+        "sentObjectJSONShapeBytes": 48318171,
+        "receivedObjectJSONShapeBytes": 927122,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 338,
+          "p50": 0,
+          "p95": 9,
+          "p99": 10.200000047683716,
+          "max": 11
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 100,
+          "binaryPackets": 0,
+          "commandRecords": 100,
+          "patchCommands": 8,
+          "renderCommands": 87,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 88,
+          "binaryReplies": 0,
+          "replyRecords": 87,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 87,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 87
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "typescript",
+      "scenario": "contention",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 58.30000001192093,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 3.199999988079071,
+        "roundTripMs": 35,
+        "maxRoundTripMs": 35,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2377.399999976158,
+      "messages": 4430,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 2.9999999403953552,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 64,
+        "workerMs": 20.49999988079071,
+        "roundTripMs": 42.69999969005585,
+        "maxRoundTripMs": 2.300000011920929,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 171,
+        "patchesSent": 1,
+        "current": 171,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 10
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.5999999642372131,
+          "max": 3
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 1.2000000476837158,
+          "max": 29.099999964237213
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 0.6000000238418579,
+          "p99": 1.5,
+          "max": 42.09999996423721
+        }
+      },
+      "scheduler": {
+        "ticks": 64,
+        "p50": 0.699999988079071,
+        "p95": 2.099999964237213,
+        "p99": 3,
+        "max": 3,
+        "maxGap": 138.69999998807907,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 8,
+        "stalled": 300.10000002384186,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 11,
+        "p50": 201.20000000000073,
+        "p95": null,
+        "p99": null,
+        "max": 201.5
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 120.19999998807907,
+        "p95": null,
+        "p99": null,
+        "max": 120.39999997615814
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 246,
+        "receivedMessages": 346,
+        "sentObjectJSONShapeBytes": 5613231,
+        "receivedObjectJSONShapeBytes": 823230,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 246,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 10.199999988079071
+        },
+        "inspectionMs": {
+          "count": 136,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 70,
+          "binaryPackets": 0,
+          "commandRecords": 70,
+          "patchCommands": 0,
+          "renderCommands": 65,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 66,
+          "binaryReplies": 0,
+          "replyRecords": 65,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 65
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 65
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "scenario": "normal",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 37.09999996423721,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 4.799999952316284,
+        "batches": 1,
+        "workerMs": 4.5,
+        "roundTripMs": 27.399999976158142,
+        "maxRoundTripMs": 27.399999976158142,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2257.7000000476837,
+      "messages": 4794,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 4.800000011920929,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 4.799999952316284,
+        "batches": 90,
+        "workerMs": 52.000000059604645,
+        "roundTripMs": 78.79999965429306,
+        "maxRoundTripMs": 3.899999976158142,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 185,
+        "patchesSent": 1,
+        "current": 185,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 0.3999999761581421
+        },
+        "play": {
+          "p50": 0.20000004768371582,
+          "p95": 0.699999988079071,
+          "p99": 1.600000023841858,
+          "max": 4.899999976158142
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "p99": 1.699999988079071,
+          "max": 13.600000083446503
+        },
+        "latency": {
+          "p50": 0.3999999761581421,
+          "p95": 1,
+          "p99": 3,
+          "max": 18.900000035762787
+        }
+      },
+      "scheduler": {
+        "ticks": 90,
+        "p50": 0.9000000357627869,
+        "p95": 1.899999976158142,
+        "p99": 5.200000047683716,
+        "max": 5.200000047683716,
+        "maxGap": 26,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.49999999999999,
+        "p95": 101.29999999999995,
+        "p99": null,
+        "max": 101.4
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0.050000011920928955,
+        "p95": null,
+        "p99": null,
+        "max": 0.20000004768371582
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 286,
+        "receivedMessages": 382,
+        "sentObjectJSONShapeBytes": 528553,
+        "receivedObjectJSONShapeBytes": 881654,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 286,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 0.3999999761581421
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 96,
+          "binaryPackets": 0,
+          "commandRecords": 96,
+          "patchCommands": 0,
+          "renderCommands": 91,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 91,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 91
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 91
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "scenario": "dense",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 113,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 26.100000023841858,
+        "batches": 1,
+        "workerMs": 3.699999988079071,
+        "roundTripMs": 86.40000003576279,
+        "maxRoundTripMs": 86.40000003576279,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2292.100000023842,
+      "messages": 4885,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 4.300000250339508,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 26.100000023841858,
+        "batches": 92,
+        "workerMs": 60.39999967813492,
+        "roundTripMs": 96.60000002384186,
+        "maxRoundTripMs": 3.800000011920929,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 188,
+        "patchesSent": 1,
+        "current": 187,
+        "stale": 0,
+        "dropped": 1,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 11.100000023841858
+        },
+        "play": {
+          "p50": 0.30000001192092896,
+          "p95": 0.6000000238418579,
+          "p99": 2.199999988079071,
+          "max": 44.40000003576279
+        },
+        "wait": {
+          "p50": 0.19999998807907104,
+          "p95": 1.7999999523162842,
+          "p99": 17.500000059604645,
+          "max": 34.8999999165535
+        },
+        "latency": {
+          "p50": 0.5,
+          "p95": 2.400000035762787,
+          "p99": 18.19999998807907,
+          "max": 90.39999997615814
+        }
+      },
+      "scheduler": {
+        "ticks": 92,
+        "p50": 1.100000023841858,
+        "p95": 2.099999964237213,
+        "p99": 4.100000023841858,
+        "max": 4.100000023841858,
+        "maxGap": 36.5,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 23,
+        "p50": 100.5,
+        "p95": 101.09999999999991,
+        "p99": null,
+        "max": 101.19999999999982
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0.10000002384185791,
+        "p95": null,
+        "p99": null,
+        "max": 0.19999998807907104
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 291,
+        "receivedMessages": 401,
+        "sentObjectJSONShapeBytes": 5646146,
+        "receivedObjectJSONShapeBytes": 910049,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 291,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 11.100000023841858
+        },
+        "inspectionMs": {
+          "count": 192,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 98,
+          "binaryPackets": 0,
+          "commandRecords": 98,
+          "patchCommands": 0,
+          "renderCommands": 93,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 94,
+          "binaryReplies": 0,
+          "replyRecords": 93,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 93
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 93
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "scenario": "scalar",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 202.30000001192093,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 8.199999988079071,
+        "batches": 1,
+        "workerMs": 5.199999988079071,
+        "roundTripMs": 158.30000001192093,
+        "maxRoundTripMs": 158.30000001192093,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2309.900000035763,
+      "messages": 3043,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 4.3999998569488525,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 8.199999988079071,
+        "batches": 43,
+        "workerMs": 50.29999989271164,
+        "roundTripMs": 1082.4000000357628,
+        "maxRoundTripMs": 162.80000001192093,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 122,
+        "patchesSent": 9,
+        "current": 113,
+        "stale": 0,
+        "dropped": 9,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0.09999996423721313,
+          "p95": 18.19999998807907,
+          "p99": 22.100000023841858,
+          "max": 25.099999964237213
+        },
+        "play": {
+          "p50": 0.5,
+          "p95": 88.10000002384186,
+          "p99": 101.40000003576279,
+          "max": 109.10000002384186
+        },
+        "wait": {
+          "p50": 0.19999998807907104,
+          "p95": 42.299999952316284,
+          "p99": 50.69999998807907,
+          "max": 68.10000002384186
+        },
+        "latency": {
+          "p50": 0.699999988079071,
+          "p95": 156.89999997615814,
+          "p99": 174.10000002384186,
+          "max": 180.19999998807907
+        }
+      },
+      "scheduler": {
+        "ticks": 43,
+        "p50": 1.800000011920929,
+        "p95": 132.89999997615814,
+        "p99": 163.29999995231628,
+        "max": 163.29999995231628,
+        "maxGap": 182,
+        "late": 25,
+        "maxLate": 2.1999999410227247,
+        "stalls": 8,
+        "stalled": 723.5,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 24,
+        "p50": 100.54999999999973,
+        "p95": 100.90000000000055,
+        "p99": null,
+        "max": 101.09999999999945
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 42.54999998211861,
+        "p95": null,
+        "p99": null,
+        "max": 49.10000002384186
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 184,
+        "receivedMessages": 300,
+        "sentObjectJSONShapeBytes": 48129947,
+        "receivedObjectJSONShapeBytes": 564707,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 184,
+          "p50": 0,
+          "p95": 20.399999976158142,
+          "p99": 25.099999964237213,
+          "max": 27.19999998807907
+        },
+        "inspectionMs": {
+          "count": 102,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 57,
+          "binaryPackets": 0,
+          "commandRecords": 57,
+          "patchCommands": 8,
+          "renderCommands": 44,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 45,
+          "binaryReplies": 0,
+          "replyRecords": 44,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 44,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 44
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "scenario": "drag",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 184.69999998807907,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 42.200000047683716,
+        "batches": 1,
+        "workerMs": 7,
+        "roundTripMs": 141.69999998807907,
+        "maxRoundTripMs": 141.69999998807907,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2297.300000011921,
+      "messages": 4447,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.6999999284744263,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 42.200000047683716,
+        "batches": 63,
+        "workerMs": 55.19999986886978,
+        "roundTripMs": 781.2000000476837,
+        "maxRoundTripMs": 100.30000001192093,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 175,
+        "patchesSent": 9,
+        "current": 165,
+        "stale": 0,
+        "dropped": 10,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 10.899999976158142,
+          "p99": 19.100000023841858,
+          "max": 21.5
+        },
+        "play": {
+          "p50": 0.3999999761581421,
+          "p95": 58.80000001192093,
+          "p99": 89.19999998807907,
+          "max": 90.5
+        },
+        "wait": {
+          "p50": 0.19999998807907104,
+          "p95": 22.30000001192093,
+          "p99": 40.10000002384186,
+          "max": 66.19999998807907
+        },
+        "latency": {
+          "p50": 0.5999999642372131,
+          "p95": 96.69999998807907,
+          "p99": 145.10000002384186,
+          "max": 150.5
+        }
+      },
+      "scheduler": {
+        "ticks": 63,
+        "p50": 1.5,
+        "p95": 88.30000001192093,
+        "p99": 100.70000004768372,
+        "max": 100.70000004768372,
+        "maxGap": 109.40000003576279,
+        "late": 56,
+        "maxLate": 15.574999988079071,
+        "stalls": 6,
+        "stalled": 230.30000007152557,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 20,
+        "p50": 100.60000000000036,
+        "p95": 201.20000000000073,
+        "p99": null,
+        "max": 202.1999999999989
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 27.399999976158142,
+        "p95": null,
+        "p99": null,
+        "max": 36.89999997615814
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 257,
+        "receivedMessages": 373,
+        "sentObjectJSONShapeBytes": 48219519,
+        "receivedObjectJSONShapeBytes": 826041,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 257,
+          "p50": 0,
+          "p95": 12.300000011920929,
+          "p99": 17.80000001192093,
+          "max": 21.5
+        },
+        "inspectionMs": {
+          "count": 142,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 77,
+          "binaryPackets": 0,
+          "commandRecords": 77,
+          "patchCommands": 8,
+          "renderCommands": 64,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 65,
+          "binaryReplies": 0,
+          "replyRecords": 64,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 64,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 64
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 0,
+      "mode": "wasm",
+      "scenario": "contention",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 124.09999996423721,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 26.600000023841858,
+        "batches": 1,
+        "workerMs": 4.800000011920929,
+        "roundTripMs": 94.89999997615814,
+        "maxRoundTripMs": 94.89999997615814,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2382,
+      "messages": 4560,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 4.699999988079071,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 26.600000023841858,
+        "batches": 63,
+        "workerMs": 59.60000044107437,
+        "roundTripMs": 83.69999992847443,
+        "maxRoundTripMs": 4.100000023841858,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 174,
+        "patchesSent": 1,
+        "current": 172,
+        "stale": 0,
+        "dropped": 2,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 13.899999976158142
+        },
+        "play": {
+          "p50": 0.3999999761581421,
+          "p95": 0.6000000238418579,
+          "p99": 3.199999988079071,
+          "max": 62
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 1.199999988079071,
+          "max": 37
+        },
+        "latency": {
+          "p50": 0.5,
+          "p95": 0.8999999761581421,
+          "p99": 4.5,
+          "max": 112.89999997615814
+        }
+      },
+      "scheduler": {
+        "ticks": 63,
+        "p50": 1.4000000357627869,
+        "p95": 4.100000023841858,
+        "p99": 4.300000011920929,
+        "max": 4.300000011920929,
+        "maxGap": 157.0999999642372,
+        "late": 60,
+        "maxLate": 3.674999952316284,
+        "stalls": 8,
+        "stalled": 250.89999985694885,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 12,
+        "p50": 201.4499999999989,
+        "p95": null,
+        "p99": null,
+        "max": 202
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 120.19999998807907,
+        "p95": null,
+        "p99": null,
+        "max": 125.10000002384186
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 248,
+        "receivedMessages": 363,
+        "sentObjectJSONShapeBytes": 5618045,
+        "receivedObjectJSONShapeBytes": 845389,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 248,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 13.899999976158142
+        },
+        "inspectionMs": {
+          "count": 134,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 69,
+          "binaryPackets": 0,
+          "commandRecords": 69,
+          "patchCommands": 0,
+          "renderCommands": 64,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 65,
+          "binaryReplies": 0,
+          "replyRecords": 64,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 64
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 64
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "scenario": "normal",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 45.39999997615814,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 6.100000023841858,
+        "batches": 1,
+        "workerMs": 6.800000011920929,
+        "roundTripMs": 35.90000003576279,
+        "maxRoundTripMs": 35.90000003576279,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2258.100000023842,
+      "messages": 4772,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.999999761581421,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 6.100000023841858,
+        "batches": 90,
+        "workerMs": 57.49999988079071,
+        "roundTripMs": 85.10000056028366,
+        "maxRoundTripMs": 1.7000000476837158,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 184,
+        "patchesSent": 1,
+        "current": 184,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 0.800000011920929
+        },
+        "play": {
+          "p50": 0.30000001192092896,
+          "p95": 0.5999999642372131,
+          "p99": 2.5,
+          "max": 7.899999976158142
+        },
+        "wait": {
+          "p50": 0.19999998807907104,
+          "p95": 0.30000007152557373,
+          "p99": 0.7999999523162842,
+          "max": 17.19999998807907
+        },
+        "latency": {
+          "p50": 0.5,
+          "p95": 0.8999999761581421,
+          "p99": 2.899999976158142,
+          "max": 25.899999976158142
+        }
+      },
+      "scheduler": {
+        "ticks": 90,
+        "p50": 1.100000023841858,
+        "p95": 1.7999999523162842,
+        "p99": 2,
+        "max": 2,
+        "maxGap": 27.600000023841858,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.59999999999997,
+        "p95": 101.09999999999991,
+        "p99": null,
+        "max": 101.1
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0,
+        "p95": null,
+        "p99": null,
+        "max": 0.10000002384185791
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 285,
+        "receivedMessages": 382,
+        "sentObjectJSONShapeBytes": 528058,
+        "receivedObjectJSONShapeBytes": 876993,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 285,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 0.699999988079071
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.19999998807907104
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 96,
+          "binaryPackets": 0,
+          "commandRecords": 96,
+          "patchCommands": 0,
+          "renderCommands": 91,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 91,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 91
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 91
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "scenario": "dense",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 148.9000000357628,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 29.69999998807907,
+        "batches": 1,
+        "workerMs": 5.400000035762787,
+        "roundTripMs": 120.30000001192093,
+        "maxRoundTripMs": 120.30000001192093,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2258.899999976158,
+      "messages": 4820,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.3000001907348633,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 29.69999998807907,
+        "batches": 91,
+        "workerMs": 50.200000286102295,
+        "roundTripMs": 77.59999972581863,
+        "maxRoundTripMs": 4.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 182,
+        "patchesSent": 1,
+        "current": 181,
+        "stale": 0,
+        "dropped": 1,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 13.399999976158142
+        },
+        "play": {
+          "p50": 0.20000004768371582,
+          "p95": 0.40000003576278687,
+          "p99": 2.300000011920929,
+          "max": 52
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 1.8999999165534973,
+          "max": 48.10000002384186
+        },
+        "latency": {
+          "p50": 0.40000003576278687,
+          "p95": 0.7000000476837158,
+          "p99": 3.400000035762787,
+          "max": 113.5
+        }
+      },
+      "scheduler": {
+        "ticks": 91,
+        "p50": 0.8999999761581421,
+        "p95": 1.699999988079071,
+        "p99": 5.100000023841858,
+        "max": 5.100000023841858,
+        "maxGap": 26.80000001192093,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.74999999999977,
+        "p95": 101.20000000000073,
+        "p99": null,
+        "max": 200.5
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0,
+        "p95": null,
+        "p99": null,
+        "max": 0.10000002384185791
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 284,
+        "receivedMessages": 401,
+        "sentObjectJSONShapeBytes": 5635168,
+        "receivedObjectJSONShapeBytes": 897662,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 284,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.20000004768371582,
+          "max": 13.399999976158142
+        },
+        "inspectionMs": {
+          "count": 190,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 97,
+          "binaryPackets": 0,
+          "commandRecords": 97,
+          "patchCommands": 0,
+          "renderCommands": 92,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 93,
+          "binaryReplies": 0,
+          "replyRecords": 92,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 92
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 92
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "scenario": "scalar",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 108.80000001192093,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 23.399999976158142,
+        "batches": 1,
+        "workerMs": 3.5,
+        "roundTripMs": 84.59999996423721,
+        "maxRoundTripMs": 84.59999996423721,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2278.400000035763,
+      "messages": 4252,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.800000011920929,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 23.399999976158142,
+        "batches": 73,
+        "workerMs": 42.30000013113022,
+        "roundTripMs": 527.7000000476837,
+        "maxRoundTripMs": 67.09999996423721,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 178,
+        "patchesSent": 9,
+        "current": 169,
+        "stale": 0,
+        "dropped": 9,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 9.699999988079071,
+          "p99": 11.5,
+          "max": 11.700000047683716
+        },
+        "play": {
+          "p50": 0.30000001192092896,
+          "p95": 41,
+          "p99": 56,
+          "max": 56.10000002384186
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 19.700000047683716,
+          "p99": 24.100000083446503,
+          "max": 32.89999997615814
+        },
+        "latency": {
+          "p50": 0.40000003576278687,
+          "p95": 75.5,
+          "p99": 87.70000004768372,
+          "max": 87.89999997615814
+        }
+      },
+      "scheduler": {
+        "ticks": 73,
+        "p50": 0.9000000357627869,
+        "p95": 58,
+        "p99": 67.29999995231628,
+        "max": 67.29999995231628,
+        "maxGap": 85.59999996423721,
+        "late": 73,
+        "maxLate": 11.8352941379826,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 23,
+        "p50": 100.5,
+        "p95": 101.30000000000018,
+        "p99": null,
+        "max": 101.39999999999964
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 20.75,
+        "p95": null,
+        "p99": null,
+        "max": 23.5
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 270,
+        "receivedMessages": 371,
+        "sentObjectJSONShapeBytes": 48226660,
+        "receivedObjectJSONShapeBytes": 799252,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 270,
+          "p50": 0,
+          "p95": 10,
+          "p99": 11.5,
+          "max": 12
+        },
+        "inspectionMs": {
+          "count": 162,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 87,
+          "binaryPackets": 0,
+          "commandRecords": 87,
+          "patchCommands": 8,
+          "renderCommands": 74,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 75,
+          "binaryReplies": 0,
+          "replyRecords": 74,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 74,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 74
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "scenario": "drag",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 108.30000001192093,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 26.099999964237213,
+        "batches": 1,
+        "workerMs": 3.5,
+        "roundTripMs": 83.5,
+        "maxRoundTripMs": 83.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2275.599999964237,
+      "messages": 4824,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.7000001668930054,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 26.099999964237213,
+        "batches": 72,
+        "workerMs": 47.89999985694885,
+        "roundTripMs": 537.3999999165535,
+        "maxRoundTripMs": 65.39999997615814,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 201,
+        "patchesSent": 9,
+        "current": 192,
+        "stale": 0,
+        "dropped": 9,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 10.099999964237213,
+          "max": 10.699999988079071
+        },
+        "play": {
+          "p50": 0.20000004768371582,
+          "p95": 1.300000011920929,
+          "p99": 46.69999998807907,
+          "max": 50.299999952316284
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 3.199999988079071,
+          "p99": 22.299999952316284,
+          "max": 33.000000059604645
+        },
+        "latency": {
+          "p50": 0.3999999761581421,
+          "p95": 3.5,
+          "p99": 78.69999998807907,
+          "max": 88
+        }
+      },
+      "scheduler": {
+        "ticks": 72,
+        "p50": 1,
+        "p95": 56.19999998807907,
+        "p99": 65.69999998807907,
+        "max": 65.69999998807907,
+        "maxGap": 81,
+        "late": 17,
+        "maxLate": 5.924999952316284,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 20,
+        "p50": 100.74999999999909,
+        "p95": 201.10000000000036,
+        "p99": null,
+        "max": 201.60000000000036
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 19.05000001192093,
+        "p95": null,
+        "p99": null,
+        "max": 21.5
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 292,
+        "receivedMessages": 393,
+        "sentObjectJSONShapeBytes": 48264069,
+        "receivedObjectJSONShapeBytes": 905479,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 292,
+          "p50": 0,
+          "p95": 9,
+          "p99": 10.399999976158142,
+          "max": 10.699999988079071
+        },
+        "inspectionMs": {
+          "count": 160,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 86,
+          "binaryPackets": 0,
+          "commandRecords": 86,
+          "patchCommands": 8,
+          "renderCommands": 73,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 74,
+          "binaryReplies": 0,
+          "replyRecords": 73,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 73,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 73
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "wasm",
+      "scenario": "contention",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 119.30000001192093,
+      "cold": {
+        "backend": "wasm",
+        "initializationMs": 25.5,
+        "batches": 1,
+        "workerMs": 4.300000011920929,
+        "roundTripMs": 92.70000004768372,
+        "maxRoundTripMs": 92.70000004768372,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2377.699999988079,
+      "messages": 4586,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 6,
+      "worker": {
+        "backend": "wasm",
+        "initializationMs": 25.5,
+        "batches": 64,
+        "workerMs": 48.299999952316284,
+        "roundTripMs": 69.79999977350235,
+        "maxRoundTripMs": 3.300000011920929,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 176,
+        "patchesSent": 1,
+        "current": 175,
+        "stale": 0,
+        "dropped": 1,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.30000001192092896,
+          "max": 11.100000023841858
+        },
+        "play": {
+          "p50": 0.2999999523162842,
+          "p95": 0.6000000238418579,
+          "p99": 1.699999988079071,
+          "max": 41.10000002384186
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "p99": 2.399999976158142,
+          "max": 33.8999999165535
+        },
+        "latency": {
+          "p50": 0.40000003576278687,
+          "p95": 1.199999988079071,
+          "p99": 2.599999964237213,
+          "max": 86.09999996423721
+        }
+      },
+      "scheduler": {
+        "ticks": 64,
+        "p50": 1,
+        "p95": 2.699999988079071,
+        "p99": 4.099999964237213,
+        "max": 4.099999964237213,
+        "maxGap": 129.60000002384186,
+        "late": 39,
+        "maxLate": 2.2249999046325684,
+        "stalls": 8,
+        "stalled": 233.5,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 12,
+        "p50": 201.30000000000018,
+        "p95": null,
+        "p99": null,
+        "max": 201.89999999999964
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 120.19999998807907,
+        "p95": null,
+        "p99": null,
+        "max": 120.19999998807907
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 251,
+        "receivedMessages": 366,
+        "sentObjectJSONShapeBytes": 5621552,
+        "receivedObjectJSONShapeBytes": 851385,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 251,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.30000001192092896,
+          "max": 11
+        },
+        "inspectionMs": {
+          "count": 136,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 70,
+          "binaryPackets": 0,
+          "commandRecords": 70,
+          "patchCommands": 0,
+          "renderCommands": 65,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 66,
+          "binaryReplies": 0,
+          "replyRecords": 65,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 65
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 65
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "scenario": "normal",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 22.099999964237213,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 3.399999976158142,
+        "roundTripMs": 12.700000047683716,
+        "maxRoundTripMs": 12.700000047683716,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2255.899999976158,
+      "messages": 4807,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.200000047683716,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 90,
+        "workerMs": 20.000000059604645,
+        "roundTripMs": 49.300000071525574,
+        "maxRoundTripMs": 2,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 185,
+        "patchesSent": 1,
+        "current": 185,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 0.5
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "p99": 0.699999988079071,
+          "max": 2.699999988079071
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "p99": 1.4999999403953552,
+          "max": 8.400000035762787
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 0.699999988079071,
+          "p99": 1.800000011920929,
+          "max": 11.600000023841858
+        }
+      },
+      "scheduler": {
+        "ticks": 90,
+        "p50": 0.699999988079071,
+        "p95": 1.399999976158142,
+        "p99": 2.700000047683716,
+        "max": 2.700000047683716,
+        "maxGap": 26.19999998807907,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.65,
+        "p95": 101.80000000000001,
+        "p99": null,
+        "max": 102
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0.10000002384185791,
+        "p95": null,
+        "p99": null,
+        "max": 0.20000004768371582
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 286,
+        "receivedMessages": 378,
+        "sentObjectJSONShapeBytes": 529600,
+        "receivedObjectJSONShapeBytes": 882949,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 286,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.19999998807907104,
+          "max": 0.6000000238418579
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 96,
+          "binaryPackets": 0,
+          "commandRecords": 96,
+          "patchCommands": 0,
+          "renderCommands": 91,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 91,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 91
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 91
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "scenario": "dense",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 54.30000001192093,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 1,
+        "workerMs": 3.199999988079071,
+        "roundTripMs": 31.599999964237213,
+        "maxRoundTripMs": 31.599999964237213,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2256.5,
+      "messages": 4785,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.700000047683716,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0,
+        "batches": 90,
+        "workerMs": 20.49999976158142,
+        "roundTripMs": 46.79999989271164,
+        "maxRoundTripMs": 1,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 184,
+        "patchesSent": 1,
+        "current": 184,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 9.899999976158142
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.5999999642372131,
+          "max": 2.800000011920929
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.2999999523162842,
+          "p99": 1,
+          "max": 27.899999976158142
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 0.5,
+          "p99": 1.300000011920929,
+          "max": 40.59999996423721
+        }
+      },
+      "scheduler": {
+        "ticks": 90,
+        "p50": 0.699999988079071,
+        "p95": 1,
+        "p99": 1.5999999642372131,
+        "max": 1.5999999642372131,
+        "maxGap": 26.5,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.60000000000014,
+        "p95": 101.79999999999973,
+        "p99": null,
+        "max": 101.90000000000009
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 0.04999998211860657,
+        "p95": null,
+        "p99": null,
+        "max": 0.10000002384185791
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 285,
+        "receivedMessages": 381,
+        "sentObjectJSONShapeBytes": 5639145,
+        "receivedObjectJSONShapeBytes": 891714,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 285,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 10.300000011920929
+        },
+        "inspectionMs": {
+          "count": 188,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 96,
+          "binaryPackets": 0,
+          "commandRecords": 96,
+          "patchCommands": 0,
+          "renderCommands": 91,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 92,
+          "binaryReplies": 0,
+          "replyRecords": 91,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 91
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 91
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "scenario": "scalar",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 54.39999997615814,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0.10000002384185791,
+        "batches": 1,
+        "workerMs": 3,
+        "roundTripMs": 30.69999998807907,
+        "maxRoundTripMs": 30.69999998807907,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2275.800000011921,
+      "messages": 4261,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.2999996542930603,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0.10000002384185791,
+        "batches": 91,
+        "workerMs": 19.699999928474426,
+        "roundTripMs": 131.70000046491623,
+        "maxRoundTripMs": 13.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 209,
+        "patchesSent": 9,
+        "current": 201,
+        "stale": 0,
+        "dropped": 8,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 9.300000011920929,
+          "max": 9.599999964237213
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.40000003576278687,
+          "max": 2.899999976158142
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 3.300000011920929,
+          "p99": 22.499999940395355,
+          "max": 28.500000059604645
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 3.600000023841858,
+          "p99": 32.09999996423721,
+          "max": 41
+        }
+      },
+      "scheduler": {
+        "ticks": 91,
+        "p50": 0.699999988079071,
+        "p95": 11.199999988079071,
+        "p99": 13.600000023841858,
+        "max": 13.600000023841858,
+        "maxGap": 38.30000001192093,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 22,
+        "p50": 100.69999999999982,
+        "p95": 101.30000000000018,
+        "p99": null,
+        "max": 101.89999999999964
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 18.69999998807907,
+        "p95": null,
+        "p99": null,
+        "max": 19
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 319,
+        "receivedMessages": 407,
+        "sentObjectJSONShapeBytes": 48280062,
+        "receivedObjectJSONShapeBytes": 820344,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 319,
+          "p50": 0,
+          "p95": 8.900000035762787,
+          "p99": 9.599999964237213,
+          "max": 12
+        },
+        "inspectionMs": {
+          "count": 198,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 105,
+          "binaryPackets": 0,
+          "commandRecords": 105,
+          "patchCommands": 8,
+          "renderCommands": 92,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 93,
+          "binaryReplies": 0,
+          "replyRecords": 92,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 92,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 92
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "scenario": "drag",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 57.09999996423721,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0.09999996423721313,
+        "batches": 1,
+        "workerMs": 3.300000011920929,
+        "roundTripMs": 32,
+        "maxRoundTripMs": 32,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2275.7000000476837,
+      "messages": 4833,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 4.200000286102295,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0.09999996423721313,
+        "batches": 84,
+        "workerMs": 23.100000202655792,
+        "roundTripMs": 131.49999994039536,
+        "maxRoundTripMs": 13.399999976158142,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 8,
+        "unheard": 0,
+        "requested": 234,
+        "patchesSent": 9,
+        "current": 226,
+        "stale": 0,
+        "dropped": 8,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.19999998807907104,
+          "p99": 9.699999988079071,
+          "max": 10.200000047683716
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 0.6000000238418579,
+          "max": 2.699999988079071
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 2.599999964237213,
+          "p99": 21.69999998807907,
+          "max": 27.499999940395355
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 2.800000011920929,
+          "p99": 31.69999998807907,
+          "max": 40.39999997615814
+        }
+      },
+      "scheduler": {
+        "ticks": 84,
+        "p50": 0.699999988079071,
+        "p95": 10.100000023841858,
+        "p99": 13.5,
+        "max": 13.5,
+        "maxGap": 41.30000001192093,
+        "late": 0,
+        "maxLate": 0,
+        "stalls": 0,
+        "stalled": 0,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 21,
+        "p50": 100.70000000000073,
+        "p95": 101.19999999999891,
+        "p99": null,
+        "max": 201.89999999999964
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 19.149999976158142,
+        "p95": null,
+        "p99": null,
+        "max": 19.69999998807907
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 337,
+        "receivedMessages": 426,
+        "sentObjectJSONShapeBytes": 48319413,
+        "receivedObjectJSONShapeBytes": 927231,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 337,
+          "p50": 0,
+          "p95": 8.800000011920929,
+          "p99": 9.900000035762787,
+          "max": 10.5
+        },
+        "inspectionMs": {
+          "count": 184,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 98,
+          "binaryPackets": 0,
+          "commandRecords": 98,
+          "patchCommands": 8,
+          "renderCommands": 85,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 86,
+          "binaryReplies": 0,
+          "replyRecords": 85,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 85,
+            "patch": 8
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 85
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    },
+    {
+      "pair": 1,
+      "mode": "typescript",
+      "scenario": "contention",
+      "visibilityAtStart": "visible",
+      "visibilityAtEnd": "visible",
+      "firstBatchMs": 56.5,
+      "cold": {
+        "backend": "typescript",
+        "initializationMs": 0.09999996423721313,
+        "batches": 1,
+        "workerMs": 3.199999988079071,
+        "roundTripMs": 33.90000003576279,
+        "maxRoundTripMs": 33.90000003576279,
+        "dropped": 0,
+        "failures": 0
+      },
+      "ticks": 8,
+      "elapsedMs": 2377.699999988079,
+      "messages": 4395,
+      "late": 0,
+      "maxLateMs": 0,
+      "routeMs": 3.8000000715255737,
+      "worker": {
+        "backend": "typescript",
+        "initializationMs": 0.09999996423721313,
+        "batches": 63,
+        "workerMs": 19.99999988079071,
+        "roundTripMs": 43.99999988079071,
+        "maxRoundTripMs": 3.5,
+        "dropped": 0,
+        "failures": 0
+      },
+      "rounds": {
+        "replays": 0,
+        "unheard": 0,
+        "requested": 169,
+        "patchesSent": 1,
+        "current": 169,
+        "stale": 0,
+        "dropped": 0,
+        "lost": 0,
+        "failures": 0,
+        "workers": 1,
+        "post": {
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.30000001192092896,
+          "max": 10.100000023841858
+        },
+        "play": {
+          "p50": 0.10000002384185791,
+          "p95": 0.30000001192092896,
+          "p99": 1.100000023841858,
+          "max": 2.899999976158142
+        },
+        "wait": {
+          "p50": 0.10000002384185791,
+          "p95": 0.3999999761581421,
+          "p99": 1.199999988079071,
+          "max": 30.19999998807907
+        },
+        "latency": {
+          "p50": 0.30000001192092896,
+          "p95": 0.699999988079071,
+          "p99": 1.800000011920929,
+          "max": 43.19999998807907
+        }
+      },
+      "scheduler": {
+        "ticks": 63,
+        "p50": 0.699999988079071,
+        "p95": 2,
+        "p99": 4.599999964237213,
+        "max": 4.599999964237213,
+        "maxGap": 139.9000000357628,
+        "late": 21,
+        "maxLate": 1.1999999284744263,
+        "stalls": 8,
+        "stalled": 312.7000000476837,
+        "behind": 0
+      },
+      "frameIntervalsMs": {
+        "count": 12,
+        "p50": 201.20000000000073,
+        "p95": null,
+        "p99": null,
+        "max": 201.89999999999964
+      },
+      "syntheticInputDelayMs": {
+        "count": 8,
+        "p50": 120.10000002384186,
+        "p95": null,
+        "p99": null,
+        "max": 120.30000001192093
+      },
+      "audit": {
+        "schema": 2,
+        "sentMessages": 243,
+        "receivedMessages": 344,
+        "sentObjectJSONShapeBytes": 5609609,
+        "receivedObjectJSONShapeBytes": 814689,
+        "sentArrayBufferBytes": 0,
+        "receivedArrayBufferBytes": 0,
+        "postMs": {
+          "count": 243,
+          "p50": 0,
+          "p95": 0.10000002384185791,
+          "p99": 0.30000001192092896,
+          "max": 10.100000023841858
+        },
+        "inspectionMs": {
+          "count": 134,
+          "p50": 0,
+          "p95": 0.09999996423721313,
+          "p99": 0.10000002384185791,
+          "max": 0.10000002384185791
+        },
+        "pendingRenderHighWater": 1,
+        "pendingAtEnd": 0,
+        "transport": {
+          "schema": 2,
+          "objectPackets": 69,
+          "binaryPackets": 0,
+          "commandRecords": 69,
+          "patchCommands": 0,
+          "renderCommands": 64,
+          "binaryBytes": 0,
+          "transferredBinaryPackets": 0,
+          "detachedBinaryPackets": 0,
+          "clonedBinaryPackets": 0,
+          "objectReplies": 65,
+          "binaryReplies": 0,
+          "replyRecords": 64,
+          "replyBinaryBytes": 0,
+          "replySnapshotFrames": 0,
+          "replySnapshotRounds": 0,
+          "unsupportedMessages": 0,
+          "ownershipFailures": 0,
+          "pendingBinaryPacketHighWater": 0,
+          "runMismatchReplies": 0,
+          "identityMismatchReplies": 0,
+          "commandTags": {
+            "init": 1,
+            "actions": 1,
+            "selectedVoice": 1,
+            "accent": 1,
+            "start": 1,
+            "render": 64
+          },
+          "replyTags": {
+            "ready": 1,
+            "batch": 64
+          }
+        },
+        "nativeObjectWireBytes": null,
+        "mainDecodeMs": null,
+        "mainDispatchMs": null
+      }
+    }
+  ],
+  "appStress": [],
+  "errors": [],
+  "info": {
+    "backend": "typescript",
+    "production": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+    "visibility": "visible",
+    "plan": {
+      "schema": 2,
+      "diagnosticSchema": 1,
+      "serviceTransportSchema": 2,
+      "seed": 17,
+      "workers": 5,
+      "warmups": 3,
+      "samples": 8,
+      "windows": 128,
+      "edits": 8,
+      "budget": 4096,
+      "liveTicks": 8,
+      "liveTickMs": 250,
+      "contentionMs": 120
+    },
+    "fixtures": [
+      "sparse",
+      "dense",
+      "long",
+      "overlap"
+    ],
+    "tasks": [
+      "resident",
+      "unchanged",
+      "scalar",
+      "drag",
+      "preview",
+      "midi",
+      "audioEvents"
+    ],
+    "scenarios": [
+      "normal",
+      "dense",
+      "scalar",
+      "drag",
+      "contention"
+    ]
+  },
+  "phaseConditions": {
+    "engineVisibility": "hidden",
+    "liveVisibility": "visible",
+    "liveFocusEmulation": true
+  },
+  "finishedAt": "2026-10-15T09:03:58.490Z",
+  "complete": true
+}

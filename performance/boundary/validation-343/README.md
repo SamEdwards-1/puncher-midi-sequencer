@@ -1,6 +1,6 @@
 # Final #343 supplemental collection — partial failure
 
-All 88 preregistered cases were attempted: **86 passed and two failed**. Candidate: 44/44 passed. Baseline: 42/44 passed. The two failed dense baseline memory cases remain invalid and were never retried. This is supplemental functional evidence; **final #343 acceptance remains blocked by the separate unchanged performance-gate failures**.
+All 88 preregistered cases were attempted: **86 passed and two failed**. Candidate: 44/44 passed. Baseline: 42/44 passed. The two failed dense baseline memory cases remain invalid and were never retried. This is supplemental functional evidence. The [final evidence report](FINAL-REPORT.md) distinguishes completed collection, failed performance gates and remaining publication/review work. The live [#343 specification](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/343) permits documenting unmet gates; performance failures do not by themselves make the issue incomplete or authorize a Rust default change.
 
 The separate canonical comparison has 128 frozen gate failures and an incomplete original LONG baseline matrix. Its raw evidence and PR #356 are separately owned; this report cannot establish a performance pass. All results below describe the pinned production revisions, regardless of any later documentation or integration commit.
 
@@ -51,6 +51,6 @@ All 352 case raw/execution/release/log bindings are indexed in the archive manif
 
 [payload-manifest.json](payload-manifest.json) is the original archive payload manifest, containing relative member names, sizes and SHA-256 hashes. [SHA256SUMS.json](SHA256SUMS.json) binds the curated files in this directory; it excludes itself. Hashes establish byte identity and do not independently establish measurement validity.
 
-[configuration.example.json](configuration.example.json), [source-and-fixtures.json](source-and-fixtures.json) and [reproduction.md](reproduction.md) use configurable paths. Historical attestations retain their original paths inside the private archive. A new machine/path/browser requires freshly reviewed provenance and authorizations; substitutions cannot relabel an old config SHA or reuse expired releases. No compiled bundles, SoundFont files, browser executables, profiles or raw payloads are committed.
+[configuration.example.json](configuration.example.json), [source-and-fixtures.json](source-and-fixtures.json) and [reproduction.md](reproduction.md) use configurable paths. Historical attestations retain their original paths inside the private archive. A new machine/path/browser requires freshly reviewed provenance and authorizations; substitutions cannot relabel an old config SHA or reuse expired releases. Canonical per-run numerical projections are now committed; full event/audio/binary payloads remain locally retained. No compiled bundles, SoundFont files, browser executables or profiles are committed.
 
-**#333 must wait for a user check-in and the updated base/ref/readiness.**
+The user has authorized #333 when ready, after actual #343 completion and verification against the latest main integration. No additional user check-in is required by that authorization. This report does not start #333 or declare #343 complete.

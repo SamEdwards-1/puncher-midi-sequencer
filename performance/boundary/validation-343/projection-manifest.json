@@ -1,0 +1,3536 @@
+{
+  "schema": "final343-portable-json-projection-v1",
+  "status": "PREPARATION_ONLY_PENDING_REVIEW_AND_REMAINING_OUTCOMES",
+  "transformation": "Only absolute local path prefixes and per-launch temporary profile paths in string values are aliased. Object keys/order, array order, every number/boolean/null and all remaining strings are preserved. UTF-8 JSON indentation/newline is deterministic. Originals remain immutable.",
+  "profileAliases": [
+    {
+      "alias": "${PROFILE_001}",
+      "originalNormalizedPathSHA256": "a3015753bf08acff5078a1bf37e0bfb5f6ba9311b8cd81d312c522aafc589b58"
+    },
+    {
+      "alias": "${PROFILE_002}",
+      "originalNormalizedPathSHA256": "d82a94f04f9a11d83b84ca3472c67a65de9f2a2db6683afdcd3ba44ee8c0db48"
+    },
+    {
+      "alias": "${PROFILE_003}",
+      "originalNormalizedPathSHA256": "7831b61420217e0198fb7bace027ab8523950782d44f012b897e03a2812a6fc5"
+    },
+    {
+      "alias": "${PROFILE_004}",
+      "originalNormalizedPathSHA256": "f882273323d5610d15d077ec06ccb01953abce77cfb14d0b3738101ff89b5e90"
+    },
+    {
+      "alias": "${PROFILE_005}",
+      "originalNormalizedPathSHA256": "f6133f165e252deca231b16ef09c6d483483c09e50692c251499625741487f97"
+    },
+    {
+      "alias": "${PROFILE_006}",
+      "originalNormalizedPathSHA256": "faf966d3171aa81677febc152648dc174eadc46025cf560e24cbda4d24b44c2c"
+    },
+    {
+      "alias": "${PROFILE_007}",
+      "originalNormalizedPathSHA256": "13d18522fdab765549c5de02cca36802fc082f4313ee732309b10ac98d793eb9"
+    },
+    {
+      "alias": "${PROFILE_008}",
+      "originalNormalizedPathSHA256": "6669c35a815a0aad0d3ddd1fae2568e87ccc51e7de389eaba6785c8eab75c078"
+    },
+    {
+      "alias": "${PROFILE_009}",
+      "originalNormalizedPathSHA256": "13e1c7c5885802fe055b2e423905d8a7a41ca87dd0db0ff361e888b19f0aea16"
+    },
+    {
+      "alias": "${PROFILE_010}",
+      "originalNormalizedPathSHA256": "f94b7b24c8ac5bdaef6ff0479503b910eee0f4a51dbf223dfbda600a4ed4ee5f"
+    },
+    {
+      "alias": "${PROFILE_011}",
+      "originalNormalizedPathSHA256": "97bbfcd82050bc3f1513c703fedd67d9807c6071b7cc86c1c5a6742cf7f9da7e"
+    },
+    {
+      "alias": "${PROFILE_012}",
+      "originalNormalizedPathSHA256": "7d9d789ef0d1433584903cb0116f8f797d6a89dc8385008a6a3a36a19dfc0e68"
+    },
+    {
+      "alias": "${PROFILE_013}",
+      "originalNormalizedPathSHA256": "b36afdab24ce6ee574422ed944e1ae289e5a8da5b37c9af875e7d057ed0f6f6a"
+    },
+    {
+      "alias": "${PROFILE_014}",
+      "originalNormalizedPathSHA256": "885efe6d1ae7dd8bb9e1ba23ec534ad781a540ad60462e519ba8fe204c710f0a"
+    },
+    {
+      "alias": "${PROFILE_015}",
+      "originalNormalizedPathSHA256": "cfeb71a9993094d848ce593be9ea60145492af21a4818faf6a32b29ce4fb6c29"
+    },
+    {
+      "alias": "${PROFILE_016}",
+      "originalNormalizedPathSHA256": "0f189ca37736023e2b17ff43ac9373e1c6b60335f024d58db744adb2297f76c8"
+    },
+    {
+      "alias": "${PROFILE_017}",
+      "originalNormalizedPathSHA256": "b37fc3515b77cfd83fc2814a70f0debfde721595d1c65d2535c3f7afca77dd86"
+    },
+    {
+      "alias": "${PROFILE_018}",
+      "originalNormalizedPathSHA256": "ca2cd178905f522bd8df88af8721983dfcb8639aa2ca583d444722481c85a996"
+    },
+    {
+      "alias": "${PROFILE_019}",
+      "originalNormalizedPathSHA256": "e9bafc1b55fa2dbdaddf554ca6176efa2c65cc3525d44a2ed165b80cb24f3d0a"
+    },
+    {
+      "alias": "${PROFILE_020}",
+      "originalNormalizedPathSHA256": "8346b8776109b7c580da6d4d2cce3082d2233913ba49a6f3a74444ac1f9ce7ca"
+    },
+    {
+      "alias": "${PROFILE_021}",
+      "originalNormalizedPathSHA256": "fcfdbb5064d28da158c32651f96ab983cdf388d5e05c496234994d6399b4943e"
+    },
+    {
+      "alias": "${PROFILE_022}",
+      "originalNormalizedPathSHA256": "f03f8e609c3796f7ff4352b3e80662510ac1773350e26a1d4d757cbc13e1bac7"
+    },
+    {
+      "alias": "${PROFILE_023}",
+      "originalNormalizedPathSHA256": "5341e41a9619406153489b43301c349a0d7fa58359d3a54f5e7bc47a49de664a"
+    },
+    {
+      "alias": "${PROFILE_024}",
+      "originalNormalizedPathSHA256": "f1bbb3988e67a6a801e8b52569d852e25783e2622dd53b4422aa6c06c136a4ed"
+    }
+  ],
+  "files": [
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/engine-b0-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/engine-b0-baseline.json",
+      "originalSHA256": "5baaaa7ba51931565ef5adfb3b0f0555ca93c4b78064b3104b5aaaf9b0181519",
+      "originalBytes": 715797,
+      "projectedSHA256": "7cb6e399f1145337dbcfc9b865c408909d2db5e1afbf8618f5791eaa286a4a96",
+      "projectedBytes": 715695,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "7a179458986c5bb60878e7fd61eaa549d814116eaaa73cfe3c6e161e272669e0",
+          "portableValue": "--user-data-dir=${PROFILE_009}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "11e20577525a920de5c262a8adafb63819652ed59ae35e8e4260ef034c3aee74",
+          "portableValue": "${PROFILE_009}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/engine-b0-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/engine-b0-candidate.json",
+      "originalSHA256": "ec11d694115c5b9535343d398a2667920650009e4bb707590e62214b0b834c79",
+      "originalBytes": 715707,
+      "projectedSHA256": "1683aac31f8bad4853718957164e6017c48427052b4cc16b2403be8b2def4a71",
+      "projectedBytes": 715605,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "d4dcfcf755b201d774fe96ca9e28d56fa06702f8c2e61982c924c72a878b36e4",
+          "portableValue": "--user-data-dir=${PROFILE_013}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "1543857e9cc662c841fccc0dba5d62cac7bf7e42336df0f6c01b98b931042e0f",
+          "portableValue": "${PROFILE_013}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/engine-b1-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/engine-b1-baseline.json",
+      "originalSHA256": "9ed87c23a3e8a0c91df734672b23d5a35da6b4191dbefa17f4fe06c814cec995",
+      "originalBytes": 712726,
+      "projectedSHA256": "1196e58cbf05937476ed2de1a9658866db3b1460d9697fba51a88690fead26d4",
+      "projectedBytes": 712624,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "edaa92470b692cd0435bfd963053d0ec4f8d9acaf545cec5798c4be21966bed2",
+          "portableValue": "--user-data-dir=${PROFILE_021}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "2389f64c86cbfb278de559c59bd4be1a624989b2b9c9b5b877617f718fe7f3b8",
+          "portableValue": "${PROFILE_021}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/engine-b1-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/engine-b1-candidate.json",
+      "originalSHA256": "cacd3a141f4a0aa7c2482ca26fb7342d7b919ac71d5ec929eb103ec9f709fb57",
+      "originalBytes": 715291,
+      "projectedSHA256": "a548ba97f70dacf5d0c398a885c7da875c0782941ae832ceb284278b4bb8fa39",
+      "projectedBytes": 715189,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "91487f1ecedf71e76d89f1813539d78360255677b826f99b99018a4dc8163280",
+          "portableValue": "--user-data-dir=${PROFILE_001}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "26b5c2b28d8d509d245ec3e9f1b45afae746a1881d59287ae9f8564acb1e2865",
+          "portableValue": "${PROFILE_001}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/engine-b2-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/engine-b2-baseline.json",
+      "originalSHA256": "080ea2fd0058d9a15fb421413bd5011634f0aa385e5d561cd675952883e69f33",
+      "originalBytes": 358092,
+      "projectedSHA256": "64c9f81cb6ac4d8237837d3b4c43ffb326417ef25e1f28b27215ae1e2b4b88e8",
+      "projectedBytes": 357990,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "2eb4c467620f6047711557656b2c941389d566d4f342e4f8042ac4c9876b85c1",
+          "portableValue": "--user-data-dir=${PROFILE_007}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "d87db3dacb2ddc44f8bce79d65b55214e3519c54c93ee5f8c35c6fb01d643134",
+          "portableValue": "${PROFILE_007}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/engine-b2-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/engine-b2-candidate.json",
+      "originalSHA256": "c64f2ee8b5576f90e98aa07c42602756c59803e101def6814731c40189d4c818",
+      "originalBytes": 359352,
+      "projectedSHA256": "cff5b2141860df515e9d6499bce728977fa6f5c3132a8d4c26ef1be93e34ac66",
+      "projectedBytes": 359250,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "92b79d5ac71ec62608c25bc0ccdfc6f578904ede55dc645f3ae0568b3c8d3e82",
+          "portableValue": "--user-data-dir=${PROFILE_002}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "2e38714fe585bc2e410bea9881480bf2db64ea620e983bb649b975b4ed7626c8",
+          "portableValue": "${PROFILE_002}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/long-b0-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/long-b0-baseline.json",
+      "originalSHA256": "397594e33ae2bb085ea5a06793b803d70cb932ccce03445ef9967ef05192d93c",
+      "originalBytes": 410911,
+      "projectedSHA256": "c48beaf2abce759815e912a644fffe265df81f71d9b89c77009410ae1b0ab01b",
+      "projectedBytes": 410809,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "935b7d9bfb2cbfe2f0284b6de11a3506be0f12a97531c3d4bee238d231d61cd9",
+          "portableValue": "--user-data-dir=${PROFILE_024}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "93694e17214ff131ed990dc61dd7f3b09f91a48aaaee1aabc2e6e9531675e9b4",
+          "portableValue": "${PROFILE_024}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/long-b0-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/long-b0-candidate.json",
+      "originalSHA256": "95a972f43ef50f9e495c909885505fce4d8cc62b86ac518160dcf0eceb71e226",
+      "originalBytes": 1643927,
+      "projectedSHA256": "623298ed4f2f466c89c5eeb3edfacce42fd9aa3b4665f5746c9b6c6d470cdcaf",
+      "projectedBytes": 1643825,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "b01656e0e11f9c6de6569313fae87a60240dd0ba9f7bf4d8235b05a40745f9b0",
+          "portableValue": "--user-data-dir=${PROFILE_003}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "03d15399a617c6aa5cd4a79da6a4153a5d6d5d56636cd994f94a8ce5f259c395",
+          "portableValue": "${PROFILE_003}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/service-b0-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/service-b0-baseline.json",
+      "originalSHA256": "e6986be5a6cdc6654a7608ed933dcb54895d4c637853734b216f4c8bf317ad92",
+      "originalBytes": 90977,
+      "projectedSHA256": "1323718e6206b4d0e341d850a195468e729e8288523e4339fac9506c3612dd40",
+      "projectedBytes": 90875,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "9c478027cc5e6a7f39691eb46705788a167089de711aae0139ba522e57418a79",
+          "portableValue": "--user-data-dir=${PROFILE_018}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "6049ae17e752711c389c10514ab4ba7fc79198b107ed41535b3d72f781051f3e",
+          "portableValue": "${PROFILE_018}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/service-b0-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/service-b0-candidate.json",
+      "originalSHA256": "2202f95bee36bddc4503d57832785dbbdae080dd8e3188159004dcbae5dc60d6",
+      "originalBytes": 124285,
+      "projectedSHA256": "2f2cbdb9a590e1d2246d5e1c2caef13b4f71199eb5386d3e2041ea4f7df4c198",
+      "projectedBytes": 124183,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "2588127bb885b7d7c17b05d9a4eb459b29910721fbd07ec9a7d7ede1e27c0b5d",
+          "portableValue": "--user-data-dir=${PROFILE_023}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "cda2a7fbc5e023e5b136e6767b406831b03bf06da830cd729d3083b6186223e3",
+          "portableValue": "${PROFILE_023}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/service-b1-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/service-b1-baseline.json",
+      "originalSHA256": "91b653bc20aee6f1df8860deda81c135b2b48ac4acd40f87887e6d131d75e574",
+      "originalBytes": 90799,
+      "projectedSHA256": "93e5fd3b4ce4bb6cb2671646e914685360938f8e89464d3f430db85cf39fc103",
+      "projectedBytes": 90697,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "15bc310a2c6ff7c9750d40b3ac6f0efc7ac997a49993a7669f2454c833d04f23",
+          "portableValue": "--user-data-dir=${PROFILE_019}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "cb6d33ffc5aecd66a172372ab380f1a6132a97e7df3b132896b266f368919445",
+          "portableValue": "${PROFILE_019}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/service-b1-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/service-b1-candidate.json",
+      "originalSHA256": "f2c3548cc6cba3ceb7e058180ba51e1943b408e5a43992d9ee9045e2aeef39ab",
+      "originalBytes": 124474,
+      "projectedSHA256": "3996b822237c70284d84bb118d3b6bf8d84c3910929a8d361b4968d9ba225b9c",
+      "projectedBytes": 124372,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "0bca5df3bc5783c9a80827e730522928eb9e0ea7ca59a9c87260b6704430efc3",
+          "portableValue": "--user-data-dir=${PROFILE_020}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "2d2f80ac18991057ce8ecb2878164e80eb19f0c0f113cf6250cd7e867df1003a",
+          "portableValue": "${PROFILE_020}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/service-b2-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/service-b2-baseline.json",
+      "originalSHA256": "286e2498cff79a7fcad8146b028fb50c5003972772a971200fbd769a7493fc35",
+      "originalBytes": 47353,
+      "projectedSHA256": "2cbe2315970fb59414361f06c79c2cd4571d7b3c0071c962762174b03a689dd3",
+      "projectedBytes": 47251,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "cfb1d9e85173b2e6f16190b3a84206f32b99e1ae22d4bb2e2d6c730c5b78290a",
+          "portableValue": "--user-data-dir=${PROFILE_011}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "52ea0fe93895371a9a585d5c704255f1aa32ea236e2d6e5bccef14cde4d464ca",
+          "portableValue": "${PROFILE_011}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/service-b2-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/service-b2-candidate.json",
+      "originalSHA256": "fb7388961b12d172ea04dd6bc9e05adb16c630126ea7b26276af14455ab8eb6e",
+      "originalBytes": 63987,
+      "projectedSHA256": "f43a498ff960ca810f75dc28b15a57e41c7aaa9f5a8119ce0d691e299dbcb3c3",
+      "projectedBytes": 63885,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "912c9121f102423a46a8aff6b0f86a33616ebba7bb0e4b6566e8a9bffbd1453d",
+          "portableValue": "--user-data-dir=${PROFILE_015}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "8eb058b14325a2e4665e5e434035f7c2df0bbe25f5cc52855b2a73e3182e992f",
+          "portableValue": "${PROFILE_015}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/short-b0-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/short-b0-baseline.json",
+      "originalSHA256": "ac1bbf0974e784d98233567c01671adb42f7800d152f576c0bb57b4e10054f11",
+      "originalBytes": 161671,
+      "projectedSHA256": "b866b472e57710549d284dbe610137a8a7d318936a48dc5688121b131b5aaf9c",
+      "projectedBytes": 161569,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "b00f53130e8ea907d2b0045d4b08e09fbbc8c13900a32ed295b7648b04455116",
+          "portableValue": "--user-data-dir=${PROFILE_004}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "9a9ff96c56b08717d4fc85e917d308915f12052b714c3c60f8ae078c46a6a069",
+          "portableValue": "${PROFILE_004}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/short-b0-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/short-b0-candidate.json",
+      "originalSHA256": "8d0250280ae079f1bce345ac72d8df641497c2d538ffff5cf913a71482cda750",
+      "originalBytes": 178197,
+      "projectedSHA256": "77a92b455625768c5558a2cb7ca4bb4876418455d773ae2f80c5ad357d1dd2ec",
+      "projectedBytes": 178095,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "675a8ee06411dabbd8107467a9c66042eebe83ff424ceb3cd53cfda379d50f4d",
+          "portableValue": "--user-data-dir=${PROFILE_016}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "338c27e41e2fa84952b1369b80fa16f136ae428761b9b4f57df8230f77e752b5",
+          "portableValue": "${PROFILE_016}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/short-b1-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/short-b1-baseline.json",
+      "originalSHA256": "da6d6f58cc894c8d07d3fd00847654c5479ae4ac57405bb2735d8bfc3b6cc663",
+      "originalBytes": 161257,
+      "projectedSHA256": "4509af6ccc2a73b71e0bef86f92de24613dd3d55105ada9b2f51d700a9e61726",
+      "projectedBytes": 161155,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "69e8e10081e93109add7e4f10172d980982277df18d4dd238cf9817021b5ca6a",
+          "portableValue": "--user-data-dir=${PROFILE_012}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "a6750d75d1dd91ae61f4a1b1bf47cb1f516942b6373f1a10f5d8a612d4d37369",
+          "portableValue": "${PROFILE_012}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/short-b1-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/short-b1-candidate.json",
+      "originalSHA256": "f5d99836ab53e17d6451c032134bc6d638e770480ce985579027579ceb515c82",
+      "originalBytes": 177465,
+      "projectedSHA256": "33889ea57bf35005eab4455f4eef302b461c1b803d4d3413bbf50698205134e4",
+      "projectedBytes": 177363,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "dc238df93a9146877fde143ec3d9aef562dceafba85ab8b665a62cdb3d8955af",
+          "portableValue": "--user-data-dir=${PROFILE_010}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "689fc9bee918baeac4892d50c437f106f2176f4ee341f0a73e3fb4122e5e8bfb",
+          "portableValue": "${PROFILE_010}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/short-b2-baseline.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/short-b2-baseline.json",
+      "originalSHA256": "02c354f1be317aac128dc229e57e82e7f3c01e18127bc456e63f5965c1661cf0",
+      "originalBytes": 82802,
+      "projectedSHA256": "d5824936971a9d26945abe5480349fcd8b09a1e7c36c21c96db71b561a0e2315",
+      "projectedBytes": 82700,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "e3501d75f5893b1e4b347de118c27e10ec96ce0e9122be0fc8dc345a6853c762",
+          "portableValue": "--user-data-dir=${PROFILE_008}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "82c3ba085bf3d996498eb221b6e9e888b247fad69f2e62751ab8ca95b0a795eb",
+          "portableValue": "${PROFILE_008}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/raw/short-b2-candidate.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/raw/short-b2-candidate.json",
+      "originalSHA256": "75f9ede4be4080849ab6306d702154bf80b491e2d88a1cb469afa2b3675c2f84",
+      "originalBytes": 90962,
+      "projectedSHA256": "af033969fab61ac22e1c3a2519a691ddfa70a774967a87d16c8117bd12bc7aa2",
+      "projectedBytes": 90860,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "1a131c41d063d46bccf00075392304084b820dbfccccd8c01a4d4146f18552be",
+          "portableValue": "--user-data-dir=${PROFILE_014}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "08fc5a528d77bc18700652d905a600640fab22fccba862d09cb19ab48d72f2c5",
+          "portableValue": "${PROFILE_014}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b0-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b0-baseline.outcome.json",
+      "originalSHA256": "737b589f8f12e21a2a6f0b1db557f1f73ce538c93ff7bdb14d29d3c5a4b0522e",
+      "originalBytes": 446,
+      "projectedSHA256": "737b589f8f12e21a2a6f0b1db557f1f73ce538c93ff7bdb14d29d3c5a4b0522e",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b0-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b0-candidate.outcome.json",
+      "originalSHA256": "13ae2c8b67b03f7cb2b4d6e5f5cc996184b503f9c91a353bdcde65b473db5685",
+      "originalBytes": 446,
+      "projectedSHA256": "13ae2c8b67b03f7cb2b4d6e5f5cc996184b503f9c91a353bdcde65b473db5685",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b1-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b1-baseline.outcome.json",
+      "originalSHA256": "e01032d2743a266c7c131f8f4c68e5355a803c8f9af869ae98ed9b844dd2c0d5",
+      "originalBytes": 446,
+      "projectedSHA256": "e01032d2743a266c7c131f8f4c68e5355a803c8f9af869ae98ed9b844dd2c0d5",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b1-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b1-candidate.outcome.json",
+      "originalSHA256": "3a26a92257031d296b9e43f6386ffea0fe9b431bae59bb435d202055496b0649",
+      "originalBytes": 446,
+      "projectedSHA256": "3a26a92257031d296b9e43f6386ffea0fe9b431bae59bb435d202055496b0649",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b2-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b2-baseline.outcome.json",
+      "originalSHA256": "0ffd781c518ec8111a12b53df55597493b184dbca1f3962de8694465782de148",
+      "originalBytes": 446,
+      "projectedSHA256": "0ffd781c518ec8111a12b53df55597493b184dbca1f3962de8694465782de148",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b2-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b2-candidate.outcome.json",
+      "originalSHA256": "8220eacb0e104c13db25d19d22da0395db38f2a3e93b8dae3f43e123dcb5a25e",
+      "originalBytes": 446,
+      "projectedSHA256": "8220eacb0e104c13db25d19d22da0395db38f2a3e93b8dae3f43e123dcb5a25e",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/long-b0-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/long-b0-baseline.outcome.json",
+      "originalSHA256": "32658de942501683c70d4bb4f9e1c920b22524e4494506f03146ccdfbfd285d9",
+      "originalBytes": 447,
+      "projectedSHA256": "32658de942501683c70d4bb4f9e1c920b22524e4494506f03146ccdfbfd285d9",
+      "projectedBytes": 447,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/long-b0-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/long-b0-candidate.outcome.json",
+      "originalSHA256": "19aa34130ff9885a6fc71e1395e867307fe7fd6516aa69128991f7136284326c",
+      "originalBytes": 446,
+      "projectedSHA256": "19aa34130ff9885a6fc71e1395e867307fe7fd6516aa69128991f7136284326c",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b0-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b0-baseline.outcome.json",
+      "originalSHA256": "fafd72c0a52016b26c981fb775f4ff2b211c992ea83a87cb8ddb10e85ffd18f9",
+      "originalBytes": 446,
+      "projectedSHA256": "fafd72c0a52016b26c981fb775f4ff2b211c992ea83a87cb8ddb10e85ffd18f9",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b0-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b0-candidate.outcome.json",
+      "originalSHA256": "54a8a16fcb3a573c7801cdd82a0a2ef0142b4bb4fd5804856d51f3df33705a70",
+      "originalBytes": 446,
+      "projectedSHA256": "54a8a16fcb3a573c7801cdd82a0a2ef0142b4bb4fd5804856d51f3df33705a70",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b1-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b1-baseline.outcome.json",
+      "originalSHA256": "4aee1d1db9a739f5aa0b4be51f5b4d7b773b97de67e0e1e223851e84cefa029c",
+      "originalBytes": 446,
+      "projectedSHA256": "4aee1d1db9a739f5aa0b4be51f5b4d7b773b97de67e0e1e223851e84cefa029c",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b1-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b1-candidate.outcome.json",
+      "originalSHA256": "5d94473959a1a33d399ea06630ae82096f2b5f0d7ac6b536607ec5e9871eb78c",
+      "originalBytes": 446,
+      "projectedSHA256": "5d94473959a1a33d399ea06630ae82096f2b5f0d7ac6b536607ec5e9871eb78c",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b2-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b2-baseline.outcome.json",
+      "originalSHA256": "e8ee0eb3ec395be4f313f7547a51bc83a1d440f50117b3257469aae467a9223f",
+      "originalBytes": 446,
+      "projectedSHA256": "e8ee0eb3ec395be4f313f7547a51bc83a1d440f50117b3257469aae467a9223f",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b2-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b2-candidate.outcome.json",
+      "originalSHA256": "83f6e1f4443bb4b91b3f7779a1cdfada5826f3e78e8e3dd22b4f5abdbfca9636",
+      "originalBytes": 446,
+      "projectedSHA256": "83f6e1f4443bb4b91b3f7779a1cdfada5826f3e78e8e3dd22b4f5abdbfca9636",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b0-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b0-baseline.outcome.json",
+      "originalSHA256": "2099b9c3f30f51183c218aba54bb4556d0dbc1b86f15827b5884266f420248ca",
+      "originalBytes": 446,
+      "projectedSHA256": "2099b9c3f30f51183c218aba54bb4556d0dbc1b86f15827b5884266f420248ca",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b0-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b0-candidate.outcome.json",
+      "originalSHA256": "a0e19ec209aba89c73c7c2d187ccfaae5e6f4aff5b092ba781937b5e244f9b3e",
+      "originalBytes": 446,
+      "projectedSHA256": "a0e19ec209aba89c73c7c2d187ccfaae5e6f4aff5b092ba781937b5e244f9b3e",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b1-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b1-baseline.outcome.json",
+      "originalSHA256": "7244c6ac5487e49270825b8404daa91511c4f2e3ca6040af0ad42c6c97373163",
+      "originalBytes": 446,
+      "projectedSHA256": "7244c6ac5487e49270825b8404daa91511c4f2e3ca6040af0ad42c6c97373163",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b1-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b1-candidate.outcome.json",
+      "originalSHA256": "132586d6a6c0d9e301f980fdda9b28eb3d35839d19838fce77babc5950851c59",
+      "originalBytes": 446,
+      "projectedSHA256": "132586d6a6c0d9e301f980fdda9b28eb3d35839d19838fce77babc5950851c59",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b2-baseline.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b2-baseline.outcome.json",
+      "originalSHA256": "2c6a4966a7d69e7d5807beaee4fa872ad989b6f95aa66ef542bdc0751a577d35",
+      "originalBytes": 446,
+      "projectedSHA256": "2c6a4966a7d69e7d5807beaee4fa872ad989b6f95aa66ef542bdc0751a577d35",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b2-candidate.outcome.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b2-candidate.outcome.json",
+      "originalSHA256": "e1620d0d56807d920952910e7f7d123a7088aea72822c61a3f801a8cf4d1ef6a",
+      "originalBytes": 446,
+      "projectedSHA256": "e1620d0d56807d920952910e7f7d123a7088aea72822c61a3f801a8cf4d1ef6a",
+      "projectedBytes": 446,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b0-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b0-baseline.invocation.json",
+      "originalSHA256": "d61c744e9a39165a112fd58472f32bdcbda6580ce3c8b88ce350e145e29cff93",
+      "originalBytes": 4305,
+      "projectedSHA256": "2f95c43d253d64195a393233ea7874478d856117bff4955dacb6b1a9dac903ff",
+      "projectedBytes": 3958,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "2891f1684b10118cdcd5bb3a7a3866c96aafcdc3f433ebf0b719fddd56bfbafa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "2891f1684b10118cdcd5bb3a7a3866c96aafcdc3f433ebf0b719fddd56bfbafa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b0-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b0-candidate.invocation.json",
+      "originalSHA256": "6954f742a0aaed9546c932a1156a2849b76549ed3aab71b8284f78d78826d9ac",
+      "originalBytes": 4331,
+      "projectedSHA256": "7a2feca909e3177a76ea7b5497525e1c339539a92aa091ba1516c746e67fbad1",
+      "projectedBytes": 3976,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "fd342f21ee8ec1f24876ac520263889df2caeb6d748fc4e9c830f5e1d7deb037",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "fd342f21ee8ec1f24876ac520263889df2caeb6d748fc4e9c830f5e1d7deb037",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b1-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b1-baseline.invocation.json",
+      "originalSHA256": "ce4bdf21fd168685e0f14ed0e8387e75f6fa37eccd8e08fb243c9083ad140ac0",
+      "originalBytes": 4280,
+      "projectedSHA256": "28652ee3e1c08bcf0ac7c8308005707fd9674a0bfb8acfb6318b69c1a4c1546f",
+      "projectedBytes": 3933,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "5bfc65da2b8036532709ebbd486c0d5e932ff289dc37ed8f5bfa8ed564e6f2ac",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "5bfc65da2b8036532709ebbd486c0d5e932ff289dc37ed8f5bfa8ed564e6f2ac",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b1-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b1-candidate.invocation.json",
+      "originalSHA256": "56f2d1f1e8890bca5bce00c9d5721a968f01d8faa34affa06ff3c844aec773a1",
+      "originalBytes": 4277,
+      "projectedSHA256": "ef59e88e64a68c2e65e46745cd3586a2e50fa572c44fdf905ebd593ef4ff4934",
+      "projectedBytes": 3922,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e55261feb3abddd6e89d63925771072d457d36c26fbcba43250e9b16f056587f",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e55261feb3abddd6e89d63925771072d457d36c26fbcba43250e9b16f056587f",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b2-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b2-baseline.invocation.json",
+      "originalSHA256": "bfd3bf7b52a96b745f817dd89731412ac2c74af0e545fc9e024c8ebcd7869573",
+      "originalBytes": 4180,
+      "projectedSHA256": "f1f254203c4ffe632a29c960b5bd37bce0ca69caf486f7d56e4f70d386e79942",
+      "projectedBytes": 3833,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "61707985b330421436642d690e6f965d1e77648a72bc9fa6b2c1af3ccd0ff8d0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "61707985b330421436642d690e6f965d1e77648a72bc9fa6b2c1af3ccd0ff8d0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/engine-b2-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/engine-b2-candidate.invocation.json",
+      "originalSHA256": "592655ba519553fb27f3fdec535193e6c44db8af90fc9b34ab0d7f5e1cf5612c",
+      "originalBytes": 4156,
+      "projectedSHA256": "fd977c01f45d0d3d3240f5d3a53479d301785abad4191acd954b2a4cc8dafae6",
+      "projectedBytes": 3801,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "49117c086d8037b0f8fbf54214da68a1b874d6020464ae08f2c31019332a910d",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "49117c086d8037b0f8fbf54214da68a1b874d6020464ae08f2c31019332a910d",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/long-b0-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/long-b0-baseline.invocation.json",
+      "originalSHA256": "ba36811ab66e258f1cf01fed60c0ac7dca259e40abc3e1c5d24367cb6f0d485c",
+      "originalBytes": 4968,
+      "projectedSHA256": "2452cced61892c0a197e8fae58f120e94867eda6450417735a1731114a71f642",
+      "projectedBytes": 4469,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "7a9bcdc6811640cbb870a3cc514e3fb73e31f0a17aa12967cd2c277c5bada90c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "7a9bcdc6811640cbb870a3cc514e3fb73e31f0a17aa12967cd2c277c5bada90c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-baseline.json"
+        },
+        {
+          "pointer": "/authorization/extensionFiles/0",
+          "originalStringSHA256": "dbe085f5883e8c94000b2b3abc8b0d74ea85c67a6758f50619c3a0fc3777e163",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\releases\\long-b0-baseline-extension1.json"
+        },
+        {
+          "pointer": "/authorization/extensionFiles/1",
+          "originalStringSHA256": "b5df96516bf04c886916f192fb97a0e61bde7176455fce3e73beb9909bf0a973",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\releases\\long-b0-baseline-extension2.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/long-b0-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/long-b0-candidate.invocation.json",
+      "originalSHA256": "716e3f4b217058b5f6efbea88ee8220534f17fa62c3e99e46271f270d7d8e4d2",
+      "originalBytes": 5009,
+      "projectedSHA256": "eb343674b8b1103aea990cad3bb169f0da093f6532e8213ecb3dc2aef1b1501f",
+      "projectedBytes": 4502,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e0b8f80be664966b99b3cdbfbe609958639cf69e08ea71b50e871f03e389be2e",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e0b8f80be664966b99b3cdbfbe609958639cf69e08ea71b50e871f03e389be2e",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-candidate.json"
+        },
+        {
+          "pointer": "/authorization/extensionFiles/0",
+          "originalStringSHA256": "814c989dbb7eabc2e068dd757dfab34b48920b667c48c60751603f14f0fb3eaf",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\releases\\long-b0-candidate-extension1.json"
+        },
+        {
+          "pointer": "/authorization/extensionFiles/1",
+          "originalStringSHA256": "2c6e06d1efab2001310415b274bc877918c3e0db6ebc66eb28669c77e1ca6603",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\releases\\long-b0-candidate-extension2.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b0-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b0-baseline.invocation.json",
+      "originalSHA256": "8720615e5e600aa4a275fb6ce3dc4412ad7fb613070ed24da76d779783e57254",
+      "originalBytes": 4268,
+      "projectedSHA256": "f057a342d52ed8325e661a23b299593bf4d8bb4152733544355b02eb246dc7fe",
+      "projectedBytes": 3921,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "dd34cf766d5b1be9fabd9a4eb7b11a3da7651203ff26e4f72fec1c9153168dd3",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "dd34cf766d5b1be9fabd9a4eb7b11a3da7651203ff26e4f72fec1c9153168dd3",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b0-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b0-candidate.invocation.json",
+      "originalSHA256": "2b6d53b5becafb50613cfc2fd2d9193a666741306454cd09a83d558541d61c6f",
+      "originalBytes": 4323,
+      "projectedSHA256": "3822e703910aa88dc7c0d60bdcad931a65595160fbfaedb25eb04ba698978cd2",
+      "projectedBytes": 3968,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "76d3cce0ba2343c5cf98a1410a2c11ec0e9a88f26946af9afce56898f6e1ef29",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "76d3cce0ba2343c5cf98a1410a2c11ec0e9a88f26946af9afce56898f6e1ef29",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b1-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b1-baseline.invocation.json",
+      "originalSHA256": "4d3ac11a7b32c4fc0a4dab53b2935ebcd0f32cfb393b25bcf172c9a87b1195a7",
+      "originalBytes": 4321,
+      "projectedSHA256": "5076529e61b4bd1a56ab53ae16280365c15a021ad1076671338190d6eebf05a0",
+      "projectedBytes": 3974,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e6763a127aed3cc304227080407c489db5869c0bbf8dbff04afa88c9fb45a0a0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e6763a127aed3cc304227080407c489db5869c0bbf8dbff04afa88c9fb45a0a0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b1-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b1-candidate.invocation.json",
+      "originalSHA256": "792d5617b90d3e62e025c77e811eda9867c745e8d3f27798a3063a0c9389f549",
+      "originalBytes": 4293,
+      "projectedSHA256": "5a0d51c438cf36c1599feb4f65dc4f9ffaf891411c17182c4df073ae21a00ff7",
+      "projectedBytes": 3938,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e92f8f62e06621114eb6cccba67c187529abd1b6347176345a83ab2b09422a65",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e92f8f62e06621114eb6cccba67c187529abd1b6347176345a83ab2b09422a65",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b2-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b2-baseline.invocation.json",
+      "originalSHA256": "5eaed52b1fcbbb92f76f76ff806e5f4c5232ee84f75b6e1256bb532be4992a06",
+      "originalBytes": 4133,
+      "projectedSHA256": "31d74917bea4a4a6f66adfb64fb440e2fafc131c091ab4bf4650c2c995412ca2",
+      "projectedBytes": 3786,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "5fb9b6a524c42d5a96524fe7d17ce6afecf35b54e25b4ad6564dd73198581da2",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "5fb9b6a524c42d5a96524fe7d17ce6afecf35b54e25b4ad6564dd73198581da2",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/service-b2-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/service-b2-candidate.invocation.json",
+      "originalSHA256": "aa9b6fbbea2a2fb70665e7d41b1442ddce9799106db5d3839169383e20505f8a",
+      "originalBytes": 4157,
+      "projectedSHA256": "22db3d0b730818ff7e8e1437dc7d85f6ce5ef8606eeca4a7960be9ef8251c3f0",
+      "projectedBytes": 3802,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "a766637bbc351684a72e9ec213a3c06536769a2019ddcc231812e792e1307df5",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "a766637bbc351684a72e9ec213a3c06536769a2019ddcc231812e792e1307df5",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b0-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b0-baseline.invocation.json",
+      "originalSHA256": "0b591a5a7a64a2c09013fff2d5b40225ec8cd751d1782da01e644bc303d0f3d2",
+      "originalBytes": 4396,
+      "projectedSHA256": "823cc1c4debfedd98827135ca233bb71db7d1f27edfcd8c325b5d66a84fd8eae",
+      "projectedBytes": 4049,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "2c100a5e29232d6522e053e8952e6ce383f54c7bdddf448d6f772eb1b4b4b448",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "2c100a5e29232d6522e053e8952e6ce383f54c7bdddf448d6f772eb1b4b4b448",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b0-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b0-candidate.invocation.json",
+      "originalSHA256": "10514b917bf6cd732fb6d30f5723d00a47b727d2082d1900a4671b0d42425c53",
+      "originalBytes": 4428,
+      "projectedSHA256": "97a2ea9afa6d00187f34b1e84a43756a131c381ce59a91b15935127f2148134f",
+      "projectedBytes": 4073,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "31ec6d2308e4df163c1547fde7ffde6634e9f1772543fa3df3311399e040b29a",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "31ec6d2308e4df163c1547fde7ffde6634e9f1772543fa3df3311399e040b29a",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b1-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b1-baseline.invocation.json",
+      "originalSHA256": "ff9d807ff57112883dfcec5cc68a91fe380e5e48c90af7b7dd279796a0d0cd50",
+      "originalBytes": 4392,
+      "projectedSHA256": "fcfa8cf18d566b70e0cd54ce3f5f8a5a0c285cd7a1bfb294afa23409b9fde612",
+      "projectedBytes": 4045,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "9d76c3b6bb4303fba0ac131c269b3ddd5fc075f7ee0f66d455942857d69523c7",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "9d76c3b6bb4303fba0ac131c269b3ddd5fc075f7ee0f66d455942857d69523c7",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b1-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b1-candidate.invocation.json",
+      "originalSHA256": "259e433960cf19771b5a4cb18fb783fa5cb459efec430f082a2c6454fd220fc8",
+      "originalBytes": 4427,
+      "projectedSHA256": "72df19d56028c7763aee8ae9c9842aaa428b6ad49c2880c985d49876d3f83121",
+      "projectedBytes": 4072,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e629d721d8d34cf2f46526ffb6e71b0939d101308d68a3f591277ec8adfb4cda",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e629d721d8d34cf2f46526ffb6e71b0939d101308d68a3f591277ec8adfb4cda",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b2-baseline.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b2-baseline.invocation.json",
+      "originalSHA256": "3fe28dbb3a14789813f6b076d3ccbca405c0a760983adc5ae477ddcffbae8a07",
+      "originalBytes": 4270,
+      "projectedSHA256": "2498fdda86a2246249c1dedd7e5cb67cecc4da65189e09d24dbac98c128f4409",
+      "projectedBytes": 3923,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "cd6aa5c115fc8484de74bdd240e9f1f6cd3f41b39332e6cf0453efc6724e25b8",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "cd6aa5c115fc8484de74bdd240e9f1f6cd3f41b39332e6cf0453efc6724e25b8",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical-final343-20261015T081443Z/ledger/short-b2-candidate.invocation.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/ledger/short-b2-candidate.invocation.json",
+      "originalSHA256": "ecf36ea73737a73505b8e5e87d48f123dd9149d639e77684b8f9ac2fecae4fd9",
+      "originalBytes": 4292,
+      "projectedSHA256": "38678f51d2689b7576717863b407e09739be614aab4ca0ed884638ac461dc1ff",
+      "projectedBytes": 3937,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "9ba75262f293d2dd87fb4a8d09ac80a1b100958a98dee6d9f1ea5cf68b02c668",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "9ba75262f293d2dd87fb4a8d09ac80a1b100958a98dee6d9f1ea5cf68b02c668",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-continuation-20261015T100303Z/raw/long-b1-baseline.json",
+      "originalRelativePath": "canonical343-continuation-20261015T100303Z/raw/long-b1-baseline.json",
+      "originalSHA256": "b9e22da91542125fd93c40e6e2efbec8de44c7fb89bcc61574bd6001af776daf",
+      "originalBytes": 613452,
+      "projectedSHA256": "b18ffddc052c9b149ec458f84ecf6f9c6103a63e8cad720cd0a22ddadeead0ac",
+      "projectedBytes": 613350,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "12212893cbefc6578cdffaad41053f5dfe4b6bac98117114a1ebd22a5d61f2da",
+          "portableValue": "--user-data-dir=${PROFILE_005}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "7f92e78fead01fbf60993a0f5c2f2ead5789cf8eed12c460d25d39a7b680f675",
+          "portableValue": "${PROFILE_005}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-continuation-20261015T100303Z/ledger/long-b1-baseline.outcome.json",
+      "originalRelativePath": "canonical343-continuation-20261015T100303Z/ledger/long-b1-baseline.outcome.json",
+      "originalSHA256": "d3ee975e32055e824c2cbe8423fee2d4a9ec6e5a747c726909415acc33560440",
+      "originalBytes": 810,
+      "projectedSHA256": "d3ee975e32055e824c2cbe8423fee2d4a9ec6e5a747c726909415acc33560440",
+      "projectedBytes": 810,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical343-continuation-20261015T100303Z/ledger/long-b1-baseline.invocation.json",
+      "originalRelativePath": "canonical343-continuation-20261015T100303Z/ledger/long-b1-baseline.invocation.json",
+      "originalSHA256": "42ff159f8b6bfac5a9e7e44b831c055699c246b8bc26f86d102050bba824a187",
+      "originalBytes": 6056,
+      "projectedSHA256": "0002dcec1b580e22d42df45df1748191774002135da65b84e58600a7ddbca8ef",
+      "projectedBytes": 5481,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "622956d680532468d239f43af4a95cbd7e0432912f4a3563580fcff0676503e2",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-continuation-20261015T100303Z\\raw\\long-b1-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "622956d680532468d239f43af4a95cbd7e0432912f4a3563580fcff0676503e2",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-continuation-20261015T100303Z\\raw\\long-b1-baseline.json"
+        },
+        {
+          "pointer": "/originalRaw",
+          "originalStringSHA256": "462a9be071a7ef0fc745937a41e831eb4cabaad995274705cbf17eedb2516d88",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-baseline.json"
+        },
+        {
+          "pointer": "/authorization/extensionFiles/0",
+          "originalStringSHA256": "8d065f077a80dd061e70e44a3ae1ffc84dd6bc305198209722986a0ae2ec345c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-continuation-20261015T100303Z\\releases\\long-b1-baseline-extension1.json"
+        },
+        {
+          "pointer": "/authorization/extensionFiles/1",
+          "originalStringSHA256": "c1f30c12e29319b208f5804a09c72cbd098558452720b785a2770ef210f45028",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-continuation-20261015T100303Z\\releases\\long-b1-baseline-extension2.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/raw/long-b1-candidate.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/raw/long-b1-candidate.json",
+      "originalSHA256": "5bab4e6d355cce7b6ed652abbe91b6b7b2f64229469eff8fb00d324873ac6478",
+      "originalBytes": 1652347,
+      "projectedSHA256": "bcf47fe4cb86e00f325a5f8657a8766b62d667d0f02a713231b24fe98384a0d2",
+      "projectedBytes": 1652245,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "e9330820fa48f299ec48fae46f632645acdcb1a4f3a336882311ff990afa78c4",
+          "portableValue": "--user-data-dir=${PROFILE_022}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "2f13bf4d5a3434157c6f786eb855b6899e3524389d58fa7b6725954946ec9634",
+          "portableValue": "${PROFILE_022}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/raw/long-b2-baseline.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/raw/long-b2-baseline.json",
+      "originalSHA256": "0acdf00b8153cc88d3cd164241460420f25ddd4a16ae6a8cfa8ef603c7a97944",
+      "originalBytes": 616595,
+      "projectedSHA256": "06fea00d00139da931ef6922416083a3b0ecd96672e341dd3c7a54562462e795",
+      "projectedBytes": 616493,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "c73e7c00d1e1ef1ef79a909f91424c7444075ebceee1123970e11a7d4d8cd6a6",
+          "portableValue": "--user-data-dir=${PROFILE_006}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "101f48ae9b0ea0df1095fb5164f8880d8eefb7896d41a1072aacc498e08a51aa",
+          "portableValue": "${PROFILE_006}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/raw/long-b2-candidate.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/raw/long-b2-candidate.json",
+      "originalSHA256": "09edbef7ab298f83c20b686586d74fad7fe6caa749672b7b59e7cb2f7d67926b",
+      "originalBytes": 831894,
+      "projectedSHA256": "fa1602e4822b9829d2921eaffb6f15d18da97de7c1f5bc5add842f1119108a88",
+      "projectedBytes": 831792,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/argv/4",
+          "originalStringSHA256": "533c835b5209ebe74140149acd8b88eefe33f43a5afdc972b2030507405ae8a1",
+          "portableValue": "--user-data-dir=${PROFILE_017}"
+        },
+        {
+          "pointer": "/environment/browserLaunch/profile",
+          "originalStringSHA256": "601bd25bab5e7cee58d7dfc6f2cd54864fbecbbb3285246e2086b6603734d4fc",
+          "portableValue": "${PROFILE_017}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/ledger/long-b1-candidate.outcome.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/ledger/long-b1-candidate.outcome.json",
+      "originalSHA256": "cc82881ec031268e494b8814207b620144511c0f12960a6a850b225fc7d2a324",
+      "originalBytes": 748,
+      "projectedSHA256": "cc82881ec031268e494b8814207b620144511c0f12960a6a850b225fc7d2a324",
+      "projectedBytes": 748,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/ledger/long-b2-baseline.outcome.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/ledger/long-b2-baseline.outcome.json",
+      "originalSHA256": "a3f73460fd99ea3d2e917e481bb1d208d8d1b6d799c142ae33b0985830ba67d0",
+      "originalBytes": 864,
+      "projectedSHA256": "a3f73460fd99ea3d2e917e481bb1d208d8d1b6d799c142ae33b0985830ba67d0",
+      "projectedBytes": 864,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/ledger/long-b2-candidate.outcome.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/ledger/long-b2-candidate.outcome.json",
+      "originalSHA256": "87b74ed1ba1622214ca4edd5c9cc400cead88c2312e5dab5e64a55db5ba90892",
+      "originalBytes": 748,
+      "projectedSHA256": "87b74ed1ba1622214ca4edd5c9cc400cead88c2312e5dab5e64a55db5ba90892",
+      "projectedBytes": 748,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/ledger/long-b1-candidate.invocation.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/ledger/long-b1-candidate.invocation.json",
+      "originalSHA256": "cc3ec3060c8c126dbe6d670e22dd25ba97f1d6503fc93f56775ee3fac9c6a18e",
+      "originalBytes": 5635,
+      "projectedSHA256": "dcf2228c5bd42a404502039fa1f29ac88e697b83ddea692569a38c723da09f39",
+      "projectedBytes": 5204,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "1de1c076f054bdcf1f98376eb720b7494fe00b07cea9a741606d4cf4b6eace7c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b1-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "1de1c076f054bdcf1f98376eb720b7494fe00b07cea9a741606d4cf4b6eace7c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b1-candidate.json"
+        },
+        {
+          "pointer": "/originalRaw",
+          "originalStringSHA256": "92b55b05c01c2bf6519377001173732f1e4eaff016d979e59e0257e81492da25",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/ledger/long-b2-baseline.invocation.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/ledger/long-b2-baseline.invocation.json",
+      "originalSHA256": "6419d8510e5d9db4d8b3055cdf1dd1fb9fb7e19b1aafda53ca41e08f2c0952b7",
+      "originalBytes": 8323,
+      "projectedSHA256": "948f8b4efbeb08cfe1f7979ea590091269a2611c03722984c7d11490a3ef3d2b",
+      "projectedBytes": 7900,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e6095ad84e205bb8882f5c14f97f5bc1ffe80b4379f3f7018e54c81d3d6ce8e5",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b2-baseline.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e6095ad84e205bb8882f5c14f97f5bc1ffe80b4379f3f7018e54c81d3d6ce8e5",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b2-baseline.json"
+        },
+        {
+          "pointer": "/originalRaw",
+          "originalStringSHA256": "8db8e731464ed0cda614f886b76e8ccbae834543098b738bde82e693ef5f81e6",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/canonical343-remaining-20261015T103011Z/ledger/long-b2-candidate.invocation.json",
+      "originalRelativePath": "canonical343-remaining-20261015T103011Z/ledger/long-b2-candidate.invocation.json",
+      "originalSHA256": "f8943b67a4532ae42a7a39c1cdd4106c714f9c5732fe4ac24eb0021398f401a2",
+      "originalBytes": 7814,
+      "projectedSHA256": "67693706e5d317b341315edfed781a4d6cd65de5ed41369459e9c914dc9c6930",
+      "projectedBytes": 7383,
+      "metadataChanges": [
+        {
+          "pointer": "/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/command/7",
+          "originalStringSHA256": "e529154ea902c1cd07a79fbca65a4b874e11b10fda8d5fa4ab87ab17880536bd",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b2-candidate.json"
+        },
+        {
+          "pointer": "/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/raw",
+          "originalStringSHA256": "e529154ea902c1cd07a79fbca65a4b874e11b10fda8d5fa4ab87ab17880536bd",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical343-remaining-20261015T103011Z\\raw\\long-b2-candidate.json"
+        },
+        {
+          "pointer": "/originalRaw",
+          "originalStringSHA256": "512fa0e316a8eb9dc78a8fd11c09f02a853f11e06a38c4782705e27ea8926ccd",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-candidate.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/plan.json",
+      "originalRelativePath": "canonical-final343-20261015T081443Z/plan.json",
+      "originalSHA256": "b8a466c18323a306386e13a22543fee03046d586447f47f0e2e92959a5ed0309",
+      "originalBytes": 40395,
+      "projectedSHA256": "03cc4e73b0b1363f9d8e87dca190e06aa673bf68fa77b0273cd680c9c1b613da",
+      "projectedBytes": 31971,
+      "metadataChanges": [
+        {
+          "pointer": "/entries/0/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/0/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/0/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/0/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/0/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/0/command/7",
+          "originalStringSHA256": "2891f1684b10118cdcd5bb3a7a3866c96aafcdc3f433ebf0b719fddd56bfbafa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/0/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/0/raw",
+          "originalStringSHA256": "2891f1684b10118cdcd5bb3a7a3866c96aafcdc3f433ebf0b719fddd56bfbafa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/1/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/1/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/1/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/1/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/1/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/1/command/7",
+          "originalStringSHA256": "fd342f21ee8ec1f24876ac520263889df2caeb6d748fc4e9c830f5e1d7deb037",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/1/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/1/raw",
+          "originalStringSHA256": "fd342f21ee8ec1f24876ac520263889df2caeb6d748fc4e9c830f5e1d7deb037",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/2/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/2/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/2/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/2/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/2/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/2/command/7",
+          "originalStringSHA256": "e55261feb3abddd6e89d63925771072d457d36c26fbcba43250e9b16f056587f",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/2/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/2/raw",
+          "originalStringSHA256": "e55261feb3abddd6e89d63925771072d457d36c26fbcba43250e9b16f056587f",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/3/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/3/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/3/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/3/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/3/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/3/command/7",
+          "originalStringSHA256": "5bfc65da2b8036532709ebbd486c0d5e932ff289dc37ed8f5bfa8ed564e6f2ac",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/3/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/3/raw",
+          "originalStringSHA256": "5bfc65da2b8036532709ebbd486c0d5e932ff289dc37ed8f5bfa8ed564e6f2ac",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/4/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/4/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/4/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/4/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/4/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/4/command/7",
+          "originalStringSHA256": "61707985b330421436642d690e6f965d1e77648a72bc9fa6b2c1af3ccd0ff8d0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/4/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/4/raw",
+          "originalStringSHA256": "61707985b330421436642d690e6f965d1e77648a72bc9fa6b2c1af3ccd0ff8d0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/5/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/5/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/5/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/5/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/5/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/5/command/7",
+          "originalStringSHA256": "49117c086d8037b0f8fbf54214da68a1b874d6020464ae08f2c31019332a910d",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/5/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/5/raw",
+          "originalStringSHA256": "49117c086d8037b0f8fbf54214da68a1b874d6020464ae08f2c31019332a910d",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/6/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/6/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/6/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/6/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/6/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/6/command/7",
+          "originalStringSHA256": "76d3cce0ba2343c5cf98a1410a2c11ec0e9a88f26946af9afce56898f6e1ef29",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/6/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/6/raw",
+          "originalStringSHA256": "76d3cce0ba2343c5cf98a1410a2c11ec0e9a88f26946af9afce56898f6e1ef29",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/7/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/7/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/7/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/7/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/7/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/7/command/7",
+          "originalStringSHA256": "dd34cf766d5b1be9fabd9a4eb7b11a3da7651203ff26e4f72fec1c9153168dd3",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/7/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/7/raw",
+          "originalStringSHA256": "dd34cf766d5b1be9fabd9a4eb7b11a3da7651203ff26e4f72fec1c9153168dd3",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/8/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/8/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/8/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/8/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/8/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/8/command/7",
+          "originalStringSHA256": "e6763a127aed3cc304227080407c489db5869c0bbf8dbff04afa88c9fb45a0a0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/8/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/8/raw",
+          "originalStringSHA256": "e6763a127aed3cc304227080407c489db5869c0bbf8dbff04afa88c9fb45a0a0",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/9/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/9/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/9/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/9/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/9/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/9/command/7",
+          "originalStringSHA256": "e92f8f62e06621114eb6cccba67c187529abd1b6347176345a83ab2b09422a65",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/9/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/9/raw",
+          "originalStringSHA256": "e92f8f62e06621114eb6cccba67c187529abd1b6347176345a83ab2b09422a65",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/10/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/10/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/10/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/10/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/10/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/10/command/7",
+          "originalStringSHA256": "a766637bbc351684a72e9ec213a3c06536769a2019ddcc231812e792e1307df5",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/10/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/10/raw",
+          "originalStringSHA256": "a766637bbc351684a72e9ec213a3c06536769a2019ddcc231812e792e1307df5",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/11/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/11/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/11/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/11/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/11/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/11/command/7",
+          "originalStringSHA256": "5fb9b6a524c42d5a96524fe7d17ce6afecf35b54e25b4ad6564dd73198581da2",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/11/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/11/raw",
+          "originalStringSHA256": "5fb9b6a524c42d5a96524fe7d17ce6afecf35b54e25b4ad6564dd73198581da2",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\service-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/12/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/12/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/12/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/12/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/12/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/12/command/7",
+          "originalStringSHA256": "2c100a5e29232d6522e053e8952e6ce383f54c7bdddf448d6f772eb1b4b4b448",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/12/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/12/raw",
+          "originalStringSHA256": "2c100a5e29232d6522e053e8952e6ce383f54c7bdddf448d6f772eb1b4b4b448",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/13/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/13/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/13/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/13/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/13/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/13/command/7",
+          "originalStringSHA256": "31ec6d2308e4df163c1547fde7ffde6634e9f1772543fa3df3311399e040b29a",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/13/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/13/raw",
+          "originalStringSHA256": "31ec6d2308e4df163c1547fde7ffde6634e9f1772543fa3df3311399e040b29a",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/14/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/14/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/14/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/14/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/14/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/14/command/7",
+          "originalStringSHA256": "e629d721d8d34cf2f46526ffb6e71b0939d101308d68a3f591277ec8adfb4cda",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/14/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/14/raw",
+          "originalStringSHA256": "e629d721d8d34cf2f46526ffb6e71b0939d101308d68a3f591277ec8adfb4cda",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/15/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/15/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/15/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/15/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/15/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/15/command/7",
+          "originalStringSHA256": "9d76c3b6bb4303fba0ac131c269b3ddd5fc075f7ee0f66d455942857d69523c7",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/15/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/15/raw",
+          "originalStringSHA256": "9d76c3b6bb4303fba0ac131c269b3ddd5fc075f7ee0f66d455942857d69523c7",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/16/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/16/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/16/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/16/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/16/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/16/command/7",
+          "originalStringSHA256": "cd6aa5c115fc8484de74bdd240e9f1f6cd3f41b39332e6cf0453efc6724e25b8",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/16/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/16/raw",
+          "originalStringSHA256": "cd6aa5c115fc8484de74bdd240e9f1f6cd3f41b39332e6cf0453efc6724e25b8",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/17/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/17/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/17/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/17/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/17/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/17/command/7",
+          "originalStringSHA256": "9ba75262f293d2dd87fb4a8d09ac80a1b100958a98dee6d9f1ea5cf68b02c668",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/17/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/17/raw",
+          "originalStringSHA256": "9ba75262f293d2dd87fb4a8d09ac80a1b100958a98dee6d9f1ea5cf68b02c668",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\short-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/18/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/18/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/18/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/18/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/18/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/18/command/7",
+          "originalStringSHA256": "e0b8f80be664966b99b3cdbfbe609958639cf69e08ea71b50e871f03e389be2e",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/18/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/18/raw",
+          "originalStringSHA256": "e0b8f80be664966b99b3cdbfbe609958639cf69e08ea71b50e871f03e389be2e",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-candidate.json"
+        },
+        {
+          "pointer": "/entries/19/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/19/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/19/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/19/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/19/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/19/command/7",
+          "originalStringSHA256": "7a9bcdc6811640cbb870a3cc514e3fb73e31f0a17aa12967cd2c277c5bada90c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/19/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/19/raw",
+          "originalStringSHA256": "7a9bcdc6811640cbb870a3cc514e3fb73e31f0a17aa12967cd2c277c5bada90c",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b0-baseline.json"
+        },
+        {
+          "pointer": "/entries/20/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/20/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/20/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/20/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/20/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/20/command/7",
+          "originalStringSHA256": "462a9be071a7ef0fc745937a41e831eb4cabaad995274705cbf17eedb2516d88",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/20/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/20/raw",
+          "originalStringSHA256": "462a9be071a7ef0fc745937a41e831eb4cabaad995274705cbf17eedb2516d88",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-baseline.json"
+        },
+        {
+          "pointer": "/entries/21/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/21/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/21/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/21/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/21/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/21/command/7",
+          "originalStringSHA256": "92b55b05c01c2bf6519377001173732f1e4eaff016d979e59e0257e81492da25",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/21/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/21/raw",
+          "originalStringSHA256": "92b55b05c01c2bf6519377001173732f1e4eaff016d979e59e0257e81492da25",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b1-candidate.json"
+        },
+        {
+          "pointer": "/entries/22/cwd",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/22/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/22/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/22/command/3",
+          "originalStringSHA256": "c4a1256faef9e2aa2521949e9ad88e2b77ae010687873b2ba7bed8208a155321",
+          "portableValue": "${CANDIDATE_REPO}"
+        },
+        {
+          "pointer": "/entries/22/command/5",
+          "originalStringSHA256": "b2fdc21624d5bde7c0b4804c0a6b479d6763afb5db2cb2b4efe1b4f2a42c566c",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build"
+        },
+        {
+          "pointer": "/entries/22/command/7",
+          "originalStringSHA256": "512fa0e316a8eb9dc78a8fd11c09f02a853f11e06a38c4782705e27ea8926ccd",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/22/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/22/raw",
+          "originalStringSHA256": "512fa0e316a8eb9dc78a8fd11c09f02a853f11e06a38c4782705e27ea8926ccd",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-candidate.json"
+        },
+        {
+          "pointer": "/entries/23/cwd",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/23/command/0",
+          "originalStringSHA256": "9fc98d629f2c0874ab3eb8d89d492417a2a0b86a41510a7bb810f62ffca18290",
+          "portableValue": "${NODE_HOME}\\node.exe"
+        },
+        {
+          "pointer": "/entries/23/command/1",
+          "originalStringSHA256": "6ec9554b2a1cf656accd77a61d8b6e13ec921fdcca8fb9d37eff2cb98e34f6fa",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs"
+        },
+        {
+          "pointer": "/entries/23/command/3",
+          "originalStringSHA256": "9eace2af3d64671802e6e5f02dd4ffc480bd2763f493a075598fe5af1a233e85",
+          "portableValue": "${BASELINE_REPO}"
+        },
+        {
+          "pointer": "/entries/23/command/5",
+          "originalStringSHA256": "530175589e41d39eb0067d88c7e9a54ee01d696e633c6dab7a515d954ea917ab",
+          "portableValue": "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\baseline-build"
+        },
+        {
+          "pointer": "/entries/23/command/7",
+          "originalStringSHA256": "8db8e731464ed0cda614f886b76e8ccbae834543098b738bde82e693ef5f81e6",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-baseline.json"
+        },
+        {
+          "pointer": "/entries/23/command/11",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/entries/23/raw",
+          "originalStringSHA256": "8db8e731464ed0cda614f886b76e8ccbae834543098b738bde82e693ef5f81e6",
+          "portableValue": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\long-b2-baseline.json"
+        }
+      ]
+    },
+    {
+      "path": "canonical/analysis/original-gates-short.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/original-gates-short.json",
+      "originalSHA256": "e550fa3929e0b3b8e92db745452e1b1690e29bb4594afa5a7af0e71b0460a8ac",
+      "originalBytes": 259308,
+      "projectedSHA256": "0841a7ca3836ea945b5d131dfe343de1810edbbd075a04a46082e3179e8917f1",
+      "projectedBytes": 259304,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        }
+      ]
+    },
+    {
+      "path": "canonical/analysis/gates-short-partial.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/gates-short-partial.json",
+      "originalSHA256": "9d17e3fd5cfb31c40d0241fb116331023bcbf0f3300151e7dee7d24a576451c4",
+      "originalBytes": 264265,
+      "projectedSHA256": "7a59433fc28ea9761925ce11045ac82b518020d52b5691a848310b505c31cfa9",
+      "projectedBytes": 264261,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        }
+      ]
+    },
+    {
+      "path": "canonical/analysis/partial-short-comparison-failure.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/partial-short-comparison-failure.json",
+      "originalSHA256": "b16ccdc8965c7c5ca218e5334c2fdcb182ccb78899a7b41e9e0282b2c144de95",
+      "originalBytes": 11410,
+      "projectedSHA256": "bab67f9e5bf03f8866e18424895d8d5d5f7770a97980ace3272631b07f1be37d",
+      "projectedBytes": 11334,
+      "metadataChanges": [
+        {
+          "pointer": "/error",
+          "originalStringSHA256": "8f38ffc7b0d89ca7cf1efcd34db537a2ec8ff109cd86b7bec2a39754c9319d98",
+          "portableValue": "AssertionError [ERR_ASSERTION]: Canonical guard/gate failed; retainlog: ${EVIDENCE_ROOT}\\canonical343-partial-short-projected-20261015T104424Z\\logs\\candidate-short-compare.log\n\n1 !== 0\n"
+        }
+      ]
+    },
+    {
+      "path": "canonical/analysis/actual-selected-comparison.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/actual-selected-comparison.json",
+      "originalSHA256": "275f564ef14f254120ead6f6d06a7759ec1650193d445ea05b2004c6c4f045fa",
+      "originalBytes": 12158,
+      "projectedSHA256": "233cc04a4e07fbe54ee971f5437efc70e179d8b0dd65f1e79e01590b85d3ae6f",
+      "projectedBytes": 11783,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/analysis/actual-component-comparison.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/actual-component-comparison.json",
+      "originalSHA256": "a93772edfc330c86054120dc558b8e5cf43fe775dd302352ec3bba8439198d1a",
+      "originalBytes": 14705,
+      "projectedSHA256": "bf96390bffab9b6944e7735d68222b547b29a7cec73daff1d0f304d4e8398651",
+      "projectedBytes": 14267,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/analysis/baseline-short-partial-seal.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/baseline-short-partial-seal.json",
+      "originalSHA256": "cf58ed5e59ec571f857ad507df64ef61af3eebc5063eddfdbc0a8dbdd0ca1e52",
+      "originalBytes": 5710,
+      "projectedSHA256": "cf58ed5e59ec571f857ad507df64ef61af3eebc5063eddfdbc0a8dbdd0ca1e52",
+      "projectedBytes": 5710,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/analysis/baseline-short-combined.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/derived/baseline-short-combined.json",
+      "originalSHA256": "d8851a340020b95372a1643e8b7ef900e34336aa3fcf357a8495909b11593dd2",
+      "originalBytes": 2506904,
+      "projectedSHA256": "a8d7e633ef7e6cd5dbfd1153cd107277577c0a001fc01b16e9e0be18794dbc9d",
+      "projectedBytes": 2506600,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/0/runtimeEvidence/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/0/runtimeEvidence/browserLaunch/argv/4",
+          "originalStringSHA256": "9c478027cc5e6a7f39691eb46705788a167089de711aae0139ba522e57418a79",
+          "portableValue": "--user-data-dir=${PROFILE_018}"
+        },
+        {
+          "pointer": "/derivation/provenance/0/runtimeEvidence/browserLaunch/profile",
+          "originalStringSHA256": "6049ae17e752711c389c10514ab4ba7fc79198b107ed41535b3d72f781051f3e",
+          "portableValue": "${PROFILE_018}"
+        },
+        {
+          "pointer": "/derivation/provenance/1/runtimeEvidence/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/1/runtimeEvidence/browserLaunch/argv/4",
+          "originalStringSHA256": "15bc310a2c6ff7c9750d40b3ac6f0efc7ac997a49993a7669f2454c833d04f23",
+          "portableValue": "--user-data-dir=${PROFILE_019}"
+        },
+        {
+          "pointer": "/derivation/provenance/1/runtimeEvidence/browserLaunch/profile",
+          "originalStringSHA256": "cb6d33ffc5aecd66a172372ab380f1a6132a97e7df3b132896b266f368919445",
+          "portableValue": "${PROFILE_019}"
+        },
+        {
+          "pointer": "/derivation/provenance/2/runtimeEvidence/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/2/runtimeEvidence/browserLaunch/argv/4",
+          "originalStringSHA256": "cfb1d9e85173b2e6f16190b3a84206f32b99e1ae22d4bb2e2d6c730c5b78290a",
+          "portableValue": "--user-data-dir=${PROFILE_011}"
+        },
+        {
+          "pointer": "/derivation/provenance/2/runtimeEvidence/browserLaunch/profile",
+          "originalStringSHA256": "52ea0fe93895371a9a585d5c704255f1aa32ea236e2d6e5bccef14cde4d464ca",
+          "portableValue": "${PROFILE_011}"
+        }
+      ]
+    },
+    {
+      "path": "canonical/analysis/candidate-short-combined.json",
+      "originalRelativePath": "canonical343-partial-short-projected-20261015T104424Z/derived/candidate-short-combined.json",
+      "originalSHA256": "1ca0808f888f8bb38061e00f1bf85b3f13df84f2f5f9de8e6d5c8a7d388ef307",
+      "originalBytes": 2636057,
+      "projectedSHA256": "3b41e2519200d94a584d3cdc38ba7aea14ea884719e3a4f46a5464e8d2e9f158",
+      "projectedBytes": 2635753,
+      "metadataChanges": [
+        {
+          "pointer": "/environment/browser",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/environment/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/0/runtimeEvidence/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/0/runtimeEvidence/browserLaunch/argv/4",
+          "originalStringSHA256": "2588127bb885b7d7c17b05d9a4eb459b29910721fbd07ec9a7d7ede1e27c0b5d",
+          "portableValue": "--user-data-dir=${PROFILE_023}"
+        },
+        {
+          "pointer": "/derivation/provenance/0/runtimeEvidence/browserLaunch/profile",
+          "originalStringSHA256": "cda2a7fbc5e023e5b136e6767b406831b03bf06da830cd729d3083b6186223e3",
+          "portableValue": "${PROFILE_023}"
+        },
+        {
+          "pointer": "/derivation/provenance/1/runtimeEvidence/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/1/runtimeEvidence/browserLaunch/argv/4",
+          "originalStringSHA256": "0bca5df3bc5783c9a80827e730522928eb9e0ea7ca59a9c87260b6704430efc3",
+          "portableValue": "--user-data-dir=${PROFILE_020}"
+        },
+        {
+          "pointer": "/derivation/provenance/1/runtimeEvidence/browserLaunch/profile",
+          "originalStringSHA256": "2d2f80ac18991057ce8ecb2878164e80eb19f0c0f113cf6250cd7e867df1003a",
+          "portableValue": "${PROFILE_020}"
+        },
+        {
+          "pointer": "/derivation/provenance/2/runtimeEvidence/browserLaunch/executable",
+          "originalStringSHA256": "0714222a6a649ae6ed8588e4048988e80036cb6d1194ce495c7f90e34e4ae50c",
+          "portableValue": "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe"
+        },
+        {
+          "pointer": "/derivation/provenance/2/runtimeEvidence/browserLaunch/argv/4",
+          "originalStringSHA256": "912c9121f102423a46a8aff6b0f86a33616ebba7bb0e4b6566e8a9bffbd1453d",
+          "portableValue": "--user-data-dir=${PROFILE_015}"
+        },
+        {
+          "pointer": "/derivation/provenance/2/runtimeEvidence/browserLaunch/profile",
+          "originalStringSHA256": "8eb058b14325a2e4665e5e434035f7c2df0bbe25f5cc52855b2a73e3182e992f",
+          "portableValue": "${PROFILE_015}"
+        }
+      ]
+    },
+    {
+      "path": "main-phase-counters.json",
+      "originalRelativePath": "completion-343-retained-main-phase-counters.json",
+      "originalSHA256": "f19de9631c299789af3fcc1d14b50a4fdc67a5ab1b2943896b9834c1ce16df41",
+      "originalBytes": 42354,
+      "projectedSHA256": "f19de9631c299789af3fcc1d14b50a4fdc67a5ab1b2943896b9834c1ce16df41",
+      "projectedBytes": 42354,
+      "metadataChanges": []
+    },
+    {
+      "path": "investigations/native-io-complete-paired-analysis.json",
+      "originalRelativePath": "native-io-matched-fresh-evidence-361/analysis/complete-paired-analysis.json",
+      "originalSHA256": "95546ad73efe8dcd05833bdabfe1dcd9c4767d812bc9527dbef23571a7f76779",
+      "originalBytes": 3432791,
+      "projectedSHA256": "a7b01084a593869eef790a494b5763f885c6be61b46271c170b549911dff8a58",
+      "projectedBytes": 3288645,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/final-audit/canonical-23-24-final-operator-disposition.json",
+      "originalRelativePath": "canonical-23-24-final-operator-disposition.json",
+      "originalSHA256": "7c63562d77a89b55634379d1d95036ce81a38f98ccb0d1c56465931b018d32aa",
+      "originalBytes": 4741,
+      "projectedSHA256": "4310e295a2cbc453a20748bb6f7b1f47a2aae5d44ac8c7e6573a3ba82c0b88f0",
+      "projectedBytes": 4794,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/final-audit/canonical24-independent-failure-final-coverage-review.json",
+      "originalRelativePath": "canonical24-independent-failure-final-coverage-review.json",
+      "originalSHA256": "70dc98161fd44175e23c9a3c14d35c944f47a884029587c2fdbbd5b442464698",
+      "originalBytes": 12271,
+      "projectedSHA256": "70dc98161fd44175e23c9a3c14d35c944f47a884029587c2fdbbd5b442464698",
+      "projectedBytes": 12271,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/final-audit/canonical23-independent-result-review.json",
+      "originalRelativePath": "canonical23-independent-result-review.json",
+      "originalSHA256": "2fb1649ade09ba386ead68e40e5585d1bfefac799d16607304930002d9d57aac",
+      "originalBytes": 3789,
+      "projectedSHA256": "2fb1649ade09ba386ead68e40e5585d1bfefac799d16607304930002d9d57aac",
+      "projectedBytes": 3789,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/final-audit/canonical-23-24-independent-metadata-review.json",
+      "originalRelativePath": "canonical-23-24-independent-metadata-review.json",
+      "originalSHA256": "d2d3c51d7e9fc8bf73e77df3e68933d1f4ada4431aaf12f3b305e0bb743dd926",
+      "originalBytes": 4259,
+      "projectedSHA256": "d2d3c51d7e9fc8bf73e77df3e68933d1f4ada4431aaf12f3b305e0bb743dd926",
+      "projectedBytes": 4259,
+      "metadataChanges": []
+    },
+    {
+      "path": "canonical/final-audit/canonical-23-24-current-actor-mapping.json",
+      "originalRelativePath": "canonical-23-24-current-actor-mapping.json",
+      "originalSHA256": "af62f8ddf1da0adc916fd2ad6a8bca717792b80281e52da1088815c21dca5f44",
+      "originalBytes": 1729,
+      "projectedSHA256": "5609e9d23ade005205d33a88d3b72c1d93c5e355d80ae04ce3141dfa11674e5a",
+      "projectedBytes": 1741,
+      "metadataChanges": []
+    }
+  ]
+}

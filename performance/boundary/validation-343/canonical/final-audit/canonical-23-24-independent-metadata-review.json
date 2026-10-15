@@ -1,0 +1,99 @@
+{
+  "schema": "canonical343-23-24-independent-metadata-review-v1",
+  "recordedUTC": "2026-10-15T19:51:39.343Z",
+  "verdict": "GO for unchanged remaining-entry metadata, conditional on fresh source inspection and root release",
+  "handoffSHA256": "e83a2db90d9784d136719928276748704a9c766157560e903146aca2105c2613",
+  "pins": {
+    "canonical-23-24-resumption-HANDOFF.md": "e83a2db90d9784d136719928276748704a9c766157560e903146aca2105c2613",
+    "canonical-remaining-343/SHA256SUMS.json": "539e37c8298b710b0ceaf8dacd723b02525dd1f57cdd9b1ed21a98d08810942f",
+    "canonical343-remaining-20261015T103011Z/plan.json": "cc8da9b28c74a836abca70109d6115de02bbda86477ab5c16f7a9e724c0cb501",
+    "canonical-remaining-343/binding.json": "2b4ae8c630495bf01c11c8d1f5eab599a0cb95b3ea82d1c64030ce3a260c6e00",
+    "canonical-remaining-343/remaining.mjs": "89625aa896890671ce273d02fc725a81ad0edb63f4069a28605736e06061ecbf",
+    "canonical-remaining-three-independent-review.json": "126d4fe617ecf2fb1699b5522547fdc8687e50960ade95c3b31a7d7c4b05b05c",
+    "canonical343-remaining-20261015T103011Z/ledger/long-b1-candidate.outcome.json": "cc82881ec031268e494b8814207b620144511c0f12960a6a850b225fc7d2a324",
+    "canonical343-remaining-20261015T103011Z/ledger/long-b1-candidate.invocation.json": "cc3ec3060c8c126dbe6d670e22dd25ba97f1d6503fc93f56775ee3fac9c6a18e",
+    "canonical343-remaining-20261015T103011Z/raw/long-b1-candidate.json": "5bab4e6d355cce7b6ed652abbe91b6b7b2f64229469eff8fb00d324873ac6478",
+    "canonical343-remaining-20261015T103011Z/logs/long-b1-candidate.log": "febc4f07b601a107a96d3bc2ff43fe224006281f24fa9359a0b1dddd9f7fd7a9"
+  },
+  "orchestrationSHA256": "a5444ec5d4f951a3d86a2aa26039aac74296d3e7f8e5c82129788e1f2f1612d1",
+  "prefixFilesVerified": 100,
+  "previousFailureBindingsVerified": true,
+  "recovered22Success": true,
+  "recovered22Progress": [
+    {
+      "pair": 0,
+      "points": 2,
+      "mode": "typescript",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 0,
+      "points": 2,
+      "mode": "wasm",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 0,
+      "points": 256,
+      "mode": "typescript",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 0,
+      "points": 256,
+      "mode": "wasm",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 1,
+      "points": 2,
+      "mode": "wasm",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 1,
+      "points": 2,
+      "mode": "typescript",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 1,
+      "points": 256,
+      "mode": "wasm",
+      "minAcceptedBatchIncrement": 10
+    },
+    {
+      "pair": 1,
+      "points": 256,
+      "mode": "typescript",
+      "minAcceptedBatchIncrement": 10
+    }
+  ],
+  "onlyUntouchedEntries": [
+    "long-b2-candidate",
+    "long-b2-baseline"
+  ],
+  "oldRoleAliases": {
+    "root": "/root",
+    "baseline_343": "/root/resume_343_review_integration",
+    "review_protocol_338": "/root/resume_343_docs"
+  },
+  "fourActualQuietActors": [
+    "/root",
+    "/root/resume_343_review_integration",
+    "/root/resume_343_docs",
+    "/root/resume_343_implementation"
+  ],
+  "conditions": [
+    "Fresh BOTHsource/assets/browser preflight receipt must bind these exactpins before root releases23. RepeatBOTH checks after each operation.",
+    "Compatibility role tokens never claim oldagent liveness; each release retains actual4agentIDs/operation-specific timestamps/text/expiry and explicit root-approved aliasbindings.",
+    "If23 fails, failure-review reviewedBy historicaltoken is onlycompatibilityslot; additionally bind actualReviewedBy/currentaliasmetadata/realownedcleanup before any explicit root24 release.",
+    "Audit117full32edit intervals candidateprogress, elapsed/batches monotonicity and final6edit tail independently after23; controller runtimeValidated alone is not finalboundedness acceptance.",
+    "Samefrozenassets/source/harness/timeouts/commands; historicalactualcompiler/configunknowns remain explicit, no build/relabel/bypass.",
+    "No retries or originalfullLONGgateclaim; failedbaseline16cells remainmissing/null."
+  ],
+  "requiredReportsRetainedReadApplied": true,
+  "captureAuthorized": false,
+  "complete343": false,
+  "mergeAuthorized": false
+}

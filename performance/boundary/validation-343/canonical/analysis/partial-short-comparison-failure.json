@@ -1,0 +1,354 @@
+{
+  "complete": false,
+  "final343Acceptance": false,
+  "scopedShortGatePassed": false,
+  "canonicalDisposition": {
+    "schema": "canonical343-failure-aware-short-scope-v1",
+    "complete": false,
+    "fullMatrixComplete": false,
+    "originalSequenceComplete": false,
+    "originalLongGateAvailable": false,
+    "final343Acceptance": false,
+    "scopePhases": [
+      "engine",
+      "service",
+      "short"
+    ],
+    "scopeRowsPerRevision": 350,
+    "originalFailureEntry": "long-b0-baseline",
+    "originalFailedOutcomeSHA256": "32658de942501683c70d4bb4f9e1c920b22524e4494506f03146ccdfbfd285d9",
+    "additionalFailureEntry": "long-b1-baseline",
+    "additionalFailedOutcomeSHA256": "d3ee975e32055e824c2cbe8423fee2d4a9ec6e5a747c726909415acc33560440",
+    "missingPermanentBaselineLongCells": [
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 0,
+        "points": 2,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 0,
+        "points": 2,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 0,
+        "points": 256,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 0,
+        "points": 256,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 1,
+        "points": 2,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 1,
+        "points": 2,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 1,
+        "points": 256,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 1,
+        "points": 256,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Original failed chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 2,
+        "points": 2,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 2,
+        "points": 2,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 2,
+        "points": 256,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 2,
+        "points": 256,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 3,
+        "points": 2,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 3,
+        "points": 2,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 3,
+        "points": 256,
+        "backend": "typescript",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      },
+      {
+        "variant": "baseline",
+        "phase": "long",
+        "derivedPair": 3,
+        "points": 256,
+        "backend": "wasm",
+        "value": null,
+        "reason": "Failed continuation chunk invalid, final origin proof absent"
+      }
+    ],
+    "allLongCellsExcludedFromShortAnalysis": true,
+    "failureObservationPhase": "Unknown:startup,warmup surfacedlater,active or postdrain",
+    "invalidPartialRowsNeverAdmitted": true
+  },
+  "error": "AssertionError [ERR_ASSERTION]: Canonical guard/gate failed; retainlog: ${EVIDENCE_ROOT}\\canonical343-partial-short-projected-20261015T104424Z\\logs\\candidate-short-compare.log\n\n1 !== 0\n",
+  "gates": {
+    "canonicalDisposition": {
+      "schema": "canonical343-failure-aware-short-scope-v1",
+      "complete": false,
+      "fullMatrixComplete": false,
+      "originalSequenceComplete": false,
+      "originalLongGateAvailable": false,
+      "final343Acceptance": false,
+      "scopePhases": [
+        "engine",
+        "service",
+        "short"
+      ],
+      "scopeRowsPerRevision": 350,
+      "originalFailureEntry": "long-b0-baseline",
+      "originalFailedOutcomeSHA256": "32658de942501683c70d4bb4f9e1c920b22524e4494506f03146ccdfbfd285d9",
+      "additionalFailureEntry": "long-b1-baseline",
+      "additionalFailedOutcomeSHA256": "d3ee975e32055e824c2cbe8423fee2d4a9ec6e5a747c726909415acc33560440",
+      "missingPermanentBaselineLongCells": [
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 0,
+          "points": 2,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 0,
+          "points": 2,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 0,
+          "points": 256,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 0,
+          "points": 256,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 1,
+          "points": 2,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 1,
+          "points": 2,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 1,
+          "points": 256,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 1,
+          "points": 256,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Original failed chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 2,
+          "points": 2,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 2,
+          "points": 2,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 2,
+          "points": 256,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 2,
+          "points": 256,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 3,
+          "points": 2,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 3,
+          "points": 2,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 3,
+          "points": 256,
+          "backend": "typescript",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        },
+        {
+          "variant": "baseline",
+          "phase": "long",
+          "derivedPair": 3,
+          "points": 256,
+          "backend": "wasm",
+          "value": null,
+          "reason": "Failed continuation chunk invalid, final origin proof absent"
+        }
+      ],
+      "allLongCellsExcludedFromShortAnalysis": true,
+      "failureObservationPhase": "Unknown:startup,warmup surfacedlater,active or postdrain",
+      "invalidPartialRowsNeverAdmitted": true
+    },
+    "originalGateSHA256": "e550fa3929e0b3b8e92db745452e1b1690e29bb4594afa5a7af0e71b0460a8ac",
+    "captureId": "canonical343-partial-short-projected-20261015T104424Z",
+    "planSHA256": "4e625bef16bfa5e1714c870cb6019c0ae02a784bca8d4e56ffb4590711272f77",
+    "sourceSealSHA256": "797ac5c194151264ea3dbbe47c6284d49afbe8734691e33676caaa205dac970c",
+    "baselineRevision": "2ca8dd4d8f4252f62bf313d20c13d3554494dc55",
+    "harnessRevision": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+    "manifestSHA256": "a74a12c37c217ce5416ff5efa7aa11cbe118484524027732e2e595d5beb566ca",
+    "sealedAt": "2026-10-15T10:51:20.069Z",
+    "gates": {
+      "short": "9d17e3fd5cfb31c40d0241fb116331023bcbf0f3300151e7dee7d24a576451c4"
+    },
+    "candidatePerformanceEvaluationBeforeSeal": false
+  }
+}
