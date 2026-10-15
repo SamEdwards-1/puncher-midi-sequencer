@@ -68,6 +68,46 @@ describe("binary resident WASM ABI", () => {
     expect(runtime.ioStorage.inputReservedBytes).toBe(0)
     expect(runtime.ioStorage.outputReservedBytes).toBe(0)
   })
+  it("reserves for a dense envelope delta before rendering in the same atomic batch", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    const engine = runtime.createEngine(patch)
+    const envelopes = Array.from({ length: 2200 }, (_, id) => ({
+      id,
+      cc: 74,
+      channel: 1,
+      points: [{ time: 0, value: 64 }],
+    }))
+    const result = engine.applyBatch(
+      [
+        {
+          kind: "patchDelta",
+          baseRevision: 0,
+          changes: [{ kind: "envelopes", step: 0, value: envelopes }],
+        },
+        { kind: "start", beat: 0, from: 0 },
+        { kind: "render", beat: 0, budget: 1 },
+      ],
+      1,
+    )
+    const events = result.flatMap((record) =>
+      record.kind === "event" ? [record.event] : [],
+    )
+    expect(events.filter((event) => event.type === "cc")).toHaveLength(2200)
+    expect(runtime.ioStorage.outputHighWaterBytes).toBeGreaterThan(65536)
+    expect(engine.getPatch().steps[0].envelopes).toEqual(envelopes)
+    const changed = {
+      ...patch,
+      steps: patch.steps.map((step, index) =>
+        index === 0 ? { ...step, envelopes } : step,
+      ),
+    }
+    const ts = new Engine(changed)
+    ts.start(0, 0)
+    expect(events).toStrictEqual(ts.render(0, 1).events)
+    expect(engine.snapshot()).toStrictEqual(ts.snapshot())
+    engine.dispose()
+  })
   it("keeps variable snapshots and untracked debug model changes on the legacy owned path", async () => {
     const native = await instance(),
       invoke = vi.fn(native.exports.invoke as (p: number, n: number) => number)

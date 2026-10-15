@@ -125,6 +125,11 @@ pub struct Writer {
     pub bytes: Vec<u8>,
     limit: usize,
 }
+impl Default for Writer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 impl Writer {
     pub fn new() -> Self {
         Self {
