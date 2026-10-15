@@ -1,9 +1,19 @@
 import { createDemoPatch, type PatchJSON } from "@midiseq/core"
 import type RootStore from "../../stores/RootStore"
 import { distribution, jsonBytes, PLAN } from "./model"
+import {
+  addTags,
+  inspectPlaybackTransport,
+  isPlaybackWorker,
+  TRANSPORT_SCHEMA,
+  transferOwnership,
+  transportCounters,
+  validateTransportObservation,
+} from "./transportObservation"
 
 export const APP_STRESS_PLAN = {
   schema: PLAN.schema,
+  transportSchema: TRANSPORT_SCHEMA,
   points: [2, 256],
   edits: 256,
   cadenceMs: 8,
@@ -74,6 +84,7 @@ export function attachAppStress(root: RootStore) {
       gaps: number[] = [],
       frames: number[] = []
     let active = false,
+      unsupported = false,
       sequence = 0,
       staleReplies = 0,
       supersededRenders = 0,
@@ -81,64 +92,167 @@ export function attachAppStress(root: RootStore) {
       messages = 0,
       replies = 0,
       pendingHighWater = 0
+    const transport = transportCounters(),
+      inspectionMs: number[] = []
+    let lastObjectPatchPacket: unknown = null
     const states = new Map<
       Worker,
-      { revision: number; replied: number; pending: Map<number, number> }
+      {
+        playback: boolean
+        revision: number
+        replied: number
+        run: number
+        pending: Map<string, number>
+        binary: Map<string, number>
+      }
     >()
     class ObservedWorker extends Native {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options)
-        states.set(this, { revision: 0, replied: 0, pending: new Map() })
+        const state = {
+          playback: isPlaybackWorker(url),
+          revision: 0,
+          replied: 0,
+          run: 0,
+          pending: new Map<string, number>(),
+          binary: new Map<string, number>(),
+        }
+        states.set(this, state)
         this.addEventListener("message", ({ data }) => {
-          if (active) replies++
-          if (data?.kind === "batch") {
-            const state = states.get(this)
-            if (!state) throw new Error("Missing worker state")
-            if (active && data.revision < state.revision) staleReplies++
-            state.replied = Math.max(state.replied, data.revision)
-            state.pending.delete(data.sequence)
+          if (active) replies++ // Retain the original all-worker reply count.
+          if (!state.playback) return
+          const start = performance.now(),
+            info = inspectPlaybackTransport(data, "reply")
+          if (active) inspectionMs.push(performance.now() - start)
+          if ("error" in info) {
+            unsupported = true
+            if (active) transport.unsupportedMessages++
+            return
           }
+          if (active) {
+            transport[
+              info.format === "msqb" ? "binaryReplies" : "objectReplies"
+            ]++
+            transport.replyRecords += info.records
+            transport.replyBinaryBytes += info.bytes ?? 0
+            addTags(transport.replyTags, info.tags)
+          }
+          if (
+            info.sequence === undefined ||
+            info.run === undefined ||
+            info.revision === undefined
+          )
+            return
+          const key = `${info.run}:${info.sequence}`
+          if (active && info.run !== state.run) transport.runMismatchReplies++
+          const rendered =
+            info.format === "object" ? !!info.tags.batch : !!info.tags[41]
+          if (rendered && active && info.revision < state.revision)
+            staleReplies++
+          const expected = state.pending.get(key) ?? state.binary.get(key)
+          const resync = info.format === "object" && !!info.tags.resync
+          // Resync reports the worker's resident revision instead of echoing the
+          // request, so it releases credit without certifying an applied revision.
+          if (
+            expected === undefined ||
+            (!resync && info.revision !== expected)
+          ) {
+            if (active) transport.identityMismatchReplies++
+            return
+          }
+          // Exact ack/render identity is required before pressure/credit changes.
+          if (!resync && info.run === state.run)
+            state.replied = Math.max(state.replied, info.revision)
+          state.pending.delete(key)
+          state.binary.delete(key)
         })
       }
       postMessage(
         data: unknown,
         options?: StructuredSerializeOptions | Transferable[],
       ) {
-        const message = data as {
-          revision?: number
-          sequence?: number
-          command?: { kind?: string }
-        }
         const state = states.get(this)
-        if (state && message.command) {
-          if (active) messages++
-          if (message.command.kind === "patch") {
-            const nextRevision = message.revision ?? state.revision
-            if (active) {
-              supersededRenders += [...state.pending.values()].filter(
-                (revision) =>
-                  revision >= state.revision && revision < nextRevision,
-              ).length
-              revisionLagHighWater = Math.max(
-                revisionLagHighWater,
-                nextRevision - state.replied,
-              )
-            }
-            state.revision = nextRevision
-          }
-          if (message.command.kind === "render") {
-            state.pending.set(message.sequence ?? 0, message.revision ?? 0)
-            if (active)
-              pendingHighWater = Math.max(pendingHighWater, state.pending.size)
-          }
-        }
-        if (state)
-          state.revision = Math.max(state.revision, message.revision ?? 0)
+        const inspectAt = performance.now()
+        const info = state?.playback
+          ? inspectPlaybackTransport(data, "send")
+          : null
+        const transferred =
+          info && !("error" in info) ? transferOwnership(data, options) : false
+        if (active && info) inspectionMs.push(performance.now() - inspectAt)
         const start = performance.now()
+        // Forward exactly once with the original object/options; observer failure never blocks dispatch.
         if (Array.isArray(options)) super.postMessage(data, options)
         else super.postMessage(data, options)
-        if (active && message.command?.kind === "patch")
-          sends.push(performance.now() - start)
+        const nativeMs = performance.now() - start
+        if (!state || !info) return
+        if ("error" in info) {
+          unsupported = true
+          if (active) transport.unsupportedMessages++
+          return
+        }
+        if (
+          info.sequence === undefined ||
+          info.revision === undefined ||
+          info.run === undefined
+        ) {
+          unsupported = true
+          if (active) transport.unsupportedMessages++
+          return
+        }
+        const key = `${info.run}:${info.sequence}`
+        const ownershipFailure =
+          info.format === "msqb" &&
+          (transferred === null ||
+            transferred !==
+              (data instanceof ArrayBuffer && data.byteLength === 0))
+        if (ownershipFailure) unsupported = true
+        if (active) {
+          messages++
+          transport[
+            info.format === "msqb" ? "binaryPackets" : "objectPackets"
+          ]++
+          transport.commandRecords += info.records
+          transport.patchCommands += info.patches
+          transport.renderCommands += info.renders
+          addTags(transport.commandTags, info.tags)
+          if (info.format === "msqb") {
+            transport.binaryBytes += info.bytes ?? 0
+            if (transferred === true) transport.transferredBinaryPackets++
+            else if (transferred === false) transport.clonedBinaryPackets++
+            if (data instanceof ArrayBuffer && data.byteLength === 0)
+              transport.detachedBinaryPackets++
+            if (ownershipFailure) transport.ownershipFailures++
+          } else if (info.patches) lastObjectPatchPacket = data
+        }
+        if (info.patches) {
+          if (active) {
+            supersededRenders += [...state.pending.values()].filter(
+              (revision) =>
+                revision >= state.revision &&
+                revision < (info.revision as number),
+            ).length
+            revisionLagHighWater = Math.max(
+              revisionLagHighWater,
+              info.revision - state.replied,
+            )
+            sends.push(nativeMs)
+          }
+        }
+        state.run = Math.max(state.run, info.run)
+        state.revision = Math.max(state.revision, info.revision)
+        if (info.renders) {
+          state.pending.set(key, info.revision)
+          if (active)
+            pendingHighWater = Math.max(pendingHighWater, state.pending.size)
+        }
+        if (info.format === "msqb") {
+          state.binary.set(key, info.revision)
+          if (active)
+            transport.pendingBinaryPacketHighWater = Math.max(
+              transport.pendingBinaryPacketHighWater,
+              state.binary.size,
+            )
+        }
       }
     }
     window.Worker = ObservedWorker as typeof Worker
@@ -241,6 +355,9 @@ export function attachAppStress(root: RootStore) {
       await wait(APP_STRESS_PLAN.drainMs)
       const afterDrain = snapshot()
       if (root.player.workerError) throw new Error(root.player.workerError)
+      if (unsupported)
+        throw new Error("Unsupported playback transport observation")
+      validateTransportObservation(transport)
       return {
         points,
         firstBatchMs,
@@ -262,6 +379,14 @@ export function attachAppStress(root: RootStore) {
         progress,
         traffic: {
           playbackMessages: messages,
+          transport: {
+            ...transport,
+            inspectionMs: optional(inspectionMs),
+            lastObjectPatchPacketJSONShapeBytes:
+              lastObjectPatchPacket === null
+                ? null
+                : jsonBytes(lastObjectPatchPacket),
+          },
           observedWorkerReplies: replies,
           pendingRenderHighWater: pendingHighWater,
           revisionLagHighWater,
