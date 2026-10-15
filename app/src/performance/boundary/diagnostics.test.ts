@@ -22,6 +22,7 @@ it("initializes an ABI2 benchmark worker without accessing removed legacy call",
     exports: { abi_version: () => 2 },
     measureCalls: false,
     batch: vi.fn(),
+    batchBuffer: vi.fn(),
     lastMeasurement: {},
     createEngine: vi.fn(),
     memoryBytes: 65536,
@@ -55,6 +56,7 @@ const binaryRuntime = (measured = false) => ({
     freeMs: 7,
   },
   batch: vi.fn((_records: { kind: string }[]) => ["result"]),
+  batchBuffer: vi.fn((_records: { kind: string }[]) => new ArrayBuffer(88)),
 })
 it("keeps ABI2 diagnostic ownership and setup separate and counts object decoding once per invoke", async () => {
   const normal = binaryRuntime(),
@@ -76,6 +78,7 @@ it("keeps ABI2 diagnostic ownership and setup separate and counts object decodin
     "result",
   ])
   measured.batch([{ kind: "render" }])
+  adapter.flush()
   expect(stages).toMatchObject({
     calls: 2,
     inputBytes: 256,
@@ -179,4 +182,87 @@ it("retains explicit ABI1 JSON phase labels and results", async () => {
       diagnostic: stages,
     },
   })
+})
+
+it("retains raw ABI2 calls and later facade decode without double-counting delegated convenience calls", async () => {
+  const normal = binaryRuntime(),
+    measured = Object.assign(binaryRuntime(true), {
+      batchBuffer: vi.fn((_records: { kind: string }[]) => {
+        measured.lastMeasurement = { ...measured.lastMeasurement, decodeMs: 6 }
+        return new ArrayBuffer(88)
+      }),
+    })
+  measured.batch = vi.fn((records: { kind: string }[]) => {
+    measured.batchBuffer(records)
+    measured.lastMeasurement.decodeMs += 2
+    return ["result"]
+  })
+  const stages: Stages = {},
+    adapter = createDiagnostics(
+      normal,
+      async () => measured,
+      () => stages,
+    )
+  await adapter.forJob(true)
+  measured.batchBuffer([{ kind: "render" }])
+  // WasmEngine's convenience facade decodes only after batchBuffer returns.
+  measured.lastMeasurement.decodeMs += 3
+  measured.batch([{ kind: "snapshot" }])
+  adapter.flush()
+  expect(stages).toMatchObject({
+    calls: 2,
+    inputBytes: 256,
+    outputBytes: 176,
+    binaryInspectAndObjectDecodeMs: 17,
+    "calls/render": 1,
+    "calls/snapshot": 1,
+  })
+  adapter.flush()
+  expect(stages.calls).toBe(2)
+  expect(normal.batch).not.toHaveBeenCalled()
+})
+
+it("keeps diagnostic samples in their invocation stage across reset, excluded calls and the next job", async () => {
+  const normal = binaryRuntime(),
+    measured = binaryRuntime(true)
+  const first: Stages = {},
+    render: Stages = {},
+    next: Stages = {}
+  let stages: Stages | null = first
+  const adapter = createDiagnostics(
+    normal,
+    async () => measured,
+    () => stages,
+  )
+  measured.batch.mockImplementationOnce(() => {
+    stages = render
+    return ["result"]
+  })
+  await adapter.forJob(true)
+  measured.batch([{ kind: "create" }])
+  // A reset cannot move the preceding call into this new render destination.
+  measured.batch([{ kind: "render" }])
+  adapter.flush()
+  stages = null
+  measured.batch([{ kind: "snapshot" }])
+  stages = next
+  await adapter.forJob(true)
+  measured.batch([{ kind: "controls" }])
+  adapter.flush()
+  expect(first).toMatchObject({ calls: 1, "calls/create": 1 })
+  expect(render).toMatchObject({ calls: 1, "calls/render": 1 })
+  expect(next).toMatchObject({ calls: 1, "calls/controls": 1 })
+  expect(next).not.toHaveProperty("calls/snapshot")
+  expect(render).not.toHaveProperty("calls/create")
+})
+it("refuses missing raw ABI2 diagnostic API rather than accepting unobserved native calls", async () => {
+  const normal = binaryRuntime(),
+    measured = binaryRuntime(true)
+  const adapter = createDiagnostics(
+    normal,
+    async () => measured,
+    () => ({}),
+  )
+  measured.batchBuffer = undefined as unknown as typeof measured.batchBuffer
+  await expect(adapter.forJob(true)).rejects.toThrow(/measured ABI2 runtime/)
 })

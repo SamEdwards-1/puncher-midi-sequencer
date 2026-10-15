@@ -27,6 +27,7 @@ interface BinaryRuntime extends DiagnosticRuntime {
   readonly measureCalls: boolean
   lastMeasurement: Stages
   batch(records: { kind: string }[], identity?: unknown): unknown
+  batchBuffer(records: { kind: string }[], identity?: unknown): unknown
 }
 const version = (runtime: DiagnosticRuntime) => {
   const exports = (runtime as { exports?: Partial<Exports> }).exports
@@ -84,6 +85,75 @@ function instrumentLegacy(wasm: LegacyRuntime, getStages: () => Stages | null) {
   }
 }
 
+/** The facade may add object-decode time after raw return. Retain the sample
+ * until the next outer call or an explicit worker boundary, never a later stage. */
+function instrumentBinary(
+  candidate: BinaryRuntime,
+  getStages: () => Stages | null,
+) {
+  let depth = 0
+  let pending:
+    | { measurement: Stages; stages: Stages; operation: string }
+    | undefined
+  const flush = () => {
+    if (!pending) return
+    const { measurement, stages, operation } = pending
+    pending = undefined
+    const mapping = {
+      encodeMs: "binaryEncodeMs",
+      allocMs: "allocateMs",
+      copyInMs: "copyToWasmMs",
+      invokeMs: "invokeIncludesValidationComputeEncodingMs",
+      copyOutMs: "copyFromWasmMs",
+      decodeMs: "binaryInspectAndObjectDecodeMs",
+      freeMs: "deallocateMs",
+      inputBytes: "inputBytes",
+      outputBytes: "outputBytes",
+    }
+    for (const [source, target] of Object.entries(mapping)) {
+      const value = measurement[source]
+      if (!Number.isFinite(value) || value < 0)
+        throw new Error("Missing binary diagnostic measurement")
+      stages[target] = (stages[target] ?? 0) + value
+    }
+    if (measurement.inputBytes <= 0 || measurement.outputBytes <= 0)
+      throw new Error("Missing binary diagnostic bytes")
+    stages.calls = (stages.calls ?? 0) + 1
+    stages.copiedToWasmBytes =
+      (stages.copiedToWasmBytes ?? 0) + measurement.inputBytes
+    stages.copiedFromWasmBytes =
+      (stages.copiedFromWasmBytes ?? 0) + measurement.outputBytes
+    stages[`calls/${operation}`] = (stages[`calls/${operation}`] ?? 0) + 1
+    stages[`inputBytes/${operation}`] =
+      (stages[`inputBytes/${operation}`] ?? 0) + measurement.inputBytes
+  }
+  for (const method of ["batch", "batchBuffer"] as const) {
+    const original = candidate[method].bind(candidate)
+    candidate[method] = (...args) => {
+      const outer = depth === 0
+      if (outer) flush()
+      const stages = outer ? getStages() : null
+      const operation = outer
+        ? args[0].map((record) => record.kind).join("+") || "empty"
+        : ""
+      depth++
+      try {
+        const result = original(...args)
+        if (outer && stages)
+          pending = {
+            measurement: candidate.lastMeasurement,
+            stages,
+            operation,
+          }
+        return result
+      } finally {
+        depth--
+      }
+    }
+  }
+  return flush
+}
+
 /** Harness-only adapter. ABI2 diagnostic setup never changes the normal singleton. */
 export function createDiagnostics(
   normal: DiagnosticRuntime,
@@ -95,13 +165,19 @@ export function createDiagnostics(
     if (typeof (normal as LegacyRuntime).call !== "function")
       throw new Error("Unsupported legacy diagnostic API")
     instrumentLegacy(normal as LegacyRuntime, getStages)
-  } else if (typeof (normal as BinaryRuntime).batch !== "function") {
+  } else if (
+    typeof (normal as BinaryRuntime).batch !== "function" ||
+    typeof (normal as BinaryRuntime).batchBuffer !== "function"
+  ) {
     throw new Error("Unsupported binary diagnostic API")
   }
   let measured: BinaryRuntime | undefined
+  let flush = () => {}
   return {
+    flush: () => flush(),
     abiVersion: abi,
     async forJob(diagnostic: boolean) {
+      flush()
       let runtime = normal
       let setupMs = 0
       let format: DiagnosticFormat | undefined
@@ -115,52 +191,14 @@ export function createDiagnostics(
               candidate === normal ||
               version(candidate) !== 2 ||
               candidate.measureCalls !== true ||
-              typeof candidate.batch !== "function"
+              typeof candidate.batch !== "function" ||
+              typeof candidate.batchBuffer !== "function"
             ) {
               throw new Error(
                 "Diagnostic requires a separately owned measured ABI2 runtime",
               )
             }
-            const original = candidate.batch.bind(candidate)
-            candidate.batch = (...args) => {
-              const result = original(...args)
-              const stages = getStages()
-              if (stages) {
-                const measurement = candidate.lastMeasurement
-                const mapping = {
-                  encodeMs: "binaryEncodeMs",
-                  allocMs: "allocateMs",
-                  copyInMs: "copyToWasmMs",
-                  invokeMs: "invokeIncludesValidationComputeEncodingMs",
-                  copyOutMs: "copyFromWasmMs",
-                  decodeMs: "binaryInspectAndObjectDecodeMs",
-                  freeMs: "deallocateMs",
-                  inputBytes: "inputBytes",
-                  outputBytes: "outputBytes",
-                }
-                for (const [source, target] of Object.entries(mapping)) {
-                  const value = measurement[source]
-                  if (!Number.isFinite(value) || value < 0)
-                    throw new Error("Missing binary diagnostic measurement")
-                  stages[target] = (stages[target] ?? 0) + value
-                }
-                if (measurement.inputBytes <= 0 || measurement.outputBytes <= 0)
-                  throw new Error("Missing binary diagnostic bytes")
-                stages.calls = (stages.calls ?? 0) + 1
-                stages.copiedToWasmBytes =
-                  (stages.copiedToWasmBytes ?? 0) + measurement.inputBytes
-                stages.copiedFromWasmBytes =
-                  (stages.copiedFromWasmBytes ?? 0) + measurement.outputBytes
-                const operation =
-                  args[0].map((record) => record.kind).join("+") || "empty"
-                stages[`calls/${operation}`] =
-                  (stages[`calls/${operation}`] ?? 0) + 1
-                stages[`inputBytes/${operation}`] =
-                  (stages[`inputBytes/${operation}`] ?? 0) +
-                  measurement.inputBytes
-              }
-              return result
-            }
+            flush = instrumentBinary(candidate, getStages)
             measured = candidate
           }
           runtime = measured
