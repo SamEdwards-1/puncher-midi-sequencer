@@ -1,3 +1,4 @@
+mod binary;
 mod engine;
 mod model;
 mod modulation;
@@ -88,6 +89,8 @@ fn number(value: Option<Value>, default: f64) -> Result<f64, String> {
 pub struct Session {
     engines: HashMap<u32, Engine>,
     next: u32,
+    binary_sequence: f64,
+    revisions: HashMap<u32, f64>,
 }
 impl Session {
     fn call(&mut self, request: Request) -> Result<Reply, String> {
@@ -201,35 +204,79 @@ impl Session {
 thread_local! {
     static SESSION: RefCell<Session> = RefCell::new(Session::default());
     static OUTPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static ALLOCATIONS: RefCell<HashMap<usize,Box<[u8]>>> = RefCell::new(HashMap::new());
 }
-
-// A versioned transport ABI independent of wasm-bindgen tooling. Buffers are
-// bounded by each request/batch; handles retain the patch, runtime and indexes.
 #[no_mangle]
 pub extern "C" fn abi_version() -> u32 {
-    1
+    2
 }
+/// Registered, bounded allocations. Zero denotes admission/allocation failure.
 #[no_mangle]
 pub extern "C" fn alloc(len: usize) -> *mut u8 {
-    Box::into_raw(vec![0u8; len].into_boxed_slice()) as *mut u8
+    if len == 0 || len > binary::MAX_BYTES {
+        return std::ptr::null_mut();
+    }
+    ALLOCATIONS.with(|a| {
+        let mut a = a.borrow_mut();
+        let total: usize = a.values().map(|v| v.len()).sum();
+        if total
+            .checked_add(len)
+            .is_none_or(|v| v > 2 * binary::MAX_BYTES)
+        {
+            return std::ptr::null_mut();
+        }
+        let mut buffer = vec![0u8; len].into_boxed_slice();
+        let ptr = buffer.as_mut_ptr();
+        a.insert(ptr as usize, buffer);
+        ptr
+    })
 }
-/// # Safety
-/// ptr and len must describe the buffer returned by alloc, exactly once.
+/// Invalid pointer/length pairs and double frees return zero without dereferencing.
 #[no_mangle]
-pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
-    drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)));
+pub extern "C" fn dealloc(ptr: *mut u8, len: usize) -> u32 {
+    ALLOCATIONS.with(|a| {
+        let mut a = a.borrow_mut();
+        if a.get(&(ptr as usize)).is_some_and(|v| v.len() == len) {
+            a.remove(&(ptr as usize));
+            1
+        } else {
+            0
+        }
+    })
 }
-/// # Safety
-/// ptr and len must describe a readable buffer in this module's memory.
-#[no_mangle]
-pub unsafe extern "C" fn invoke(ptr: *const u8, len: usize) -> *const u8 {
-    let input = std::slice::from_raw_parts(ptr, len);
-    let output = SESSION.with(|s| s.borrow_mut().json(input));
+fn invoke_registered(ptr: *const u8, len: usize, debug: bool) -> *const u8 {
+    let output = ALLOCATIONS.with(|a| {
+        let a = a.borrow();
+        match a.get(&(ptr as usize)).filter(|v| v.len() == len) {
+            Some(input) => SESSION.with(|s| {
+                if debug {
+                    s.borrow_mut().json(input)
+                } else {
+                    s.borrow_mut().binary(input)
+                }
+            }),
+            None => binary::error_packet(
+                binary::Header::default(),
+                binary::err(0, "Unregistered input pointer/length"),
+                None,
+            ),
+        }
+    });
     OUTPUT.with(|out| {
         let mut out = out.borrow_mut();
         *out = output;
         out.as_ptr()
     })
+}
+/// Response is borrowed until the next invoke; allocation/deallocation does not overwrite it.
+#[no_mangle]
+pub extern "C" fn invoke(ptr: *const u8, len: usize) -> *const u8 {
+    invoke_registered(ptr, len, false)
+}
+/// Explicit compatibility/debug comparison only. Never used by the engine facade.
+#[no_mangle]
+pub extern "C" fn invoke_json_debug(ptr: *const u8, len: usize) -> *const u8 {
+    invoke_registered(ptr, len, true)
 }
 #[no_mangle]
 pub extern "C" fn response_len() -> usize {

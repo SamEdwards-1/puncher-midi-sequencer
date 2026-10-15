@@ -57,7 +57,7 @@ pub fn random(state: &mut u32) -> f64 {
 pub fn probability(chance: f64, rng: &mut u32) -> bool {
     chance == 100.0 || random(rng) * 100.0 < chance
 }
-pub fn condition(c: &str, pass: usize, last: Option<bool>) -> bool {
+pub fn condition(c: &str, pass: f64, last: Option<bool>) -> bool {
     match c {
         "always" => true,
         "last" => last == Some(true),
@@ -65,17 +65,17 @@ pub fn condition(c: &str, pass: usize, last: Option<bool>) -> bool {
         _ => {
             let n = c.chars().next().unwrap().to_digit(10).unwrap() as usize;
             if c.ends_with('x') {
-                pass % (n + 1) < n
+                (pass % (n + 1) as f64) < n as f64
             } else {
-                pass % n == n - 1
+                pass % n as f64 == (n - 1) as f64
             }
         }
     }
 }
-pub fn jump_rule(rule: &JumpRule, count: usize) -> bool {
+pub fn jump_rule(rule: &JumpRule, count: f64) -> bool {
     match rule.kind.as_str() {
-        "times" => count % (rule.n.unwrap() + 1) < rule.n.unwrap(),
-        "every" => count % rule.n.unwrap() == rule.n.unwrap() - 1,
+        "times" => (count % (rule.n.unwrap() + 1) as f64) < rule.n.unwrap() as f64,
+        "every" => count % rule.n.unwrap() as f64 == (rule.n.unwrap() - 1) as f64,
         _ => true,
     }
 }
@@ -225,7 +225,7 @@ pub fn pick(rule: &str, notes: &[f64], c: &mut Cursor, voice: usize, rng: &mut u
             i
         }
         "shuffle" => {
-            if c.order.len() != count || c.index >= count as i32 {
+            if c.order.len() != count || c.index < 0 || c.index >= count as i32 {
                 c.order = (0..count).collect();
                 for i in (1..count).rev() {
                     let other = (random(rng) * (i + 1) as f64).floor() as usize;

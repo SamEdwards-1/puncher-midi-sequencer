@@ -1,6 +1,16 @@
-import { MAX_PACE_BEATS } from "../entities/paces"
-import { PatchSchema, PatternStepSchema } from "../entities/schema"
-import { MAX_PATTERN_LENGTH, MAX_STEPS } from "../entities/types"
+import { MAX_PACE_BEATS, PACE_BEATS } from "../entities/paces"
+import {
+  ModulationTargetSchema,
+  PatchSchema,
+  PatternStepSchema,
+  VOICE_FIELDS,
+} from "../entities/schema"
+import {
+  MAX_PATTERN_LENGTH,
+  MAX_STEPS,
+  PATTERN_CONDITIONS,
+} from "../entities/types"
+import { BINARY_SCALAR_FIELDS } from "./types"
 import { malformed } from "./values"
 
 export const record = (value: unknown): Record<string, unknown> => {
@@ -88,7 +98,7 @@ const checkPattern = (value: unknown): void => {
     if (!sameKnownFields(PatternStepSchema(dot), dot))
       malformed("Noncanonical derived rhythm dot")
 }
-const checkRhythms = (value: unknown): void => {
+const checkRhythms = (value: unknown, checkDots = checkPattern): void => {
   const rhythms = list(value)
   if (rhythms.length !== 4) malformed("Expected four derived rhythm voices")
   for (const voice of rhythms) {
@@ -99,11 +109,11 @@ const checkRhythms = (value: unknown): void => {
       if (entry === null) continue
       const rhythm = record(entry)
       integer(rhythm.patternLength, 1, MAX_PATTERN_LENGTH)
-      checkPattern(rhythm.pattern)
+      checkDots(rhythm.pattern)
     }
   }
 }
-const checkPresets = (value: unknown): void => {
+const checkPresets = (value: unknown, checkDots = checkPattern): void => {
   const presets = list(value)
   if (presets.length !== 4) malformed("Expected four derived preset voices")
   for (const entry of presets) {
@@ -112,7 +122,7 @@ const checkPresets = (value: unknown): void => {
     midi(preset.cc)
     const dots = list(preset.dots)
     if (dots.length === 0) malformed("Expected a derived preset range")
-    for (const pattern of dots) if (pattern !== null) checkPattern(pattern)
+    for (const pattern of dots) if (pattern !== null) checkDots(pattern)
     const loops = list(preset.loops)
     if (loops.length !== MAX_STEPS)
       malformed("Expected 64 derived preset loop lengths")
@@ -227,6 +237,13 @@ export const checkExportOptions = (value: unknown): void => {
 export const checkCold = (kind: string, value: unknown): void => {
   const fields = record(value)
   switch (kind) {
+    case "runtimeCreate":
+      checkRuntimePatch(fields.patch)
+      checkOptions(fields.options)
+      break
+    case "runtimePatch":
+      checkRuntimePatch(fields.patch)
+      break
     case "create":
       checkPatch(fields.patch)
       checkOptions(fields.options)
@@ -271,4 +288,150 @@ export const pointTime = (value: unknown): number => {
   if (result < 0 || result > MAX_PACE_BEATS)
     malformed("Invalid envelope point time")
   return result
+}
+
+// The ABI receiver accepts resident runtime values (including fractional CC
+// points) which are broader than saved-file schema inputs. Worker ingress stays
+// on checkPatch; no migration, rounding or coercion occurs here.
+export const checkRuntimePatch = (value: unknown): void => {
+  const patch = record(value)
+  integer(patch.size, 1, 64)
+  integer(patch.maxNotesPerStep, 1, 16)
+  choice(patch.pace, Object.keys(PACE_BEATS))
+  choice(patch.direction, directions)
+  boolean(patch.syncVoices)
+  finite(patch.transposeAmt)
+  VOICE_FIELDS.transposeFit(patch.transposeFit)
+  const loop = record(patch.loop)
+  choice(loop.mode, ["recorded", "all", "custom"])
+  step(loop.end)
+  if (patch.scale !== null) {
+    const scale = record(patch.scale)
+    integer(scale.tonic, 0, 11)
+    if (typeof scale.name !== "string") malformed("Runtime scale name")
+    VOICE_FIELDS.transposeFit(scale.fit)
+    const steps = list(scale.steps)
+    if (steps.length < 1 || steps.length > 12) malformed("Runtime scale")
+    steps.forEach((value) => integer(value, 0, 11))
+  }
+  const checkDot = (value: unknown) => {
+    const dot = record(value)
+    boolean(dot.on)
+    choice(dot.articulation, ["none", "hold", "tie"])
+    choice(dot.accent, ["none", "+", "-"])
+    finite(dot.velocityOffset)
+    integer(dot.ratchet, 1, 4)
+    finite(dot.probability)
+    choice(dot.condition, PATTERN_CONDITIONS)
+  }
+  const steps = list(patch.steps)
+  if (steps.length !== 64) malformed("Runtime step count")
+  for (const value of steps) {
+    const own = record(value)
+    const notes = list(own.notes)
+    if (notes.length > 16) malformed("Runtime notes")
+    notes.forEach(finite)
+    choice(own.state, ["normal", "rest", "skip"])
+    const jump = record(own.jump),
+      rule = record(jump.rule)
+    choice(rule.kind, ["always", "times", "every"])
+    if (rule.kind !== "always") integer(rule.n, 1, 8)
+    finite(jump.probability)
+    nullable(jump.dest, step)
+    nullable(jump.normal, step)
+    for (const value of list(own.envelopes)) {
+      const envelope = record(value)
+      integer(envelope.id)
+      midi(envelope.cc)
+      channel(envelope.channel)
+      optional(envelope, "shape", (value) => choice(value, ["steps", "ramps"]))
+      let previous = -Infinity
+      for (const value of list(envelope.points)) {
+        const point = record(value),
+          time = finite(point.time)
+        finite(point.value)
+        if (time < previous || time < 0) malformed("Runtime point ordering")
+        previous = time
+      }
+    }
+  }
+  const voices = list(patch.voices)
+  if (voices.length !== 4) malformed("Runtime voice count")
+  for (const value of voices) {
+    const own = record(value)
+    boolean(own.enabled)
+    VOICE_FIELDS.pace(own.pace)
+    VOICE_FIELDS.rule(own.rule)
+    VOICE_FIELDS.transposeFit(own.transposeFit)
+    finite(own.gate)
+    finite(own.transposeAmt)
+    finite(own.velocity)
+    integer(own.patternLength, 1, 16)
+    channel(own.channel)
+    midi(own.program)
+    const pattern = list(own.pattern)
+    if (pattern.length !== 16) malformed("Runtime pattern")
+    pattern.forEach(checkDot)
+  }
+  const outs = list(patch.modOuts)
+  if (outs.length !== 8) malformed("Runtime mod outputs")
+  for (const value of outs) {
+    const out = record(value)
+    choice(out.source, [
+      "seqX",
+      "seqY",
+      "phase",
+      "actionOr",
+      "voice1Random",
+      "voice2Random",
+      "voice3Random",
+      "voice4Random",
+    ])
+    boolean(out.enabled)
+    midi(out.cc)
+    finite(out.min)
+    finite(out.max)
+  }
+  for (const value of list(patch.modulations)) {
+    const modulation = record(value)
+    ModulationTargetSchema(modulation.target)
+    midi(modulation.cc)
+    for (const key of ["from", "to"]) {
+      const v = modulation[key]
+      if (v !== null && typeof v !== "boolean" && typeof v !== "string")
+        finite(v)
+    }
+  }
+  const runtimePattern = (value: unknown) => {
+    const dots = list(value)
+    if (dots.length !== 16) malformed("Runtime derived dots")
+    dots.forEach(checkDot)
+  }
+  optional(patch, "rhythms", (value) => checkRhythms(value, runtimePattern))
+  optional(patch, "presets", (value) => checkPresets(value, runtimePattern))
+}
+export const checkScalar = (fields: Record<string, unknown>): void => {
+  identity(fields.baseRevision)
+  if (fields.voice !== null) voice(fields.voice)
+  const field = choice(fields.field, BINARY_SCALAR_FIELDS),
+    value = finite(fields.value)
+  const allowed =
+    fields.voice === null
+      ? ["transposeAmt", "size", "syncVoices", "maxNotesPerStep"]
+      : [
+          "gate",
+          "velocity",
+          "transposeAmt",
+          "enabled",
+          "channel",
+          "program",
+          "patternLength",
+        ]
+  if (!allowed.includes(field)) malformed("Scalar field/target")
+  if (field === "enabled" || field === "syncVoices") integer(value, 0, 1)
+  if (field === "channel") channel(value)
+  if (field === "program") midi(value)
+  if (field === "size") integer(value, 1, 64)
+  if (field === "patternLength" || field === "maxNotesPerStep")
+    integer(value, 1, 16)
 }

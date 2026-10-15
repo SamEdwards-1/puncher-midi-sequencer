@@ -1,6 +1,7 @@
 import {
   BINARY_ERRORS,
   BINARY_LIMITS,
+  BINARY_SCALAR_FIELDS,
   type BinaryCommand,
   type BinaryErrorRecord,
   type BinaryResult,
@@ -47,6 +48,9 @@ const amount = (value: unknown) => {
   return result
 }
 const definitions: Definition[] = [
+  { tag: 19, kind: "runtimeCreate", group: 1, cold: true },
+  { tag: 20, kind: "runtimePatch", group: 1, cold: true },
+  { tag: 21, kind: "scalarPatch", group: 1 },
   { tag: 1, kind: "create", group: 1, cold: true },
   { tag: 2, kind: "patch", group: 1, cold: true },
   { tag: 3, kind: "controls", group: 1 },
@@ -452,6 +456,14 @@ export const writeRecord = (
       case "controls":
         writeControls(writer, fields)
         break
+      case "scalarPatch": {
+        v.checkScalar(fields)
+        writer.f64(fields.baseRevision as number)
+        writer.u8(fields.voice === null ? 255 : (fields.voice as number))
+        writer.u8(BINARY_SCALAR_FIELDS.indexOf(fields.field as never))
+        writer.f64(fields.value as number)
+        break
+      }
       case "envelopePoints": {
         writer.f64(v.identity(fields.baseRevision))
         writer.u8(v.step(fields.step))
@@ -542,6 +554,22 @@ export const readRecord = (
       case "controls":
         result = readControls(reader, materialize)
         break
+      case "scalarPatch": {
+        const baseRevision = reader.f64(),
+          rawVoice = reader.u8(),
+          field = BINARY_SCALAR_FIELDS[reader.u8()],
+          value = reader.f64()
+        const fields = {
+          kind: "scalarPatch",
+          baseRevision,
+          voice: rawVoice === 255 ? null : rawVoice,
+          field,
+          value,
+        }
+        v.checkScalar(fields)
+        if (materialize) result = fields
+        break
+      }
       case "envelopePoints": {
         const baseRevision = v.identity(reader.f64()),
           step = v.step(reader.u8()),

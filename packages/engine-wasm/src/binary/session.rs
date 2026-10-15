@@ -1,0 +1,787 @@
+use super::{
+    decode, encode, err, error_packet,
+    value::{self, Value},
+    Header, Packet, Reader, Record, Result, Writer,
+};
+use crate::{engine::Engine, model::*, modulation::Index, Session};
+use std::collections::HashMap;
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Options {
+    seed: Option<f64>,
+    accent_amount: Option<f64>,
+    from: Option<Snapshot>,
+}
+enum Command {
+    Create(Box<Engine>),
+    Patch(Box<Patch>),
+    Controls {
+        presence: u8,
+        values: u8,
+        voice: Option<usize>,
+        accent: Option<f64>,
+    },
+    Queue(Option<usize>),
+    Start(f64, Option<usize>),
+    Stop(f64),
+    Render(f64, usize),
+    Snapshot,
+    Restore(Box<Snapshot>),
+    Dispose,
+    Points {
+        base: f64,
+        step: usize,
+        id: String,
+        points: Vec<Point>,
+    },
+    Scalar {
+        base: f64,
+        voice: Option<usize>,
+        field: u8,
+        value: f64,
+    },
+}
+fn step(reader: &mut Reader) -> Result<Option<usize>> {
+    let n = reader.u8()?;
+    Ok(if n == 255 { None } else { Some(n as usize) })
+}
+fn seed(n: f64) -> u32 {
+    if n.is_finite() {
+        n.trunc().rem_euclid(4294967296.) as u32
+    } else {
+        0
+    }
+}
+fn command(mut record: Record) -> Result<Command> {
+    let mut r = Reader::new(&record.payload);
+    Ok(match record.tag {
+        1 | 19 => {
+            let mut cold = record.cold.take().unwrap();
+            let patch = value::from_value(cold.take("patch")?)?;
+            let options: Options = value::from_value(cold.take("options")?)?;
+            Command::Create(Box::new(Engine::new(
+                patch,
+                seed(options.seed.unwrap_or(1.)),
+                options.accent_amount.unwrap_or(20.),
+                options.from,
+            )))
+        }
+        2 | 20 => Command::Patch(Box::new(value::from_value(
+            record.cold.as_mut().unwrap().take("patch")?,
+        )?)),
+        3 => {
+            let flags = r.u8()?;
+            let presence = r.u8()?;
+            let values = r.u8()?;
+            let voice = r.u8()? as usize;
+            let accent = r.f64()?;
+            Command::Controls {
+                presence,
+                values,
+                voice: if flags & 2 != 0 { Some(voice) } else { None },
+                accent: if flags & 4 != 0 { Some(accent) } else { None },
+            }
+        }
+        4 => Command::Queue(step(&mut r)?),
+        5 => Command::Start(r.f64()?, step(&mut r)?),
+        8 => Command::Stop(r.f64()?),
+        9 => {
+            let beat = r.f64()?;
+            let budget = r.u32()? as usize;
+            if budget > 4096 {
+                return Err(err(
+                    2,
+                    "WASM render budget exceeds 4096; continue in another batch",
+                ));
+            }
+            Command::Render(beat, budget)
+        }
+        11 => Command::Snapshot,
+        12 => Command::Restore(Box::new(value::from_value(
+            record.cold.as_mut().unwrap().take("snapshot")?,
+        )?)),
+        13 => Command::Dispose,
+        18 => {
+            let base = r.f64()?;
+            let step = r.u8()? as usize;
+            let id = ryu_js::Buffer::new().format(r.f64()?).to_owned();
+            let n = r.u32()? as usize;
+            let mut points = Vec::with_capacity(n);
+            for _ in 0..n {
+                points.push(Point {
+                    time: r.f64()?,
+                    value: r.f64()?,
+                })
+            }
+            Command::Points {
+                base,
+                step,
+                id,
+                points,
+            }
+        }
+        21 => Command::Scalar {
+            base: r.f64()?,
+            voice: step(&mut r)?,
+            field: r.u8()?,
+            value: r.f64()?,
+        },
+        _ => {
+            return Err(err(
+                0,
+                "Worker-only command is not accepted by the WASM receiver",
+            ))
+        }
+    })
+}
+fn record(tag: u16, writer: Writer) -> Record {
+    Record {
+        tag,
+        payload: writer.bytes,
+        cold: None,
+    }
+}
+fn cold_record(tag: u16, key: &'static str, value: Value) -> Record {
+    Record {
+        tag,
+        payload: Vec::new(),
+        cold: Some(Value::object([(key, value)])),
+    }
+}
+// Snapshots preserve nonfinite continuation fields, but v1 event scalars are finite.
+// Reject within the transaction so its state and all earlier commands roll back.
+fn event_number(writer: &mut Writer, value: f64) -> Result<()> {
+    if !value.is_finite() {
+        return Err(err(0, "Nonfinite event number"));
+    }
+    writer.f64(value)
+}
+fn event_record(event: Event) -> Result<Record> {
+    let mut w = Writer::new();
+    let tag = match event {
+        Event::NoteOn {
+            beat,
+            voice,
+            note,
+            velocity,
+            channel,
+        } => {
+            event_number(&mut w, beat)?;
+            w.u8(voice as u8)?;
+            event_number(&mut w, note)?;
+            event_number(&mut w, velocity)?;
+            w.u8(channel as u8)?;
+            32
+        }
+        Event::NoteOff {
+            beat,
+            voice,
+            note,
+            channel,
+        } => {
+            event_number(&mut w, beat)?;
+            w.u8(voice as u8)?;
+            event_number(&mut w, note)?;
+            w.u8(channel as u8)?;
+            33
+        }
+        Event::Program {
+            beat,
+            voice,
+            channel,
+            program,
+        } => {
+            event_number(&mut w, beat)?;
+            w.u8(voice as u8)?;
+            w.u8(channel as u8)?;
+            w.u8(program as u8)?;
+            34
+        }
+        Event::Cc {
+            beat,
+            cc,
+            value,
+            channel,
+            output: _,
+            source,
+        } => {
+            event_number(&mut w, beat)?;
+            w.u8(cc as u8)?;
+            event_number(&mut w, value)?;
+            w.u8(channel as u8)?;
+            w.u8(0)?;
+            w.u8(match source {
+                "step" => 0,
+                "modulation" => 1,
+                _ => 2,
+            })?;
+            35
+        }
+        Event::Step {
+            beat,
+            position,
+            step,
+            voice_dots,
+        } => {
+            event_number(&mut w, beat)?;
+            w.u8(position as u8)?;
+            w.u8(step as u8)?;
+            for dot in voice_dots {
+                w.u8(dot as u8)?;
+            }
+            36
+        }
+        Event::Dot { beat, voice, dot } => {
+            event_number(&mut w, beat)?;
+            w.u8(voice as u8)?;
+            w.u32(dot as u32)?;
+            37
+        }
+    };
+    Ok(record(tag, w))
+}
+fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64 {
+    if let Some(index) = voice {
+        let v = &mut patch.voices[index];
+        match field {
+            0 => std::mem::replace(&mut v.gate, value),
+            1 => std::mem::replace(&mut v.velocity, value),
+            2 => std::mem::replace(&mut v.transpose_amt, value),
+            3 => {
+                let old = v.enabled;
+                v.enabled = value != 0.;
+                if old {
+                    1.
+                } else {
+                    0.
+                }
+            }
+            4 => std::mem::replace(&mut v.channel, value as usize) as f64,
+            5 => std::mem::replace(&mut v.program, value as usize) as f64,
+            6 => std::mem::replace(&mut v.pattern_length, value as usize) as f64,
+            _ => unreachable!(),
+        }
+    } else {
+        match field {
+            2 => std::mem::replace(&mut patch.transpose_amt, value),
+            7 => std::mem::replace(&mut patch.size, value as usize) as f64,
+            8 => {
+                let old = patch.sync_voices;
+                patch.sync_voices = value != 0.;
+                if old {
+                    1.
+                } else {
+                    0.
+                }
+            }
+            9 => std::mem::replace(&mut patch.max_notes_per_step, value as usize) as f64,
+            _ => unreachable!(),
+        }
+    }
+}
+enum Undo {
+    Index(u32, Box<Index>),
+    Points(u32, usize, usize, Vec<Point>, bool),
+    Scalar(u32, Option<usize>, u8, f64),
+    Disposed(u32, Box<Engine>),
+}
+impl Session {
+    pub fn binary(&mut self, input: &[u8]) -> Vec<u8> {
+        let packet = match decode(input) {
+            Ok(p) => p,
+            Err(e) => return error_packet(Header::default(), e, None),
+        };
+        let header = packet.header.clone();
+        if header.group != 1 {
+            return error_packet(header, err(0, "Expected commands"), None);
+        }
+        if header.sequence != self.binary_sequence + 1. {
+            return error_packet(header, err(3, "Out-of-order ABI batch"), None);
+        }
+        // A structurally valid acknowledgement consumes sequence even if semantic preflight fails.
+        self.binary_sequence = header.sequence;
+        let commands: Result<Vec<_>> = packet.records.into_iter().map(command).collect();
+        let commands = match commands {
+            Ok(c) => c,
+            Err(e) => return error_packet(header, e, None),
+        };
+        match self.preflight(&header, &commands) {
+            Ok(()) => {}
+            Err(e) => return error_packet(header, e, None),
+        }
+        match self.apply_binary(&header, commands) {
+            Ok(bytes) => bytes,
+            Err(e) => error_packet(header, e, None),
+        }
+    }
+    fn preflight(&self, header: &Header, commands: &[Command]) -> Result<()> {
+        let mut target = if header.engine < 0. {
+            None
+        } else {
+            Some(u32::try_from(header.engine as u64).map_err(|_| err(6, "Unknown engine"))?)
+        };
+        let mut patch = target
+            .and_then(|id| self.engines.get(&id))
+            .map(|e| &e.index.patch);
+        if target.is_some() && patch.is_none() {
+            return Err(err(6, "Unknown engine"));
+        }
+        let mut revision = target
+            .and_then(|id| self.revisions.get(&id))
+            .copied()
+            .unwrap_or(header.revision);
+        let mut next = self.next;
+        let mut records = 1usize;
+        for command in commands {
+            if let Command::Create(engine) = command {
+                next = next
+                    .checked_add(1)
+                    .ok_or_else(|| err(6, "Engine handles exhausted"))?;
+                target = Some(next);
+                patch = Some(&engine.index.patch);
+                revision = header.revision;
+                records += 1;
+                continue;
+            }
+            if target.is_none() || patch.is_none() {
+                return Err(err(6, "Unknown or disposed engine"));
+            }
+            if header.revision < revision {
+                return Err(err(4, "Stale ABI revision"));
+            }
+            match command {
+                Command::Patch(p) => {
+                    patch = Some(p);
+                    revision = header.revision;
+                }
+                Command::Points { base, step, id, .. } => {
+                    if *base != revision {
+                        return Err(err(4, "Delta base revision mismatch"));
+                    }
+                    let p = patch.unwrap();
+                    if !p.rhythms.is_empty() || !p.presets.is_empty() {
+                        return Err(err(4, "Expanded rhythm patch requires full replacement"));
+                    }
+                    if p.steps[*step]
+                        .envelopes
+                        .iter()
+                        .filter(|e| e.id == *id)
+                        .count()
+                        != 1
+                    {
+                        return Err(err(4, "Missing or ambiguous envelope"));
+                    }
+                    revision = header.revision;
+                }
+                Command::Scalar {
+                    base, voice, field, ..
+                } => {
+                    if *base != revision {
+                        return Err(err(4, "Scalar base revision mismatch"));
+                    }
+                    if voice.is_some()
+                        && *field == 6
+                        && (!patch.unwrap().rhythms.is_empty()
+                            || !patch.unwrap().presets.is_empty())
+                    {
+                        return Err(err(4, "Pattern length requires derived rhythm refresh"));
+                    }
+                    revision = header.revision;
+                }
+                Command::Render(_, budget) => {
+                    if header.revision != revision {
+                        return Err(err(4, "Render revision mismatch"));
+                    }
+                    records = records
+                        .checked_add(budget * 16 + 1)
+                        .ok_or_else(|| err(2, "Result count"))?;
+                }
+                Command::Snapshot => records += 1,
+                Command::Stop(_) => records += 4,
+                Command::Dispose => {
+                    target = None;
+                    patch = None;
+                }
+                Command::Controls { .. }
+                | Command::Queue(_)
+                | Command::Start(..)
+                | Command::Restore(_) => revision = header.revision,
+                Command::Create(_) => unreachable!(),
+            }
+            if records > super::MAX_RECORDS {
+                return Err(err(2, "Batch result reservation limit"));
+            }
+        }
+        Ok(())
+    }
+    fn apply_binary(&mut self, header: &Header, commands: Vec<Command>) -> Result<Vec<u8>> {
+        let old_next = self.next;
+        let mut saved: HashMap<u32, (Snapshot, f64, Option<f64>)> = HashMap::new();
+        let mut undo: Vec<Undo> = Vec::new();
+        let mut target = if header.engine < 0. {
+            None
+        } else {
+            Some(header.engine as u32)
+        };
+        let result = (|| {
+            let mut output = Vec::new();
+            for command in commands {
+                if let Command::Create(engine) = command {
+                    self.next += 1;
+                    let id = self.next;
+                    self.engines.insert(id, *engine);
+                    self.revisions.insert(id, header.revision);
+                    target = Some(id);
+                    let mut w = Writer::new();
+                    w.f64(id as f64)?;
+                    output.push(record(50, w));
+                    continue;
+                }
+                let id = target.unwrap();
+                if id <= old_next && !saved.contains_key(&id) {
+                    let e = &self.engines[&id];
+                    saved.insert(
+                        id,
+                        (e.state.clone(), e.accent, self.revisions.get(&id).copied()),
+                    );
+                }
+                if let Command::Dispose = command {
+                    undo.push(Undo::Disposed(
+                        id,
+                        Box::new(self.engines.remove(&id).unwrap()),
+                    ));
+                    self.revisions.remove(&id);
+                    target = None;
+                    continue;
+                }
+                let e = self.engines.get_mut(&id).unwrap();
+                match command {
+                    Command::Patch(patch) => undo.push(Undo::Index(
+                        id,
+                        Box::new(std::mem::replace(&mut e.index, Index::new(*patch))),
+                    )),
+                    Command::Controls {
+                        presence,
+                        values,
+                        voice,
+                        accent,
+                    } => {
+                        if presence & 1 != 0 {
+                            e.state.actions.hold = values & 1 != 0
+                        }
+                        if presence & 2 != 0 {
+                            e.state.actions.sync = values & 2 != 0
+                        }
+                        if presence & 4 != 0 {
+                            e.state.actions.flip = values & 4 != 0
+                        }
+                        if presence & 8 != 0 {
+                            e.state.actions.transpose = values & 8 != 0
+                        }
+                        if let Some(v) = voice {
+                            e.state.selected_voice = v
+                        }
+                        if let Some(a) = accent {
+                            e.accent = a
+                        }
+                    }
+                    Command::Queue(step) => e.state.runtime.queued = step,
+                    Command::Start(beat, from) => e.start(beat, from),
+                    Command::Stop(beat) => {
+                        for event in e.stop(beat) {
+                            output.push(event_record(event)?);
+                        }
+                    }
+                    Command::Render(beat, budget) => {
+                        let result = e.render(beat, budget);
+                        for event in result.events {
+                            output.push(event_record(event)?);
+                        }
+                        let mut w = Writer::new();
+                        w.u8(result.done as u8)?;
+                        w.f64(result.beat)?;
+                        w.u32(result.spent as u32)?;
+                        w.u8(0)?;
+                        w.f64(0.)?;
+                        w.u8(0)?;
+                        w.f64(0.)?;
+                        output.push(record(41, w));
+                    }
+                    Command::Snapshot => {
+                        output.push(cold_record(42, "snapshot", value::to_value(&e.state)?))
+                    }
+                    Command::Restore(snapshot) => e.state = *snapshot,
+                    Command::Points {
+                        step,
+                        id: envelope_id,
+                        points,
+                        ..
+                    } => {
+                        let index = e.index.patch.steps[step]
+                            .envelopes
+                            .iter()
+                            .position(|e| e.id == envelope_id)
+                            .unwrap();
+                        let old = std::mem::replace(
+                            &mut e.index.patch.steps[step].envelopes[index].points,
+                            points,
+                        );
+                        undo.push(Undo::Points(id, step, index, old, e.index.has_points[step]));
+                        e.index.has_points[step] = e.index.patch.steps[step]
+                            .envelopes
+                            .iter()
+                            .any(|e| !e.points.is_empty());
+                    }
+                    Command::Scalar {
+                        voice,
+                        field,
+                        value,
+                        ..
+                    } => undo.push(Undo::Scalar(
+                        id,
+                        voice,
+                        field,
+                        scalar(&mut e.index.patch, voice, field, value),
+                    )),
+                    Command::Create(_) | Command::Dispose => unreachable!(),
+                }
+                self.revisions.insert(id, header.revision);
+            }
+            if let Some(id) = target {
+                let e = &self.engines[&id];
+                let mut w = Writer::new();
+                w.u8(e.state.runtime.position as u8)?;
+                w.u8(e.state.runtime.started as u8)?;
+                w.f64(e.state.runtime.next_seq_beat)?;
+                output.push(record(40, w));
+            }
+            encode(&Packet {
+                header: Header {
+                    group: 2,
+                    ..header.clone()
+                },
+                records: output,
+            })
+        })();
+        if result.is_err() {
+            for change in undo.into_iter().rev() {
+                match change {
+                    Undo::Index(id, index) => self.engines.get_mut(&id).unwrap().index = *index,
+                    Undo::Points(id, step, index, points, has) => {
+                        let e = self.engines.get_mut(&id).unwrap();
+                        e.index.patch.steps[step].envelopes[index].points = points;
+                        e.index.has_points[step] = has;
+                    }
+                    Undo::Scalar(id, voice, field, value) => {
+                        scalar(
+                            &mut self.engines.get_mut(&id).unwrap().index.patch,
+                            voice,
+                            field,
+                            value,
+                        );
+                    }
+                    Undo::Disposed(id, engine) => {
+                        self.engines.insert(id, *engine);
+                    }
+                }
+            }
+            for (id, (state, accent, revision)) in saved {
+                let e = self.engines.get_mut(&id).unwrap();
+                e.state = state;
+                e.accent = accent;
+                if let Some(rev) = revision {
+                    self.revisions.insert(id, rev);
+                } else {
+                    self.revisions.remove(&id);
+                }
+            }
+            self.engines.retain(|id, _| *id <= old_next);
+            self.revisions.retain(|id, _| *id <= old_next);
+            self.next = old_next;
+        }
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn patch_value() -> Value {
+        let source = include_str!("../../../core/src/binary/fixtures/v1.json");
+        for hex in source.lines().filter_map(|line| {
+            line.trim()
+                .strip_prefix("\"hex\": \"")
+                .map(|v| v.trim_end_matches(',').trim_end_matches('"'))
+        }) {
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            let packet = decode(&bytes).unwrap();
+            for record in packet.records {
+                if matches!(record.tag, 1 | 2) {
+                    return record.cold.unwrap().take("patch").unwrap();
+                }
+            }
+        }
+        panic!("No golden patch")
+    }
+    fn field<'a>(v: &'a mut Value, key: &str) -> &'a mut Value {
+        if let Value::Object(o) = v {
+            o.get_mut(&key.encode_utf16().collect::<Vec<_>>()).unwrap()
+        } else {
+            panic!("object")
+        }
+    }
+    fn at(v: &mut Value, i: usize) -> &mut Value {
+        if let Value::Array(a) = v {
+            &mut a[i]
+        } else {
+            panic!("array")
+        }
+    }
+    fn session() -> Session {
+        let p: Patch = value::from_value(patch_value()).unwrap();
+        let mut s = Session {
+            next: 1,
+            ..Session::default()
+        };
+        s.engines.insert(1, Engine::new(p, 123, 20., None));
+        s.revisions.insert(1, 0.);
+        s
+    }
+    fn header() -> Header {
+        Header {
+            group: 1,
+            sequence: 1.,
+            engine: 1.,
+            ..Header::default()
+        }
+    }
+    #[test]
+    fn strict_patch_rejects_noncanonical_fields_while_runtime_preserves_fractional_values() {
+        for path in [
+            vec!["tempo"],
+            vec!["transposeAmt"],
+            vec!["maxNotesPerStep"],
+            vec!["voices", "gate"],
+            vec!["voices", "velocity"],
+            vec!["steps", "notes"],
+            vec!["modOuts", "min"],
+            vec!["modOuts", "smoothing"],
+        ] {
+            let mut p = patch_value();
+            let target = if path.len() == 1 {
+                field(&mut p, path[0])
+            } else {
+                field(at(field(&mut p, path[0]), 0), path[1])
+            };
+            if path[1.min(path.len() - 1)] == "notes" {
+                *target = Value::Array(vec![Value::Number(128.)]);
+            } else {
+                *target = Value::Number(999.);
+            }
+            assert!(
+                super::super::validation::patch(&p, true).is_err(),
+                "{path:?}"
+            );
+        }
+        let mut p = patch_value();
+        *field(at(field(&mut p, "voices"), 0), "velocity") = Value::Number(63.5);
+        assert!(super::super::validation::patch(&p, false).is_ok());
+    }
+    #[test]
+    fn malformed_snapshot_shuffle_order_is_rejected_before_it_can_index_notes() {
+        let s = session();
+        let mut v = value::to_value(&s.engines[&1].state).unwrap();
+        let cursor = Value::object([
+            ("index", Value::Number(0.)),
+            ("forward", Value::Bool(true)),
+            ("longStep", Value::Bool(false)),
+            ("lastIndex", Value::Null),
+            ("lastNote", Value::Null),
+            ("order", Value::Array(vec![Value::Number(15.)])),
+        ]);
+        *field(at(field(field(&mut v, "runtime"), "voices"), 0), "cursor") = cursor;
+        assert!(super::super::validation::snapshot(&v).is_err());
+    }
+    #[test]
+    fn semantic_preflight_rejects_later_delta_without_mutation_or_patch_copy() {
+        let s = session();
+        let ptr = s.engines[&1].index.patch.steps.as_ptr();
+        let commands = vec![
+            Command::Controls {
+                presence: 1,
+                values: 1,
+                voice: None,
+                accent: None,
+            },
+            Command::Points {
+                base: 0.,
+                step: 0,
+                id: "missing".into(),
+                points: vec![],
+            },
+        ];
+        assert!(s.preflight(&header(), &commands).is_err());
+        assert!(!s.engines[&1].state.actions.hold);
+        assert_eq!(ptr, s.engines[&1].index.patch.steps.as_ptr());
+    }
+    #[test]
+    fn serialization_failure_rolls_back_state_scalar_and_index_without_cloning_patch() {
+        let mut s = session();
+        let ptr = s.engines[&1].index.patch.steps.as_ptr();
+        let old = s.engines[&1].index.patch.transpose_amt;
+        s.engines.get_mut(&1).unwrap().state.runtime.envelope = Some(EnvelopeRuntime {
+            step: 0,
+            start_beat: 0.,
+            length_beats: 1.,
+            next_beat: 0.,
+            sent: [("x".repeat(2 * 1024 * 1024), 0.)].into_iter().collect(),
+        });
+        let commands = vec![
+            Command::Controls {
+                presence: 1,
+                values: 1,
+                voice: None,
+                accent: Some(99.),
+            },
+            Command::Scalar {
+                base: 0.,
+                voice: None,
+                field: 2,
+                value: 12.,
+            },
+            Command::Snapshot,
+        ];
+        assert!(s.apply_binary(&header(), commands).is_err());
+        assert!(!s.engines[&1].state.actions.hold);
+        assert_eq!(s.engines[&1].accent, 20.);
+        assert_eq!(old, s.engines[&1].index.patch.transpose_amt);
+        assert_eq!(ptr, s.engines[&1].index.patch.steps.as_ptr());
+        assert_eq!(s.revisions[&1], 0.);
+    }
+    #[test]
+    fn malformed_tail_and_worker_only_command_reject_entire_batch() {
+        let mut s = session();
+        let mut w = Writer::new();
+        w.u8(1).unwrap();
+        w.u8(1).unwrap();
+        w.u8(1).unwrap();
+        w.u8(0).unwrap();
+        w.f64(0.).unwrap();
+        let packet = Packet {
+            header: header(),
+            records: vec![record(3, w), record(6, Writer::new())],
+        };
+        let mut bytes = encode(&packet).unwrap();
+        let result = decode(&s.binary(&bytes)).unwrap();
+        assert_eq!(result.header.group, 3);
+        assert!(!s.engines[&1].state.actions.hold);
+        bytes[56] = 1;
+        let result = decode(&s.binary(&bytes)).unwrap();
+        assert_eq!(result.header.group, 3);
+        assert!(!s.engines[&1].state.actions.hold);
+    }
+}
