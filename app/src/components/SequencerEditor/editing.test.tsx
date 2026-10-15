@@ -324,18 +324,6 @@ describe("editing the sequencer", () => {
       expect(select(1)).toHaveAttribute("aria-pressed", "false")
     })
 
-    it("shows how many times each voice's pattern comes round a step", () => {
-      const cycles = (voice: number) =>
-        row(voice).querySelector("[title^='Its pattern plays']")?.textContent
-      // only while the voice is open
-      expect(cycles(1)).toBeUndefined()
-      openVoice(1)
-      // the default patch: an 8th-note step, 8th-note voices, 16 dots
-      expect(cycles(1)).toBe("¹⁄₁₆×")
-      setPace("1 Bar")
-      expect(cycles(1)).toBe("½×")
-    })
-
     it("keeps the highlight inside the pattern's length", () => {
       setPace("1 Bar")
       // at the head of the open voice's dots

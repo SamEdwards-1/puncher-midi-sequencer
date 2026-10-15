@@ -278,11 +278,11 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
                     }
                     disabled={!best}
                     className={cn(
-                      "h-7 w-7 bg-background-secondary",
+                      // filled as the fields beside it are (components.css)
+                      "ds-field-button h-7 w-7",
                       // in the strip, the bar's last part: square where it
-                      // meets the name, bordered as the fields are
-                      !rows &&
-                        "rounded-s-none border border-[var(--midiseq-field-border,var(--midiseq-divider))]",
+                      // meets the name
+                      !rows && "rounded-s-none",
                     )}
                     onClick={detect}
                   >
@@ -413,7 +413,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
       aria-label={localized["sequencer-panel"]}
       data-sequence-row
       className={cn(
-        "relative z-20 m-0 flex min-w-0 flex-wrap items-end gap-strip border-0 border-b border-divider border-solid bg-background-dark px-panel py-strip",
+        "relative z-20 m-0 flex min-w-0 flex-wrap items-end gap-strip border-0 bg-background-dark px-panel py-strip",
         LIVE_IN_ENVELOPE,
         COMPACT_ALL,
         className,

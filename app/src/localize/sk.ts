@@ -370,6 +370,8 @@ const sk: Translation = {
   "sequencer-action-latch": "Aretácia",
   "sequencer-preview": "Odposluch kroku",
   "sequencer-preview-step": "Odpočuť krok {step}",
+  "sequencer-previous-step": "Predchádzajúci krok",
+  "sequencer-next-step": "Nasledujúci krok",
   "sequencer-sequence-scale": "Tóny, ktoré sekvencia používa",
   "sequencer-sequence-scale-hint":
     "Každý tón, ktorý kroky používajú, rozsvietený na jednej oktáve. Tóny mimo stupnice sekvencie svietia načerveno.",
@@ -399,7 +401,6 @@ const sk: Translation = {
   "sequencer-voice-solo-of": "Sólo hlasu {voice}",
   "sequencer-patterns-export": "Exportovať vzory",
   "sequencer-patterns-import": "Importovať vzory",
-  "sequencer-voice-cycles": "Jeho vzor zahrá {cycles} za krok",
   "sequencer-voice-summary":
     "{pace} · {length, plural, one {# bodka} few {# bodky} other {# bodiek}} · {rule} · {cycles} za krok",
   "sequencer-voice-close": "Zavrieť hlas {voice}",

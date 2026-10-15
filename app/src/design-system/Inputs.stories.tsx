@@ -7,6 +7,7 @@ import { ComboBox } from "../components/ui/ComboBox"
 import { Field, Fields } from "../components/ui/Field"
 import { parseNoteText, sanitizeNoteText } from "../components/ui/noteInput"
 import { Panel, PanelHeader } from "../components/ui/Panel"
+import { Select } from "../components/ui/Select"
 import { Slider } from "../components/ui/Slider"
 import { Stepper } from "../components/ui/Stepper"
 import { Toggle } from "../components/ui/Toggle"
@@ -180,7 +181,7 @@ export const SharedHover: Story = {
     return (
       <StoryLayout
         title="One hover treatment."
-        description="Text, numeric values and split dropdowns share the field-hover background token. Hover the value to see the same subtle tint across the whole field, including while typing. Stepper buttons keep their own hover; disabled fields stay unchanged."
+        description="Text, numeric values and split dropdowns share the field-hover background token. Hover the value to see the same subtle tint across the whole field, including while typing. Steppers and selects are filled with a darker tint and drawn without a border; the stepper's − and + sit together at its right end and keep their own hover. Disabled fields stay unchanged."
       >
         <Panel style={{ maxWidth: 440 }}>
           <PanelHeader>Shared field hover</PanelHeader>
@@ -210,6 +211,13 @@ export const SharedHover: Story = {
                   label: `Channel ${value}`,
                 }))}
               />
+            </Field>
+            <Field label="Scale">
+              <Select defaultValue="major">
+                <option value="major">Major</option>
+                <option value="minor">Minor</option>
+                <option value="dorian">Dorian</option>
+              </Select>
             </Field>
             <Field label="Unavailable">
               <input

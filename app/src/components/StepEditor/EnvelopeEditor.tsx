@@ -340,8 +340,7 @@ export const EnvelopeEditor: FC<{
           onAdd={add}
           addLabel={localized["sequencer-step-add-cc"]}
           controls={laneToolsId}
-          // on the dots that run down from the lanes, which show through it
-          className={cn("bg-dots bg-top ps-panel", GUTTER_RIGHT)}
+          className={cn("ps-panel", GUTTER_RIGHT)}
         />
 
         {/* the lane's own settings and the tools, over the roll's ruler */}

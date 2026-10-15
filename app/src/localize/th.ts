@@ -350,6 +350,8 @@ const th: Translation = {
   "sequencer-action-latch": "กดติด",
   "sequencer-preview": "ลองฟังสเต็ป",
   "sequencer-preview-step": "ลองฟังสเต็ป {step}",
+  "sequencer-previous-step": "สเต็ปก่อนหน้า",
+  "sequencer-next-step": "สเต็ปถัดไป",
   "sequencer-sequence-scale": "โน้ตที่ซีเควนซ์ใช้",
   "sequencer-sequence-scale-hint":
     "โน้ตทุกตัวที่สเต็ปใช้ แสดงบนหนึ่งอ็อกเทฟ โน้ตที่อยู่นอกสเกลที่ตั้งไว้สำหรับซีเควนซ์จะแสดงเป็นสีแดง",
@@ -378,7 +380,6 @@ const th: Translation = {
   "sequencer-voice-solo-of": "โซโลวอยซ์ {voice}",
   "sequencer-patterns-export": "ส่งออกแพทเทิร์น",
   "sequencer-patterns-import": "นำเข้าแพทเทิร์น",
-  "sequencer-voice-cycles": "แพทเทิร์นเล่น {cycles} ต่อสเต็ป",
   "sequencer-voice-summary": "{pace} · {length} จุด · {rule} · {cycles} ต่อสเต็ป",
   "sequencer-voice-close": "ปิดวอยซ์ {voice}",
   "sequencer-voice-expand": "จัดวอยซ์ {voice} ให้ตรงกับเปียโนโรล",

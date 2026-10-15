@@ -346,6 +346,8 @@ const zhHans: Translation = {
   "sequencer-action-latch": "锁定",
   "sequencer-preview": "试听步",
   "sequencer-preview-step": "试听第 {step} 步",
+  "sequencer-previous-step": "上一步",
+  "sequencer-next-step": "下一步",
   "sequencer-sequence-scale": "序列使用的音",
   "sequencer-sequence-scale-hint":
     "步骤使用的每个音都在一个八度上点亮。序列音阶之外的音以红色点亮。",
@@ -374,7 +376,6 @@ const zhHans: Translation = {
   "sequencer-voice-solo-of": "独奏声部 {voice}",
   "sequencer-patterns-export": "导出节奏型",
   "sequencer-patterns-import": "导入节奏型",
-  "sequencer-voice-cycles": "每步播放节奏型 {cycles}",
   "sequencer-voice-summary": "{pace} · {length} 个点 · {rule} · 每步 {cycles}",
   "sequencer-voice-close": "关闭声部 {voice}",
   "sequencer-voice-expand": "将声部 {voice} 与钢琴卷帘对齐",

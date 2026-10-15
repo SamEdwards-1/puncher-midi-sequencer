@@ -933,24 +933,13 @@
   font-feature-settings: var(--midiseq-font-features), "ordn";
 }
 
-/* The sequence pane's dot pattern, behind the grid and on down past the
-   actions and the step editor to the lanes' header. A dot in the middle of
-   each 12 px tile, so a pane whose pattern starts at its top (bg-top)
-   carries on seamlessly from one above it that ends at its bottom
-   (bg-bottom). */
-@utility bg-dots {
-  background-image: radial-gradient(
-    var(--midiseq-grid-dot) 1px,
-    transparent 1px
-  );
-  background-size: 12px 12px;
-}
-
-/* A dark theme's sequence toolbar sits on its darkest colour's edge, which
-   ThemeProvider finds among the theme's surfaces; a light theme's keeps its
-   divider. Unlayered, to win over the toolbar's own border utility. */
-:root[data-theme-kind="dark"] [data-sequence-row] {
-  border-bottom-color: var(--midiseq-darkest, var(--midiseq-divider));
+/* No line divides the page's sections: each border-divider edge is kept
+   (so nothing shifts) but drawn in no colour. Not inside a popover, menu or
+   dialog, which sit on the page and keep their edges to stand out from it.
+   Unlayered, to win over the border utilities. */
+.border-divider:not(:is([role="dialog"], [role="menu"], [role="listbox"], [popover]) *):not(:is([role="dialog"], [role="menu"], [role="listbox"], [popover])),
+[data-sequence-row] {
+  border-color: transparent;
 }
 
 /* A light theme's secondary background is its background, or close to it,

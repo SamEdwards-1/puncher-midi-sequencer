@@ -126,7 +126,7 @@ export const moveRulerDrag = (
 }
 
 // labels on the ruler are at least this far apart
-const MIN_LABEL_GAP = 44
+export const MIN_LABEL_GAP = 44
 
 // The spacings a ruler labels at, in beats: sixteenths, eighths and beats,
 // two beats where a bar has an even number, then bars, doubling.

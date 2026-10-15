@@ -53,8 +53,7 @@ spaced by the one scale under [Spacing](#spacing).
   strip: Pace (with its note), Rule, Length (a slider, its value in its
   name), Transpose with its Scale fit, Velocity, and at the far end Channel
   and Instrument with the sync-instruments and built-in-synth buttons. Then
-  numbered 36 px dots, the Pattern stepper at their head and the cycles in
-  the margin. Then the dot's options in the `DotOptions` strip, Dot n · of m
+  numbered 36 px dots, the Pattern stepper at their head. Then the dot's options in the `DotOptions` strip, Dot n · of m
   and its switch leading. Both strips use the production Toggle, ButtonGroup,
   Stepper, Slider and `ComboBox` (so nothing needs a native select), every
   setting a CC can drive with its gear (`Strip/Strip`); a voice's velocity and
