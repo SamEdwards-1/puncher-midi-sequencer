@@ -112,22 +112,24 @@ export const slotDiameter = (
 }
 
 /**
- * Where a slot's dot is drawn: from its time, as the note it plays starts
- * there in the roll, as wide as slotDiameter, the height of its row.
+ * Where a slot's dot is drawn: centred on its time, as the note it plays
+ * starts there in the roll, as wide as slotDiameter, the height of its row.
+ * Centred rather than started at the time, so the dot's middle, which is
+ * what a hold's bridge and a tie's slur leave from, is the note-on point.
+ * The first slot's dot therefore reaches left of the plot; see
+ * TimelineRow's clip margin.
  */
 export const slotStyle = (
   slot: Pick<TimelineSlot, "start" | "end">,
   size: keyof typeof SIZES,
 ): CSSProperties => ({
-  left: `calc${timeX(slot.start)}`,
+  left: `calc(${timeX(slot.start)} - ${slotDiameter(slot, size)} / 2)`,
   width: `calc(${slotDiameter(slot, size)})`,
 })
 
 /** The middle of a slot's dot, as a CSS length, for what joins it to the next. */
-export const slotMiddle = (
-  slot: Pick<TimelineSlot, "start" | "end">,
-  size: keyof typeof SIZES,
-) => `(${timeX(slot.start)} + ${slotDiameter(slot, size)} / 2)`
+export const slotMiddle = (slot: Pick<TimelineSlot, "start" | "end">) =>
+  timeX(slot.start)
 
 /**
  * Halfway across the gap between a slot's dot and the one before it, as a
@@ -139,4 +141,4 @@ export const gapBefore = (
   slot: Pick<TimelineSlot, "start" | "end">,
   size: keyof typeof SIZES,
 ) =>
-  `((${timeX(before.start)} + ${slotDiameter(before, size)} + ${timeX(slot.start)}) / 2)`
+  `((${timeX(before.start)} + ${slotDiameter(before, size)} / 2 + ${timeX(slot.start)} - ${slotDiameter(slot, size)} / 2) / 2)`

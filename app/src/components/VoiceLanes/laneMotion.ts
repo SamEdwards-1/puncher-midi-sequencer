@@ -225,24 +225,23 @@ const seenSize = ({ box, on, big, selected }: DotShot) =>
   on || selected || !big ? box.w : box.w / 3
 
 // What only an open voice has, and goes with it: its settings and the dot's
-// options, the cycles before its dots and its close button, and on a phone
-// its summary and its whole top row.
+// options and its close button, and on a phone its summary and its whole top
+// row.
 const LEAVING =
-  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-close], [data-lane-head], [data-lane-cycles]"
+  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-close], [data-lane-head]"
 // What only an open voice has, which comes into it after its dots: a phone's
-// summary and the cycles, and the voice's settings and the dot's options,
-// which drop in a control at a time.
-const ARRIVING =
-  "[data-voice-options], [data-dot-options], [data-summary], [data-lane-cycles]"
+// summary, and the voice's settings and the dot's options, which drop in a
+// control at a time.
+const ARRIVING = "[data-voice-options], [data-dot-options], [data-summary]"
 // What a voice keeps, open or not, which moves with it: its name and
 // buttons.
 const MOVING = "[data-lane-head]"
 const moverKey = (element: Element) => `${laneOf(element)}:head`
 // What is carried along as the lanes change width, keeping its place in its
 // lane or in the header: the header's name and buttons, the strips'
-// controls, the card's corner buttons and the cycles before its dots.
+// controls and the card's corner buttons.
 const CARRIED =
-  "[data-lanes-header] > span, [data-lanes-header] > div > *, [data-voice-options] > *, [data-dot-options] > *, [data-lane-close], [data-lane-expand], [data-lane-cycles]"
+  "[data-lanes-header] > span, [data-lanes-header] > div > *, [data-voice-options] > *, [data-dot-options] > *, [data-lane-close], [data-lane-expand]"
 // What only one of the layouts has (see Snapshot.unlaid).
 const UNLAID =
   "[data-band], [data-join], [data-timeline-grid], [data-timeline-seam], [data-head-extra]"
@@ -1082,8 +1081,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     }
 
     // A voice's name and buttons move up to the card's top as it opens, and
-    // back to the middle of the row as it closes, and the cycles in its
-    // margin to its dots' row. Where the head is drawn afresh, as a phone's
+    // back to the middle of the row as it closes. Where the head is drawn afresh, as a phone's
     // is, the new one fades in as the old one goes.
     for (const head of section.querySelectorAll(MOVING)) {
       const lane = laneOf(head)
@@ -1122,9 +1120,6 @@ export class LaneMotion extends Component<LaneMotionProps> {
           POP,
           90,
         )
-      }
-      for (const cycles of opened.querySelectorAll("[data-lane-cycles]")) {
-        this.fade(cycles, 0, 1, 220, ENTER, 90)
       }
       for (const button of opened.querySelectorAll("[data-lane-close]")) {
         this.fade(button, 0, 1, 140, ENTER, 70)
@@ -1302,8 +1297,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
       () => undefined,
     )
 
-    // What stays, carried across with the lanes; the cycles by their right
-    // edge, as they sit against the dots in a margin that changes width.
+    // What stays, carried across with the lanes.
     for (const [element, was] of snapshot.carried) {
       const is = now.carried.get(element)
       if (is === undefined || !section.contains(element)) {
@@ -1312,9 +1306,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
       const lane = laneOf(element)
       const from = local(was, lane, true)
       const to = local(is, lane, false)
-      const dx = element.matches("[data-lane-cycles]")
-        ? from.x + from.w - (to.x + to.w)
-        : from.x - to.x
+      const dx = from.x - to.x
       const dy = from.y - to.y
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
         this.spring(
@@ -1449,6 +1441,10 @@ export class LaneMotion extends Component<LaneMotionProps> {
     if (spreading) {
       for (const grid of section.querySelectorAll("[data-timeline-grid]")) {
         this.fade(grid, 0, 1, 360, ENTER, 60)
+      }
+      // a closed lane's mute and solo, which wait in the roll's column
+      for (const tools of section.querySelectorAll("[data-lane-tools]")) {
+        this.fade(tools, 0, 1, 200, ENTER, 120)
       }
       for (const seam of section.querySelectorAll<HTMLElement>(
         "[data-timeline-seam]",

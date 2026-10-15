@@ -180,13 +180,13 @@ describe("opening a voice", () => {
       within(lane(2)).getByRole("button", { name: "Solo Voice 2" }),
     )
     expect(isOpen(2)).toBe("false")
-    // the cycles show only while it is open
-    expect(lane(2).querySelector("[data-lane-cycles]")).toBeNull()
     fireEvent.click(lane(2))
     expect(isOpen(2)).toBe("true")
     expect(selected(2)).toEqual([1])
     // open, a click on the card is no click to close it
-    fireEvent.click(lane(2).querySelector("[data-lane-cycles]") as HTMLElement)
+    fireEvent.click(
+      lane(2).querySelector("[data-voice-options]") as HTMLElement,
+    )
     expect(isOpen(2)).toBe("true")
   })
 
@@ -370,6 +370,20 @@ describe("laid out against the roll", () => {
     // the other dots. A seam marks where the second pass begins.
     expect(passes.map((each) => each.tabIndex)).toEqual([0, -1, -1, -1])
     expect(lane(1).querySelectorAll("[data-timeline-seam]")).toHaveLength(1)
+  })
+
+  it("says where each dot falls in a ruler under them, not by its number", () => {
+    // a bar-long step of quarter-note dots round a pattern of three
+    const shorter = createDefaultPatch()
+    shorter.pace = "1bar"
+    shorter.voices[0] = { ...shorter.voices[0], pace: "4th", patternLength: 3 }
+    act(() => {
+      rootStore.sequencerStore.patch = shorter
+    })
+    fireEvent.contextMenu(dot(1, 1))
+    expand(1)
+    const ruler = lane(1).querySelector("[data-timeline-ruler]")
+    expect(ruler?.textContent).toBe("11.21.31.4")
   })
 
   it("goes back to the columns on Escape before closing, and as it closes", () => {
@@ -698,7 +712,7 @@ describe("the voice's settings", () => {
     fireEvent.contextMenu(dot(voice, 1))
     return within(settings(voice) as HTMLElement)
   }
-  it("sit over the dots, the pattern's length first, the cycles in the margin", () => {
+  it("sit over the dots, the pattern's length first", () => {
     const voice = open(1)
     for (const label of [
       "Pace",
@@ -717,11 +731,8 @@ describe("the voice's settings", () => {
     // the pattern's length the strip's first control
     expect(voice.getAllByRole("spinbutton")[0]).toHaveAccessibleName("Pattern")
     expect(voice.getByRole("spinbutton", { name: "Pattern" })).toHaveValue("16")
-    // the summary's values are controls now; the cycles stay
+    // the summary's values are controls now
     expect(lane(1).querySelector("[data-summary]")).toBeNull()
-    expect(lane(1).querySelector("[data-lane-cycles]")?.textContent).toBe(
-      "¹⁄₁₆×",
-    )
     // the name, mute and solo at the card's head
     expect(
       within(lane(1)).getByRole("button", { name: "Mute Voice 1" }),

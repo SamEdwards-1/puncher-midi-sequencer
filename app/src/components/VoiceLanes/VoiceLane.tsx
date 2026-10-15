@@ -20,7 +20,6 @@ import {
 } from "../ui/mdi"
 import { patternJoins } from "./joins"
 import { BRIDGE, MARKS, SLUR } from "./laneMarks"
-import { Cycles } from "./reach"
 import { TimelineRow } from "./TimelineRow"
 import { Timeline } from "./timeline"
 
@@ -198,8 +197,6 @@ export interface VoiceLaneProps {
   reach: number
   /** the dots it plays then, as [first, count] runs */
   runs: [number, number][]
-  /** how many times its pattern comes round a step, as `2⅔×` */
-  cycles: Cycles
   soloed: boolean
   /** the dot whose note is pointed at in the roll, which its join follows */
   pointedDot: number | null
@@ -207,7 +204,7 @@ export interface VoiceLaneProps {
    * Open, the voice is a card in its colour, three rows on the lanes' own
    * columns: its settings, its name, mute and solo at their head; its 36 px
    * numbered dots in a 76 px row, room under them for their numbers clear of
-   * the band, the cycles before them; and the dot's options. A close button
+   * the band; and the dot's options. A close button
    * sits at its corner, and on a desktop the button laying the lanes out
    * against the roll beside it. Otherwise 12 px pips in a 28 px row.
    */
@@ -240,7 +237,6 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   selected,
   reach,
   runs,
-  cycles,
   soloed,
   pointedDot,
   open = null,
@@ -262,19 +258,39 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   )
   // a closed lane against the roll: its header its number alone
   const headless = timeline !== null && open === null
-  const mute = (enabled: boolean) => (
+  // Against the roll a closed lane's header has room for its number alone,
+  // so its mute and solo stand in the roll's right-hand column instead
+  // (`tools`), narrower than a header's. At 18 px wide they fall short of
+  // 2.5.8's 24 px target, which the same buttons in the open card meet.
+  const toolClass = "h-6 w-[1.125rem]"
+  const mute = (enabled: boolean, tool = false) => (
     <IconToggleButton
       active={!enabled}
       aria-label={format("sequencer-voice-mute-of", {
         voice: voiceIndex + 1,
       })}
       title={localized["sequencer-voice-mute"]}
+      className={tool ? toolClass : undefined}
       // gone from a closed lane's header against the roll, which the lanes'
       // motion fades out and back in
-      data-head-extra
+      data-head-extra={tool ? undefined : true}
       onClick={() => onMute(voiceIndex)}
     >
-      <VolumeOffIcon size={14} aria-hidden="true" />
+      <VolumeOffIcon size={tool ? 12 : 14} aria-hidden="true" />
+    </IconToggleButton>
+  )
+  const solo = (tool = false) => (
+    <IconToggleButton
+      active={soloed}
+      aria-label={format("sequencer-voice-solo-of", {
+        voice: voiceIndex + 1,
+      })}
+      title={localized["sequencer-voice-solo"]}
+      className={tool ? toolClass : undefined}
+      data-head-extra={tool ? undefined : true}
+      onClick={() => onSolo(voiceIndex)}
+    >
+      <HeadphonesIcon size={tool ? 12 : 14} aria-hidden="true" />
     </IconToggleButton>
   )
   return (
@@ -297,7 +313,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
       // the card's pieces, which stand-ins draw while it moves
       data-frame={open === null ? undefined : "ground"}
       className={cn(
-        "relative m-0 min-w-0 border-x-0 border-t-0 p-0",
+        "group/lane relative m-0 min-w-0 border-x-0 border-t-0 p-0",
         // The ring is the card's bottom edge, so it has no divider of its
         // own; nor has the last lane, the panel's foot, which nothing
         // follows to divide it from.
@@ -322,7 +338,14 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
           open === null
             ? marks.lane
             : // the voice's settings, its dots, the dot's options
-              "grid-rows-[auto_76px_auto] gap-y-strip",
+              cn(
+                "gap-y-strip",
+                // laid out against the roll, the dots' row is taller by the
+                // gap above the ruler under them (TimelineRow's RULER_GAP)
+                timeline === null
+                  ? "grid-rows-[auto_76px_auto]"
+                  : "grid-rows-[auto_84px_auto]",
+              ),
         )}
         // a closed lane against the roll takes the roll's columns; an open
         // one keeps its own for its settings and options, and lays its row
@@ -405,21 +428,20 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 {(shown) => mute(shown(voice.enabled))}
               </StripPart>
             )}
-            {!headless && (
-              <IconToggleButton
-                active={soloed}
-                aria-label={format("sequencer-voice-solo-of", {
-                  voice: voiceIndex + 1,
-                })}
-                title={localized["sequencer-voice-solo"]}
-                data-head-extra
-                onClick={() => onSolo(voiceIndex)}
-              >
-                <HeadphonesIcon size={14} aria-hidden="true" />
-              </IconToggleButton>
-            )}
+            {!headless && solo()}
           </div>
         </div>
+        {headless && (
+          <div
+            data-lane-tools
+            // shown while the pointer is over the lane or focus is in it,
+            // which keeps them tabbable though unseen the rest of the time
+            className="col-start-3 row-start-1 flex items-center justify-center opacity-0 transition-opacity group-focus-within/lane:opacity-100 group-hover/lane:opacity-100"
+          >
+            {mute(voice.enabled, true)}
+            {solo(true)}
+          </div>
+        )}
 
         {/* the voice's settings, over its dots, from their first column,
             clear of the buttons at the card's corner */}
@@ -454,20 +476,6 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 : { gridTemplateColumns: "subgrid" }
           }
         >
-          {/* how many times the pattern comes round a step, just before its
-              first dot, while the voice is open */}
-          {open !== null && (
-            <div
-              data-lane-cycles
-              className="col-start-1 row-start-1 flex items-center justify-end pe-group ps-panel font-mono text-tiny tracking-tight whitespace-nowrap text-fg"
-              title={format("sequencer-voice-cycles", {
-                cycles: cycles.exact,
-              })}
-            >
-              {cycles.shown}
-            </div>
-          )}
-
           {/* a muted voice's dots, with their marks, dimmed as its name is;
               where a box dragged selects some of them, open or not (a closed
               voice's pips framed until the box, let go, opens it) */}
