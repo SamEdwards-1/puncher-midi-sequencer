@@ -1,0 +1,91 @@
+{
+  "id": "engine-b0-candidate",
+  "phase": "engine",
+  "variant": "candidate",
+  "block": 0,
+  "count": 2,
+  "offset": 0,
+  "sourceOrder": [
+    "baseline",
+    "candidate"
+  ],
+  "pairMapping": [
+    {
+      "localPair": 0,
+      "derivedPair": 0,
+      "backendOrder": [
+        "typescript",
+        "wasm"
+      ]
+    },
+    {
+      "localPair": 1,
+      "derivedPair": 1,
+      "backendOrder": [
+        "wasm",
+        "typescript"
+      ]
+    }
+  ],
+  "cwd": "${CANDIDATE_REPO}",
+  "command": [
+    "${NODE_HOME}\\node.exe",
+    "${EVIDENCE_ROOT}\\canonical-browser-isolation-v2-343\\run-isolated.mjs",
+    "--source-repo",
+    "${CANDIDATE_REPO}",
+    "--build",
+    "${USER_HOME}\\AppData\\Local\\Temp\\canonical-preflight-retry-20261015T070829Z\\candidate-build",
+    "--out",
+    "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json",
+    "--workers",
+    "2",
+    "--browser",
+    "${USER_HOME}/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe",
+    "--engine-only"
+  ],
+  "raw": "${EVIDENCE_ROOT}\\canonical-final343-20261015T081443Z\\raw\\engine-b0-candidate.json",
+  "authorization": {
+    "captureId": "canonical-final343-20261015T081443Z",
+    "action": "capture",
+    "entry": "engine-b0-candidate",
+    "candidateHead": "0322b97eafc813476e879d5c986abb4e442ae516",
+    "fullSuiteHead": "0322b97eafc813476e879d5c986abb4e442ae516",
+    "fullSuiteExitCode": 0,
+    "exactCIConclusion": "SUCCESS",
+    "exactCIRun": 38692987052,
+    "orchestrationIndependentlyReviewed": true,
+    "orchestrationSHA256": "9c3c107b06b237a038c2dd06b336fbfd1c83f4cb2521fdc3eb39789f0a2dc391",
+    "harnessHead": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+    "configSHA256": "376b137e3e7171bac4d6e09bc423a2ee37e5687d0198c6a8c62697faa13fa052",
+    "adoptionSHA256": "99cd3e0d5a9b6f0f90d622287419e7c99d10b04ccccfae2d0f48403d126ef72c",
+    "quietACKs": [
+      "root",
+      "baseline_343",
+      "review_protocol_338"
+    ],
+    "notBeforeUTC": "2026-10-15T08:29:47.721550+00:00",
+    "expiresUTC": "2026-10-15T08:35:47.721550+00:00",
+    "extensionFiles": [],
+    "rootAuthorization": "Root conditional FULLCANONICAL +exactfull24/actual56GO; nextplannedengine-b0-candidate only, no evaluation/final343approval.",
+    "peerACKEvidence": {
+      "baseline_343": "Allownchecksfinished28syntaxPASS/no browser/build/heavywork. Fresh explicit quiet ACK <=6min nextengine-b0-candidate112ONLY exact9c/0322+5ea/CFT151/bothflags/fullruntime/noevaluation; holduntilrelease.",
+      "review_protocol_338": "Revieweridle/ready next<=6min engine-b0-candidate112; freshquietACK activeonce supplementalfinished/no-heavyACK arrives; holduntilrelease. SupplementalfinishfreshACKreceived beforestart."
+    },
+    "independentReview": "ExactFULL24 GO73ed/9c/config376b/descriptor99cd,10guards+actualsources pass; actual56v2 evidenceGO."
+  },
+  "startedAt": "2026-10-15T08:29:50.274Z",
+  "planSHA256": "b8a466c18323a306386e13a22543fee03046d586447f47f0e2e92959a5ed0309",
+  "sourceSealSHA256": "797ac5c194151264ea3dbbe47c6284d49afbe8734691e33676caaa205dac970c",
+  "captureAdoption": {
+    "schema": "canonical343-capture-only-adoption-v1",
+    "descriptorSHA256": "99cd3e0d5a9b6f0f90d622287419e7c99d10b04ccccfae2d0f48403d126ef72c",
+    "originalConfigSHA256": "420cf6a58fa03dcd84903a718f1afdb0f305cdc24de7d8583473a17fde034f2c",
+    "browserConfigSHA256": "8259ec0ae5bee8c25b2bc3c86d6f6dd5630e3091b6504b33e56b9b4e3fe1ed6e",
+    "originalSourceSealSHA256": "797ac5c194151264ea3dbbe47c6284d49afbe8734691e33676caaa205dac970c",
+    "browserBridgeSHA256": "5d44cb83be0a1bff553c1b135286b187b3f925047d193cf668343977f09dd506",
+    "launcherManifestSHA256": "9df71a2786beda743fd654bad27be1d80d6b556415fcaf0c5c47a682381d7d13",
+    "launcherSHA256": "f2936056f779169c201b41f47e4f416b5fcb7c0666bb99f0e345f3f35cef8f9a",
+    "originalBuildOrchestrationSHA256": "2d5063baa6948ff9568d67fe8015edca50984a8562960f109242e07b4f320508",
+    "compiledAssetsRebuilt": false
+  }
+}

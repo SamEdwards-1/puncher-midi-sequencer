@@ -1,0 +1,22 @@
+{
+  "entry": "long-b1-candidate",
+  "quietOverrun": false,
+  "quietValid": true,
+  "authorizedUntilUTC": "2026-10-15T16:26:31.514Z",
+  "extensions": [],
+  "exitCode": 0,
+  "signal": null,
+  "error": null,
+  "finishedAt": "2026-10-15T16:20:08.545Z",
+  "validationFinishedAt": "2026-10-15T16:20:08.655Z",
+  "runtimeValidated": true,
+  "runtimeValidationError": null,
+  "success": true,
+  "childFailure": null,
+  "invocationSHA256": "cc3ec3060c8c126dbe6d670e22dd25ba97f1d6503fc93f56775ee3fac9c6a18e",
+  "rawSHA256": "5bab4e6d355cce7b6ed652abbe91b6b7b2f64229469eff8fb00d324873ac6478",
+  "logSHA256": "febc4f07b601a107a96d3bc2ff43fe224006281f24fa9359a0b1dddd9f7fd7a9",
+  "complete": false,
+  "fullMatrixComplete": false,
+  "final343Acceptance": false
+}

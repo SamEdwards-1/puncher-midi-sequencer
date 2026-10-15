@@ -1,0 +1,338 @@
+{
+  "schema": "canonical343-cell24-independent-failure-and-final-coverage-review-v1",
+  "verdict": "Failure evidence and cleanup verified; all24 original commands attempted, performance matrix remains incomplete",
+  "recordedUTC": "2026-10-15T20:10:01.012Z",
+  "actualReviewedBy": "/root/resume_343_docs",
+  "entry": "long-b2-baseline",
+  "bindings": {
+    "outcome": {
+      "name": "long-b2-baseline.outcome.json",
+      "sha256": "a3f73460fd99ea3d2e917e481bb1d208d8d1b6d799c142ae33b0985830ba67d0"
+    },
+    "invocation": {
+      "name": "long-b2-baseline.invocation.json",
+      "sha256": "6419d8510e5d9db4d8b3055cdf1dd1fb9fb7e19b1aafda53ca41e08f2c0952b7"
+    },
+    "raw": {
+      "name": "long-b2-baseline.json",
+      "sha256": "0acdf00b8153cc88d3cd164241460420f25ddd4a16ae6a8cfa8ef603c7a97944"
+    },
+    "log": {
+      "name": "long-b2-baseline.log",
+      "sha256": "ab6b0c23994d9de59a34e466e318007bdf8e35bfb1a36cd809b190bb6f93b856"
+    },
+    "pre": {
+      "name": "long-b2-candidate-postflight-2026-10-15T20-01-29-947Z.json",
+      "sha256": "34db1bddf75ad12a8319bdab6a3a0fa07d4cfc215313a6fdc1a88bf8c6f6d30f"
+    },
+    "post": {
+      "name": "long-b2-baseline-postflight-2026-10-15T20-04-50-652Z.json",
+      "sha256": "f60074737525db2adc224813f5a0e0dd94c5ed3220693e3030169f5490680406"
+    },
+    "cleanup": {
+      "name": "canonical24-independent-owned-cleanup.json",
+      "sha256": "ba76d7e09a706702aba1ed3964d7d64a8bd75cf050d4533b3d863e28d6af813f"
+    },
+    "disposition": {
+      "name": "canonical-23-24-final-operator-disposition.json",
+      "sha256": "7c63562d77a89b55634379d1d95036ce81a38f98ccb0d1c56465931b018d32aa"
+    }
+  },
+  "invocationAt": "2026-10-15T20:02:24.914Z",
+  "childFinishedAt": "2026-10-15T20:04:29.922Z",
+  "postvalidationAt": "2026-10-15T20:04:29.922Z",
+  "quietValid": true,
+  "ownedProcesses": 0,
+  "profileExists": false,
+  "failedExpectedCell": "derivedPair4/256points/wasm",
+  "returnedPartialRows": 3,
+  "returnedPartialRowsValid": false,
+  "failedInvocationEntirelyExcluded": true,
+  "failurePhase": "Unknown startup/warmup-surfaced/active/postdrain. Original failed-case partial telemetry/final origin inventory unavailable. app-wasm URL and next-case order identify backend/case only.",
+  "originalCommandsAttempted": 24,
+  "validChunks": 21,
+  "failedChunks": 3,
+  "validCanonicalRows": 720,
+  "plannedCanonicalRows": 740,
+  "candidateLongValidRows": 20,
+  "baselineLongValidRows": 0,
+  "baselineLongPlannedRowsMissing": 20,
+  "validMatchedLongRows": 0,
+  "originalPrefixMissingBaselineLongCells": 16,
+  "newCell24MissingBaselineLongCells": 4,
+  "frozenControllerStatic16Qualification": "Frozencontroller16 is pre24 prefix count, notfinaltotal. Derive20 from failedwholechunks8+8+4; excludeALLpartialrows. Allcommandsattempted does not mean every subcase returned beforechunkfailure.",
+  "allOriginalCommandOutcomes": [
+    {
+      "originalEntry": 1,
+      "id": "engine-b0-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "5baaaa7ba51931565ef5adfb3b0f0555ca93c4b78064b3104b5aaaf9b0181519",
+      "outcomeSHA256": "737b589f8f12e21a2a6f0b1db557f1f73ce538c93ff7bdb14d29d3c5a4b0522e",
+      "returnedRows": 112,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 2,
+      "id": "engine-b0-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "ec11d694115c5b9535343d398a2667920650009e4bb707590e62214b0b834c79",
+      "outcomeSHA256": "13ae2c8b67b03f7cb2b4d6e5f5cc996184b503f9c91a353bdcde65b473db5685",
+      "returnedRows": 112,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 3,
+      "id": "engine-b1-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "cacd3a141f4a0aa7c2482ca26fb7342d7b919ac71d5ec929eb103ec9f709fb57",
+      "outcomeSHA256": "3a26a92257031d296b9e43f6386ffea0fe9b431bae59bb435d202055496b0649",
+      "returnedRows": 112,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 4,
+      "id": "engine-b1-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "9ed87c23a3e8a0c91df734672b23d5a35da6b4191dbefa17f4fe06c814cec995",
+      "outcomeSHA256": "e01032d2743a266c7c131f8f4c68e5355a803c8f9af869ae98ed9b844dd2c0d5",
+      "returnedRows": 112,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 5,
+      "id": "engine-b2-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "080ea2fd0058d9a15fb421413bd5011634f0aa385e5d561cd675952883e69f33",
+      "outcomeSHA256": "0ffd781c518ec8111a12b53df55597493b184dbca1f3962de8694465782de148",
+      "returnedRows": 56,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 6,
+      "id": "engine-b2-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "c64f2ee8b5576f90e98aa07c42602756c59803e101def6814731c40189d4c818",
+      "outcomeSHA256": "8220eacb0e104c13db25d19d22da0395db38f2a3e93b8dae3f43e123dcb5a25e",
+      "returnedRows": 56,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 7,
+      "id": "service-b0-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "2202f95bee36bddc4503d57832785dbbdae080dd8e3188159004dcbae5dc60d6",
+      "outcomeSHA256": "54a8a16fcb3a573c7801cdd82a0a2ef0142b4bb4fd5804856d51f3df33705a70",
+      "returnedRows": 20,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 8,
+      "id": "service-b0-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "e6986be5a6cdc6654a7608ed933dcb54895d4c637853734b216f4c8bf317ad92",
+      "outcomeSHA256": "fafd72c0a52016b26c981fb775f4ff2b211c992ea83a87cb8ddb10e85ffd18f9",
+      "returnedRows": 20,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 9,
+      "id": "service-b1-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "91b653bc20aee6f1df8860deda81c135b2b48ac4acd40f87887e6d131d75e574",
+      "outcomeSHA256": "4aee1d1db9a739f5aa0b4be51f5b4d7b773b97de67e0e1e223851e84cefa029c",
+      "returnedRows": 20,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 10,
+      "id": "service-b1-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "f2c3548cc6cba3ceb7e058180ba51e1943b408e5a43992d9ee9045e2aeef39ab",
+      "outcomeSHA256": "5d94473959a1a33d399ea06630ae82096f2b5f0d7ac6b536607ec5e9871eb78c",
+      "returnedRows": 20,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 11,
+      "id": "service-b2-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "fb7388961b12d172ea04dd6bc9e05adb16c630126ea7b26276af14455ab8eb6e",
+      "outcomeSHA256": "83f6e1f4443bb4b91b3f7779a1cdfada5826f3e78e8e3dd22b4f5abdbfca9636",
+      "returnedRows": 10,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 12,
+      "id": "service-b2-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "286e2498cff79a7fcad8146b028fb50c5003972772a971200fbd769a7493fc35",
+      "outcomeSHA256": "e8ee0eb3ec395be4f313f7547a51bc83a1d440f50117b3257469aae467a9223f",
+      "returnedRows": 10,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 13,
+      "id": "short-b0-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "ac1bbf0974e784d98233567c01671adb42f7800d152f576c0bb57b4e10054f11",
+      "outcomeSHA256": "2099b9c3f30f51183c218aba54bb4556d0dbc1b86f15827b5884266f420248ca",
+      "returnedRows": 8,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 14,
+      "id": "short-b0-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "8d0250280ae079f1bce345ac72d8df641497c2d538ffff5cf913a71482cda750",
+      "outcomeSHA256": "a0e19ec209aba89c73c7c2d187ccfaae5e6f4aff5b092ba781937b5e244f9b3e",
+      "returnedRows": 8,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 15,
+      "id": "short-b1-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "f5d99836ab53e17d6451c032134bc6d638e770480ce985579027579ceb515c82",
+      "outcomeSHA256": "132586d6a6c0d9e301f980fdda9b28eb3d35839d19838fce77babc5950851c59",
+      "returnedRows": 8,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 16,
+      "id": "short-b1-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "da6d6f58cc894c8d07d3fd00847654c5479ae4ac57405bb2735d8bfc3b6cc663",
+      "outcomeSHA256": "7244c6ac5487e49270825b8404daa91511c4f2e3ca6040af0ad42c6c97373163",
+      "returnedRows": 8,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 17,
+      "id": "short-b2-baseline",
+      "variant": "baseline",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "02c354f1be317aac128dc229e57e82e7f3c01e18127bc456e63f5965c1661cf0",
+      "outcomeSHA256": "2c6a4966a7d69e7d5807beaee4fa872ad989b6f95aa66ef542bdc0751a577d35",
+      "returnedRows": 4,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 18,
+      "id": "short-b2-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "75f9ede4be4080849ab6306d702154bf80b491e2d88a1cb469afa2b3675c2f84",
+      "outcomeSHA256": "e1620d0d56807d920952910e7f7d123a7088aea72822c61a3f801a8cf4d1ef6a",
+      "returnedRows": 4,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 19,
+      "id": "long-b0-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "95a972f43ef50f9e495c909885505fce4d8cc62b86ac518160dcf0eceb71e226",
+      "outcomeSHA256": "19aa34130ff9885a6fc71e1395e867307fe7fd6516aa69128991f7136284326c",
+      "returnedRows": 8,
+      "validLongRows": 8
+    },
+    {
+      "originalEntry": 20,
+      "id": "long-b0-baseline",
+      "variant": "baseline",
+      "valid": false,
+      "exitCode": 1,
+      "rawSHA256": "397594e33ae2bb085ea5a06793b803d70cb932ccce03445ef9967ef05192d93c",
+      "outcomeSHA256": "32658de942501683c70d4bb4f9e1c920b22524e4494506f03146ccdfbfd285d9",
+      "returnedRows": 2,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 21,
+      "id": "long-b1-baseline",
+      "variant": "baseline",
+      "valid": false,
+      "exitCode": 1,
+      "rawSHA256": "b9e22da91542125fd93c40e6e2efbec8de44c7fb89bcc61574bd6001af776daf",
+      "outcomeSHA256": "d3ee975e32055e824c2cbe8423fee2d4a9ec6e5a747c726909415acc33560440",
+      "returnedRows": 3,
+      "validLongRows": 0
+    },
+    {
+      "originalEntry": 22,
+      "id": "long-b1-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "5bab4e6d355cce7b6ed652abbe91b6b7b2f64229469eff8fb00d324873ac6478",
+      "outcomeSHA256": "cc82881ec031268e494b8814207b620144511c0f12960a6a850b225fc7d2a324",
+      "returnedRows": 8,
+      "validLongRows": 8
+    },
+    {
+      "originalEntry": 23,
+      "id": "long-b2-candidate",
+      "variant": "candidate",
+      "valid": true,
+      "exitCode": 0,
+      "rawSHA256": "09edbef7ab298f83c20b686586d74fad7fe6caa749672b7b59e7cb2f7d67926b",
+      "outcomeSHA256": "87b74ed1ba1622214ca4edd5c9cc400cead88c2312e5dab5e64a55db5ba90892",
+      "returnedRows": 4,
+      "validLongRows": 4
+    },
+    {
+      "originalEntry": 24,
+      "id": "long-b2-baseline",
+      "variant": "baseline",
+      "valid": false,
+      "exitCode": 1,
+      "rawSHA256": "0acdf00b8153cc88d3cd164241460420f25ddd4a16ae6a8cfa8ef603c7a97944",
+      "outcomeSHA256": "a3f73460fd99ea3d2e917e481bb1d208d8d1b6d799c142ae33b0985830ba67d0",
+      "returnedRows": 3,
+      "validLongRows": 0
+    }
+  ],
+  "historicalCompilerQualification": "Historical actual native build compiler/config provenance unknown; original sealed global1.99 metadata/assets preserved without rebuild or relabel.",
+  "oldPerformanceFailures128Preserved": true,
+  "retryAuthorized": false,
+  "fullMatrixComplete": false,
+  "originalLongGateAvailable": false,
+  "originalLongGatePass": false,
+  "complete343": false,
+  "mergeAuthorized": false
+}
