@@ -1,0 +1,247 @@
+/** Observation only: reads headers and record prefixes, never command/event payloads. */
+export const TRANSPORT_SCHEMA = 1
+const commandTags = new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 18, 22, 23])
+const replyTags = new Set([
+  32, 33, 34, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+])
+const patchTags = new Set([2, 18, 22, 23])
+const kinds = new Set([
+  "init",
+  "patch",
+  "actions",
+  "selectedVoice",
+  "accent",
+  "queue",
+  "start",
+  "pause",
+  "resume",
+  "stop",
+  "render",
+])
+const identity = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+export interface PacketObservation {
+  format: "object" | "msqb"
+  sequence?: number
+  revision?: number
+  run?: number
+  bytes: number | null
+  records: number
+  patches: number
+  renders: number
+  tags: Record<string, number>
+}
+export type Observation = PacketObservation | { error: string }
+// Descriptor reads avoid evaluating payload/accessor graphs before native structured clone.
+const own = (object: unknown, key: string): unknown => {
+  if (!object || typeof object !== "object")
+    throw new Error("Expected transport object")
+  const property = Object.getOwnPropertyDescriptor(object, key)
+  if (property && !("value" in property))
+    throw new Error("Accessor transport metadata")
+  return property?.value
+}
+export function inspectPlaybackTransport(
+  data: unknown,
+  direction: "send" | "reply",
+): Observation {
+  try {
+    if (!(data instanceof ArrayBuffer)) {
+      const kind =
+        direction === "send"
+          ? own(own(data, "command"), "kind")
+          : own(data, "kind")
+      if (
+        typeof kind !== "string" ||
+        !(direction === "send"
+          ? kinds.has(kind)
+          : ["ready", "batch", "ack", "resync", "error"].includes(kind))
+      )
+        throw new Error("Unknown object transport kind")
+      const control =
+        direction === "reply" && (kind === "ready" || kind === "error")
+      const sequence = control ? undefined : own(data, "sequence"),
+        revision = control ? undefined : own(data, "revision"),
+        run = control ? undefined : own(data, "run")
+      if (
+        !control &&
+        (!identity(sequence) || !identity(revision) || !identity(run))
+      )
+        throw new Error("Invalid object transport identity")
+      return {
+        format: "object",
+        sequence: sequence as number | undefined,
+        revision: revision as number | undefined,
+        run: run as number | undefined,
+        bytes: null,
+        records: control ? 0 : 1,
+        patches: kind === "patch" ? 1 : 0,
+        renders: kind === "render" ? 1 : 0,
+        tags: { [kind]: 1 },
+      }
+    }
+    const bytes = data.byteLength
+    if (bytes < 64 || bytes > 32 * 1024 * 1024)
+      throw new Error("Binary transport length")
+    const view = new DataView(data),
+      group = view.getUint16(6, true),
+      count = view.getUint32(12, true)
+    if (
+      view.getUint32(0, true) !== 0x4251534d ||
+      view.getUint16(4, true) !== 1 ||
+      view.getUint32(8, true) !== bytes ||
+      view.getUint32(56, true) ||
+      view.getUint32(60, true) ||
+      (direction === "send" ? group !== 1 : group !== 2 && group !== 3) ||
+      count > (direction === "send" ? 512 : 131072) ||
+      view.getFloat64(40, true) !== -1 ||
+      view.getFloat64(48, true) !== 0
+    )
+      throw new Error("Unsupported binary transport header")
+    const sequence = view.getFloat64(16, true),
+      revision = view.getFloat64(24, true),
+      run = view.getFloat64(32, true)
+    if (!identity(sequence) || !identity(revision) || !identity(run))
+      throw new Error("Invalid binary transport identity")
+    let at = 64,
+      patches = 0,
+      renders = 0
+    const tags: Record<string, number> = {}
+    for (let i = 0; i < count; i++) {
+      if (at > bytes - 8) throw new Error("Truncated binary record prefix")
+      const tag = view.getUint16(at, true),
+        length = view.getUint32(at + 4, true)
+      if (
+        view.getUint16(at + 2, true) ||
+        !(direction === "send"
+          ? commandTags.has(tag)
+          : group === 3
+            ? tag === 63
+            : replyTags.has(tag))
+      )
+        throw new Error("Unsupported binary record tag/flags")
+      tags[tag] = (tags[tag] ?? 0) + 1
+      if (direction === "send" && patchTags.has(tag)) patches++
+      if (direction === "send" && tag === 10) renders++
+      at += 8 + length
+      if (at > bytes) throw new Error("Binary record length")
+      const aligned = Math.ceil(at / 8) * 8
+      if (aligned > bytes) throw new Error("Binary record padding length")
+      while (at < aligned)
+        if (view.getUint8(at++))
+          throw new Error("Nonzero binary record padding")
+    }
+    if (at !== bytes) throw new Error("Trailing binary transport bytes")
+    return {
+      format: "msqb",
+      sequence,
+      revision,
+      run,
+      bytes,
+      records: count,
+      patches,
+      renders,
+      tags,
+    }
+  } catch (error) {
+    return { error: String(error) }
+  }
+}
+export function transferOwnership(
+  data: unknown,
+  options?: StructuredSerializeOptions | Transferable[],
+): boolean | null {
+  try {
+    if (!(data instanceof ArrayBuffer)) return false
+    const transfers = Array.isArray(options)
+      ? options
+      : options
+        ? own(options, "transfer")
+        : []
+    if (transfers === undefined) return false
+    if (!Array.isArray(transfers) || transfers.length > 64) return null
+    return transfers.includes(data)
+  } catch {
+    return null
+  }
+}
+export const isPlaybackWorker = (url: string | URL) => {
+  try {
+    return /(?:^|\/)playback\.worker(?:[-.]|$)/.test(
+      new URL(String(url), location.href).pathname,
+    )
+  } catch {
+    return false
+  }
+}
+export const transportCounters = () => ({
+  schema: TRANSPORT_SCHEMA,
+  objectPackets: 0,
+  binaryPackets: 0,
+  commandRecords: 0,
+  patchCommands: 0,
+  renderCommands: 0,
+  binaryBytes: 0,
+  transferredBinaryPackets: 0,
+  detachedBinaryPackets: 0,
+  clonedBinaryPackets: 0,
+  objectReplies: 0,
+  binaryReplies: 0,
+  replyRecords: 0,
+  replyBinaryBytes: 0,
+  unsupportedMessages: 0,
+  ownershipFailures: 0,
+  pendingBinaryPacketHighWater: 0,
+  runMismatchReplies: 0,
+  commandTags: {} as Record<string, number>,
+  replyTags: {} as Record<string, number>,
+})
+export const addTags = (
+  target: Record<string, number>,
+  source: Record<string, number>,
+) => {
+  for (const [tag, count] of Object.entries(source))
+    target[tag] = (target[tag] ?? 0) + count
+}
+
+/** New schema2 captures fail closed; legacy schema1 evidence is handled by callers. */
+export function validateTransportObservation(value: unknown): void {
+  if (!value || typeof value !== "object")
+    throw new Error("Missing playback transport observation")
+  const own = value as Record<string, unknown>
+  if (own.schema !== TRANSPORT_SCHEMA)
+    throw new Error("Unsupported playback transport schema")
+  for (const [key, expected] of Object.entries(transportCounters())) {
+    if (key === "schema" || typeof expected !== "number") continue
+    const count = own[key]
+    if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0)
+      throw new Error(`Missing playback transport counter ${key}`)
+  }
+  const n = (key: string) => own[key] as number
+  if (n("unsupportedMessages") || n("ownershipFailures"))
+    throw new Error("Unsupported playback transport observation")
+  if ((!n("objectPackets") && !n("binaryPackets")) || !n("patchCommands"))
+    throw new Error("Unobserved playback transport edits")
+  if (
+    n("transferredBinaryPackets") + n("clonedBinaryPackets") !==
+      n("binaryPackets") ||
+    n("detachedBinaryPackets") !== n("transferredBinaryPackets") ||
+    n("binaryBytes") < n("binaryPackets") * 64 ||
+    (n("binaryPackets") === 0 && n("binaryBytes") !== 0) ||
+    n("replyBinaryBytes") < n("binaryReplies") * 64 ||
+    (n("binaryReplies") === 0 && n("replyBinaryBytes") !== 0)
+  )
+    throw new Error("Inconsistent playback transport ownership/bytes")
+  const tags = own.commandTags
+  if (
+    !tags ||
+    typeof tags !== "object" ||
+    Object.values(tags).some(
+      (count) =>
+        typeof count !== "number" || !Number.isSafeInteger(count) || count < 0,
+    ) ||
+    Object.values(tags).reduce((sum, count) => sum + count, 0) !==
+      n("commandRecords")
+  )
+    throw new Error("Inconsistent playback transport record counts")
+}

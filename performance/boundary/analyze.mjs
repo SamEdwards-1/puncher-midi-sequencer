@@ -1,3 +1,4 @@
+import { validateTransportObservation } from "../../app/src/performance/boundary/transportObservation.ts"
 import { validateDiagnostic } from "../../app/src/performance/boundary/diagnosticFormat.ts"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import {
@@ -88,7 +89,9 @@ for (const row of data.live) {
   ])
     add(`${key}/${metric}`, row.audit[metric])
 }
+if (data.appStress?.length && ((data.info.plan.schema === 2 && data.appStressPlan.transportSchema !== 1) || (data.appStressPlan.transportSchema !== undefined && data.appStressPlan.transportSchema !== 1))) throw new Error("Unsupported playback transport schema")
 for (const row of data.appStress ?? []) {
+  if (data.appStressPlan.transportSchema === 1) validateTransportObservation(row.traffic?.transport)
   const key = `appStress/${row.points}/${row.mode}`
   if (
     (data.info.plan.schema === 2 && !row.roundsBefore) ||

@@ -118,3 +118,19 @@ test("rejects unsupported diagnostic adapter schema before freezing or comparing
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /Unsupported diagnostic adapter schema/)
 })
+
+
+test("rejects missing binary transport observation instead of accepting zero sends", () => {
+  const data = structuredClone(baseline)
+  data.appStressPlan.transportSchema = 1
+  const result = compare(data)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Missing playback transport observation/)
+})
+test("rejects unsupported transport schema rather than reusing old metric semantics", () => {
+  const data = structuredClone(baseline)
+  data.appStressPlan.transportSchema = 99
+  const result = compare(data)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Unsupported playback transport schema/)
+})
