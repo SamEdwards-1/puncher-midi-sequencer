@@ -346,5 +346,6 @@
       "medianCandidate": 72.5,
       "medianPairedRatio": 0.9151670948222291
     }
-  ]
+  ],
+  "comparisonQualification": "Main-thread values.ts control override only. Identical candidate worker bundles are held constant in both variants. Synchronous main encoder/admission comparison is matched; total times are inclusive diagnostics, not full-runtime baseline/candidate performance."
 }

@@ -2713,5 +2713,6 @@
   ],
   "errors": [],
   "originalCaptureSHA256": "4587d3f9246ec6c32d1f9c94e56add9a59e822f24b5ae4b51d6a86f66012b7f4",
-  "curation": "Only machine-local source.lane path removed; original raw capture SHA256 retained. No samples modified."
+  "curation": "Machine-local source.lane removed; comparison qualification added after bundle-hash audit. Original raw SHA256 retained; no samples modified. Original source.controlMethod is qualified by comparisonQualification.",
+  "comparisonQualification": "Main-thread values.ts control override only. Identical candidate worker bundles are held constant in both variants. Synchronous main encoder/admission comparison is matched; total times are inclusive diagnostics, not full-runtime baseline/candidate performance."
 }
