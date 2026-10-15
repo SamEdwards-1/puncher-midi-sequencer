@@ -1,0 +1,2718 @@
+{
+  "schema": "cold343-attribution-v1",
+  "scope": "Matched same-parent baseline vs writer-only optimization; exploratory, not final343 gates",
+  "source": {
+    "base": "8be1726e4ff4a124b62c49d3e39b1af1a604aacd",
+    "candidate": "8537ece1b985b6d60807bccc65fe741273db47e1",
+    "controlMethod": "same clean candidate tree with only values.ts replaced in-memory by git show exact base; all other runtime sources identical to base",
+    "baselineValuesSHA256": "1360f487582d32b087c877994372d35af883abb97d33bebcf9e87deb35ba0598",
+    "wasmSHA256": "d1bf17a7b02770f589cd3aae9a92c5f87295f4217dc32ce4633f74792f4cd0db"
+  },
+  "plan": {
+    "pairs": 5,
+    "fixtures": [
+      2,
+      256
+    ],
+    "variants": [
+      "baseline",
+      "candidate"
+    ],
+    "backend": "typescript default (shared encoder)",
+    "coldOwnersPerPage": 3,
+    "diagnosticWarmups": 2,
+    "diagnosticSamples": 5,
+    "profileEncodeJobs": 60,
+    "profileSamplingMicroseconds": 100,
+    "notes": "Five independent pages per variant/fixture; both variants uninstrumented for timing; repeated diagnostics correlated; CPU profile collected separately after timings; no final performance gates"
+  },
+  "capturedAt": "2026-10-15T04:50:02.491Z",
+  "environment": {
+    "node": "v24.21.0",
+    "cpu": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "logicalCPUs": 12,
+    "totalMemory": 34166222848,
+    "osRelease": "10.0.26200",
+    "viewport": [
+      1440,
+      900,
+      1
+    ],
+    "flags": "headless Edge; focus emulation; background throttling disabled; static productionUI; synthetic MIDI output; noCPU/network throttle; freshisolatedprofile; samebrowserprocess acrosscases; explicit peerquietACKs; unrelatedchat contention notobservable",
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Edg/155.0.4283.45",
+      "revision": "@50f24ef2aa5369a074b8888b7db82d9c0652d642",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36 Edg/155.0.0.0",
+      "jsVersion": "15.5.9.4"
+    }
+  },
+  "probeSHA256": "5253ca5caa3b97dc3c90b21fa2ed07b68c9113fafecbb39170dd401ac530c915",
+  "phaseSHA256": "db1232630f925c3c3e84bad3f075c70c53bf3a99e7b437c9ce20d05b09ea642b",
+  "cases": [
+    {
+      "pair": 1,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 1.800000011920929,
+          "totalMs": 25.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 3.300000011920929,
+          "totalMs": 35.700000047683716,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 2.199999988079071,
+          "totalMs": 29.80000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 1.7999999523162842,
+          "totalMs": 30.5,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.300000011920929,
+          "totalMs": 28.100000023841858,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.4000000357627869,
+          "totalMs": 33.40000003576279,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1.4000000357627869,
+          "snapshotColdMs": 0.5999999642372131,
+          "snapshotWarmMs": 0.6000000238418579,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.10000002384185791,
+          "snapshotWarmMs": 0.699999988079071,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.7999999523162842,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 0.5999999642372131,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.20000004768371582,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.6000000238418579,
+          "snapshotWarmMs": 0.2999999523162842,
+          "objectPostMs": 0.20000004768371582,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 0.699999988079071,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.09999996423721313,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 0.699999988079071,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 1,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 1.899999976158142,
+          "totalMs": 21.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.300000011920929,
+          "totalMs": 26.100000023841858,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 1.300000011920929,
+          "totalMs": 21.200000047683716,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 1.5999999642372131,
+          "totalMs": 32.59999996423721,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.100000023841858,
+          "totalMs": 18.80000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.2000000476837158,
+          "totalMs": 23.80000001192093,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1.100000023841858,
+          "snapshotColdMs": 0.5,
+          "snapshotWarmMs": 0.5999999642372131,
+          "objectPostMs": 0.20000004768371582,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 0.800000011920929,
+          "snapshotColdMs": 0.10000002384185791,
+          "snapshotWarmMs": 0.5999999642372131,
+          "objectPostMs": 0.10000002384185791,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.6000000238418579,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.09999996423721313,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 0.7000000476837158,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.3999999761581421,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 0.6000000238418579,
+          "snapshotColdMs": 0.10000002384185791,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 0.5,
+          "snapshotColdMs": 0.09999996423721313,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.20000004768371582,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 1,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 29.899999976158142,
+          "totalMs": 82.69999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 18.899999976158142,
+          "totalMs": 62.30000001192093,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 14.200000047683716,
+          "totalMs": 55,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 16.200000047683716,
+          "totalMs": 58.30000001192093,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 7.399999976158142,
+          "totalMs": 47.19999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 10.699999988079071,
+          "totalMs": 49.69999998807907,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 7.700000047683716,
+          "snapshotColdMs": 4.699999988079071,
+          "snapshotWarmMs": 4.800000011920929,
+          "objectPostMs": 3.300000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 9.400000035762787,
+          "snapshotColdMs": 2.399999976158142,
+          "snapshotWarmMs": 5.399999976158142,
+          "objectPostMs": 3,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 7.900000035762787,
+          "snapshotColdMs": 4,
+          "snapshotWarmMs": 3,
+          "objectPostMs": 3.199999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 7.400000035762787,
+          "snapshotColdMs": 2.5,
+          "snapshotWarmMs": 3.800000011920929,
+          "objectPostMs": 3.199999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 8.399999976158142,
+          "snapshotColdMs": 3,
+          "snapshotWarmMs": 3.400000035762787,
+          "objectPostMs": 3.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 9.100000023841858,
+          "snapshotColdMs": 2.300000011920929,
+          "snapshotWarmMs": 3.299999952316284,
+          "objectPostMs": 2.900000035762787,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 9.800000011920929,
+          "snapshotColdMs": 7.400000035762787,
+          "snapshotWarmMs": 6.299999952316284,
+          "objectPostMs": 3.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 1,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 37.299999952316284,
+          "totalMs": 101.09999996423721,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 22.100000023841858,
+          "totalMs": 79.60000002384186,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 16.100000023841858,
+          "totalMs": 70.10000002384186,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 16.100000023841858,
+          "totalMs": 69.70000004768372,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 8.400000035762787,
+          "totalMs": 61,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 12.100000023841858,
+          "totalMs": 69.90000003576279,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 8.300000011920929,
+          "snapshotColdMs": 3.100000023841858,
+          "snapshotWarmMs": 10.299999952316284,
+          "objectPostMs": 4.100000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 9.300000011920929,
+          "snapshotColdMs": 9.100000023841858,
+          "snapshotWarmMs": 7.800000011920929,
+          "objectPostMs": 5.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 6.600000023841858,
+          "snapshotColdMs": 2.800000011920929,
+          "snapshotWarmMs": 3.099999964237213,
+          "objectPostMs": 3,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 7.300000011920929,
+          "snapshotColdMs": 4.600000023841858,
+          "snapshotWarmMs": 6,
+          "objectPostMs": 4.799999952316284,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 12.400000035762787,
+          "snapshotColdMs": 3.599999964237213,
+          "snapshotWarmMs": 4.199999988079071,
+          "objectPostMs": 3,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 11.5,
+          "snapshotColdMs": 2.699999988079071,
+          "snapshotWarmMs": 3.400000035762787,
+          "objectPostMs": 3.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 7.300000011920929,
+          "snapshotColdMs": 3.400000035762787,
+          "snapshotWarmMs": 3.899999976158142,
+          "objectPostMs": 3.600000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 2,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 1.800000011920929,
+          "totalMs": 22.600000023841858,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.600000023841858,
+          "totalMs": 30.700000047683716,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 2,
+          "totalMs": 22.100000023841858,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 1.300000011920929,
+          "totalMs": 29,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.699999988079071,
+          "totalMs": 23.899999976158142,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.399999976158142,
+          "totalMs": 33.89999997615814,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 0.7999999523162842,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.7999999523162842,
+          "objectPostMs": 0.40000003576278687,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.5999999642372131,
+          "snapshotWarmMs": 0.800000011920929,
+          "objectPostMs": 0.10000002384185791,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.800000011920929,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.20000004768371582,
+          "objectPostMs": 0.2999999523162842,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 0.7999999523162842,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.100000023841858,
+          "snapshotColdMs": 0.2999999523162842,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 0.6000000238418579,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 0.6000000238418579,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 2,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.899999976158142,
+          "totalMs": 30.399999976158142,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.699999988079071,
+          "totalMs": 34.30000001192093,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 2,
+          "totalMs": 25.19999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 1.9000000357627869,
+          "totalMs": 33.5,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.699999988079071,
+          "totalMs": 27.600000023841858,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.600000023841858,
+          "totalMs": 31.200000047683716,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 0.9000000357627869,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.699999988079071,
+          "objectPostMs": 0.10000002384185791,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 0.8999999761581421,
+          "snapshotColdMs": 0.699999988079071,
+          "snapshotWarmMs": 0.5,
+          "objectPostMs": 0.09999996423721313,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.699999988079071,
+          "snapshotColdMs": 0,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.20000004768371582,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 0.9000000357627869,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 1.100000023841858,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.2999999523162842,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 0.800000011920929,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 2,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 16.19999998807907,
+          "totalMs": 72,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 24.399999976158142,
+          "totalMs": 81.89999997615814,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 15.900000035762787,
+          "totalMs": 75.40000003576279,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 15.599999964237213,
+          "totalMs": 68,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 11,
+          "totalMs": 67.60000002384186,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 20.30000001192093,
+          "totalMs": 80.39999997615814,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 10.5,
+          "snapshotColdMs": 7.300000011920929,
+          "snapshotWarmMs": 10.899999976158142,
+          "objectPostMs": 5.100000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 10.5,
+          "snapshotColdMs": 7.600000023841858,
+          "snapshotWarmMs": 9.100000023841858,
+          "objectPostMs": 4.100000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 8.899999976158142,
+          "snapshotColdMs": 2.5,
+          "snapshotWarmMs": 5.399999976158142,
+          "objectPostMs": 4.600000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 11.199999988079071,
+          "snapshotColdMs": 4.800000011920929,
+          "snapshotWarmMs": 5.299999952316284,
+          "objectPostMs": 4,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 12.199999988079071,
+          "snapshotColdMs": 6.399999976158142,
+          "snapshotWarmMs": 5.199999988079071,
+          "objectPostMs": 4.100000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 7,
+          "snapshotColdMs": 2.700000047683716,
+          "snapshotWarmMs": 3.599999964237213,
+          "objectPostMs": 3.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 7.199999988079071,
+          "snapshotColdMs": 3.400000035762787,
+          "snapshotWarmMs": 3.5,
+          "objectPostMs": 6.099999964237213,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 2,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 28.400000035762787,
+          "totalMs": 80.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 27.19999998807907,
+          "totalMs": 79,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 21.80000001192093,
+          "totalMs": 83.19999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 17.69999998807907,
+          "totalMs": 75.40000003576279,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 14.400000035762787,
+          "totalMs": 79,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 18.19999998807907,
+          "totalMs": 73.59999996423721,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 11.899999976158142,
+          "snapshotColdMs": 5.300000011920929,
+          "snapshotWarmMs": 8.600000023841858,
+          "objectPostMs": 7.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 9,
+          "snapshotColdMs": 2.800000011920929,
+          "snapshotWarmMs": 8.100000023841858,
+          "objectPostMs": 3.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 13.5,
+          "snapshotColdMs": 3.700000047683716,
+          "snapshotWarmMs": 3.899999976158142,
+          "objectPostMs": 4.300000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 11.699999988079071,
+          "snapshotColdMs": 6,
+          "snapshotWarmMs": 4.199999988079071,
+          "objectPostMs": 4.700000047683716,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 13.600000023841858,
+          "snapshotColdMs": 6.099999964237213,
+          "snapshotWarmMs": 7.900000035762787,
+          "objectPostMs": 6.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 18.399999976158142,
+          "snapshotColdMs": 4.699999988079071,
+          "snapshotWarmMs": 7.900000035762787,
+          "objectPostMs": 6.299999952316284,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 15.399999976158142,
+          "snapshotColdMs": 3.800000011920929,
+          "snapshotWarmMs": 6,
+          "objectPostMs": 5.600000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 3,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.699999988079071,
+          "totalMs": 91.5,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 3.299999952316284,
+          "totalMs": 55.5,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 2.199999988079071,
+          "totalMs": 42.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 2.300000011920929,
+          "totalMs": 53,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.9000000357627869,
+          "totalMs": 37.5,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.699999988079071,
+          "totalMs": 47.09999996423721,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.9000000357627869,
+          "snapshotWarmMs": 1,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1.4000000357627869,
+          "snapshotColdMs": 0.2999999523162842,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.20000004768371582,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 1.2000000476837158,
+          "snapshotColdMs": 0.7999999523162842,
+          "snapshotWarmMs": 1.100000023841858,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 1.0999999642372131,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.0999999642372131,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.2999999523162842,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.2999999523162842,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 3,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.300000011920929,
+          "totalMs": 27.69999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.399999976158142,
+          "totalMs": 42.09999996423721,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 2.099999964237213,
+          "totalMs": 30.19999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 2,
+          "totalMs": 37.60000002384186,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.2999999523162842,
+          "totalMs": 32.89999997615814,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.4000000357627869,
+          "totalMs": 37.5,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.800000011920929,
+          "snapshotWarmMs": 0.8999999761581421,
+          "objectPostMs": 0.40000003576278687,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1.0999999642372131,
+          "snapshotColdMs": 0.40000003576278687,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.699999988079071,
+          "snapshotColdMs": 0.5,
+          "snapshotWarmMs": 1.0999999642372131,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 1.2000000476837158,
+          "snapshotColdMs": 0.2999999523162842,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.3999999761581421,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.2000000476837158,
+          "snapshotColdMs": 0.2999999523162842,
+          "snapshotWarmMs": 0.5,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 1.300000011920929,
+          "snapshotColdMs": 0.3999999761581421,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 3,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 17.600000023841858,
+          "totalMs": 74.60000002384186,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 38.200000047683716,
+          "totalMs": 90.10000002384186,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 17.799999952316284,
+          "totalMs": 79.19999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 19.80000001192093,
+          "totalMs": 77.80000001192093,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 11.100000023841858,
+          "totalMs": 67.70000004768372,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 15.699999988079071,
+          "totalMs": 68.5,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 10.5,
+          "snapshotColdMs": 6.300000011920929,
+          "snapshotWarmMs": 9.199999988079071,
+          "objectPostMs": 3.799999952316284,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 13,
+          "snapshotColdMs": 3.300000011920929,
+          "snapshotWarmMs": 7.5,
+          "objectPostMs": 4.100000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 8.199999988079071,
+          "snapshotColdMs": 2.5,
+          "snapshotWarmMs": 3.200000047683716,
+          "objectPostMs": 2.900000035762787,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 8.699999988079071,
+          "snapshotColdMs": 2.800000011920929,
+          "snapshotWarmMs": 3.199999988079071,
+          "objectPostMs": 3.199999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 7.5,
+          "snapshotColdMs": 2.699999988079071,
+          "snapshotWarmMs": 3.300000011920929,
+          "objectPostMs": 3.299999952316284,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 7.900000035762787,
+          "snapshotColdMs": 2.5,
+          "snapshotWarmMs": 3.599999964237213,
+          "objectPostMs": 2.600000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 8.700000047683716,
+          "snapshotColdMs": 2.899999976158142,
+          "snapshotWarmMs": 3.399999976158142,
+          "objectPostMs": 2.900000035762787,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 3,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 17.900000035762787,
+          "totalMs": 68.40000003576279,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 21.80000001192093,
+          "totalMs": 76.30000001192093,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 18.5,
+          "totalMs": 75.40000003576279,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 16,
+          "totalMs": 71.19999998807907,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 8.100000023841858,
+          "totalMs": 58.39999997615814,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 11.5,
+          "totalMs": 63.89999997615814,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 9.899999976158142,
+          "snapshotColdMs": 8.699999988079071,
+          "snapshotWarmMs": 10.699999988079071,
+          "objectPostMs": 3.900000035762787,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 8.200000047683716,
+          "snapshotColdMs": 2.899999976158142,
+          "snapshotWarmMs": 3.800000011920929,
+          "objectPostMs": 2.899999976158142,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 6.599999964237213,
+          "snapshotColdMs": 5.199999988079071,
+          "snapshotWarmMs": 6.400000035762787,
+          "objectPostMs": 3.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 10.699999988079071,
+          "snapshotColdMs": 4.699999988079071,
+          "snapshotWarmMs": 5.900000035762787,
+          "objectPostMs": 5.199999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 10.699999988079071,
+          "snapshotColdMs": 4.899999976158142,
+          "snapshotWarmMs": 6,
+          "objectPostMs": 5.099999964237213,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 8.699999988079071,
+          "snapshotColdMs": 4.300000011920929,
+          "snapshotWarmMs": 6.399999976158142,
+          "objectPostMs": 3.800000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 6.099999964237213,
+          "snapshotColdMs": 2.300000011920929,
+          "snapshotWarmMs": 2.900000035762787,
+          "objectPostMs": 2.599999964237213,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 4,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.5,
+          "totalMs": 31.400000035762787,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 3,
+          "totalMs": 36.30000001192093,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 1.699999988079071,
+          "totalMs": 29.399999976158142,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 2.299999952316284,
+          "totalMs": 40.69999998807907,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.4000000357627869,
+          "totalMs": 30.200000047683716,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 2,
+          "totalMs": 40.90000003576279,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 0.800000011920929,
+          "snapshotColdMs": 0.800000011920929,
+          "snapshotWarmMs": 0.7999999523162842,
+          "objectPostMs": 0.40000003576278687,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.8999999761581421,
+          "snapshotWarmMs": 1,
+          "objectPostMs": 0.3999999761581421,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 1.399999976158142,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.40000003576278687,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.3999999761581421,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.20000004768371582,
+          "snapshotWarmMs": 0.2999999523162842,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 0.9000000357627869,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 4,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.199999988079071,
+          "totalMs": 28.900000035762787,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.5,
+          "totalMs": 35.5,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 1.800000011920929,
+          "totalMs": 25.700000047683716,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 2,
+          "totalMs": 39.59999996423721,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.7999999523162842,
+          "totalMs": 27.399999976158142,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.300000011920929,
+          "totalMs": 37.10000002384186,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.800000011920929,
+          "snapshotWarmMs": 0.9000000357627869,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.7999999523162842,
+          "snapshotColdMs": 0.5,
+          "snapshotWarmMs": 1,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 0.9000000357627869,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.199999988079071,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.3999999761581421,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 1.300000011920929,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.5,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 1.0999999642372131,
+          "snapshotColdMs": 0.40000003576278687,
+          "snapshotWarmMs": 0.2999999523162842,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 4,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 19.30000001192093,
+          "totalMs": 75.40000003576279,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 35.10000002384186,
+          "totalMs": 90.69999998807907,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 15.399999976158142,
+          "totalMs": 85.5,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 19,
+          "totalMs": 86,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 10.300000011920929,
+          "totalMs": 77.69999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 19.69999998807907,
+          "totalMs": 85.19999998807907,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 13,
+          "snapshotColdMs": 8.699999988079071,
+          "snapshotWarmMs": 12.600000023841858,
+          "objectPostMs": 4.300000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 7.300000011920929,
+          "snapshotColdMs": 7.099999964237213,
+          "snapshotWarmMs": 9.5,
+          "objectPostMs": 6,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 14.5,
+          "snapshotColdMs": 4.800000011920929,
+          "snapshotWarmMs": 4.600000023841858,
+          "objectPostMs": 4.300000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 11.800000011920929,
+          "snapshotColdMs": 4.699999988079071,
+          "snapshotWarmMs": 5.699999988079071,
+          "objectPostMs": 4.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 11,
+          "snapshotColdMs": 4.5,
+          "snapshotWarmMs": 5.300000011920929,
+          "objectPostMs": 5.199999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 14.5,
+          "snapshotColdMs": 5.299999952316284,
+          "snapshotWarmMs": 6.600000023841858,
+          "objectPostMs": 5.899999976158142,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 12.5,
+          "snapshotColdMs": 5.300000011920929,
+          "snapshotWarmMs": 7,
+          "objectPostMs": 5.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 4,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 27.600000023841858,
+          "totalMs": 104,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 35.80000001192093,
+          "totalMs": 117.40000003576279,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 25,
+          "totalMs": 106.90000003576279,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 22.80000001192093,
+          "totalMs": 96.60000002384186,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 14.800000011920929,
+          "totalMs": 81.39999997615814,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 18.700000047683716,
+          "totalMs": 89.70000004768372,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 11.600000023841858,
+          "snapshotColdMs": 8.399999976158142,
+          "snapshotWarmMs": 12.5,
+          "objectPostMs": 5.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 13.100000023841858,
+          "snapshotColdMs": 5.5,
+          "snapshotWarmMs": 6.699999988079071,
+          "objectPostMs": 3.800000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 10.399999976158142,
+          "snapshotColdMs": 7.699999988079071,
+          "snapshotWarmMs": 7.900000035762787,
+          "objectPostMs": 5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 15.699999988079071,
+          "snapshotColdMs": 4.600000023841858,
+          "snapshotWarmMs": 5.599999964237213,
+          "objectPostMs": 5.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 14.699999988079071,
+          "snapshotColdMs": 4.600000023841858,
+          "snapshotWarmMs": 5.299999952316284,
+          "objectPostMs": 4.800000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 11.600000023841858,
+          "snapshotColdMs": 4.899999976158142,
+          "snapshotWarmMs": 6.199999988079071,
+          "objectPostMs": 4.400000035762787,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 11.600000023841858,
+          "snapshotColdMs": 3,
+          "snapshotWarmMs": 4.300000011920929,
+          "objectPostMs": 4,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 5,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.100000023841858,
+          "totalMs": 37.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.800000011920929,
+          "totalMs": 37.5,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 1.5,
+          "totalMs": 27.5,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 1.800000011920929,
+          "totalMs": 42.69999998807907,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.699999988079071,
+          "totalMs": 31.80000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.300000011920929,
+          "totalMs": 37.69999998807907,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1.2000000476837158,
+          "snapshotColdMs": 0.8999999761581421,
+          "snapshotWarmMs": 0.800000011920929,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 1.2000000476837158,
+          "snapshotColdMs": 0.09999996423721313,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.7999999523162842,
+          "snapshotColdMs": 0.5,
+          "snapshotWarmMs": 0.800000011920929,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 0.8999999761581421,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 1.0999999642372131,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 0.9000000357627869,
+          "snapshotColdMs": 0.2999999523162842,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.3999999761581421,
+          "snapshotWarmMs": 0.40000003576278687,
+          "objectPostMs": 0.2999999523162842,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 5,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 2,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 2.5,
+          "totalMs": 27.80000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 2.599999964237213,
+          "totalMs": 32.59999996423721,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 1.5,
+          "totalMs": 27,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 1.699999988079071,
+          "totalMs": 40.89999997615814,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 1.300000011920929,
+          "totalMs": 29.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 1.4000000357627869,
+          "totalMs": 39.90000003576279,
+          "bytes": 2392,
+          "hash": "433ea643f4cfbc72ab62c1d0db3d162690045cd50170c1c545a22ca830b5697f"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.699999988079071,
+          "snapshotWarmMs": 0.5,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 0.800000011920929,
+          "snapshotColdMs": 0.19999998807907104,
+          "snapshotWarmMs": 0.20000004768371582,
+          "objectPostMs": 0.10000002384185791,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 0.800000011920929,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.30000001192092896,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 0.6000000238418579,
+          "snapshotColdMs": 0.8999999761581421,
+          "snapshotWarmMs": 0.30000001192092896,
+          "objectPostMs": 0.19999998807907104,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 1,
+          "snapshotColdMs": 0.10000002384185791,
+          "snapshotWarmMs": 0.19999998807907104,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 0.8999999761581421,
+          "snapshotColdMs": 0.9000000357627869,
+          "snapshotWarmMs": 0.3999999761581421,
+          "objectPostMs": 0.30000001192092896,
+          "trace": [],
+          "bytes": 22560,
+          "hash": "495baa9fb1ab65310dfb99e6f3eeb5794dea603a18cb95638b193c9cde2e6b1a"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 5,
+      "variant": "baseline",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 20.5,
+          "totalMs": 89.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 37.5,
+          "totalMs": 125.19999998807907,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 27.100000023841858,
+          "totalMs": 113.60000002384186,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 23.5,
+          "totalMs": 99.30000001192093,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 15.199999988079071,
+          "totalMs": 96.69999998807907,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 23.19999998807907,
+          "totalMs": 91,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 11.900000035762787,
+          "snapshotColdMs": 5.399999976158142,
+          "snapshotWarmMs": 10.699999988079071,
+          "objectPostMs": 4.200000047683716,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 13.900000035762787,
+          "snapshotColdMs": 5.599999964237213,
+          "snapshotWarmMs": 6.5,
+          "objectPostMs": 4.899999976158142,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 15.899999976158142,
+          "snapshotColdMs": 7.800000011920929,
+          "snapshotWarmMs": 7.100000023841858,
+          "objectPostMs": 4.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 13.300000011920929,
+          "snapshotColdMs": 5.099999964237213,
+          "snapshotWarmMs": 4.800000011920929,
+          "objectPostMs": 4,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 10.600000023841858,
+          "snapshotColdMs": 3.5,
+          "snapshotWarmMs": 3.899999976158142,
+          "objectPostMs": 5.300000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 10.199999988079071,
+          "snapshotColdMs": 3,
+          "snapshotWarmMs": 3.699999988079071,
+          "objectPostMs": 3.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 11.899999976158142,
+          "snapshotColdMs": 2.900000035762787,
+          "snapshotWarmMs": 4,
+          "objectPostMs": 4.699999988079071,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    },
+    {
+      "pair": 5,
+      "variant": "candidate",
+      "backend": "typescript",
+      "points": 256,
+      "jobs": [
+        {
+          "task": "preview",
+          "index": 0,
+          "syncMs": 25.19999998807907,
+          "totalMs": 84.10000002384186,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 0,
+          "syncMs": 24.5,
+          "totalMs": 81.89999997615814,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 1,
+          "syncMs": 12,
+          "totalMs": 68.60000002384186,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 1,
+          "syncMs": 15.699999988079071,
+          "totalMs": 68.5,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        },
+        {
+          "task": "preview",
+          "index": 2,
+          "syncMs": 11.300000011920929,
+          "totalMs": 65.30000001192093,
+          "hash": "285ab8f24022021c4f13fad6d0b9c25cc4824baaf4e025914ec8e0a9345b1e42"
+        },
+        {
+          "task": "midi",
+          "index": 2,
+          "syncMs": 11.099999964237213,
+          "totalMs": 72.5,
+          "bytes": 3162,
+          "hash": "7da82729038263da01f5b64a6d1037f6a9eb988937b7b5977c5d5e28756cfe86"
+        }
+      ],
+      "phases": [
+        {
+          "index": 0,
+          "lifetime": "warmup",
+          "encodeMs": 6.5,
+          "snapshotColdMs": 6.800000011920929,
+          "snapshotWarmMs": 9.699999988079071,
+          "objectPostMs": 2.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 1,
+          "lifetime": "warmup",
+          "encodeMs": 8.600000023841858,
+          "snapshotColdMs": 7.800000011920929,
+          "snapshotWarmMs": 7.199999988079071,
+          "objectPostMs": 6.099999964237213,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 2,
+          "lifetime": "measured",
+          "encodeMs": 8,
+          "snapshotColdMs": 4.800000011920929,
+          "snapshotWarmMs": 3.299999952316284,
+          "objectPostMs": 2.900000035762787,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 3,
+          "lifetime": "measured",
+          "encodeMs": 5.5,
+          "snapshotColdMs": 2.199999988079071,
+          "snapshotWarmMs": 2.800000011920929,
+          "objectPostMs": 3.100000023841858,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 4,
+          "lifetime": "measured",
+          "encodeMs": 6.699999988079071,
+          "snapshotColdMs": 2.600000023841858,
+          "snapshotWarmMs": 3.100000023841858,
+          "objectPostMs": 2.5,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 5,
+          "lifetime": "measured",
+          "encodeMs": 5.300000011920929,
+          "snapshotColdMs": 3.799999952316284,
+          "snapshotWarmMs": 3,
+          "objectPostMs": 2.800000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        },
+        {
+          "index": 6,
+          "lifetime": "measured",
+          "encodeMs": 10.200000047683716,
+          "snapshotColdMs": 4.5,
+          "snapshotWarmMs": 3.699999988079071,
+          "objectPostMs": 3.300000011920929,
+          "trace": [],
+          "bytes": 461480,
+          "hash": "7b62568130f484ca060017a88f626f3bde11b8d3a103b3dcbcff29e89c4732d2"
+        }
+      ],
+      "visibility": "visible"
+    }
+  ],
+  "errors": [],
+  "originalCaptureSHA256": "4587d3f9246ec6c32d1f9c94e56add9a59e822f24b5ae4b51d6a86f66012b7f4",
+  "curation": "Machine-local source.lane removed; comparison qualification added after bundle-hash audit. Original raw SHA256 retained; no samples modified. Original source.controlMethod is qualified by comparisonQualification.",
+  "comparisonQualification": "Main-thread values.ts control override only. Identical candidate worker bundles are held constant in both variants. Synchronous main encoder/admission comparison is matched; total times are inclusive diagnostics, not full-runtime baseline/candidate performance."
+}

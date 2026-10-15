@@ -43,13 +43,23 @@ export class Writer {
     this.view.setUint32(this.offset, value, true)
     this.offset += 4
   }
+  private floatAt(offset: number, value: number) {
+    if (Number.isNaN(value)) {
+      this.view.setUint32(offset, 0, true)
+      this.view.setUint32(offset + 4, 0x7ff80000, true)
+    } else this.view.setFloat64(offset, value, true)
+  }
   f64(value: number) {
     this.need(8)
-    if (Number.isNaN(value)) {
-      this.view.setUint32(this.offset, 0, true)
-      this.view.setUint32(this.offset + 4, 0x7ff80000, true)
-    } else this.view.setFloat64(this.offset, value, true)
+    this.floatAt(this.offset, value)
     this.offset += 8
+  }
+  /** A recursive numeric atom has one tag and one float, reserved together. */
+  numberValue(value: number) {
+    this.need(9)
+    this.view.setUint8(this.offset, 3)
+    this.floatAt(this.offset + 1, value)
+    this.offset += 9
   }
   raw(value: Uint8Array) {
     try {
@@ -296,8 +306,7 @@ export const writeValue = (
     return
   }
   if (typeof value === "number") {
-    writer.u8(3)
-    writer.f64(value)
+    writer.numberValue(value)
     return
   }
   if (typeof value === "string") {
@@ -322,14 +331,19 @@ export const writeValue = (
     for (const item of value) writeValue(writer, item, budget, depth + 1)
     return
   }
-  if (
-    typeof value !== "object" ||
-    (Object.getPrototypeOf(value) !== Object.prototype &&
-      Object.getPrototypeOf(value) !== null)
-  )
+  if (typeof value !== "object") malformed("Unsupported binary value")
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null)
     malformed("Unsupported binary value")
   const object = value as Record<string, unknown>
-  const keys = Object.keys(object).sort()
+  const keys = Object.keys(object)
+  // Envelope leaves commonly arrive in canonical order. Avoid a sort for each
+  // point while retaining the same UTF-16 ordering for arbitrary input keys.
+  for (let i = 1; i < keys.length; i++)
+    if (keys[i] < keys[i - 1]) {
+      keys.sort()
+      break
+    }
   bounded(keys.length, BINARY_LIMITS.items)
   writer.u8(6)
   writer.u32(keys.length)
