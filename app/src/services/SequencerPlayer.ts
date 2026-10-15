@@ -1122,7 +1122,13 @@ export class SequencerPlayer {
     // fall behind, the sequence pauses for them, as for a stall.
     const settled = (beat: number) =>
       rendered.done ? beat <= toBeat : beat < rendered.beat
-    this.behindAt = rendered.done ? null : rendered.beat
+    const settledBeat = rendered.done ? toBeat : rendered.beat
+    // A held/future clock can make a newer request end before music the
+    // engine already settled. An empty reply cannot revoke that coverage
+    // or clear an outstanding partial-budget barrier.
+    if (this.externalSync || settledBeat >= this.scheduledBeat) {
+      this.behindAt = rendered.done ? null : rendered.beat
+    }
     if (this.behindAt !== null) {
       this.stats.fellBehind()
     }
@@ -1165,7 +1171,9 @@ export class SequencerPlayer {
       this.lastScheduledTime = Math.max(this.lastScheduledTime, time)
     }
     this.pending = this.pending.slice(due)
-    this.scheduledBeat = rendered.done ? toBeat : rendered.beat
+    this.scheduledBeat = this.externalSync
+      ? settledBeat
+      : Math.max(this.scheduledBeat, settledBeat)
     this.scheduledUntil = this.timeAt(this.scheduledBeat)
 
     if (this.rounds.length > queued) {
