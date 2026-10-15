@@ -363,3 +363,15 @@ that data shape; a Node codec test does not measure native pointer latency.
 Playback styling/animation and offscreen drawing have separate bottlenecks in
 #334/#333; this protocol makes no claim to resolve them. Local profiling captures
 are handoff evidence, not portable benchmark results.
+
+## Implemented ABI 2 extensions (#339)
+
+See [../wasm/BINARY_ABI.md](../wasm/BINARY_ABI.md) for the implemented native ABI,
+atomic rollback, bounded render continuation and API handoff. Packet version1
+is unchanged. Negotiated WASM-only tags19/runtimeCreate and20/runtimePatch use
+the cold value shape of create/patch with explicit resident-runtime validation;
+tag21/scalarPatch is fixed baseRevision:f64, voice:u8 (255 root), field:u8,
+value:f64. Field indexes are defined by BINARY_SCALAR_FIELDS. These extensions
+are rejected by default worker ingress. Selecting receiver wasm also enforces
+an engine-command allowlist; worker-only job/transport records never execute in
+Rust. Full binary snapshots remain portable continuation data between workers.

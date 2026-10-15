@@ -1,0 +1,270 @@
+import { readFileSync } from "node:fs"
+import { describe, expect, it, vi } from "vitest"
+import {
+  type BinaryMessage,
+  BinaryProtocolError,
+  decodeBinaryMessage,
+  encodeBinaryMessage,
+  inspectBinaryMessage,
+} from "../binary"
+import { Engine } from "../engine/Engine"
+import { createDefaultPatch } from "../entities/defaults"
+import { WasmRuntime } from "./WasmEngine"
+
+const instance = async () =>
+  (
+    await WebAssembly.instantiate(
+      readFileSync(new URL("./engine.wasm", import.meta.url)),
+    )
+  ).instance
+
+describe("binary resident WASM ABI", () => {
+  it("uses no JSON for create, batched controls/render, incremental scalar/points and snapshot continuation", async () => {
+    const runtime = new WasmRuntime(await instance())
+    const patch = createDefaultPatch()
+    patch.steps[0].notes = [60, 64]
+    patch.steps[0].envelopes = [
+      { id: 1e100, cc: 74, channel: 1, points: [{ time: 0, value: 64 }] },
+    ]
+    const stringify = vi.spyOn(JSON, "stringify").mockImplementation(() => {
+      throw new Error("Hot JSON stringify")
+    })
+    const parse = vi.spyOn(JSON, "parse").mockImplementation(() => {
+      throw new Error("Hot JSON parse")
+    })
+    let rust: ReturnType<WasmRuntime["createEngine"]> | undefined
+    try {
+      rust = runtime.createEngine(patch, { seed: 0xffffffff })
+      const ts = new Engine(patch, { seed: 0xffffffff })
+      rust.start()
+      ts.start()
+      expect(rust.render(0.125, 1.5)).toEqual(ts.render(0.125, 1.5))
+      const edited = { ...patch, transposeAmt: 7 }
+      rust.setPatch(edited)
+      expect(runtime.lastMeasurement.inputBytes).toBe(96)
+      ts.setPatch(edited)
+      const snapshot = rust.snapshot()
+      expect(snapshot).toEqual(ts.snapshot())
+      rust.restore(snapshot)
+      expect(rust.render(0.5)).toEqual(ts.render(0.5))
+      const next = {
+        ...edited,
+        steps: edited.steps.map((step, index) =>
+          index === 0
+            ? {
+                ...step,
+                envelopes: step.envelopes.map((envelope) => ({
+                  ...envelope,
+                  points: [{ time: 0, value: 80 }],
+                })),
+              }
+            : step,
+        ),
+      }
+      rust.setPatch(next)
+      expect(runtime.lastMeasurement.inputBytes).toBe(112)
+      ts.setPatch(next)
+      expect(rust.render(0.75)).toEqual(ts.render(0.75))
+      expect(rust.snapshot()).toEqual(ts.snapshot())
+    } finally {
+      stringify.mockRestore()
+      parse.mockRestore()
+      rust?.dispose()
+    }
+  })
+  it("applies ordered controls/queue/start/render in one invoke and rejects invalid later commands atomically", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    const engine = runtime.createEngine(patch),
+      before = engine.snapshot()
+    expect(() =>
+      engine.applyBatch([
+        { kind: "controls", actions: { hold: true } },
+        {
+          kind: "envelopePoints",
+          baseRevision: 0,
+          step: 0,
+          envelopeId: 123,
+          points: [],
+        },
+      ]),
+    ).toThrow()
+    expect(engine.snapshot()).toEqual(before)
+    const result = engine.applyBatch([
+      { kind: "controls", actions: { transpose: true } },
+      { kind: "queue", step: 3 },
+      { kind: "start", beat: 0, from: null },
+      { kind: "render", beat: 0, budget: 1 },
+    ])
+    expect(result.some((record) => record.kind === "rendered")).toBe(true)
+    expect(engine.isStarted).toBe(true)
+    engine.dispose()
+  })
+  it("rejects ABI-only runtime records at default worker ingress and validates both receiver codecs", () => {
+    const patch = createDefaultPatch()
+    patch.steps[0].envelopes = [
+      { id: -1, cc: 74, channel: 1, points: [{ time: 0, value: 63.5 }] },
+    ]
+    const message: BinaryMessage = {
+      kind: "commands",
+      sequence: 1,
+      revision: 0,
+      run: 0,
+      job: null,
+      engine: null,
+      records: [{ kind: "runtimeCreate", patch, options: {} }],
+    }
+    expect(() => encodeBinaryMessage(message)).toThrow(/WASM-only/)
+    const bytes = encodeBinaryMessage(message, { receiver: "wasm" })
+    expect(() => decodeBinaryMessage(bytes)).toThrow(/WASM-only/)
+    expect(() => inspectBinaryMessage(bytes)).toThrow(/WASM-only/)
+    expect(decodeBinaryMessage(bytes, { receiver: "wasm" })).toEqual(message)
+    expect(() =>
+      encodeBinaryMessage({
+        ...message,
+        records: [{ kind: "create", patch, options: {} }],
+      }),
+    ).toThrow()
+    const invalid = structuredClone(message)
+    if (invalid.records[0].kind !== "runtimeCreate")
+      throw new Error("Expected create")
+    invalid.records[0].patch.voices[0].patternLength = 0
+    expect(() => encodeBinaryMessage(invalid, { receiver: "wasm" })).toThrow()
+  })
+  it("reacquires linear-memory views after allocation and invocation growth and owns decoded snapshots", async () => {
+    const real = await instance(),
+      exports = real.exports as unknown as {
+        memory: WebAssembly.Memory
+        alloc: (length: number) => number
+        invoke: (ptr: number, length: number) => number
+      }
+    const wrapped = {
+      exports: {
+        ...real.exports,
+        alloc: (length: number) => {
+          exports.memory.grow(1)
+          return exports.alloc(length)
+        },
+        invoke: (ptr: number, length: number) => {
+          const result = exports.invoke(ptr, length)
+          exports.memory.grow(1)
+          return result
+        },
+      },
+    } as unknown as WebAssembly.Instance
+    const runtime = new WasmRuntime(wrapped),
+      engine = runtime.createEngine(createDefaultPatch())
+    const snapshot = engine.snapshot(),
+      copy = structuredClone(snapshot)
+    engine.start()
+    engine.render(2)
+    expect(snapshot).toEqual(copy)
+    engine.restore(snapshot)
+    expect(engine.snapshot()).toEqual(copy)
+    engine.dispose()
+  })
+  it("bounds registered allocations and rejects wrong lengths, double frees and freed inputs without traps", async () => {
+    const exports = (await instance()).exports as unknown as {
+      memory: WebAssembly.Memory
+      alloc: (n: number) => number
+      dealloc: (ptr: number, n: number) => number
+      invoke: (ptr: number, n: number) => number
+      response_len: () => number
+    }
+    expect(exports.alloc(0)).toBe(0)
+    expect(exports.alloc(32 * 1024 * 1024 + 1)).toBe(0)
+    const pointer = exports.alloc(64)
+    expect(pointer).not.toBe(0)
+    expect(exports.dealloc(pointer, 63)).toBe(0)
+    const output = exports.invoke(pointer, 63),
+      length = exports.response_len()
+    expect(
+      decodeBinaryMessage(
+        new Uint8Array(exports.memory.buffer, output, length).slice(),
+      ).kind,
+    ).toBe("error")
+    expect(exports.dealloc(pointer, 64)).toBe(1)
+    expect(exports.dealloc(pointer, 64)).toBe(0)
+    expect(() => exports.invoke(pointer, 64)).not.toThrow()
+  })
+  it("keeps metadata revision barriers and direct mutable controls synchronized without stale local state", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch(),
+      engine = runtime.createEngine(patch)
+    engine.setPatch({ ...patch, name: "renamed" })
+    expect(runtime.lastMeasurement.inputBytes).toBeLessThan(128)
+    engine.selectedVoice = 3
+    engine.accentAmount = 17
+    engine.applyBatch([{ kind: "controls", actions: { hold: true } }])
+    expect(engine.snapshot().selectedVoice).toBe(3)
+    expect(engine.snapshot().actions.hold).toBe(true)
+    expect(() =>
+      engine.applyBatch([{ kind: "runtimeCreate", patch, options: {} }]),
+    ).toThrow(BinaryProtocolError)
+    engine.dispose()
+    expect(() => engine.snapshot()).toThrow(/disposed/)
+  })
+  it("preserves numeric snapshot state and budget continuation across bounded render chunks", async () => {
+    const patch = createDefaultPatch()
+    patch.steps[0].notes = [60, 64]
+    patch.steps[0].envelopes = [
+      { id: -1e100, cc: 74, channel: 1, points: [{ time: 0, value: 64 }] },
+    ]
+    for (const budget of [0, -Infinity, 1.5, 4096.5, NaN, Infinity]) {
+      const runtime = new WasmRuntime(await instance()),
+        rust = runtime.createEngine(patch, { seed: 123 }),
+        ts = new Engine(patch, { seed: 123 })
+      rust.start()
+      ts.start()
+      expect(rust.render(300, budget)).toStrictEqual(ts.render(300, budget))
+      expect(rust.snapshot()).toStrictEqual(ts.snapshot())
+      rust.dispose()
+    }
+    const rust = new WasmRuntime(await instance()).createEngine(patch),
+      ts = new Engine(patch)
+    const from = ts.snapshot()
+    from.runtime.seqBeat = -0
+    from.runtime.jumpCounts[0] = Number.MAX_SAFE_INTEGER
+    from.runtime.voices[0].conditionCounts[0] = Number.MAX_SAFE_INTEGER
+    from.runtime.voices[0].nextBeat = Infinity
+    from.runtime.envelope = {
+      step: 0,
+      startBeat: -0,
+      lengthBeats: NaN,
+      nextBeat: -Infinity,
+      sent: { [String(-1e100)]: NaN },
+    }
+    rust.restore(from)
+    expect(rust.snapshot()).toStrictEqual(from)
+    expect(Object.is(rust.snapshot().runtime.seqBeat, -0)).toBe(true)
+    rust.dispose()
+  })
+  it("returns an owned raw result packet for worker egress without materializing event objects", async () => {
+    const runtime = new WasmRuntime(await instance())
+    const patch = createDefaultPatch()
+    patch.steps[0].notes = [60]
+    const created = runtime.batch([
+      { kind: "runtimeCreate", patch, options: { seed: 1 } },
+    ])
+    const own = created.find((record) => record.kind === "created")
+    if (own?.kind !== "created") throw new Error("missing handle")
+    const buffer = runtime.batchBuffer(
+      [
+        { kind: "start", beat: 0, from: null },
+        { kind: "render", beat: 0.25, budget: 4096 },
+      ],
+      { engine: own.engine, run: 7, job: 9 },
+    )
+    const view = inspectBinaryMessage(buffer, { receiver: "wasm" })
+    expect(view.header.run).toBe(7)
+    expect(view.header.job).toBe(9)
+    let events = 0
+    view.forEachRecord((record) => {
+      if (record.tag >= 32 && record.tag <= 37) events++
+    })
+    expect(events).toBeGreaterThan(0)
+    const copy = new Uint8Array(buffer).slice()
+    runtime.batch([{ kind: "dispose" }], { engine: own.engine })
+    expect(new Uint8Array(buffer)).toEqual(copy)
+  })
+})

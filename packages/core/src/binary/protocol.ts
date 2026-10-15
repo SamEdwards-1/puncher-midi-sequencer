@@ -12,6 +12,42 @@ import { bounded, malformed, Reader, ValueBudget, Writer } from "./values"
 
 const MAGIC = 0x4251534d // "MSQB"
 const groups = ["", "commands", "results", "error"] as const
+export type BinaryReceiver = "worker" | "wasm"
+export interface BinaryCodecOptions {
+  receiver?: BinaryReceiver
+}
+const assertReceiver = (
+  kind: string,
+  group: number,
+  receiver: BinaryReceiver,
+) => {
+  if (group !== 1) return
+  if (
+    receiver === "worker" &&
+    ["runtimeCreate", "runtimePatch", "scalarPatch"].includes(kind)
+  )
+    malformed("WASM-only record rejected by worker receiver")
+  if (
+    receiver === "wasm" &&
+    ![
+      "create",
+      "patch",
+      "runtimeCreate",
+      "runtimePatch",
+      "controls",
+      "queue",
+      "start",
+      "stop",
+      "render",
+      "snapshot",
+      "restore",
+      "dispose",
+      "envelopePoints",
+      "scalarPatch",
+    ].includes(kind)
+  )
+    malformed("Worker-only record rejected by WASM receiver")
+}
 export type BinarySource = ArrayBuffer | Uint8Array
 export interface BinaryHeader extends BinaryIdentity {
   kind: "commands" | "results" | "error"
@@ -81,6 +117,7 @@ const groupOf = (kind: BinaryHeader["kind"]) => groups.indexOf(kind)
 const walk = (
   bytes: Uint8Array,
   materialize: boolean,
+  receiver: BinaryReceiver = "worker",
 ): { header: BinaryHeader; records: unknown[] } => {
   const reader = new Reader(bytes)
   const header = readHeader(reader)
@@ -90,6 +127,7 @@ const walk = (
   const records: unknown[] = []
   for (let i = 0; i < header.count; i++) {
     const tag = reader.u16()
+    assertReceiver(recordDefinition(tag, group).kind, group, receiver)
     if (reader.u16() !== 0) malformed("Unsupported binary record flags")
     const length = reader.u32()
     bounded(length, BINARY_LIMITS.bytes)
@@ -112,31 +150,39 @@ const walk = (
 /** Validates the WHOLE message before any consumer callback or engine mutation. */
 export const inspectBinaryMessage = (
   source: BinarySource,
+  options: BinaryCodecOptions = {},
 ): BinaryMessageView => {
   const bytes = bytesOf(source)
-  const { header } = walk(bytes, false)
-  return new BinaryMessageView(bytes, Object.freeze(header))
+  const { header } = walk(bytes, false, options.receiver)
+  return new BinaryMessageView(
+    bytes,
+    Object.freeze(header),
+    options.receiver ?? "worker",
+  )
 }
 
 export class BinaryMessageView {
   constructor(
     private readonly bytes: Uint8Array,
     readonly header: BinaryHeader,
+    private readonly receiver: BinaryReceiver = "worker",
   ) {}
   /** Streaming access for hot consumers; no EngineEvent/command object graph. */
   forEachRecord(
     visitor: (record: BinaryRecordView, index: number) => void,
   ): void {
     // Revalidate in case an owner modified the source since inspection.
-    const validated = walk(bytesOf(this.bytes), false).header
+    const validated = walk(bytesOf(this.bytes), false, this.receiver).header
     for (const key of Object.keys(validated) as (keyof BinaryHeader)[])
       if (validated[key] !== this.header[key])
         malformed("Binary header changed after inspection")
     const reader = new Reader(this.bytes)
     reader.raw(BINARY_HEADER_BYTES)
     const group = groupOf(this.header.kind)
+    const receiver = this.receiver
     for (let index = 0; index < this.header.count; index++) {
       const tag = reader.u16()
+      assertReceiver(recordDefinition(tag, group).kind, group, receiver)
       reader.u16()
       const payload = reader.raw(reader.u32())
       visitor(
@@ -156,7 +202,15 @@ export class BinaryMessageView {
   }
 }
 
-export const decodeBinaryRecord = (view: BinaryRecordView) => {
+export const decodeBinaryRecord = (
+  view: BinaryRecordView,
+  options: BinaryCodecOptions = {},
+) => {
+  assertReceiver(
+    recordDefinition(view.tag, view.group).kind,
+    view.group,
+    options.receiver ?? "worker",
+  )
   recordDefinition(view.tag, view.group)
   let bytes: Uint8Array
   try {
@@ -182,14 +236,20 @@ export const decodeBinaryRecord = (view: BinaryRecordView) => {
 }
 
 /** Convenience adapter for existing object-based engine APIs. Decoded bytes own copies. */
-export const decodeBinaryMessage = (source: BinarySource): BinaryMessage => {
-  const { header, records } = walk(bytesOf(source), true)
+export const decodeBinaryMessage = (
+  source: BinarySource,
+  options: BinaryCodecOptions = {},
+): BinaryMessage => {
+  const { header, records } = walk(bytesOf(source), true, options.receiver)
   const { count: _count, byteLength: _length, ...fields } = header
   return { ...fields, records } as BinaryMessage
 }
 
 /** Returns a fresh, exact-size, independently transferable buffer. */
-export const encodeBinaryMessage = (message: BinaryMessage): ArrayBuffer => {
+export const encodeBinaryMessage = (
+  message: BinaryMessage,
+  options: BinaryCodecOptions = {},
+): ArrayBuffer => {
   const writer = new Writer()
   const group = groupOf(message.kind)
   if (group < 1) malformed("Unknown binary message kind")
@@ -210,8 +270,10 @@ export const encodeBinaryMessage = (message: BinaryMessage): ArrayBuffer => {
   writer.u32(0)
   const budget = new ValueBudget()
   budget.take(count)
-  for (const record of message.records)
+  for (const record of message.records) {
+    assertReceiver(record.kind, group, options.receiver ?? "worker")
     writeRecord(writer, record, group, budget)
+  }
   writer.lengthAt(8, writer.offset)
   return writer.finish()
 }

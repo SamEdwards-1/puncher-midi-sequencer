@@ -41,7 +41,29 @@ export interface BinaryWindow {
   budget: number
 }
 
+export const BINARY_SCALAR_FIELDS = [
+  "gate",
+  "velocity",
+  "transposeAmt",
+  "enabled",
+  "channel",
+  "program",
+  "patternLength",
+  "size",
+  "syncVoices",
+  "maxNotesPerStep",
+] as const
+export type BinaryScalarField = (typeof BINARY_SCALAR_FIELDS)[number]
 export type BinaryCommand =
+  | { kind: "runtimeCreate"; patch: PatchJSON; options: EngineOptions }
+  | { kind: "runtimePatch"; patch: PatchJSON }
+  | {
+      kind: "scalarPatch"
+      baseRevision: number
+      voice: VoiceIndex | null
+      field: BinaryScalarField
+      value: number
+    }
   | { kind: "create"; patch: PatchJSON; options: EngineOptions }
   | { kind: "patch"; patch: PatchJSON }
   | {

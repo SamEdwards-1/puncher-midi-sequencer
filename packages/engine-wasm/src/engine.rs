@@ -327,11 +327,11 @@ impl Engine {
                 .jump_counts
                 .get(position)
                 .copied()
-                .unwrap_or(0);
+                .unwrap_or(0.0);
             if position >= self.state.runtime.jump_counts.len() {
-                self.state.runtime.jump_counts.resize(position + 1, 0);
+                self.state.runtime.jump_counts.resize(position + 1, 0.0);
             }
-            self.state.runtime.jump_counts[position] = count + 1;
+            self.state.runtime.jump_counts[position] = count + 1.0;
             if probability(jump.probability, &mut self.state.rng) && jump_rule(&jump.rule, count) {
                 return self.enter_range(position_of(dest, size, flip, loop_end), steps, direction);
             }
@@ -445,7 +445,7 @@ impl Engine {
         let dot = r.pattern_index % voice.pattern_length;
         r.pattern_index = (dot + 1) % voice.pattern_length;
         let pass = r.condition_counts[dot];
-        r.condition_counts[dot] = pass + 1;
+        r.condition_counts[dot] = pass + 1.0;
         let last = r.last_played;
         r.last_played = Some(false);
         if !voice.enabled {
