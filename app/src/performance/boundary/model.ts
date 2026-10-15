@@ -80,6 +80,7 @@ export const TASKS: Task[] = [
 ]
 export const PLAN = {
   schema: 2,
+  diagnosticSchema: 1,
   seed: 17,
   workers: 5,
   warmups: 3,

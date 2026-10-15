@@ -100,3 +100,21 @@ test("rejects unsupported frozen gate schemas instead of assuming compatibility"
   assert.equal(result.status, 1, result.stderr)
   assert.match(result.stderr, /Unsupported comparison gate schema/)
 })
+
+test("rejects unsupported diagnostic format before comparing incompatible timing gates", () => {
+  const data = structuredClone(baseline)
+  data.info.plan.diagnosticSchema = 1
+  const row = data.engine.find((row) => row.mode === "wasm")
+  row.abiVersion = 2
+  row.diagnostic.diagnosticFormat = { schema: 99, abiVersion: 2, encoding: "json" }
+  const result = compare(data)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Unsupported or mismatched diagnostic format/)
+})
+test("rejects unsupported diagnostic adapter schema before freezing or comparing", () => {
+  const data = structuredClone(baseline)
+  data.info.plan.diagnosticSchema = 99
+  const result = compare(data)
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Unsupported diagnostic adapter schema/)
+})
