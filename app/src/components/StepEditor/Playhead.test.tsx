@@ -177,7 +177,7 @@ describe("stopping the sequence", () => {
   const press = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }))
 
-  it("leaves the step selected where it was, not on the first", () => {
+  it("returns the selected step to the first when stopped", () => {
     setup({ audition: false })
     // step 6 is empty, so Play starts the sequence on step 1
     fireEvent.click(step(6))
@@ -188,8 +188,8 @@ describe("stopping the sequence", () => {
 
     press("Stop")
     expect(rootStore.player.isPlaying).toBe(false)
-    expect(step(6)).toHaveAttribute("data-selected", "true")
-    expect(step(1)).toHaveAttribute("data-selected", "false")
+    expect(step(6)).toHaveAttribute("data-selected", "false")
+    expect(step(1)).toHaveAttribute("data-selected", "true")
   })
 
   it("keeps a step selected while playing", () => {
@@ -204,10 +204,10 @@ describe("stopping the sequence", () => {
     expect(step(2)).toHaveAttribute("data-selected", "true")
 
     press("Stop")
-    expect(step(8)).toHaveAttribute("data-selected", "true")
+    expect(step(1)).toHaveAttribute("data-selected", "true")
   })
 
-  it("holds a paused sequence's step, and Stop goes back from it", () => {
+  it("holds a paused sequence's step until Stop returns to step 01", () => {
     setup({ audition: false })
     fireEvent.click(step(5))
     press("Play")
@@ -220,7 +220,7 @@ describe("stopping the sequence", () => {
     expect(step(2)).toHaveAttribute("data-selected", "true")
 
     press("Stop")
-    expect(step(5)).toHaveAttribute("data-selected", "true")
+    expect(step(1)).toHaveAttribute("data-selected", "true")
   })
 
   it("keeps the step selected through a press on the grid's frame", () => {
@@ -242,10 +242,10 @@ describe("stopping the sequence", () => {
           new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 }),
         )
       }
-      // the editor goes on following, and Stop goes back to step 5
+      // the editor goes on following, and Stop returns to step 01
       expect(step(2)).toHaveAttribute("data-selected", "true")
       press("Stop")
-      expect(step(5)).toHaveAttribute("data-selected", "true")
+      expect(step(1)).toHaveAttribute("data-selected", "true")
     } finally {
       HTMLElement.prototype.setPointerCapture = capture
     }

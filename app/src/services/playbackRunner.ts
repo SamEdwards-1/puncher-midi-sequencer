@@ -29,6 +29,7 @@ export class PlaybackRunner {
   private paused = false
   private patch: PatchJSON | null = null
   private revision = 0
+  private seekBeat = 0
   constructor(private readonly factory: EngineFactory = createEngine) {}
 
   command(command: PlaybackCommand) {
@@ -59,6 +60,7 @@ export class PlaybackRunner {
         break
       case "start":
         this.paused = false
+        this.seekBeat = command.beat ?? 0
         engine.start(0, command.from)
         break
       case "pause":
@@ -153,6 +155,7 @@ export class PlaybackRunner {
     if (projected === null) throw new Error("Missing playback patch")
     const native: BinaryCommand[] = []
     let nextPaused = this.paused,
+      nextSeek = this.seekBeat,
       current = this.patch
     for (const record of records) {
       if (record.kind === "create") {
@@ -176,7 +179,10 @@ export class PlaybackRunner {
       if (record.kind === "start" || record.kind === "stop") nextPaused = false
       if (record.kind === "patch")
         native.push({ kind: "runtimePatch", patch: enginePatch(record.patch) })
-      else native.push(record)
+      else if (record.kind === "start") {
+        nextSeek = record.beat
+        native.push({ ...record, beat: 0 })
+      } else native.push(record)
     }
     const engine = this.engine
     if (engine === null) throw new Error("Playback engine has not initialized")
@@ -211,7 +217,7 @@ export class PlaybackRunner {
             engine.queueStep(record.step)
             break
           case "start":
-            engine.start(record.beat, record.from)
+            engine.start(0, record.from)
             break
           case "stop":
             engine.stop(record.beat)
@@ -221,6 +227,7 @@ export class PlaybackRunner {
     this.patch = projected
     this.revision = revision
     this.paused = nextPaused
+    this.seekBeat = nextSeek
     const window = records.at(-1)
     return window?.kind === "window" ? this.window(window) : undefined
   }
@@ -248,6 +255,14 @@ export class PlaybackRunner {
       ms: performance.now() - start,
     })
     if (this.paused || !engine.isStarted) return result(true, toBeat)
+    // Replay in the worker with the same budget as ordinary playback. Drop
+    // the prefix rather than sending an entire song's notes after a locate.
+    if (this.seekBeat > 0) {
+      const skipped = engine.render(this.seekBeat - BEAT_EPSILON, budget)
+      budget -= skipped.spent
+      if (!skipped.done || budget <= 0) return result(false, this.seekBeat)
+      this.seekBeat = 0
+    }
     const render = (beat: number) => {
       const rendered = engine.render(beat, budget)
       budget -= rendered.spent

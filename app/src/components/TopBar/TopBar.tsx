@@ -70,7 +70,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
         // as one surface, where a phone's tabs keep theirs.
         "box-border flex h-12 flex-shrink-0 items-center justify-between bg-background-dark",
         columns === "phone"
-          ? "gap-group border-b border-divider px-strip"
+          ? "gap-label border-b border-divider px-strip"
           : "gap-section px-panel",
       )}
     >

@@ -20,6 +20,33 @@ const noteOff = (voice: 0 | 1 | 2 | 3, note = 60, channel = 1) => ({
 })
 
 describe("OutputRouter", () => {
+  it("repeats Stop after queued transport when an output cannot cancel messages", () => {
+    const sent: { data: number[]; time: number | undefined }[] = []
+    const sink = {
+      send: (data: number[], time?: number) => {
+        sent.push({ data, time })
+      },
+    }
+    const router = new OutputRouter()
+    router.setClockOutputs([sink], 0)
+    router.clock([0xfa], 100)
+    router.clock([0xf8], 120)
+    router.clock([0xfc], 10)
+    expect(sent).toContainEqual({ data: [0xfc], time: 121 })
+  })
+  it("routes sync independently from notes and de-duplicates clock outputs", () => {
+    const notes = new FakeSink()
+    const sync = new FakeSink()
+    const router = new OutputRouter()
+    router.setAssignment({ all: [notes], voices: [null, null, null, null] }, 0)
+    router.setClockOutputs([sync, sync], 0)
+    router.clock([0xf8], 10)
+    router.route(noteOn(0), 10)
+    expect(sync.sent).toEqual([{ data: [0xf8], time: 10 }])
+    expect(notes.sent.every(({ data }) => data[0] !== 0xf8)).toBe(true)
+    router.setClockOutputs([], 20)
+    expect(sync.sent.at(-1)).toEqual({ data: [0xfc], time: 20 })
+  })
   it("keeps an unchanged All port sounding when only its voice assignment is removed", () => {
     const sink = new FakeSink()
     const router = new OutputRouter()

@@ -1,7 +1,9 @@
 import type { Translation } from "./en"
+import { midiSyncMessages } from "./midiSync"
 
 // Simplified Chinese
 const zhHans: Translation = {
+  ...midiSyncMessages("zh-Hans"),
   "sequencer-import-planning": "正在准备导入…",
   "sequencer-import-applying": "正在导入…",
   "sequencer-import-patch-changed": "序列已更改。请检查预览并重新导入。",

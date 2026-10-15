@@ -22,8 +22,7 @@ const anchorStepAtom = atom(0)
 const stepGroupAtom = atom<readonly number[] | null>(null)
 // The step sounding while the sequence plays, which the editor follows in
 // the selection's place; null when stopped. It is the playhead's, not the
-// selection: Stop clears it and the step selected is shown again, as it was
-// before Play or as it was clicked while playing.
+// selection: Stop clears it and returns the selection to step 01.
 const followedStepAtom = atom<number | null>(null)
 const selectedStepAtom = atom(
   (get) => get(followedStepAtom) ?? get(anchorStepAtom),

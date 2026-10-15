@@ -316,7 +316,7 @@ describe("preview on click", () => {
     ])
   })
 
-  it("has Play and Record start from the selected step", () => {
+  it("starts Play from selection and Record from step 01 after Stop", () => {
     setup()
     const start = vi.spyOn(Engine.prototype, "start")
     click(stepName(5))
@@ -327,7 +327,7 @@ describe("preview on click", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Record" }))
     expect(rootStore.recorder.isRecording).toBe(true)
-    expect(rootStore.recorder.target).toBe(4)
+    expect(rootStore.recorder.target).toBe(0)
     // a screen reader hears that Record is on, not only sees it red
     expect(screen.getByRole("button", { name: "Record" })).toHaveAttribute(
       "aria-pressed",

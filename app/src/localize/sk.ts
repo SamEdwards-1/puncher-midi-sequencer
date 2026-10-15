@@ -1,7 +1,9 @@
 import type { Translation } from "./en"
+import { midiSyncMessages } from "./midiSync"
 
 // Slovak
 const sk: Translation = {
+  ...midiSyncMessages("sk"),
   "sequencer-import-planning": "Pripravuje sa import…",
   "sequencer-import-applying": "Importuje sa…",
   "sequencer-import-patch-changed":

@@ -2,6 +2,8 @@ import { stepCount } from "@midiseq/core"
 import { FC, ReactNode } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useAuditioned } from "../../hooks/useAuditioned"
+import { useMIDIDevice } from "../../hooks/useMIDIDevice"
+import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useRecorder } from "../../hooks/useRecorder"
@@ -13,6 +15,7 @@ import { cn } from "../ui/cn"
 import { PauseIcon, PlayIcon, RecordIcon, StopIcon } from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
+import { ClockCounter } from "./ClockCounter"
 import { PlayStepIcon } from "./PlayStepIcon"
 import { StopStepIcon } from "./StopStepIcon"
 
@@ -49,7 +52,9 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const format = useFormat()
   const tempo = usePatchSelector((patch) => patch.tempo)
   const size = usePatchSelector((patch) => patch.size)
-  const { player, recorder } = useStores()
+  const { player, recorder, midiTransport } = useStores()
+  const { clock } = useMIDIDevice()
+  const syncStatus = useMobxGetter(midiTransport, "status")
   const [selected] = useSelectedStep()
   const auditioned = useAuditioned()
   // the step selected, as the grid shows it within the sequence's size
@@ -59,6 +64,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
 
   return (
     <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
+      <ClockCounter phone={phone} />
       {/* to Play's left, so Play stays where it was */}
       {isPlaying && (
         <TransportButton
@@ -74,6 +80,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
         label={localized[running ? "sequencer-pause" : "sequencer-play"]}
         active={running}
         stateInLabel
+        disabled={clock.followTempo && clock.followTransport && !running}
         onClick={running ? pause : () => play(step)}
       />
       {/* sounds the step selected as Audition step's copy of it does; off
@@ -123,24 +130,35 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           toggleRecording()
         }}
       />
-      <div className={phone ? "w-[5.5rem]" : "w-32"}>
-        <Stepper
-          label={localized["sequencer-tempo"]}
-          value={tempo}
-          min={20}
-          max={400}
-          format={(value) =>
-            phone
-              ? String(value)
-              : format("sequencer-bpm-value", { bpm: value })
-          }
-          // typing "96", "96 BPM" or "96.4" all mean the same thing
-          parse={(text) => {
-            const number = Number.parseFloat(text.replace(/[^0-9.]/g, ""))
-            return Number.isFinite(number) ? Math.round(number) : null
-          }}
-          onChange={(tempo) => editSequencer({ tempo }, "tempo")}
-        />
+      <div className={phone ? "w-[4.75rem] [&_input]:px-0" : "w-32"}>
+        {clock.followTempo ? (
+          <output
+            aria-label={localized["sequencer-tempo"]}
+            title={localized[`sequencer-sync-${syncStatus}`]}
+            className="flex items-center justify-center gap-1 font-mono text-body text-fg-secondary"
+          >
+            <span className="text-tiny">MIDI</span>
+            {tempo}
+          </output>
+        ) : (
+          <Stepper
+            label={localized["sequencer-tempo"]}
+            value={tempo}
+            min={20}
+            max={400}
+            format={(value) =>
+              phone
+                ? String(value)
+                : format("sequencer-bpm-value", { bpm: value })
+            }
+            // typing "96", "96 BPM" or "96.4" all mean the same thing
+            parse={(text) => {
+              const number = Number.parseFloat(text.replace(/[^0-9.]/g, ""))
+              return Number.isFinite(number) ? Math.round(number) : null
+            }}
+            onChange={(tempo) => editSequencer({ tempo }, "tempo")}
+          />
+        )}
       </div>
     </div>
   )

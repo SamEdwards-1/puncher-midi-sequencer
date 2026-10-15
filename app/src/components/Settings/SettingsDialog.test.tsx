@@ -22,7 +22,7 @@ type FakePort = {
   id: string
   name: string
   state: string
-  send: () => void
+  send: (data: number[], timestamp?: number) => void
   clear: () => void
   onmidimessage: ((event: { data: Uint8Array }) => void) | null
 }
@@ -310,6 +310,64 @@ describe("the settings dialog", () => {
     )
     clockAt(140, 24)
     expect(rootStore.sequencerStore.patch.tempo).toBe(90)
+  })
+
+  it("follows transport on a dedicated sync input without enabling note recording", async () => {
+    const dialog = await openMIDI()
+    fireEvent.change(dialog.getByLabelText("Sync input"), {
+      target: { value: "Keystation" },
+    })
+    fireEvent.click(
+      dialog.getByRole("checkbox", { name: "Take tempo from MIDI clock" }),
+    )
+    fireEvent.click(
+      dialog.getByRole("checkbox", { name: "Follow MIDI transport" }),
+    )
+    expect(midi().inputNames).toEqual([])
+    const send = (data: number[]) =>
+      act(() => {
+        keyboard.onmidimessage?.({ data: new Uint8Array(data) })
+      })
+    send([0xfa])
+    expect(rootStore.player.isPlaying).toBe(false)
+    send([0xf8])
+    expect(rootStore.player.isPlaying).toBe(true)
+    send([0xfc])
+    expect(rootStore.player.isPaused).toBe(true)
+    send([0xfb])
+    send([0xf8])
+    expect(rootStore.player.isPaused).toBe(false)
+    rootStore.player.stop()
+    send([0xfb])
+    send([0xf8])
+    expect(rootStore.player.isPlaying).toBe(true)
+    expect(
+      dialog.getByRole("checkbox", { name: "Send MIDI clock" }),
+    ).toBeDisabled()
+    rootStore.dispose()
+  })
+
+  it("sends sync to a dedicated output without sending notes there", async () => {
+    const sent = vi.spyOn(loop, "send")
+    const dialog = await openMIDI()
+    fireEvent.click(
+      dialog.getByRole("checkbox", { name: "Use note outputs for sync" }),
+    )
+    fireEvent.click(
+      within(dialog.getByRole("group", { name: "Sync outputs" })).getByRole(
+        "checkbox",
+        { name: "midiseq out" },
+      ),
+    )
+    expect(midi().outputNames.all).toEqual([])
+    act(() => rootStore.player.play())
+    expect(sent).toHaveBeenCalledWith([0xfa], expect.any(Number))
+    expect(sent.mock.calls.some(([data]) => data[0] === 0x90)).toBe(false)
+    expect(
+      JSON.parse(storage.getItem("midiseq.midiClock") ?? "{}").outputs,
+    ).toEqual(["midiseq out"])
+    rootStore.dispose()
+    sent.mockRestore()
   })
 
   describe("accent amount", () => {

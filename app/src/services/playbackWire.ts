@@ -21,7 +21,7 @@ export const playbackRecord = (command: PlaybackCommand): BinaryCommand => {
     case "queue":
       return { kind: "queue", step: command.step }
     case "start":
-      return { kind: "start", beat: 0, from: command.from }
+      return { kind: "start", beat: command.beat ?? 0, from: command.from }
     default:
       return command
   }

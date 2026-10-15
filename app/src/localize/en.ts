@@ -1,7 +1,10 @@
 // The English strings: the app's own, and the keys every other language
 // translates. A string may hold {placeholders} and plural choices; see
 // format.ts.
+import { midiSyncMessages } from "./midiSync"
+
 const en = {
+  ...midiSyncMessages("en"),
   "sequencer-import-planning": "Preparing import…",
   "sequencer-import-applying": "Importing…",
   "sequencer-import-patch-changed":
