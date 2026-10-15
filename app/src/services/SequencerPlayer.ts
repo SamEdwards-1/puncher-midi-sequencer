@@ -66,6 +66,12 @@ export interface SequencerPlayerOptions {
  * shows playing, Flip or not; `beat` and `lengthBeats` are what the engine
  * measures that step's envelopes against.
  */
+interface ClockAnchor {
+  beat: number
+  time: number
+  tempo: number
+}
+
 interface StepMark {
   time: number
   beat: number
@@ -212,12 +218,14 @@ export class SequencerPlayer {
   private tempo: number
   private anchorTime = 0
   private anchorBeat = 0
+  // Earlier clock segments remain valid until a delayed output reaches its pivot.
+  private clockHistory: ClockAnchor[] = []
   private transportFrom = 0
   // rendered events not yet due for scheduling, in beat order
   private pending: EngineEvent[] = []
   // events handed to the router and not yet due, in beat order, to send
   // again should a pause cut them off
-  private sent: EngineEvent[] = []
+  private sent: { event: EngineEvent; time: number }[] = []
   // when Pause was pressed and the beat it held the sequence at, and when
   // the silencing it sent is over, which playing on waits for
   private pausedAt: number | null = null
@@ -228,6 +236,7 @@ export class SequencerPlayer {
   private heldUntil = 0
   // how far ahead the sequence has been scheduled
   private scheduledUntil = 0
+  private scheduledBeat = 0
   // where the last tick's render got to, if it ran out of budget short of
   // `scheduledUntil`
   private behindAt: number | null = null
@@ -601,7 +610,7 @@ export class SequencerPlayer {
       this.transportFrom,
       this.isPaused
         ? this.pausedBeat
-        : this.beatAt(Math.max(this.now(), this.heldUntil)),
+        : this.beatAt(this.audibleNow(this.now())),
     )
   }
 
@@ -705,7 +714,7 @@ export class SequencerPlayer {
     if (!this.isPlaying) {
       return null
     }
-    const now = this.pausedAt ?? Math.max(this.now(), this.heldUntil)
+    const now = this.pausedAt ?? this.audibleNow(this.now())
     let current = this.landed
     for (const mark of this.stepMarks) {
       if (mark.time > now) {
@@ -781,9 +790,11 @@ export class SequencerPlayer {
     this.anchorBeat = beat
     this.transportFrom = beat
     this.heldUntil = 0
+    this.clockHistory = []
     this.pending = []
     this.sent = []
     this.scheduledUntil = now
+    this.scheduledBeat = beat
     this.behindAt = null
     this.stepMarks = []
     this.landed = null
@@ -821,9 +832,9 @@ export class SequencerPlayer {
     this.recoverFromStall(now)
     this.pausedAt = now
     this.pausedBeat = this.beatAt(now)
-    const ahead = this.sent.findIndex((event) => event.beat > this.pausedBeat)
+    const ahead = this.sent.findIndex(({ time }) => time > now)
     this.pending = [
-      ...(ahead === -1 ? [] : this.sent.slice(ahead)),
+      ...(ahead === -1 ? [] : this.sent.slice(ahead).map(({ event }) => event)),
       ...this.pending,
     ]
     this.sent = []
@@ -863,6 +874,7 @@ export class SequencerPlayer {
       }
     }
     this.tempo = this.patch.tempo
+    this.clockHistory = []
     this.anchorTime = resumeAt
     this.anchorBeat = syncBeat ?? this.pausedBeat
     if (syncBeat !== undefined) {
@@ -978,7 +990,7 @@ export class SequencerPlayer {
     }
 
     // what was sent and has come due is out of a pause's reach
-    const ahead = this.sent.findIndex((event) => this.timeAt(event.beat) > now)
+    const ahead = this.sent.findIndex(({ time }) => time > now)
     this.sent = ahead === -1 ? [] : this.sent.slice(ahead)
 
     if (this.rendering) {
@@ -988,9 +1000,17 @@ export class SequencerPlayer {
     this.recoverFromStall(now)
     // a tempo change keeps the current beat and bends time from here on
     if (!this.externalSync && this.patch.tempo !== this.tempo) {
-      this.anchorBeat = this.beatAt(now)
-      this.anchorTime = now
-      this.tempo = this.patch.tempo
+      if (this.router.minimumLeadMs(now) > 0) {
+        // Keep the tempo of everything already queued; the edit begins at
+        // its settled horizon, including a hold's fixed release deadline.
+        const beat = this.dispatchedBeat()
+        this.pivotClock(beat, this.timeAt(beat), this.patch.tempo)
+      } else {
+        this.anchorBeat = this.beatAt(now)
+        this.anchorTime = now
+        this.tempo = this.patch.tempo
+        this.clockHistory = []
+      }
     }
 
     const lookahead = this.lookahead(now)
@@ -1032,10 +1052,40 @@ export class SequencerPlayer {
       !this.isPaused &&
       deliveryStall > (this.behindAt === null ? STALL_TOLERANCE_MS : 0)
     ) {
-      this.anchorTime += deliveryStall
+      if (this.router.minimumLeadMs(now) > 0) {
+        this.holdClock(this.dispatchedBeat(), deliveryStall)
+      } else {
+        this.anchorTime += deliveryStall
+      }
       this.stats.stall(deliveryStall)
     }
     const toBeat = rendered.toBeat
+    if (!this.externalSync && !this.isPaused) {
+      let firstBeat = Infinity
+      for (const events of [this.pending, rendered.events]) {
+        for (const event of events) {
+          const settled = rendered.done
+            ? event.beat <= toBeat
+            : event.beat < rendered.beat
+          if (
+            settled &&
+            event.type !== "step" &&
+            event.type !== "dot" &&
+            this.sends(event)
+          ) {
+            firstBeat = Math.min(firstBeat, event.beat)
+          }
+        }
+      }
+      if (firstBeat !== Infinity) {
+        const delay =
+          now + this.router.minimumLeadMs(now) - this.timeAt(firstBeat)
+        if (delay > 0 && this.router.minimumLeadMs(now) > 0) {
+          this.holdClock(this.dispatchedBeat(), delay)
+          this.stats.stall(delay)
+        }
+      }
+    }
     const queued = this.rounds.length
     for (const round of rendered.rounds) {
       this.rounds.push({
@@ -1094,15 +1144,15 @@ export class SequencerPlayer {
           at < now - STALL_TOLERANCE_MS
         )
           continue
-        this.router.route(event, this.sendTime(at, now))
-        this.sent.push(event)
+        const sentAt = this.sendTime(at, now)
+        this.router.route(event, sentAt)
+        this.sent.push({ event, time: sentAt })
       }
       this.lastScheduledTime = Math.max(this.lastScheduledTime, time)
     }
     this.pending = this.pending.slice(due)
-    this.scheduledUntil = rendered.done
-      ? this.timeAt(toBeat)
-      : this.timeAt(rendered.beat)
+    this.scheduledBeat = rendered.done ? toBeat : rendered.beat
+    this.scheduledUntil = this.timeAt(this.scheduledBeat)
 
     if (this.rounds.length > queued) {
       this.previewer.wake()
@@ -1157,7 +1207,7 @@ export class SequencerPlayer {
         : modulatedSettings(
             this.patch,
             this.landed.step,
-            this.beatAt(Math.max(now, this.heldUntil)) - this.landed.beat,
+            this.beatAt(this.audibleNow(now)) - this.landed.beat,
           )
     if (!sameSettings(modulated, this.modulated)) {
       this.modulated = modulated
@@ -1179,8 +1229,12 @@ export class SequencerPlayer {
     if (overdue <= (this.behindAt === null ? STALL_TOLERANCE_MS : 0)) {
       return
     }
-    this.anchorBeat = this.behindAt ?? this.beatAt(this.scheduledUntil)
-    this.anchorTime = now
+    if (this.router.minimumLeadMs(now) > 0) {
+      this.holdClock(this.dispatchedBeat(), overdue)
+    } else {
+      this.anchorBeat = this.behindAt ?? this.beatAt(this.scheduledUntil)
+      this.anchorTime = now
+    }
     this.stats.stall(overdue)
   }
 
@@ -1250,12 +1304,90 @@ export class SequencerPlayer {
     this.clockSent = Math.max(this.clockSent, due)
   }
 
+  private audibleNow(now: number): number {
+    if (this.externalSync || this.router.minimumLeadMs(now) === 0) {
+      return Math.max(now, this.heldUntil)
+    }
+    // A worker reply cannot let the display run beyond dispatched music.
+    return Math.min(
+      Math.max(now, this.heldUntil),
+      Math.max(this.scheduledUntil, this.heldUntil),
+    )
+  }
+
+  private dispatchedBeat(): number {
+    let beat = Math.max(this.transportFrom, this.behindAt ?? this.scheduledBeat)
+    for (const sent of this.sent) beat = Math.max(beat, sent.event.beat)
+    return beat
+  }
+
+  private holdClock(beat: number, delay: number) {
+    this.pivotClock(beat, this.timeAt(beat) + delay, this.tempo)
+  }
+
+  private pivotClock(beat: number, time: number, tempo: number) {
+    if (this.clockHistory.length === 0) {
+      this.clockHistory.push({
+        beat: this.anchorBeat,
+        time: this.anchorTime,
+        tempo: this.tempo,
+      })
+    }
+    const last = this.clockHistory[this.clockHistory.length - 1]
+    if (
+      last.beat === beat &&
+      last.time > this.now() &&
+      this.clockHistory.length > 1
+    ) {
+      last.time = time
+      last.tempo = tempo
+    } else {
+      this.clockHistory.push({ beat, time, tempo })
+    }
+    this.anchorBeat = beat
+    this.anchorTime = time
+    this.tempo = tempo
+    this.pruneClockHistory()
+  }
+
+  private pruneClockHistory(at?: number) {
+    const now =
+      at ??
+      this.pausedAt ??
+      Math.min(this.now(), Math.max(this.scheduledUntil, this.heldUntil))
+    while (this.clockHistory.length > 1 && this.clockHistory[1].time <= now) {
+      this.clockHistory.shift()
+    }
+    if (this.clockHistory.length === 1 && this.clockHistory[0].time <= now) {
+      this.clockHistory = []
+    }
+  }
+
   private beatAt(time: number): number {
-    return this.anchorBeat + ((time - this.anchorTime) * this.tempo) / 60000
+    this.pruneClockHistory(time)
+    if (this.clockHistory.length === 0) {
+      return this.anchorBeat + ((time - this.anchorTime) * this.tempo) / 60000
+    }
+    let index = 0
+    while (
+      index + 1 < this.clockHistory.length &&
+      this.clockHistory[index + 1].time <= time
+    )
+      index++
+    const anchor = this.clockHistory[index]
+    const beat = anchor.beat + ((time - anchor.time) * anchor.tempo) / 60000
+    return Math.min(beat, this.clockHistory[index + 1]?.beat ?? Infinity)
   }
 
   private timeAt(beat: number): number {
-    return this.anchorTime + ((beat - this.anchorBeat) * 60000) / this.tempo
+    this.pruneClockHistory()
+    if (this.clockHistory.length === 0) {
+      return this.anchorTime + ((beat - this.anchorBeat) * 60000) / this.tempo
+    }
+    let index = this.clockHistory.length - 1
+    while (index > 0 && this.clockHistory[index].beat > beat) index--
+    const anchor = this.clockHistory[index]
+    return anchor.time + ((beat - anchor.beat) * 60000) / anchor.tempo
   }
 
   private horizon(now: number): number {
