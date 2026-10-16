@@ -12,6 +12,7 @@ import {
 } from "./batchTransport"
 import { type PreparedNotes, prepareNotes } from "./previewResult"
 import { RoundStats } from "./RoundStats"
+import { reasonOf, workerErrorCode } from "./StepWork"
 
 /**
  * A round of the sequencer to play ahead for its notes: the engine as it was
@@ -119,6 +120,11 @@ export const LONGEST_RESTART_MS = 30_000
  * little later, and later again for each failure in a row. Nothing is played
  * on this thread meanwhile: the rounds keep what they last showed, and the
  * sequence plays on regardless.
+ *
+ * A worker that answers a round with an "engine" error could not play that
+ * one round but is intact (#374): the round is dropped, keeping what it last
+ * showed, the reason goes to the stats, and the worker plays on without a
+ * restart. Every other error is a failure as above.
  */
 export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
   queue,
@@ -152,9 +158,9 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
     reader = null
   }
 
-  const fail = () => {
+  const fail = (reason: string) => {
     end()
-    stats.failed()
+    stats.failed(reason)
     const lost = underWay
     underWay = null
     if (lost !== null) {
@@ -201,8 +207,13 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
           collisions: reader.collisions,
         }
         ms = reader.ms
-      } catch {
-        fail()
+      } catch (error) {
+        if (workerErrorCode(packet) === "engine") {
+          stats.erred(reasonOf(error))
+          underWay = null
+          reader = null
+          wake()
+        } else fail(reasonOf(error))
         return
       }
       if (underWay !== null) {
@@ -215,12 +226,14 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
       wake()
     }
     started.onmessageerror = () => {
-      if (!disposed && worker === started) fail()
+      if (!disposed && worker === started)
+        fail("Round worker reply could not be read")
     }
     started.onerror = (event) => {
       // handled here, rather than reported as uncaught as well
       event.preventDefault()
-      if (!disposed && worker === started) fail()
+      if (!disposed && worker === started)
+        fail(event.message || "Round worker stopped unexpectedly")
     }
     return started
   }
@@ -255,13 +268,16 @@ export const createWorkerRoundPreviewer: CreateRoundPreviewer = (
       })
       const packet = prepared.buffer
       reader = new BatchResultReader(prepared.identity, "preview")
-      worker.postMessage(packet, [packet])
+      // Commit before posting: a reply can arrive before the next statement
+      // runs, and the next round's delta must build on what was sent. A post
+      // that throws fails the worker, which resets the sender anyway.
       prepared.commit()
+      worker.postMessage(packet, [packet])
       underWay.post = performance.now() - posting
-    } catch {
+    } catch (error) {
       // a worker that cannot be made, or a round that cannot be sent, is a
       // failure like any other
-      fail()
+      fail(reasonOf(error))
       return
     }
     stats.posted(underWay.post, message.patch !== undefined)

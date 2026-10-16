@@ -22,6 +22,7 @@ import {
 import {
   MAX_PLAYBACK_COMMANDS,
   MAX_PLAYBACK_PATCHES,
+  PLAYBACK_WATCHDOG_MS,
   playbackRecord,
 } from "./playbackWire"
 
@@ -181,7 +182,10 @@ export const createPlaybackWorkerClient = (
         metrics.maxPendingBytes ?? 0,
         buffer.byteLength,
       )
-      timeout = setTimeout(() => fail("Playback worker timed out"), 5000)
+      timeout = setTimeout(
+        () => fail("Playback worker timed out"),
+        PLAYBACK_WATCHDOG_MS,
+      )
       at = performance.now()
       worker?.postMessage(buffer, [buffer])
       metrics.postMs = (metrics.postMs ?? 0) + performance.now() - at
@@ -268,7 +272,7 @@ export const createPlaybackWorkerClient = (
       clearTimer()
       timeout = setTimeout(
         () => fail("Playback result decoding timed out"),
-        5000,
+        PLAYBACK_WATCHDOG_MS,
       )
       metrics.replyMessages = (metrics.replyMessages ?? 0) + 1
       metrics.replyBytes = (metrics.replyBytes ?? 0) + buffer.byteLength
@@ -446,7 +450,10 @@ export const createPlaybackWorkerClient = (
     }
     worker.onerror = () => fail("Playback worker failed")
     worker.onmessageerror = () => fail("Playback batch could not be read")
-    timeout = setTimeout(() => fail("Playback worker timed out"), 5000)
+    timeout = setTimeout(
+      () => fail("Playback worker timed out"),
+      PLAYBACK_WATCHDOG_MS,
+    )
     admit({ command: { kind: "init", patch, seed } })
   } catch (error) {
     fail(String(error))

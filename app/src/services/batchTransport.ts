@@ -173,6 +173,10 @@ export class BatchResultStream {
   ) {
     this.nextRecord = records.next()
   }
+  /** The run the next continuation must carry; the only run counter for a stream. */
+  get nextRun() {
+    return this.run
+  }
   next(run: number) {
     if (this.finished) throw new Error("Batch stream finished")
     if (run !== this.run) throw new Error("Invalid batch continuation")

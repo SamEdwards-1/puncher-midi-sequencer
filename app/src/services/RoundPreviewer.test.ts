@@ -1,5 +1,6 @@
 import {
-  type BinaryIdentity,
+  type BinaryErrorCode,
+  BinaryIdentity,
   createDefaultPatch,
   decodeBinaryMessage,
   Engine,
@@ -79,6 +80,24 @@ class FakeWorker {
       records: [
         { kind: "previewStatus", done: true, voiceDots: [0, 0, 0, 0], ms },
       ],
+    })
+  }
+
+  // answers the round it was sent last with an error record
+  err(code: BinaryErrorCode, message: string) {
+    const identity = this.identities.at(-1)
+    if (!identity) throw new Error("Missing identity")
+    const { sequence, revision, run, job, engine } = identity
+    this.onmessage?.({
+      data: encodeBinaryMessage({
+        sequence,
+        revision,
+        run,
+        job,
+        engine,
+        kind: "error",
+        records: [{ kind: "error", code, message, record: null }],
+      }),
     })
   }
 
@@ -371,6 +390,45 @@ describe("createWorkerRoundPreviewer", () => {
       expect(played.map(({ id }) => id)).toEqual([0])
       expect(lost.map(({ id }) => id)).toEqual([1])
       expect(stats.report()).toMatchObject({ failures: 1, workers: 1 })
+    })
+
+    it("round_previewer_keeps_last_worker_error_reason", () => {
+      const patch = patchWithNotes(60)
+      queue = [job(0, 0, patch)]
+      create().wake()
+      const [worker] = FakeWorker.made
+      worker.err(
+        "revision",
+        "Batch patch revision mismatch; cold resync required",
+      )
+
+      expect(worker.terminated).toBe(true)
+      expect(lost.map(({ id }) => id)).toEqual([0])
+      expect(stats.report()).toMatchObject({
+        failures: 1,
+        lastFailure: "Batch patch revision mismatch; cold resync required",
+      })
+    })
+
+    it("one_bad_round_does_not_restart_the_worker", () => {
+      const patch = patchWithNotes(60)
+      queue = [job(0, 0, patch), job(1, 0, patch)]
+      create().wake()
+      const [worker] = FakeWorker.made
+      worker.err("engine", "Engine exploded")
+
+      // the round is dropped, not re-queued, and the next goes to the same worker
+      expect(worker.terminated).toBe(false)
+      expect(FakeWorker.made).toHaveLength(1)
+      expect(lost).toEqual([])
+      expect(worker.posted.map(({ id }) => id)).toEqual([0, 1])
+      worker.reply()
+      expect(played.map(({ id }) => id)).toEqual([1])
+      expect(stats.report()).toMatchObject({
+        failures: 0,
+        errors: 1,
+        lastFailure: "Engine exploded",
+      })
     })
 
     it("starts no other when the player has stopped since", () => {
