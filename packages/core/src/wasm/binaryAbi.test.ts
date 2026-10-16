@@ -680,7 +680,8 @@ describe("binary resident WASM ABI", () => {
   })
 
   it("transferred_raw_result_survives_linear_memory_growth", async () => {
-    const { native, engine, raw, scalar, start, finish } = await rawResident()
+    const { native, engine, convenience, raw, scalar, start, finish } =
+      await rawResident()
     const buffer = start()
     const moved = structuredClone(buffer, { transfer: [buffer] }),
       copy = new Uint8Array(moved).slice()
@@ -689,11 +690,13 @@ describe("binary resident WASM ABI", () => {
     raw([scalar(7, 3)], 8)
     expect(engine.getPatch().transposeAmt).toBe(3)
     expect(new Uint8Array(moved)).toEqual(copy)
+    expect(convenience).not.toHaveBeenCalled()
     finish()
   })
 
   it("stale_base_revision_rolls_back_earlier_commands_in_the_batch", async () => {
-    const { engine, raw, scalar, start, finish } = await rawResident()
+    const { engine, convenience, raw, scalar, start, finish } =
+      await rawResident()
     start()
     raw([scalar(7, 3)], 8)
     expect(() =>
@@ -701,11 +704,13 @@ describe("binary resident WASM ABI", () => {
     ).toThrow(/revision/i)
     expect(engine.actions.hold).toBe(false)
     expect(engine.getPatch().transposeAmt).toBe(3)
+    expect(convenience).not.toHaveBeenCalled()
     finish()
   })
 
   it("batch_revision_advances_only_with_matching_base_revision", async () => {
-    const { engine, raw, scalar, start, finish } = await rawResident()
+    const { engine, convenience, raw, scalar, start, finish } =
+      await rawResident()
     start()
     raw([scalar(7, 3)], 8)
     raw([scalar(8, 4)], 9)
@@ -713,6 +718,7 @@ describe("binary resident WASM ABI", () => {
     raw([], 10)
     raw([scalar(10, 5)], 11)
     expect(engine.getPatch().transposeAmt).toBe(5)
+    expect(convenience).not.toHaveBeenCalled()
     finish()
   })
 
