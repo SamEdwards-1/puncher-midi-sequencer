@@ -205,8 +205,8 @@ const partOf = (
   kind: string,
   lane: string,
   box: Box,
+  style: CSSStyleDeclaration = getComputedStyle(element),
 ): FramePart => {
-  const style = getComputedStyle(element)
   return {
     kind,
     lane,
@@ -433,14 +433,35 @@ const capture = (
   if (origin.height === 0) {
     return null
   }
+  // One read phase, one cache: a lane can also be its ground and frame,
+  // and a departing mark is both copied and measured. The next FLIP
+  // snapshot must measure afresh, including an interrupted visual box.
+  const boxes = new Map<Element, Box>()
+  const styles = new Map<Element, CSSStyleDeclaration>()
+  const measure = (element: Element): Box => {
+    const known = boxes.get(element)
+    // Snapshot roles own their values, even when they share a measurement.
+    if (known !== undefined) return { ...known }
+    const box = boxOf(element, origin)
+    boxes.set(element, box)
+    return box
+  }
+  const styleOf = (element: Element) => {
+    let style = styles.get(element)
+    if (style === undefined) {
+      style = getComputedStyle(element)
+      styles.set(element, style)
+    }
+    return style
+  }
   const lanes = new Map<string, Box>()
   const colors = new Map<string, string>()
   for (const lane of liveAll<HTMLElement>(section, "[data-lane]")) {
-    lanes.set(lane.dataset.lane ?? "", boxOf(lane, origin))
+    lanes.set(lane.dataset.lane ?? "", measure(lane))
     if (copyUnlaid) {
       colors.set(
         lane.dataset.lane ?? "",
-        getComputedStyle(lane).getPropertyValue("--midiseq-voice"),
+        styleOf(lane).getPropertyValue("--midiseq-voice"),
       )
     }
   }
@@ -450,8 +471,8 @@ const capture = (
   for (const dot of liveAll<HTMLElement>(section, "[data-dot-of]")) {
     const key = dotKey(dot)
     dots.set(key, {
-      opacity: Number(getComputedStyle(dot).opacity),
-      box: boxOf(dot, origin),
+      opacity: Number(styleOf(dot).opacity),
+      box: measure(dot),
       on: dot.dataset.on === "true",
       big: dot.dataset.size === "big",
       selected: dot.dataset.selected === "true",
@@ -468,8 +489,8 @@ const capture = (
     const key = dotKey(copy)
     if (dots.has(key)) continue
     dots.set(key, {
-      box: boxOf(copy, origin),
-      opacity: Number(getComputedStyle(copy).opacity),
+      box: measure(copy),
+      opacity: Number(styleOf(copy).opacity),
       on: copy.dataset.on === "true",
       big: copy.dataset.size === "big",
       selected: copy.dataset.selected === "true",
@@ -483,9 +504,9 @@ const capture = (
   const grounds = new Map<string, Ground>()
   const groundOf = (element: HTMLElement, key: string) => {
     const stretching = grounded.find((ghost) => ghost.dataset.groundOf === key)
-    const style = getComputedStyle(stretching ?? element)
+    const style = styleOf(stretching ?? element)
     grounds.set(key, {
-      box: boxOf(stretching ?? element, origin),
+      box: measure(stretching ?? element),
       backgroundColor:
         stretching === undefined && element.hasAttribute("data-frame")
           ? "transparent"
@@ -502,7 +523,7 @@ const capture = (
   }
   const carried = new Map<Element, Box>()
   for (const element of liveAll(section, CARRIED)) {
-    carried.set(element, boxOf(element, origin))
+    carried.set(element, measure(element))
   }
   const unlaid: Snapshot["unlaid"] = []
   for (const element of copyUnlaid ? liveAll(section, UNLAID) : []) {
@@ -510,12 +531,12 @@ const capture = (
       continue
     }
     const clone = element.cloneNode(true) as HTMLElement
-    const style = getComputedStyle(element)
+    const style = styleOf(element)
     unlaid.push({
       element,
       clone,
       lane: laneOf(element),
-      box: boxOf(element, origin),
+      box: measure(element),
       opacity: Number(style.opacity),
       font: [
         "font-family",
@@ -531,7 +552,7 @@ const capture = (
   }
   const heads = new Map<string, { element: Element; box: Box }>()
   for (const mover of liveAll(section, MOVING)) {
-    heads.set(moverKey(mover), { element: mover, box: boxOf(mover, origin) })
+    heads.set(moverKey(mover), { element: mover, box: measure(mover) })
   }
   const marks = new Map<Element, Box>()
   const opacities = new Map<Element, number>()
@@ -539,12 +560,12 @@ const capture = (
     section,
     "[data-band], [data-join], [data-timeline-seam]",
   )) {
-    marks.set(mark, boxOf(mark, origin))
-    opacities.set(mark, Number(getComputedStyle(mark).opacity))
+    marks.set(mark, measure(mark))
+    opacities.set(mark, Number(styleOf(mark).opacity))
   }
   const after = new Map<Element, Box>()
   for (const element of following(section)) {
-    after.set(element, boxOf(element, origin))
+    after.set(element, measure(element))
   }
   // the card as it is seen: its stand-ins, if they are still gliding,
   // otherwise its own pieces
@@ -557,7 +578,8 @@ const capture = (
               ghost,
               ghost.dataset.ghostOf ?? "",
               ghost.dataset.ghostLane ?? "",
-              boxOf(ghost, origin),
+              measure(ghost),
+              styleOf(ghost),
             ),
           )
       : [...liveAll<HTMLElement>(section, "[data-frame]")].map((part) =>
@@ -565,7 +587,8 @@ const capture = (
             part,
             part.dataset.frame ?? "",
             laneOf(part),
-            boxOf(part, origin),
+            measure(part),
+            styleOf(part),
           ),
         )
   const leaving: Snapshot["leaving"] = []
@@ -587,9 +610,9 @@ const capture = (
       element,
       clone,
       lane: laneOf(element),
-      box: boxOf(element, origin),
+      box: measure(element),
       // as faded in as it had got, if it was still coming
-      opacity: Number(getComputedStyle(element).opacity),
+      opacity: Number(styleOf(element).opacity),
     })
   }
   return {
