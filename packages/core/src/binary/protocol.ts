@@ -1,4 +1,10 @@
-import { readRecord, recordDefinition, writeRecord } from "./records"
+import {
+  type BinaryReceiver,
+  checkReceiver,
+  readRecord,
+  recordDefinition,
+  writeRecord,
+} from "./records"
 import {
   BINARY_HEADER_BYTES,
   BINARY_LIMITS,
@@ -12,43 +18,11 @@ import { bounded, malformed, Reader, ValueBudget, Writer } from "./values"
 
 const MAGIC = 0x4251534d // "MSQB"
 const groups = ["", "commands", "results", "error"] as const
-export type BinaryReceiver = "worker" | "wasm"
+export type { BinaryReceiver }
 export interface BinaryCodecOptions {
   receiver?: BinaryReceiver
-}
-const assertReceiver = (
-  kind: string,
-  group: number,
-  receiver: BinaryReceiver,
-) => {
-  if (group !== 1) return
-  if (
-    receiver === "worker" &&
-    ["runtimeCreate", "runtimePatch", "scalarPatch"].includes(kind)
-  )
-    malformed("WASM-only record rejected by worker receiver")
-  if (
-    receiver === "wasm" &&
-    ![
-      "create",
-      "patch",
-      "runtimeCreate",
-      "runtimePatch",
-      "controls",
-      "queue",
-      "start",
-      "stop",
-      "render",
-      "snapshot",
-      "restore",
-      "dispose",
-      "envelopePoints",
-      "scalarPatch",
-      "savedScalarPatch",
-      "patchDelta",
-    ].includes(kind)
-  )
-    malformed("Worker-only record rejected by WASM receiver")
+  /** Encode only: expected output size, e.g. the previous message's byteLength. */
+  capacityHint?: number
 }
 export type BinarySource = ArrayBuffer | Uint8Array
 export interface BinaryHeader extends BinaryIdentity {
@@ -129,7 +103,7 @@ const walk = (
   const records: unknown[] = []
   for (let i = 0; i < header.count; i++) {
     const tag = reader.u16()
-    assertReceiver(recordDefinition(tag, group).kind, group, receiver)
+    checkReceiver(recordDefinition(tag, group), receiver)
     if (reader.u16() !== 0) malformed("Unsupported binary record flags")
     const length = reader.u32()
     bounded(length, BINARY_LIMITS.bytes)
@@ -156,36 +130,43 @@ export const inspectBinaryMessage = (
 ): BinaryMessageView => {
   const bytes = bytesOf(source)
   const { header } = walk(bytes, false, options.receiver)
-  return new BinaryMessageView(
-    bytes,
-    Object.freeze(header),
-    options.receiver ?? "worker",
-  )
+  return new InspectedMessage(bytes, Object.freeze(header))
 }
 
-export class BinaryMessageView {
+/**
+ * A fully validated message. Only `inspectBinaryMessage` creates one, so a
+ * view can never wrap bytes that skipped validation (#388).
+ */
+export interface BinaryMessageView {
+  readonly header: BinaryHeader
+  /**
+   * Streaming access for hot consumers; no EngineEvent/command object graph.
+   * Walks record boundaries only: payloads were validated at inspection and
+   * are not re-decoded here (#377). The caller owns the source and must not
+   * mutate it while the view is in use (PROTOCOL.md); a detached source throws.
+   */
+  forEachRecord(
+    visitor: (record: BinaryRecordView, index: number) => void,
+  ): void
+}
+
+class InspectedMessage implements BinaryMessageView {
   constructor(
     private readonly bytes: Uint8Array,
     readonly header: BinaryHeader,
-    private readonly receiver: BinaryReceiver = "worker",
   ) {}
-  /** Streaming access for hot consumers; no EngineEvent/command object graph. */
   forEachRecord(
     visitor: (record: BinaryRecordView, index: number) => void,
   ): void {
-    // Revalidate in case an owner modified the source since inspection.
-    const validated = walk(bytesOf(this.bytes), false, this.receiver).header
-    for (const key of Object.keys(validated) as (keyof BinaryHeader)[])
-      if (validated[key] !== this.header[key])
-        malformed("Binary header changed after inspection")
-    const reader = new Reader(this.bytes)
-    reader.raw(BINARY_HEADER_BYTES)
+    const bytes = bytesOf(this.bytes)
+    if (bytes.byteLength !== this.header.byteLength)
+      malformed("Binary source changed after inspection")
+    const reader = new Reader(bytes)
+    reader.offset = BINARY_HEADER_BYTES
     const group = groupOf(this.header.kind)
-    const receiver = this.receiver
     for (let index = 0; index < this.header.count; index++) {
       const tag = reader.u16()
-      assertReceiver(recordDefinition(tag, group).kind, group, receiver)
-      reader.u16()
+      reader.offset += 2 // flags, zero at inspection
       const payload = reader.raw(reader.u32())
       visitor(
         {
@@ -199,7 +180,7 @@ export class BinaryMessageView {
         },
         index,
       )
-      reader.raw((8 - (reader.offset % 8)) % 8)
+      reader.offset += (8 - (reader.offset % 8)) % 8
     }
   }
 }
@@ -208,12 +189,10 @@ export const decodeBinaryRecord = (
   view: BinaryRecordView,
   options: BinaryCodecOptions = {},
 ) => {
-  assertReceiver(
-    recordDefinition(view.tag, view.group).kind,
-    view.group,
+  checkReceiver(
+    recordDefinition(view.tag, view.group),
     options.receiver ?? "worker",
   )
-  recordDefinition(view.tag, view.group)
   let bytes: Uint8Array
   try {
     bytes = bytesOf(
@@ -252,7 +231,7 @@ export const encodeBinaryMessage = (
   message: BinaryMessage,
   options: BinaryCodecOptions = {},
 ): ArrayBuffer => {
-  const writer = new Writer()
+  const writer = new Writer(options.capacityHint)
   const group = groupOf(message.kind)
   if (group < 1) malformed("Unknown binary message kind")
   const count = bounded(message.records.length, BINARY_LIMITS.records)
@@ -272,10 +251,9 @@ export const encodeBinaryMessage = (
   writer.u32(0)
   const budget = new ValueBudget()
   budget.take(count)
-  for (const record of message.records) {
-    assertReceiver(record.kind, group, options.receiver ?? "worker")
-    writeRecord(writer, record, group, budget)
-  }
+  const receiver = options.receiver ?? "worker"
+  for (const record of message.records)
+    writeRecord(writer, record, group, budget, receiver)
   writer.lengthAt(8, writer.offset)
   return writer.finish()
 }
