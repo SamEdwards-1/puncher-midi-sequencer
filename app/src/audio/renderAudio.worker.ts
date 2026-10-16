@@ -73,7 +73,13 @@ installBatchWorker(
     },
     postToPage,
     {
-      wrap: wrapAudioReply(() => wavTooLong),
+      // Read-and-clear: the flag belongs only to the error reply that raised
+      // it, not to a later reject the endpoint sends before the next render.
+      wrap: wrapAudioReply(() => {
+        const was = wavTooLong
+        wavTooLong = false
+        return was
+      }),
       unwrap: (message) => {
         const data = message as AudioBatchMessage
         if (data.type === "written") {
