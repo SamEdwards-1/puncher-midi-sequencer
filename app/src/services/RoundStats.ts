@@ -21,6 +21,8 @@ export interface RoundCounts {
   lost: number
   failures: number
   workers: number
+  // rounds the worker could not play, dropped without ending it
+  errors: number
 }
 
 /** How playing the rounds ahead has kept up, since it was last reset. */
@@ -32,6 +34,8 @@ export interface RoundReport extends RoundCounts {
   play: Spread
   wait: Spread
   latency: Spread
+  // why the worker last failed, or could not play a round; null until then
+  lastFailure: string | null
 }
 
 const noCounts = (): RoundCounts => ({
@@ -45,6 +49,7 @@ const noCounts = (): RoundCounts => ({
   lost: 0,
   failures: 0,
   workers: 0,
+  errors: 0,
 })
 
 /**
@@ -59,6 +64,7 @@ export class RoundStats {
   private readonly play = new Samples()
   private readonly wait = new Samples()
   private readonly latency = new Samples()
+  private lastFailure: string | null = null
 
   // a patch edit, and whether any round hears it
   edited(heard: boolean) {
@@ -98,8 +104,22 @@ export class RoundStats {
     this.counts.lost++
   }
 
-  failed() {
+  // the worker failed for `reason` and is being ended
+  failed(reason: string) {
     this.counts.failures++
+    this.noted(reason)
+  }
+
+  // the worker could not play one round, for `reason`, and plays on
+  erred(reason: string) {
+    this.counts.errors++
+    this.noted(reason)
+  }
+
+  private noted(reason: string) {
+    this.lastFailure = reason
+    if (import.meta.env.DEV && !import.meta.env.TEST)
+      console.warn(`Round previewer: ${reason}`)
   }
 
   started() {
@@ -108,6 +128,7 @@ export class RoundStats {
 
   reset() {
     this.counts = noCounts()
+    this.lastFailure = null
     for (const samples of [this.post, this.play, this.wait, this.latency]) {
       samples.reset()
     }
@@ -120,6 +141,7 @@ export class RoundStats {
       play: this.play.spread(),
       wait: this.wait.spread(),
       latency: this.latency.spread(),
+      lastFailure: this.lastFailure,
     }
   }
 }
