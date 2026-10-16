@@ -249,8 +249,14 @@ describe("lane motion with nonzero geometry and live WAAPI", () => {
       (move) => move.target.getAttribute("data-ground-of") === "0",
     )
     expect(ground).toBeDefined()
-    expect(ground?.frames[0].width).toBe("300px")
-    expect(ground?.frames.at(-1)?.width).toBe("4096px")
+    expect(
+      Number.parseFloat((ground?.target as HTMLElement).style.width) *
+        Number(String(ground?.frames[0].scale).split(" ")[0]),
+    ).toBeCloseTo(300)
+    expect(
+      Number.parseFloat((ground?.target as HTMLElement).style.width) *
+        Number(String(ground?.frames.at(-1)?.scale).split(" ")[0]),
+    ).toBeCloseTo(4096)
   })
   it("uses one native effect per seam with independent fade and spring tracks", async () => {
     const view = render(<Scene expanded={false} />)
