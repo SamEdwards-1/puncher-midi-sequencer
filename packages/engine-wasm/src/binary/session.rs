@@ -307,8 +307,18 @@ impl Session {
         writer.bytes
     }
     pub fn binary_into(&mut self, input: &[u8], writer: &mut Writer) -> Result<()> {
+        self.binary_decoded_into(super::decode_session(input), writer)
+    }
+    #[cfg(test)]
+    pub(super) fn binary_decoded(&mut self, packet: Result<Packet>) -> Vec<u8> {
+        let mut writer = Writer::new();
+        self.binary_decoded_into(packet, &mut writer)
+            .expect("Unbounded ABI writer");
+        writer.bytes
+    }
+    fn binary_decoded_into(&mut self, packet: Result<Packet>, writer: &mut Writer) -> Result<()> {
         writer.bytes.clear();
-        let packet = match super::decode_session(input) {
+        let packet = match packet {
             Ok(p) => p,
             Err(e) => return error_packet_into(Header::default(), e, None, writer),
         };
