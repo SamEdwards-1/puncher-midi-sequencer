@@ -10,7 +10,10 @@ import {
   type EngineEvent,
   type EngineSnapshot,
   encodeBinaryMessage,
+  HEADER_OFFSET,
   inspectBinaryMessage,
+  peekBinaryHeader,
+  recordSpan,
   type StepIndex,
   type VoiceIndex,
 } from "@midiseq/core"
@@ -282,9 +285,11 @@ export class RawPlaybackResult {
     const output = new ArrayBuffer(size),
       bytes = new Uint8Array(output),
       view = new DataView(output)
+    // Reuse the encoder's header, with the length and count of the spliced
+    // packet (layout: encodeBinaryMessage in @midiseq/core).
     bytes.set(new Uint8Array(suffix, 0, BINARY_HEADER_BYTES))
-    view.setUint32(8, size, true)
-    view.setUint32(12, count, true)
+    view.setUint32(HEADER_OFFSET.byteLength, size, true)
+    view.setUint32(HEADER_OFFSET.count, count, true)
     let offset = BINARY_HEADER_BYTES
     for (const event of this.events) {
       bytes.set(event, offset)
@@ -303,12 +308,16 @@ export const nativeSnapshotRecord = (buffer: ArrayBuffer): Uint8Array => {
     offset = BINARY_HEADER_BYTES
   if (
     view.byteLength < offset + 8 ||
-    view.getUint32(12, true) !== 2 ||
+    peekBinaryHeader(view).count !== 2 ||
     view.getUint16(offset, true) !== 42
   )
     fail("Native playback snapshot missing")
-  const end = offset + 8 + view.getUint32(offset + 4, true),
-    aligned = end + ((8 - (end % 8)) % 8)
+  let aligned: number
+  try {
+    aligned = recordSpan(view, offset).next
+  } catch {
+    return fail("Native playback snapshot bounds")
+  }
   if (aligned > view.byteLength - 8 || view.getUint16(aligned, true) !== 40)
     fail("Native playback snapshot bounds")
   return new Uint8Array(buffer, offset, aligned - offset)
@@ -538,8 +547,12 @@ function* decodeRounds(
       bytes = new Uint8Array(snapshotPacket),
       packetView = new DataView(snapshotPacket)
     bytes.set(header)
-    packetView.setUint32(8, snapshotPacket.byteLength, true)
-    packetView.setUint32(12, 1, true)
+    packetView.setUint32(
+      HEADER_OFFSET.byteLength,
+      snapshotPacket.byteLength,
+      true,
+    )
+    packetView.setUint32(HEADER_OFFSET.count, 1, true)
     bytes.set(record, BINARY_HEADER_BYTES)
     const decoded = decodeBinaryMessage(snapshotPacket)
     if (
@@ -613,11 +626,8 @@ function* playbackSteps(
   // three metadata views; it avoids allocating an event view/object graph before
   // cooperative decoding begins. Claimed async input has exclusive ownership.
   for (let i = 0; i < identity.count; i++) {
-    const tag = view.getUint16(offset, true),
-      length = view.getUint32(offset + 4, true),
-      payload = offset + 8,
-      end = payload + length
-    offset = end + ((8 - (end % 8)) % 8)
+    const { tag, length, payload, next } = recordSpan(view, offset)
+    offset = next
     if (tag >= 32 && tag <= 37) {
       if (phase !== 0) fail("Playback event after terminal metadata")
       eventEnd = offset
@@ -667,12 +677,9 @@ function* playbackSteps(
   if (!status || !progress) fail("Playback terminal progress missing")
   offset = BINARY_HEADER_BYTES
   for (let i = 0; i < stats.events; i++) {
-    const tag = view.getUint16(offset, true),
-      length = view.getUint32(offset + 4, true),
-      payload = offset + 8,
-      end = payload + length
+    const { tag, payload, next } = recordSpan(view, offset)
     events.push(eventFromBytes(tag, view, payload))
-    offset = end + ((8 - (end % 8)) % 8)
+    offset = next
     if ((i + 1) % 256 === 0 && offset < eventEnd) yield
   }
   const decoded = frame

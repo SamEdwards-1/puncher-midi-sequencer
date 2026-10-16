@@ -163,7 +163,6 @@ export const createWorkerAudioRenderer = (
       const patchSnapshot = snapshotExportPatch(patch, leased.patchSnapshot)
       const prepared = leased.sender.prepare(job, job, patchSnapshot, {
         kind: "export",
-        patch,
         options: {
           passes: settings.settings.passes,
           seed: settings.seed,

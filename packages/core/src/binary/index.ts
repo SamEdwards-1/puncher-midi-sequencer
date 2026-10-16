@@ -13,9 +13,15 @@ export {
   decodeBinaryMessage,
   decodeBinaryRecord,
   encodeBinaryMessage,
+  HEADER_OFFSET,
   inspectBinaryMessage,
+  peekBinaryHeader,
+  RECORD_ALIGN_BYTES,
+  RECORD_PREFIX_BYTES,
+  recordSpan,
 } from "./protocol"
 export {
+  ACTION_KEYS,
   BINARY_HEADER_BYTES,
   BINARY_LIMITS,
   BINARY_SCALAR_FIELDS,
@@ -30,4 +36,8 @@ export {
   type BinaryResult,
   type BinaryRootFields,
   type BinaryScalarField,
+  BOOLEAN_SCALAR_FIELDS,
+  MOD_OUT_SOURCES,
+  ROOT_SCALAR_FIELDS,
+  VOICE_SCALAR_FIELDS,
 } from "./types"

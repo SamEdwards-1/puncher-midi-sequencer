@@ -58,6 +58,47 @@ export const BINARY_SCALAR_FIELDS = [
   "maxNotesPerStep",
 ] as const
 export type BinaryScalarField = (typeof BINARY_SCALAR_FIELDS)[number]
+// Which scalar fields a scalarPatch/savedScalarPatch may target (#379). The
+// TypeScript validator, the app's delta encoder and the resident facade's
+// incremental path all read these; they must match the Rust validator
+// (BINARY_ABI.md "scalar"). A field added here needs the Rust side too.
+export const ROOT_SCALAR_FIELDS = [
+  "transposeAmt",
+  "size",
+  "syncVoices",
+  "maxNotesPerStep",
+] as const satisfies readonly BinaryScalarField[]
+export const VOICE_SCALAR_FIELDS = [
+  "gate",
+  "velocity",
+  "transposeAmt",
+  "enabled",
+  "channel",
+  "program",
+  "patternLength",
+] as const satisfies readonly BinaryScalarField[]
+/** Scalar fields carried as 0/1 on the wire and booleans in PatchJSON. */
+export const BOOLEAN_SCALAR_FIELDS = [
+  "enabled",
+  "syncVoices",
+] as const satisfies readonly BinaryScalarField[]
+/** Bit order of the controls record's action mask (BINARY_ABI.md "controls"). */
+export const ACTION_KEYS = [
+  "hold",
+  "sync",
+  "flip",
+  "transpose",
+] as const satisfies readonly (keyof EngineActions)[]
+export const MOD_OUT_SOURCES = [
+  "seqX",
+  "seqY",
+  "phase",
+  "actionOr",
+  "voice1Random",
+  "voice2Random",
+  "voice3Random",
+  "voice4Random",
+] as const satisfies readonly ModOutJSON["source"][]
 export type BinaryRootFields = Partial<
   Pick<
     PatchJSON,
