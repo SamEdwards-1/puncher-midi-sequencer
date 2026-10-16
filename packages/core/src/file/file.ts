@@ -19,11 +19,12 @@ import {
   withJumpProbabilities,
   withoutDotAccentOrVelocity,
   withoutEuclidBesidePreset,
+  withoutSequencerAutomation,
   withScaleNames,
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 10
+export const FILE_VERSION = 11
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -127,6 +128,11 @@ export type ParseResult =
  * Nothing in an older file changes; the version keeps a version-9 app, which
  * would drop the presets and read a range ending on a slot as running to the
  * last built-in preset, from opening a newer file.
+ *
+ * 10 → 11: the sequencer's size, direction, loop, scale, tonic, transpose
+ * and recording fit can no longer be modulated: set once and left. Any
+ * modulation of them is dropped before the check, their CCs' envelopes
+ * staying as plain CC envelopes (renames.ts).
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
@@ -170,6 +176,9 @@ const brought = (json: unknown): unknown => {
   }
   if (savedBefore(json, 9)) {
     patch = withoutEuclidBesidePreset(patch ?? json.patch)
+  }
+  if (savedBefore(json, 11)) {
+    patch = withoutSequencerAutomation(patch ?? json.patch)
   }
   return patch === undefined ? json : { ...(json as object), patch }
 }

@@ -253,7 +253,7 @@ describe("envelope geometry", () => {
     expect(fitted("exclude")).toEqual([61, 64])
   })
 
-  it("reaches the fits and scales a step modulates to, on that step alone", () => {
+  it("reaches the fits a step modulates to, on that step alone", () => {
     let patch = setStepNotes(createDefaultPatch(), 0, [61])
     patch = setStepNotes(patch, 1, [63])
     patch = setStepNotes(patch, 2, [63])
@@ -265,13 +265,7 @@ describe("envelope geometry", () => {
       from: "up",
       to: "ignore",
     }
-    const scales: ModulationJSON = {
-      target: { kind: "sequencer", setting: "scale" },
-      cc: 4,
-      from: "major",
-      to: "minor",
-    }
-    patch = { ...patch, modulations: [fits, scales] }
+    patch = { ...patch, modulations: [fits] }
     const fitsOn = (shape: "steps" | "ramps") =>
       addEnvelope(patch, 1, {
         cc: 3,
@@ -286,14 +280,6 @@ describe("envelope geometry", () => {
     expect(patchNoteKeys(fitsOn("steps"))).toEqual([63, 64])
     // ramping, it passes through down to D, and exclude, on the way
     expect(patchNoteKeys(fitsOn("ramps"))).toEqual([62, 63, 64])
-    // step 3's D#, left out of C major, is in C minor
-    expect(patchNoteKeys(patch)).toEqual([])
-    patch = addEnvelope(patch, 2, {
-      cc: 4,
-      channel: 1,
-      points: [{ time: 0, value: modulationCC(scales, "minor") }],
-    })
-    expect(patchNoteKeys(patch)).toEqual([63])
   })
 
   it("reaches the keys Transpose moves the notes to while it is on", () => {

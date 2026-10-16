@@ -237,10 +237,7 @@ const fr: Translation = {
   "sequencer-modulation-remove-hint":
     "Le CC cesse de moduler ce paramètre. Ses enveloppes restent, en tant que CC.",
   "sequencer-modulation-tab-transpose-fit": "Ajust. transp.",
-  "sequencer-modulation-tab-tonic": "Tonique",
   "sequencer-modulation-tab-sequencer-pace": "Cadence séq.",
-  "sequencer-modulation-tab-sequencer-transpose": "Transp. séq.",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "Ajust. enreg.",
   "sequencer-modulation-modulates": "Module {target}",
   "sequencer-undo": "Annuler",
   "sequencer-redo": "Rétablir",

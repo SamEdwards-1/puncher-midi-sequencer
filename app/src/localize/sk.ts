@@ -241,10 +241,7 @@ const sk: Translation = {
   "sequencer-modulation-remove-hint":
     "CC prestane modulovať toto nastavenie. Jeho obálky ostanú ako CC.",
   "sequencer-modulation-tab-transpose-fit": "Do stupnice",
-  "sequencer-modulation-tab-tonic": "Tónika",
   "sequencer-modulation-tab-sequencer-pace": "Rýchlosť sekv.",
-  "sequencer-modulation-tab-sequencer-transpose": "Transp. sekv.",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "Pri nahrávaní",
   "sequencer-modulation-modulates": "Moduluje {target}",
   "sequencer-undo": "Späť",
   "sequencer-redo": "Znova",

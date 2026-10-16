@@ -9,7 +9,6 @@ import { FC, ReactNode, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES, scaleLabel } from "../../theory/scales"
-import { ModulatedControl } from "../Modulation/ModulatedField"
 import { ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
 import { Sheet } from "../Sheet/Sheet"
 import {
@@ -20,6 +19,7 @@ import {
   STRIP_SHEET_LABEL,
   STRIP_SHEET_ROW,
   StripControl,
+  StripPlain,
   StripRow,
 } from "../Strip/Strip"
 import { IconButton } from "../ui/Button"
@@ -183,8 +183,7 @@ const SequenceSheet: FC<{
   summary: string
   onClose: () => void
 }> = ({ sequencer, summary, onClose }) => {
-  const { settings, shownScale, tonicShown, nameShown, guesses, best, detect } =
-    sequencer
+  const { settings, guesses, best, detect } = sequencer
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
@@ -212,22 +211,15 @@ const SequenceSheet: FC<{
       >
         {/* its steps */}
         {/* steps past the size are kept, and come back as it grows */}
-        <StripControl
-          label={localized["sequencer-size"]}
-          target={target("size")}
-          sheet
-          className="w-44"
-        >
-          {(shown) => (
-            <Stepper
-              label={localized["sequencer-size"]}
-              value={shown(settings.size)}
-              min={1}
-              max={MAX_STEPS}
-              onChange={(size) => editSequencer({ size }, "size")}
-            />
-          )}
-        </StripControl>
+        <StripPlain label={localized["sequencer-size"]} sheet className="w-44">
+          <Stepper
+            label={localized["sequencer-size"]}
+            value={settings.size}
+            min={1}
+            max={MAX_STEPS}
+            onChange={(size) => editSequencer({ size }, "size")}
+          />
+        </StripPlain>
 
         <StripControl
           label={localized["sequencer-pace"]}
@@ -246,52 +238,46 @@ const SequenceSheet: FC<{
         </StripControl>
 
         {/* the way it goes as glyphs, the one chosen named under its name */}
-        <StripControl
-          label={(shown) => (
+        <StripPlain
+          label={
             <>
               {localized["sequencer-direction"]}
               <small className="mt-bar block text-tiny text-fg-tertiary">
-                {localized[`sequencer-direction-${shown(settings.direction)}`]}
+                {localized[`sequencer-direction-${settings.direction}`]}
               </small>
             </>
-          )}
-          target={target("direction")}
+          }
           sheet
         >
-          {(shown) => (
-            <Choices
-              label={localized["sequencer-direction"]}
-              value={shown(settings.direction)}
-              options={DIRECTIONS.map((value) => ({
-                value,
-                text: localized[`sequencer-direction-${value}`],
-                icon: <DirectionIcon direction={value} size={18} />,
-              }))}
-              onPick={(direction) => editSequencer({ direction })}
-            />
-          )}
-        </StripControl>
+          <Choices
+            label={localized["sequencer-direction"]}
+            value={settings.direction}
+            options={DIRECTIONS.map((value) => ({
+              value,
+              text: localized[`sequencer-direction-${value}`],
+              icon: <DirectionIcon direction={value} size={18} />,
+            }))}
+            onPick={(direction) => editSequencer({ direction })}
+          />
+        </StripPlain>
 
-        <StripControl
+        <StripPlain
           label={localized["sequencer-loop"]}
-          target={target("loop")}
           sheet
           rowClassName={STACKS}
         >
-          {(shown) => (
-            <Choices
-              label={localized["sequencer-loop"]}
-              value={shown(settings.loop.mode)}
-              options={LOOP_MODES.map((value) => ({
-                value,
-                text: localized[`sequencer-loop-${value}`],
-              }))}
-              onPick={(mode) =>
-                editSequencer({ loop: { ...settings.loop, mode } })
-              }
-            />
-          )}
-        </StripControl>
+          <Choices
+            label={localized["sequencer-loop"]}
+            value={settings.loop.mode}
+            options={LOOP_MODES.map((value) => ({
+              value,
+              text: localized[`sequencer-loop-${value}`],
+            }))}
+            onPick={(mode) =>
+              editSequencer({ loop: { ...settings.loop, mode } })
+            }
+          />
+        </StripPlain>
 
         {/* a custom loop brings its end in under it */}
         {settings.loop.mode === "custom" && (
@@ -318,9 +304,8 @@ const SequenceSheet: FC<{
 
         <Rule />
 
-        {/* its pitch: two selects, each with a gear of its own, offering the
-            scales a modulation can reach, and the wand, which takes the best
-            of those found in the notes; they are chips under them */}
+        {/* its pitch: two selects, and the wand, which takes the best of
+            those found in the notes; they are chips under them */}
         <div className={cn(STRIP_SHEET_ROW, STACKS)}>
           <span aria-hidden className={STRIP_SHEET_LABEL}>
             {localized["sequencer-scale"]}
@@ -328,28 +313,21 @@ const SequenceSheet: FC<{
           <div className="flex min-w-0 items-center gap-group [&>[data-detect]]:size-11">
             <ScaleSelects
               className="flex-1"
-              scale={shownScale}
+              scale={settings.scale}
               onScale={editScale}
               choices={SEQUENCER_SCALE_CHOICES}
-              wrap={(part, select) => {
-                const shown = part === "tonic" ? tonicShown : nameShown
-                return (
-                  <ModulatedControl
-                    target={target(part)}
-                    live={shown.showing !== undefined}
-                    control={shown.control}
-                    className={
-                      part === "tonic"
-                        ? "w-16 flex-none [&_.ds-combobox]:w-full"
-                        : "min-w-0 flex-1"
-                    }
-                    // its gear left of it would sit on the tonic (2.5.8)
-                    beside={part !== "tonic"}
-                  >
-                    {select}
-                  </ModulatedControl>
-                )
-              }}
+              wrap={(part, select) => (
+                <div
+                  className={cn(
+                    "grid",
+                    part === "tonic"
+                      ? "w-16 flex-none [&_.ds-combobox]:w-full"
+                      : "min-w-0 flex-1",
+                  )}
+                >
+                  {select}
+                </div>
+              )}
             />
             <IconButton
               aria-label={localized["sequencer-scale-detect"]}
@@ -374,43 +352,37 @@ const SequenceSheet: FC<{
           onScale={editScale}
         />
 
-        <StripControl
+        <StripPlain
           label={localized["sequencer-transpose-amt"]}
-          target={target("transposeAmt")}
           sheet
           className="w-44"
         >
-          {(shown) => (
-            <Stepper
-              label={localized["sequencer-transpose-amt"]}
-              value={shown(settings.transposeAmt)}
-              min={-24}
-              max={24}
-              onChange={(transposeAmt) =>
-                editSequencer({ transposeAmt }, "transpose-amt")
-              }
-            />
-          )}
-        </StripControl>
+          <Stepper
+            label={localized["sequencer-transpose-amt"]}
+            value={settings.transposeAmt}
+            min={-24}
+            max={24}
+            onChange={(transposeAmt) =>
+              editSequencer({ transposeAmt }, "transpose-amt")
+            }
+          />
+        </StripPlain>
 
-        <StripControl
+        <StripPlain
           label={localized["sequencer-record-fit"]}
-          target={target("transposeFit")}
           sheet
           rowClassName={STACKS}
         >
-          {(shown) => (
-            <Choices
-              label={localized["sequencer-record-fit"]}
-              value={shown(settings.transposeFit)}
-              options={SCALE_FITS.map((fit) => ({
-                value: fit,
-                text: localized[`sequencer-scale-fit-${fit}`],
-              }))}
-              onPick={(transposeFit) => editSequencer({ transposeFit })}
-            />
-          )}
-        </StripControl>
+          <Choices
+            label={localized["sequencer-record-fit"]}
+            value={settings.transposeFit}
+            options={SCALE_FITS.map((fit) => ({
+              value: fit,
+              text: localized[`sequencer-scale-fit-${fit}`],
+            }))}
+            onPick={(transposeFit) => editSequencer({ transposeFit })}
+          />
+        </StripPlain>
 
         <Rule />
 

@@ -1,13 +1,7 @@
 import { createDefaultJump } from "../entities/defaults"
 import { stepPace } from "../entities/modulation"
 import { paceBeats } from "../entities/paces"
-import {
-  MAX_STEPS,
-  PatchJSON,
-  StepIndex,
-  StepJSON,
-  VoiceIndex,
-} from "../entities/types"
+import { PatchJSON, StepIndex, StepJSON, VoiceIndex } from "../entities/types"
 import { DEFAULT_ACCENT_AMOUNT } from "../entities/velocity"
 import {
   createEngine,
@@ -194,20 +188,14 @@ const landing = (
   const options = { seed, accentAmount }
   // unflipped, a position is its stored step
   const reachable = playableSteps(patch, false).includes(step)
-  const changingRange = patch.modulations.some(
-    ({ target }) =>
-      target.kind === "sequencer" &&
-      (target.setting === "size" || target.setting === "loop"),
-  )
-  if (!reachable && !changingRange) {
+  if (!reachable) {
     return alone(patch, step, options, factory)
   }
 
   const engine = factory(patch, options)
   engine.start(0)
   try {
-    const searched =
-      SEARCH_PASSES * (changingRange ? MAX_STEPS : stepCount(patch.size))
+    const searched = SEARCH_PASSES * stepCount(patch.size)
     for (let count = 0; count < searched; count++) {
       const window = nextWindow(engine)
       if (window.landed?.step === step) {

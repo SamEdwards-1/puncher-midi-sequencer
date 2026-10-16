@@ -21,7 +21,7 @@ Click the gear again to change the mapping, find the affected steps, or remove t
 
 ## When changes take effect {#timing}
 
-A step's duration is determined by the sequencer pace when the step begins. Voices follow their envelopes as they play. Size, Direction, and Loop are read from the outgoing step at each transition. **Sync voices** is read as each step begins, so its envelope's Off/On value at the start of the step decides whether the voices restart there. Changes to Size or Notes per step keep the underlying stored steps and notes.
+A step's duration is determined by the sequencer pace when the step begins. Voices follow their envelopes as they play. **Sync voices** is read as each step begins, so its envelope's Off/On value at the start of the step decides whether the voices restart there. Changes to Notes per step keep the underlying stored steps and notes.
 
 **Hold**, **Sync**, **Flip**, and **Transpose** also accept modulation from their action buttons' gears. Their envelopes use Off and On. Hold and Flip are read at step end, Sync at step entry, and Transpose at each note.
 
@@ -29,7 +29,7 @@ A voice's **Enable** switch has a gear too, with Off and On, so an envelope can 
 
 A voice's **Channel** and **Instrument** have gears as well. A modulated channel moves the voice's notes to another MIDI channel as they start. A modulated instrument sends the built-in synth a program change before the voice's next note whenever the instrument changes, and switches back on steps without an envelope. MIDI exports include those program changes.
 
-The sequencer's **Scale** has two gears, one on the tonic and one on the scale, so an envelope can move the key, the scale, or both. The tonic alone keeps whichever scale the patch has. Patches saved before this split keep their scale modulation's range of scale names.
+The sequencer's **Size**, **Direction**, **Loop**, **Scale** (with its tonic), **Transpose** and **Recording fit** have no gear: they are set once and left, so a step moving them has no use. Patches saved with a modulation of any of them open without it, and its envelopes stay as plain CCs. A voice's own Transpose and Scale fit keep their gears.
 
 The small **Hold**, **Sync**, **Flip**, and **Transpose** icons in the grid's title bar show the same gears on hover as the buttons under the grid.
 

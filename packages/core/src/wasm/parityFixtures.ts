@@ -124,18 +124,9 @@ export const parityFixtures = (): { name: string; patch: PatchJSON }[] => {
     ].map(
       (setting) => ({ kind: "voice", voice: 0, setting }) as ModulationTarget,
     ),
-    ...[
-      "pace",
-      "tonic",
-      "scale",
-      "transposeFit",
-      "size",
-      "direction",
-      "loop",
-      "transposeAmt",
-      "maxNotesPerStep",
-      "syncVoices",
-    ].map((setting) => ({ kind: "sequencer", setting }) as ModulationTarget),
+    ...["pace", "maxNotesPerStep", "syncVoices"].map(
+      (setting) => ({ kind: "sequencer", setting }) as ModulationTarget,
+    ),
     ...["articulation", "ratchet", "probability", "condition"].map(
       (setting) =>
         ({ kind: "dot", voice: 0, dot: 1, setting }) as ModulationTarget,

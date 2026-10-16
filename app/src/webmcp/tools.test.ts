@@ -996,31 +996,43 @@ describe("set_modulations", () => {
   it("binds the additional sequencer controls and rejects a voice for them", async () => {
     const result = await call("set_modulations", {
       modulations: [
-        { setting: "size", from: 2, to: 16 },
-        { setting: "direction", from: "Forwards", to: "Backwards" },
-        { setting: "loop", from: "recorded", to: "custom" },
-        { setting: "transpose_amt", from: -12, to: 12 },
-        { setting: "transpose_fit", from: "up", to: "down" },
         { setting: "step_notes", from: 1, to: 4 },
         { setting: "sync_voices", from: "off", to: "on" },
       ],
     })
     expect(result.error).toBeUndefined()
     expect(patch().modulations.map(({ target }) => target)).toEqual(
-      [
-        "size",
-        "direction",
-        "loop",
-        "transposeAmt",
-        "transposeFit",
-        "maxNotesPerStep",
-        "syncVoices",
-      ].map((setting) => ({ kind: "sequencer", setting })),
+      ["maxNotesPerStep", "syncVoices"].map((setting) => ({
+        kind: "sequencer",
+        setting,
+      })),
     )
     const invalid = await call("set_modulations", {
-      modulations: [{ setting: "size", voice: 1 }],
+      modulations: [{ setting: "step_notes", voice: 1 }],
     })
     expect(invalid.error).toContain("give no voice")
+  })
+
+  it("refuses the sequencer's size, direction, loop, scale, tonic, transpose and fit, which are set once and left", async () => {
+    for (const setting of [
+      "size",
+      "direction",
+      "loop",
+      "scale",
+      "tonic",
+      "transpose_amt",
+      "transpose_fit",
+    ]) {
+      const refused = await call("set_modulations", {
+        modulations: [{ setting }],
+      })
+      // a voice's own transpose and fit still take a voice, and only one
+      expect(refused.error, setting).toMatch(
+        setting.startsWith("transpose_")
+          ? /give the voice/
+          : /^modulations\[0\]\.setting can't be/,
+      )
+    }
   })
   it("refuses a voice's Euclidean modulation beside its preset's", async () => {
     await call("set_modulations", {
@@ -1160,8 +1172,8 @@ describe("set_modulations", () => {
     const made = await call("set_modulations", {
       modulations: [
         { setting: "pace", cc: 21 },
-        { setting: "scale", cc: 22, from: "minor", to: "minor blues" },
-        { setting: "tonic", cc: 26, from: "C", to: "B" },
+        { setting: "sync_voices", cc: 22, from: "off", to: "on" },
+        { setting: "step_notes", cc: 26, from: 1, to: 3 },
         { setting: "condition", voice: 2, dot: 5, cc: 27, to: "8:8" },
         { setting: "sync", voice: 3, cc: 23 },
         { setting: "hold", cc: 24, from: "off", to: "on" },
@@ -1182,8 +1194,8 @@ describe("set_modulations", () => {
       ),
     ).toEqual([
       ["Sequencer · Pace", "16bar", "32ndT"],
-      ["Sequencer · Scale", "minor", "minor blues"],
-      ["Sequencer · Scale tonic", "C", "B"],
+      ["Sequencer · Sync voices", false, true],
+      ["Sequencer · Notes per step", 1, 3],
       ["Voice 2 · Dot 5 · Condition", "always", "8:8"],
       ["Voice 3 · Sync", false, true],
       ["Actions · Hold", false, true],
@@ -1218,8 +1230,8 @@ describe("set_modulations", () => {
     expect(await refused({ setting: "hold", voice: 1 })).toBe(
       "modulations[0]: hold is an action for the whole sequence, so give no voice",
     )
-    expect(await refused({ setting: "scale", voice: 1 })).toBe(
-      "modulations[0]: scale is the sequencer's, so give no voice",
+    expect(await refused({ setting: "sync_voices", voice: 1 })).toBe(
+      "modulations[0]: sync_voices is the sequencer's, so give no voice",
     )
     expect(await refused({ setting: "tempo" })).toMatch(
       /^modulations\[0\]\.setting can't be "tempo"; it is one of enabled, pace, gate/,
@@ -1238,16 +1250,16 @@ describe("set_modulations", () => {
     )
 
     await call("set_modulations", {
-      modulations: [{ setting: "scale", cc: 22 }],
+      modulations: [{ setting: "sync_voices", cc: 22 }],
     })
     expect(await refused({ setting: "rule", voice: 1, cc: 22 })).toBe(
-      "modulations[0]: CC 22 drives Sequencer · Scale already, and a CC drives one setting, so give another cc",
+      "modulations[0]: CC 22 drives Sequencer · Sync voices already, and a CC drives one setting, so give another cc",
     )
-    expect(await refused({ setting: "scale" })).toBe(
-      "modulations[0] changes nothing: Sequencer · Scale is modulated already, so give its cc, from or to, or remove it",
+    expect(await refused({ setting: "sync_voices" })).toBe(
+      "modulations[0] changes nothing: Sequencer · Sync voices is modulated already, so give its cc, from or to, or remove it",
     )
-    expect(await refused({ setting: "scale", remove: true, cc: 3 })).toBe(
-      "modulations[0]: remove takes Sequencer · Scale's modulation away, so give no cc",
+    expect(await refused({ setting: "sync_voices", remove: true, cc: 3 })).toBe(
+      "modulations[0]: remove takes Sequencer · Sync voices's modulation away, so give no cc",
     )
     expect(patch().modulations).toHaveLength(1)
   })
