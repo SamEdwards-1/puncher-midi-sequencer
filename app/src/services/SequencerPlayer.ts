@@ -219,7 +219,10 @@ export class SequencerPlayer {
   private tempo: number
   private anchorTime = 0
   private anchorBeat = 0
-  // Earlier clock segments remain valid until a delayed output reaches its pivot.
+  // Earlier clock segments remain valid until a delayed output reaches its
+  // pivot. Invariant: when non-empty, its last entry is the anchor, and
+  // beatAt/timeAt read it before the anchor, so every anchor move goes
+  // through setClock, which either pivots (pushes) or clears it (#375).
   private clockHistory: ClockAnchor[] = []
   private transportFrom = 0
   // rendered events not yet due for scheduling, in beat order
@@ -654,9 +657,9 @@ export class SequencerPlayer {
     )
     const error = target - this.timeAt(beat)
     const correction = Math.max(-2, Math.min(2, error * 0.2))
-    this.anchorBeat = this.beatAt(time)
-    this.anchorTime = time + correction
-    if (bpm !== null) this.tempo = bpm
+    this.setClock(this.beatAt(time), time + correction, bpm ?? this.tempo, {
+      pivot: false,
+    })
   }
 
   private transportMessage(
@@ -788,15 +791,17 @@ export class SequencerPlayer {
     }
     this.previewRequest++
     const now = this.now()
-    this.tempo = this.patch.tempo
-    this.anchorTime = Math.max(
-      now + this.router.minimumLeadMs(now),
-      (syncTime ?? now) + this.startDelay(now),
+    this.setClock(
+      beat,
+      Math.max(
+        now + this.router.minimumLeadMs(now),
+        (syncTime ?? now) + this.startDelay(now),
+      ),
+      this.patch.tempo,
+      { pivot: false },
     )
-    this.anchorBeat = beat
     this.transportFrom = beat
     this.heldUntil = 0
-    this.clockHistory = []
     this.pending = []
     this.sent = []
     this.scheduledUntil = now
@@ -878,10 +883,9 @@ export class SequencerPlayer {
       ...this.dotMarks,
       ...this.rounds,
     ].filter((mark) => mark.time > pausedAt)
-    this.tempo = this.patch.tempo
-    this.clockHistory = []
-    this.anchorTime = resumeAt
-    this.anchorBeat = syncBeat ?? this.pausedBeat
+    this.setClock(syncBeat ?? this.pausedBeat, resumeAt, this.patch.tempo, {
+      pivot: false,
+    })
     // Pause cancels queued notes. Resume remaps their visual marks onto the
     // same new beat clock as the replayed events; a hold is not wall time.
     for (const mark of futureMarks) mark.time = this.timeAt(mark.beat)
@@ -1001,6 +1005,7 @@ export class SequencerPlayer {
     const ahead = this.sent.findIndex(({ time }) => time > now)
     this.sent = ahead === -1 ? [] : this.sent.slice(ahead)
 
+    this.pruneClockHistory()
     if (this.rendering) {
       this.publish(now)
       return
@@ -1012,12 +1017,13 @@ export class SequencerPlayer {
         // Keep the tempo of everything already queued; the edit begins at
         // its settled horizon, including a hold's fixed release deadline.
         const beat = this.dispatchedBeat()
-        this.pivotClock(beat, this.timeAt(beat), this.patch.tempo)
+        this.setClock(beat, this.timeAt(beat), this.patch.tempo, {
+          pivot: true,
+        })
       } else {
-        this.anchorBeat = this.beatAt(now)
-        this.anchorTime = now
-        this.tempo = this.patch.tempo
-        this.clockHistory = []
+        this.setClock(this.beatAt(now), now, this.patch.tempo, {
+          pivot: false,
+        })
       }
     }
 
@@ -1063,7 +1069,12 @@ export class SequencerPlayer {
       if (this.router.minimumLeadMs(now) > 0) {
         this.holdClock(this.dispatchedBeat(), deliveryStall)
       } else {
-        this.anchorTime += deliveryStall
+        this.setClock(
+          this.anchorBeat,
+          this.anchorTime + deliveryStall,
+          this.tempo,
+          { pivot: false },
+        )
       }
       this.stats.stall(deliveryStall)
     }
@@ -1254,8 +1265,12 @@ export class SequencerPlayer {
     if (this.router.minimumLeadMs(now) > 0) {
       this.holdClock(this.dispatchedBeat(), overdue)
     } else {
-      this.anchorBeat = this.behindAt ?? this.beatAt(this.scheduledUntil)
-      this.anchorTime = now
+      this.setClock(
+        this.behindAt ?? this.beatAt(this.scheduledUntil),
+        now,
+        this.tempo,
+        { pivot: false },
+      )
     }
     this.stats.stall(overdue)
   }
@@ -1344,10 +1359,28 @@ export class SequencerPlayer {
   }
 
   private holdClock(beat: number, delay: number) {
-    this.pivotClock(beat, this.timeAt(beat) + delay, this.tempo)
+    this.setClock(beat, this.timeAt(beat) + delay, this.tempo, { pivot: true })
   }
 
-  private pivotClock(beat: number, time: number, tempo: number) {
+  /**
+   * The one way the clock anchor moves. A pivot keeps the segment already
+   * handed to a buffered output valid up to `time`, so what it holds queued
+   * stays in step; any other move discards the history, which would
+   * otherwise shadow the new anchor (see clockHistory).
+   */
+  private setClock(
+    beat: number,
+    time: number,
+    tempo: number,
+    { pivot }: { pivot: boolean },
+  ) {
+    if (!pivot) {
+      this.clockHistory = []
+      this.anchorBeat = beat
+      this.anchorTime = time
+      this.tempo = tempo
+      return
+    }
     if (this.clockHistory.length === 0) {
       this.clockHistory.push({
         beat: this.anchorBeat,
@@ -1372,9 +1405,11 @@ export class SequencerPlayer {
     this.pruneClockHistory()
   }
 
-  private pruneClockHistory(at?: number) {
+  // Drops segments a buffered output has passed. Only ever at the
+  // conservative now: pruning at a future time would drop a segment
+  // `beatAt(now)` still needs in the same tick.
+  private pruneClockHistory() {
     const now =
-      at ??
       this.pausedAt ??
       Math.min(this.now(), Math.max(this.scheduledUntil, this.heldUntil))
     while (this.clockHistory.length > 1 && this.clockHistory[1].time <= now) {
@@ -1385,8 +1420,8 @@ export class SequencerPlayer {
     }
   }
 
+  // Pure: safe to ask about any time, past or future.
   private beatAt(time: number): number {
-    this.pruneClockHistory(time)
     if (this.clockHistory.length === 0) {
       return this.anchorBeat + ((time - this.anchorTime) * this.tempo) / 60000
     }
@@ -1401,8 +1436,8 @@ export class SequencerPlayer {
     return Math.min(beat, this.clockHistory[index + 1]?.beat ?? Infinity)
   }
 
+  // Pure, like beatAt.
   private timeAt(beat: number): number {
-    this.pruneClockHistory()
     if (this.clockHistory.length === 0) {
       return this.anchorTime + ((beat - this.anchorBeat) * 60000) / this.tempo
     }

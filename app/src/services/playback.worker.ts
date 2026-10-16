@@ -7,14 +7,28 @@ import {
 import type { PlaybackMessage, PlaybackReply } from "./playbackProtocol"
 import { PlaybackResync, PlaybackRunner } from "./playbackRunner"
 
-const start = performance.now(),
-  backend =
-    import.meta.env.VITE_PLAYBACK_ENGINE === "wasm" ? "wasm" : "typescript"
+const start = performance.now()
+// The opt-in WASM runtime falls back to the TypeScript engine when it fails
+// to load (asset missing, CSP, offline cache): an `error` here would stop
+// the player and panic every output, and the next Play would only repeat
+// it (#373). Malformed protocol traffic still fails hard below.
 const initializing = (
-  backend === "wasm"
-    ? loadWasmRuntime().then((runtime) => runtime.createEngine)
-    : Promise.resolve(createEngine)
-).then((factory) => {
+  import.meta.env.VITE_PLAYBACK_ENGINE === "wasm"
+    ? loadWasmRuntime().then(
+        (runtime) => ({
+          backend: "wasm" as const,
+          factory: runtime.createEngine,
+        }),
+        (error: unknown) => {
+          console.warn(
+            "WASM playback engine failed to load; using the TypeScript engine",
+            error,
+          )
+          return { backend: "typescript" as const, factory: createEngine }
+        },
+      )
+    : Promise.resolve({ backend: "typescript" as const, factory: createEngine })
+).then(({ backend, factory }) => {
   self.postMessage({
     kind: "ready",
     backend,
