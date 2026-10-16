@@ -24,6 +24,7 @@ import {
   encodePlaybackSnapshotRecord,
   MAX_PLAYBACK_ROUNDS,
   nativeSnapshotRecord,
+  type PlaybackResultLimits,
   packPlaybackBatch,
   RawPlaybackResult,
 } from "./playbackResult"
@@ -53,8 +54,13 @@ export class PlaybackRunner {
   private patch: PatchJSON | null = null
   private revision = 0
   private seekBeat = 0
-  private readonly resultState = createPlaybackResultState()
-  constructor(private readonly factory: EngineFactory = createEngine) {}
+  private readonly resultState
+  constructor(
+    private readonly factory: EngineFactory = createEngine,
+    limits: PlaybackResultLimits = BINARY_LIMITS,
+  ) {
+    this.resultState = createPlaybackResultState(limits)
+  }
 
   command(command: PlaybackCommand) {
     if (command.kind === "init") {
@@ -400,7 +406,7 @@ export class PlaybackRunner {
           // Bound object-snapshot retention as it is produced, not only after all
           // rounds have accumulated. Final packing reuses this one encoding.
           const record = encodePlaybackSnapshotRecord(snapshot, identity)
-          if (record.byteLength > BINARY_LIMITS.bytes - snapshotBytes)
+          if (record.byteLength > this.resultState.limits.bytes - snapshotBytes)
             throw new BinaryProtocolError(
               "limit",
               "Playback snapshot byte budget",
