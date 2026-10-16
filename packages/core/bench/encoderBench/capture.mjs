@@ -9,7 +9,7 @@ if (!process.env.COLD_BENCH_OUT)
   throw Error("Set COLD_BENCH_OUT to the prepared scratch directory")
 const scripts = resolve(
     import.meta.dirname,
-    "../../../../../app/src/services/batchBench",
+    "../../../../../performance/batchBench",
   ),
   scratch = resolve(process.env.COLD_BENCH_OUT),
   build = resolve(scratch, "build"),

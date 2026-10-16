@@ -356,8 +356,8 @@ NaN payloads need only compare semantic NaN.
 
 ## Measurements
 
-See MEASUREMENTS.md for payload sizes and Node codec timings.
-Run `node packages/core/src/binary/measure.mjs` for the reproducible sparse/dense
+See [bench/MEASUREMENTS.md](../../bench/MEASUREMENTS.md) for payload sizes and Node codec timings.
+Run `node packages/core/bench/measure.mjs binary` for the reproducible sparse/dense
 comparison. These measure codecs alone; they are not browser transfer times,
 Rust invocation times, scheduler benchmarks, or the historical 116 ms baseline.
 Fewer bytes alone cannot establish that continuous editing is fixed: later
@@ -372,10 +372,10 @@ are handoff evidence, not portable benchmark results.
 ## Implemented ABI 2 extensions (#339)
 
 See [../wasm/BINARY_ABI.md](../wasm/BINARY_ABI.md) for the implemented native ABI,
-atomic rollback, bounded render continuation and API handoff. Packet version1
-is unchanged. Negotiated WASM-only tags19/runtimeCreate and20/runtimePatch use
+atomic rollback, bounded render continuation and API handoff. Packet version 1
+is unchanged. Negotiated WASM-only tags 19/runtimeCreate and 20/runtimePatch use
 the cold value shape of create/patch with explicit resident-runtime validation;
-tag21/scalarPatch is fixed baseRevision:f64, voice:u8 (255 root), field:u8,
+tag 21/scalarPatch is fixed baseRevision:f64, voice:u8 (255 root), field:u8,
 value:f64. Field indexes are defined by BINARY_SCALAR_FIELDS. These extensions
 are rejected by default worker ingress. Selecting receiver wasm also enforces
 an engine-command allowlist; worker-only job/transport records never execute in
@@ -383,13 +383,13 @@ Rust. Full binary snapshots remain portable continuation data between workers.
 
 ## Saved incremental extensions (#340)
 
-Tag22/savedScalarPatch shares tag21's fixed payload (baseRevision:f64,
+Tag 22/savedScalarPatch shares tag 21's fixed payload (baseRevision:f64,
 voice:u8, field:u8, value:f64), with canonical saved-field bounds. It is accepted
-by strict worker and WASM receivers; runtime-only tag21 remains worker-rejected.
-Tag23/patchDelta contains baseRevision and 1..64 ordered targeted changes in the
+by strict worker and WASM receivers; runtime-only tag 21 remains worker-rejected.
+Tag 23/patchDelta contains baseRevision and 1..64 ordered targeted changes in the
 cold value codec. Changed root/voice/modOut/step fields and complete affected
 envelope lists are validated before execution. Unknown changed fields reject.
-Point replacement retains fixed tag18. Targets and derived dependencies require
+Point replacement retains fixed tag 18. Targets and derived dependencies require
 resident preflight; revisions and later point IDs are checked against the entire
 projected batch before mutation. Native rollback moves changed fields rather
 than cloning the resident patch. Four independently written playback-v1 vectors
@@ -400,7 +400,7 @@ matching patch/session/revision. A cold receiver must reject/resync missing stat
 A present patch is always strictly validated. WASM Session rejects export either
 way; formatting and job lifecycle belong to worker adapters.
 
-See app/src/services/PLAYBACK_INGRESS.md for admission, ordering and recovery.
+See performance/playback/PLAYBACK_INGRESS.md for admission, ordering and recovery.
 
 ## Cold writer implementation
 
@@ -409,5 +409,5 @@ Already ordered object keys skip a redundant sort; arbitrary keys retain the
 same UTF-16 canonical ordering. Every property is read once during writing.
 Schema checks, depth/item/byte limits, unknown-field behavior, parser validation
 and ownership remain unchanged. Wire version/dictionary/goldens are unchanged.
-See [encoderBench/README.md](encoderBench/README.md) for measured partial cold
+See [encoderBench/README.md](../../bench/encoderBench/README.md) for measured partial cold
 mitigation and remaining schema/export snapshot costs. This does not clear #343.

@@ -125,9 +125,9 @@ The observer scopes transport inspection to the actual playback worker URL.
 Legacy object messages retain their packet/command counts and patch native-post
 samples. Binary sends inspect only MSQB magic/version/group/length, exact outer
 identity, reserved bytes, bounded record prefixes/tags/flags and alignment
-padding: at most512 ingress or131072 reply records and32MiB. For reply tag48,
-the reader checks the inner MSQRv1 frame header and at most128 round prefixes,
-including declared lengths, IDs and the cumulative32MiB reconstructed-record
+padding: at most 512 ingress or 131072 reply records and 32MiB. For reply tag 48,
+the reader checks the inner MSQRv1 frame header and at most 128 round prefixes,
+including declared lengths, IDs and the cumulative 32MiB reconstructed-record
 budget. It skips opaque snapshot values and changed-run payloads; it never
 reconstructs a snapshot or retains a base. No patch/event graph construction or
 JSON serialization occurs in the timed binary path. This is shallow observation, not a replacement for production payload

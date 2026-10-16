@@ -28,7 +28,7 @@ export class AudioRenderCancelled extends Error {
 }
 
 /** At most two concurrent exports, one worker per job, resident engines between jobs.
- * Idle owners expire after30s. Cancellation/error always destroys the affected owner. */
+ * Idle owners expire after 30s. Cancellation/error always destroys the affected owner. */
 export const createWorkerAudioRenderer = (
   createWorker = () =>
     new Worker(new URL("../audio/renderAudio.worker.ts", import.meta.url), {

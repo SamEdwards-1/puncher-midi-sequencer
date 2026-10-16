@@ -5,8 +5,8 @@ import { createRequire } from "node:module"
 import { isAbsolute, relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
-const repo = resolve(import.meta.dirname, "../../../../../"),
-  scripts = resolve(repo, "app/src/services/batchBench")
+const repo = resolve(import.meta.dirname, "../../../../"),
+  scripts = resolve(repo, "performance/batchBench")
 const base = process.argv[2]
 if (!base || !process.env.COLD_BENCH_OUT)
   throw Error(

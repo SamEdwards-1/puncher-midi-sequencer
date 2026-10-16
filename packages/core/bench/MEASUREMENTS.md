@@ -4,11 +4,11 @@ Recorded 2026-10-14 on Node v24.21.0, Windows x64, Intel i7-10750H.
 Reproduce from the repository root:
 
 ```sh
-node packages/core/src/binary/measure.mjs
+node packages/core/bench/measure.mjs binary
 ```
 
 The [runner](measure.mjs) loads the existing TypeScript sources with Vite;
-[measure.ts](measure.ts) defines all fixtures and operations. The complete
+[measureBinary.ts](measureBinary.ts) defines all fixtures and operations. The complete
 [measurement JSON](measurements.json) retains sample minima/maxima, iteration
 counts and environment metadata. This is one local codec experiment, not a
 portable performance threshold or a browser/Rust end-to-end benchmark.

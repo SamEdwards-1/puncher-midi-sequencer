@@ -1,6 +1,6 @@
 # Binary batch previews and exports (#342)
 
-Scoped production evidence; **not final #343 gates or rollout approval**. Control: reviewed integration `ef5424663181a4d7a164abea0039fc42f6e16bda`. Candidate runtime: `37ffbe0` (full pins/hash in evidence.json). Identical native23 artifact/core sources and recent main. This compares the existing binary ABI with resident binary batch jobs, not the historical JSON ABI. Original performance-review.md and performance-review-handoff.md informed the fixture and interpretation; their timings are not compared here.
+Scoped production evidence; **not final #343 gates or rollout approval**. Control: reviewed integration `ef5424663181a4d7a164abea0039fc42f6e16bda`. Candidate runtime: `37ffbe0` (full pins/hash in evidence.json). Identical native 23 artifact/core sources and recent main. This compares the existing binary ABI with resident binary batch jobs, not the historical JSON ABI. Original performance-review.md and performance-review-handoff.md informed the fixture and interpretation; their timings are not compared here.
 
 ## Measured results
 
@@ -33,23 +33,23 @@ Use a clean committed candidate checkout with its own pnpm install, SoundFont an
 
 ```powershell
 $env:BATCH_BENCH_OUT = 'C:/scratch/batch-342-repro'
-node app/src/services/batchBench/prepare.mjs (Get-Location).Path ef5424663181a4d7a164abea0039fc42f6e16bda
-node app/src/services/batchBench/build.mjs
+node performance/batchBench/prepare.mjs (Get-Location).Path ef5424663181a4d7a164abea0039fc42f6e16bda
+node performance/batchBench/build.mjs
 # Fresh peer quiet ACKs, stopped watchers, announced bounded window:
-node app/src/services/batchBench/capture.mjs --smoke
-node app/src/services/batchBench/analyze.mjs "$env:BATCH_BENCH_OUT/smoke-<timestamp>.json"
+node performance/batchBench/capture.mjs --smoke
+node performance/batchBench/analyze.mjs "$env:BATCH_BENCH_OUT/smoke-<timestamp>.json"
 # Validate smoke; obtain another explicit quiet window:
-node app/src/services/batchBench/capture.mjs --pairs 5
-node app/src/services/batchBench/analyze.mjs "$env:BATCH_BENCH_OUT/paired-<timestamp>.json" "$env:BATCH_BENCH_OUT/summary.json"
+node performance/batchBench/capture.mjs --pairs 5
+node performance/batchBench/analyze.mjs "$env:BATCH_BENCH_OUT/paired-<timestamp>.json" "$env:BATCH_BENCH_OUT/summary.json"
 ```
 
-Builder imports normal Vite config, adds hooks in memory, creates four production variants: live TS/default, batch TS/default or WASM opt-in. No production source rewrite. Hooks verify production/current document/startup preview readiness; analyzer rejects matrix/lifetime/parity/health/backend/ownership failures. Fresh isolated headless Edge155 profile, synthetic MIDI output, 1440x900 DPR1 static visible UI, external network blocked. Probe bundles are larger than normal production; no load/bundle-speed claim. Curated scripts add output/browser arguments and formatting to original scratch instrumentation; timing regions and fixtures are unchanged. Browser profiles/outputs stay outside repo.
+Builder imports normal Vite config, adds hooks in memory, creates four production variants: live TS/default, batch TS/default or WASM opt-in. No production source rewrite. Hooks verify production/current document/startup preview readiness; analyzer rejects matrix/lifetime/parity/health/backend/ownership failures. Fresh isolated headless Edge 155 profile, synthetic MIDI output, 1440x900 DPR1 static visible UI, external network blocked. Probe bundles are larger than normal production; no load/bundle-speed claim. Curated scripts add output/browser arguments and formatting to original scratch instrumentation; timing regions and fixtures are unchanged. Browser profiles/outputs stay outside repo.
 
 ## Lifecycle and API handoff
 
 - BatchPatchSender executes after admission, consumes canonical diffPatch/deltaCommands, commits identity only when dispatched. Receiver validates before core applyBinaryPatchCommand. Cold missing patch, stale base/replay fail without selecting old state; unsafe/derived-rhythm changes fall back to full patch. No duplicate shared algorithm.
 - ResidentBatchEngines.factory has at most two native handles per worker. Lease disposal retains compiled state; next job restores full caller continuation or immutable reset snapshot keyed by patch/seed, plus actions/selection/accent. Owner disposal frees handles. Raw WasmRuntime.batchBuffer yields owned bytes. No live engine sharing or dependence on unreviewed #341 API.
-- Preview retains admission/coalescing/stale guards. Replies credit at most256 metadata records plus one status record/chunk; reader caps total records/bytes. Cancel/dispose interrupts synchronous compute by terminating worker; chunks do not imply cooperative native cancellation. MIDI/audio idle owners expire after30s; audio max2 concurrent owners/max4 unwritten pieces and waits writer drain. Malformed async packets reach Worker.onerror. StepWork restarts on later demand with backoff.
+- Preview retains admission/coalescing/stale guards. Replies credit at most 256 metadata records plus one status record/chunk; reader caps total records/bytes. Cancel/dispose interrupts synchronous compute by terminating worker; chunks do not imply cooperative native cancellation. MIDI/audio idle owners expire after 30s; audio max 2 concurrent owners/max4 unwritten pieces and waits writer drain. Malformed async packets reach Worker.onerror. StepWork restarts on later demand with backoff.
 
 Focused regressions cover RNG/actions/continuation reset, sparse/dense/derived rhythms, full MIDI layouts/bytes, normalized timeline passes, immutable scalar/points, stale job/base/restart, cancellation, bounded credits/ordered writes, audio idle eviction and early iterator cleanup. TypeScript remains default; WASM batch/live flags independent. SoundFont, synthesis kernels and encoders are unchanged.
 

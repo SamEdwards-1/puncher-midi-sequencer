@@ -1,4 +1,7 @@
-"""Independent stdlib reference writer for the documented v1 layout.
+"""Independent stdlib reference writer (the reference encoder) for the documented v1
+layout. Its output, v1.json, is the contract the TS codec and the Rust crate are
+both tested against (Rust reads it via include_str!, so this directory must not
+move).
 
 Run: python packages/core/src/binary/fixtures/generate_v1.py
 No TypeScript code or generated codec output is imported. Commit v1.json; Rust
