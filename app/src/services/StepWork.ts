@@ -1,5 +1,4 @@
 import {
-  decodeBinaryMessage,
   EngineEvent,
   inspectBinaryMessage,
   MidiExportOptions,
@@ -11,6 +10,8 @@ import {
   BatchPatchSender,
   BatchResultReader,
   continueBatch,
+  reasonOf,
+  workerErrorCode,
 } from "./batchTransport"
 import type { PreparedStepPreview } from "./previewResult"
 
@@ -57,19 +58,6 @@ const EMPTY_UNAVAILABLE: ShownStepPreview = {
 
 type PreviewJob = Extract<StepWorkJob, { kind: "preview" | "events" }>
 type MidiJob = Extract<StepWorkJob, { kind: "midi" }>
-
-/** The message of a worker's error reply, or null for any other packet. */
-export const workerErrorCode = (packet: ArrayBuffer) => {
-  try {
-    const message = decodeBinaryMessage(packet)
-    return message.kind === "error" ? (message.records[0]?.code ?? null) : null
-  } catch {
-    return null
-  }
-}
-
-export const reasonOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error)
 
 /**
  * Optional visual and step-file work. A worker is started only on demand.

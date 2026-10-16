@@ -9,10 +9,11 @@ import {
   BatchPatchSender,
   BatchResultReader,
   continueBatch,
+  reasonOf,
+  workerErrorCode,
 } from "./batchTransport"
 import { type PreparedNotes, prepareNotes } from "./previewResult"
 import { RoundStats } from "./RoundStats"
-import { reasonOf, workerErrorCode } from "./StepWork"
 
 /**
  * A round of the sequencer to play ahead for its notes: the engine as it was
