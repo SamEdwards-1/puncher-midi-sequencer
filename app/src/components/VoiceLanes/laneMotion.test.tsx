@@ -22,12 +22,14 @@ function Scene({
   columns = 20,
   columnSize = 10,
   offSelected = false,
+  measureRoles = false,
 }: {
   expanded: boolean
   slots?: number
   columns?: number
   columnSize?: number
   offSelected?: boolean
+  measureRoles?: boolean
 }) {
   const target = useRef<HTMLElement>(null)
   const count = expanded ? slots : 4
@@ -41,8 +43,10 @@ function Scene({
       <div data-lanes-header>
         <span>Patterns</span>
       </div>
-      <div data-lane="0">
-        <div data-frame="ground" style={{ opacity: 1 }} />
+      <div data-lane="0" data-frame={measureRoles ? "ground" : undefined}>
+        {!measureRoles && <div data-frame="ground" style={{ opacity: 1 }} />}
+        {measureRoles && !expanded && <span data-band />}
+        {measureRoles && !expanded && <span data-join="hold" />}
         <div data-frame="ring" style={{ opacity: 1 }} />
         {expanded && <div data-timeline-grid />}
         {expanded &&
@@ -210,6 +214,44 @@ afterEach(() => {
 })
 
 describe("lane motion with nonzero geometry and live WAAPI", () => {
+  it("measures each element once per FLIP snapshot across overlapping roles", async () => {
+    const view = render(<Scene expanded={false} measureRoles />)
+    const lane = view.container.querySelector('[data-lane="0"]')
+    const band = view.container.querySelector("[data-band]")
+    const join = view.container.querySelector("[data-join]")
+    if (lane === null || band === null || join === null)
+      throw new Error("Expected the overlapping lane and departing marks")
+    expect(lane.getBoundingClientRect().width).toBe(300)
+    vi.mocked(Element.prototype.getBoundingClientRect).mockClear()
+    vi.mocked(window.getComputedStyle).mockClear()
+    view.rerender(<Scene expanded measureRoles />)
+    await flush()
+    const rect = vi.mocked(Element.prototype.getBoundingClientRect)
+    const style = vi.mocked(window.getComputedStyle)
+    const boundsFor = (element: Element) =>
+      rect.mock.contexts.flatMap((target, index) =>
+        target === element ? [rect.mock.results[index].value as DOMRect] : [],
+      )
+    // The live lane is its ground and card surface too. Both independent
+    // snapshots still read it, once at its old and once at its new geometry.
+    expect.soft(boundsFor(lane).map((box) => box.width)).toEqual([300, 4096])
+    expect
+      .soft(style.mock.calls.filter(([target]) => target === lane))
+      .toHaveLength(2)
+    // Departing bands/joins are copied and measured as marks in one capture.
+    for (const mark of [band, join]) {
+      expect.soft(boundsFor(mark).map((box) => box.width)).toEqual([300])
+      expect
+        .soft(style.mock.calls.filter(([target]) => target === mark))
+        .toHaveLength(1)
+    }
+    const ground = moves.find(
+      (move) => move.target.getAttribute("data-ground-of") === "0",
+    )
+    expect(ground).toBeDefined()
+    expect(ground?.frames[0].width).toBe("300px")
+    expect(ground?.frames.at(-1)?.width).toBe("4096px")
+  })
   it("captures seam geometry and styles before starting animation writes", async () => {
     const view = render(<Scene expanded={false} />)
     events = []
