@@ -1,6 +1,9 @@
 import { createDefaultPatch } from "@midiseq/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { PlaybackWorkerMetrics } from "./PlaybackWorker"
+import {
+  MAX_PLAYBACK_BOOTSTRAP_CALLS,
+  type PlaybackWorkerMetrics,
+} from "./PlaybackWorker"
 
 afterEach(() => {
   vi.doUnmock("./PlaybackWorkerClient")
@@ -89,7 +92,7 @@ describe("lazy playback startup", () => {
     expect(metrics.failures).toBe(1)
     client.dispose()
   })
-  it("bounds startup edit volume before loading and preserves the final immutable patch", async () => {
+  it("replays every startup edit in order so the client coalesces them", async () => {
     const { createPlaybackWorker, wire, metrics, failed } = await setup()
     const patch = createDefaultPatch(),
       client = createPlaybackWorker(patch, 1, failed, metrics)
@@ -98,11 +101,15 @@ describe("lazy playback startup", () => {
       latest = { ...latest, transposeAmt: i % 24 }
       client.command({ kind: "patch", patch: latest })
     }
-    await vi.waitFor(() => expect(wire.command).toHaveBeenCalledOnce())
-    expect(wire.command).toHaveBeenCalledWith({ kind: "patch", patch: latest })
+    await vi.waitFor(() => expect(wire.command).toHaveBeenCalledTimes(100))
+    expect(wire.command).toHaveBeenLastCalledWith({
+      kind: "patch",
+      patch: latest,
+    })
+    expect(failed).not.toHaveBeenCalled()
     client.dispose()
   })
-  it("fails closed on noncoalescible startup overload before creating a worker", async () => {
+  it("fails closed at the startup buffer cap before creating a worker", async () => {
     const { createPlaybackWorker, factory, metrics, failed } = await setup()
     const client = createPlaybackWorker(
       createDefaultPatch(),
@@ -110,7 +117,7 @@ describe("lazy playback startup", () => {
       failed,
       metrics,
     )
-    for (let i = 0; i < 100; i++)
+    for (let i = 0; i <= MAX_PLAYBACK_BOOTSTRAP_CALLS; i++)
       client.command({ kind: "actions", actions: { hold: !!(i % 2) } })
     expect(failed).toHaveBeenCalledOnce()
     await import("./PlaybackWorkerClient")
