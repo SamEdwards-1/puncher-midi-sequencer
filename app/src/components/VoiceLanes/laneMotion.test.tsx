@@ -3,6 +3,7 @@ import { act, cleanup, render } from "@testing-library/react"
 import { useRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { LaneMotion } from "./laneMotion"
+import * as springs from "./spring"
 import { springAt, springTiming } from "./spring"
 
 interface Move {
@@ -433,5 +434,512 @@ describe("lane motion with nonzero geometry and live WAAPI", () => {
       /animation:\s*none;/,
     )
     expect(progress).toMatch(/animation:\s*ds-step-progress[^;]*infinite/)
+  })
+})
+
+function GroundScene({
+  expanded,
+  patterned = false,
+  zeroBorder = false,
+  fromWidth = 300,
+  toWidth = 4096,
+  fromHeight = 50,
+  toHeight = 50,
+}: {
+  expanded: boolean
+  patterned?: boolean
+  zeroBorder?: boolean
+  fromWidth?: number
+  toWidth?: number
+  fromHeight?: number
+  toHeight?: number
+}) {
+  const target = useRef<HTMLElement>(null)
+  return (
+    <section
+      ref={target}
+      data-ground-scene
+      data-from-width={fromWidth}
+      data-to-width={toWidth}
+      data-from-height={fromHeight}
+      data-to-height={toHeight}
+      data-scene-mode={expanded ? "timeline" : "columns"}
+    >
+      <div
+        data-lanes-header
+        style={{
+          borderBottom: zeroBorder
+            ? "0px none transparent"
+            : `2px ${patterned ? "dashed" : "solid"} rgb(40, 50, 60)`,
+        }}
+      >
+        Patterns
+      </div>
+      {[0, 1, 2, 3].map((voice) => (
+        <div
+          key={voice}
+          data-lane={voice}
+          data-frame={voice === 0 ? "ground" : undefined}
+          style={{
+            borderBottom: zeroBorder
+              ? "0px none transparent"
+              : "1.5px solid rgb(10, 20, 30)",
+            backgroundColor: "rgb(20, 30, 40)",
+          }}
+        >
+          {voice === 0 && <div data-frame="ring" style={{ opacity: 1 }} />}
+        </div>
+      ))}
+      <LaneMotion
+        target={target}
+        open={[0]}
+        layout="desktop"
+        mode={expanded ? "timeline" : "columns"}
+      />
+    </section>
+  )
+}
+
+describe("ground surfaces on nonzero full-width transitions", () => {
+  it("animates five grounds without per-frame layout properties and keeps card frames separate", async () => {
+    const view = render(<GroundScene expanded={false} />)
+    view.rerender(<GroundScene expanded />)
+    await flush()
+    const grounds = moves.filter((move) =>
+      move.target.hasAttribute("data-ground-of"),
+    )
+    expect(grounds).toHaveLength(5)
+    expect(
+      grounds.every((move) =>
+        move.frames.every(
+          (frame) =>
+            frame.left === undefined &&
+            frame.top === undefined &&
+            frame.width === undefined &&
+            frame.height === undefined,
+        ),
+      ),
+    ).toBe(true)
+    expect(
+      moves.filter(
+        (move) =>
+          move.target.hasAttribute("data-ghost-of") &&
+          move.frames.some((frame) => frame.width !== undefined),
+      ),
+    ).toHaveLength(2)
+  })
+
+  it("owns five unscaled bottom strokes preserving computed border style width and color", async () => {
+    const view = render(<GroundScene expanded={false} />)
+    view.rerender(<GroundScene expanded />)
+    await flush()
+    const strokes = [
+      ...view.container.querySelectorAll<HTMLElement>(
+        "[data-ground-border-of]",
+      ),
+    ]
+    expect(strokes).toHaveLength(5)
+    for (const stroke of strokes) {
+      const style = getComputedStyle(stroke)
+      const header = stroke.dataset.groundBorderOf === ""
+      expect(style.borderBottomWidth).toBe(header ? "2px" : "1.5px")
+      expect(style.borderBottomStyle).toBe("solid")
+      expect(style.borderBottomColor).toBe(
+        header ? "rgb(40, 50, 60)" : "rgb(10, 20, 30)",
+      )
+      const motion = moves.find(
+        (move) =>
+          move.target === stroke &&
+          move.frames.some((frame) => frame.scale !== undefined),
+      )
+      expect(motion).toBeDefined()
+      expect(
+        motion?.frames.every(
+          (frame) => Number(String(frame.scale).split(" ")[1]) === 1,
+        ),
+      ).toBe(true)
+    }
+    const before = [...moves]
+    view.rerender(<GroundScene expanded={false} />)
+    await flush()
+    expect(strokes.every((stroke) => !stroke.isConnected)).toBe(true)
+    for (const move of before) move.finish()
+    await flush()
+    expect(view.container.querySelectorAll("[data-ground-of]")).toHaveLength(5)
+    view.unmount()
+    await flush()
+    expect(moves.every((move) => move.animation.playState !== "running")).toBe(
+      true,
+    )
+  })
+})
+
+// Patterned borders retain their original width/easing path so dash lengths do not scale.
+describe("ground border compatibility", () => {
+  it("keeps a patterned ground on the existing geometry path", async () => {
+    const view = render(<GroundScene expanded={false} patterned />)
+    view.rerender(<GroundScene expanded patterned />)
+    await flush()
+    const header = moves.find(
+      (move) => move.target.getAttribute("data-ground-of") === "",
+    )
+    expect(header).toBeDefined()
+    expect(header?.frames.some((frame) => frame.width !== undefined)).toBe(true)
+    expect(getComputedStyle(header?.target as Element).borderBottomStyle).toBe(
+      "dashed",
+    )
+    expect(
+      view.container.querySelectorAll("[data-ground-border-of]"),
+    ).toHaveLength(4)
+  })
+})
+
+function easingValue(easing: string, progress: number) {
+  if (!easing.startsWith("linear(")) return progress
+  const values = easing.slice(7, -1).split(",").map(Number)
+  const position = Math.max(0, Math.min(1, progress)) * (values.length - 1)
+  const index = Math.min(values.length - 2, Math.floor(position))
+  return (
+    values[index] + (values[index + 1] - values[index]) * (position - index)
+  )
+}
+
+function installGroundGeometry() {
+  vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+    function (this: Element) {
+      const element = this as HTMLElement,
+        scene = element.closest<HTMLElement>("[data-ground-scene]")
+      if (!scene || element === scene) return new DOMRect(100, 100, 5000, 2000)
+      const expanded = scene.dataset.sceneMode === "timeline"
+      const owned =
+        element.style.position === "absolute" && element.parentElement === scene
+      const border =
+        Number.parseFloat(getComputedStyle(element).borderBottomWidth) || 0
+      let x = owned
+        ? Number.parseFloat(element.style.left) || 0
+        : expanded
+          ? 40
+          : 0
+      let y = owned
+        ? Number.parseFloat(element.style.top) || 0
+        : expanded
+          ? 30
+          : 0
+      let w = owned
+        ? Number.parseFloat(element.style.width) || 0
+        : Number(expanded ? scene.dataset.toWidth : scene.dataset.fromWidth)
+      let h = owned
+        ? Number.parseFloat(element.style.height) || 0
+        : Number(expanded ? scene.dataset.toHeight : scene.dataset.fromHeight)
+      let tx = 0,
+        ty = 0,
+        sx = 1,
+        sy = 1
+      const motion = [...moves]
+        .reverse()
+        .find(
+          (move) =>
+            move.target === element &&
+            move.animation.playState === "running" &&
+            move.frames.some(
+              (frame) =>
+                frame.left !== undefined ||
+                frame.translate !== undefined ||
+                frame.scale !== undefined,
+            ),
+        )
+      if (motion) {
+        const progress = easingValue(
+          String(motion.options.easing ?? "linear"),
+          Math.max(
+            0,
+            Math.min(
+              1,
+              Number(motion.animation.currentTime ?? 0) /
+                Number(motion.options.duration),
+            ),
+          ),
+        )
+        const frames = motion.frames.map((frame, index) => ({
+          frame,
+          offset: Number(frame.offset ?? index / (motion.frames.length - 1)),
+        }))
+        const right = frames.findIndex((frame) => frame.offset >= progress)
+        const a = frames[Math.max(0, right <= 0 ? 0 : right - 1)],
+          b = frames[right < 0 ? frames.length - 1 : right]
+        const share =
+          a.offset === b.offset
+            ? 0
+            : (progress - a.offset) / (b.offset - a.offset)
+        const value = (
+          key: "left" | "top" | "width" | "height",
+          fallback: number,
+        ) => {
+          const av =
+            a.frame[key] === undefined
+              ? fallback
+              : Number.parseFloat(String(a.frame[key]))
+          const bv =
+            b.frame[key] === undefined
+              ? fallback
+              : Number.parseFloat(String(b.frame[key]))
+          return av + (bv - av) * share
+        }
+        const pair = (key: "translate" | "scale", fallback: number[]) => {
+          const parse = (frame: Keyframe) =>
+            frame[key] === undefined
+              ? fallback
+              : String(frame[key]).split(" ").map(Number.parseFloat)
+          const av = parse(a.frame),
+            bv = parse(b.frame)
+          return [
+            av[0] + (bv[0] - av[0]) * share,
+            av[1] + (bv[1] - av[1]) * share,
+          ]
+        }
+        x = value("left", x)
+        y = value("top", y)
+        w = value("width", w)
+        h = value("height", h)
+        ;[tx, ty] = pair("translate", [0, 0])
+        ;[sx, sy] = pair("scale", [1, 1])
+      } else if (owned && element.style.scale) {
+        ;[sx, sy] = element.style.scale.split(" ").map(Number)
+      }
+      return new DOMRect(
+        100 + x + tx,
+        100 + y + ty,
+        Math.max(0, w) * Math.abs(sx),
+        Math.max(border, h) * Math.abs(sy),
+      )
+    },
+  )
+}
+
+describe("ground used-box curve compatibility", () => {
+  it.each([
+    [300, 4096, 50, 120],
+    [4096, 0, 120, 0],
+    [0, 4096, 0, 120],
+    [40, 1, 50, 1],
+  ])("preserves full rounded spring curve and used-size clamps (%s to%s)", async (fromWidth, toWidth, fromHeight, toHeight) => {
+    installGroundGeometry()
+    const props = { fromWidth, toWidth, fromHeight, toHeight }
+    const view = render(<GroundScene expanded={false} {...props} />)
+    view.rerender(<GroundScene expanded {...props} />)
+    await flush()
+    const surface = view.container.querySelector<HTMLElement>(
+      '[data-ground-of="0"]',
+    )
+    expect(surface).not.toBeNull()
+    if (!surface) throw Error("Missing ground surface")
+    const stroke = view.container.querySelector<HTMLElement>(
+      '[data-ground-border-of="0"]',
+    )
+    expect(stroke).not.toBeNull()
+    if (!stroke) throw Error("Missing ground stroke")
+    const surfaceMove = moves.find(
+      (move) =>
+        move.target === surface &&
+        move.frames.some((frame) => frame.scale !== undefined),
+    )
+    const strokeMove = moves.find(
+      (move) =>
+        move.target === stroke &&
+        move.frames.some((frame) => frame.scale !== undefined),
+    )
+    expect(surfaceMove).toBeDefined()
+    expect(strokeMove).toBeDefined()
+    if (!surfaceMove || !strokeMove) throw Error("Missing transform motion")
+    const timing = springTiming({ duration: 0.56, bounce: 0.14 }),
+      duration = timing.duration
+    expect(surfaceMove.options.duration).toBe(duration)
+    for (const frame of [...surfaceMove.frames, ...strokeMove.frames])
+      expect(
+        String(frame.scale)
+          .split(" ")
+          .map(Number)
+          .every((n) => Number.isFinite(n) && n >= 0),
+      ).toBe(true)
+    const sampleTimes = new Set([
+      ...Array.from({ length: duration + 1 }, (_, ms) => ms),
+      80,
+      200,
+      duration,
+      ...surfaceMove.frames.map(
+        (frame) => Number(frame.offset ?? 0) * duration,
+      ),
+    ])
+    for (const ms of sampleTimes) {
+      Object.assign(surfaceMove.animation, { currentTime: ms })
+      Object.assign(strokeMove.animation, { currentTime: ms })
+      const share = easingValue(timing.easing, ms / duration),
+        box = surface.getBoundingClientRect(),
+        line = stroke.getBoundingClientRect()
+      expect(box.left).toBeCloseTo(100 + 40 * share, 6)
+      expect(box.top).toBeCloseTo(100 + 30 * share, 6)
+      expect(box.width).toBeCloseTo(
+        Math.max(0, fromWidth + (toWidth - fromWidth) * share),
+        6,
+      )
+      expect(box.height).toBeCloseTo(
+        Math.max(
+          1.5,
+          Math.max(1.5, fromHeight) +
+            (Math.max(1.5, toHeight) - Math.max(1.5, fromHeight)) * share,
+        ),
+        6,
+      )
+      expect(line.left).toBeCloseTo(box.left, 6)
+      expect(line.width).toBeCloseTo(box.width, 6)
+      expect(line.bottom).toBeCloseTo(box.bottom, 6)
+      expect(line.height).toBe(1.5)
+    }
+    for (const move of moves) move.finish()
+    await flush()
+    expect(
+      view.container.querySelectorAll(
+        "[data-ground-of],[data-ground-border-of]",
+      ),
+    ).toHaveLength(0)
+  })
+
+  it.each([
+    80, 200,
+  ])("reverses from observed ground bounds at%s ms and ignores stale cleanup", async (elapsed) => {
+    installGroundGeometry()
+    const view = render(
+      <GroundScene expanded={false} fromHeight={80} toHeight={160} />,
+    )
+    view.rerender(<GroundScene expanded fromHeight={80} toHeight={160} />)
+    await flush()
+    const surface = view.container.querySelector<HTMLElement>(
+      '[data-ground-of="0"]',
+    )
+    if (!surface) throw Error("Missing ground")
+    const old = [...moves]
+    for (const move of old)
+      Object.assign(move.animation, { currentTime: elapsed })
+    const seen = surface.getBoundingClientRect()
+    view.rerender(
+      <GroundScene expanded={false} fromHeight={80} toHeight={160} />,
+    )
+    await flush()
+    const incoming = view.container.querySelector<HTMLElement>(
+      '[data-ground-of="0"]',
+    )
+    if (!incoming) throw Error("Missing reversed ground")
+    const actual = incoming.getBoundingClientRect()
+    expect(actual.left).toBeCloseTo(seen.left, 6)
+    expect(actual.top).toBeCloseTo(seen.top, 6)
+    expect(actual.width).toBeCloseTo(seen.width, 6)
+    expect(actual.height).toBeCloseTo(seen.height, 6)
+    expect(getComputedStyle(incoming).backgroundColor).toBe("rgba(0, 0, 0, 0)")
+    for (const move of old) move.finish()
+    await flush()
+    expect(incoming.isConnected).toBe(true)
+    view.unmount()
+    await flush()
+    expect(moves.every((move) => move.animation.playState !== "running")).toBe(
+      true,
+    )
+  })
+})
+
+describe("cached spring compatibility", () => {
+  it("preserves existing cubic timing without transform grounds", async () => {
+    vi.spyOn(springs, "springTiming").mockReturnValue({
+      duration: 596,
+      easing: "cubic-bezier(0.34, 1.36, 0.64, 1)",
+    })
+    const view = render(<GroundScene expanded={false} />)
+    view.rerender(<GroundScene expanded />)
+    await flush()
+    const grounds = moves.filter((move) =>
+      move.target.hasAttribute("data-ground-of"),
+    )
+    expect(grounds).toHaveLength(5)
+    expect(
+      grounds.every(
+        (move) =>
+          move.frames.some((frame) => frame.width !== undefined) &&
+          move.options.easing === "cubic-bezier(0.34, 1.36, 0.64, 1)",
+      ),
+    ).toBe(true)
+    expect(
+      view.container.querySelectorAll("[data-ground-border-of]"),
+    ).toHaveLength(0)
+  })
+})
+
+describe("borderless used-size compatibility", () => {
+  it("keeps zero-size backgrounds finite without an extra stroke and cleans up", async () => {
+    installGroundGeometry()
+    const view = render(
+      <GroundScene
+        expanded={false}
+        zeroBorder
+        fromWidth={0}
+        toWidth={0}
+        fromHeight={0}
+        toHeight={0}
+      />,
+    )
+    view.rerender(
+      <GroundScene
+        expanded
+        zeroBorder
+        fromWidth={0}
+        toWidth={0}
+        fromHeight={0}
+        toHeight={0}
+      />,
+    )
+    await flush()
+    const grounds = [
+      ...view.container.querySelectorAll<HTMLElement>("[data-ground-of]"),
+    ]
+    expect(grounds).toHaveLength(5)
+    expect(
+      view.container.querySelectorAll("[data-ground-border-of]"),
+    ).toHaveLength(0)
+    for (const ground of grounds) {
+      const motion = moves.find((move) => move.target === ground)
+      expect(motion).toBeDefined()
+      if (!motion) throw Error("Missing borderless motion")
+      expect(
+        motion.frames.every(
+          (frame) =>
+            frame.width === undefined &&
+            String(frame.scale)
+              .split(" ")
+              .map(Number)
+              .every((n) => Number.isFinite(n) && n >= 0),
+        ),
+      ).toBe(true)
+      for (const elapsed of [0, 80, 200, Number(motion.options.duration)]) {
+        Object.assign(motion.animation, { currentTime: elapsed })
+        const box = ground.getBoundingClientRect()
+        expect(box.width).toBe(0)
+        expect(box.height).toBe(0)
+      }
+    }
+    view.rerender(
+      <GroundScene
+        expanded={false}
+        zeroBorder
+        fromWidth={0}
+        toWidth={0}
+        fromHeight={0}
+        toHeight={0}
+      />,
+    )
+    await flush()
+    expect(grounds.every((ground) => !ground.isConnected)).toBe(true)
+    view.unmount()
+    await flush()
+    expect(moves.every((move) => move.animation.playState !== "running")).toBe(
+      true,
+    )
   })
 })
