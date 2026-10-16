@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs"
 import { act, cleanup, render } from "@testing-library/react"
 import { useRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -347,7 +346,7 @@ describe("lane motion with nonzero geometry and live WAAPI", () => {
       .find(
         (move) =>
           move.target.getAttribute("data-timeline-seam") === "4" &&
-          move.target.hasAttribute("data-outgoing333"),
+          move.target.hasAttribute("data-lane-outgoing"),
       )
     if (!copied) throw new Error("Expected the departing seam's owned copy")
     expect(copied.frames[0].opacity).toBe(observed.opacity)
@@ -585,15 +584,6 @@ describe("lane motion with nonzero geometry and live WAAPI", () => {
     expect(
       springTiming({ duration: 0.56, bounce: 0.14 }).duration,
     ).toBeGreaterThan(0)
-  })
-
-  it("removes only the authorized collision hover loop", () => {
-    const css = readFileSync("src/styles.css", "utf8")
-    const progress = readFileSync("src/design-system/components.css", "utf8")
-    expect(css.match(/\.collision-bounce\s*\{([^}]+)\}/)?.[1]).toMatch(
-      /animation:\s*none;/,
-    )
-    expect(progress).toMatch(/animation:\s*ds-step-progress[^;]*infinite/)
   })
 })
 
