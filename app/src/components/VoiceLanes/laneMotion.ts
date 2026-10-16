@@ -371,6 +371,82 @@ const geometry = (box: Box): Keyframe => ({
   height: `${box.h}px`,
 })
 
+// A ground's bottom stroke is drawn separately so its thickness never scales.
+const groundBorders = new WeakMap<HTMLElement, string>()
+
+const groundMotion = (from: Box, to: Box, border: number, spring: Spring) => {
+  const timing = springTiming(spring)
+  // Preserve the existing cached cubic fallback on older browsers.
+  if (!timing.easing.startsWith("linear(")) return null
+  const values = timing.easing.slice(7, -1).split(",").map(Number)
+  const basis = { ...to, w: Math.max(1, to.w), h: Math.max(1, border, to.h) }
+  const at = (value: number, offset?: number) => {
+    const x = from.x + (to.x - from.x) * value
+    const y = from.y + (to.y - from.y) * value
+    const w = Math.max(0, from.w + (to.w - from.w) * value)
+    const h = Math.max(border, from.h + (to.h - from.h) * value)
+    return {
+      surface: {
+        translate: `${x - to.x}px ${y - to.y}px`,
+        scale: `${w / basis.w} ${h / basis.h}`,
+        ...(offset === undefined ? {} : { offset }),
+      } as Keyframe,
+      stroke: {
+        translate: `${x - to.x}px ${y + h - (to.y + Math.max(border, to.h))}px`,
+        scale: `${w / basis.w} 1`,
+        ...(offset === undefined ? {} : { offset }),
+      } as Keyframe,
+    }
+  }
+  const clips = values.some(
+    (value) =>
+      from.w + (to.w - from.w) * value < 0 ||
+      from.h + (to.h - from.h) * value < border,
+  )
+  let samples: ReturnType<typeof at>[]
+  if (!clips) samples = [at(0), at(1)]
+  else {
+    // These are the actual rounded easing knots, plus exact used-size crossings.
+    const offsets = new Set(
+      values.map((_, index) => index / (values.length - 1)),
+    )
+    const limits = [
+      to.w === from.w ? null : -from.w / (to.w - from.w),
+      to.h === from.h ? null : (border - from.h) / (to.h - from.h),
+    ]
+    for (let index = 0; index < values.length - 1; index++) {
+      const a = values[index],
+        b = values[index + 1]
+      for (const limit of limits)
+        if (
+          limit !== null &&
+          a !== b &&
+          limit > Math.min(a, b) &&
+          limit < Math.max(a, b)
+        )
+          offsets.add((index + (limit - a) / (b - a)) / (values.length - 1))
+    }
+    samples = [...offsets]
+      .sort((a, b) => a - b)
+      .map((offset) => {
+        const progress = offset * (values.length - 1)
+        const index = Math.min(values.length - 2, Math.floor(progress))
+        return at(
+          values[index] +
+            (values[index + 1] - values[index]) * (progress - index),
+          offset,
+        )
+      })
+  }
+  return {
+    basis,
+    surface: samples.map((sample) => sample.surface),
+    stroke: samples.map((sample) => sample.stroke),
+    timing: clips ? { ...timing, easing: "linear" } : timing,
+    finalScale: `${Math.max(0, to.w) / basis.w} ${Math.max(border, to.h) / basis.h}`,
+  }
+}
+
 const mix = (a: Box, b: Box, share: number): Box => ({
   x: a.x + (b.x - a.x) * share,
   y: a.y + (b.y - a.y) * share,
@@ -490,7 +566,11 @@ const capture = (
         stretching === undefined && element.hasAttribute("data-frame")
           ? "transparent"
           : style.backgroundColor,
-      borderBottom: `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`,
+      borderBottom:
+        (stretching === undefined
+          ? undefined
+          : groundBorders.get(stretching)) ??
+        `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`,
     })
   }
   for (const lane of liveAll<HTMLElement>(section, "[data-lane]")) {
@@ -1327,33 +1407,73 @@ export class LaneMotion extends Component<LaneMotionProps> {
     const stretches: Animation[] = []
     for (const [key, is] of now.grounds) {
       const was = snapshot.grounds.get(key)
+      const from = was?.box ?? snapshot.lanes.get(key) ?? is.box
+      const border = Number.parseFloat(is.borderBottom) || 0
+      // Scaling a patterned border would stretch its dash pattern. Preserve that compatibility path.
+      const motion = /^\S+\s+(solid|none|hidden)\s/.test(is.borderBottom)
+        ? groundMotion(from, is.box, border, spring)
+        : null
       const ground = document.createElement("div")
       ground.setAttribute("aria-hidden", "true")
       ground.dataset.groundOf = key
-      Object.assign(ground.style, geometry(is.box), {
+      Object.assign(ground.style, geometry(motion?.basis ?? is.box), {
         position: "absolute",
         boxSizing: "border-box",
         pointerEvents: "none",
         zIndex: "-1",
         backgroundColor: is.backgroundColor,
-        borderBottom: is.borderBottom,
+        borderBottom: motion === null ? is.borderBottom : "none",
+        transformOrigin: "0 0",
+        ...(motion === null
+          ? {}
+          : { translate: "0px 0px", scale: motion.finalScale }),
       })
+      groundBorders.set(ground, is.borderBottom)
       section.append(ground)
       this.grounds.push(ground)
-      stretches.push(
-        this.spring(
-          ground,
-          [
-            geometry(was?.box ?? snapshot.lanes.get(key) ?? is.box),
-            geometry(is.box),
-          ],
-          spring,
-        ),
-      )
-      if (was === undefined) {
-        this.fade(ground, 0, 1, 200, ENTER, 120)
+      if (motion === null) {
+        stretches.push(
+          this.spring(ground, [geometry(from), geometry(is.box)], spring),
+        )
+      } else {
+        stretches.push(
+          this.animate(ground, motion.surface, {
+            ...motion.timing,
+            fill: "backwards",
+          }),
+        )
+        if (border > 0) {
+          const stroke = document.createElement("div")
+          stroke.setAttribute("aria-hidden", "true")
+          stroke.dataset.groundBorderOf = key
+          Object.assign(stroke.style, {
+            position: "absolute",
+            boxSizing: "border-box",
+            pointerEvents: "none",
+            zIndex: "-1",
+            left: `${is.box.x}px`,
+            top: `${is.box.y + Math.max(border, is.box.h) - border}px`,
+            width: `${motion.basis.w}px`,
+            height: `${border}px`,
+            borderBottom: is.borderBottom,
+            transformOrigin: "0 0",
+            translate: "0px 0px",
+            scale: `${Math.max(0, is.box.w) / motion.basis.w} 1`,
+          })
+          section.append(stroke)
+          this.grounds.push(stroke)
+          stretches.push(
+            this.animate(stroke, motion.stroke, {
+              ...motion.timing,
+              fill: "backwards",
+            }),
+          )
+          if (was === undefined) this.fade(stroke, 0, 1, 200, ENTER, 120)
+        }
       }
+      if (was === undefined) this.fade(ground, 0, 1, 200, ENTER, 120)
     }
+
     Promise.all(stretches.map((stretch) => stretch.finished)).then(
       () => {
         if (this.transition !== transition) {
