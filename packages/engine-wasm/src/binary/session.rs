@@ -1,5 +1,5 @@
 use super::{
-    decode, encode_into, err, error_packet_into,
+    encode_into, err, error_packet_into,
     value::{self, Value},
     Header, Packet, Reader, Record, Result, Writer,
 };
@@ -308,7 +308,7 @@ impl Session {
     }
     pub fn binary_into(&mut self, input: &[u8], writer: &mut Writer) -> Result<()> {
         writer.bytes.clear();
-        let packet = match decode(input) {
+        let packet = match super::decode_session(input) {
             Ok(p) => p,
             Err(e) => return error_packet_into(Header::default(), e, None, writer),
         };
@@ -686,7 +686,7 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
-    use super::super::encode;
+    use super::super::{decode, encode};
     use super::*;
     fn patch_value() -> Value {
         let source = include_str!("../../../core/src/binary/fixtures/v1.json");

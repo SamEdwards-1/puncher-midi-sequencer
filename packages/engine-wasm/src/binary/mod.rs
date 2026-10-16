@@ -1,4 +1,5 @@
 mod keys;
+mod newpoints;
 mod patch;
 mod session;
 mod validation;
@@ -211,7 +212,45 @@ fn forbidden(s: &[u16]) -> bool {
         .iter()
         .any(|v| s.iter().copied().eq(v.encode_utf16()))
 }
+#[derive(Clone, Copy)]
+enum Path {
+    Other,
+    Cold,
+    Patch,
+    Steps,
+    Step,
+    Envelopes,
+    Envelope,
+    Points,
+}
+impl Path {
+    fn field(self, key: &[u16]) -> Self {
+        let is = |name: &str| key.iter().copied().eq(name.encode_utf16());
+        match self {
+            Self::Cold if is("patch") => Self::Patch,
+            Self::Patch if is("steps") => Self::Steps,
+            Self::Step if is("envelopes") => Self::Envelopes,
+            Self::Envelope if is("points") => Self::Points,
+            _ => Self::Other,
+        }
+    }
+    fn item(self) -> Self {
+        match self {
+            Self::Steps => Self::Step,
+            Self::Envelopes => Self::Envelope,
+            _ => Self::Other,
+        }
+    }
+}
 fn read_value(r: &mut Reader, b: &mut Budget, depth: usize) -> Result<Value> {
+    read_value_at(r, b, depth, Path::Other)
+}
+fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Result<Value> {
+    if matches!(path, Path::Points) {
+        if let Some(points) = newpoints::read(r, b, depth) {
+            return Ok(Value::Points(points));
+        }
+    }
     if depth > 64 {
         return Err(err(2, "Nesting limit"));
     }
@@ -230,7 +269,7 @@ fn read_value(r: &mut Reader, b: &mut Budget, depth: usize) -> Result<Value> {
             }
             let mut a = Vec::new();
             for _ in 0..n {
-                a.push(read_value(r, b, depth + 1)?)
+                a.push(read_value_at(r, b, depth + 1, path.item())?)
             }
             Value::Array(a)
         }
@@ -255,9 +294,14 @@ fn read_value(r: &mut Reader, b: &mut Budget, depth: usize) -> Result<Value> {
                 if forbidden(&key) || previous.as_ref().is_some_and(|p| p >= &key) {
                     return Err(err(0, "Invalid map key order"));
                 }
+                #[cfg(test)]
+                newpoints::record_key(&key);
                 previous = Some(key.clone());
-                map.insert(key, read_value(r, b, depth + 1)?);
+                let child = path.field(&key);
+                map.insert(key, read_value_at(r, b, depth + 1, child)?);
             }
+            #[cfg(test)]
+            newpoints::record_object(&map);
             Value::Object(map)
         }
         7 => {
@@ -289,6 +333,7 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
             w.u32(bytes.len() as u32)?;
             w.raw(bytes)
         }
+        Value::Points(points) => newpoints::write(w, points, b, depth),
         Value::Array(a) => {
             w.u8(5)?;
             w.u32(a.len() as u32)?;
@@ -596,6 +641,17 @@ fn group_tag(tag: u16) -> u16 {
     }
 }
 pub fn decode(input: &[u8]) -> Result<Packet> {
+    decode_with_points(input, false)
+}
+fn decode_session(input: &[u8]) -> Result<Packet> {
+    // Non-command groups retain the generic codec before Session rejects them.
+    if input.get(6..8) == Some(&1u16.to_le_bytes()) {
+        decode_with_points(input, true)
+    } else {
+        decode(input)
+    }
+}
+fn decode_with_points(input: &[u8], compact: bool) -> Result<Packet> {
     if input.len() > MAX_BYTES {
         return Err(err(2, "Message byte limit"));
     }
@@ -647,7 +703,12 @@ pub fn decode(input: &[u8]) -> Result<Packet> {
         let mut p = Reader::new(payload);
         let mut w = Writer::new();
         let cold = if cold_tag(tag) {
-            let value = read_value(&mut p, &mut budget, 0)?;
+            let path = if compact && matches!(tag, 1 | 19) {
+                Path::Cold
+            } else {
+                Path::Other
+            };
+            let value = read_value_at(&mut p, &mut budget, 0, path)?;
             p.end()?;
             validation::cold(tag, &value)?;
             Some(value)
