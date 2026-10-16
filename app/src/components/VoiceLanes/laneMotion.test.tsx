@@ -252,6 +252,118 @@ describe("lane motion with nonzero geometry and live WAAPI", () => {
     expect(ground?.frames[0].width).toBe("300px")
     expect(ground?.frames.at(-1)?.width).toBe("4096px")
   })
+  it("uses one native effect per seam with independent fade and spring tracks", async () => {
+    const view = render(<Scene expanded={false} />)
+    view.rerender(<Scene expanded />)
+    await flush()
+    const seams = [...view.container.querySelectorAll("[data-timeline-seam]")]
+    expect(seams).toHaveLength(31)
+    expect(view.container.querySelectorAll("[data-dot-of]")).toHaveLength(128)
+    const seamMoves = moves.filter((move) => seams.includes(move.target))
+    expect(seamMoves).toHaveLength(31)
+    for (const seam of seams) {
+      const effects = seamMoves.filter((move) => move.target === seam)
+      expect(effects).toHaveLength(1)
+      const effect = effects[0]
+      const timing = springTiming({ duration: 0.42, bounce: 0.38 })
+      expect(effect.options).toMatchObject({
+        duration: timing.duration,
+        easing: "linear",
+        fill: "backwards",
+      })
+      expect(Number(effect.options.delay)).toBeGreaterThan(0)
+      const opacity = effect.frames.filter(
+        (frame) => frame.opacity !== undefined,
+      )
+      const scale = effect.frames.filter((frame) => frame.scale !== undefined)
+      expect(opacity.map((frame) => frame.offset)).toEqual([
+        0,
+        200 / timing.duration,
+        1,
+      ])
+      expect(opacity.map((frame) => frame.opacity)).toEqual([0, 1, 1])
+      expect(opacity[0].easing).toBe("cubic-bezier(0.2, 0, 0, 1)")
+      expect(scale.map((frame) => frame.offset)).toEqual([0, 1])
+      expect(scale.map((frame) => frame.scale)).toEqual(["1 0", "1 1"])
+      expect(scale[0].easing).toBe(timing.easing)
+    }
+  })
+
+  it.each([
+    80, 200,
+  ])("captures a seam's observed bounds and opacity before reversal at%s ms", async (elapsed) => {
+    const view = render(<Scene expanded={false} slots={12} />)
+    view.rerender(<Scene expanded slots={12} />)
+    await flush()
+    const seam = view.container.querySelector('[data-timeline-seam="4"]')
+    if (seam === null) throw new Error("Expected a live seam")
+    const effects = moves.filter((move) => move.target === seam)
+    expect(effects.length).toBeGreaterThan(0)
+    for (const effect of effects)
+      Object.assign(effect.animation, {
+        currentTime: Number(effect.options.delay) + elapsed,
+      })
+    // A real browser supplies the in-flight style and visual box. Exercise
+    // that capture boundary with nonzero values, independent of the effect
+    // allocation; the synthetic native-browser proof covers interpolation.
+    const observed = {
+      height: elapsed === 80 ? 42 : 53,
+      opacity: elapsed === 80 ? 0.65 : 1,
+    }
+    const rect = vi
+      .mocked(Element.prototype.getBoundingClientRect)
+      .getMockImplementation()
+    const style = vi.mocked(window.getComputedStyle).getMockImplementation()
+    if (!rect || !style) throw new Error("Expected live geometry/style spies")
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+      function (this: Element) {
+        return this === seam
+          ? new DOMRect(236, 112, 2, observed.height)
+          : rect.call(this)
+      },
+    )
+    vi.mocked(window.getComputedStyle).mockImplementation((element, pseudo) => {
+      const computed = style(element, pseudo)
+      if (element !== seam) return computed
+      return new Proxy(computed, {
+        get(target, key) {
+          if (key === "opacity") return String(observed.opacity)
+          const value = Reflect.get(target, key, target)
+          return typeof value === "function" ? value.bind(target) : value
+        },
+      })
+    })
+    const before = moves.length
+    view.rerender(<Scene expanded={false} slots={12} />)
+    await flush()
+    const copied = moves
+      .slice(before)
+      .find(
+        (move) =>
+          move.target.getAttribute("data-timeline-seam") === "4" &&
+          move.target.hasAttribute("data-outgoing333"),
+      )
+    if (!copied) throw new Error("Expected the departing seam's owned copy")
+    expect(copied.frames[0].opacity).toBe(observed.opacity)
+    expect((copied.target as HTMLElement).style.height).toBe(
+      `${observed.height}px`,
+    )
+    expect((copied.target as HTMLElement).style.top).toBe("12px")
+    expect(
+      effects.every(
+        (effect) => vi.mocked(effect.animation.cancel).mock.calls.length === 1,
+      ),
+    ).toBe(true)
+    for (const effect of effects) effect.finish()
+    await flush()
+    expect(copied.target.isConnected).toBe(true)
+    view.unmount()
+    await flush()
+    expect(copied.target.isConnected).toBe(false)
+    expect(moves.every((move) => move.animation.playState !== "running")).toBe(
+      true,
+    )
+  })
   it("captures seam geometry and styles before starting animation writes", async () => {
     const view = render(<Scene expanded={false} />)
     events = []

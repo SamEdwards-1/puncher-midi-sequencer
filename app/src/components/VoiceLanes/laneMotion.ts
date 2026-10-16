@@ -1669,8 +1669,30 @@ export class LaneMotion extends Component<LaneMotionProps> {
         const box = now.marks.get(seam)
         if (box === undefined) continue
         const wait = sweep(box.x) + 60
-        this.fade(seam, 0, 1, 200, ENTER, wait)
-        this.spring(seam, [{ scale: "1 0" }, { scale: "1 1" }], POP, wait)
+        const timing = springTiming(POP)
+        if (timing.duration <= 200) {
+          this.fade(seam, 0, 1, 200, ENTER, wait)
+          this.spring(seam, [{ scale: "1 0" }, { scale: "1 1" }], POP, wait)
+          continue
+        }
+        // Separate property frames keep the fade's 200 ms easing while the
+        // spring continues. The seam's underlying opacity is already one.
+        this.animate(
+          seam,
+          [
+            { offset: 0, opacity: 0, easing: ENTER },
+            { offset: 0, scale: "1 0", easing: timing.easing },
+            { offset: 200 / timing.duration, opacity: 1, easing: "linear" },
+            { offset: 1, opacity: 1 },
+            { offset: 1, scale: "1 1" },
+          ],
+          {
+            duration: timing.duration,
+            easing: "linear",
+            delay: wait,
+            fill: "backwards",
+          },
+        )
       }
     } else {
       for (const extra of liveAll(section, "[data-head-extra]")) {
