@@ -29,6 +29,8 @@ type FieldType =
   | "dots"
   | readonly (string | number)[]
 type Field = readonly [string, FieldType, Check?]
+/** Who may receive a command: the TS worker, the Rust/WASM runtime, or both. */
+export type BinaryReceiver = "worker" | "wasm"
 type Definition = {
   tag: number
   kind: string
@@ -37,6 +39,11 @@ type Definition = {
   nested?: string
   cold?: boolean
   event?: string
+  /**
+   * Set only on commands that exactly one receiver accepts; undefined admits
+   * both. Results and errors flow to every receiver, so they never set it.
+   */
+  only?: BinaryReceiver
 }
 const finite: Field = ["beat", "f64", v.finite]
 const voice: Field = ["voice", "u8", v.voice]
@@ -48,9 +55,9 @@ const amount = (value: unknown) => {
   return result
 }
 const definitions: Definition[] = [
-  { tag: 19, kind: "runtimeCreate", group: 1, cold: true },
-  { tag: 20, kind: "runtimePatch", group: 1, cold: true },
-  { tag: 21, kind: "scalarPatch", group: 1 },
+  { tag: 19, kind: "runtimeCreate", group: 1, only: "wasm", cold: true },
+  { tag: 20, kind: "runtimePatch", group: 1, only: "wasm", cold: true },
+  { tag: 21, kind: "scalarPatch", group: 1, only: "wasm" },
   { tag: 22, kind: "savedScalarPatch", group: 1 },
   { tag: 23, kind: "patchDelta", group: 1, cold: true },
   { tag: 1, kind: "create", group: 1, cold: true },
@@ -58,14 +65,15 @@ const definitions: Definition[] = [
   { tag: 3, kind: "controls", group: 1 },
   { tag: 4, kind: "queue", group: 1, fields: [["step", "step?"]] },
   { tag: 5, kind: "start", group: 1, fields: [finite, ["from", "step?"]] },
-  { tag: 6, kind: "pause", group: 1, fields: [] },
-  { tag: 7, kind: "resume", group: 1, fields: [] },
+  { tag: 6, kind: "pause", group: 1, only: "worker", fields: [] },
+  { tag: 7, kind: "resume", group: 1, only: "worker", fields: [] },
   { tag: 8, kind: "stop", group: 1, fields: [finite] },
   { tag: 9, kind: "render", group: 1, fields: [["beat", "f64"], budget] },
   {
     tag: 10,
     kind: "window",
     group: 1,
+    only: "worker",
     fields: [
       ["now", "f64", v.finite],
       ["anchorTime", "f64", v.finite],
@@ -86,10 +94,10 @@ const definitions: Definition[] = [
   { tag: 11, kind: "snapshot", group: 1, fields: [] },
   { tag: 12, kind: "restore", group: 1, cold: true },
   { tag: 13, kind: "dispose", group: 1, fields: [] },
-  { tag: 14, kind: "preview", group: 1, cold: true },
-  { tag: 15, kind: "export", group: 1, cold: true },
-  { tag: 16, kind: "continue", group: 1, fields: [budget] },
-  { tag: 17, kind: "cancel", group: 1, fields: [] },
+  { tag: 14, kind: "preview", group: 1, only: "worker", cold: true },
+  { tag: 15, kind: "export", group: 1, only: "worker", cold: true },
+  { tag: 16, kind: "continue", group: 1, only: "worker", fields: [budget] },
+  { tag: 17, kind: "cancel", group: 1, only: "worker", fields: [] },
   { tag: 18, kind: "envelopePoints", group: 1 },
   {
     tag: 32,
@@ -225,19 +233,46 @@ const definitions: Definition[] = [
   },
   { tag: 63, kind: "error", group: 3 },
 ]
-export const BINARY_RECORDS = Object.freeze(
-  definitions.map(({ tag, kind, group, event }) =>
-    Object.freeze({ tag, kind, group, event }),
-  ),
-)
 const byTag = new Map(
   definitions.map((definition) => [definition.tag, definition]),
 )
+// Encode lookup: kind first (a Map hit, no key string allocated per record),
+// then a scan of at most a handful of same-kind definitions for group/event.
+const byKind = new Map<string, Definition[]>()
+for (const definition of definitions) {
+  const list = byKind.get(definition.kind)
+  if (list === undefined) byKind.set(definition.kind, [definition])
+  else list.push(definition)
+}
+const writeDefinition = (
+  group: number,
+  kind: unknown,
+  event: unknown,
+): Definition | undefined => {
+  const list = typeof kind === "string" ? byKind.get(kind) : undefined
+  if (list === undefined) return undefined
+  for (const definition of list)
+    if (definition.group === group && definition.event === event)
+      return definition
+  return undefined
+}
 export const recordDefinition = (tag: number, group: number): Definition => {
   const definition = byTag.get(tag)
   if (definition === undefined || definition.group !== group)
     malformed("Unknown or misplaced binary record")
   return definition
+}
+/** Rejects a command the given receiver never accepts; results always pass. */
+export const checkReceiver = (
+  definition: Definition,
+  receiver: BinaryReceiver,
+): void => {
+  if (definition.only === undefined || definition.only === receiver) return
+  malformed(
+    definition.only === "wasm"
+      ? "WASM-only record rejected by worker receiver"
+      : "Worker-only record rejected by WASM receiver",
+  )
 }
 
 const checkedField = (field: Field, value: unknown) => {
@@ -425,15 +460,14 @@ export const writeRecord = (
   record: WireRecord,
   group: number,
   budget: ValueBudget,
+  receiver: BinaryReceiver,
 ): void => {
   const fields = v.record(record)
   const event =
     fields.kind === "event" ? v.record(fields.event).type : undefined
-  const definition = definitions.find(
-    (each) =>
-      each.group === group && each.kind === fields.kind && each.event === event,
-  )
+  const definition = writeDefinition(group, fields.kind, event)
   if (definition === undefined) malformed("Unknown or misplaced binary record")
+  checkReceiver(definition, receiver)
   const begin = writer.offset
   writer.u16(definition.tag)
   writer.u16(0)
