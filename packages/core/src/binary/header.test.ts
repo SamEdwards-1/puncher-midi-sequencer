@@ -36,6 +36,12 @@ describe("binary header helpers", () => {
     expect(() =>
       peekBinaryHeader(new DataView(new ArrayBuffer(64), 1)),
     ).toThrow(/header/)
+    // A transferred buffer must fail as a protocol error, not a TypeError
+    // from the DataView constructor, so the client's catch handles it.
+    const detached = new ArrayBuffer(64)
+    structuredClone(detached, { transfer: [detached] })
+    expect(() => peekBinaryHeader(detached)).toThrow(BinaryProtocolError)
+    expect(() => peekBinaryHeader(detached)).toThrow(/detached/)
   })
   it("peek_reads_the_same_identity_the_encoder_wrote", () => {
     const buffer = encodeBinaryMessage(message())

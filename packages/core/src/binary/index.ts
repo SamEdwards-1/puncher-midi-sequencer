@@ -8,6 +8,7 @@ export {
   type BinaryHeader,
   type BinaryMessageView,
   type BinaryReceiver,
+  type BinaryRecordSpan,
   type BinaryRecordView,
   type BinarySource,
   decodeBinaryMessage,

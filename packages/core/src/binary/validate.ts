@@ -17,6 +17,7 @@ import {
   ACTION_KEYS,
   BINARY_SCALAR_FIELDS,
   type BinaryScalarField,
+  BOOLEAN_SCALAR_FIELDS,
   MOD_OUT_SOURCES,
   ROOT_SCALAR_FIELDS,
   VOICE_SCALAR_FIELDS,
@@ -421,7 +422,8 @@ export const checkScalar = (fields: Record<string, unknown>): void => {
   const allowed: readonly BinaryScalarField[] =
     fields.voice === null ? ROOT_SCALAR_FIELDS : VOICE_SCALAR_FIELDS
   if (!allowed.includes(field)) malformed("Scalar field/target")
-  if (field === "enabled" || field === "syncVoices") integer(value, 0, 1)
+  if ((BOOLEAN_SCALAR_FIELDS as readonly string[]).includes(field))
+    integer(value, 0, 1)
   if (field === "channel") channel(value)
   if (field === "program") midi(value)
   if (field === "size") integer(value, 1, 64)

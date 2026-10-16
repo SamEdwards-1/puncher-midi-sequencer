@@ -947,11 +947,11 @@ export class WasmEngine {
 
 let initializing: Promise<WasmRuntime> | undefined
 
-/** Rejection is retained; consumers report worker failure, never render on the page. */
 /** Narrow an engine to the resident facade instead of probing for methods. */
 export const isWasmEngine = (engine: EngineLike): engine is WasmEngine =>
   engine instanceof WasmEngine
 
+/** Rejection is retained; consumers report worker failure, never render on the page. */
 export const loadWasmRuntime = (): Promise<WasmRuntime> => {
   initializing ??= (async () => {
     const response = await fetch(new URL("./engine.wasm", import.meta.url))

@@ -44,12 +44,19 @@ export const RECORD_PREFIX_BYTES = 8
 export const RECORD_ALIGN_BYTES = 8
 
 const headerView = (buffer: BinarySource | DataView): DataView => {
-  const view =
-    buffer instanceof DataView
-      ? buffer
-      : buffer instanceof Uint8Array
-        ? new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
-        : new DataView(buffer)
+  let view: DataView
+  try {
+    view =
+      buffer instanceof DataView
+        ? buffer
+        : buffer instanceof Uint8Array
+          ? new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+          : new DataView(buffer)
+  } catch {
+    // The DataView constructor throws a TypeError on a detached buffer;
+    // callers catch the protocol error, not the engine's.
+    return malformed("Missing binary header or detached buffer")
+  }
   if (view.byteLength < BINARY_HEADER_BYTES)
     malformed("Missing binary header or detached buffer")
   return view
@@ -105,7 +112,9 @@ export const recordSpan = (
     length = view.getUint32(offset + 4, true),
     payload = offset + RECORD_PREFIX_BYTES,
     end = payload + length,
-    next = end + ((RECORD_ALIGN_BYTES - (end % RECORD_ALIGN_BYTES)) % 8)
+    next =
+      end +
+      ((RECORD_ALIGN_BYTES - (end % RECORD_ALIGN_BYTES)) % RECORD_ALIGN_BYTES)
   if (next > view.byteLength)
     throw new BinaryProtocolError("malformed", "Binary record bounds")
   return { tag, length, payload, end, next }
