@@ -715,6 +715,7 @@ mod shared_session_tests {
     use binary::{decode, encode, Header, Packet, Record, Writer};
 
     /// Wire `Value` to JSON, as the app would have sent it (lossy UTF-16).
+    #[cfg(feature = "json-debug")]
     fn json(value: Value) -> serde_json::Value {
         match value {
             Value::Null | Value::Undefined => serde_json::Value::Null,
@@ -734,6 +735,7 @@ mod shared_session_tests {
         }
     }
     /// The golden v1 patch as JSON, read from the core's binary fixture.
+    #[cfg(feature = "json-debug")]
     fn golden_patch() -> serde_json::Value {
         let source = include_str!("../../core/src/binary/fixtures/v1.json");
         for hex in source.lines().filter_map(|line| {
@@ -779,6 +781,9 @@ mod shared_session_tests {
         let packet = decode(packet).unwrap();
         (packet.header.group == 3).then(|| packet.records[0].payload[0])
     }
+    // The JSON tests need the feature; the busy-owner test below runs in both
+    // builds so `cargo test --no-default-features` keeps the legacy path covered.
+    #[cfg(feature = "json-debug")]
     #[test]
     fn json_created_short_patch_then_binary_points_answers_error_not_trap() {
         let mut patch = golden_patch();
@@ -794,6 +799,7 @@ mod shared_session_tests {
         );
         assert!(error_code(&session.binary(&points_packet(63))).is_some());
     }
+    #[cfg(feature = "json-debug")]
     #[test]
     fn json_created_engine_is_addressable_by_binary_handle_with_revision_tracking() {
         let request = serde_json::json!({ "op": "create", "patch": golden_patch() });
@@ -819,10 +825,13 @@ mod shared_session_tests {
             let response = invoke(input, packet.len());
             let bytes = unsafe { std::slice::from_raw_parts(response, response_len()) };
             assert!(error_code(bytes).is_some());
-            let response = invoke_json_debug(input, packet.len());
-            let bytes = unsafe { std::slice::from_raw_parts(response, response_len()) };
-            let reply: serde_json::Value = serde_json::from_slice(bytes).unwrap();
-            assert!(reply.get("error").is_some(), "{reply}");
+            #[cfg(feature = "json-debug")]
+            {
+                let response = invoke_json_debug(input, packet.len());
+                let bytes = unsafe { std::slice::from_raw_parts(response, response_len()) };
+                let reply: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+                assert!(reply.get("error").is_some(), "{reply}");
+            }
         });
         assert_eq!(dealloc(input, packet.len()), 1);
     }
