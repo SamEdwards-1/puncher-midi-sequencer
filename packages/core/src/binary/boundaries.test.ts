@@ -20,7 +20,7 @@ const message = (
 ) => ({ ...identity, kind, records }) as BinaryMessage
 
 describe("binary variable data and consumer boundaries", () => {
-  it("distinguishes numeric sentinels, literal strings, negative zero, undefined and arbitrary UTF-16", () => {
+  it("round_trips_numeric_sentinels_literal_strings_negative_zero_undefined_and_lone_surrogates", () => {
     const value = {
       number: NaN,
       infinity: Infinity,
@@ -39,29 +39,36 @@ describe("binary variable data and consumer boundaries", () => {
     ).toEqual(value)
   })
 
-  it("rejects impossible array/map/string sizes, duplicate keys, unknown tags and nesting bombs", () => {
-    for (const raw of [
-      [5, 255, 255, 255, 255],
-      [6, 1, 0, 0, 0],
-      [4, 255, 255, 255, 255],
-      [255],
-      [6, 2, 0, 0, 0, 1, 0, 0, 1, 0, 0],
-      [6, 1, 0, 0, 0, 255, 255, 0],
-    ]) {
-      expect(() =>
-        readValue(new Reader(Uint8Array.from(raw)), new ValueBudget()),
-      ).toThrow(BinaryProtocolError)
-    }
+  it.each([
+    ["array_length_beyond_remaining_bytes", [5, 255, 255, 255, 255]],
+    ["map_entry_count_beyond_remaining_bytes", [6, 1, 0, 0, 0]],
+    ["string_length_beyond_remaining_bytes", [4, 255, 255, 255, 255]],
+    ["unknown_value_tag", [255]],
+    ["duplicate_map_keys", [6, 2, 0, 0, 0, 1, 0, 0, 1, 0, 0]],
+    ["map_key_length_beyond_remaining_bytes", [6, 1, 0, 0, 0, 255, 255, 0]],
+  ])("rejects_%s", (_name, raw) => {
+    expect(() =>
+      readValue(new Reader(Uint8Array.from(raw)), new ValueBudget()),
+    ).toThrow(BinaryProtocolError)
+  })
+
+  it("rejects_values_nested_beyond_the_depth_limit", () => {
     let nested: unknown = null
     for (let i = 0; i < 66; i++) nested = [nested]
     expect(() => writeValue(new Writer(), nested, new ValueBudget())).toThrow(
       /limit/i,
     )
+  })
+
+  it("rejects_cyclic_values_instead_of_recursing_forever", () => {
     const cycle: unknown[] = []
     cycle.push(cycle)
     expect(() => writeValue(new Writer(), cycle, new ValueBudget())).toThrow(
       /limit/i,
     )
+  })
+
+  it("rejects_proto_map_key", () => {
     expect(() =>
       writeValue(
         new Writer(),
@@ -71,10 +78,10 @@ describe("binary variable data and consumer boundaries", () => {
     ).toThrow()
   })
 
-  it("round trips prepared preview, export bytes, partial controls and cross-worker snapshots", () => {
+  const requestRecords = () => {
     const patch = createDefaultPatch(),
       snapshot = new Engine(patch).snapshot()
-    const requests = message([
+    return message([
       { kind: "preview", mode: "round", from: snapshot, budget: 4096 },
       {
         kind: "preview",
@@ -123,8 +130,11 @@ describe("binary variable data and consumer boundaries", () => {
         ],
       },
     ])
-    expect(decodeBinaryMessage(encodeBinaryMessage(requests))).toEqual(requests)
-    const replies = message(
+  }
+
+  const replyRecords = () => {
+    const snapshot = new Engine(createDefaultPatch()).snapshot()
+    return message(
       [
         { kind: "round", beat: 0.25, step: null, from: snapshot },
         { kind: "snapshot", snapshot },
@@ -163,8 +173,21 @@ describe("binary variable data and consumer boundaries", () => {
       ],
       "results",
     )
+  }
+
+  it("round_trips_request_records_including_partial_controls_and_far_anchor_beats", () => {
+    const requests = requestRecords()
+    expect(decodeBinaryMessage(encodeBinaryMessage(requests))).toEqual(requests)
+  })
+
+  it("round_trips_result_records_including_cross_worker_snapshots", () => {
+    const replies = replyRecords()
+    expect(decodeBinaryMessage(encodeBinaryMessage(replies))).toEqual(replies)
+  })
+
+  it("decoded_bytes_record_does_not_alias_the_source_message", () => {
+    const replies = replyRecords()
     const decoded = decodeBinaryMessage(encodeBinaryMessage(replies))
-    expect(decoded).toEqual(replies)
     if (decoded.kind !== "results") throw new Error("Expected results")
     const bytes = decoded.records.find((record) => record.kind === "bytes")
     if (bytes?.kind !== "bytes") throw new Error("Expected bytes")
@@ -224,27 +247,36 @@ describe("binary variable data and consumer boundaries", () => {
     expect(() => decodeBinaryRecord(borrowed)).toThrow(BinaryProtocolError)
   })
 
-  it("rejects padding, flags, enum, control-mask and cold shape corruption", () => {
-    const commands = [
-      { records: [{ kind: "queue", step: null }], offset: 73, value: 1 },
-      {
-        records: [{ kind: "controls", actions: { hold: true } }],
-        offset: 73,
-        value: 255,
-      },
-      { records: [{ kind: "queue", step: null }], offset: 72, value: 64 },
-    ] as const
-    for (const item of commands) {
-      const packet = encodeBinaryMessage(message([...item.records]))
-      new Uint8Array(packet)[item.offset] = item.value
-      expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
-    }
+  it.each([
+    ["rejects_nonzero_padding", [{ kind: "queue", step: null }], 73, 1],
+    [
+      "rejects_control_mask_bits_outside_the_defined_set",
+      [{ kind: "controls", actions: { hold: true } }],
+      73,
+      255,
+    ],
+    [
+      "rejects_unknown_queue_flag_bits",
+      [{ kind: "queue", step: null }],
+      72,
+      64,
+    ],
+  ] as const)("%s", (_name, records, offset, value) => {
+    const packet = encodeBinaryMessage(message([...records]))
+    new Uint8Array(packet)[offset] = value
+    expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+  })
+
+  it("rejects_patch_record_whose_map_tag_was_corrupted_to_null", () => {
     const packet = encodeBinaryMessage(
       message([{ kind: "patch", patch: createDefaultPatch() }]),
     )
     // Map tag -> null; no valid patch can be reconstructed.
     new Uint8Array(packet)[72] = 0
     expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+  })
+
+  it("rejects_envelope_points_whose_times_decrease", () => {
     expect(() =>
       encodeBinaryMessage(
         message([
@@ -263,16 +295,22 @@ describe("binary variable data and consumer boundaries", () => {
     ).toThrow()
   })
 
-  it("decodes offset subviews and rejects shared or resizable storage", () => {
+  it("decodes_a_message_held_in_an_offset_subview", () => {
     const packet = encodeBinaryMessage(message([]))
     const larger = new Uint8Array(packet.byteLength + 7)
     larger.set(new Uint8Array(packet), 3)
     expect(
       decodeBinaryMessage(larger.subarray(3, 3 + packet.byteLength)),
     ).toEqual(message([]))
+  })
+
+  it("rejects_shared_array_buffer_storage", () => {
     expect(() =>
       decodeBinaryMessage(new Uint8Array(new SharedArrayBuffer(64))),
     ).toThrow()
+  })
+
+  it("rejects_resizable_array_buffer_storage", () => {
     expect(() =>
       decodeBinaryMessage(
         Reflect.construct(ArrayBuffer, [64, { maxByteLength: 128 }]),
@@ -280,21 +318,41 @@ describe("binary variable data and consumer boundaries", () => {
     ).toThrow()
   })
 
-  it("retains bounded transfer credits after detachment and ignores stale acknowledgements", () => {
+  const transferWindow = () => {
     const window = new BinaryTransferWindow()
     const packet = encodeBinaryMessage(message([]))
-    const header = inspectBinaryMessage(packet).header
+    return { window, packet, header: inspectBinaryMessage(packet).header }
+  }
+
+  it("transfer_window_keeps_counting_bytes_after_the_buffer_is_detached", () => {
+    const { window, packet, header } = transferWindow()
     expect(window.acquire(header)).toBe(true)
     structuredClone(packet, { transfer: [packet] })
     expect(window.byteLength).toBe(64)
+  })
+
+  it("transfer_window_rejects_a_repeated_sequence_and_refuses_credit_past_the_bound", () => {
+    const { window, header } = transferWindow()
+    expect(window.acquire(header)).toBe(true)
     expect(() => window.acquire(header)).toThrow(/sequence/i)
     expect(window.acquire({ ...header, sequence: 2 })).toBe(true)
     expect(window.acquire({ ...header, sequence: 3 })).toBe(false)
+  })
+
+  it("transfer_window_ignores_stale_and_duplicate_acknowledgements", () => {
+    const { window, header } = transferWindow()
+    window.acquire(header)
+    window.acquire({ ...header, sequence: 2 })
     expect(window.release({ ...header, run: 99 })).toBe(false)
     expect(window.inFlight).toBe(2)
     expect(window.release(header)).toBe(true)
     expect(window.release(header)).toBe(false)
     expect(window.acquire({ ...header, sequence: 3 })).toBe(true)
+  })
+
+  it("transfer_window_reset_clears_credits_and_bytes", () => {
+    const { window, header } = transferWindow()
+    window.acquire(header)
     window.reset()
     expect(window.inFlight).toBe(0)
     expect(window.byteLength).toBe(0)
@@ -316,12 +374,15 @@ describe("binary rejection codes", () => {
     }
   })
 
-  it("rejects invalid cold snapshot lengths and detached export byte arrays", () => {
+  it("rejects_snapshot_with_truncated_jump_counts_on_encode", () => {
     const snapshot = new Engine(createDefaultPatch()).snapshot()
     snapshot.runtime.jumpCounts.pop()
     expect(() =>
       encodeBinaryMessage(message([{ kind: "restore", snapshot }])),
     ).toThrow(BinaryProtocolError)
+  })
+
+  it("rejects_detached_export_byte_arrays_on_encode", () => {
     const bytes = new Uint8Array([1, 2, 3])
     structuredClone(bytes.buffer, { transfer: [bytes.buffer] })
     expect(() =>
@@ -329,7 +390,7 @@ describe("binary rejection codes", () => {
     ).toThrow(BinaryProtocolError)
   })
 
-  it("rejects invalid event enums and header changes before a consumer callback", () => {
+  it("rejects_unknown_event_enum_values", () => {
     const packet = encodeBinaryMessage(
       message(
         [
@@ -351,6 +412,9 @@ describe("binary rejection codes", () => {
     )
     new Uint8Array(packet)[90] = 255
     expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
+  })
+
+  it("forEachRecord_rejects_before_any_callback_when_the_buffer_was_detached", () => {
     const empty = encodeBinaryMessage(message([]))
     const view = inspectBinaryMessage(empty)
     structuredClone(empty, { transfer: [empty] })
@@ -545,6 +609,10 @@ describe("derived rhythm patch validation", () => {
       ).toThrow(BinaryProtocolError)
       expect(applied).toBe(0)
     }
+  })
+
+  it("keeps_metadata_literals_and_over_64_loop_presets_valid_on_the_wire", () => {
+    const patch = derivedPatch()
     expect(patch.presets[1]?.loops.some((loop) => loop > 64)).toBe(true)
     const withMetadata = { ...patch, metadata: { literal: "#NaN" } }
     const valid = message([{ kind: "patch", patch: withMetadata }])
