@@ -1,6 +1,6 @@
 import { createDefaultPatch, decodeBinaryMessage } from "@midiseq/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { BatchPatchSender } from "./batchTransport"
+import { BatchPatchSender } from "./BatchTransport"
 import type { MidiExportWireReply } from "./midiExportProtocol"
 
 afterEach(() => {

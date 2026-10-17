@@ -10,7 +10,8 @@ import {
 } from "../binary"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
-import { WasmRuntime } from "./WasmEngine"
+import { debugJSON } from "./engineJSON"
+import { type AbiMeasurement, WasmRuntime } from "./WasmRuntime"
 
 // Delegate to the real shared codec so pass counts never bypass validation.
 vi.mock("../binary", async (importOriginal) => {
@@ -276,7 +277,7 @@ describe("binary resident WASM ABI", () => {
     engine.snapshot()
     expect(invoke).toHaveBeenCalledOnce()
     expect(reserved).toHaveBeenCalledTimes(calls)
-    runtime.debugJSON({ op: "snapshot", id: 1 })
+    debugJSON(runtime, { op: "snapshot", id: 1 })
     engine.applyBatch([{ kind: "controls", actions: { hold: true } }])
     expect(reserved).toHaveBeenCalledTimes(calls)
     expect(engine.snapshot().actions.hold).toBe(true)
@@ -369,7 +370,14 @@ describe("binary resident WASM ABI", () => {
     expect(b.release_io()).toBe(0)
   })
   it("uses no JSON for create, batched controls/render, incremental scalar/points and snapshot continuation", async () => {
-    const runtime = new WasmRuntime(await instance())
+    // A holder, not a `let`: TS narrows a `let` assigned only inside a callback
+    // to its initializer, so reading `last.inputBytes` would be `never`.
+    const last: { sample: AbiMeasurement | null } = { sample: null }
+    const runtime = new WasmRuntime(await instance(), {
+      onMeasurement: (sample) => {
+        last.sample = sample
+      },
+    })
     const patch = createDefaultPatch()
     patch.steps[0].notes = [60, 64]
     patch.steps[0].envelopes = [
@@ -390,7 +398,7 @@ describe("binary resident WASM ABI", () => {
       expect(rust.render(0.125, 1.5)).toEqual(ts.render(0.125, 1.5))
       const edited = { ...patch, transposeAmt: 7 }
       rust.setPatch(edited)
-      expect(runtime.lastMeasurement.inputBytes).toBe(96)
+      expect(last.sample?.inputBytes).toBe(96)
       ts.setPatch(edited)
       const snapshot = rust.snapshot()
       expect(snapshot).toEqual(ts.snapshot())
@@ -411,7 +419,7 @@ describe("binary resident WASM ABI", () => {
         ),
       }
       rust.setPatch(next)
-      expect(runtime.lastMeasurement.inputBytes).toBe(112)
+      expect(last.sample?.inputBytes).toBe(112)
       ts.setPatch(next)
       expect(rust.render(0.75)).toEqual(ts.render(0.75))
       expect(rust.snapshot()).toEqual(ts.snapshot())
@@ -548,11 +556,18 @@ describe("binary resident WASM ABI", () => {
     expect(() => exports.invoke(pointer, 64)).not.toThrow()
   })
   it("keeps metadata revision barriers and direct mutable controls synchronized without stale local state", async () => {
-    const runtime = new WasmRuntime(await instance()),
+    // A holder, not a `let`: TS narrows a `let` assigned only inside a callback
+    // to its initializer, so reading `last.inputBytes` would be `never`.
+    const last: { sample: AbiMeasurement | null } = { sample: null }
+    const runtime = new WasmRuntime(await instance(), {
+        onMeasurement: (sample) => {
+          last.sample = sample
+        },
+      }),
       patch = createDefaultPatch(),
       engine = runtime.createEngine(patch)
     engine.setPatch({ ...patch, name: "renamed" })
-    expect(runtime.lastMeasurement.inputBytes).toBeLessThan(128)
+    expect(last.sample?.inputBytes).toBeLessThan(128)
     engine.selectedVoice = 3
     engine.accentAmount = 17
     engine.applyBatch([{ kind: "controls", actions: { hold: true } }])
@@ -798,7 +813,14 @@ describe("binary resident WASM ABI", () => {
     expect(new Uint8Array(buffer)).toEqual(copy)
   })
   it("applies targeted voice, step and envelope updates through native batches without rebuilding recorded patches", async () => {
-    const runtime = new WasmRuntime(await instance()),
+    // A holder, not a `let`: TS narrows a `let` assigned only inside a callback
+    // to its initializer, so reading `last.inputBytes` would be `never`.
+    const last: { sample: AbiMeasurement | null } = { sample: null }
+    const runtime = new WasmRuntime(await instance(), {
+        onMeasurement: (sample) => {
+          last.sample = sample
+        },
+      }),
       patch = createDefaultPatch()
     patch.steps[0].notes = [60, 64]
     patch.steps[0].envelopes = [
@@ -850,7 +872,7 @@ describe("binary resident WASM ABI", () => {
       ],
       1,
     )
-    expect(runtime.lastMeasurement.inputBytes).toBeLessThan(768)
+    expect(last.sample?.inputBytes).toBeLessThan(768)
     expect(rust.getPatch()).toEqual(updated)
     ts.setPatch(updated)
     rust.start()

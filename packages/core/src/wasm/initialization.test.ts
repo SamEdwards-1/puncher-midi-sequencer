@@ -9,7 +9,7 @@ describe("WASM initialization failure boundary", () => {
   it("retains a failed download instead of silently switching numerical engines", async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: false, status: 404 })
     vi.stubGlobal("fetch", fetcher)
-    const { loadWasmRuntime } = await import("./WasmEngine")
+    const { loadWasmRuntime } = await import("./WasmRuntime")
     await expect(loadWasmRuntime()).rejects.toThrow("download failed (404)")
     await expect(loadWasmRuntime()).rejects.toThrow("download failed (404)")
     expect(fetcher).toHaveBeenCalledTimes(1)
@@ -22,7 +22,7 @@ describe("WASM initialization failure boundary", () => {
         arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
       }),
     )
-    const { loadWasmRuntime } = await import("./WasmEngine")
+    const { loadWasmRuntime } = await import("./WasmRuntime")
     await expect(loadWasmRuntime()).rejects.toThrow()
   })
 })

@@ -8,7 +8,7 @@ import {
 } from "@midiseq/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { audioTimeline } from "../audio/renderAudio"
-import { BatchPatchSender } from "./batchTransport"
+import { BatchPatchSender } from "./BatchTransport"
 import { runMidiExport } from "./midiExportRunner"
 import { runStepWork } from "./stepWorkRunner"
 

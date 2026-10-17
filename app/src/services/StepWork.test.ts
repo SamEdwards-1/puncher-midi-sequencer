@@ -11,8 +11,8 @@ import {
   setVoice,
 } from "@midiseq/core"
 import { describe, expect, it, vi } from "vitest"
+import { BatchPatchReceiver, BatchResultStream } from "./BatchTransport"
 import { stepResultRecords } from "./batchResultRecords"
-import { BatchPatchReceiver, BatchResultStream } from "./batchTransport"
 import { StepWork, StepWorkJob } from "./StepWork"
 import { runStepWork } from "./stepWorkRunner"
 

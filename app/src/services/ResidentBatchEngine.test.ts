@@ -13,7 +13,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { parityFixtures } from "../../../packages/core/src/wasm/parityFixtures"
 import { audioTimeline } from "../audio/renderAudio"
-import { ResidentBatchEngines } from "./residentBatchEngine"
+import { ResidentBatchEngines } from "./ResidentBatchEngine"
 
 const clone = (value: unknown): unknown =>
   Array.isArray(value)
@@ -179,20 +179,28 @@ it("preserves recorded dense automation, derived rhythms and export bytes across
 })
 
 it("caches only an immutable reset snapshot with the same patch and seed", async () => {
-  const samples: { phase: string }[] = []
-  const pool = new ResidentBatchEngines(await runtime(), 2, (sample) =>
-    samples.push(sample),
-  )
+  // The reset snapshot is the one TS Engine the native lease builds; count
+  // its constructions, since the profiling hook that reported them is gone.
+  const snapshots = vi.spyOn(Engine.prototype, "snapshot")
+  const pool = new ResidentBatchEngines(await runtime(), 2)
   const patch = fixture()
-  for (const seed of [17, 17, 17, 93, 93]) {
+  const expected = [17, 17, 17, 93, 93].map((seed) => [
+    ...audioTimeline(patch, {
+      passes: 1,
+      seed,
+      accentAmount: 20,
+      modulationCCs: true,
+    }),
+  ])
+  const before = snapshots.mock.calls.length
+  for (const [index, seed] of [17, 17, 17, 93, 93].entries()) {
     const options = { passes: 1, seed, accentAmount: 20, modulationCCs: true }
-    expect([...audioTimeline(patch, options, pool.factory)]).toEqual([
-      ...audioTimeline(patch, options),
-    ])
+    expect([...audioTimeline(patch, options, pool.factory)]).toEqual(
+      expected[index],
+    )
   }
-  expect(
-    samples.filter((sample) => sample.phase === "resetSnapshot"),
-  ).toHaveLength(2)
+  expect(snapshots.mock.calls.length - before).toBe(2)
+  snapshots.mockRestore()
   pool.dispose()
 })
 

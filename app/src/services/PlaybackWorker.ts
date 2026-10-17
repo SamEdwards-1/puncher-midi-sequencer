@@ -11,6 +11,10 @@ import { PLAYBACK_WATCHDOG_MS } from "./playbackWire"
  * makes in the watchdog window, so the client's own limits decide overload. */
 export const MAX_PLAYBACK_BOOTSTRAP_CALLS = 1024
 
+/** The stable health fields every player keeps. `profile` is the bench's
+ * opt-in (app/src/performance/playbackWorker.ts): the client and the player
+ * write it only when it is present, so the hot paths read no clock
+ * otherwise (#381). */
 export interface PlaybackWorkerMetrics {
   backend: "typescript" | "wasm" | "initializing"
   // True when a build that opted into the WASM engine fell back to the
@@ -23,31 +27,63 @@ export interface PlaybackWorkerMetrics {
   maxRoundTripMs: number
   dropped: number
   failures: number
-  messages?: number
-  encodedBytes?: number
-  planMs?: number
-  encodeMs?: number
-  postMs?: number
-  maxPendingBytes?: number
-  maxQueued?: number
-  coalesced?: number
-  resyncs?: number
-  replyMessages?: number
-  replyBytes?: number
-  maxReplyBytes?: number
-  replyEvents?: number
-  roundSnapshots?: number
-  fullSnapshots?: number
-  deltaSnapshots?: number
-  snapshotFullBytes?: number
-  snapshotWireBytes?: number
-  decodeMs?: number
-  decodeWaitMs?: number
-  maxDecodeChunkMs?: number
-  decodeYields?: number
-  dispatchMs?: number
-  maxDispatchMs?: number
+  profile?: PlaybackProfile
 }
+
+/** Per-phase counters and timings read only by app/src/performance/*. */
+export interface PlaybackProfile {
+  messages: number
+  encodedBytes: number
+  planMs: number
+  encodeMs: number
+  postMs: number
+  maxPendingBytes: number
+  maxQueued: number
+  coalesced: number
+  resyncs: number
+  replyMessages: number
+  replyBytes: number
+  maxReplyBytes: number
+  replyEvents: number
+  roundSnapshots: number
+  fullSnapshots: number
+  deltaSnapshots: number
+  snapshotFullBytes: number
+  snapshotWireBytes: number
+  decodeMs: number
+  decodeWaitMs: number
+  maxDecodeChunkMs: number
+  decodeYields: number
+  dispatchMs: number
+  maxDispatchMs: number
+}
+
+export const createPlaybackProfile = (): PlaybackProfile => ({
+  messages: 0,
+  encodedBytes: 0,
+  planMs: 0,
+  encodeMs: 0,
+  postMs: 0,
+  maxPendingBytes: 0,
+  maxQueued: 0,
+  coalesced: 0,
+  resyncs: 0,
+  replyMessages: 0,
+  replyBytes: 0,
+  maxReplyBytes: 0,
+  replyEvents: 0,
+  roundSnapshots: 0,
+  fullSnapshots: 0,
+  deltaSnapshots: 0,
+  snapshotFullBytes: 0,
+  snapshotWireBytes: 0,
+  decodeMs: 0,
+  decodeWaitMs: 0,
+  maxDecodeChunkMs: 0,
+  decodeYields: 0,
+  dispatchMs: 0,
+  maxDispatchMs: 0,
+})
 
 /** Defer the wire and worker download until Play. Calls made before the
  * client loads are replayed to it in order; it admits them as if live.

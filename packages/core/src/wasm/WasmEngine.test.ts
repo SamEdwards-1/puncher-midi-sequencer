@@ -6,7 +6,7 @@ import { createDefaultPatch } from "../entities/defaults"
 import { PatchSchema } from "../entities/schema"
 import { exportMidi, exportStepMidi, sequenceEvents } from "../file/midiExport"
 import { denseFixture, parityFixtures } from "./parityFixtures"
-import { WasmRuntime } from "./WasmEngine"
+import { WasmRuntime } from "./WasmRuntime"
 
 const bytes = readFileSync(new URL("./engine.wasm", import.meta.url))
 const wasm = new WasmRuntime((await WebAssembly.instantiate(bytes)).instance)
