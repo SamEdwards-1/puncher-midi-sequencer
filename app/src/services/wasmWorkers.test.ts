@@ -229,7 +229,6 @@ describe("batch consumers with the compiled Rust engine", () => {
         job: 1,
         packet: sender.encode(1, 1, patch, {
           kind: "export",
-          patch,
           options,
           budget: 256,
         }),

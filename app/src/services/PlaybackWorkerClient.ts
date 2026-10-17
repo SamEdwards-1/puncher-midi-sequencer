@@ -1,10 +1,10 @@
 import {
-  BINARY_HEADER_BYTES,
   BINARY_LIMITS,
   type BinaryCommand,
   type BinaryIdentity,
   encodeBinaryMessage,
   type PatchJSON,
+  peekBinaryHeader,
 } from "@midiseq/core"
 import type { PlaybackWorkerMetrics } from "./PlaybackWorker"
 import { deltaCommands, diffPatch } from "./patchDelta"
@@ -250,20 +250,20 @@ export const createPlaybackWorkerClient = (
   }
   const receiveBinary = async (buffer: ArrayBuffer) => {
     try {
-      if (buffer.byteLength < BINARY_HEADER_BYTES)
-        throw Error("Malformed playback reply header")
-      const header = new DataView(buffer),
+      // Throws on a short buffer; the catch below fails the worker as before.
+      const header = peekBinaryHeader(buffer),
         job = flight
       // Identity peek only rejects stale work. The claimed buffer then receives
       // complete shared-codec validation before any acceptance/output dispatch.
+      // Playback replies carry engine 0 and no job.
       if (
         !job ||
         job.decoding ||
-        header.getFloat64(16, true) !== job.identity.sequence ||
-        header.getFloat64(24, true) !== job.identity.revision ||
-        header.getFloat64(32, true) !== job.identity.run ||
-        header.getFloat64(48, true) !== 0 ||
-        header.getFloat64(40, true) !== -1
+        header.sequence !== job.identity.sequence ||
+        header.revision !== job.identity.revision ||
+        header.run !== job.identity.run ||
+        header.engine !== 0 ||
+        header.job !== null
       ) {
         metrics.dropped++
         return

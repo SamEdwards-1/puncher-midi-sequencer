@@ -1,5 +1,6 @@
 import {
-  applyBinaryPatchChanges,
+  ACTION_KEYS,
+  applyBinaryPatchCommand,
   BINARY_HEADER_BYTES,
   BINARY_LIMITS,
   BINARY_SCALAR_FIELDS,
@@ -11,10 +12,15 @@ import {
   decodeBinaryMessage,
   encodeBinaryMessage,
   inspectBinaryMessage,
+  peekBinaryHeader,
+  ROOT_SCALAR_FIELDS,
+  recordSpan,
+  VOICE_SCALAR_FIELDS,
 } from "../binary"
 import { createActions, RENDER_BUDGET } from "../engine/contract"
 import type {
   EngineActions,
+  EngineLike,
   EngineOptions,
   EngineRender,
   EngineSnapshot,
@@ -31,12 +37,7 @@ import {
   presetDot,
   presetLoopBeats,
 } from "../entities/rhythmModulation"
-import type {
-  EnvelopePointJSON,
-  PatchJSON,
-  StepIndex,
-  VoiceIndex,
-} from "../entities/types"
+import type { PatchJSON, StepIndex, VoiceIndex } from "../entities/types"
 
 /**
  * The patch as the Rust engine takes it. That engine has no presets and no
@@ -483,43 +484,6 @@ export class WasmRuntime {
 }
 
 const scalarFields = new Set<string>(BINARY_SCALAR_FIELDS)
-const booleanScalars = new Set<string>(["enabled", "syncVoices"])
-const patchScalar = (
-  patch: PatchJSON,
-  voice: VoiceIndex | null,
-  field: BinaryScalarField,
-  value: number,
-): PatchJSON => {
-  const changed = booleanScalars.has(field) ? value !== 0 : value
-  return voice === null
-    ? { ...patch, [field]: changed }
-    : {
-        ...patch,
-        voices: patch.voices.map((own, index) =>
-          index === voice ? { ...own, [field]: changed } : own,
-        ),
-      }
-}
-const patchPoints = (
-  patch: PatchJSON,
-  step: number,
-  id: number,
-  points: EnvelopePointJSON[],
-): PatchJSON => ({
-  ...patch,
-  steps: patch.steps.map((own, index) =>
-    index === step
-      ? {
-          ...own,
-          envelopes: own.envelopes.map((envelope) =>
-            String(envelope.id) === String(id)
-              ? { ...envelope, points }
-              : envelope,
-          ),
-        }
-      : own,
-  ),
-})
 const rhythmExpanded = (patch: PatchJSON) =>
   Object.hasOwn(patch, "rhythms") ||
   Object.hasOwn(patch, "presets") ||
@@ -609,10 +573,7 @@ export class WasmEngine {
             command.selectedVoice !== undefined &&
             command.accentAmount !== undefined &&
             command.actions !== undefined &&
-            ["hold", "sync", "flip", "transpose"].every(
-              (key) =>
-                command.actions?.[key as keyof EngineActions] !== undefined,
-            )
+            ACTION_KEYS.every((key) => command.actions?.[key] !== undefined)
               ? [
                   this.actions.hold,
                   this.actions.sync,
@@ -623,30 +584,6 @@ export class WasmEngine {
                 ]
               : []
           break
-        case "runtimePatch":
-        case "patch":
-          this.patch = command.patch
-          break
-        case "patchDelta":
-          this.patch = applyBinaryPatchChanges(this.patch, command.changes)
-          break
-        case "savedScalarPatch":
-        case "scalarPatch":
-          this.patch = patchScalar(
-            this.patch,
-            command.voice,
-            command.field,
-            command.value,
-          )
-          break
-        case "envelopePoints":
-          this.patch = patchPoints(
-            this.patch,
-            command.step,
-            command.envelopeId,
-            command.points,
-          )
-          break
         case "restore":
           this.actions = structuredClone(command.snapshot.actions)
           this.selectedVoice = command.snapshot.selectedVoice
@@ -655,6 +592,10 @@ export class WasmEngine {
         case "dispose":
           this.disposed = true
           break
+        default:
+          // The one patch-command applier shared with the app (#379); other
+          // kinds return the same patch reference.
+          this.patch = applyBinaryPatchCommand(this.patch, command)
       }
     this.revision = revision
   }
@@ -666,14 +607,18 @@ export class WasmEngine {
     disposed: boolean,
   ): Status | null {
     const view = new DataView(buffer)
+    // exchangeBatch sent run 0 and job null (-1 on the wire), so the reply
+    // must echo them with this engine's id and the committed revision.
+    const header =
+      view.byteLength >= BINARY_HEADER_BYTES ? peekBinaryHeader(view) : null
     if (
-      view.byteLength < BINARY_HEADER_BYTES ||
-      view.getUint32(8, true) !== view.byteLength ||
-      view.getUint16(6, true) !== 2 ||
-      view.getFloat64(24, true) !== revision ||
-      view.getFloat64(32, true) !== 0 ||
-      view.getFloat64(40, true) !== -1 ||
-      view.getFloat64(48, true) !== this.id
+      header === null ||
+      header.byteLength !== view.byteLength ||
+      header.kind !== "results" ||
+      header.revision !== revision ||
+      header.run !== 0 ||
+      header.job !== null ||
+      header.engine !== this.id
     )
       throw new BinaryProtocolError(
         "sequence",
@@ -681,19 +626,11 @@ export class WasmEngine {
       )
     let offset = BINARY_HEADER_BYTES,
       status: Status | null = null
-    const count = view.getUint32(12, true)
+    const count = header.count
     if (count > BINARY_LIMITS.records)
       throw new BinaryProtocolError("limit", "Resident result count")
     for (let i = 0; i < count; i++) {
-      if (offset > view.byteLength - 8)
-        throw new BinaryProtocolError("malformed", "Resident result prefix")
-      const tag = view.getUint16(offset, true),
-        length = view.getUint32(offset + 4, true),
-        payload = offset + 8
-      const end = payload + length,
-        aligned = end + ((8 - (end % 8)) % 8)
-      if (aligned > view.byteLength)
-        throw new BinaryProtocolError("malformed", "Resident result bounds")
+      const { tag, length, payload, next: aligned } = recordSpan(view, offset)
       if (tag === 40) {
         if (
           status !== null ||
@@ -823,22 +760,9 @@ export class WasmEngine {
       value: unknown,
     ) => {
       if (typeof value !== "number" && typeof value !== "boolean") return false
-      if (
-        voice === null
-          ? !["transposeAmt", "size", "syncVoices", "maxNotesPerStep"].includes(
-              field,
-            )
-          : ![
-              "gate",
-              "velocity",
-              "transposeAmt",
-              "enabled",
-              "channel",
-              "program",
-              "patternLength",
-            ].includes(field)
-      )
-        return false
+      const allowed: readonly string[] =
+        voice === null ? ROOT_SCALAR_FIELDS : VOICE_SCALAR_FIELDS
+      if (!allowed.includes(field)) return false
       if (field === "patternLength" && rhythmExpanded(old)) return false
       commands.push({
         kind: "scalarPatch",
@@ -1022,6 +946,10 @@ export class WasmEngine {
 }
 
 let initializing: Promise<WasmRuntime> | undefined
+
+/** Narrow an engine to the resident facade instead of probing for methods. */
+export const isWasmEngine = (engine: EngineLike): engine is WasmEngine =>
+  engine instanceof WasmEngine
 
 /** Rejection is retained; consumers report worker failure, never render on the page. */
 export const loadWasmRuntime = (): Promise<WasmRuntime> => {

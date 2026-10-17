@@ -1,5 +1,4 @@
 import {
-  applyBinaryPatchCommand,
   BINARY_LIMITS,
   type BinaryCommand,
   type BinaryIdentity,
@@ -13,12 +12,25 @@ import {
   type StepNote,
 } from "@midiseq/core"
 
-import { deltaCommands, diffPatch } from "./patchDelta"
+import {
+  applyValidatedPatchCommand,
+  deltaCommands,
+  diffPatch,
+  isPatchCommand,
+  PatchBaseMismatch,
+} from "./patchDelta"
 
 export type BatchOperation = Extract<
   BinaryCommand,
   { kind: "preview" | "export" }
 >
+/** What a sender takes: the patch travels in its own argument, never here.
+ * Distributed over the union so each kind keeps its own required fields. */
+export type BatchRequest = BatchOperation extends infer T
+  ? T extends BatchOperation
+    ? Omit<T, "patch">
+    : never
+  : never
 export const BATCH_CHUNK = 256
 
 /** Called after admission/coalescing, never for displaced queued patches. */
@@ -30,7 +42,7 @@ export class BatchPatchSender {
     job: number,
     revision: number,
     patch: PatchJSON,
-    operation: BatchOperation,
+    operation: BatchRequest,
   ) {
     const prepared = this.prepare(job, revision, patch, operation)
     prepared.commit()
@@ -40,7 +52,7 @@ export class BatchPatchSender {
     job: number,
     revision: number,
     patch: PatchJSON,
-    operation: BatchOperation,
+    operation: BatchRequest,
   ) {
     const records: BinaryCommand[] = []
     if (patch !== this.patch) {
@@ -50,8 +62,7 @@ export class BatchPatchSender {
         records.push(...deltaCommands(delta, this.revision, revision))
     }
     // The patch argument is the sole source of patch identity for every job kind.
-    const { patch: _patch, ...request } = operation
-    records.push(request)
+    records.push(operation)
     const sequence = ++this.sequence
     const identity: BinaryIdentity = {
       sequence,
@@ -101,28 +112,20 @@ export class BatchPatchReceiver {
       if (record.kind === "patch" && operation === undefined) {
         patch = record.patch
         revision = packet.revision
-      } else if (
-        ["savedScalarPatch", "patchDelta", "envelopePoints"].includes(
-          record.kind,
-        ) &&
-        operation === undefined
-      ) {
-        if (
-          !patch ||
-          !("baseRevision" in record) ||
-          record.baseRevision !== revision
-        )
+      } else if (isPatchCommand(record) && operation === undefined) {
+        if (!patch)
           throw new Error("Batch patch revision mismatch; cold resync required")
-        if (
-          record.kind === "envelopePoints" &&
-          patch.steps[record.step].envelopes.filter(
-            (e) => String(e.id) === String(record.envelopeId),
-          ).length !== 1
-        )
+        let next: PatchJSON
+        try {
+          next = applyValidatedPatchCommand(patch, revision, record)
+        } catch (error) {
+          if (!(error instanceof PatchBaseMismatch)) throw error
           throw new Error(
-            "Batch envelope identity mismatch; cold resync required",
+            error.reason === "envelope"
+              ? "Batch envelope identity mismatch; cold resync required"
+              : "Batch patch revision mismatch; cold resync required",
           )
-        const next = applyBinaryPatchCommand(patch, record)
+        }
         if (diffPatch(patch, next) === null)
           throw new Error("Batch patch requires cold resync")
         patch = next
@@ -131,8 +134,9 @@ export class BatchPatchReceiver {
         (record.kind === "preview" || record.kind === "export") &&
         operation === undefined
       ) {
+        // Senders never put a patch on the operation (BatchRequest); the
+        // resident patch is the only one a job runs against.
         operation = record
-        patch = record.patch ?? patch
       } else throw new Error("Unexpected batch request record")
     }
     if (!patch || !operation)
@@ -264,28 +268,32 @@ export class BatchResultReader {
       this.bytes + buffer.byteLength > BINARY_LIMITS.bytes
     )
       throw new Error("Batch result limit exceeded")
-    // Domain validation is transactional too: a valid early note cannot escape a
-    // packet containing a late record from another consumer domain.
-    for (const record of packet.records.slice(0, -1)) {
-      const allowed =
-        this.mode === "preview"
-          ? ["previewNote", "previewDot", "collision"].includes(record.kind)
-          : record.kind === (this.mode === "events" ? "event" : "bytes")
-      if (!allowed) throw new Error("Unexpected batch result record")
-    }
+    // Domain validation is transactional: records land in locals and reach the
+    // public arrays only once the whole packet matched this reader's mode, so a
+    // valid early note cannot escape a packet with a late foreign record.
+    const notes: StepNote[] = [],
+      dots: StepDot[] = [],
+      collisions: NoteCollision[] = [],
+      events: EngineEvent[] = [],
+      pieces: Uint8Array[] = []
     for (const record of packet.records.slice(0, -1)) {
       if (record.kind === "previewNote" && this.mode === "preview")
-        this.notes.push(record.note)
+        notes.push(record.note)
       else if (record.kind === "previewDot" && this.mode === "preview")
-        this.dots.push(record.dot)
+        dots.push(record.dot)
       else if (record.kind === "collision" && this.mode === "preview")
-        this.collisions.push(record.collision)
+        collisions.push(record.collision)
       else if (record.kind === "event" && this.mode === "events")
-        this.events.push(record.event)
+        events.push(record.event)
       else if (record.kind === "bytes" && this.mode === "midi")
-        this.pieces.push(record.bytes)
+        pieces.push(record.bytes)
       else throw new Error("Unexpected batch result record")
     }
+    this.notes.push(...notes)
+    this.dots.push(...dots)
+    this.collisions.push(...collisions)
+    this.events.push(...events)
+    this.pieces.push(...pieces)
     this.count += packet.records.length
     this.bytes += buffer.byteLength
     this.run++
