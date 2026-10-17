@@ -5,19 +5,20 @@ import {
   Engine,
   encodeBinaryMessage,
 } from "@midiseq/core"
-import { expect, it, vi } from "vitest"
+import { expect, it } from "vitest"
 import {
   createPlaybackResultState,
   decodePlaybackResult,
   packPlaybackBatch,
 } from "./playbackResult"
+import { PlaybackRunner } from "./playbackRunner"
 
 // Exercise exactly the production cumulative-bound logic with a small budget,
-// avoiding a >32MiB decompression fixture in every focused CI run.
-vi.mock("@midiseq/core", async (original) => {
-  const actual = await original<typeof import("@midiseq/core")>()
-  return { ...actual, BINARY_LIMITS: { ...actual.BINARY_LIMITS, bytes: 65536 } }
-})
+// avoiding a >32MiB decompression fixture in every focused CI run. The budget
+// is injected, not mocked onto "@midiseq/core": with vitest's warm vmThreads
+// workers a vi.mock of that module applied only when this file happened to run
+// first, so the three bounds below passed or failed by file order.
+const limits = { ...BINARY_LIMITS, bytes: 65536 }
 const identity: BinaryIdentity = {
   sequence: 1,
   revision: 1,
@@ -46,7 +47,7 @@ const fixture = () => {
     }),
     64,
   )
-  const count = Math.ceil(BINARY_LIMITS.bytes / record.length) + 1
+  const count = Math.ceil(limits.bytes / record.length) + 1
   return { from, record, count }
 }
 const status = { position: 0, isStarted: true, nextStepBeat: 1 }
@@ -82,8 +83,8 @@ it("rejects cumulative snapshot expansion even when every compressed delta and r
       { kind: "bytes", bytes: frame },
     ],
   })
-  expect(buffer.byteLength).toBeLessThan(BINARY_LIMITS.bytes)
-  const state = createPlaybackResultState()
+  expect(buffer.byteLength).toBeLessThan(limits.bytes)
+  const state = createPlaybackResultState(limits)
   expect(() => decodePlaybackResult(buffer, identity, state)).toThrow(
     /limit|budget/i,
   )
@@ -92,7 +93,7 @@ it("rejects cumulative snapshot expansion even when every compressed delta and r
 
 it("rejects oversized cumulative sender snapshots before committing a compressed continuation base", () => {
   const { from, count } = fixture(),
-    state = createPlaybackResultState()
+    state = createPlaybackResultState(limits)
   expect(() =>
     packPlaybackBatch(
       {
@@ -115,8 +116,7 @@ it("rejects oversized cumulative sender snapshots before committing a compressed
   expect(state.snapshot).toBeNull()
 })
 
-it("stops TypeScript snapshot production at the expanded budget instead of retaining all rounds before packing", async () => {
-  const { PlaybackRunner } = await import("./playbackRunner")
+it("stops TypeScript snapshot production at the expanded budget instead of retaining all rounds before packing", () => {
   const patch = createDefaultPatch(),
     { from, count } = fixture()
   patch.size = 64
@@ -130,7 +130,7 @@ it("stops TypeScript snapshot production at the expanded budget instead of retai
       return local(from) as typeof from
     }
     return engine
-  })
+  }, limits)
   try {
     expect(() =>
       runner.batchBuffer(

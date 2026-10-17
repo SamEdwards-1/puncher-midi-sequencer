@@ -1,4 +1,5 @@
-"""Independent playback v1 extension vectors. Reuses only the Python reference
+"""Reference encoder for the playback v1 extension vectors (playback-v1.json,
+read by Rust via include_str!, so this directory must not move). Independent: Reuses only the Python reference
 layout primitives; does not import TS/Rust or regenerate the frozen v1.json."""
 import ast
 import json

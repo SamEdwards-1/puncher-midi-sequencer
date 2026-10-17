@@ -64,6 +64,18 @@ act in another session's browser tabs.
 PR link; verdict (reviewers); at most 5 bullets of changes; open items;
 skills or tools used.
 
+## Engines
+
+TypeScript is the default engine. `VITE_PLAYBACK_ENGINE=wasm` (playback worker,
+`app/src/services/playback.worker.ts`) and `VITE_BATCH_ENGINE=wasm`
+(`batchEngine.ts`) opt in to the Rust engine in `packages/engine-wasm`, each
+independently, over the versioned binary protocol. Rollout gates and
+measurements: `app/src/services/PLAYBACK_INGRESS.md` and
+`performance/boundary/README.md` (harness: `node performance/boundary/build.mjs
+--out <scratch>/build`, then `run.mjs`; CI runs `pnpm --dir app test:wasm:ci`).
+Raw #343 captures live in a release asset, see
+`performance/boundary/validation-343/EVIDENCE-LOCATION.md`.
+
 ## Landmines
 
 - **Shared turbo cache.** Turbo keeps every worktree's cache in the main
@@ -87,6 +99,12 @@ skills or tools used.
   itself stays as drawn); the two built-in ones in `styles.css` are
   hand-set. `theme/themes.test.ts` fails on any theme below. A new text or
   edge colour pair goes in that table.
+- **Batch replies.** Batch senders commit resident-patch identity on send; the
+  only recovery from a worker-side rejection is terminating the worker, so
+  never reply to a batch request without results or an error packet carrying
+  the request identity.
+- **No raw captures in `performance/`.** `pnpm check` fails on any file over
+  1 MB there (`scripts/check-evidence-size.mjs`); publish captures as a release asset.
 
 ## Model and effort
 

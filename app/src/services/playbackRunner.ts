@@ -10,10 +10,15 @@ import {
   type EngineLike,
   type EngineSnapshot,
   enginePatch,
+  isWasmEngine,
   type PatchJSON,
   type StepIndex,
-  type WasmEngine,
 } from "@midiseq/core"
+import {
+  applyValidatedPatchCommand,
+  isPatchCommand,
+  PatchBaseMismatch,
+} from "./patchDelta"
 import type {
   PlaybackBatch,
   PlaybackCommand,
@@ -24,6 +29,7 @@ import {
   encodePlaybackSnapshotRecord,
   MAX_PLAYBACK_ROUNDS,
   nativeSnapshotRecord,
+  type PlaybackResultLimits,
   packPlaybackBatch,
   RawPlaybackResult,
 } from "./playbackResult"
@@ -53,8 +59,13 @@ export class PlaybackRunner {
   private patch: PatchJSON | null = null
   private revision = 0
   private seekBeat = 0
-  private readonly resultState = createPlaybackResultState()
-  constructor(private readonly factory: EngineFactory = createEngine) {}
+  private readonly resultState
+  constructor(
+    private readonly factory: EngineFactory = createEngine,
+    limits: PlaybackResultLimits = BINARY_LIMITS,
+  ) {
+    this.resultState = createPlaybackResultState(limits)
+  }
 
   command(command: PlaybackCommand) {
     if (command.kind === "init") {
@@ -156,40 +167,15 @@ export class PlaybackRunner {
         playbackHorizon(record)
         continue
       }
-      if (
-        record.kind === "savedScalarPatch" ||
-        record.kind === "patchDelta" ||
-        record.kind === "envelopePoints"
-      ) {
-        if (record.baseRevision !== base)
-          throw new PlaybackResync(this.revision)
-        if (
-          record.kind === "envelopePoints" &&
-          projected.steps[record.step].envelopes.filter(
-            (e) => String(e.id) === String(record.envelopeId),
-          ).length !== 1
-        )
-          throw new PlaybackResync(this.revision)
-        if (
-          (record.kind === "envelopePoints" ||
-            (record.kind === "savedScalarPatch" &&
-              record.voice !== null &&
-              record.field === "patternLength") ||
-            (record.kind === "patchDelta" &&
-              record.changes.some(
-                (change) => change.kind !== "root" && change.kind !== "modOut",
-              ))) &&
-          projected.modulations.some(
-            (m) =>
-              m.target.kind === "voice" &&
-              ["preset", "euclidHits", "euclidLength", "euclidRotate"].includes(
-                m.target.setting,
-              ),
-          )
-        )
-          throw new PlaybackResync(this.revision)
-      }
-      projected = applyBinaryPatchCommand(projected, record)
+      if (isPatchCommand(record)) {
+        try {
+          projected = applyValidatedPatchCommand(projected, base, record)
+        } catch (error) {
+          if (error instanceof PatchBaseMismatch)
+            throw new PlaybackResync(this.revision)
+          throw error
+        }
+      } else projected = applyBinaryPatchCommand(projected, record)
       if (!["pause", "resume"].includes(record.kind)) base = revision
     }
     if (projected === null) throw new Error("Missing playback patch")
@@ -229,15 +215,7 @@ export class PlaybackRunner {
     }
     const engine = this.engine
     if (engine === null) throw new Error("Playback engine has not initialized")
-    const wasm = engine as EngineLike & {
-      applyBatch?: (commands: BinaryCommand[], revision: number) => unknown
-      applyBatchBuffer?: (
-        commands: BinaryCommand[],
-        revision: number,
-      ) => ArrayBuffer
-    }
-    if (wasm.applyBatchBuffer) wasm.applyBatchBuffer(native, revision)
-    else if (wasm.applyBatch) wasm.applyBatch(native, revision)
+    if (isWasmEngine(engine)) engine.applyBatchBuffer(native, revision)
     else
       for (const record of records) {
         if (
@@ -381,7 +359,6 @@ export class PlaybackRunner {
   ): ArrayBuffer {
     const engine = this.engine
     if (!engine) throw Error("Playback engine has not initialized")
-    const native = engine as EngineLike & Pick<WasmEngine, "applyBatchBuffer">
     const status = () => ({
       position: engine.position,
       isStarted: engine.isStarted,
@@ -389,7 +366,7 @@ export class PlaybackRunner {
     })
     // Bound snapshot assembly/decoding per response; an incomplete horizon is
     // continued through ordinary done/beat semantics, without dropping events.
-    if (!native.applyBatchBuffer) {
+    if (!isWasmEngine(engine)) {
       const snapshots: Uint8Array[] = []
       let snapshotBytes = 0
       const result = this.objectRender(
@@ -400,7 +377,7 @@ export class PlaybackRunner {
           // Bound object-snapshot retention as it is produced, not only after all
           // rounds have accumulated. Final packing reuses this one encoding.
           const record = encodePlaybackSnapshotRecord(snapshot, identity)
-          if (record.byteLength > BINARY_LIMITS.bytes - snapshotBytes)
+          if (record.byteLength > this.resultState.limits.bytes - snapshotBytes)
             throw new BinaryProtocolError(
               "limit",
               "Playback snapshot byte budget",
@@ -418,6 +395,7 @@ export class PlaybackRunner {
         snapshots,
       )
     }
+    const native = engine
     const start = performance.now(),
       builder = new RawPlaybackResult(identity, this.resultState)
     const controls = (): BinaryCommand => ({
@@ -479,10 +457,8 @@ export class PlaybackRunner {
   }
 
   dispose() {
-    const raw = this.engine as
-      | (EngineLike & Partial<Pick<WasmEngine, "applyBatchBuffer">>)
-      | null
-    if (raw?.applyBatchBuffer) raw.applyBatchBuffer([{ kind: "dispose" }])
+    if (this.engine && isWasmEngine(this.engine))
+      this.engine.applyBatchBuffer([{ kind: "dispose" }])
     else this.engine?.dispose?.()
     this.engine = null
     this.patch = null

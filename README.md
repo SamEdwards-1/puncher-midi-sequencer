@@ -698,6 +698,10 @@ On a Mac, `⌘` stands in for `Ctrl`.
 | `pnpm format` | Biome format, rewriting files |
 | `pnpm theme <theme.json>` | a theme from a VS Code theme (below) |
 
+A second, opt-in engine in Rust/WASM exists (`VITE_PLAYBACK_ENGINE=wasm`,
+`VITE_BATCH_ENGINE=wasm`; TypeScript stays the default). Its measurements are
+in [performance/boundary/README.md](performance/boundary/README.md).
+
 The app's whole-app tests, any test file that renders `<App>`, take about
 half a second each and make up most of the time, so `pnpm test` leaves them
 out. Run the ones for what you've changed with, say,

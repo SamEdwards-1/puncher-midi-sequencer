@@ -1,11 +1,15 @@
+import {
+  BatchWorkerEndpoint,
+  installBatchWorker,
+  postToPage,
+} from "./BatchWorkerEndpoint"
 import { loadBatchEngine } from "./batchEngine"
 import { stepResultRecords } from "./batchResultRecords"
-import { BatchWorkerEndpoint } from "./batchWorkerEndpoint"
 import type { StepWorkJob } from "./StepWork"
 import { runStepWork } from "./stepWorkRunner"
 
-const endpoint = new BatchWorkerEndpoint(
-  async ({ patch, operation, identity }) => {
+installBatchWorker(
+  new BatchWorkerEndpoint(async ({ patch, operation, identity }) => {
     const { factory } = await loadBatchEngine()
     if (operation.step === undefined) throw new Error("Step job missing step")
     const job: StepWorkJob =
@@ -31,16 +35,5 @@ const endpoint = new BatchWorkerEndpoint(
         ? { voiceDots: result.preview.voiceDots }
         : {}),
     }
-  },
-  (buffer) => self.postMessage(buffer, { transfer: [buffer] }),
+  }, postToPage),
 )
-self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
-  return endpoint.receive(data).catch((error) => {
-    setTimeout(() => {
-      throw error
-    }, 0)
-  })
-}
-self.onmessageerror = () => {
-  throw new Error("Step batch could not be read")
-}

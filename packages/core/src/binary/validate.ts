@@ -13,7 +13,15 @@ import {
   MAX_STEPS,
   PATTERN_CONDITIONS,
 } from "../entities/types"
-import { BINARY_SCALAR_FIELDS } from "./types"
+import {
+  ACTION_KEYS,
+  BINARY_SCALAR_FIELDS,
+  type BinaryScalarField,
+  BOOLEAN_SCALAR_FIELDS,
+  MOD_OUT_SOURCES,
+  ROOT_SCALAR_FIELDS,
+  VOICE_SCALAR_FIELDS,
+} from "./types"
 import { malformed } from "./values"
 
 export const record = (value: unknown): Record<string, unknown> => {
@@ -147,9 +155,8 @@ export const checkPatch = (value: unknown): void => {
 }
 export const checkActions = (value: unknown, partial = false): void => {
   const actions = record(value)
-  for (const key of Object.keys(actions))
-    choice(key, ["hold", "sync", "flip", "transpose"])
-  for (const key of ["hold", "sync", "flip", "transpose"]) {
+  for (const key of Object.keys(actions)) choice(key, ACTION_KEYS)
+  for (const key of ACTION_KEYS) {
     if (!partial || actions[key] !== undefined) boolean(actions[key])
   }
 }
@@ -383,16 +390,7 @@ export const checkRuntimePatch = (value: unknown): void => {
   if (outs.length !== 8) malformed("Runtime mod outputs")
   for (const value of outs) {
     const out = record(value)
-    choice(out.source, [
-      "seqX",
-      "seqY",
-      "phase",
-      "actionOr",
-      "voice1Random",
-      "voice2Random",
-      "voice3Random",
-      "voice4Random",
-    ])
+    choice(out.source, MOD_OUT_SOURCES)
     boolean(out.enabled)
     midi(out.cc)
     finite(out.min)
@@ -421,20 +419,11 @@ export const checkScalar = (fields: Record<string, unknown>): void => {
   if (fields.voice !== null) voice(fields.voice)
   const field = choice(fields.field, BINARY_SCALAR_FIELDS),
     value = finite(fields.value)
-  const allowed =
-    fields.voice === null
-      ? ["transposeAmt", "size", "syncVoices", "maxNotesPerStep"]
-      : [
-          "gate",
-          "velocity",
-          "transposeAmt",
-          "enabled",
-          "channel",
-          "program",
-          "patternLength",
-        ]
+  const allowed: readonly BinaryScalarField[] =
+    fields.voice === null ? ROOT_SCALAR_FIELDS : VOICE_SCALAR_FIELDS
   if (!allowed.includes(field)) malformed("Scalar field/target")
-  if (field === "enabled" || field === "syncVoices") integer(value, 0, 1)
+  if ((BOOLEAN_SCALAR_FIELDS as readonly string[]).includes(field))
+    integer(value, 0, 1)
   if (field === "channel") channel(value)
   if (field === "program") midi(value)
   if (field === "size") integer(value, 1, 64)
@@ -495,17 +484,7 @@ export const checkDelta = (value: unknown): void => {
     if (!Object.keys(fields).length) malformed("Empty patch fields")
     for (const [key, value] of Object.entries(fields)) {
       if (kind === "modOut") {
-        if (key === "source")
-          choice(value, [
-            "seqX",
-            "seqY",
-            "phase",
-            "actionOr",
-            "voice1Random",
-            "voice2Random",
-            "voice3Random",
-            "voice4Random",
-          ])
+        if (key === "source") choice(value, MOD_OUT_SOURCES)
         else if (key === "enabled") boolean(value)
         else if (["cc", "min", "max"].includes(key)) midi(value)
         else if (key === "smoothing") {

@@ -1,9 +1,13 @@
 import {
   applyBinaryPatchChanges,
+  applyBinaryPatchCommand,
   BINARY_SCALAR_FIELDS,
   type BinaryCommand,
   type BinaryPatchChange,
+  type BinaryScalarField,
   type PatchJSON,
+  ROOT_SCALAR_FIELDS,
+  VOICE_SCALAR_FIELDS,
   type VoiceIndex,
 } from "@midiseq/core"
 export interface PatchDelta {
@@ -46,6 +50,7 @@ const changedUnknown = (a: object, b: object, known: readonly string[]) =>
         (b as Record<string, unknown>)[key],
       ),
   )
+/** A modulation drives a derived rhythm, so pattern inputs must resync cold. */
 const derived = (patch: PatchJSON) =>
   patch.modulations.some(
     (m) =>
@@ -54,6 +59,61 @@ const derived = (patch: PatchJSON) =>
         m.target.setting,
       ),
   )
+
+// === SHARED PATCH-COMMAND ADMISSION (#379) ===
+export type PatchCommand = Extract<
+  BinaryCommand,
+  { kind: "savedScalarPatch" | "patchDelta" | "envelopePoints" }
+>
+export const isPatchCommand = (record: BinaryCommand): record is PatchCommand =>
+  record.kind === "savedScalarPatch" ||
+  record.kind === "patchDelta" ||
+  record.kind === "envelopePoints"
+/** The compact command cannot apply to the resident patch; resync cold. */
+export class PatchBaseMismatch extends Error {
+  constructor(
+    readonly reason: "revision" | "envelope" | "derived",
+    message: string,
+  ) {
+    super(message)
+    this.name = "PatchBaseMismatch"
+  }
+}
+/**
+ * The one admission path for compact patch commands on both app sides (the
+ * batch receiver and the playback runner): the base must be the resident
+ * revision, envelope points must name exactly one envelope, and no derived
+ * rhythm input may change while a modulation drives it. Returns the applied
+ * patch, sharing every untouched branch.
+ */
+export const applyValidatedPatchCommand = (
+  patch: PatchJSON,
+  residentRevision: number,
+  record: PatchCommand,
+): PatchJSON => {
+  if (record.baseRevision !== residentRevision)
+    throw new PatchBaseMismatch("revision", "Patch base revision mismatch")
+  if (
+    record.kind === "envelopePoints" &&
+    patch.steps[record.step].envelopes.filter(
+      (e) => String(e.id) === String(record.envelopeId),
+    ).length !== 1
+  )
+    throw new PatchBaseMismatch("envelope", "Patch envelope identity mismatch")
+  if (
+    (record.kind === "envelopePoints" ||
+      (record.kind === "savedScalarPatch" &&
+        record.voice !== null &&
+        record.field === "patternLength") ||
+      (record.kind === "patchDelta" &&
+        record.changes.some(
+          (change) => change.kind !== "root" && change.kind !== "modOut",
+        ))) &&
+    derived(patch)
+  )
+    throw new PatchBaseMismatch("derived", "Patch edits a derived rhythm input")
+  return applyBinaryPatchCommand(patch, record)
+}
 /** Call only after queue admission. Immutable branches keep this proportional to changed entities. */
 export const diffPatch = (
   before: PatchJSON,
@@ -213,31 +273,15 @@ export const deltaCommands = (
     if (change.kind === "root" || change.kind === "voice") {
       const other: Record<string, unknown> = {}
       for (const [field, value] of Object.entries(change.fields)) {
-        const allowed =
-          scalarFields.has(field) &&
-          (change.kind === "voice"
-            ? [
-                "gate",
-                "velocity",
-                "transposeAmt",
-                "enabled",
-                "channel",
-                "program",
-                "patternLength",
-              ].includes(field)
-            : [
-                "transposeAmt",
-                "size",
-                "syncVoices",
-                "maxNotesPerStep",
-              ].includes(field))
-        if (allowed) {
+        const allowed: readonly string[] =
+          change.kind === "voice" ? VOICE_SCALAR_FIELDS : ROOT_SCALAR_FIELDS
+        if (scalarFields.has(field) && allowed.includes(field)) {
           flush()
           append({
             kind: "savedScalarPatch",
             baseRevision,
             voice: change.kind === "voice" ? change.index : null,
-            field: field as (typeof BINARY_SCALAR_FIELDS)[number],
+            field: field as BinaryScalarField,
             value:
               typeof value === "boolean" ? Number(value) : (value as number),
           })

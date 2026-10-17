@@ -268,8 +268,11 @@ describe("playback worker initialization ordering", () => {
     expect(next.stats.deltaSnapshots).toBeGreaterThan(0)
     expect(new Uint8Array(first)).toEqual(copy)
   })
-  it("reports opted-in initialization failure without replaying queued commands", async () => {
+  // An `error` here stops the player and panics every output, and the next
+  // Play repeats it (#373): the TypeScript engine plays instead.
+  it("falls back to the TypeScript engine when the opted-in WASM runtime fails to load", async () => {
     vi.stubEnv("VITE_PLAYBACK_ENGINE", "wasm")
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     vi.doMock("@midiseq/core", async (original) => ({
       ...(await original<object>()),
       loadWasmRuntime: async () => {
@@ -280,10 +283,14 @@ describe("playback worker initialization ordering", () => {
     vi.stubGlobal("self", { postMessage })
     await import("./playback.worker")
     await vi.waitFor(() =>
-      expect(postMessage).toHaveBeenCalledWith({
-        kind: "error",
-        message: "initialization failed",
-      }),
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "ready", backend: "typescript" }),
+      ),
     )
+    expect(postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "error" }),
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 })

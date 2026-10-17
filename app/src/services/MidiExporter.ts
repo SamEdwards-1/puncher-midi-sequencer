@@ -113,7 +113,6 @@ export class MidiExporter {
       )
       const prepared = sender.prepare(id, id, patchSnapshot, {
         kind: "export",
-        patch: request.patch,
         options: request.options,
         step: request.step,
         budget: 256,

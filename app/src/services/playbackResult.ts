@@ -10,7 +10,10 @@ import {
   type EngineEvent,
   type EngineSnapshot,
   encodeBinaryMessage,
+  HEADER_OFFSET,
   inspectBinaryMessage,
+  peekBinaryHeader,
+  recordSpan,
   type StepIndex,
   type VoiceIndex,
 } from "@midiseq/core"
@@ -25,11 +28,23 @@ interface SnapshotBase {
   id: number
   record: Uint8Array
 }
+/** The byte budget every cumulative snapshot bound below is held to. */
+export interface PlaybackResultLimits {
+  bytes: number
+}
 export interface PlaybackResultState {
   snapshot: SnapshotBase | null
+  limits: PlaybackResultLimits
 }
-export const createPlaybackResultState = (): PlaybackResultState => ({
+// The budget lives on the state rather than being read from BINARY_LIMITS at
+// each check so a test can shrink it without mocking "@midiseq/core": vitest's
+// warm vmThreads workers hand a sibling file's cached real module to this one,
+// which made such a mock apply only sometimes (playbackResultBounds.test.ts).
+export const createPlaybackResultState = (
+  limits: PlaybackResultLimits = BINARY_LIMITS,
+): PlaybackResultState => ({
   snapshot: null,
+  limits: { bytes: limits.bytes },
 })
 export interface PlaybackResultStats {
   events: number
@@ -47,7 +62,7 @@ export interface PlaybackResultStats {
 function fail(message: string): never {
   throw new BinaryProtocolError("malformed", message)
 }
-const checkedLength = (n: number, maximum = BINARY_LIMITS.bytes) => {
+const checkedLength = (n: number, maximum: number) => {
   if (!Number.isSafeInteger(n) || n < 0 || n > maximum)
     fail("Playback result limit")
   return n
@@ -150,7 +165,10 @@ const frameRounds = (
     const bytes = round.record,
       id = (base?.id ?? 0) + 1
     checkedLength(id, Number.MAX_SAFE_INTEGER)
-    snapshotBytes = checkedLength(snapshotBytes + bytes.byteLength)
+    snapshotBytes = checkedLength(
+      snapshotBytes + bytes.byteLength,
+      state.limits.bytes,
+    )
     let prefix = 0,
       suffix = 0
     if (base) {
@@ -177,7 +195,10 @@ const frameRounds = (
       middle = sparse
     }
     plans.push({ round, id, prefix, suffix, middle, delta })
-    length = checkedLength(length + ROUND_HEADER + middle.length)
+    length = checkedLength(
+      length + ROUND_HEADER + middle.length,
+      state.limits.bytes,
+    )
     base = { run: identity.run, id, record: bytes }
   }
   const frame = new Uint8Array(length),
@@ -252,7 +273,10 @@ export class RawPlaybackResult {
   }
   round(beat: number, step: StepIndex | null, record: Uint8Array) {
     checkedLength(this.rounds.length + 1, MAX_PLAYBACK_ROUNDS)
-    this.snapshotBytes = checkedLength(this.snapshotBytes + record.byteLength)
+    this.snapshotBytes = checkedLength(
+      this.snapshotBytes + record.byteLength,
+      this.state.limits.bytes,
+    )
     this.rounds.push({ beat, step, record })
   }
   finish(
@@ -274,6 +298,7 @@ export class RawPlaybackResult {
     const size = checkedLength(
         suffix.byteLength +
           this.events.reduce((n, bytes) => n + bytes.length, 0),
+        this.state.limits.bytes,
       ),
       count = checkedLength(
         this.eventCount + meta.length,
@@ -282,9 +307,11 @@ export class RawPlaybackResult {
     const output = new ArrayBuffer(size),
       bytes = new Uint8Array(output),
       view = new DataView(output)
+    // Reuse the encoder's header, with the length and count of the spliced
+    // packet (layout: encodeBinaryMessage in @midiseq/core).
     bytes.set(new Uint8Array(suffix, 0, BINARY_HEADER_BYTES))
-    view.setUint32(8, size, true)
-    view.setUint32(12, count, true)
+    view.setUint32(HEADER_OFFSET.byteLength, size, true)
+    view.setUint32(HEADER_OFFSET.count, count, true)
     let offset = BINARY_HEADER_BYTES
     for (const event of this.events) {
       bytes.set(event, offset)
@@ -303,12 +330,16 @@ export const nativeSnapshotRecord = (buffer: ArrayBuffer): Uint8Array => {
     offset = BINARY_HEADER_BYTES
   if (
     view.byteLength < offset + 8 ||
-    view.getUint32(12, true) !== 2 ||
+    peekBinaryHeader(view).count !== 2 ||
     view.getUint16(offset, true) !== 42
   )
     fail("Native playback snapshot missing")
-  const end = offset + 8 + view.getUint32(offset + 4, true),
-    aligned = end + ((8 - (end % 8)) % 8)
+  let aligned: number
+  try {
+    aligned = recordSpan(view, offset).next
+  } catch {
+    return fail("Native playback snapshot bounds")
+  }
   if (aligned > view.byteLength - 8 || view.getUint16(aligned, true) !== 40)
     fail("Native playback snapshot bounds")
   return new Uint8Array(buffer, offset, aligned - offset)
@@ -341,7 +372,10 @@ export const packPlaybackBatch = (
       const record =
         preparedSnapshots?.[index] ??
         encodePlaybackSnapshotRecord(round.from, identity)
-      snapshotBytes = checkedLength(snapshotBytes + record.byteLength)
+      snapshotBytes = checkedLength(
+        snapshotBytes + record.byteLength,
+        state.limits.bytes,
+      )
       return { ...round, record }
     }),
     packed = frameRounds(rounds, identity, state)
@@ -465,7 +499,7 @@ function* decodeRounds(
       middle = view.getUint32(offset + 28, true),
       length = checkedLength(
         view.getUint32(offset + 32, true),
-        BINARY_LIMITS.bytes - BINARY_HEADER_BYTES,
+        state.limits.bytes - BINARY_HEADER_BYTES,
       )
     if (
       !Number.isFinite(beat) ||
@@ -481,7 +515,10 @@ function* decodeRounds(
     offset += ROUND_HEADER
     if (middle > view.byteLength - offset)
       fail("Playback snapshot delta bounds")
-    const snapshotBytes = checkedLength(stats.snapshotFullBytes + length)
+    const snapshotBytes = checkedLength(
+      stats.snapshotFullBytes + length,
+      state.limits.bytes,
+    )
     const record = new Uint8Array(length)
     if (delta === 2) {
       if (
@@ -538,8 +575,12 @@ function* decodeRounds(
       bytes = new Uint8Array(snapshotPacket),
       packetView = new DataView(snapshotPacket)
     bytes.set(header)
-    packetView.setUint32(8, snapshotPacket.byteLength, true)
-    packetView.setUint32(12, 1, true)
+    packetView.setUint32(
+      HEADER_OFFSET.byteLength,
+      snapshotPacket.byteLength,
+      true,
+    )
+    packetView.setUint32(HEADER_OFFSET.count, 1, true)
     bytes.set(record, BINARY_HEADER_BYTES)
     const decoded = decodeBinaryMessage(snapshotPacket)
     if (
@@ -613,11 +654,8 @@ function* playbackSteps(
   // three metadata views; it avoids allocating an event view/object graph before
   // cooperative decoding begins. Claimed async input has exclusive ownership.
   for (let i = 0; i < identity.count; i++) {
-    const tag = view.getUint16(offset, true),
-      length = view.getUint32(offset + 4, true),
-      payload = offset + 8,
-      end = payload + length
-    offset = end + ((8 - (end % 8)) % 8)
+    const { tag, length, payload, next } = recordSpan(view, offset)
+    offset = next
     if (tag >= 32 && tag <= 37) {
       if (phase !== 0) fail("Playback event after terminal metadata")
       eventEnd = offset
@@ -667,12 +705,9 @@ function* playbackSteps(
   if (!status || !progress) fail("Playback terminal progress missing")
   offset = BINARY_HEADER_BYTES
   for (let i = 0; i < stats.events; i++) {
-    const tag = view.getUint16(offset, true),
-      length = view.getUint32(offset + 4, true),
-      payload = offset + 8,
-      end = payload + length
+    const { tag, payload, next } = recordSpan(view, offset)
     events.push(eventFromBytes(tag, view, payload))
-    offset = end + ((8 - (end % 8)) % 8)
+    offset = next
     if ((i + 1) % 256 === 0 && offset < eventEnd) yield
   }
   const decoded = frame

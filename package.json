@@ -16,7 +16,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "biome lint .",
     "format": "biome format . --write",
-    "check": "biome check .",
+    "check": "node scripts/check-evidence-size.mjs && biome check .",
     "theme": "pnpm --dir app theme",
     "verify:shot": "node --disable-warning=ExperimentalWarning app/scripts/verify-shot.ts"
   },
