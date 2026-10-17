@@ -5,6 +5,7 @@ mod modulation;
 mod rules;
 
 use engine::Engine;
+use model::Event;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -16,6 +17,9 @@ pub struct Session {
     next: u32,
     binary_sequence: f64,
     revisions: HashMap<u32, f64>,
+    // Reused across batches: render/stop fill it, the result writer drains
+    // it, so a warm render allocates nothing at the boundary.
+    events: Vec<Event>,
 }
 
 // === JSON DEBUG SURFACE (feature `json-debug`, default on) ===
@@ -529,7 +533,7 @@ pub extern "C" fn response_len() -> usize {
 }
 
 #[cfg(test)]
-mod io_allocation_tests {
+pub(crate) mod io_allocation_tests {
     #![allow(
         clippy::unwrap_used,
         clippy::indexing_slicing,
@@ -592,7 +596,7 @@ mod io_allocation_tests {
             System.dealloc(ptr, layout)
         }
     }
-    fn measured(f: impl FnOnce()) -> (usize, usize, usize) {
+    pub(crate) fn measured(f: impl FnOnce()) -> (usize, usize, usize) {
         COUNTS.with(|counts| counts.set((0, 0, 0)));
         TRACK.with(|active| active.set(true));
         f();

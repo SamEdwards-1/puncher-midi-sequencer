@@ -1,4 +1,6 @@
-use super::{err, keys, Budget, Reader, Result, Writer, MAX_ITEMS};
+#[cfg(test)]
+use super::{err, Writer};
+use super::{keys, Budget, Reader, Result, MAX_ITEMS};
 
 fn key_id(name: &str) -> u16 {
     #[allow(
@@ -77,6 +79,7 @@ fn read_exact(r: &mut Reader, b: &mut Budget, depth: usize) -> Result<Option<Vec
 // Production Points comes only from read: its1+3N charges bound N below
 // MAX_ITEMS/3 and u32::MAX. Re-encoding keeps generic per-value charges and
 // depth/error order rather than trusting admission or precharging the array.
+#[cfg(test)]
 pub(super) fn write(
     w: &mut Writer,
     points: &[[f64; 2]],
@@ -295,7 +298,7 @@ mod tests {
     fn compare_session(input: &[u8]) -> (Session, Vec<u8>) {
         let mut a = Session::default();
         let mut b = Session::default();
-        let expected = a.binary_decoded(decode(input));
+        let expected = a.binary_decoded(input);
         let actual = b.binary(input);
         assert_eq!(actual, expected, "session bytes differ from generic oracle");
         assert_eq!(
@@ -429,7 +432,7 @@ mod tests {
             );
         }
         let bytes = encode(&input).unwrap();
-        let compact = super::super::decode_session(&bytes).unwrap();
+        let compact = super::super::decode_compact(&bytes).unwrap();
         let cold = compact.records[0].cold.as_ref().unwrap();
         assert!(matches!(
             cold.get("options").unwrap().get("points").unwrap(),
@@ -446,7 +449,7 @@ mod tests {
             .unwrap()
             .take("options")
             .unwrap();
-        let compact = super::super::decode_session(&encode(&input).unwrap()).unwrap();
+        let compact = super::super::decode_compact(&encode(&input).unwrap()).unwrap();
         let step = &compact.records[0]
             .cold
             .as_ref()

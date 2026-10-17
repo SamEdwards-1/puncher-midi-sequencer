@@ -43,8 +43,14 @@ impl Engine {
             .filter(|i| steps.contains(i))
             .unwrap_or_else(|| steps.first().copied().unwrap_or(0));
     }
+    #[cfg(feature = "json-debug")]
     pub fn stop(&mut self, beat: f64) -> Vec<Event> {
         let mut events = vec![];
+        self.stop_into(beat, &mut events);
+        events
+    }
+    /// Releases every held note into `events` and halts the transport.
+    pub fn stop_into(&mut self, beat: f64, events: &mut Vec<Event>) {
         for (i, v) in self.state.runtime.voices.iter_mut().enumerate() {
             if let Some(a) = v.active_note.take() {
                 events.push(Event::NoteOff {
@@ -57,7 +63,6 @@ impl Engine {
             v.cursor = None;
         }
         self.state.runtime.started = false;
-        events
     }
     // Strict comparison preserves the insertion priority on equal timestamps:
     // sequencer, envelope, each voice, then each pending release.
@@ -89,16 +94,28 @@ impl Engine {
         }
         best
     }
+    #[cfg(feature = "json-debug")]
+    pub fn render(&mut self, to: f64, budget: usize) -> Render {
+        let mut events = vec![];
+        let Rendered { done, beat, spent } = self.render_into(to, budget, &mut events);
+        Render {
+            events,
+            done,
+            beat,
+            spent,
+        }
+    }
+    /// Renders up to `budget` work units towards `to`, appending to `events`.
+    /// The binary session passes its reusable buffer, so a warm render adds
+    /// no boundary allocations (session.rs' allocation test).
     #[allow(
         clippy::indexing_slicing,
         reason = "candidate() yields a voice index from enumerating runtime.voices"
     )]
-    pub fn render(&mut self, to: f64, budget: usize) -> Render {
-        let mut events = vec![];
+    pub fn render_into(&mut self, to: f64, budget: usize, events: &mut Vec<Event>) -> Rendered {
         let mut spent = 0;
         if !self.state.runtime.started {
-            return Render {
-                events,
+            return Rendered {
                 done: true,
                 beat: to,
                 spent: 0,
@@ -107,8 +124,7 @@ impl Engine {
         loop {
             let Some((kind, voice, beat)) = self.candidate(to) else {
                 self.skip_empty(to, true);
-                return Render {
-                    events,
+                return Rendered {
                     done: true,
                     beat: to,
                     spent,
@@ -116,22 +132,21 @@ impl Engine {
             };
             if spent >= budget {
                 self.skip_empty(beat, false);
-                return Render {
-                    events,
+                return Rendered {
                     done: false,
                     beat,
                     spent,
                 };
             }
             match kind {
-                0 => self.tick_seq(beat, &mut events),
+                0 => self.tick_seq(beat, events),
                 1 => {
-                    self.send_envelopes(beat, &mut events);
+                    self.send_envelopes(beat, events);
                     if let Some(e) = &mut self.state.runtime.envelope {
                         e.next_beat = next_sample(beat, e.start_beat, e.length_beats);
                     }
                 }
-                2 => self.tick_voice(voice, beat, &mut events),
+                2 => self.tick_voice(voice, beat, events),
                 _ => {
                     if let Some(a) = self.state.runtime.voices[voice].active_note.take() {
                         events.push(Event::NoteOff {
