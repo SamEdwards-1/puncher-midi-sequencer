@@ -1,6 +1,8 @@
 import {
+  type BinaryErrorCode,
   createDefaultPatch,
   decodeBinaryMessage,
+  encodeBinaryMessage,
   exportStepMidi,
   inspectBinaryMessage,
   noteCollisions,
@@ -67,6 +69,20 @@ class ManualWorker {
   }
   terminate() {
     this.terminated = true
+  }
+  // answers the job it was sent last with an error record
+  err(code: BinaryErrorCode, message: string) {
+    this.jobs.shift()
+    const identity = this.identities.shift()
+    if (!identity) throw new Error("Missing identity")
+    const { kind: _kind, count: _count, byteLength: _bytes, ...rest } = identity
+    this.onmessage?.({
+      data: encodeBinaryMessage({
+        ...rest,
+        kind: "error",
+        records: [{ kind: "error", code, message, record: null }],
+      }),
+    } as MessageEvent<ArrayBuffer>)
   }
   finish() {
     const job = this.jobs.shift()
@@ -210,6 +226,40 @@ describe("StepWork", () => {
     expect(worker.terminated).toBe(true)
     worker.finish()
     expect(work.snapshot()).toBe(0)
+  })
+
+  it("step_work_keeps_last_worker_error_reason", () => {
+    const { worker, work } = setup()
+    const patch = setStepNotes(createDefaultPatch(), 0, [60])
+    work.requestPreview(patch, 0, 20)
+    expect(work.error).toBeNull()
+    worker.err(
+      "revision",
+      "Batch patch revision mismatch; cold resync required",
+    )
+    expect(work.error).toBe(
+      "Batch patch revision mismatch; cold resync required",
+    )
+    // a protocol error ends the worker and arms the backoff
+    expect(worker.terminated).toBe(true)
+    expect(work.readPreview(patch, 0, 20).status).toBe("unavailable")
+  })
+
+  it("compute_error_marks_the_step_unavailable_without_restarting_worker", () => {
+    const { worker, work } = setup()
+    const patch = setStepNotes(createDefaultPatch(), 0, [60])
+    work.requestPreview(patch, 0, 20)
+    worker.err("engine", "Engine exploded")
+    expect(work.error).toBe("Engine exploded")
+    expect(worker.terminated).toBe(false)
+    expect(work.readPreview(patch, 0, 20).status).toBe("unavailable")
+    // the same worker serves the next step, and the failed one is not re-asked
+    work.requestPreview(patch, 0, 20)
+    work.requestPreview(patch, 1, 20)
+    expect(worker.jobs.map((job) => job.step)).toEqual([1])
+    worker.finish()
+    expect(work.readPreview(patch, 1, 20).status).toBeUndefined()
+    work.dispose()
   })
 
   it("keeps worker failure away from the UI thread", async () => {

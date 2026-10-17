@@ -24,8 +24,20 @@ import { StepWork, StepWorkJob } from "../services/StepWork"
 import { runStepWork } from "../services/stepWorkRunner"
 import { Ticker } from "../services/Ticker"
 
-/** Complete worker requests immediately in UI tests that inspect settled views. */
-export const immediateStepWork = () =>
+/**
+ * Complete worker requests in UI tests that inspect settled views.
+ *
+ * A real worker's reply is always asynchronous, and a synchronous one
+ * re-enters the sender before the posting code has finished (#372), so
+ * `StepWork` commits before it posts. Pass `queueMicrotask` as `schedule`
+ * to deliver as a worker would; the default stays synchronous because
+ * `useStepPreview.test.tsx` and `Playhead.test.tsx` count results right
+ * after each edit. TODO(#372): move those two files to the microtask
+ * schedule and make it the default.
+ */
+export const immediateStepWork = (
+  schedule: (run: () => void) => void = (run) => run(),
+) =>
   new StepWork(() => {
     const receiver = new BatchPatchReceiver()
     let stream: BatchResultStream | null = null
@@ -65,9 +77,10 @@ export const immediateStepWork = () =>
           )
         }
         if (!stream) throw new Error("Batch stream missing")
-        this.onmessage?.({
-          data: stream.next(message.run).buffer,
-        } as MessageEvent<ArrayBuffer>)
+        const reply = stream.next(message.run).buffer
+        schedule(() => {
+          this.onmessage?.({ data: reply } as MessageEvent<ArrayBuffer>)
+        })
       },
       terminate() {},
     }
@@ -75,7 +88,7 @@ export const immediateStepWork = () =>
   })
 
 export const immediateMidiExporter = (
-  schedule: (run: () => void) => void = (run) => run(),
+  schedule: (run: () => void) => void = queueMicrotask,
 ) =>
   new MidiExporter(() => {
     const receiver = new BatchPatchReceiver()

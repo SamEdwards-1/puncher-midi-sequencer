@@ -176,12 +176,14 @@ export const createWorkerAudioRenderer = (
         budget: 256,
       })
       const packet = prepared.buffer
+      // Commit before posting: the next render's delta must build on what was
+      // sent. A post that throws drops the owner, worker and sender together.
+      prepared.commit()
+      leased.patchSnapshot = patchSnapshot
       tell({ type: "render", job, packet, request: settings }, [
         packet,
         request.soundFont,
       ])
-      prepared.commit()
-      leased.patchSnapshot = patchSnapshot
     } catch (error) {
       fail(error instanceof Error ? error : new Error(String(error)))
     }

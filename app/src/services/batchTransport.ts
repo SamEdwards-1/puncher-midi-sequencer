@@ -173,6 +173,10 @@ export class BatchResultStream {
   ) {
     this.nextRecord = records.next()
   }
+  /** The run the next continuation must carry; the only run counter for a stream. */
+  get nextRun() {
+    return this.run
+  }
   next(run: number) {
     if (this.finished) throw new Error("Batch stream finished")
     if (run !== this.run) throw new Error("Invalid batch continuation")
@@ -199,6 +203,24 @@ export class BatchResultStream {
     return { buffer, done }
   }
 }
+
+/**
+ * The code of a worker's error reply, or null for any other packet (or one
+ * that cannot be decoded). Clients ask after `BatchResultReader.accept` has
+ * thrown, to tell an "engine" error (the worker is intact) from the rest.
+ */
+export const workerErrorCode = (packet: ArrayBuffer) => {
+  try {
+    const message = decodeBinaryMessage(packet)
+    return message.kind === "error" ? (message.records[0]?.code ?? null) : null
+  } catch {
+    return null
+  }
+}
+
+/** The reason a client keeps and logs for whatever a worker path threw. */
+export const reasonOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error)
 
 /** UI adapters materialize only the bounded metadata the existing views consume. */
 export class BatchResultReader {

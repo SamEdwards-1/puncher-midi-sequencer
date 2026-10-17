@@ -5,8 +5,11 @@
 //
 // Sections:
 //   SPRINGS AND TIMINGS        the springs, waits and easings
-//   SNAPSHOT                   what is measured: boxes, keys, capture, rebase
-//   LANE MOTION                the component: when to move, and play()
+//   SNAPSHOT                   what is measured: boxes, keys, the selectors
+//   MOTION HELPERS             two springs at once, ground motion, hand-over
+//   CAPTURE                    capture(): the one read of the lanes; rebase
+//   LANE MOTION                the component: when to move, copies, cleanup
+//   PLAY                       play(): the FLIP of every change
 //   LAID OUT AGAINST THE ROLL  relay(): widths, carried controls, passes
 //   THE CARD                   glide(): the card's stand-ins
 import { Component, RefObject } from "react"
@@ -281,6 +284,8 @@ const passesOf = (keys: Iterable<string>) => {
 
 const centre = (box: Box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 })
 
+// === MOTION HELPERS ===
+
 /**
  * A move made of two springs at once, as keyframes sixty times a second: a
  * thing carried along with another, whose centre goes from `carried[0]` to
@@ -482,6 +487,8 @@ const handOver = (
   return { keyframes, duration: Math.round(duration * 1000) }
 }
 
+// === CAPTURE ===
+
 /**
  * Takes down how the lanes are drawn, mid-flight or at rest: every lane,
  * dot, header and mark, what follows them, the card, and, before they go,
@@ -492,7 +499,9 @@ const liveAll = <T extends Element = Element>(
   selector: string,
 ): T[] =>
   [...section.querySelectorAll<T>(selector)].filter(
-    (element) => !element.closest("[data-outgoing333]"),
+    // Not the outgoing copies (see ownCopy): they stand where what they copy
+    // was, so they would be measured as it, and moved or copied again.
+    (element) => !element.closest("[data-lane-outgoing]"),
   )
 
 const capture = (
@@ -890,8 +899,11 @@ export class LaneMotion extends Component<LaneMotionProps> {
     this.grounds = []
   }
 
+  // `data-lane-outgoing` marks a copy this component owns, made of what an
+  // open voice had, to fade out once it has gone; liveAll leaves such copies
+  // out of the next snapshot, and stop() removes them.
   private ownCopy(copy: HTMLElement) {
-    copy.dataset.outgoing333 = ""
+    copy.dataset.laneOutgoing = ""
     this.copies.add(copy)
   }
 
@@ -942,6 +954,8 @@ export class LaneMotion extends Component<LaneMotionProps> {
       fill: "backwards",
     })
   }
+
+  // === PLAY ===
 
   private play(taken: Snapshot) {
     const section = this.props.target.current

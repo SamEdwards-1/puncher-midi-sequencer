@@ -5,7 +5,11 @@ import type {
   PlaybackEngineClient,
   PlaybackWindow,
 } from "./playbackProtocol"
-import { MAX_PLAYBACK_COMMANDS, MAX_PLAYBACK_PATCHES } from "./playbackWire"
+import {
+  MAX_PLAYBACK_COMMANDS,
+  MAX_PLAYBACK_PATCHES,
+  PLAYBACK_WATCHDOG_MS,
+} from "./playbackWire"
 
 export interface PlaybackWorkerMetrics {
   backend: "typescript" | "wasm" | "initializing"
@@ -108,7 +112,10 @@ export const createPlaybackWorker = (
     metrics.failures++
     failed(String(error))
   }
-  const timeout = setTimeout(() => fail("Playback client timed out"), 5000)
+  const timeout = setTimeout(
+    () => fail("Playback client timed out"),
+    PLAYBACK_WATCHDOG_MS,
+  )
   void import("./PlaybackWorkerClient").then(
     ({ createPlaybackWorkerClient }) => {
       clearTimeout(timeout)

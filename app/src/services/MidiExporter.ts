@@ -172,9 +172,11 @@ export class MidiExporter {
           }
           worker.onmessageerror = () =>
             reject(new Error("MIDI export reply could not be read"))
-          worker.postMessage(packet, [packet])
+          // Commit before posting: the next export's delta must build on what
+          // was sent. A post that throws ends the worker, resetting the sender.
           prepared.commit()
           this.patchSnapshot = patchSnapshot
+          worker.postMessage(packet, [packet])
         }),
         cancellation,
       ])
