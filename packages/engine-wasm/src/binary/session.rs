@@ -179,6 +179,11 @@ fn admit(commands: &[Command]) -> Result<()> {
 struct Output<'a> {
     w: &'a mut Writer,
     count: usize,
+    // The result's value budget: one unit per record opened plus one per
+    // snapshot node (stream::Snapshots charges it), so the MAX_ITEMS cap
+    // spans the whole message as the whole-packet encoder's
+    // `Budget(records.len())` did, not one snapshot at a time.
+    budget: Budget,
 }
 impl Output<'_> {
     fn begin(&mut self, tag: u16) -> Result<usize> {
@@ -186,6 +191,7 @@ impl Output<'_> {
             return Err(err(2, "Response record limit"));
         }
         self.count += 1;
+        self.budget.take(1)?;
         self.w.begin_record(tag)
     }
     fn end(&mut self, start: usize) -> Result<()> {
@@ -619,6 +625,7 @@ impl Session {
         let mut out = Output {
             w: writer,
             count: 0,
+            budget: Budget(0),
         };
         let events = &mut self.events;
         let result = (|| {
@@ -713,7 +720,7 @@ impl Session {
                     }
                     Command::Snapshot => {
                         let start = out.begin(42)?;
-                        Snapshots::new(out.w, out.count).record("snapshot", &e.state)?;
+                        Snapshots::new(out.w, &mut out.budget).record("snapshot", &e.state)?;
                         out.end(start)?;
                     }
                     Command::Restore(snapshot) => e.state = *snapshot,
@@ -1378,7 +1385,7 @@ mod tests {
         });
         let state = &s.engines[&1].state;
         let mut streamed = Writer::new();
-        Snapshots::new(&mut streamed, 1)
+        Snapshots::new(&mut streamed, &mut Budget(1))
             .record("snapshot", state)
             .unwrap();
         let mut tree = Writer::new();
@@ -1400,6 +1407,33 @@ mod tests {
         assert_eq!(
             restored.runtime.voices[1].cursor.as_ref().unwrap().order,
             [1, 0]
+        );
+    }
+    #[test]
+    fn snapshot_value_budget_spans_the_whole_result() {
+        let s = session();
+        let state = &s.engines[&1].state;
+        let mut w = Writer::new();
+        let mut budget = Budget(0);
+        Snapshots::new(&mut w, &mut budget)
+            .record("snapshot", state)
+            .unwrap();
+        let nodes = budget.0;
+        assert!(nodes > 1, "{nodes}");
+        // A result whose budget admits exactly one more snapshot's nodes: the
+        // record that carries it counts too, so it overflows by that one.
+        let mut out = Output {
+            w: &mut w,
+            count: 0,
+            budget: Budget(super::super::MAX_ITEMS - nodes),
+        };
+        out.begin(42).unwrap();
+        assert_eq!(
+            Snapshots::new(out.w, &mut out.budget)
+                .record("snapshot", state)
+                .unwrap_err()
+                .message,
+            "Value count limit"
         );
     }
 }

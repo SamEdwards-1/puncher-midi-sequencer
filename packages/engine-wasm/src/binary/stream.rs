@@ -19,29 +19,28 @@ use serde::{
     Serialize,
 };
 
-/// Serializes snapshots into an open record of `w`, charging the same value
-/// budget `write_value` would: one unit per node, bounded by MAX_ITEMS less
-/// the records already counted.
+/// Serializes snapshots into an open record of `w`, charging the message's
+/// shared value budget as `write_value` would: one unit per node. The budget
+/// is the caller's (session::Output's, which already counts every record it
+/// opened), so MAX_ITEMS caps records and nodes over the whole result, as
+/// the whole-packet encoder's `Budget(records.len())` did, not per snapshot.
 pub struct Snapshots<'a> {
     w: &'a mut Writer,
-    budget: Budget,
+    budget: &'a mut Budget,
 }
 impl<'a> Snapshots<'a> {
-    pub fn new(w: &'a mut Writer, records: usize) -> Self {
-        Self {
-            w,
-            budget: Budget(records),
-        }
+    pub fn new(w: &'a mut Writer, budget: &'a mut Budget) -> Self {
+        Self { w, budget }
     }
     /// Writes `{ key: value }` as a one-entry object.
-    pub fn record<T: Serialize>(mut self, key: &'static str, value: &T) -> Result<()> {
+    pub fn record<T: Serialize>(self, key: &'static str, value: &T) -> Result<()> {
         self.budget.take(1)?;
         self.w.u8(6)?;
         self.w.u32(1)?;
         write_key(self.w, key)?;
         value.serialize(Node {
             w: self.w,
-            budget: &mut self.budget,
+            budget: self.budget,
             depth: 1,
         })
     }
