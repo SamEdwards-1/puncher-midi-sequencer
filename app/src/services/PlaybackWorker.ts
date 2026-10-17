@@ -5,11 +5,11 @@ import type {
   PlaybackEngineClient,
   PlaybackWindow,
 } from "./playbackProtocol"
-import {
-  MAX_PLAYBACK_COMMANDS,
-  MAX_PLAYBACK_PATCHES,
-  PLAYBACK_WATCHDOG_MS,
-} from "./playbackWire"
+import { PLAYBACK_WATCHDOG_MS } from "./playbackWire"
+
+/** Calls held while the client downloads; far above any edit burst a user
+ * makes in the watchdog window, so the client's own limits decide overload. */
+export const MAX_PLAYBACK_BOOTSTRAP_CALLS = 1024
 
 export interface PlaybackWorkerMetrics {
   backend: "typescript" | "wasm" | "initializing"
@@ -46,8 +46,8 @@ export interface PlaybackWorkerMetrics {
   maxDispatchMs?: number
 }
 
-/** Defer the wire and worker download until Play. The player keeps only its
- * latest configuration before Play; active commands retain their order.
+/** Defer the wire and worker download until Play. Calls made before the
+ * client loads are replayed to it in order; it admits them as if live.
  */
 export const createPlaybackWorker = (
   patch: PatchJSON,
@@ -72,34 +72,20 @@ export const createPlaybackWorker = (
     if (call.kind === "command") target.command(call.command)
     else target.render(call.window, call.received)
   }
+  // Admission (patch coalescing, MAX_PLAYBACK_*, one render) is the client's;
+  // this only holds calls until it loads. The cap is the one guard against a
+  // page that keeps editing while the download stalls. (#391)
   const invoke = (call: (typeof calls)[number]) => {
     if (disposed) return
     if (client !== null) {
       dispatch(call, client)
       return
     }
-    if (call.kind === "command" && call.command.kind === "patch") {
-      const last = calls.at(-1)
-      if (last?.kind === "command" && last.command.kind === "patch") {
-        last.command = call.command
-        metrics.coalesced = (metrics.coalesced ?? 0) + 1
-        return
-      }
-      if (
-        calls.filter((c) => c.kind === "command" && c.command.kind === "patch")
-          .length >= MAX_PLAYBACK_PATCHES
-      ) {
-        fail("Playback startup patch queue overloaded")
-        return
-      }
-    }
-    if (call.kind === "render" && calls.some((c) => c.kind === "render")) return
-    if (calls.length >= MAX_PLAYBACK_COMMANDS) {
-      fail("Playback startup command queue overloaded")
+    if (calls.length >= MAX_PLAYBACK_BOOTSTRAP_CALLS) {
+      fail("Playback startup queue overloaded")
       return
     }
     calls.push(call)
-    metrics.maxQueued = Math.max(metrics.maxQueued ?? 0, calls.length)
   }
   const fail = (error: unknown) => {
     if (disposed) return

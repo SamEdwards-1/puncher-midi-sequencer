@@ -4,8 +4,8 @@ import {
   decodeBinaryMessage,
 } from "@midiseq/core"
 import { describe, expect, it } from "vitest"
+import { BatchWorkerEndpoint } from "./BatchWorkerEndpoint"
 import { BatchPatchSender, continueBatch } from "./batchTransport"
-import { BatchWorkerEndpoint } from "./batchWorkerEndpoint"
 
 // More records than one chunk carries, so a stream stays open after its first reply.
 function* dots(count: number): Iterator<BinaryResult> {
@@ -21,8 +21,8 @@ const setup = (
   }),
 ) => {
   const sent: ArrayBuffer[] = []
-  const endpoint = new BatchWorkerEndpoint(compute, (buffer) =>
-    sent.push(buffer),
+  const endpoint = new BatchWorkerEndpoint(compute, (message) =>
+    sent.push(message as ArrayBuffer),
   )
   const sender = new BatchPatchSender()
   const request = (job: number) =>
