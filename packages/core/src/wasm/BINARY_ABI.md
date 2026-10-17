@@ -216,14 +216,14 @@ receiver allowlists, growth/freed buffers, raw result ownership and continuation
 across fractional/nonfinite budgets. Existing TS/Rust parity and Rust-backed
 engine/export suites exercise numerical behavior.
 
-See [ABI_MEASUREMENTS.md](ABI_MEASUREMENTS.md) for local phase evidence. Explicit
+See [ABI_MEASUREMENTS.md](../../bench/ABI_MEASUREMENTS.md) for local phase evidence. Explicit
 JSON debug exists to make the old JSON boundary measurable and diagnosable; it
 is not a fallback for errors or the normal engine/worker interface.
 
 ## Live saved deltas (#340)
 
-Strict saved tag22 provides compact scalar fields without admitting runtime tags
-at worker boundaries. Targeted tag23 changes root/voice/modOut/step fields or a
+Strict saved tag 22 provides compact scalar fields without admitting runtime tags
+at worker boundaries. Targeted tag 23 changes root/voice/modOut/step fields or a
 complete affected envelope list. The native preflight verifies every revision,
 field, index and projected envelope target before applying any command. Changed
 fields are moved into undo and reversed on output failure; untouched patch/index
@@ -258,8 +258,8 @@ the separately observed cold-start, memory-capacity or browser Layout failures.
 
 The live runner consumes bounded native render packets through this bridge,
 retains fixed event bytes and copies them into its final worker-owned response.
-Snapshot calls extract their already validated tag42 bytes rather than decode
-and re-encode them. The existing Runtime cold tag42 validator still creates one
+Snapshot calls extract their already validated tag 42 bytes rather than decode
+and re-encode them. The existing Runtime cold tag 42 validator still creates one
 temporary snapshot validation graph; this bridge does not claim to remove that
 allocation. Input copying into WASM and output copying out of WASM also remain.
 

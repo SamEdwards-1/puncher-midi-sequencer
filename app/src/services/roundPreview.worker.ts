@@ -1,11 +1,15 @@
 import { playRound } from "@midiseq/core"
+import {
+  BatchWorkerEndpoint,
+  installBatchWorker,
+  postToPage,
+} from "./BatchWorkerEndpoint"
 import { loadBatchEngine } from "./batchEngine"
 import { preparedRecords } from "./batchResultRecords"
-import { BatchWorkerEndpoint } from "./batchWorkerEndpoint"
 import { prepareNotes } from "./previewResult"
 
-const endpoint = new BatchWorkerEndpoint(
-  async ({ patch, operation }) => {
+installBatchWorker(
+  new BatchWorkerEndpoint(async ({ patch, operation }) => {
     if (
       operation.kind !== "preview" ||
       operation.mode !== "round" ||
@@ -23,16 +27,5 @@ const endpoint = new BatchWorkerEndpoint(
     } finally {
       engine.dispose?.()
     }
-  },
-  (buffer) => self.postMessage(buffer, { transfer: [buffer] }),
+  }, postToPage),
 )
-self.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
-  return endpoint.receive(data).catch((error) => {
-    setTimeout(() => {
-      throw error
-    }, 0)
-  })
-}
-self.onmessageerror = () => {
-  throw new Error("Round batch could not be read")
-}

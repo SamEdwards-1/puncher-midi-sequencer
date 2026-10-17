@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
-import { createDefaultPatch } from "../entities/defaults"
-import type { PatchJSON } from "../entities/types"
-import { type AbiMeasurement, WasmRuntime } from "./WasmEngine"
+import { createDefaultPatch } from "../src/entities/defaults"
+import type { PatchJSON } from "../src/entities/types"
+import { type AbiMeasurement, WasmRuntime } from "../src/wasm/WasmEngine"
 
 const fields = [
   "encodeMs",
@@ -36,7 +36,9 @@ const summary = (samples: Sample[]) => ({
   ),
 })
 export async function measureBinaryAbi() {
-  const bytes = readFileSync(new URL("./engine.wasm", import.meta.url))
+  const bytes = readFileSync(
+    new URL("../src/wasm/engine.wasm", import.meta.url),
+  )
   const rows: unknown[] = []
   for (const points of [2, 256]) {
     const patch = createDefaultPatch()

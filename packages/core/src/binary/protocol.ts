@@ -18,6 +18,107 @@ import { bounded, malformed, Reader, ValueBudget, Writer } from "./values"
 
 const MAGIC = 0x4251534d // "MSQB"
 const groups = ["", "commands", "results", "error"] as const
+
+// === HEADER LAYOUT (#380) ===
+// Byte offsets of the 64-byte MSQB header, little-endian (PROTOCOL.md "Header",
+// BINARY_ABI.md). Named once here; `readHeader`, `encodeBinaryMessage`,
+// `WasmEngine.bufferStatus` and the app's identity peeks all index through
+// them. The Rust side (`engine-wasm/src/binary/mod.rs`) mirrors the same
+// numbers, so a change here is a protocol version bump, not a refactor.
+export const HEADER_OFFSET = Object.freeze({
+  magic: 0, // u32 "MSQB"
+  version: 4, // u16 BINARY_VERSION
+  kind: 6, // u16 group: 1 commands, 2 results, 3 error
+  byteLength: 8, // u32 whole message, header included
+  count: 12, // u32 record count
+  sequence: 16, // f64 safe integers; -1 encodes null for job/engine
+  revision: 24,
+  run: 32,
+  job: 40,
+  engine: 48,
+  reserved: 56, // two u32 zeros
+})
+/** Each record starts `u16 tag, u16 flags (0), u32 payload length`. */
+export const RECORD_PREFIX_BYTES = 8
+/** Record payloads are zero-padded so the next prefix starts 8-aligned. */
+export const RECORD_ALIGN_BYTES = 8
+
+const headerView = (buffer: BinarySource | DataView): DataView => {
+  let view: DataView
+  try {
+    view =
+      buffer instanceof DataView
+        ? buffer
+        : buffer instanceof Uint8Array
+          ? new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+          : new DataView(buffer)
+  } catch {
+    // The DataView constructor throws a TypeError on a detached buffer;
+    // callers catch the protocol error, not the engine's.
+    return malformed("Missing binary header or detached buffer")
+  }
+  if (view.byteLength < BINARY_HEADER_BYTES)
+    malformed("Missing binary header or detached buffer")
+  return view
+}
+const nullableAt = (view: DataView, offset: number): number | null => {
+  const value = view.getFloat64(offset, true)
+  return value === -1 ? null : value
+}
+/**
+ * Reads the header fields without validating them, for cheap identity peeks
+ * (`kind` is undefined for an unknown group). Only the length is checked:
+ * callers reject or drop on the fields and then run `inspectBinaryMessage`
+ * before trusting any record.
+ */
+export const peekBinaryHeader = (
+  buffer: BinarySource | DataView,
+): Omit<BinaryHeader, "kind"> & { kind: BinaryHeader["kind"] | undefined } => {
+  const view = headerView(buffer)
+  return {
+    kind: groups[view.getUint16(HEADER_OFFSET.kind, true)] || undefined,
+    byteLength: view.getUint32(HEADER_OFFSET.byteLength, true),
+    count: view.getUint32(HEADER_OFFSET.count, true),
+    sequence: view.getFloat64(HEADER_OFFSET.sequence, true),
+    revision: view.getFloat64(HEADER_OFFSET.revision, true),
+    run: view.getFloat64(HEADER_OFFSET.run, true),
+    job: nullableAt(view, HEADER_OFFSET.job),
+    engine: nullableAt(view, HEADER_OFFSET.engine),
+  }
+}
+export interface BinaryRecordSpan {
+  tag: number
+  /** Payload byte length, without prefix or padding. */
+  length: number
+  /** Offset of the first payload byte. */
+  payload: number
+  /** Offset just past the payload. */
+  end: number
+  /** Offset of the next record's prefix (end rounded up to 8). */
+  next: number
+}
+/**
+ * The prefix/padding arithmetic of one record at `offset`, bounds-checked
+ * against the view. Flags are not checked: callers walk views that
+ * `inspectBinaryMessage` or the runtime validated already.
+ */
+export const recordSpan = (
+  view: DataView,
+  offset: number,
+): BinaryRecordSpan => {
+  if (offset > view.byteLength - RECORD_PREFIX_BYTES)
+    throw new BinaryProtocolError("malformed", "Binary record prefix")
+  const tag = view.getUint16(offset, true),
+    length = view.getUint32(offset + 4, true),
+    payload = offset + RECORD_PREFIX_BYTES,
+    end = payload + length,
+    next =
+      end +
+      ((RECORD_ALIGN_BYTES - (end % RECORD_ALIGN_BYTES)) % RECORD_ALIGN_BYTES)
+  if (next > view.byteLength)
+    throw new BinaryProtocolError("malformed", "Binary record bounds")
+  return { tag, length, payload, end, next }
+}
 export type { BinaryReceiver }
 export interface BinaryCodecOptions {
   receiver?: BinaryReceiver
@@ -60,32 +161,40 @@ const bytesOf = (
 }
 const nullableIdentity = (value: number) =>
   value === -1 ? null : identity(value)
+/** Validates every header field; leaves the reader at the first record. */
 const readHeader = (reader: Reader): BinaryHeader => {
-  if (reader.u32() !== MAGIC) malformed("Invalid binary magic")
-  if (reader.u16() !== BINARY_VERSION)
+  reader.need(BINARY_HEADER_BYTES)
+  const view = reader.view
+  if (view.getUint32(HEADER_OFFSET.magic, true) !== MAGIC)
+    malformed("Invalid binary magic")
+  if (view.getUint16(HEADER_OFFSET.version, true) !== BINARY_VERSION)
     throw new BinaryProtocolError(
       "version",
       "Unsupported binary protocol version",
     )
-  const group = reader.u16(),
-    kind = groups[group]
+  const peeked = peekBinaryHeader(view),
+    kind = peeked.kind
   if (!kind) malformed("Unknown binary message kind")
-  const byteLength = reader.u32(),
-    count = bounded(reader.u32(), BINARY_LIMITS.records)
+  const byteLength = peeked.byteLength,
+    count = bounded(peeked.count, BINARY_LIMITS.records)
   if (
     byteLength !== reader.bytes.byteLength ||
-    count > Math.floor((byteLength - BINARY_HEADER_BYTES) / 8)
+    count > Math.floor((byteLength - BINARY_HEADER_BYTES) / RECORD_PREFIX_BYTES)
   )
     malformed("Inconsistent binary header lengths")
-  const sequence = identity(reader.f64()),
-    revision = identity(reader.f64()),
-    run = identity(reader.f64())
-  const job = nullableIdentity(reader.f64()),
-    engine = nullableIdentity(reader.f64())
-  if (reader.u32() !== 0 || reader.u32() !== 0)
+  const sequence = identity(peeked.sequence),
+    revision = identity(peeked.revision),
+    run = identity(peeked.run)
+  const job = nullableIdentity(view.getFloat64(HEADER_OFFSET.job, true)),
+    engine = nullableIdentity(view.getFloat64(HEADER_OFFSET.engine, true))
+  if (
+    view.getUint32(HEADER_OFFSET.reserved, true) !== 0 ||
+    view.getUint32(HEADER_OFFSET.reserved + 4, true) !== 0
+  )
     malformed("Nonzero binary header reserved fields")
   if (kind === "error" && count !== 1)
     malformed("A binary error needs one record")
+  reader.offset = BINARY_HEADER_BYTES
   return { kind, count, byteLength, sequence, revision, run, job, engine }
 }
 const groupOf = (kind: BinaryHeader["kind"]) => groups.indexOf(kind)
@@ -180,7 +289,9 @@ class InspectedMessage implements BinaryMessageView {
         },
         index,
       )
-      reader.offset += (8 - (reader.offset % 8)) % 8
+      reader.offset +=
+        (RECORD_ALIGN_BYTES - (reader.offset % RECORD_ALIGN_BYTES)) %
+        RECORD_ALIGN_BYTES
     }
   }
 }
@@ -226,7 +337,22 @@ export const decodeBinaryMessage = (
   return { ...fields, records } as BinaryMessage
 }
 
-/** Returns a fresh, exact-size, independently transferable buffer. */
+/**
+ * Returns a fresh, exact-size, independently transferable buffer.
+ *
+ * Message layout (PROTOCOL.md; offsets in HEADER_OFFSET, all little-endian):
+ *
+ *   header  := magic u32 "MSQB" | version u16 | kind u16 (group)
+ *            | byteLength u32 | count u32
+ *            | sequence f64 | revision f64 | run f64 | job f64 | engine f64
+ *            | reserved u32 u32 (zero)                       — 64 bytes
+ *   record  := tag u16 | flags u16 (zero) | length u32 | payload[length]
+ *            | pad to 8 bytes (zero)                           — see recordSpan
+ *   message := header | record × count
+ *
+ * job and engine write -1 for null; every other identity is a safe integer.
+ * byteLength is patched in after the records are written.
+ */
 export const encodeBinaryMessage = (
   message: BinaryMessage,
   options: BinaryCodecOptions = {},
@@ -254,7 +380,7 @@ export const encodeBinaryMessage = (
   const receiver = options.receiver ?? "worker"
   for (const record of message.records)
     writeRecord(writer, record, group, budget, receiver)
-  writer.lengthAt(8, writer.offset)
+  writer.lengthAt(HEADER_OFFSET.byteLength, writer.offset)
   return writer.finish()
 }
 

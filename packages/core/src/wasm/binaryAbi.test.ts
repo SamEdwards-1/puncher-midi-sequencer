@@ -625,7 +625,9 @@ describe("binary resident WASM ABI", () => {
     ).toStrictEqual(from)
     engine.dispose()
   })
-  it("keeps raw resident batches free of object-facade calls and preserves revision, status and transferred lifetime", async () => {
+  // Raw resident batches go through applyBatchBuffer; `runtime.batch` is the
+  // object facade and must never be reached from it.
+  const rawResident = async () => {
     const native = await instance(),
       runtime = new WasmRuntime(native),
       patch = createDefaultPatch()
@@ -642,101 +644,112 @@ describe("binary resident WASM ABI", () => {
         ): ArrayBuffer
       }
     ).applyBatchBuffer.bind(engine)
-    const buffer = raw(
-      [
-        { kind: "controls", actions: { hold: false } },
-        { kind: "start", beat: 0, from: null },
-        { kind: "render", beat: 0.25, budget: 4096 },
-      ],
-      7,
-    )
-    const packet = decodeBinaryMessage(buffer)
+    const scalar = (baseRevision: number, value: number) => ({
+      kind: "savedScalarPatch" as const,
+      baseRevision,
+      voice: null,
+      field: "transposeAmt" as const,
+      value,
+    })
+    const start = () =>
+      raw(
+        [
+          { kind: "controls", actions: { hold: false } },
+          { kind: "start", beat: 0, from: null },
+          { kind: "render", beat: 0.25, budget: 4096 },
+        ],
+        7,
+      )
+    const finish = () => {
+      convenience.mockRestore()
+      engine.dispose()
+    }
+    return { native, runtime, engine, convenience, raw, scalar, start, finish }
+  }
+
+  it("raw_resident_batch_returns_events_and_status_without_object_facade", async () => {
+    const { engine, convenience, start, finish } = await rawResident()
+    const packet = decodeBinaryMessage(start())
     expect(packet.kind).toBe("results")
     expect(packet.records.some((record) => record.kind === "event")).toBe(true)
     expect(engine.isStarted).toBe(true)
     expect(engine.position).toBe(0)
     expect(engine.nextStepBeat).toBe(0.5)
+    expect(convenience).not.toHaveBeenCalled()
+    finish()
+  })
+
+  it("transferred_raw_result_survives_linear_memory_growth", async () => {
+    const { native, engine, convenience, raw, scalar, start, finish } =
+      await rawResident()
+    const buffer = start()
     const moved = structuredClone(buffer, { transfer: [buffer] }),
       copy = new Uint8Array(moved).slice()
     expect(buffer.byteLength).toBe(0)
     ;(native.exports.memory as WebAssembly.Memory).grow(4)
-    raw(
-      [
-        {
-          kind: "savedScalarPatch",
-          baseRevision: 7,
-          voice: null,
-          field: "transposeAmt",
-          value: 3,
-        },
-      ],
-      8,
-    )
+    raw([scalar(7, 3)], 8)
     expect(engine.getPatch().transposeAmt).toBe(3)
     expect(new Uint8Array(moved)).toEqual(copy)
+    expect(convenience).not.toHaveBeenCalled()
+    finish()
+  })
+
+  it("stale_base_revision_rolls_back_earlier_commands_in_the_batch", async () => {
+    const { engine, convenience, raw, scalar, start, finish } =
+      await rawResident()
+    start()
+    raw([scalar(7, 3)], 8)
     expect(() =>
-      raw(
-        [
-          { kind: "controls", actions: { hold: true } },
-          {
-            kind: "savedScalarPatch",
-            baseRevision: 0,
-            voice: null,
-            field: "transposeAmt",
-            value: 9,
-          },
-        ],
-        9,
-      ),
+      raw([{ kind: "controls", actions: { hold: true } }, scalar(0, 9)], 9),
     ).toThrow(/revision/i)
     expect(engine.actions.hold).toBe(false)
     expect(engine.getPatch().transposeAmt).toBe(3)
-    raw(
-      [
-        {
-          kind: "savedScalarPatch",
-          baseRevision: 8,
-          voice: null,
-          field: "transposeAmt",
-          value: 4,
-        },
-      ],
-      9,
-    )
+    expect(convenience).not.toHaveBeenCalled()
+    finish()
+  })
+
+  it("batch_revision_advances_only_with_matching_base_revision", async () => {
+    const { engine, convenience, raw, scalar, start, finish } =
+      await rawResident()
+    start()
+    raw([scalar(7, 3)], 8)
+    raw([scalar(8, 4)], 9)
     expect(engine.getPatch().transposeAmt).toBe(4)
     raw([], 10)
-    raw(
-      [
-        {
-          kind: "savedScalarPatch",
-          baseRevision: 10,
-          voice: null,
-          field: "transposeAmt",
-          value: 5,
-        },
-      ],
-      11,
-    )
+    raw([scalar(10, 5)], 11)
     expect(engine.getPatch().transposeAmt).toBe(5)
     expect(convenience).not.toHaveBeenCalled()
+    finish()
+  })
+
+  it("rejects_result_packet_without_status_record_and_keeps_actions", async () => {
+    const { runtime, engine, raw, start, finish } = await rawResident()
+    const packet = decodeBinaryMessage(start())
     const beforeActions = engine.actions
-    const missingStatus = encodeBinaryMessage({
-      kind: "results",
-      sequence: 99,
-      revision: 10,
-      run: 0,
-      job: null,
-      engine: packet.engine,
-      records: [],
-    })
-    const malformed = vi
-      .spyOn(runtime, "batchBuffer")
-      .mockReturnValue(missingStatus)
+    const malformed = vi.spyOn(runtime, "batchBuffer").mockReturnValue(
+      encodeBinaryMessage({
+        kind: "results",
+        sequence: 99,
+        revision: 10,
+        run: 0,
+        job: null,
+        engine: packet.engine,
+        records: [],
+      }),
+    )
     expect(() =>
       raw([{ kind: "controls", actions: { hold: true } }], 10),
     ).toThrow(/status/i)
     expect(engine.actions).toBe(beforeActions)
-    malformed.mockReturnValue(
+    malformed.mockRestore()
+    finish()
+  })
+
+  it("rejects_result_packet_with_mismatched_revision_identity_and_keeps_actions", async () => {
+    const { runtime, engine, raw, start, finish } = await rawResident()
+    const packet = decodeBinaryMessage(start())
+    const beforeActions = engine.actions
+    const malformed = vi.spyOn(runtime, "batchBuffer").mockReturnValue(
       encodeBinaryMessage({
         kind: "results",
         sequence: 99,
@@ -754,8 +767,7 @@ describe("binary resident WASM ABI", () => {
     ).toThrow(/identity/i)
     expect(engine.actions).toBe(beforeActions)
     malformed.mockRestore()
-    convenience.mockRestore()
-    engine.dispose()
+    finish()
   })
   it("returns an owned raw result packet for worker egress without materializing event objects", async () => {
     const runtime = new WasmRuntime(await instance())

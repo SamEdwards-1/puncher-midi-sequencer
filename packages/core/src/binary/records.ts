@@ -1,4 +1,5 @@
 import {
+  ACTION_KEYS,
   BINARY_ERRORS,
   BINARY_LIMITS,
   BINARY_SCALAR_FIELDS,
@@ -396,14 +397,14 @@ const readField = (
   checkedField(field, value)
   return value
 }
-const actions = ["hold", "sync", "flip", "transpose"] as const
+
 const writeControls = (writer: Writer, fields: Record<string, unknown>) => {
   let present = 0
   let values = 0
   if (fields.actions !== undefined) {
     v.checkActions(fields.actions, true)
     const object = v.record(fields.actions)
-    actions.forEach((key, bit) => {
+    ACTION_KEYS.forEach((key, bit) => {
       if (object[key] !== undefined) {
         present |= 1 << bit
         if (object[key]) values |= 1 << bit
@@ -445,7 +446,7 @@ const readControls = (reader: Reader, materialize: boolean) => {
   const result: Record<string, unknown> = { kind: "controls" }
   if (flags & 1) {
     const object: Record<string, boolean> = {}
-    actions.forEach((key, bit) => {
+    ACTION_KEYS.forEach((key, bit) => {
       if (present & (1 << bit)) object[key] = Boolean(values & (1 << bit))
     })
     result.actions = object

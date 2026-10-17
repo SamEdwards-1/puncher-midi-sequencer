@@ -1,7 +1,7 @@
 # Local ABI phase evidence
 
 Run `node scripts/build-engine-wasm.mjs`, then
-`node packages/core/src/wasm/measureAbi.mjs` from the repository root.
+`node packages/core/bench/measure.mjs abi` from the repository root.
 [abiMeasurements.json](abiMeasurements.json) contains the full sample counts,
 min/median/p95/max for each phase and module memory high-water marks.
 
