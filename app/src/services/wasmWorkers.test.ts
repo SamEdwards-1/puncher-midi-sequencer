@@ -135,7 +135,9 @@ describe("batch consumers with the compiled Rust engine", () => {
     create.mockRestore()
   })
   for (const file of ["stepWork", "roundPreview", "midiExport"] as const) {
-    it(`reports ${file} worker initialization failure through its existing failure channel`, async () => {
+    // An opt-in runtime that fails to load is not a worker failure: the
+    // client would restart the worker only to fail the same way (#373).
+    it(`falls ${file} worker back to the TypeScript engine when the opted-in WASM runtime fails to load`, async () => {
       vi.useFakeTimers()
       const worker = {
         postMessage: vi.fn(),
@@ -144,6 +146,7 @@ describe("batch consumers with the compiled Rust engine", () => {
         }) => Promise<void>,
       }
       vi.stubGlobal("self", worker)
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
       vi.doMock("@midiseq/core", async (original) => ({
         ...(await original<object>()),
         loadWasmRuntime: async () => {
@@ -172,8 +175,10 @@ describe("batch consumers with the compiled Rust engine", () => {
       const reply = decodeBinaryMessage(
         file === "midiExport" ? wire.packet : wire,
       )
-      expect(reply.kind).toBe("error")
-      expect(reply.records[0]).toMatchObject({ message: "WASM unavailable" })
+      expect(reply.kind).not.toBe("error")
+      expect(reply.records.length).toBeGreaterThan(0)
+      expect(warn).toHaveBeenCalledTimes(1)
+      warn.mockRestore()
     })
   }
   for (const file of ["midiExport", "audio"] as const) {
@@ -201,7 +206,7 @@ describe("batch consumers with the compiled Rust engine", () => {
       expect(worker.postMessage).not.toHaveBeenCalled()
     })
   }
-  it("reports audio worker initialization failure before synthesis or encoding", async () => {
+  it("falls the audio worker back to the TypeScript engine when the opted-in WASM runtime fails to load", async () => {
     const worker = {
       postMessage: vi.fn(),
       onmessage: undefined as unknown as (event: {
@@ -209,6 +214,7 @@ describe("batch consumers with the compiled Rust engine", () => {
       }) => Promise<void>,
     }
     vi.stubGlobal("self", worker)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     vi.doMock("@midiseq/core", async (original) => ({
       ...(await original<object>()),
       loadWasmRuntime: async () => {
@@ -229,9 +235,13 @@ describe("batch consumers with the compiled Rust engine", () => {
         request: {},
       },
     })
-    expect(worker.postMessage).toHaveBeenCalledWith(
-      { job: 1, type: "error", message: "WASM unavailable" },
-      { transfer: [] },
+    // The job gets as far as synthesis (which this environment lacks):
+    // the runtime's failure to load is no longer the worker's.
+    expect(worker.postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: "WASM unavailable" }),
+      expect.anything(),
     )
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 })

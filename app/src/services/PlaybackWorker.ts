@@ -13,6 +13,9 @@ export const MAX_PLAYBACK_BOOTSTRAP_CALLS = 1024
 
 export interface PlaybackWorkerMetrics {
   backend: "typescript" | "wasm" | "initializing"
+  // True when a build that opted into the WASM engine fell back to the
+  // TypeScript one because the runtime failed to load (#373).
+  wasmFallback?: boolean
   initializationMs: number
   batches: number
   workerMs: number

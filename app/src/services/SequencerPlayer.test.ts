@@ -524,6 +524,102 @@ describe("SequencerPlayer", () => {
       expect(uneven).toHaveLength(1)
       expect(uneven[0]).toBeGreaterThan(1900)
     })
+
+    // A buffered output holds the clock through a stall while its worker
+    // reply is pending, then its lead drops to zero. The zero-lead delivery
+    // stall branch moved the anchor without clearing the pivot, and
+    // beatAt/timeAt read the pivot before the anchor: the reply was
+    // scheduled under the stale pivot, in the past, and stalled again.
+    it("stall_recovery_on_zero_lead_output_is_not_ignored_after_buffered_pivot", () => {
+      let lead = 150
+      const sink = Object.assign(new FakeSink(), { minimumLeadMs: () => lead })
+      const router = new OutputRouter()
+      router.setAssignment(
+        { all: [sink], voices: [null, null, null, null] },
+        clock.time,
+      )
+      let reply: (() => void) | undefined
+      const flush = () => {
+        const next = reply
+        reply = undefined
+        next?.()
+      }
+      const buffered = new SequencerPlayer(makePatch(), router, {
+        now: clock.now,
+        ticker,
+        seed: 1,
+        playbackWorker: (patch, seed) => {
+          const runner = new PlaybackRunner()
+          runner.command({ kind: "init", patch, seed })
+          return {
+            command: (command) => runner.command(command),
+            render: (window, received) => {
+              const batch = runner.window(window)
+              reply = () => received(batch)
+            },
+            cancel: () => {
+              reply = undefined
+              return false
+            },
+            dispose: () => runner.dispose(),
+          }
+        },
+      })
+      const state = buffered as unknown as { scheduledUntil: number }
+      buffered.play()
+      flush()
+      for (let tick = 0; tick < 20; tick++) {
+        clock.time += 25
+        ticker.tick()
+        flush()
+      }
+      // the page stalls: the buffered output holds the clock two seconds
+      // ahead, and the render it asks for is still on its way
+      clock.time += 2000
+      ticker.tick()
+      lead = 0
+      clock.time += 2000
+      flush()
+      // the reply's delivery stall moved the clock on to now
+      expect(state.scheduledUntil).toBeGreaterThanOrEqual(clock.time)
+      expect(buffered.stats.report()).toMatchObject({ stalls: 2 })
+      for (let tick = 0; tick < 4; tick++) {
+        clock.time += 25
+        ticker.tick()
+        flush()
+      }
+      expect(buffered.stats.report()).toMatchObject({ stalls: 2, late: 0 })
+      buffered.dispose()
+    })
+
+    it("beatAt_future_does_not_change_beatAt_now", () => {
+      const sink = Object.assign(new FakeSink(), { minimumLeadMs: () => 150 })
+      const router = new OutputRouter()
+      router.setAssignment(
+        { all: [sink], voices: [null, null, null, null] },
+        clock.time,
+      )
+      const buffered = new SequencerPlayer(makePatch(), router, {
+        now: clock.now,
+        ticker,
+        seed: 1,
+      })
+      buffered.play()
+      runFor(500)
+      const patch = makePatch()
+      patch.tempo = 60
+      buffered.setPatch(patch)
+      ticker.tick()
+      const clockOf = buffered as unknown as {
+        beatAt(time: number): number
+        clockHistory: unknown[]
+      }
+      expect(clockOf.clockHistory.length).toBeGreaterThan(0)
+      const before = clockOf.beatAt(clock.time)
+      clockOf.beatAt(clock.time + 60000)
+      expect(clockOf.beatAt(clock.time)).toBe(before)
+      buffered.dispose()
+    })
   })
 
   describe("a tick's render budget", () => {
