@@ -40,8 +40,8 @@ one full-patch resync ahead of later queued entries; a second mismatch fails.
 indexed modOut, indexed step notes/state/jump, complete affected envelope list,
 or points for one unambiguous String(envelopeId). Unchanged branches retain their
 identity. At most 64 changed entities are admitted. Scalar numeric/boolean fields
-use fixed tag22, point arrays use fixed tag18, and other changed fields use
-validated targeted tag23. Full envelope replacement handles add/delete/reorder.
+use fixed tag 22, point arrays use fixed tag 18, and other changed fields use
+validated targeted tag 23. Full envelope replacement handles add/delete/reorder.
 
 Changes to modulation definitions, custom presets, unknown metadata, unsupported
 structure or derived rhythm/preset dependencies return null for a cold full patch.
@@ -52,7 +52,7 @@ Native targeted updates move only changed fields into rollback storage; they do
 not clone the resident patch or its untouched point arrays. TypeScript applies
 the same changes immutably before its existing Engine.setPatch call.
 
-Worker decoding uses the strict saved-patch receiver. Runtime-only tags19/20/21
+Worker decoding uses the strict saved-patch receiver. Runtime-only tags 19/20/21
 remain prohibited at worker ingress. The worker validates the complete packet,
 revision chain, targets and receiver allowlist before constructing/mutating an
 engine. It adapts cold saved patches through enginePatch and forwards ordered

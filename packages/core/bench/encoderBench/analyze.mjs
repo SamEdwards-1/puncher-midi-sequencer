@@ -129,11 +129,15 @@ if (
   const bytes = readFileSync(path),
     data = JSON.parse(bytes),
     result = summarize(data)
+  // Regenerating from committed results.json must not drop the main-thread-only
+  // qualification (replaces the former analyze.test.mjs, which tested a data file).
+  if (data.comparisonQualification !== result.comparisonQualification)
+    throw Error("summarize() altered comparisonQualification")
   result.captureSHA256 = createHash("sha256").update(bytes).digest("hex")
   if (process.argv[3])
     writeFileSync(process.argv[3], JSON.stringify(result, null, 2) + "\n")
   console.log(
-    `Validated${data.cases.length} cases, complete sample support, hashes and health`,
+    `Validated ${data.cases.length} cases, complete sample support, hashes and health`,
   )
   for (const row of result.measurements)
     console.log(
