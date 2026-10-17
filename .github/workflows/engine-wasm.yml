@@ -1,7 +1,7 @@
 name: Engine WASM parity
 on:
   push:
-    branches: [main, rust-threads]
+    branches: [main, 'rust-threads*']
   pull_request:
 permissions:
   contents: read
@@ -22,21 +22,22 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: packages/engine-wasm
-      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+      - name: Rust fmt, host clippy, tests
+        run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+        working-directory: packages/engine-wasm
+      - name: Rust clippy for wasm32 (usize is 32-bit there)
+        run: cargo clippy --locked --all-targets --target wasm32-unknown-unknown -- -D warnings
         working-directory: packages/engine-wasm
       - name: Rust parity and binaryAbi raw-bridge regressions
         run: pnpm test:wasm
-      - run: pnpm typecheck && pnpm check
-      - name: Live ingress and binary egress regressions
-        run: pnpm --dir app exec vitest run src/services/playbackResult.test.ts src/services/playbackResultBounds.test.ts src/services/PlaybackWorker.test.ts src/services/playbackIngress.test.ts src/services/playback.worker.test.ts src/services/playbackRunner.test.ts src/services/SequencerPlayer.test.ts
-      - name: Boundary harness regressions
-        run: |
-          pnpm --dir app exec vitest run src/performance/boundary/diagnostics.test.ts src/performance/boundary/model.test.ts src/performance/boundary/appStress.test.ts src/performance/boundary/transportObservation.test.ts src/performance/boundary/live.test.ts
-          node --test performance/boundary/analyze.test.mjs
-      - name: Batch worker regressions
-        run: pnpm --dir app exec vitest run src/services/batchAdmission.test.ts src/services/batchTransport.test.ts src/services/residentBatchEngine.test.ts src/services/StepWork.test.ts src/services/RoundPreviewer.test.ts src/services/MidiExporter.test.ts src/services/AudioRenderer.test.ts src/services/wasmWorkers.test.ts src/audio/renderAudio.test.ts src/components/FileMenu/renderAudio.test.tsx src/hooks/useStepPreview.test.tsx src/components/FileMenu/exportMidi.test.tsx src/services/snapshotExportPatch.test.ts src/components/VoiceLanes/collisions.test.tsx
-      - run: pnpm --dir app build
-      - run: pnpm --dir app build
+      - name: Typecheck and Biome
+        run: pnpm typecheck && pnpm check
+      - name: Live ingress, boundary harness and batch worker regressions (list owned by app/package.json)
+        run: pnpm --dir app test:wasm:ci
+      - name: Build app (TypeScript engines, default)
+        run: pnpm --dir app build
+      - name: Build app (VITE_PLAYBACK_ENGINE=wasm, VITE_BATCH_ENGINE=wasm)
+        run: pnpm --dir app build
         env:
           VITE_BATCH_ENGINE: wasm
           VITE_PLAYBACK_ENGINE: wasm
