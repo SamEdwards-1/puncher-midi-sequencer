@@ -1,12 +1,17 @@
-name: Engine WASM parity
+name: CI
 on:
   push:
     branches: [main, 'rust-threads*']
   pull_request:
 permissions:
   contents: read
+# A newer push to the same branch or PR cancels the run still going for the
+# old head: lanes push in quick succession and the stale run only burns minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  parity:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,8 +37,12 @@ jobs:
         run: pnpm test:wasm
       - name: Typecheck and Biome
         run: pnpm typecheck && pnpm check
-      - name: Live ingress, boundary harness and batch worker regressions (list owned by app/package.json)
-        run: pnpm --dir app test:wasm:ci
+      # The "quick" vitest project is every app test that does not render <App>,
+      # plus the four engine-facing whole-app files; the rest of the whole-app
+      # suite is slow and load-sensitive, so the orchestrator runs it before a
+      # merge instead (AGENTS.md, "Checks").
+      - name: App tests (quick project, engine whole-app files, harness analyzer)
+        run: pnpm --dir app test:ci
       - name: Build app (TypeScript engines, default)
         run: pnpm --dir app build
       - name: Build app (VITE_PLAYBACK_ENGINE=wasm, VITE_BATCH_ENGINE=wasm)
