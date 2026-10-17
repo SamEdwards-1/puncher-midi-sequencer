@@ -13,7 +13,7 @@
 // serializes declares its fields in that order (model.rs: Snapshot and what
 // it contains); `Fields::key` enforces it and fails the snapshot test on
 // the first misordered struct. Maps come from BTreeMap, already sorted.
-use super::{err, keys, Budget, Result, Writer, MAX_ITEMS};
+use super::{code, err, keys, value_tag, Budget, Result, Writer, MAX_ITEMS};
 use serde::{
     ser::{self, Impossible, SerializeMap, SerializeSeq, SerializeStruct},
     Serialize,
@@ -35,7 +35,7 @@ impl<'a> Snapshots<'a> {
     /// Writes `{ key: value }` as a one-entry object.
     pub fn record<T: Serialize>(self, key: &'static str, value: &T) -> Result<()> {
         self.budget.take(1)?;
-        self.w.u8(6)?;
+        self.w.u8(value_tag::OBJECT)?;
         self.w.u32(1)?;
         write_key(self.w, key)?;
         value.serialize(Node {
@@ -50,7 +50,7 @@ fn utf16_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 }
 fn write_key(w: &mut Writer, key: &str) -> Result<()> {
     if ["__proto__", "constructor", "prototype"].contains(&key) {
-        return Err(err(0, "Forbidden key"));
+        return Err(err(code::MALFORMED, "Forbidden key"));
     }
     let id = keys::KEYS
         .iter()
@@ -70,7 +70,7 @@ fn write_key(w: &mut Writer, key: &str) -> Result<()> {
 fn write_str(w: &mut Writer, s: &str) -> Result<()> {
     let units = s.encode_utf16().count();
     if units > 524288 {
-        return Err(err(2, "String limit"));
+        return Err(err(code::LIMIT, "String limit"));
     }
     #[allow(
         clippy::cast_possible_truncation,
@@ -90,13 +90,13 @@ struct Node<'a> {
 impl Node<'_> {
     fn charge(&mut self) -> Result<()> {
         if self.depth > 64 {
-            return Err(err(2, "Nesting limit"));
+            return Err(err(code::LIMIT, "Nesting limit"));
         }
         self.budget.take(1)
     }
     fn number(mut self, n: f64) -> Result<()> {
         self.charge()?;
-        self.w.u8(3)?;
+        self.w.u8(value_tag::NUMBER)?;
         self.w.f64(n)
     }
 }
@@ -123,7 +123,7 @@ impl Items<'_> {
         if self.written == self.expected {
             Ok(())
         } else {
-            Err(err(0, "Sequence length"))
+            Err(err(code::MALFORMED, "Sequence length"))
         }
     }
     fn key(&mut self, key: &str) -> Result<()> {
@@ -132,7 +132,7 @@ impl Items<'_> {
             .as_deref()
             .is_some_and(|p| utf16_cmp(p, key).is_ge())
         {
-            return Err(err(0, "Nonascending key"));
+            return Err(err(code::MALFORMED, "Nonascending key"));
         }
         // Only maps (arbitrary keys) remember the previous key by value;
         // see `Fields` for the allocation-free struct check.
@@ -147,10 +147,10 @@ struct Fields<'a> {
 }
 fn open(mut node: Node<'_>, tag: u8, len: Option<usize>) -> Result<Items<'_>> {
     let Some(len) = len else {
-        return Err(err(0, "Unsized sequence"));
+        return Err(err(code::MALFORMED, "Unsized sequence"));
     };
     if len > MAX_ITEMS {
-        return Err(err(2, "Value count limit"));
+        return Err(err(code::LIMIT, "Value count limit"));
     }
     node.charge()?;
     node.w.u8(tag)?;
@@ -180,7 +180,8 @@ impl<'a> ser::Serializer for Node<'a> {
     type SerializeStructVariant = Impossible<(), super::Error>;
     fn serialize_bool(mut self, v: bool) -> Result<()> {
         self.charge()?;
-        self.w.u8(if v { 2 } else { 1 })
+        self.w
+            .u8(if v { value_tag::TRUE } else { value_tag::FALSE })
     }
     fn serialize_f64(self, v: f64) -> Result<()> {
         self.number(v)
@@ -217,7 +218,7 @@ impl<'a> ser::Serializer for Node<'a> {
     }
     fn serialize_str(mut self, v: &str) -> Result<()> {
         self.charge()?;
-        self.w.u8(4)?;
+        self.w.u8(value_tag::STRING)?;
         write_str(self.w, v)
     }
     fn serialize_char(self, v: char) -> Result<()> {
@@ -226,9 +227,9 @@ impl<'a> ser::Serializer for Node<'a> {
     fn serialize_bytes(mut self, v: &[u8]) -> Result<()> {
         self.charge()?;
         if v.len() > MAX_ITEMS {
-            return Err(err(2, "Value count limit"));
+            return Err(err(code::LIMIT, "Value count limit"));
         }
-        self.w.u8(7)?;
+        self.w.u8(value_tag::BYTES)?;
         #[allow(
             clippy::cast_possible_truncation,
             reason = "len <= MAX_ITEMS (1 << 20), checked above"
@@ -238,7 +239,7 @@ impl<'a> ser::Serializer for Node<'a> {
     }
     fn serialize_none(mut self) -> Result<()> {
         self.charge()?;
-        self.w.u8(0)
+        self.w.u8(value_tag::NULL)
     }
     fn serialize_some<T: Serialize + ?Sized>(self, v: &T) -> Result<()> {
         v.serialize(self)
@@ -262,7 +263,7 @@ impl<'a> ser::Serializer for Node<'a> {
         _: &'static str,
         _: &T,
     ) -> Result<()> {
-        Err(err(0, "Unsupported enum"))
+        Err(err(code::MALFORMED, "Unsupported enum"))
     }
     fn serialize_seq(self, len: Option<usize>) -> Result<Items<'a>> {
         open(self, 5, len)
@@ -280,7 +281,7 @@ impl<'a> ser::Serializer for Node<'a> {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleVariant> {
-        Err(err(0, "Unsupported enum"))
+        Err(err(code::MALFORMED, "Unsupported enum"))
     }
     fn serialize_map(self, len: Option<usize>) -> Result<Items<'a>> {
         open(self, 6, len)
@@ -298,7 +299,7 @@ impl<'a> ser::Serializer for Node<'a> {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeStructVariant> {
-        Err(err(0, "Unsupported enum"))
+        Err(err(code::MALFORMED, "Unsupported enum"))
     }
     fn is_human_readable(&self) -> bool {
         false
@@ -362,49 +363,49 @@ impl ser::Serializer for Key<'_, '_> {
         v.serialize(self)
     }
     fn serialize_bool(self, _: bool) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_i8(self, _: i8) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_i16(self, _: i16) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_i32(self, _: i32) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_i64(self, _: i64) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_u8(self, _: u8) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_u16(self, _: u16) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_u32(self, _: u32) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_u64(self, _: u64) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_f32(self, _: f32) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_f64(self, _: f64) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_bytes(self, _: &[u8]) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_none(self) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_unit(self) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_unit_struct(self, _: &'static str) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_newtype_variant<T: Serialize + ?Sized>(
         self,
@@ -413,20 +414,20 @@ impl ser::Serializer for Key<'_, '_> {
         _: &'static str,
         _: &T,
     ) -> Result<()> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_tuple_struct(
         self,
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleStruct> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_tuple_variant(
         self,
@@ -435,13 +436,13 @@ impl ser::Serializer for Key<'_, '_> {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleVariant> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeStruct> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn serialize_struct_variant(
         self,
@@ -450,7 +451,7 @@ impl ser::Serializer for Key<'_, '_> {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeStructVariant> {
-        Err(err(0, "Nonstring map key"))
+        Err(err(code::MALFORMED, "Nonstring map key"))
     }
     fn is_human_readable(&self) -> bool {
         false
@@ -474,7 +475,7 @@ impl SerializeStruct for Fields<'_> {
     type Error = super::Error;
     fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, v: &T) -> Result<()> {
         if self.previous.is_some_and(|p| utf16_cmp(p, key).is_ge()) {
-            return Err(err(0, "Nonascending key"));
+            return Err(err(code::MALFORMED, "Nonascending key"));
         }
         self.previous = Some(key);
         write_key(self.items.w, key)?;

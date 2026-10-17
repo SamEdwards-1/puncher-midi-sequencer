@@ -1,5 +1,5 @@
 use super::{
-    err,
+    code, err,
     value::{self, Value},
     Result,
 };
@@ -69,7 +69,7 @@ pub enum Change {
 }
 pub fn changes(value: Value) -> Result<Vec<Change>> {
     let Value::Array(values) = value else {
-        return Err(err(0, "Changes array"));
+        return Err(err(code::MALFORMED, "Changes array"));
     };
     // validation::delta admitted every index as an integer in range: voice
     // 0..=3, modOut 0..=7, step 0..=63, so `as usize` is exact.
@@ -113,7 +113,7 @@ pub fn changes(value: Value) -> Result<Vec<Change>> {
                     let step = v.get("step")?.number()? as usize;
                     Change::Envelopes(step, value::from_value(v.take("value")?)?)
                 }
-                _ => return Err(err(0, "Patch change kind")),
+                _ => return Err(err(code::MALFORMED, "Patch change kind")),
             })
         })
         .collect()

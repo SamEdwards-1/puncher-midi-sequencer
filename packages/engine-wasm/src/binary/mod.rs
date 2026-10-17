@@ -1,3 +1,22 @@
+// MSQB v1 binary codec: the Reader/Writer primitives, the 64-byte header,
+// the framed-record walk, the cold-value codec and the fixed-record field
+// readers shared by the session's production decoder and the test oracle.
+//
+// Invariants (PROTOCOL.md, BINARY_ABI.md; filed as #338/#339):
+// - Every multi-byte field is little-endian. Records are 8-byte aligned from
+//   the packet start; a record prefix is `u16 tag, u16 flags (0), u32 len`.
+// - A packet is validated whole before any engine mutation: `header`, then
+//   `frames` reads every record, and only then does the session admit it.
+// - A decode failure is answered with a default-header group-3 packet and
+//   consumes no sequence; `code::MALFORMED` is a protocol violation,
+//   `code::LIMIT` a size cap (#371 fixes the mapping on both sides).
+// - Numbers here (`tag`, `code`, offsets) are frozen for v1: see wire.rs.
+//
+// Section map:
+//   === Errors and header ===  Error, Header, Reader, Writer
+//   === Cold values ===        Budget, Path, read_value_at, write_value
+//   === Fixed-record field readers ===
+//   === Decoding ===           header(), frames(), decode_session, tests
 mod keys;
 mod newpoints;
 mod patch;
@@ -5,11 +24,18 @@ mod session;
 mod stream;
 pub(crate) mod validation;
 pub mod value;
+pub(crate) mod wire;
 use std::{collections::BTreeMap, fmt};
 use value::Value;
+pub(crate) use wire::{code, group, io_status, scalar_field, tag, value_tag, NULL_U8};
+// === Errors and header ===
 pub const MAX_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_RECORDS: usize = 131072;
 pub const MAX_ITEMS: usize = 1048576;
+/// UTF-16 code units per string (TS BINARY_LIMITS.stringBytes / 2).
+pub const MAX_STRING_UNITS: usize = 524288;
+/// Nesting depth of a cold value (TS BINARY_LIMITS.depth).
+pub const MAX_DEPTH: usize = 64;
 #[derive(Debug, Clone)]
 pub struct Error {
     pub code: u8,
@@ -32,12 +58,12 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 impl serde::de::Error for Error {
     fn custom<T: fmt::Display>(msg: T) -> Self {
-        err(0, msg.to_string())
+        err(code::MALFORMED, msg.to_string())
     }
 }
 impl serde::ser::Error for Error {
     fn custom<T: fmt::Display>(msg: T) -> Self {
-        err(0, msg.to_string())
+        err(code::MALFORMED, msg.to_string())
     }
 }
 #[derive(Clone, Debug)]
@@ -78,7 +104,7 @@ impl<'a> Reader<'a> {
             .at
             .checked_add(n)
             .filter(|end| *end <= self.bytes.len())
-            .ok_or_else(|| err(0, "Truncated binary payload"))?;
+            .ok_or_else(|| err(code::MALFORMED, "Truncated binary payload"))?;
         let result = &self.bytes[self.at..end];
         self.at = end;
         Ok(result)
@@ -88,7 +114,7 @@ impl<'a> Reader<'a> {
     fn fixed<const N: usize>(&mut self) -> Result<[u8; N]> {
         self.raw(N)?
             .try_into()
-            .map_err(|_| err(0, "Truncated binary payload"))
+            .map_err(|_| err(code::MALFORMED, "Truncated binary payload"))
     }
     pub fn u8(&mut self) -> Result<u8> {
         Ok(self.fixed::<1>()?[0])
@@ -106,17 +132,17 @@ impl<'a> Reader<'a> {
         if self.at == self.bytes.len() {
             Ok(())
         } else {
-            Err(err(0, "Trailing binary data"))
+            Err(err(code::MALFORMED, "Trailing binary data"))
         }
     }
     fn string(&mut self) -> Result<Vec<u16>> {
         let n = self.u32()? as usize;
-        if n > 524288 {
-            return Err(err(2, "String limit"));
+        if n > MAX_STRING_UNITS {
+            return Err(err(code::LIMIT, "String limit"));
         }
         self.raw(
             n.checked_mul(2)
-                .ok_or_else(|| err(2, "String length overflow"))?,
+                .ok_or_else(|| err(code::LIMIT, "String length overflow"))?,
         )?
         .as_chunks::<2>()
         .0
@@ -152,10 +178,10 @@ impl Writer {
             .checked_add(b.len())
             .is_none_or(|n| n > MAX_BYTES)
         {
-            return Err(err(2, "Response byte limit"));
+            return Err(err(code::LIMIT, "Response byte limit"));
         }
         if self.bytes.len() + b.len() > self.limit {
-            let mut error = err(2, "Reserved response capacity exceeded");
+            let mut error = err(code::LIMIT, "Reserved response capacity exceeded");
             error.io_capacity = true;
             return Err(error);
         }
@@ -180,8 +206,8 @@ impl Writer {
     }
     #[cfg(test)]
     fn string(&mut self, s: &[u16]) -> Result<()> {
-        if s.len() > 524288 {
-            return Err(err(2, "String limit"));
+        if s.len() > MAX_STRING_UNITS {
+            return Err(err(code::LIMIT, "String limit"));
         }
         #[allow(
             clippy::cast_possible_truncation,
@@ -201,8 +227,8 @@ impl Writer {
     // record is ever built in a side buffer.
     /// Writes the 64-byte header for `group` with zero length and record count.
     pub fn header(&mut self, header: &Header, group: u16) -> Result<()> {
-        self.u32(0x4251534d)?;
-        self.u16(1)?;
+        self.u32(wire::header::MAGIC_VALUE)?;
+        self.u16(wire::header::VERSION_VALUE)?;
         self.u16(group)?;
         self.u32(0)?;
         self.u32(0)?;
@@ -233,8 +259,8 @@ impl Writer {
         let length = self
             .bytes
             .len()
-            .checked_sub(start + 8)
-            .ok_or_else(|| err(0, "Record frame"))?;
+            .checked_sub(start + wire::header::RECORD_PREFIX)
+            .ok_or_else(|| err(code::MALFORMED, "Record frame"))?;
         #[allow(
             clippy::cast_possible_truncation,
             reason = "raw() caps bytes.len() at MAX_BYTES (32 MiB)"
@@ -242,9 +268,9 @@ impl Writer {
         let field = (length as u32).to_le_bytes();
         self.bytes
             .get_mut(start + 4..start + 8)
-            .ok_or_else(|| err(0, "Record frame"))?
+            .ok_or_else(|| err(code::MALFORMED, "Record frame"))?
             .copy_from_slice(&field);
-        while !self.bytes.len().is_multiple_of(8) {
+        while !self.bytes.len().is_multiple_of(wire::header::RECORD_ALIGN) {
             self.u8(0)?
         }
         Ok(())
@@ -252,22 +278,26 @@ impl Writer {
     /// Back-patches the message length and record count written by `header`.
     pub fn finish(&mut self, count: usize) -> Result<()> {
         if count > MAX_RECORDS {
-            return Err(err(2, "Response record limit"));
+            return Err(err(code::LIMIT, "Response record limit"));
         }
         #[allow(
             clippy::cast_possible_truncation,
             reason = "raw() caps bytes.len() at MAX_BYTES; count <= MAX_RECORDS (131072)"
         )]
-        let fields = [self.bytes.len() as u32, count as u32];
-        for (i, n) in fields.into_iter().enumerate() {
+        let fields = [
+            (wire::header::BYTE_LENGTH, self.bytes.len() as u32),
+            (wire::header::COUNT, count as u32),
+        ];
+        for (at, n) in fields {
             self.bytes
-                .get_mut(8 + 4 * i..12 + 4 * i)
-                .ok_or_else(|| err(0, "Message frame"))?
+                .get_mut(at..at + 4)
+                .ok_or_else(|| err(code::MALFORMED, "Message frame"))?
                 .copy_from_slice(&n.to_le_bytes());
         }
         Ok(())
     }
 }
+// === Cold values ===
 /// Count of values (nodes) admitted so far in one message, capped at MAX_ITEMS.
 pub struct Budget(pub(super) usize);
 impl Budget {
@@ -276,7 +306,7 @@ impl Budget {
             .0
             .checked_add(n)
             .filter(|n| *n <= MAX_ITEMS)
-            .ok_or_else(|| err(2, "Value count limit"))?;
+            .ok_or_else(|| err(code::LIMIT, "Value count limit"))?;
         Ok(())
     }
 }
@@ -325,21 +355,21 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
             return Ok(Value::Points(points));
         }
     }
-    if depth > 64 {
-        return Err(err(2, "Nesting limit"));
+    if depth > MAX_DEPTH {
+        return Err(err(code::LIMIT, "Nesting limit"));
     }
     b.take(1)?;
     Ok(match r.u8()? {
-        0 => Value::Null,
-        1 => Value::Bool(false),
-        2 => Value::Bool(true),
-        3 => Value::Number(r.f64()?),
-        4 => Value::String(r.string()?),
-        8 => Value::Undefined,
-        5 => {
+        value_tag::NULL => Value::Null,
+        value_tag::FALSE => Value::Bool(false),
+        value_tag::TRUE => Value::Bool(true),
+        value_tag::NUMBER => Value::Number(r.f64()?),
+        value_tag::STRING => Value::String(r.string()?),
+        value_tag::UNDEFINED => Value::Undefined,
+        value_tag::ARRAY => {
             let n = r.u32()? as usize;
             if n > MAX_ITEMS || n > r.bytes.len() - r.at {
-                return Err(err(2, "Array limit"));
+                return Err(err(code::LIMIT, "Array limit"));
             }
             let mut a = Vec::new();
             for _ in 0..n {
@@ -347,10 +377,10 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
             }
             Value::Array(a)
         }
-        6 => {
+        value_tag::OBJECT => {
             let n = r.u32()? as usize;
             if n > MAX_ITEMS || n > (r.bytes.len() - r.at) / 3 {
-                return Err(err(2, "Map limit"));
+                return Err(err(code::LIMIT, "Map limit"));
             }
             let mut map = BTreeMap::new();
             let mut previous = None;
@@ -361,12 +391,12 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
                 } else {
                     keys::KEYS
                         .get(id - 1)
-                        .ok_or_else(|| err(0, "Unknown key"))?
+                        .ok_or_else(|| err(code::MALFORMED, "Unknown key"))?
                         .encode_utf16()
                         .collect::<Vec<_>>()
                 };
                 if forbidden(&key) || previous.as_ref().is_some_and(|p| p >= &key) {
-                    return Err(err(0, "Invalid map key order"));
+                    return Err(err(code::MALFORMED, "Invalid map key order"));
                 }
                 #[cfg(test)]
                 newpoints::record_key(&key);
@@ -378,33 +408,37 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
             newpoints::record_object(&map);
             Value::Object(map)
         }
-        7 => {
+        value_tag::BYTES => {
             let n = r.u32()? as usize;
             Value::Bytes(r.raw(n)?.to_vec())
         }
-        _ => return Err(err(0, "Unknown value tag")),
+        _ => return Err(err(code::MALFORMED, "Unknown value tag")),
     })
 }
 #[cfg(test)]
 fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Result<()> {
-    if depth > 64 {
-        return Err(err(2, "Nesting limit"));
+    if depth > MAX_DEPTH {
+        return Err(err(code::LIMIT, "Nesting limit"));
     }
     b.take(1)?;
     match v {
-        Value::Null => w.u8(0),
-        Value::Undefined => w.u8(8),
-        Value::Bool(v) => w.u8(if *v { 2 } else { 1 }),
+        Value::Null => w.u8(value_tag::NULL),
+        Value::Undefined => w.u8(value_tag::UNDEFINED),
+        Value::Bool(v) => w.u8(if *v {
+            value_tag::TRUE
+        } else {
+            value_tag::FALSE
+        }),
         Value::Number(n) => {
-            w.u8(3)?;
+            w.u8(value_tag::NUMBER)?;
             w.f64(*n)
         }
         Value::String(s) => {
-            w.u8(4)?;
+            w.u8(value_tag::STRING)?;
             w.string(s)
         }
         Value::Bytes(bytes) => {
-            w.u8(7)?;
+            w.u8(value_tag::BYTES)?;
             #[allow(
                 clippy::cast_possible_truncation,
                 reason = "b.take() above admitted the bytes under MAX_ITEMS (1 << 20)"
@@ -414,7 +448,7 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
         }
         Value::Points(points) => newpoints::write(w, points, b, depth),
         Value::Array(a) => {
-            w.u8(5)?;
+            w.u8(value_tag::ARRAY)?;
             #[allow(
                 clippy::cast_possible_truncation,
                 reason = "b.take() above admitted the items under MAX_ITEMS (1 << 20)"
@@ -426,7 +460,7 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
             Ok(())
         }
         Value::Object(o) => {
-            w.u8(6)?;
+            w.u8(value_tag::OBJECT)?;
             #[allow(
                 clippy::cast_possible_truncation,
                 reason = "b.take() above admitted the entries under MAX_ITEMS (1 << 20)"
@@ -434,7 +468,7 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
             w.u32(o.len() as u32)?;
             for (k, v) in o {
                 if forbidden(k) {
-                    return Err(err(0, "Forbidden key"));
+                    return Err(err(code::MALFORMED, "Forbidden key"));
                 }
                 let id = keys::KEYS
                     .iter()
@@ -459,7 +493,7 @@ pub fn identity(n: f64) -> Result<f64> {
     if n.is_finite() && (0.0..=9007199254740991.).contains(&n) && n.fract() == 0. {
         Ok(n)
     } else {
-        Err(err(0, "Invalid identity"))
+        Err(err(code::MALFORMED, "Invalid identity"))
     }
 }
 // === Fixed-record field readers ===
@@ -470,38 +504,38 @@ pub fn identity(n: f64) -> Result<f64> {
 fn bool_byte(r: &mut Reader) -> Result<bool> {
     let n = r.u8()?;
     if n > 1 {
-        return Err(err(0, "Invalid bool"));
+        return Err(err(code::MALFORMED, "Invalid bool"));
     }
     Ok(n == 1)
 }
 pub(super) fn byte(r: &mut Reader, min: u8, max: u8) -> Result<u8> {
     let n = r.u8()?;
     if n < min || n > max {
-        return Err(err(0, "Byte out of range"));
+        return Err(err(code::MALFORMED, "Byte out of range"));
     }
     Ok(n)
 }
 pub(super) fn double(r: &mut Reader, finite: bool) -> Result<f64> {
     let n = r.f64()?;
     if finite && !n.is_finite() {
-        return Err(err(0, "Nonfinite number"));
+        return Err(err(code::MALFORMED, "Nonfinite number"));
     }
     Ok(n)
 }
-/// A step index 0..=63, or 255 for "none".
+/// A step index 0..=63, or NULL_U8 for "none".
 pub(super) fn step_null(r: &mut Reader) -> Result<Option<usize>> {
     let n = r.u8()?;
-    if n > 63 && n != 255 {
-        return Err(err(0, "Invalid step"));
+    if n > 63 && n != NULL_U8 {
+        return Err(err(code::MALFORMED, "Invalid step"));
     }
-    Ok((n != 255).then_some(n as usize))
+    Ok((n != NULL_U8).then_some(n as usize))
 }
 #[cfg(test)]
 fn optional_number(r: &mut Reader, duration: bool) -> Result<()> {
     let present = bool_byte(r)?;
     let n = double(r, false)?;
     if (!present && n.to_bits() != 0) || (present && duration && (!n.is_finite() || n < 0.)) {
-        return Err(err(0, "Invalid optional number"));
+        return Err(err(code::MALFORMED, "Invalid optional number"));
     }
     Ok(())
 }
@@ -516,7 +550,7 @@ pub(super) fn points_record(
     let step = byte(r, 0, 63)? as usize;
     let id = double(r, true)?;
     if id.fract() != 0. {
-        return Err(err(0, "Invalid envelope ID"));
+        return Err(err(code::MALFORMED, "Invalid envelope ID"));
     }
     let n = r.u32()? as usize;
     b.take(n)?;
@@ -532,7 +566,7 @@ pub(super) fn points_record(
             || !(0.0..=127.).contains(&value)
             || value.fract() != 0.
         {
-            return Err(err(0, "Invalid point"));
+            return Err(err(code::MALFORMED, "Invalid point"));
         }
         previous = time;
         points.push(crate::model::Point { time, value });
@@ -543,43 +577,54 @@ pub(super) fn points_record(
 /// revision, voice or None for the root, field, value). Field numbering and
 /// ranges are the ones `session::scalar` applies.
 pub(super) fn scalar_record(tag: u16, r: &mut Reader) -> Result<(f64, Option<usize>, u8, f64)> {
+    use scalar_field::*;
     let base = identity(double(r, true)?)?;
     let voice = r.u8()?;
-    let field = byte(r, 0, 9)?;
+    let field = byte(r, 0, COUNT - 1)?;
     let value = double(r, true)?;
-    if voice != 255 && voice > 3 {
-        return Err(err(0, "Scalar voice"));
+    if voice != NULL_U8 && voice > 3 {
+        return Err(err(code::MALFORMED, "Scalar voice"));
     }
-    let allowed = if voice == 255 {
-        matches!(field, 2 | 7 | 8 | 9)
+    let allowed = if voice == NULL_U8 {
+        matches!(
+            field,
+            TRANSPOSE_AMT | SIZE | SYNC_VOICES | MAX_NOTES_PER_STEP
+        )
     } else {
-        field <= 6
+        field <= PATTERN_LENGTH
     };
     let valid = match field {
-        0..=2 => true,
-        3 | 8 => value == 0. || value == 1.,
-        4 => (1.0..=16.).contains(&value) && value.fract() == 0.,
-        5 => (0.0..=127.).contains(&value) && value.fract() == 0.,
-        6 | 9 => (1.0..=16.).contains(&value) && value.fract() == 0.,
-        7 => (1.0..=64.).contains(&value) && value.fract() == 0.,
+        GATE..=TRANSPOSE_AMT => true,
+        ENABLED | SYNC_VOICES => value == 0. || value == 1.,
+        CHANNEL => (1.0..=16.).contains(&value) && value.fract() == 0.,
+        PROGRAM => (0.0..=127.).contains(&value) && value.fract() == 0.,
+        PATTERN_LENGTH | MAX_NOTES_PER_STEP => (1.0..=16.).contains(&value) && value.fract() == 0.,
+        SIZE => (1.0..=64.).contains(&value) && value.fract() == 0.,
         _ => false,
     };
-    if tag == 22 {
+    if tag == tag::SAVED_SCALAR_PATCH {
+        // The saved patch (tag 22) is strict: the domains validation::patch
+        // holds a stored patch to, where the runtime scalar (21) is lenient.
         let valid = match field {
-            0 => (0.1..=1.).contains(&value),
-            1 => (1.0..=127.).contains(&value) && value.fract() == 0.,
-            2 => (-24.0..=24.).contains(&value) && value.fract() == 0.,
-            9 => (1.0..=4.).contains(&value) && value.fract() == 0.,
+            GATE => (0.1..=1.).contains(&value),
+            VELOCITY => (1.0..=127.).contains(&value) && value.fract() == 0.,
+            TRANSPOSE_AMT => (-24.0..=24.).contains(&value) && value.fract() == 0.,
+            MAX_NOTES_PER_STEP => (1.0..=4.).contains(&value) && value.fract() == 0.,
             _ => true,
         };
         if !valid {
-            return Err(err(0, "Saved scalar domain"));
+            return Err(err(code::MALFORMED, "Saved scalar domain"));
         }
     }
     if !allowed || !valid {
-        return Err(err(0, "Scalar target/value"));
+        return Err(err(code::MALFORMED, "Scalar target/value"));
     }
-    Ok((base, (voice != 255).then_some(voice as usize), field, value))
+    Ok((
+        base,
+        (voice != NULL_U8).then_some(voice as usize),
+        field,
+        value,
+    ))
 }
 /// Reads and validates a controls (3) payload: (presence, values, voice,
 /// accent). Bit 0 of `flags` carries the presence mask, bit 1 the voice,
@@ -595,7 +640,7 @@ pub(super) fn controls_record(r: &mut Reader) -> Result<(u8, u8, Option<usize>, 
         || (flags & 2 == 0 && voice != 0)
         || (flags & 4 == 0 && accent.to_bits() != 0)
     {
-        return Err(err(0, "Invalid controls"));
+        return Err(err(code::MALFORMED, "Invalid controls"));
     }
     Ok((
         present,
@@ -609,57 +654,58 @@ pub(super) fn controls_record(r: &mut Reader) -> Result<(u8, u8, Option<usize>, 
 /// from. Production decodes a command once, in `session::command`.
 #[cfg(test)]
 fn fixed(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<()> {
+    use tag::*;
     match tag {
-        3 => {
+        CONTROLS => {
             controls_record(r)?;
         }
-        4 => {
+        QUEUE => {
             step_null(r)?;
         }
-        5 => {
+        START => {
             double(r, true)?;
             step_null(r)?;
         }
-        6 | 7 | 11 | 13 | 17 => {}
-        8 => {
+        PAUSE | RESUME | SNAPSHOT | DISPOSE | CANCEL => {}
+        STOP => {
             double(r, true)?;
         }
-        9 => {
+        RENDER => {
             double(r, false)?;
             r.u32()?;
         }
-        10 => {
+        WINDOW => {
             for _ in 0..3 {
                 double(r, true)?;
             }
             if double(r, true)? <= 0. || double(r, true)? < 0. {
-                return Err(err(0, "Invalid window"));
+                return Err(err(code::MALFORMED, "Invalid window"));
             }
             r.u32()?;
         }
-        16 => {
+        CONTINUE => {
             r.u32()?;
         }
-        18 => {
+        ENVELOPE_POINTS => {
             points_record(r, b)?;
         }
-        21 | 22 => {
+        SCALAR_PATCH | SAVED_SCALAR_PATCH => {
             scalar_record(tag, r)?;
         }
-        32 | 33 | 34 | 37 => {
+        NOTE_ON | NOTE_OFF | PROGRAM | DOT => {
             double(r, true)?;
             byte(r, 0, 3)?;
             match tag {
-                32 => {
+                NOTE_ON => {
                     double(r, true)?;
                     double(r, true)?;
                     byte(r, 1, 16)?;
                 }
-                33 => {
+                NOTE_OFF => {
                     double(r, true)?;
                     byte(r, 1, 16)?;
                 }
-                34 => {
+                PROGRAM => {
                     byte(r, 1, 16)?;
                     byte(r, 0, 127)?;
                 }
@@ -668,7 +714,7 @@ fn fixed(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<()> {
                 }
             }
         }
-        35 => {
+        CC => {
             double(r, true)?;
             byte(r, 0, 127)?;
             double(r, true)?;
@@ -676,7 +722,7 @@ fn fixed(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<()> {
             byte(r, 0, 4)?;
             byte(r, 0, 2)?;
         }
-        36 => {
+        STEP => {
             double(r, true)?;
             byte(r, 0, 63)?;
             byte(r, 0, 63)?;
@@ -684,31 +730,31 @@ fn fixed(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<()> {
                 byte(r, 0, 255)?;
             }
         }
-        40 => {
+        STATUS => {
             byte(r, 0, 63)?;
             bool_byte(r)?;
             double(r, false)?;
         }
-        41 => {
+        RENDERED => {
             bool_byte(r)?;
             double(r, false)?;
             r.u32()?;
             optional_number(r, false)?;
             optional_number(r, true)?;
         }
-        44 | 45 => {
+        PREVIEW_NOTE | PREVIEW_DOT => {
             byte(r, 0, 3)?;
-            if tag == 44 {
+            if tag == PREVIEW_NOTE {
                 double(r, true)?;
                 double(r, true)?;
             }
             r.u32()?;
             double(r, true)?;
-            if tag == 44 {
+            if tag == PREVIEW_NOTE {
                 double(r, true)?;
             }
         }
-        46 => {
+        COLLISION => {
             for _ in 0..3 {
                 double(r, true)?;
             }
@@ -719,50 +765,72 @@ fn fixed(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<()> {
                 r.u32()?;
             }
         }
-        47 => {
+        PREVIEW_STATUS => {
             bool_byte(r)?;
             for _ in 0..4 {
                 byte(r, 0, 255)?;
             }
             if double(r, true)? < 0. {
-                return Err(err(0, "Invalid duration"));
+                return Err(err(code::MALFORMED, "Invalid duration"));
             }
         }
-        48 => {
+        BYTES => {
             let n = r.u32()? as usize;
             r.raw(n)?;
         }
-        49 => {
+        READY => {
             byte(r, 0, 1)?;
             if double(r, true)? < 0. {
-                return Err(err(0, "Invalid duration"));
+                return Err(err(code::MALFORMED, "Invalid duration"));
             }
         }
-        50 => {
+        CREATED => {
             identity(double(r, true)?)?;
         }
-        63 => {
-            byte(r, 0, 8)?;
+        ERROR => {
+            byte(r, 0, code::INTERNAL)?;
             let index = double(r, true)?;
             if index != -1. && (index < 0. || index > u32::MAX as f64 || index.fract() != 0.) {
-                return Err(err(0, "Invalid error index"));
+                return Err(err(code::MALFORMED, "Invalid error index"));
             }
             if !matches!(read_value(r, b, 0)?, Value::String(_)) {
-                return Err(err(0, "Invalid error message"));
+                return Err(err(code::MALFORMED, "Invalid error message"));
             }
         }
-        _ => return Err(err(0, "Unknown fixed record")),
+        _ => return Err(err(code::MALFORMED, "Unknown fixed record")),
     }
     Ok(())
 }
-fn cold_tag(tag: u16) -> bool {
-    matches!(tag, 1 | 2 | 12 | 14 | 15 | 19 | 20 | 23 | 42 | 43)
+/// Cold tags whose value carries a whole patch (compact point codec path).
+fn patch_tag(tag: u16) -> bool {
+    use tag::*;
+    matches!(tag, CREATE | PATCH | RUNTIME_CREATE | RUNTIME_PATCH)
 }
+/// Tags whose payload is one cold value (TS `cold: true` in records.ts).
+fn cold_tag(tag: u16) -> bool {
+    use tag::*;
+    matches!(
+        tag,
+        CREATE
+            | PATCH
+            | RESTORE
+            | PREVIEW
+            | EXPORT
+            | RUNTIME_CREATE
+            | RUNTIME_PATCH
+            | PATCH_DELTA
+            | SNAPSHOT_RESULT
+            | ROUND
+    )
+}
+/// The group a tag belongs to, 0 for an unassigned tag (the gaps 24..=31,
+/// 38..=39 and 51..=62 are reserved for v1 and rejected).
 fn group_tag(tag: u16) -> u16 {
+    use tag::*;
     match tag {
-        1..=23 => 1,
-        32..=37 | 40..=50 => 2,
-        63 => 3,
+        CREATE..=PATCH_DELTA => group::COMMANDS,
+        NOTE_ON..=DOT | STATUS..=CREATED => group::RESULTS,
+        ERROR => group::ERROR,
         _ => 0,
     }
 }
@@ -771,30 +839,30 @@ fn group_tag(tag: u16) -> u16 {
 /// first record and the record count.
 fn header(input: &[u8]) -> Result<(Header, Reader<'_>, usize)> {
     if input.len() > MAX_BYTES {
-        return Err(err(2, "Message byte limit"));
+        return Err(err(code::LIMIT, "Message byte limit"));
     }
-    if input.len() < 64 {
-        return Err(err(0, "Missing header"));
+    if input.len() < wire::header::BYTES {
+        return Err(err(code::MALFORMED, "Missing header"));
     }
     let mut r = Reader::new(input);
-    if r.u32()? != 0x4251534d {
-        return Err(err(0, "Invalid magic"));
+    if r.u32()? != wire::header::MAGIC_VALUE {
+        return Err(err(code::MALFORMED, "Invalid magic"));
     }
-    if r.u16()? != 1 {
-        return Err(err(1, "Unsupported version"));
+    if r.u16()? != wire::header::VERSION_VALUE {
+        return Err(err(code::VERSION, "Unsupported version"));
     }
     let group = r.u16()?;
-    if !(1..=3).contains(&group) {
-        return Err(err(0, "Invalid message kind"));
+    if !(group::COMMANDS..=group::ERROR).contains(&group) {
+        return Err(err(code::MALFORMED, "Invalid message kind"));
     }
     let length = r.u32()? as usize;
     let count = r.u32()? as usize;
     if length != input.len()
         || count > MAX_RECORDS
-        || count > (length - 64) / 8
-        || group == 3 && count != 1
+        || count > (length - wire::header::BYTES) / wire::header::RECORD_PREFIX
+        || group == group::ERROR && count != 1
     {
-        return Err(err(2, "Invalid message length/count"));
+        return Err(err(code::LIMIT, "Invalid message length/count"));
     }
     let sequence = identity(r.f64()?)?;
     let revision = identity(r.f64()?)?;
@@ -807,7 +875,7 @@ fn header(input: &[u8]) -> Result<(Header, Reader<'_>, usize)> {
         }
     }
     if r.u32()? != 0 || r.u32()? != 0 {
-        return Err(err(0, "Reserved header"));
+        return Err(err(code::MALFORMED, "Reserved header"));
     }
     Ok((
         Header {
@@ -834,15 +902,15 @@ fn frames(
     for _ in 0..count {
         let tag = r.u16()?;
         if r.u16()? != 0 || group_tag(tag) != group {
-            return Err(err(0, "Unknown record/flags"));
+            return Err(err(code::MALFORMED, "Unknown record/flags"));
         }
         let length = r.u32()? as usize;
         let mut p = Reader::new(r.raw(length)?);
         record(tag, &mut p, &mut budget)?;
         p.end()?;
-        while !r.at.is_multiple_of(8) {
+        while !r.at.is_multiple_of(wire::header::RECORD_ALIGN) {
             if r.u8()? != 0 {
-                return Err(err(0, "Nonzero padding"));
+                return Err(err(code::MALFORMED, "Nonzero padding"));
             }
         }
     }
@@ -867,15 +935,15 @@ type Batch = (Header, Vec<Decoded>);
 /// which the session then rejects ("Expected commands").
 fn decode_session(input: &[u8]) -> Result<Batch> {
     let (header, r, count) = header(input)?;
-    if header.group != 1 {
+    if header.group != group::COMMANDS {
         return Ok((header, Vec::new()));
     }
     let mut records = Vec::new();
-    frames(r, count, 1, |tag, p, b| {
+    frames(r, count, group::COMMANDS, |tag, p, b| {
         records.push(if cold_tag(tag) {
             // Every tag whose cold value carries a patch: create (1, 19) and
             // runtimePatch (2, 20), the fallback for rejected point replacements.
-            let path = if matches!(tag, 1 | 2 | 19 | 20) {
+            let path = if patch_tag(tag) {
                 Path::Cold
             } else {
                 Path::Other
@@ -919,7 +987,7 @@ fn decode_values(input: &[u8], compact: bool) -> Result<Packet> {
     let mut records = Vec::new();
     frames(r, count, header.group, |tag, p, b| {
         let cold = if cold_tag(tag) {
-            let path = if compact && matches!(tag, 1 | 2 | 19 | 20) {
+            let path = if compact && patch_tag(tag) {
                 Path::Cold
             } else {
                 Path::Other
@@ -985,15 +1053,15 @@ pub fn error_packet_into(
     writer: &mut Writer,
 ) -> Result<()> {
     writer.bytes.clear();
-    writer.header(&header, 3)?;
-    let start = writer.begin_record(63)?;
+    writer.header(&header, group::ERROR)?;
+    let start = writer.begin_record(tag::ERROR)?;
     writer.u8(error.code)?;
     #[allow(
         clippy::cast_precision_loss,
         reason = "a record index is below MAX_RECORDS (131072)"
     )]
     writer.f64(index.map(|v| v as f64).unwrap_or(-1.))?;
-    writer.u8(4)?;
+    writer.u8(value_tag::STRING)?;
     let message = error.message.chars().take(4096);
     #[allow(
         clippy::cast_possible_truncation,
