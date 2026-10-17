@@ -59,6 +59,13 @@ pub fn changes(value: Value) -> Result<Vec<Change>> {
     let Value::Array(values) = value else {
         return Err(err(0, "Changes array"));
     };
+    // validation::delta admitted every index as an integer in range: voice
+    // 0..=3, modOut 0..=7, step 0..=63, so `as usize` is exact.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "validation::delta bounds every index to an integer in 0..=63"
+    )]
     values
         .into_iter()
         .map(|mut v| {
@@ -93,6 +100,10 @@ pub fn changes(value: Value) -> Result<Vec<Change>> {
 }
 macro_rules! exchange {($from:ident,$target:ident,$old:ident,$($field:ident),*)=>{$(if let Some(value)=$from.$field.take(){$old.$field=Some(std::mem::replace(&mut $target.$field,value));})*}}
 /// Move only supplied fields into undo; never clone an untouched point/index.
+#[allow(
+    clippy::indexing_slicing,
+    reason = "validation::delta bounds each index to the patch's fixed arrays (4 voices, 8 modOuts, 64 steps)"
+)]
 pub fn apply(index: &mut Index, change: Change) -> Change {
     match change {
         Change::Root(mut f) => {

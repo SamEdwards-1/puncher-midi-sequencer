@@ -45,6 +45,10 @@ pub fn pace(id: &str) -> f64 {
         0.125,
         1.0 / 12.0,
     ];
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "BEATS and PACES are parallel 24-entry tables; position() is below 24"
+    )]
     BEATS[PACES.iter().position(|s| *s == id).expect("validated pace")]
 }
 pub fn random(state: &mut u32) -> f64 {
@@ -57,13 +61,20 @@ pub fn random(state: &mut u32) -> f64 {
 pub fn probability(chance: f64, rng: &mut u32) -> bool {
     chance == 100.0 || random(rng) * 100.0 < chance
 }
+// Every other condition (validation::CONDITIONS) is "<digit>:<digit>" or
+// "<digit>x", so its first char is the digit the rule counts with.
+#[allow(clippy::cast_precision_loss, reason = "n is a single decimal digit")]
 pub fn condition(c: &str, pass: f64, last: Option<bool>) -> bool {
     match c {
         "always" => true,
         "last" => last == Some(true),
         "notLast" => last != Some(true),
         _ => {
-            let n = c.chars().next().unwrap().to_digit(10).unwrap() as usize;
+            let n = c
+                .chars()
+                .next()
+                .and_then(|digit| digit.to_digit(10))
+                .expect("validated condition starts with a digit") as usize;
             if c.ends_with('x') {
                 (pass % (n + 1) as f64) < n as f64
             } else {
@@ -72,13 +83,23 @@ pub fn condition(c: &str, pass: f64, last: Option<bool>) -> bool {
         }
     }
 }
+// validation::patch admits `n` as 1..=8 whenever the kind is not "always".
+#[allow(clippy::cast_precision_loss, reason = "n is 1..=8")]
 pub fn jump_rule(rule: &JumpRule, count: f64) -> bool {
-    match rule.kind.as_str() {
-        "times" => (count % (rule.n.unwrap() + 1) as f64) < rule.n.unwrap() as f64,
-        "every" => count % rule.n.unwrap() as f64 == (rule.n.unwrap() - 1) as f64,
+    match (rule.kind.as_str(), rule.n) {
+        ("times", Some(n)) => (count % (n + 1) as f64) < n as f64,
+        ("every", Some(n)) => count % n as f64 == (n - 1) as f64,
         _ => true,
     }
 }
+// Grid geometry: size is 1..=64 (validation::patch), so its square root
+// rounds up to at most 8 and both casts are exact.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "size <= 64; ceil(sqrt(size)) <= 8"
+)]
 pub fn view(index: usize, size: usize, flip: bool, loop_end: usize) -> usize {
     let length = loop_end.min(size - 1) + 1;
     if !flip || index >= length {
@@ -94,6 +115,12 @@ pub fn view(index: usize, size: usize, flip: bool, loop_end: usize) -> usize {
         past % (rows - 1) * width + tall + past / (rows - 1)
     }
 }
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "size <= 64; ceil(sqrt(size)) <= 8"
+)]
 pub fn position_of(step: usize, size: usize, flip: bool, loop_end: usize) -> usize {
     let length = loop_end.min(size - 1) + 1;
     if !flip || step >= length {
@@ -113,6 +140,10 @@ pub fn position_of(step: usize, size: usize, flip: bool, loop_end: usize) -> usi
 pub fn content(s: &Step) -> bool {
     !s.notes.is_empty() || s.envelopes.iter().any(|e| !e.points.is_empty()) || s.state == "rest"
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "i < p.size <= 64 = p.steps.len() (validation::patch)"
+)]
 pub fn loop_end(p: &Patch) -> usize {
     match p.r#loop.mode.as_str() {
         "all" => p.size - 1,
@@ -123,12 +154,25 @@ pub fn loop_end(p: &Patch) -> usize {
             .unwrap_or(0),
     }
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "view() returns an index below p.size <= 64 = p.steps.len()"
+)]
 pub fn playable(p: &Patch, flip: bool) -> Vec<usize> {
     let end = loop_end(p);
     (0..=end)
         .filter(|i| p.steps[view(*i, p.size, flip, end)].state != "skip")
         .collect()
 }
+// random(rng) is in [0, 1), so `(random * len).floor() as usize` is an index
+// below len, and len <= 64 playable steps is exact in an f64.
+#[allow(
+    clippy::indexing_slicing,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "steps.len() >= 2 where steps[1] and steps[len - 2] are read; random picks are below len"
+)]
 pub fn next_step(
     d: &str,
     current: usize,
@@ -136,11 +180,9 @@ pub fn next_step(
     state: &mut DirectionState,
     rng: &mut u32,
 ) -> usize {
-    if steps.is_empty() {
+    let (Some(&first), Some(&last)) = (steps.first(), steps.last()) else {
         return current;
-    }
-    let first = steps[0];
-    let last = *steps.last().unwrap();
+    };
     let above = || steps.iter().find(|i| **i > current).copied();
     let below = || steps.iter().rev().find(|i| **i < current).copied();
     match d {
@@ -175,6 +217,10 @@ pub fn next_step(
         _ => unreachable!("validated direction"),
     }
 }
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "count is the notes on a step, at most 16 (validation::patch)"
+)]
 pub fn initial_cursor(rule: &str, count: usize) -> Cursor {
     let down = matches!(rule, "down" | "downup" | "downup+" | "fall" | "highest");
     Cursor {
@@ -190,6 +236,17 @@ pub fn initial_cursor(rule: &str, count: usize) -> Cursor {
         order: vec![],
     }
 }
+// `notes` holds at most maxNotesPerStep <= 16 notes, so every index here is
+// a small non-negative number that moves between usize and i32 exactly;
+// wrap() reduces into 0..count, random() picks below count, and the shuffle
+// order is rebuilt whenever its length or c.index falls out of 0..count.
+#[allow(
+    clippy::indexing_slicing,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "count <= 16 notes; every index is reduced into 0..count before use"
+)]
 pub fn pick(rule: &str, notes: &[f64], c: &mut Cursor, voice: usize, rng: &mut u32) -> Option<f64> {
     let count = notes.len();
     if count == 0 {
@@ -316,6 +373,10 @@ pub fn pick(rule: &str, notes: &[f64], c: &mut Cursor, voice: usize, rng: &mut u
     };
     Some(notes[chosen])
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "points is non-empty; low is a partition point in 1..=len and points[low] is read only when low < len"
+)]
 pub fn value_at(e: &Envelope, time: f64) -> Option<f64> {
     let points = &e.points;
     if points.is_empty() {
@@ -366,6 +427,11 @@ pub fn voiced(scale: &Option<Scale>, note: f64, transpose: f64, fit: &str) -> Op
 
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "test code: a panic is the failure"
+    )]
     use super::*;
     #[test]
     fn js_round_does_not_round_the_addition_before_the_half_comparison() {

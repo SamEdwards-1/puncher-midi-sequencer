@@ -89,9 +89,12 @@ pub mod beat {
             fn visit_f64<E: de::Error>(self, n: f64) -> Result<f64, E> {
                 Ok(n)
             }
+            // A beat is a JS number: an integer past 2^53 rounds as it would there.
+            #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
             fn visit_i64<E: de::Error>(self, n: i64) -> Result<f64, E> {
                 Ok(n as f64)
             }
+            #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
             fn visit_u64<E: de::Error>(self, n: u64) -> Result<f64, E> {
                 Ok(n as f64)
             }
@@ -127,9 +130,12 @@ pub fn envelope_id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::
                 Err(E::custom("invalid envelope ID"))
             }
         }
+        // The ID is spelled as JS spells the number, so it rounds past 2^53 as JS does.
+        #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
         fn visit_u64<E: serde::de::Error>(self, n: u64) -> Result<String, E> {
             self.visit_f64(n as f64)
         }
+        #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
         fn visit_i64<E: serde::de::Error>(self, n: i64) -> Result<String, E> {
             self.visit_f64(n as f64)
         }

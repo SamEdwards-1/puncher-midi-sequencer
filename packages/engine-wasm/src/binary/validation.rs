@@ -157,7 +157,10 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
         string(s.get("name")?)?;
         fit(s.get("fit")?)?;
         let steps = s.get("steps")?.array()?;
-        if steps.is_empty() || steps.len() > 12 || steps[0].number()? != 0. {
+        let Some(first) = steps.first() else {
+            return Err(err(0, "Scale size"));
+        };
+        if steps.len() > 12 || first.number()? != 0. {
             return Err(err(0, "Scale size"));
         }
         for step in steps {
@@ -308,6 +311,10 @@ pub fn snapshot(v: &Value) -> Result<()> {
             if order.len() > 16 {
                 return Err(err(0, "Shuffle order length"));
             }
+            #[allow(
+                clippy::cast_precision_loss,
+                reason = "order.len() is 1..=16 inside the loop"
+            )]
             for v in order {
                 integer(v, 0., (order.len() - 1) as f64)?;
             }
@@ -528,7 +535,10 @@ fn scale(v: &Value) -> Result<()> {
     string(v.get("name")?)?;
     fit(v.get("fit")?)?;
     let steps = v.get("steps")?.array()?;
-    if steps.is_empty() || steps.len() > 12 || steps[0].number()? != 0. {
+    let Some(first) = steps.first() else {
+        return Err(err(0, "Scale size"));
+    };
+    if steps.len() > 12 || first.number()? != 0. {
         return Err(err(0, "Scale size"));
     }
     let mut previous = -1.;

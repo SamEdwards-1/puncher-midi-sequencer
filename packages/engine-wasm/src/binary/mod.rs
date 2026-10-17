@@ -2,7 +2,7 @@ mod keys;
 mod newpoints;
 mod patch;
 mod session;
-mod validation;
+pub(crate) mod validation;
 pub mod value;
 use std::{collections::BTreeMap, fmt};
 use value::Value;
@@ -77,6 +77,10 @@ impl<'a> Reader<'a> {
     pub fn new(bytes: &'a [u8]) -> Self {
         Self { bytes, at: 0 }
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "end = at + n is checked against bytes.len() just above"
+    )]
     pub fn raw(&mut self, n: usize) -> Result<&'a [u8]> {
         let end = self
             .at
@@ -87,17 +91,24 @@ impl<'a> Reader<'a> {
         self.at = end;
         Ok(result)
     }
+    // raw(N) returns exactly N bytes or an error, so a fixed-width read's
+    // conversion cannot fail; the map_err keeps the hot path panic-free.
+    fn fixed<const N: usize>(&mut self) -> Result<[u8; N]> {
+        self.raw(N)?
+            .try_into()
+            .map_err(|_| err(0, "Truncated binary payload"))
+    }
     pub fn u8(&mut self) -> Result<u8> {
-        Ok(self.raw(1)?[0])
+        Ok(self.fixed::<1>()?[0])
     }
     pub fn u16(&mut self) -> Result<u16> {
-        Ok(u16::from_le_bytes(self.raw(2)?.try_into().unwrap()))
+        Ok(u16::from_le_bytes(self.fixed()?))
     }
     pub fn u32(&mut self) -> Result<u32> {
-        Ok(u32::from_le_bytes(self.raw(4)?.try_into().unwrap()))
+        Ok(u32::from_le_bytes(self.fixed()?))
     }
     pub fn f64(&mut self) -> Result<f64> {
-        Ok(f64::from_le_bytes(self.raw(8)?.try_into().unwrap()))
+        Ok(f64::from_le_bytes(self.fixed()?))
     }
     pub fn end(&self) -> Result<()> {
         if self.at == self.bytes.len() {
@@ -179,6 +190,10 @@ impl Writer {
         if s.len() > 524288 {
             return Err(err(2, "String limit"));
         }
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "len <= 524288, checked above"
+        )]
         self.u32(s.len() as u32)?;
         for c in s {
             self.u16(*c)?
@@ -188,6 +203,13 @@ impl Writer {
     pub fn record(&mut self, tag: u16, payload: &[u8]) -> Result<()> {
         self.u16(tag)?;
         self.u16(0)?;
+        // raw() below refuses a payload that would take the message past
+        // MAX_BYTES (32 MiB), so a length that fits the u32 is the only one
+        // that gets written; the cast comes first only to keep the layout.
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "payload.len() <= MAX_BYTES (32 MiB) or raw() rejects the record"
+        )]
         self.u32(payload.len() as u32)?;
         self.raw(payload)?;
         while !self.bytes.len().is_multiple_of(8) {
@@ -330,12 +352,20 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
         }
         Value::Bytes(bytes) => {
             w.u8(7)?;
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "b.take() above admitted the bytes under MAX_ITEMS (1 << 20)"
+            )]
             w.u32(bytes.len() as u32)?;
             w.raw(bytes)
         }
         Value::Points(points) => newpoints::write(w, points, b, depth),
         Value::Array(a) => {
             w.u8(5)?;
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "b.take() above admitted the items under MAX_ITEMS (1 << 20)"
+            )]
             w.u32(a.len() as u32)?;
             for v in a {
                 write_value(w, v, b, depth + 1)?
@@ -344,6 +374,10 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
         }
         Value::Object(o) => {
             w.u8(6)?;
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "b.take() above admitted the entries under MAX_ITEMS (1 << 20)"
+            )]
             w.u32(o.len() as u32)?;
             for (k, v) in o {
                 if forbidden(k) {
@@ -354,6 +388,10 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
                     .position(|key| k.iter().copied().eq(key.encode_utf16()))
                     .map(|i| i + 1)
                     .unwrap_or(0);
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "id <= keys::KEYS.len() + 1, a compile-time table of ~120 names"
+                )]
                 w.u16(id as u16)?;
                 if id == 0 {
                     w.string(k)?
@@ -703,7 +741,9 @@ fn decode_with_points(input: &[u8], compact: bool) -> Result<Packet> {
         let mut p = Reader::new(payload);
         let mut w = Writer::new();
         let cold = if cold_tag(tag) {
-            let path = if compact && matches!(tag, 1 | 19) {
+            // Every tag whose cold value carries a patch: create (1, 19) and
+            // runtimePatch (2, 20), the fallback for rejected point replacements.
+            let path = if compact && matches!(tag, 1 | 2 | 19 | 20) {
                 Path::Cold
             } else {
                 Path::Other
@@ -755,6 +795,10 @@ pub fn encode_into(packet: &Packet, w: &mut Writer) -> Result<()> {
     w.u16(1)?;
     w.u16(packet.header.group)?;
     w.u32(0)?;
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "records.len() <= MAX_RECORDS (131072), checked above"
+    )]
     w.u32(packet.records.len() as u32)?;
     for n in [
         packet.header.sequence,
@@ -777,7 +821,15 @@ pub fn encode_into(packet: &Packet, w: &mut Writer) -> Result<()> {
             w.record(record.tag, &record.payload)?;
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Writer::raw caps bytes.len() at MAX_BYTES (32 MiB)"
+    )]
     let n = w.bytes.len() as u32;
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "the 64-byte header was written above; bytes 8..12 are its length field"
+    )]
     w.bytes[8..12].copy_from_slice(&n.to_le_bytes());
     Ok(())
 }
@@ -787,7 +839,7 @@ pub fn roundtrip(input: &[u8]) -> Result<Vec<u8>> {
 }
 pub fn error_packet(header: Header, error: Error, index: Option<usize>) -> Vec<u8> {
     let mut writer = Writer::new();
-    error_packet_into(header, error, index, &mut writer).unwrap();
+    error_packet_into(header, error, index, &mut writer).expect("Unbounded ABI writer");
     writer.bytes
 }
 pub fn error_packet_into(
@@ -796,9 +848,15 @@ pub fn error_packet_into(
     index: Option<usize>,
     writer: &mut Writer,
 ) -> Result<()> {
+    // `p` is a fresh unbounded Writer, so these writes only fail past
+    // MAX_BYTES, which a 4096-char message cannot reach.
     let mut p = Writer::new();
-    p.u8(error.code).unwrap();
-    p.f64(index.map(|v| v as f64).unwrap_or(-1.)).unwrap();
+    p.u8(error.code)?;
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "a record index is below MAX_RECORDS (131072)"
+    )]
+    p.f64(index.map(|v| v as f64).unwrap_or(-1.))?;
     write_value(
         &mut p,
         &Value::String(
@@ -812,8 +870,7 @@ pub fn error_packet_into(
         ),
         &mut Budget(0),
         0,
-    )
-    .unwrap();
+    )?;
     encode_into(
         &Packet {
             header: Header { group: 3, ..header },
@@ -828,6 +885,11 @@ pub fn error_packet_into(
 }
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        reason = "test code: a panic is the failure"
+    )]
     #[test]
     fn shared_golden_vectors_decode_and_reencode_including_dense_and_utf16() {
         // Hex is ASCII. Do not force JS fixture metadata containing lone UTF16

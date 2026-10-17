@@ -7,6 +7,12 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["json-debug"]
+# `invoke_json_debug` and `Session::json`: comparison tooling only.
+# A production build passes `--no-default-features`.
+json-debug = []
+
 [dependencies]
 ryu-js = "1.0.3"
 serde = { version = "1.0.228", features = ["derive"] }
@@ -18,3 +24,13 @@ codegen-units = 1
 opt-level = 3
 panic = "abort"
 strip = true
+
+# Cast and panic lints (#389): every `as` cast is correct only because a
+# validator bounds it; sites that are provably bounded carry
+# `#[allow(..., reason = "...")]`.
+[lints.clippy]
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_precision_loss = "warn"
+unwrap_used = "warn"
+indexing_slicing = "warn"
