@@ -120,6 +120,11 @@ impl<'de> de::Deserializer<'de> for Value {
     fn deserialize_ignored_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         v.visit_unit()
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked integral and within 0..=2^53-1 first"
+    )]
     fn deserialize_u64<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         let n = self.number()?;
         if n.is_finite() && n >= 0. && n.fract() == 0. && n <= 9007199254740991. {
@@ -128,6 +133,10 @@ impl<'de> de::Deserializer<'de> for Value {
             Err(err(0, "Invalid integer"))
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "checked integral and within +-(2^53-1) first"
+    )]
     fn deserialize_i64<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         let n = self.number()?;
         if n.is_finite() && n.fract() == 0. && n.abs() <= 9007199254740991. {
@@ -136,6 +145,11 @@ impl<'de> de::Deserializer<'de> for Value {
             Err(err(0, "Invalid integer"))
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "checked integral and within 0..=u32::MAX first"
+    )]
     fn deserialize_u32<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         let n = self.number()?;
         if n.is_finite() && n >= 0. && n.fract() == 0. && n <= u32::MAX as f64 {
@@ -144,6 +158,10 @@ impl<'de> de::Deserializer<'de> for Value {
             Err(err(0, "Invalid u32"))
         }
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "checked integral and within i32::MIN..=i32::MAX first"
+    )]
     fn deserialize_i32<V: Visitor<'de>>(self, v: V) -> Result<V::Value> {
         let n = self.number()?;
         if n.is_finite() && n.fract() == 0. && n >= i32::MIN as f64 && n <= i32::MAX as f64 {
@@ -191,6 +209,8 @@ impl ser::Serializer for Serializer {
     fn serialize_i32(self, v: i32) -> Result<Value> {
         self.serialize_f64(v as f64)
     }
+    // A Value::Number is a JS number: an integer past 2^53 rounds as it would there.
+    #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
     fn serialize_i64(self, v: i64) -> Result<Value> {
         self.serialize_f64(v as f64)
     }
@@ -203,6 +223,7 @@ impl ser::Serializer for Serializer {
     fn serialize_u32(self, v: u32) -> Result<Value> {
         self.serialize_f64(v as f64)
     }
+    #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
     fn serialize_u64(self, v: u64) -> Result<Value> {
         self.serialize_f64(v as f64)
     }

@@ -50,6 +50,11 @@ fn step(reader: &mut Reader) -> Result<Option<usize>> {
     let n = reader.u8()?;
     Ok(if n == 255 { None } else { Some(n as usize) })
 }
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "trunc() is integral and rem_euclid(2^32) puts it in 0..2^32"
+)]
 fn seed(n: f64) -> u32 {
     if n.is_finite() {
         n.trunc().rem_euclid(4294967296.) as u32
@@ -57,11 +62,20 @@ fn seed(n: f64) -> u32 {
         0
     }
 }
+// decode() attaches a cold value to every cold_tag() record, so a command
+// record of those tags without one is a decoder bug; it is reported as a
+// malformed batch rather than a panic.
+fn cold(record: &mut Record) -> Result<Value> {
+    record
+        .cold
+        .take()
+        .ok_or_else(|| err(0, "Missing cold payload"))
+}
 fn command(mut record: Record) -> Result<Command> {
     let mut r = Reader::new(&record.payload);
     Ok(match record.tag {
         1 | 19 => {
-            let mut cold = record.cold.take().unwrap();
+            let mut cold = cold(&mut record)?;
             let patch = value::from_value(cold.take("patch")?)?;
             let options: Options = value::from_value(cold.take("options")?)?;
             Command::Create(Box::new(Engine::new(
@@ -72,7 +86,7 @@ fn command(mut record: Record) -> Result<Command> {
             )))
         }
         2 | 20 => Command::Patch(Box::new(value::from_value(
-            record.cold.as_mut().unwrap().take("patch")?,
+            cold(&mut record)?.take("patch")?,
         )?)),
         3 => {
             let flags = r.u8()?;
@@ -103,7 +117,7 @@ fn command(mut record: Record) -> Result<Command> {
         }
         11 => Command::Snapshot,
         12 => Command::Restore(Box::new(value::from_value(
-            record.cold.as_mut().unwrap().take("snapshot")?,
+            cold(&mut record)?.take("snapshot")?,
         )?)),
         13 => Command::Dispose,
         18 => {
@@ -126,7 +140,7 @@ fn command(mut record: Record) -> Result<Command> {
             }
         }
         23 => {
-            let mut cold = record.cold.take().unwrap();
+            let mut cold = cold(&mut record)?;
             let base = cold.get("baseRevision")?.number()?;
             Command::Delta {
                 base,
@@ -169,6 +183,14 @@ fn event_number(writer: &mut Writer, value: f64) -> Result<()> {
     }
     writer.f64(value)
 }
+// v1 event records carry their small fields as bytes. Each is bounded by
+// the patch or snapshot validator: voice < 4, channel 1..=16, program and cc
+// 0..=127, position and step < 64, dot < 16 (and the Step record's four
+// voice dots likewise), so each `as u8`/`as u32` is exact.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "voice < 4, channel <= 16, program/cc <= 127, position/step < 64, dot < 16, all validated"
+)]
 fn event_record(event: Event) -> Result<Record> {
     let mut w = Writer::new();
     let tag = match event {
@@ -253,6 +275,17 @@ fn event_record(event: Event) -> Result<Record> {
     };
     Ok(record(tag, w))
 }
+// binary::fixed admits a scalar command only with voice 0..=3 and an
+// integral value in the field's range (channel 1..=16, program 0..=127,
+// pattern length and maxNotesPerStep 1..=16, size 1..=64), so the usize
+// casts are exact and the index is inside the 4-voice patch.
+#[allow(
+    clippy::indexing_slicing,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "binary::fixed bounds voice to 0..=3 and each value to its field's integer range"
+)]
 fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64 {
     if let Some(index) = voice {
         let v = &mut patch.voices[index];
@@ -353,7 +386,15 @@ impl Session {
         let mut target = if header.engine < 0. {
             None
         } else {
-            Some(u32::try_from(header.engine as u64).map_err(|_| err(6, "Unknown engine"))?)
+            // decode() admitted engine as -1 or an integer identity; `as u64`
+            // saturates and try_from turns anything past u32 into the error.
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "engine >= 0 here; the saturating cast feeds try_from"
+            )]
+            let id = header.engine as u64;
+            Some(u32::try_from(id).map_err(|_| err(6, "Unknown engine"))?)
         };
         let mut patch = target
             .and_then(|id| self.engines.get(&id))
@@ -380,9 +421,9 @@ impl Session {
                 records += 1;
                 continue;
             }
-            if target.is_none() || patch.is_none() {
+            let (Some(_), Some(p)) = (target, patch) else {
                 return Err(err(6, "Unknown or disposed engine"));
-            }
+            };
             if header.revision < revision {
                 return Err(err(4, "Stale ABI revision"));
             }
@@ -396,14 +437,15 @@ impl Session {
                     if *base != revision {
                         return Err(err(4, "Delta base revision mismatch"));
                     }
-                    let p = patch.unwrap();
                     if !p.rhythms.is_empty() || !p.presets.is_empty() {
                         return Err(err(4, "Expanded rhythm patch requires full replacement"));
                     }
                     let matches = if let Some(ids) = envelope_ids.get(step) {
                         ids.iter().filter(|own| *own == id).count()
                     } else {
-                        p.steps[*step]
+                        p.steps
+                            .get(*step)
+                            .ok_or_else(|| err(0, "Points step"))?
                             .envelopes
                             .iter()
                             .filter(|e| e.id == *id)
@@ -418,7 +460,6 @@ impl Session {
                     if *base != revision {
                         return Err(err(4, "Patch delta base revision mismatch"));
                     }
-                    let p = patch.unwrap();
                     if (!p.rhythms.is_empty() || !p.presets.is_empty())
                         && changes.iter().any(|c| {
                             !matches!(
@@ -445,8 +486,7 @@ impl Session {
                     }
                     if voice.is_some()
                         && *field == 6
-                        && (!patch.unwrap().rhythms.is_empty()
-                            || !patch.unwrap().presets.is_empty())
+                        && (!p.rhythms.is_empty() || !p.presets.is_empty())
                     {
                         return Err(err(4, "Pattern length requires derived rhythm refresh"));
                     }
@@ -496,7 +536,13 @@ impl Session {
         let mut target = if header.engine < 0. {
             None
         } else {
-            Some(header.engine as u32)
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "preflight() already converted header.engine with u32::try_from"
+            )]
+            let id = header.engine as u32;
+            Some(id)
         };
         let result = (|| {
             let mut output = Vec::new();
@@ -512,9 +558,12 @@ impl Session {
                     output.push(record(50, w));
                     continue;
                 }
-                let id = target.unwrap();
+                // preflight() rejected the batch unless every command here has
+                // a live engine, so these lookups only fail on a logic error.
+                let unknown = || err(6, "Unknown or disposed engine");
+                let id = target.ok_or_else(unknown)?;
                 if id <= old_next && !saved.contains_key(&id) {
-                    let e = &self.engines[&id];
+                    let e = self.engines.get(&id).ok_or_else(unknown)?;
                     saved.insert(
                         id,
                         (e.state.clone(), e.accent, self.revisions.get(&id).copied()),
@@ -523,13 +572,13 @@ impl Session {
                 if let Command::Dispose = command {
                     undo.push(Undo::Disposed(
                         id,
-                        Box::new(self.engines.remove(&id).unwrap()),
+                        Box::new(self.engines.remove(&id).ok_or_else(unknown)?),
                     ));
                     self.revisions.remove(&id);
                     target = None;
                     continue;
                 }
-                let e = self.engines.get_mut(&id).unwrap();
+                let e = self.engines.get_mut(&id).ok_or_else(unknown)?;
                 match command {
                     Command::Patch(patch) => undo.push(Undo::Index(
                         id,
@@ -575,6 +624,10 @@ impl Session {
                         let mut w = Writer::new();
                         w.u8(result.done as u8)?;
                         w.f64(result.beat)?;
+                        #[allow(
+                            clippy::cast_possible_truncation,
+                            reason = "spent <= budget <= 4096 (command())"
+                        )]
                         w.u32(result.spent as u32)?;
                         w.u8(0)?;
                         w.f64(0.)?;
@@ -586,6 +639,12 @@ impl Session {
                         output.push(cold_record(42, "snapshot", value::to_value(&e.state)?))
                     }
                     Command::Restore(snapshot) => e.state = *snapshot,
+                    // preflight() checked step < 64 and that exactly one
+                    // envelope on it has this id.
+                    #[allow(
+                        clippy::indexing_slicing,
+                        reason = "step < 64 = steps.len() = has_points.len(); index came from position()"
+                    )]
                     Command::Points {
                         step,
                         id: envelope_id,
@@ -596,7 +655,7 @@ impl Session {
                             .envelopes
                             .iter()
                             .position(|e| e.id == envelope_id)
-                            .unwrap();
+                            .ok_or_else(|| err(4, "Missing or ambiguous envelope"))?;
                         let old = std::mem::replace(
                             &mut e.index.patch.steps[step].envelopes[index].points,
                             points,
@@ -630,8 +689,15 @@ impl Session {
                 self.revisions.insert(id, header.revision);
             }
             if let Some(id) = target {
-                let e = &self.engines[&id];
+                let e = self
+                    .engines
+                    .get(&id)
+                    .ok_or_else(|| err(6, "Unknown or disposed engine"))?;
                 let mut w = Writer::new();
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "position < 64 (validation::snapshot, playable steps)"
+                )]
                 w.u8(e.state.runtime.position as u8)?;
                 w.u8(e.state.runtime.started as u8)?;
                 w.f64(e.state.runtime.next_seq_beat)?;
@@ -649,23 +715,33 @@ impl Session {
             )
         })();
         if result.is_err() {
+            // Every undo entry names an engine that was live when it was
+            // pushed, and a Disposed entry is replayed (re-inserting the
+            // engine) before the earlier entries for that engine; a miss
+            // here is a logic error, so the rollback panics rather than
+            // leaving half-restored state.
+            const UNDO: &str = "rollback target engine is present";
             for change in undo.into_iter().rev() {
                 match change {
                     Undo::Changes(id, changes) => {
-                        let e = self.engines.get_mut(&id).unwrap();
+                        let e = self.engines.get_mut(&id).expect(UNDO);
                         for change in changes.into_iter().rev() {
                             super::patch::apply(&mut e.index, change);
                         }
                     }
-                    Undo::Index(id, index) => self.engines.get_mut(&id).unwrap().index = *index,
+                    Undo::Index(id, index) => self.engines.get_mut(&id).expect(UNDO).index = *index,
+                    #[allow(
+                        clippy::indexing_slicing,
+                        reason = "step and index were valid when the entry was pushed; later entries are undone first"
+                    )]
                     Undo::Points(id, step, index, points, has) => {
-                        let e = self.engines.get_mut(&id).unwrap();
+                        let e = self.engines.get_mut(&id).expect(UNDO);
                         e.index.patch.steps[step].envelopes[index].points = points;
                         e.index.has_points[step] = has;
                     }
                     Undo::Scalar(id, voice, field, value) => {
                         scalar(
-                            &mut self.engines.get_mut(&id).unwrap().index.patch,
+                            &mut self.engines.get_mut(&id).expect(UNDO).index.patch,
                             voice,
                             field,
                             value,
@@ -677,7 +753,7 @@ impl Session {
                 }
             }
             for (id, (state, accent, revision)) in saved {
-                let e = self.engines.get_mut(&id).unwrap();
+                let e = self.engines.get_mut(&id).expect(UNDO);
                 e.state = state;
                 e.accent = accent;
                 if let Some(rev) = revision {
@@ -696,6 +772,11 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        reason = "test code: a panic is the failure"
+    )]
     use super::super::{decode, encode};
     use super::*;
     fn patch_value() -> Value {

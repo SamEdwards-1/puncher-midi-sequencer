@@ -61,6 +61,10 @@ impl Engine {
     }
     // Strict comparison preserves the insertion priority on equal timestamps:
     // sequencer, envelope, each voice, then each pending release.
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "envelope.step < 64 = has_points.len()"
+    )]
     fn candidate(&self, to: f64) -> Option<(u8, usize, f64)> {
         let r = &self.state.runtime;
         let mut best = None;
@@ -85,6 +89,10 @@ impl Engine {
         }
         best
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "candidate() yields a voice index from enumerating runtime.voices"
+    )]
     pub fn render(&mut self, to: f64, budget: usize) -> Render {
         let mut events = vec![];
         let mut spent = 0;
@@ -166,6 +174,10 @@ impl Engine {
             .and_then(|e| self.index.action("sync", Some(voice), e.step, 0.0))
             .unwrap_or(self.state.actions.sync && voice == self.state.selected_voice)
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "i ranges over runtime.voices.len()"
+    )]
     fn tick_synced(&mut self, beat: f64) {
         self.state.runtime.seq_beat = beat;
         for i in 0..self.state.runtime.voices.len() {
@@ -189,6 +201,15 @@ impl Engine {
                 )
             })
     }
+    // Grid geometry: nav.size is 1..=64, so ceil(sqrt(size)) <= 8 and the
+    // x/y/end ratios divide small exact integers.
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "steps[0] is read after the is_empty check; size <= 64 keeps every cast exact"
+    )]
     fn tick_seq(&mut self, beat: f64, events: &mut Vec<Event>) {
         if !self.state.runtime.pending_first_step && self.action("hold", beat) {
             let held = self.state.runtime.envelope.as_ref().map(|e| e.step);
@@ -310,6 +331,10 @@ impl Engine {
             )
         }
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "current_step() < 64 = steps.len(); jump_counts is resized past position just before it is written"
+    )]
     fn advance(
         &mut self,
         steps: &[usize],
@@ -360,6 +385,10 @@ impl Engine {
         });
         self.send_envelopes(beat, events);
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "envelope.step < 64 = has_points.len()"
+    )]
     fn skip_empty(&mut self, beat: f64, inclusive: bool) {
         if let Some(e) = &mut self.state.runtime.envelope {
             if e.next_beat > beat
@@ -381,6 +410,7 @@ impl Engine {
             };
         }
     }
+    #[allow(clippy::indexing_slicing, reason = "envelope.step < 64 = steps.len()")]
     fn send_envelopes(&mut self, beat: f64, events: &mut Vec<Event>) {
         let Some(e) = &mut self.state.runtime.envelope else {
             return;
@@ -430,6 +460,13 @@ impl Engine {
             }
         }
     }
+    // ratchet (hits) is 1..=4 and pattern_length 1..=16 (validation::patch),
+    // so dot < 16 = condition_counts.len() and the hit casts are exact.
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        reason = "index enumerates runtime.voices; dot < pattern_length <= 16; current_step() < 64; hits <= 4"
+    )]
     fn tick_voice(&mut self, index: usize, beat: f64, events: &mut Vec<Event>) {
         let (step, time) = self.context(beat);
         let voice = self.index.voice(index, step, time);
@@ -540,7 +577,9 @@ impl Engine {
                     .as_ref()
                     .is_some_and(|a| a.note == note && a.channel == voice.channel)
             {
-                r.active_note.as_mut().unwrap().off_beat = off;
+                if let Some(active) = r.active_note.as_mut() {
+                    active.off_beat = off;
+                }
                 continue;
             }
             if let Some(a) = &previous {
@@ -595,6 +634,10 @@ fn next_sample(beat: f64, start: f64, length: f64) -> f64 {
         f64::INFINITY
     }
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "i < size <= 64 = p.steps.len() (validation::patch, modulation choices)"
+)]
 fn loop_end_at(p: &Patch, size: usize, mode: &str) -> usize {
     match mode {
         "all" => size - 1,
@@ -602,6 +645,10 @@ fn loop_end_at(p: &Patch, size: usize, mode: &str) -> usize {
         _ => (0..size).rev().find(|i| content(&p.steps[*i])).unwrap_or(0),
     }
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "view() returns an index below size <= 64 = p.steps.len()"
+)]
 fn playable_at(p: &Patch, size: usize, mode: &str, flip: bool) -> Vec<usize> {
     let end = loop_end_at(p, size, mode);
     (0..=end)
