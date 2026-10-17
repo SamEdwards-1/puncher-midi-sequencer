@@ -75,7 +75,7 @@ TypeScript is the default engine. `VITE_PLAYBACK_ENGINE=wasm` (playback worker,
 independently, over the versioned binary protocol. Rollout gates and
 measurements: `app/src/services/PLAYBACK_INGRESS.md` and
 `performance/boundary/README.md` (harness: `node performance/boundary/build.mjs
---out <scratch>/build`, then `run.mjs`; CI runs `pnpm --dir app test:wasm:ci`).
+--out <scratch>/build`, then `run.mjs`; CI runs `pnpm --dir app test:ci`).
 Raw #343 captures live in a release asset, see
 `performance/boundary/validation-343/EVIDENCE-LOCATION.md`.
 

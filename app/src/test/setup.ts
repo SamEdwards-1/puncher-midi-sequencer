@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest"
+import { cleanup } from "@testing-library/react"
 import { configure } from "mobx"
-import { beforeAll, vi } from "vitest"
+import { afterEach, beforeAll, vi } from "vitest"
 import { cacheComputedStyles } from "./computedStyles"
 
 vi.mock("../services/PlaybackWorker", async (original) => ({
@@ -26,3 +27,8 @@ beforeAll(() => {
 HTMLCanvasElement.prototype.getContext = () => null
 
 cacheComputedStyles()
+
+// Testing Library unmounts after each test only when it sees a global
+// afterEach at import time, which vmThreads on CI did not give it: rendered
+// trees then piled up across tests. Unmount explicitly.
+afterEach(cleanup)
