@@ -63,17 +63,6 @@ export const createPlaybackWorkerClient = (
     timeout: ReturnType<typeof setTimeout> | undefined,
     forceFull = false,
     retrying = false
-  for (const key of [
-    "messages",
-    "encodedBytes",
-    "encodeMs",
-    "postMs",
-    "maxPendingBytes",
-    "maxQueued",
-    "coalesced",
-    "resyncs",
-  ] as const)
-    metrics[key] ??= 0
   const clearTimer = () => {
     clearTimeout(timeout)
     timeout = undefined
@@ -100,7 +89,9 @@ export const createPlaybackWorkerClient = (
   const flush = () => {
     if (disposed || !ready || flight || !queue.length) return
     try {
-      const planningAt = performance.now()
+      // The profile is the bench's opt-in; without it no clock is read (#381).
+      const profile = metrics.profile
+      const planningAt = profile ? performance.now() : 0
       const index = queue.findIndex((e) => e.command.kind === "render"),
         entries = queue.splice(0, index < 0 ? queue.length : index + 1)
       const changed = entries.some((e) =>
@@ -155,14 +146,14 @@ export const createPlaybackWorkerClient = (
         job: null,
         engine: 0,
       }
-      metrics.planMs = (metrics.planMs ?? 0) + performance.now() - planningAt
-      let at = performance.now()
+      if (profile) profile.planMs += performance.now() - planningAt
+      let at = profile ? performance.now() : 0
       const buffer = encodeBinaryMessage({
         kind: "commands",
         ...identity,
         records,
       })
-      metrics.encodeMs = (metrics.encodeMs ?? 0) + performance.now() - at
+      if (profile) profile.encodeMs += performance.now() - at
       if (buffer.byteLength > BINARY_LIMITS.bytes)
         throw new Error("Playback packet exceeds byte limit")
       flight = {
@@ -176,19 +167,21 @@ export const createPlaybackWorkerClient = (
         decoding: false,
       }
       retrying = false
-      metrics.encodedBytes = (metrics.encodedBytes ?? 0) + buffer.byteLength
-      metrics.messages = (metrics.messages ?? 0) + 1
-      metrics.maxPendingBytes = Math.max(
-        metrics.maxPendingBytes ?? 0,
-        buffer.byteLength,
-      )
+      if (profile) {
+        profile.encodedBytes += buffer.byteLength
+        profile.messages += 1
+        profile.maxPendingBytes = Math.max(
+          profile.maxPendingBytes,
+          buffer.byteLength,
+        )
+      }
       timeout = setTimeout(
         () => fail("Playback worker timed out"),
         PLAYBACK_WATCHDOG_MS,
       )
-      at = performance.now()
+      if (profile) at = performance.now()
       worker?.postMessage(buffer, [buffer])
-      metrics.postMs = (metrics.postMs ?? 0) + performance.now() - at
+      if (profile) profile.postMs += performance.now() - at
     } catch (error) {
       fail(String(error))
     }
@@ -199,13 +192,13 @@ export const createPlaybackWorkerClient = (
       const last = queue.at(-1)
       if (last?.command.kind === "patch") {
         last.command = entry.command
-        metrics.coalesced = (metrics.coalesced ?? 0) + 1
+        if (metrics.profile) metrics.profile.coalesced += 1
         schedule()
         return
       }
       if (queue.length === 1 && queue[0].command.kind === "init") {
         queue[0].command = { ...queue[0].command, patch: entry.command.patch }
-        metrics.coalesced = (metrics.coalesced ?? 0) + 1
+        if (metrics.profile) metrics.profile.coalesced += 1
         schedule()
         return
       }
@@ -223,7 +216,11 @@ export const createPlaybackWorkerClient = (
       return
     }
     queue.push(entry)
-    metrics.maxQueued = Math.max(metrics.maxQueued ?? 0, queue.length)
+    if (metrics.profile)
+      metrics.profile.maxQueued = Math.max(
+        metrics.profile.maxQueued,
+        queue.length,
+      )
     schedule()
   }
   const settle = (job: Flight, batch: PlaybackBatch | null) => {
@@ -274,12 +271,15 @@ export const createPlaybackWorkerClient = (
         () => fail("Playback result decoding timed out"),
         PLAYBACK_WATCHDOG_MS,
       )
-      metrics.replyMessages = (metrics.replyMessages ?? 0) + 1
-      metrics.replyBytes = (metrics.replyBytes ?? 0) + buffer.byteLength
-      metrics.maxReplyBytes = Math.max(
-        metrics.maxReplyBytes ?? 0,
-        buffer.byteLength,
-      )
+      const profile = metrics.profile
+      if (profile) {
+        profile.replyMessages += 1
+        profile.replyBytes += buffer.byteLength
+        profile.maxReplyBytes = Math.max(
+          profile.maxReplyBytes,
+          buffer.byteLength,
+        )
+      }
       if (job.identity.run !== run) {
         metrics.dropped++
         settle(job, null)
@@ -300,22 +300,21 @@ export const createPlaybackWorkerClient = (
       if (Boolean(result.batch) !== job.rendered)
         throw Error("Unexpected playback acknowledgement or render result")
       const stats = result.stats
-      metrics.replyEvents = (metrics.replyEvents ?? 0) + stats.events
-      metrics.roundSnapshots = (metrics.roundSnapshots ?? 0) + stats.rounds
-      metrics.fullSnapshots = (metrics.fullSnapshots ?? 0) + stats.fullSnapshots
-      metrics.deltaSnapshots =
-        (metrics.deltaSnapshots ?? 0) + stats.deltaSnapshots
-      metrics.snapshotFullBytes =
-        (metrics.snapshotFullBytes ?? 0) + stats.snapshotFullBytes
-      metrics.snapshotWireBytes =
-        (metrics.snapshotWireBytes ?? 0) + stats.snapshotWireBytes
-      metrics.decodeMs = (metrics.decodeMs ?? 0) + stats.decodeActiveMs
-      metrics.decodeWaitMs = (metrics.decodeWaitMs ?? 0) + stats.decodeWaitMs
-      metrics.maxDecodeChunkMs = Math.max(
-        metrics.maxDecodeChunkMs ?? 0,
-        stats.maxChunkMs,
-      )
-      metrics.decodeYields = (metrics.decodeYields ?? 0) + stats.yields
+      if (profile) {
+        profile.replyEvents += stats.events
+        profile.roundSnapshots += stats.rounds
+        profile.fullSnapshots += stats.fullSnapshots
+        profile.deltaSnapshots += stats.deltaSnapshots
+        profile.snapshotFullBytes += stats.snapshotFullBytes
+        profile.snapshotWireBytes += stats.snapshotWireBytes
+        profile.decodeMs += stats.decodeActiveMs
+        profile.decodeWaitMs += stats.decodeWaitMs
+        profile.maxDecodeChunkMs = Math.max(
+          profile.maxDecodeChunkMs,
+          stats.maxChunkMs,
+        )
+        profile.decodeYields += stats.yields
+      }
       settle(job, result.batch)
     } catch (error) {
       fail(error instanceof Error ? error.message : String(error))
@@ -426,7 +425,7 @@ export const createPlaybackWorkerClient = (
         revision = Math.max(revision, data.revision)
         forceFull = true
         retrying = true
-        metrics.resyncs = (metrics.resyncs ?? 0) + 1
+        if (metrics.profile) metrics.profile.resyncs += 1
         const original = job.entries
         if (
           !original.some(

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { PRESET_CHOICES } from "../entities/rhythmModulation"
-import { enginePatch } from "../wasm/WasmEngine"
+import { enginePatch } from "../wasm/enginePatch"
 import {
   BinaryTransferWindow,
   decodeBinaryMessage,

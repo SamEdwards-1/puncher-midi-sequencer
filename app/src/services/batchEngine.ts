@@ -4,7 +4,7 @@ import {
   loadWasmRuntime,
   type WasmRuntime,
 } from "@midiseq/core"
-import { ResidentBatchEngines } from "./residentBatchEngine"
+import { ResidentBatchEngines } from "./ResidentBatchEngine"
 
 export type BatchEngine =
   | { kind: "typescript"; factory: EngineFactory }

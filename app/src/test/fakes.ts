@@ -1,9 +1,9 @@
 import { decodeBinaryMessage, encodeBinaryMessage } from "@midiseq/core"
-import { stepResultRecords } from "../services/batchResultRecords"
 import {
   BatchPatchReceiver,
   BatchResultStream,
-} from "../services/batchTransport"
+} from "../services/BatchTransport"
+import { stepResultRecords } from "../services/batchResultRecords"
 import { MIDISink } from "../services/MIDISink"
 import { MidiExporter } from "../services/MidiExporter"
 import { MidiImportSession } from "../services/MidiImportSession"

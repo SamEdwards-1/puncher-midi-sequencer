@@ -10,7 +10,7 @@ import {
   BatchPatchSender,
   BatchResultReader,
   BatchResultStream,
-} from "./batchTransport"
+} from "./BatchTransport"
 
 describe("batch worker binary transport", () => {
   it("sends a full patch once and keeps later admitted jobs small", () => {

@@ -7,7 +7,7 @@ import {
 } from "@midiseq/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { playbackFixture, SEED } from "../performance/fixtures"
-import { BatchPatchReceiver } from "./batchTransport"
+import { BatchPatchReceiver } from "./BatchTransport"
 import { FileService, FileStream } from "./FileService"
 import { MidiExportCancelled, MidiExporter } from "./MidiExporter"
 import type {

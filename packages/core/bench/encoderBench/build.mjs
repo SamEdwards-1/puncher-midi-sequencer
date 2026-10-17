@@ -71,7 +71,7 @@ for (const [variant, repo] of [
       },
       {
         find: "__batch_sender",
-        replacement: resolve(repo, "app/src/services/batchTransport.ts"),
+        replacement: resolve(repo, "app/src/services/BatchTransport.ts"),
       },
       {
         find: "__batch_snapshot",
@@ -89,7 +89,7 @@ for (const [variant, repo] of [
         ["audio", "app/src/services/AudioRenderer.ts"],
         ["runner", "app/src/services/stepWorkRunner.ts"],
         ["timeline", "app/src/audio/renderAudio.ts"],
-        ["resident", "app/src/services/residentBatchEngine.ts"],
+        ["resident", "app/src/services/ResidentBatchEngine.ts"],
       ].map(([name, path]) => ({
         find: `__batch_${name}`,
         replacement: resolve(repo, path),

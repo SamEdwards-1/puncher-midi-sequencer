@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { AudioRenderRequest } from "../audio/audioExport"
 import { LocalizedError } from "../localize/messages"
 import { createWorkerAudioRenderer, workerAudioRenderer } from "./AudioRenderer"
-import { BatchPatchReceiver } from "./batchTransport"
+import { BatchPatchReceiver } from "./BatchTransport"
 
 class FakeWorker {
   static last: FakeWorker

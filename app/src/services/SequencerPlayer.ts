@@ -1042,17 +1042,18 @@ export class SequencerPlayer {
         runInAction(() => {
           this.rendering = false
           if (this.disposed || !this.isPlaying) return
+          const profile = this.workerMetrics.profile
+          if (profile === undefined) {
+            this.receive(rendered, now)
+            return
+          }
           const dispatchAt = performance.now()
           try {
             this.receive(rendered, now)
           } finally {
             const elapsed = performance.now() - dispatchAt
-            this.workerMetrics.dispatchMs =
-              (this.workerMetrics.dispatchMs ?? 0) + elapsed
-            this.workerMetrics.maxDispatchMs = Math.max(
-              this.workerMetrics.maxDispatchMs ?? 0,
-              elapsed,
-            )
+            profile.dispatchMs += elapsed
+            profile.maxDispatchMs = Math.max(profile.maxDispatchMs, elapsed)
           }
         }),
     )

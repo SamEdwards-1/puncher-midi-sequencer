@@ -1,5 +1,4 @@
 import {
-  type AbiMeasurement,
   type BinaryCommand,
   type BinaryResult,
   createActions,
@@ -20,24 +19,15 @@ import {
 
 import { deltaCommands, diffPatch } from "./patchDelta"
 
-export type BatchEngineProfile = (
-  sample:
-    | (AbiMeasurement & {
-        phase: "nativeBatch"
-        workerDecodeMs: number
-        commands: string[]
-      })
-    | { phase: "resetSnapshot"; ms: number },
-) => void
-
-/** Worker-owned handles. A lease is reset before use and released by core's finally blocks. */
+/** Worker-owned handles. A lease is reset before use and released by core's
+ * finally blocks. No profiling hook: performance/batchBench wraps
+ * `runtime.batchBuffer` and the runtime's `onMeasurement` instead (#381). */
 export class ResidentBatchEngines {
   private handles: NativeBatchEngine[] = []
   private disposed = false
   constructor(
     private readonly runtime: WasmRuntime,
     private readonly capacity = 2,
-    private readonly profile?: BatchEngineProfile,
   ) {
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 2)
       throw new Error("Invalid batch cache capacity")
@@ -53,7 +43,7 @@ export class ResidentBatchEngines {
     if (!handle) {
       if (this.handles.length === this.capacity)
         throw new Error("Batch engines busy")
-      handle = new NativeBatchEngine(this.runtime, patch, options, this.profile)
+      handle = new NativeBatchEngine(this.runtime, patch, options)
       this.handles.push(handle)
     }
     return handle.lease(patch, options)
@@ -84,7 +74,6 @@ class NativeBatchEngine {
     private readonly runtime: WasmRuntime,
     public patch: PatchJSON,
     options: EngineOptions,
-    private readonly profile?: BatchEngineProfile,
   ) {
     const created = this.invoke([
       { kind: "runtimeCreate", patch: enginePatch(patch), options },
@@ -102,19 +91,12 @@ class NativeBatchEngine {
       engine: this.id,
       revision,
     })
-    const decoding = this.profile ? performance.now() : 0
     const records: BinaryResult[] = []
     // Only the formatter on this worker materializes events. Native memory is never borrowed.
     inspectBinaryMessage(bytes).forEachRecord((view) => {
       const record = decodeBinaryRecord(view) as BinaryResult
       if (record.kind === "status") this.status = record
       records.push(record)
-    })
-    this.profile?.({
-      ...this.runtime.lastMeasurement,
-      phase: "nativeBatch",
-      commands: commands.map((command) => command.kind),
-      workerDecodeMs: performance.now() - decoding,
     })
     this.revision = revision
     return records
@@ -127,13 +109,11 @@ class NativeBatchEngine {
       !options.from &&
       (this.initial?.patch !== patch || this.initial.seed !== seed)
     ) {
-      const start = this.profile ? performance.now() : 0
       this.initial = {
         patch,
         seed,
         snapshot: new Engine(patch, { seed }).snapshot(),
       }
-      this.profile?.({ phase: "resetSnapshot", ms: performance.now() - start })
     }
     const from = options.from ?? this.initial?.snapshot
     if (!from) throw new Error("Batch reset snapshot missing")

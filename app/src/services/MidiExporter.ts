@@ -1,5 +1,5 @@
 import { decodeBinaryMessage, type PatchJSON } from "@midiseq/core"
-import { BatchPatchSender } from "./batchTransport"
+import { BatchPatchSender } from "./BatchTransport"
 import { FileService, FileStream, MIDI_FILE } from "./FileService"
 import type {
   MidiExportRequest,

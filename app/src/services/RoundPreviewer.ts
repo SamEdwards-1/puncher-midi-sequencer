@@ -11,7 +11,7 @@ import {
   continueBatch,
   reasonOf,
   workerErrorCode,
-} from "./batchTransport"
+} from "./BatchTransport"
 import { type PreparedNotes, prepareNotes } from "./previewResult"
 import { RoundStats } from "./RoundStats"
 
