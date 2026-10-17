@@ -1,3 +1,8 @@
+// Applies a validated patchDelta / scalar / envelopePoints command to a
+// PatchJSON by structural sharing: untouched voices, steps and envelopes
+// keep their identity so the facade's reference diff (patchDelta.ts) sees
+// only what changed. Mirrors Rust `patch::apply`; both must produce the same
+// patch for the same command or the TS and resident engines diverge.
 import type { PatchJSON } from "../entities/types"
 import { type BinaryPatchChange, BOOLEAN_SCALAR_FIELDS } from "./types"
 

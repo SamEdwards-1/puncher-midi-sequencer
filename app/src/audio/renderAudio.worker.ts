@@ -5,6 +5,7 @@ import {
 } from "../services/BatchWorkerEndpoint"
 import { loadBatchEngine } from "../services/batchEngine"
 import {
+  AUDIO_UNWRITTEN_PIECES,
   type AudioBatchMessage,
   type AudioBatchReply,
   wrapAudioReply,
@@ -12,8 +13,6 @@ import {
 import { WavTooLong } from "./encodeWav"
 import { renderAudio } from "./renderAudio"
 
-// Pieces in flight before the page's write credit is awaited.
-const UNWRITTEN = 4
 // The render message whose packet the endpoint is about to accept; a credit
 // counts against it only while its job is the one rendering.
 let render: Extract<AudioBatchMessage, { type: "render" }> | null = null
@@ -56,7 +55,7 @@ installBatchWorker(
                 : bytes.slice()
             tell({ job, type: "piece", bytes: own }, [own.buffer])
             unwritten++
-            await waitForWrites(UNWRITTEN)
+            await waitForWrites(AUDIO_UNWRITTEN_PIECES)
           },
           (progress) => tell({ job, type: "progress", progress }),
           undefined,

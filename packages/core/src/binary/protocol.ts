@@ -1,3 +1,11 @@
+// MSQB v1 message codec: header read/write, the framed-record walk and the
+// public entry points (`inspectBinaryMessage`, `decodeBinaryMessage`,
+// `encodeBinaryMessage`, `BinaryTransferWindow`). Invariants (PROTOCOL.md):
+// little-endian, 64-byte header, records 8-aligned from the packet start,
+// the WHOLE packet validated before any consumer or engine sees a record.
+// Error codes: "malformed" is a protocol violation, "limit" a size cap only
+// (#371; fixtures/malformed-v1.json pins the mapping against Rust). The
+// Rust twin is engine-wasm/src/binary/mod.rs; BINARY_ABI.md owns receivers.
 import {
   type BinaryReceiver,
   checkReceiver,

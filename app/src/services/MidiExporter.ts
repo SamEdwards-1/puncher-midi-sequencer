@@ -1,9 +1,10 @@
 import { decodeBinaryMessage, type PatchJSON } from "@midiseq/core"
 import { BatchPatchSender } from "./BatchTransport"
 import { FileService, FileStream, MIDI_FILE } from "./FileService"
-import type {
-  MidiExportRequest,
-  MidiExportWireReply,
+import {
+  MIN_MIDI_FILE_BYTES,
+  type MidiExportRequest,
+  type MidiExportWireReply,
 } from "./midiExportProtocol"
 import { snapshotExportPatch } from "./snapshotExportPatch"
 
@@ -153,7 +154,7 @@ export class MidiExporter {
                 reply.records[0].kind !== "previewStatus" ||
                 !reply.records[0].done ||
                 !(data.buffer instanceof ArrayBuffer) ||
-                data.buffer.byteLength < 14
+                data.buffer.byteLength < MIN_MIDI_FILE_BYTES
               )
                 throw new Error("Invalid MIDI export reply")
               resolve(new Uint8Array(data.buffer))

@@ -1,3 +1,9 @@
+// The cold-value tree (`Value`) and its serde bridge: `to_value` /
+// `from_value` move between a validated tree and the typed model, and the
+// Serializer here writes the tree back for the test oracle. Strings are
+// UTF-16 code units (`Vec<u16>`), never `String`, because the wire keeps
+// lone surrogates; object keys are the same units, sorted by `BTreeMap`.
+// `Points` is an in-memory shape only (newpoints.rs), never a wire tag.
 use super::{code, err, Error, Result};
 use serde::{
     de::{self, IntoDeserializer, Visitor},

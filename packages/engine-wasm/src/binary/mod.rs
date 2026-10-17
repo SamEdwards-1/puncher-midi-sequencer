@@ -16,7 +16,8 @@
 //   === Errors and header ===  Error, Header, Reader, Writer
 //   === Cold values ===        Budget, Path, read_value_at, write_value
 //   === Fixed-record field readers ===
-//   === Decoding ===           header(), frames(), decode_session, tests
+//   === Decoding ===           header(), frames(), decode_session
+//   === Tests ===
 mod keys;
 mod newpoints;
 mod patch;
@@ -1090,6 +1091,7 @@ pub fn error_packet_into(
     writer.end_record(start)?;
     writer.finish(1)
 }
+// === Tests ===
 #[cfg(test)]
 mod tests {
     #![allow(

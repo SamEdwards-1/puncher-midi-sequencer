@@ -1,3 +1,10 @@
+// Structural validators of cold values (patch, snapshot, delta changes,
+// modulation targets): every field the engine indexes or casts is bounded
+// here before `value::from_value` types it, because with `panic = "abort"`
+// an out-of-range index is a WASM trap. `strict` is the saved-file domain
+// (tag 1/2/22/23), lenient the runtime one (19/20/21): a resident value may
+// be fractional where a stored one may not. Mirrors the TS `validate.ts`
+// checks; a domain added on one side needs the other (BINARY_ABI.md).
 use super::{code, err, value::Value, Result};
 pub fn finite(v: &Value) -> Result<f64> {
     let n = v.number()?;
@@ -72,10 +79,19 @@ fn opt(v: &Value, key: &str, f: impl FnOnce(&Value) -> Result<()>) -> Result<()>
     }
     Ok(())
 }
-const PACES:&str="16bar|14bar|12bar|10bar|8bar|6bar|4bar|2bar|1bar|2ndD|2nd|2ndT|4thD|4th|8thD|4thT|8th|16thD|8thT|16th|32ndD|16thT|32nd|32ndT";
+// Enumerations the engine switches on, as `|`-joined lists for `choice`;
+// they mirror core/src/entities (paces.ts, types.ts PATTERN_CONDITIONS).
+const PACES: &str = "16bar|14bar|12bar|10bar|8bar|6bar|4bar|2bar|1bar|2ndD|2nd|2ndT|4thD|4th|\
+                     8thD|4thT|8th|16thD|8thT|16th|32ndD|16thT|32nd|32ndT";
 const DIRECTIONS: &str = "fwd|bwd|fwdbwd|bwdfwd|random|random+";
-const RULES:&str="nth|lowest|highest|random|up|down|updown|downup|updown+|downup+|rise|fall|outsidein|insideout|ends|shuffle|walk|norepeat";
+const RULES: &str = "nth|lowest|highest|random|up|down|updown|downup|updown+|downup+|rise|fall|\
+                     outsidein|insideout|ends|shuffle|walk|norepeat";
 const CONDITIONS: &str = "always|last|notLast|2:2|3:3|4:4|5:5|6:6|7:7|8:8|1x|2x|3x|4x|5x|6x|7x";
+const VOICE_SETTINGS: &str = "enabled|pace|gate|rule|transposeAmt|transposeFit|patternLength|\
+                              channel|program|preset|euclidHits|euclidLength|euclidRotate";
+const SEQUENCER_SETTINGS: &str =
+    "pace|tonic|scale|transposeFit|size|direction|loop|transposeAmt|maxNotesPerStep|syncVoices";
+const DOT_SETTINGS: &str = "articulation|ratchet|probability|condition";
 fn dot(v: &Value, strict: bool) -> Result<()> {
     boolean(v.get("on")?)?;
     choice(v.get("articulation")?, "none|hold|tie")?;
@@ -124,14 +140,29 @@ fn voice(v: &Value, strict: bool) -> Result<()> {
     index(v.get("program")?, 127.)?;
     pattern(v.get("pattern")?, strict)
 }
+/// A modulation target: `{kind, setting, voice?, dot?}` (ModulationTargetSchema).
 fn target(v: &Value) -> Result<()> {
-    match v.get("kind")?.string()?.as_str(){
- "voice"=>{index(v.get("voice")?,3.)?;choice(v.get("setting")?,"enabled|pace|gate|rule|transposeAmt|transposeFit|patternLength|channel|program|preset|euclidHits|euclidLength|euclidRotate")},
- "sequencer"=>choice(v.get("setting")?,"pace|tonic|scale|transposeFit|size|direction|loop|transposeAmt|maxNotesPerStep|syncVoices"),
- "action"=>{choice(v.get("setting")?,"hold|sync|flip|transpose")?;if v.get("setting")?.string()?=="sync"{index(v.get("voice")?,3.)?}Ok(())},
- "dot"=>{index(v.get("voice")?,3.)?;index(v.get("dot")?,15.)?;choice(v.get("setting")?,"articulation|ratchet|probability|condition")},
- _=>Err(err(0,"Unknown target"))
- }
+    match v.get("kind")?.string()?.as_str() {
+        "voice" => {
+            index(v.get("voice")?, 3.)?;
+            choice(v.get("setting")?, VOICE_SETTINGS)
+        }
+        "sequencer" => choice(v.get("setting")?, SEQUENCER_SETTINGS),
+        "action" => {
+            choice(v.get("setting")?, "hold|sync|flip|transpose")?;
+            // Only Sync is per voice; the other actions have no voice field.
+            if v.get("setting")?.string()? == "sync" {
+                index(v.get("voice")?, 3.)?;
+            }
+            Ok(())
+        }
+        "dot" => {
+            index(v.get("voice")?, 3.)?;
+            index(v.get("dot")?, 15.)?;
+            choice(v.get("setting")?, DOT_SETTINGS)
+        }
+        _ => Err(err(code::MALFORMED, "Unknown target")),
+    }
 }
 pub fn patch(v: &Value, strict: bool) -> Result<()> {
     if strict {

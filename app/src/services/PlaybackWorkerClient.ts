@@ -63,6 +63,7 @@ export const createPlaybackWorkerClient = (
     timeout: ReturnType<typeof setTimeout> | undefined,
     forceFull = false,
     retrying = false
+  // === Failure and watchdog ===
   const clearTimer = () => {
     clearTimeout(timeout)
     timeout = undefined
@@ -78,6 +79,7 @@ export const createPlaybackWorkerClient = (
     metrics.failures++
     failed(message)
   }
+  // === Flights: schedule, flush, admit ===
   const schedule = () => {
     if (scheduled || disposed) return
     scheduled = true
@@ -223,6 +225,7 @@ export const createPlaybackWorkerClient = (
       )
     schedule()
   }
+  // === Replies: settle, receiveBinary ===
   const settle = (job: Flight, batch: PlaybackBatch | null) => {
     if (disposed || flight !== job) return
     clearTimer()
@@ -320,6 +323,7 @@ export const createPlaybackWorkerClient = (
       fail(error instanceof Error ? error.message : String(error))
     }
   }
+  // === Client surface ===
   const client: PlaybackEngineClient = {
     command(command) {
       admit({ command })

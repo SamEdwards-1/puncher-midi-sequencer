@@ -19,6 +19,19 @@ import {
 } from "@midiseq/core"
 import type { PlaybackBatch } from "./playbackProtocol"
 
+// The playback result wire, worker side and page side: packs a batch's
+// events, snapshots and rounds into one MSQB result packet and decodes it
+// back into a PlaybackBatch under cumulative byte limits.
+//
+// Section map:
+//   === Limits and snapshot records ===
+//   === MSQR snapshot frame ===   live-only framing inside a bytes(48) record
+//   === Packing ===               RawPlaybackResult (native), packPlaybackBatch (TS)
+//   === Decoding ===              events, frames, continuation checks
+//   === Drivers ===               sync and async adapters
+// === Limits and snapshot records ===
+/** The byte encoding a null step, as core's records.ts `NULL_U8`. */
+const NULL_U8 = 255
 export type PlaybackStatus = Omit<
   Extract<BinaryResult, { kind: "status" }>,
   "kind"
@@ -89,6 +102,7 @@ export const encodePlaybackSnapshotRecord = (
     BINARY_HEADER_BYTES,
   )
 
+// === MSQR snapshot frame ===
 interface RoundBytes {
   beat: number
   step: StepIndex | null
@@ -210,7 +224,7 @@ const frameRounds = (
   let offset = FRAME_HEADER
   for (const p of plans) {
     view.setFloat64(offset, p.round.beat, true)
-    view.setUint8(offset + 8, p.round.step ?? 255)
+    view.setUint8(offset + 8, p.round.step ?? NULL_U8)
     view.setUint8(offset + 9, Number(p.delta))
     view.setFloat64(offset + 12, p.id, true)
     view.setUint32(offset + 20, p.prefix, true)
@@ -224,6 +238,7 @@ const frameRounds = (
   return { frame, base }
 }
 
+// === Packing ===
 /** Collect native fixed event records as borrowed slices of OWNED runtime output.
  * They remain local until finish copies them into one independently owned packet. */
 export class RawPlaybackResult {
@@ -396,6 +411,7 @@ export const packPlaybackBatch = (
   state.snapshot = packed.base
   return buffer
 }
+// === Decoding ===
 const eventFromBytes = (
   tag: number,
   p: DataView,
@@ -503,7 +519,7 @@ function* decodeRounds(
       )
     if (
       !Number.isFinite(beat) ||
-      (step !== 255 && step > 63) ||
+      (step !== NULL_U8 && step > 63) ||
       delta > 2 ||
       view.getUint16(offset + 10, true) ||
       !Number.isSafeInteger(id) ||
@@ -591,7 +607,7 @@ function* decodeRounds(
       fail("Playback continuation snapshot")
     rounds.push({
       beat,
-      step: step === 255 ? null : step,
+      step: step === NULL_U8 ? null : step,
       from: (decoded.records[0] as Extract<BinaryResult, { kind: "snapshot" }>)
         .snapshot,
     })
@@ -741,6 +757,7 @@ function* playbackSteps(
   }
 }
 
+// === Drivers ===
 /** Synchronous adapter for focused tests and small non-UI consumers. */
 export const decodePlaybackResult = (
   buffer: ArrayBuffer,

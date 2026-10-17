@@ -1,5 +1,10 @@
 #[cfg(test)]
 use super::{code, err, value_tag, Writer};
+// Compact codec for envelope `points` arrays inside a patch cold value:
+// `[{time, value}, ...]` of plain finite numbers is read straight into
+// `Value::Points` instead of a tree of objects. Speculative: `read`
+// checkpoints the reader and budget and falls back to the generic reader
+// on any deviation, so failure precedence is exactly the generic codec's.
 use super::{keys, Budget, Reader, Result, MAX_ITEMS};
 
 fn key_id(name: &str) -> u16 {

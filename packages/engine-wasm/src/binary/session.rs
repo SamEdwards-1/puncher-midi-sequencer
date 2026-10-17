@@ -5,6 +5,13 @@
 // writer. No result record is built in a side buffer: events, the rendered
 // status, the engine status and snapshots are framed by Writer::begin_record
 // / end_record, and the record count is back-patched at the end.
+//
+// Section map:
+//   === Command decoding ===        command, cold_command, admit
+//   === Result streaming ===        Output, event_record
+//   === Scalar apply and undo ===   scalar, Undo, unit_records
+//   === Session: admit, preflight, apply ===
+//   === Tests ===
 use super::{
     code, err, error_packet_into, group, scalar_field,
     stream::Snapshots,
@@ -70,6 +77,7 @@ fn seed(n: f64) -> u32 {
         0
     }
 }
+// === Command decoding ===
 /// Decodes one group-1 fixed record into its command, validating the fields
 /// as it reads them. Structural only: `admit` judges what the batch means.
 pub(super) fn command(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<Command> {
@@ -176,6 +184,7 @@ fn admit(commands: &[Command]) -> Result<()> {
     }
     Ok(())
 }
+// === Result streaming ===
 /// The streamed group-2 result: counts records as they open so the
 /// 131072-record limit stops a render at the first record past it, not
 /// after the whole batch has been rendered.
@@ -304,6 +313,7 @@ fn event_record(out: &mut Output, event: &Event) -> Result<()> {
     }
     out.end(start)
 }
+// === Scalar apply and undo ===
 // binary::scalar_record admits a scalar command only with voice 0..=3 and an
 // integral value in the field's range (channel 1..=16, program 0..=127,
 // pattern length and maxNotesPerStep 1..=16, size 1..=64), so the usize
@@ -364,6 +374,7 @@ enum Undo {
     Scalar(u32, Option<usize>, u8, f64),
     Disposed(u32, Box<Engine>),
 }
+// === Session: admit, preflight, apply ===
 /// Per render work unit, the most records one tick can emit over the
 /// largest step-envelope count N of the projected patch (BINARY_ABI.md):
 /// a sequence tick N+4, an envelope tick N, a voice tick 11 (ratchet <= 4),
@@ -870,6 +881,7 @@ impl Session {
     }
 }
 
+// === Tests ===
 #[cfg(test)]
 mod tests {
     #![allow(

@@ -1,3 +1,9 @@
+// Types and frozen constants of the v1 binary protocol: BINARY_VERSION,
+// the header size, BINARY_LIMITS, the scalar-field and action-bit orders,
+// BINARY_ERRORS (the error code is its index) and the command/result
+// unions. Every constant here has a Rust twin in engine-wasm/src/binary/
+// wire.rs with the same value; changing one is a protocol version bump.
+// No codec logic lives here, so the app can import it without the codec.
 import type {
   EngineActions,
   EngineOptions,
