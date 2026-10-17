@@ -1003,6 +1003,14 @@ export class WasmEngine {
         )
       if (result.done || spent >= maximum)
         return { events, done: result.done, beat: result.beat, spent }
+      // BINARY_ABI.md promises only that a zero budget may finish with no
+      // work, not that a positive budget always advances. Without this guard a
+      // native reply of done:false, spent:0 spins this thread forever (#370).
+      if (result.spent === 0)
+        throw new BinaryProtocolError(
+          "internal",
+          "Native render made no progress",
+        )
     }
   }
   dispose(): void {

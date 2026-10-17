@@ -10,6 +10,8 @@ import {
   BatchPatchSender,
   BatchResultReader,
   continueBatch,
+  reasonOf,
+  workerErrorCode,
 } from "./batchTransport"
 import type { PreparedStepPreview } from "./previewResult"
 
@@ -57,12 +59,25 @@ const EMPTY_UNAVAILABLE: ShownStepPreview = {
 type PreviewJob = Extract<StepWorkJob, { kind: "preview" | "events" }>
 type MidiJob = Extract<StepWorkJob, { kind: "midi" }>
 
-/** Optional visual and step-file work. A worker is started only on demand. */
+/**
+ * Optional visual and step-file work. A worker is started only on demand.
+ *
+ * Two kinds of error reach `onmessage` (#374): an "engine" error reply means
+ * the worker computed nothing for this one job but is otherwise intact, so
+ * the job is marked unavailable and the worker kept; anything else (a bad
+ * reply, a revision mismatch, a crash) is a protocol failure that ends the
+ * worker and arms the restart backoff. Both keep their reason in `error`.
+ */
 export class StepWork {
   private worker: Worker | null = null
   private failed = false
   private failures = 0
   private retryAt = 0
+  private lastError: string | null = null
+  /** Why the worker last failed or refused a job; null until it has. */
+  get error() {
+    return this.lastError
+  }
   private recover() {
     if (this.failed && !this.disposed && performance.now() >= this.retryAt)
       this.failed = false
@@ -227,8 +242,10 @@ export class StepWork {
               : active.kind === "events"
                 ? { id: active.id, kind: "events", events: reader.events }
                 : { id: active.id, kind: "midi", bytes: reader.midiBytes() }
-        } catch {
-          this.fail()
+        } catch (error) {
+          if (workerErrorCode(packet) === "engine")
+            this.refuse(active, reasonOf(error))
+          else this.fail(reasonOf(error))
           return
         }
         const job = this.active
@@ -238,7 +255,7 @@ export class StepWork {
             data.preview.revision !== job.id ||
             !Array.isArray(data.preview.collisions))
         ) {
-          this.fail()
+          this.fail("Step preview reply did not match its job")
           return
         }
         this.active = null
@@ -269,15 +286,17 @@ export class StepWork {
       }
       worker.onerror = (event) => {
         event.preventDefault()
-        if (this.worker === worker && !this.disposed) this.fail()
+        if (this.worker === worker && !this.disposed)
+          this.fail(event.message || "Step worker stopped unexpectedly")
       }
       worker.onmessageerror = () => {
-        if (this.worker === worker && !this.disposed) this.fail()
+        if (this.worker === worker && !this.disposed)
+          this.fail("Step worker reply could not be read")
       }
       this.worker = worker
       return worker
-    } catch {
-      this.fail()
+    } catch (error) {
+      this.fail(reasonOf(error))
       return null
     }
   }
@@ -313,14 +332,53 @@ export class StepWork {
       const prepared = this.sender.prepare(job.id, job.id, job.patch, operation)
       const packet = prepared.buffer
       this.reader = new BatchResultReader(prepared.identity, job.kind)
-      worker.postMessage(packet, [packet])
+      // Commit before posting: a reply can arrive before the next statement
+      // runs, and the next job's delta must build on what was sent. A post
+      // that throws fails the worker, which resets the sender anyway.
       prepared.commit()
-    } catch {
-      this.fail()
+      worker.postMessage(packet, [packet])
+    } catch (error) {
+      this.fail(reasonOf(error))
     }
   }
 
-  private fail() {
+  private note(reason: string) {
+    if (this.disposed) return
+    this.lastError = reason
+    if (import.meta.env.DEV && !import.meta.env.TEST)
+      console.warn(`Step work: ${reason}`)
+  }
+
+  /** The worker could not do this one job; it stays up for the next. */
+  private refuse(job: StepWorkJob, reason: string) {
+    this.note(reason)
+    this.active = null
+    this.reader = null
+    if (job.kind === "preview") {
+      // Kept as unavailable so the step is not asked for again every render.
+      this.kept.unshift({
+        patch: job.patch,
+        step: job.step,
+        accentAmount: job.accentAmount,
+        preview: { ...EMPTY_UNAVAILABLE },
+      })
+      this.kept.length = Math.min(this.kept.length, 8)
+      this.version++
+      for (const listener of this.listeners) listener()
+    } else if (job.kind === "events") {
+      if (this.eventReply?.id === job.id) {
+        this.eventReply.resolve(null)
+        this.eventReply = null
+      }
+    } else if (this.midiReply?.id === job.id) {
+      this.midiReply.resolve(null)
+      this.midiReply = null
+    }
+    this.pump()
+  }
+
+  private fail(reason: string) {
+    this.note(reason)
     this.failed = true
     this.retryAt =
       performance.now() +
@@ -346,7 +404,7 @@ export class StepWork {
   dispose() {
     if (this.disposed) return
     this.disposed = true
-    this.fail()
+    this.fail("Step work disposed")
     this.listeners.clear()
     this.kept = []
   }

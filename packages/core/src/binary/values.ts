@@ -12,11 +12,28 @@ export const bounded = (count: number, maximum: number): number => {
   return count
 }
 
+const WRITER_MIN_CAPACITY = 256
 /** Grow only within the protocol ceiling; returned buffers never alias the builder. */
 export class Writer {
-  private buffer = new ArrayBuffer(256)
-  private view = new DataView(this.buffer)
+  private buffer: ArrayBuffer
+  private view: DataView
   offset = 0
+  /**
+   * `capacityHint` is advisory: a caller that knows the previous message size
+   * passes it so a dense patch does not grow through ~15 doublings and copies.
+   * It is clamped to [256, BINARY_LIMITS.bytes] and never affects the output.
+   */
+  constructor(capacityHint?: number) {
+    const hint =
+      capacityHint !== undefined && Number.isFinite(capacityHint)
+        ? Math.min(
+            BINARY_LIMITS.bytes,
+            Math.max(WRITER_MIN_CAPACITY, capacityHint),
+          )
+        : WRITER_MIN_CAPACITY
+    this.buffer = new ArrayBuffer(Math.floor(hint))
+    this.view = new DataView(this.buffer)
+  }
   private need(bytes: number) {
     const end = this.offset + bytes
     bounded(end, BINARY_LIMITS.bytes)

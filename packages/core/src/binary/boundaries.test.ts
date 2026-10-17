@@ -197,12 +197,31 @@ describe("binary variable data and consumer boundaries", () => {
       expect(decodeBinaryRecord(record)).toBeDefined()
     })
     expect(visited).toEqual([6, 4])
+    // Corrupt the final record's payload: inspection rejects the whole packet
+    // before any consumer callback could see the valid first record.
     new Uint8Array(packet)[80] = 254
-    visited.length = 0
-    expect(() =>
-      view.forEachRecord((record) => visited.push(record.tag)),
-    ).toThrow()
-    expect(visited).toEqual([])
+    expect(() => inspectBinaryMessage(packet)).toThrow(BinaryProtocolError)
+  })
+
+  it("forEachRecord_streams_borrowed_records_without_rewalking_payloads", () => {
+    // #377: the view validated at inspection; the caller owns the source and
+    // must not mutate it (PROTOCOL.md). So a payload corrupted afterwards is
+    // still streamed by forEachRecord and surfaces only in decodeBinaryRecord.
+    const packet = encodeBinaryMessage(
+      message([{ kind: "pause" }, { kind: "queue", step: 0 }]),
+    )
+    const view = inspectBinaryMessage(packet)
+    new Uint8Array(packet)[80] = 254
+    const visited: number[] = []
+    view.forEachRecord((record) => visited.push(record.tag))
+    expect(visited).toEqual([6, 4])
+    let corrupt: Parameters<typeof decodeBinaryRecord>[0] | undefined
+    view.forEachRecord((record, index) => {
+      if (index === 1) corrupt = record
+    })
+    if (corrupt === undefined) throw new Error("Expected a second record")
+    const borrowed = corrupt
+    expect(() => decodeBinaryRecord(borrowed)).toThrow(BinaryProtocolError)
   })
 
   it("rejects padding, flags, enum, control-mask and cold shape corruption", () => {
@@ -334,12 +353,12 @@ describe("binary rejection codes", () => {
     expect(() => decodeBinaryMessage(packet)).toThrow(BinaryProtocolError)
     const empty = encodeBinaryMessage(message([]))
     const view = inspectBinaryMessage(empty)
-    new DataView(empty).setFloat64(16, 2, true)
+    structuredClone(empty, { transfer: [empty] })
     expect(() =>
       view.forEachRecord(() => {
         throw new Error("Consumer called")
       }),
-    ).toThrow(/header changed/i)
+    ).toThrow(BinaryProtocolError)
   })
 })
 
@@ -364,6 +383,38 @@ describe("borrowed binary record lifetime", () => {
     const retained = borrowed
     structuredClone(packet, { transfer: [packet] })
     expect(() => decodeBinaryRecord(retained)).toThrow(BinaryProtocolError)
+  })
+})
+
+describe("encode capacity hint", () => {
+  it("capacity_hint_never_changes_bytes_or_aliases_the_builder", () => {
+    const patch = createDefaultPatch()
+    patch.steps[0].envelopes = [
+      {
+        id: 1,
+        cc: 74,
+        channel: 1,
+        shape: "ramps",
+        points: Array.from({ length: 512 }, (_, i) => ({
+          time: i / 32,
+          value: i % 128,
+        })),
+      },
+    ]
+    const request = message([{ kind: "patch", patch }])
+    const plain = encodeBinaryMessage(request)
+    for (const capacityHint of [0, 1, plain.byteLength, 2 ** 40, Number.NaN]) {
+      const hinted = encodeBinaryMessage(request, { capacityHint })
+      expect(hinted.byteLength).toBe(plain.byteLength)
+      expect(new Uint8Array(hinted)).toEqual(new Uint8Array(plain))
+    }
+    const again = encodeBinaryMessage(request, {
+      capacityHint: plain.byteLength,
+    })
+    new Uint8Array(again).fill(0)
+    expect(new Uint8Array(encodeBinaryMessage(request))).toEqual(
+      new Uint8Array(plain),
+    )
   })
 })
 

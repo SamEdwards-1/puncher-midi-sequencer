@@ -2,6 +2,12 @@ import type { BinaryCommand } from "@midiseq/core"
 import type { PlaybackCommand } from "./playbackProtocol"
 export const MAX_PLAYBACK_COMMANDS = 64
 export const MAX_PLAYBACK_PATCHES = 2
+/**
+ * How long, in ms, either side of the playback worker waits for the other
+ * before giving it up as hung: the client for a batch reply or a result's
+ * decoding, the worker for the client module to load.
+ */
+export const PLAYBACK_WATCHDOG_MS = 5000
 export const playbackRecord = (command: PlaybackCommand): BinaryCommand => {
   switch (command.kind) {
     case "init":

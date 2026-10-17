@@ -861,4 +861,33 @@ describe("binary resident WASM ABI", () => {
     ).toThrow()
     rust.dispose()
   })
+  it("render_throws_when_native_reports_no_progress", async () => {
+    // BINARY_ABI.md only promises that a zero budget may finish with no work;
+    // a positive budget that returns done:false, spent:0 would spin forever
+    // without the facade guard.
+    const runtime = new WasmRuntime(await instance())
+    const rust = runtime.createEngine(createDefaultPatch())
+    vi.spyOn(runtime, "batch").mockImplementation(() => [
+      {
+        kind: "rendered",
+        done: false,
+        beat: 0,
+        spent: 0,
+        toBeat: null,
+        ms: null,
+      },
+      { kind: "status", position: 0, isStarted: true, nextStepBeat: 0 },
+    ])
+    let caught: unknown
+    try {
+      rust.render(0, 16)
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(BinaryProtocolError)
+    expect((caught as BinaryProtocolError).code).toBe("internal")
+    expect((caught as Error).message).toMatch(/no progress/i)
+    vi.restoreAllMocks()
+    rust.dispose()
+  }, 2000)
 })

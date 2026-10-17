@@ -47,9 +47,14 @@ kind, unsupported versions and invalid enum values are errors.
 `decodeBinaryMessage` validates and materializes the complete message before
 returning. `inspectBinaryMessage` validates the complete message without making
 hot event/command object graphs. Its `forEachRecord` exposes borrowed DataViews
-only after a complete validation pass. `decodeBinaryRecord` is an optional
+only after a complete validation pass; it then walks record boundaries only and
+does not re-decode payloads, so the view type is an interface that only
+`inspectBinaryMessage` can produce. `decodeBinaryRecord` is an optional
 adapter for a consumer that still wants individual objects. A view requires
-exclusive source ownership: do not mutate or transfer its source during use.
+exclusive source ownership: do not mutate or transfer its source during use
+(a detached source still raises `BinaryProtocolError`). `encodeBinaryMessage`
+accepts an advisory `capacityHint` (for example the previous message's
+`byteLength`) to presize the writer; it never changes the output bytes.
 Offset Uint8Array subviews are supported; SharedArrayBuffer and resizable buffers
 are rejected. Detached/invalid buffers produce `BinaryProtocolError`, not a
 native RangeError. Decode never changes engine state.
