@@ -49,11 +49,18 @@ pub enum Event {
     },
 }
 
+#[cfg(feature = "json-debug")]
 #[derive(Serialize)]
 pub struct Render {
     pub events: Vec<Event>,
     pub done: bool,
     #[serde(with = "beat")]
+    pub beat: f64,
+    pub spent: usize,
+}
+/// What a render returns besides its events (which go to the caller's buffer).
+pub struct Rendered {
+    pub done: bool,
     pub beat: f64,
     pub spent: usize,
 }
@@ -283,37 +290,43 @@ pub struct Target {
     pub dot: Option<usize>,
 }
 
+// === Snapshot ===
+// Field order is the wire order: binary::stream serializes a snapshot
+// straight into the result record, and the cold-value codec requires object
+// keys in ascending UTF-16 order (as the camelCase wire key). Keep every
+// struct below sorted by its wire key; the serializer rejects a misordered
+// struct ("Nonascending key") and session.rs' snapshot tests catch it.
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Actions {
+    pub flip: bool,
     pub hold: bool,
     pub sync: bool,
-    pub flip: bool,
     pub transpose: bool,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
-    pub runtime: Runtime,
-    pub rng: u32,
-    pub navigation_direction: String,
     pub actions: Actions,
+    pub navigation_direction: String,
+    pub rng: u32,
+    pub runtime: Runtime,
     pub selected_voice: usize,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Runtime {
-    pub started: bool,
-    pub position: usize,
-    pub pending_first_step: bool,
+    pub direction_state: DirectionState,
+    pub envelope: Option<EnvelopeRuntime>,
+    pub jump_counts: Vec<f64>,
     #[serde(with = "beat")]
     pub next_seq_beat: f64,
+    pub pending_first_step: bool,
+    pub position: usize,
+    pub queued: Option<usize>,
     #[serde(with = "beat")]
     pub seq_beat: f64,
-    pub direction_state: DirectionState,
-    pub jump_counts: Vec<f64>,
-    pub queued: Option<usize>,
+    pub started: bool,
     pub voices: Vec<VoiceRuntime>,
-    pub envelope: Option<EnvelopeRuntime>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct DirectionState {
@@ -322,30 +335,30 @@ pub struct DirectionState {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VoiceRuntime {
+    pub active_note: Option<ActiveNote>,
+    pub condition_counts: Vec<f64>,
+    pub cursor: Option<Cursor>,
+    pub last_played: Option<bool>,
     #[serde(with = "beat")]
     pub next_beat: f64,
     pub pattern_index: usize,
-    pub cursor: Option<Cursor>,
-    pub condition_counts: Vec<f64>,
-    pub last_played: Option<bool>,
-    pub active_note: Option<ActiveNote>,
     pub program: Option<Program>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cursor {
-    pub index: i32,
     pub forward: bool,
-    pub long_step: bool,
+    pub index: i32,
     pub last_index: Option<usize>,
     pub last_note: Option<f64>,
+    pub long_step: bool,
     pub order: Vec<usize>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActiveNote {
-    pub note: f64,
     pub channel: usize,
+    pub note: f64,
     #[serde(with = "beat")]
     pub off_beat: f64,
 }
@@ -357,12 +370,14 @@ pub struct Program {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EnvelopeRuntime {
-    pub step: usize,
-    pub start_beat: f64,
     pub length_beats: f64,
     #[serde(with = "beat")]
     pub next_beat: f64,
+    // BTreeMap, not HashMap: the serializer streams entries in iteration
+    // order and the wire needs them ascending.
     pub sent: BTreeMap<String, f64>,
+    pub start_beat: f64,
+    pub step: usize,
 }
 
 impl Runtime {

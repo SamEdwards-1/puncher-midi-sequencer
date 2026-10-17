@@ -4,8 +4,18 @@ use super::{
     Result,
 };
 use crate::{model::*, modulation::Index};
+// The four *Fields structs are exactly what a targeted delta (tag 23) can
+// change on the resident patch. `deny_unknown_fields` makes a key that
+// validation::delta admits but no struct applies a decode error instead of a
+// silently dropped change; the metadata keys below are the one exception.
+//
+// Validated, then deliberately dropped (BINARY_ABI.md: not resident engine
+// state, the TS facade keeps them): root `name` and `tempo`, modOut
+// `smoothing`. `changes` strips them before deserializing. A delta of only
+// those keys still advances the revision, as a full patch of them would.
+const DROPPED: &[(&str, &[&str])] = &[("root", &["name", "tempo"]), ("modOut", &["smoothing"])];
 #[derive(Default, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RootFields {
     pub size: Option<usize>,
     pub r#loop: Option<Loop>,
@@ -20,7 +30,7 @@ pub struct RootFields {
     pub has_scale: bool,
 }
 #[derive(Default, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VoiceFields {
     pub enabled: Option<bool>,
     pub pace: Option<String>,
@@ -35,12 +45,14 @@ pub struct VoiceFields {
     pub program: Option<usize>,
 }
 #[derive(Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StepFields {
     pub notes: Option<Vec<f64>>,
     pub state: Option<String>,
     pub jump: Option<Jump>,
 }
 #[derive(Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ModOutFields {
     pub source: Option<String>,
     pub enabled: Option<bool>,
@@ -69,7 +81,15 @@ pub fn changes(value: Value) -> Result<Vec<Change>> {
     values
         .into_iter()
         .map(|mut v| {
-            Ok(match v.get("kind")?.string()?.as_str() {
+            let kind = v.get("kind")?.string()?;
+            if let Some((_, dropped)) = DROPPED.iter().find(|(k, _)| *k == kind) {
+                if let Value::Object(fields) = v.get_mut("fields")? {
+                    for key in *dropped {
+                        fields.remove(&key.encode_utf16().collect::<Vec<_>>());
+                    }
+                }
+            }
+            Ok(match kind.as_str() {
                 "root" => {
                     let fields = v.take("fields")?;
                     let has_scale = fields.optional("scale").is_some();
@@ -98,7 +118,17 @@ pub fn changes(value: Value) -> Result<Vec<Change>> {
         })
         .collect()
 }
-macro_rules! exchange {($from:ident,$target:ident,$old:ident,$($field:ident),*)=>{$(if let Some(value)=$from.$field.take(){$old.$field=Some(std::mem::replace(&mut $target.$field,value));})*}}
+/// For each named field: move a supplied value into the target and the
+/// target's previous value into `old`, so undo holds only what changed.
+macro_rules! exchange {
+    ($from:ident, $target:ident, $old:ident, $($field:ident),*) => {
+        $(
+            if let Some(value) = $from.$field.take() {
+                $old.$field = Some(std::mem::replace(&mut $target.$field, value));
+            }
+        )*
+    };
+}
 /// Move only supplied fields into undo; never clone an untouched point/index.
 #[allow(
     clippy::indexing_slicing,
@@ -166,5 +196,159 @@ pub fn apply(index: &mut Index, change: Change) -> Change {
             index.refresh_step(step);
             Change::Envelopes(step, old)
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        reason = "test code: a panic is the failure"
+    )]
+    use super::super::{keys, validation, value::Value};
+    use super::*;
+    fn string(s: &str) -> Value {
+        Value::String(s.encode_utf16().collect())
+    }
+    fn dot(on: bool) -> Value {
+        Value::object([
+            ("on", Value::Bool(on)),
+            ("articulation", string("none")),
+            ("accent", string("none")),
+            ("velocityOffset", Value::Number(0.)),
+            ("ratchet", Value::Number(1.)),
+            ("probability", Value::Number(100.)),
+            ("condition", string("always")),
+        ])
+    }
+    /// Values that, between them, satisfy every delta field validator, in
+    /// pairs so one of each pair differs from the golden patch's value.
+    fn candidates() -> Vec<Value> {
+        vec![
+            Value::Bool(true),
+            Value::Bool(false),
+            Value::Number(1.),
+            Value::Number(2.),
+            Value::Number(0.5),
+            Value::Number(60.),
+            Value::Number(100.),
+            Value::Number(-3.),
+            string("16th"),
+            string("8th"),
+            string("fwd"),
+            string("bwd"),
+            string("nth"),
+            string("up"),
+            string("down"),
+            string("rest"),
+            string("seqX"),
+            string("seqY"),
+            string("x"),
+            Value::Null,
+            Value::object([
+                ("tonic", Value::Number(2.)),
+                ("name", string("x")),
+                ("fit", string("up")),
+                (
+                    "steps",
+                    Value::Array(vec![Value::Number(0.), Value::Number(7.)]),
+                ),
+            ]),
+            Value::object([("mode", string("all")), ("end", Value::Number(3.))]),
+            Value::object([("mode", string("custom")), ("end", Value::Number(5.))]),
+            Value::object([
+                (
+                    "rule",
+                    Value::object([("kind", string("times")), ("n", Value::Number(3.))]),
+                ),
+                ("probability", Value::Number(50.)),
+                ("dest", Value::Number(4.)),
+                ("normal", Value::Null),
+            ]),
+            Value::Array(vec![Value::Number(60.)]),
+            Value::Array(vec![Value::Number(61.)]),
+            Value::Array((0..16).map(|_| dot(true)).collect()),
+            Value::Array((0..16).map(|_| dot(false)).collect()),
+        ]
+    }
+    fn delta(kind: &str, key: &str, value: Value) -> Value {
+        let mut change = vec![
+            ("kind", string(kind)),
+            ("fields", Value::object([("", Value::Null)])),
+        ];
+        if kind != "root" {
+            change.push(("index", Value::Number(0.)));
+        }
+        let mut change = Value::object(change);
+        if let Value::Object(fields) = change.get_mut("fields").unwrap() {
+            fields.clear();
+            fields.insert(key.encode_utf16().collect(), value);
+        }
+        Value::object([
+            ("baseRevision", Value::Number(0.)),
+            ("changes", Value::Array(vec![change])),
+        ])
+    }
+    fn golden() -> Patch {
+        let source = include_str!("../../../core/src/binary/fixtures/v1.json");
+        for hex in source.lines().filter_map(|line| {
+            line.trim()
+                .strip_prefix("\"hex\": \"")
+                .map(|v| v.trim_end_matches(',').trim_end_matches('"'))
+        }) {
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            for record in super::super::decode(&bytes).unwrap().records {
+                if matches!(record.tag, 1 | 2) {
+                    return value::from_value(record.cold.unwrap().take("patch").unwrap()).unwrap();
+                }
+            }
+        }
+        panic!("No golden patch")
+    }
+    #[test]
+    fn every_delta_field_validation_accepts_changes_the_index_unless_deliberately_dropped() {
+        let mut accepted = Vec::new();
+        let mut silent = Vec::new();
+        for kind in ["root", "voice", "modOut", "step"] {
+            for key in keys::KEYS {
+                let mut valid = Vec::new();
+                for value in candidates() {
+                    if validation::delta(&delta(kind, key, value.clone())).is_ok() {
+                        valid.push(value);
+                    }
+                }
+                if valid.is_empty() {
+                    continue;
+                }
+                accepted.push((kind, *key));
+                let mut changed = false;
+                for value in valid {
+                    let mut index = Index::new(golden());
+                    let before = value::to_value(&index.patch).unwrap();
+                    let fields = delta(kind, key, value).take("changes").unwrap();
+                    let change = changes(fields)
+                        .unwrap_or_else(|e| panic!("{kind}.{key} does not apply: {e}"))
+                        .pop()
+                        .unwrap();
+                    apply(&mut index, change);
+                    changed |= value::to_value(&index.patch).unwrap() != before;
+                }
+                let dropped = DROPPED
+                    .iter()
+                    .any(|(k, keys)| *k == kind && keys.contains(key));
+                if changed == dropped {
+                    silent.push((kind, *key, dropped));
+                }
+            }
+        }
+        assert!(accepted.len() > 30, "{accepted:?}");
+        assert!(accepted.contains(&("modOut", "smoothing")));
+        assert!(
+            silent.is_empty(),
+            "accepted but no effect on the Index (or dropped yet effective): {silent:?}"
+        );
     }
 }

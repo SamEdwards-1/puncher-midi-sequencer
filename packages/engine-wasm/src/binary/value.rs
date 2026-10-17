@@ -31,6 +31,14 @@ impl Value {
             None
         }
     }
+    pub fn get_mut(&mut self, key: &str) -> Result<&mut Value> {
+        if let Self::Object(map) = self {
+            map.get_mut(&key.encode_utf16().collect::<Vec<_>>())
+                .ok_or_else(|| err(0, format!("Missing {key}")))
+        } else {
+            Err(err(0, "Expected object"))
+        }
+    }
     pub fn take(&mut self, key: &str) -> Result<Value> {
         if let Self::Object(map) = self {
             map.remove(&key.encode_utf16().collect::<Vec<_>>())
@@ -60,6 +68,7 @@ impl Value {
             Err(err(0, "Expected array"))
         }
     }
+    #[cfg(test)]
     pub fn object(fields: impl IntoIterator<Item = (&'static str, Value)>) -> Self {
         Self::Object(
             fields

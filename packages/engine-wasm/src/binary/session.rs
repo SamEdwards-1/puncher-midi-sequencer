@@ -1,7 +1,15 @@
+// Binary command session: decodes a group-1 batch into Commands (decode
+// does that once, in `command`/`cold_command`), preflights every handle,
+// revision and result reservation, then applies the batch inside a rollback
+// transaction while streaming the group-2 result straight into the bounded
+// writer. No result record is built in a side buffer: events, the rendered
+// status, the engine status and snapshots are framed by Writer::begin_record
+// / end_record, and the record count is back-patched at the end.
 use super::{
-    encode_into, err, error_packet_into,
+    err, error_packet_into,
+    stream::Snapshots,
     value::{self, Value},
-    Header, Packet, Reader, Record, Result, Writer,
+    Batch, Budget, Decoded, Header, Reader, Result, Writer, MAX_RECORDS,
 };
 use crate::{engine::Engine, model::*, modulation::Index, Session};
 use std::collections::HashMap;
@@ -13,7 +21,7 @@ struct Options {
     accent_amount: Option<f64>,
     from: Option<Snapshot>,
 }
-enum Command {
+pub(super) enum Command {
     Delta {
         base: f64,
         changes: Vec<super::patch::Change>,
@@ -33,6 +41,9 @@ enum Command {
     Snapshot,
     Restore(Box<Snapshot>),
     Dispose,
+    /// A structurally valid record the WASM receiver does not serve
+    /// (tags 6, 7, 10, 14, 15, 16, 17); `admit` rejects the batch.
+    WorkerOnly,
     Points {
         base: f64,
         step: usize,
@@ -46,10 +57,6 @@ enum Command {
         value: f64,
     },
 }
-fn step(reader: &mut Reader) -> Result<Option<usize>> {
-    let n = reader.u8()?;
-    Ok(if n == 255 { None } else { Some(n as usize) })
-}
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -62,20 +69,65 @@ fn seed(n: f64) -> u32 {
         0
     }
 }
-// decode() attaches a cold value to every cold_tag() record, so a command
-// record of those tags without one is a decoder bug; it is reported as a
-// malformed batch rather than a panic.
-fn cold(record: &mut Record) -> Result<Value> {
-    record
-        .cold
-        .take()
-        .ok_or_else(|| err(0, "Missing cold payload"))
+/// Decodes one group-1 fixed record into its command, validating the fields
+/// as it reads them. Structural only: `admit` judges what the batch means.
+pub(super) fn command(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<Command> {
+    Ok(match tag {
+        3 => {
+            let (presence, values, voice, accent) = super::controls_record(r)?;
+            Command::Controls {
+                presence,
+                values,
+                voice,
+                accent,
+            }
+        }
+        4 => Command::Queue(super::step_null(r)?),
+        5 => Command::Start(super::double(r, true)?, super::step_null(r)?),
+        6 | 7 | 17 => Command::WorkerOnly,
+        8 => Command::Stop(super::double(r, true)?),
+        9 => Command::Render(super::double(r, false)?, r.u32()? as usize),
+        10 => {
+            for _ in 0..3 {
+                super::double(r, true)?;
+            }
+            if super::double(r, true)? <= 0. || super::double(r, true)? < 0. {
+                return Err(err(0, "Invalid window"));
+            }
+            r.u32()?;
+            Command::WorkerOnly
+        }
+        11 => Command::Snapshot,
+        13 => Command::Dispose,
+        16 => {
+            r.u32()?;
+            Command::WorkerOnly
+        }
+        18 => {
+            let (base, step, id, points) = super::points_record(r, b)?;
+            Command::Points {
+                base,
+                step,
+                id: ryu_js::Buffer::new().format(id).to_owned(),
+                points,
+            }
+        }
+        21 | 22 => {
+            let (base, voice, field, value) = super::scalar_record(tag, r)?;
+            Command::Scalar {
+                base,
+                voice,
+                field,
+                value,
+            }
+        }
+        _ => return Err(err(0, "Unknown fixed record")),
+    })
 }
-fn command(mut record: Record) -> Result<Command> {
-    let mut r = Reader::new(&record.payload);
-    Ok(match record.tag {
+/// Types a validated cold value (validation::cold passed) into its command.
+fn cold_command(tag: u16, mut cold: Value) -> Result<Command> {
+    Ok(match tag {
         1 | 19 => {
-            let mut cold = cold(&mut record)?;
             let patch = value::from_value(cold.take("patch")?)?;
             let options: Options = value::from_value(cold.take("options")?)?;
             Command::Create(Box::new(Engine::new(
@@ -85,94 +137,65 @@ fn command(mut record: Record) -> Result<Command> {
                 options.from,
             )))
         }
-        2 | 20 => Command::Patch(Box::new(value::from_value(
-            cold(&mut record)?.take("patch")?,
-        )?)),
-        3 => {
-            let flags = r.u8()?;
-            let presence = r.u8()?;
-            let values = r.u8()?;
-            let voice = r.u8()? as usize;
-            let accent = r.f64()?;
-            Command::Controls {
-                presence,
-                values,
-                voice: if flags & 2 != 0 { Some(voice) } else { None },
-                accent: if flags & 4 != 0 { Some(accent) } else { None },
-            }
-        }
-        4 => Command::Queue(step(&mut r)?),
-        5 => Command::Start(r.f64()?, step(&mut r)?),
-        8 => Command::Stop(r.f64()?),
-        9 => {
-            let beat = r.f64()?;
-            let budget = r.u32()? as usize;
-            if budget > 4096 {
-                return Err(err(
-                    2,
-                    "WASM render budget exceeds 4096; continue in another batch",
-                ));
-            }
-            Command::Render(beat, budget)
-        }
-        11 => Command::Snapshot,
-        12 => Command::Restore(Box::new(value::from_value(
-            cold(&mut record)?.take("snapshot")?,
-        )?)),
-        13 => Command::Dispose,
-        18 => {
-            let base = r.f64()?;
-            let step = r.u8()? as usize;
-            let id = ryu_js::Buffer::new().format(r.f64()?).to_owned();
-            let n = r.u32()? as usize;
-            let mut points = Vec::with_capacity(n);
-            for _ in 0..n {
-                points.push(Point {
-                    time: r.f64()?,
-                    value: r.f64()?,
-                })
-            }
-            Command::Points {
-                base,
-                step,
-                id,
-                points,
-            }
-        }
+        2 | 20 => Command::Patch(Box::new(value::from_value(cold.take("patch")?)?)),
+        12 => Command::Restore(Box::new(value::from_value(cold.take("snapshot")?)?)),
         23 => {
-            let mut cold = cold(&mut record)?;
             let base = cold.get("baseRevision")?.number()?;
             Command::Delta {
                 base,
                 changes: super::patch::changes(cold.take("changes")?)?,
             }
         }
-        21 | 22 => Command::Scalar {
-            base: r.f64()?,
-            voice: step(&mut r)?,
-            field: r.u8()?,
-            value: r.f64()?,
-        },
-        _ => {
-            return Err(err(
-                0,
-                "Worker-only command is not accepted by the WASM receiver",
-            ))
-        }
+        14 | 15 => Command::WorkerOnly,
+        _ => return Err(err(0, "Unknown cold tag")),
     })
 }
-fn record(tag: u16, writer: Writer) -> Record {
-    Record {
-        tag,
-        payload: writer.bytes,
-        cold: None,
+/// Semantic admission of a structurally decoded batch, before preflight:
+/// the WASM receiver serves no worker-only command and caps a render at
+/// 4096 work units (the per-unit result bound in `preflight` assumes it).
+fn admit(commands: &[Command]) -> Result<()> {
+    for command in commands {
+        match command {
+            Command::WorkerOnly => {
+                return Err(err(
+                    0,
+                    "Worker-only command is not accepted by the WASM receiver",
+                ))
+            }
+            Command::Render(_, budget) if *budget > 4096 => {
+                return Err(err(
+                    2,
+                    "WASM render budget exceeds 4096; continue in another batch",
+                ))
+            }
+            _ => {}
+        }
     }
+    Ok(())
 }
-fn cold_record(tag: u16, key: &'static str, value: Value) -> Record {
-    Record {
-        tag,
-        payload: Vec::new(),
-        cold: Some(Value::object([(key, value)])),
+/// The streamed group-2 result: counts records as they open so the
+/// 131072-record limit stops a render at the first record past it, not
+/// after the whole batch has been rendered.
+struct Output<'a> {
+    w: &'a mut Writer,
+    count: usize,
+    // The result's value budget: one unit per record opened plus one per
+    // snapshot node (stream::Snapshots charges it), so the MAX_ITEMS cap
+    // spans the whole message as the whole-packet encoder's
+    // `Budget(records.len())` did, not one snapshot at a time.
+    budget: Budget,
+}
+impl Output<'_> {
+    fn begin(&mut self, tag: u16) -> Result<usize> {
+        if self.count >= MAX_RECORDS {
+            return Err(err(2, "Response record limit"));
+        }
+        self.count += 1;
+        self.budget.take(1)?;
+        self.w.begin_record(tag)
+    }
+    fn end(&mut self, start: usize) -> Result<()> {
+        self.w.end_record(start)
     }
 }
 // Snapshots preserve nonfinite continuation fields, but v1 event scalars are finite.
@@ -191,9 +214,18 @@ fn event_number(writer: &mut Writer, value: f64) -> Result<()> {
     clippy::cast_possible_truncation,
     reason = "voice < 4, channel <= 16, program/cc <= 127, position/step < 64, dot < 16, all validated"
 )]
-fn event_record(event: Event) -> Result<Record> {
-    let mut w = Writer::new();
+fn event_record(out: &mut Output, event: &Event) -> Result<()> {
     let tag = match event {
+        Event::NoteOn { .. } => 32,
+        Event::NoteOff { .. } => 33,
+        Event::Program { .. } => 34,
+        Event::Cc { .. } => 35,
+        Event::Step { .. } => 36,
+        Event::Dot { .. } => 37,
+    };
+    let start = out.begin(tag)?;
+    let w = &mut *out.w;
+    match event {
         Event::NoteOn {
             beat,
             voice,
@@ -201,12 +233,11 @@ fn event_record(event: Event) -> Result<Record> {
             velocity,
             channel,
         } => {
-            event_number(&mut w, beat)?;
-            w.u8(voice as u8)?;
-            event_number(&mut w, note)?;
-            event_number(&mut w, velocity)?;
-            w.u8(channel as u8)?;
-            32
+            event_number(w, *beat)?;
+            w.u8(*voice as u8)?;
+            event_number(w, *note)?;
+            event_number(w, *velocity)?;
+            w.u8(*channel as u8)?;
         }
         Event::NoteOff {
             beat,
@@ -214,11 +245,10 @@ fn event_record(event: Event) -> Result<Record> {
             note,
             channel,
         } => {
-            event_number(&mut w, beat)?;
-            w.u8(voice as u8)?;
-            event_number(&mut w, note)?;
-            w.u8(channel as u8)?;
-            33
+            event_number(w, *beat)?;
+            w.u8(*voice as u8)?;
+            event_number(w, *note)?;
+            w.u8(*channel as u8)?;
         }
         Event::Program {
             beat,
@@ -226,11 +256,10 @@ fn event_record(event: Event) -> Result<Record> {
             channel,
             program,
         } => {
-            event_number(&mut w, beat)?;
-            w.u8(voice as u8)?;
-            w.u8(channel as u8)?;
-            w.u8(program as u8)?;
-            34
+            event_number(w, *beat)?;
+            w.u8(*voice as u8)?;
+            w.u8(*channel as u8)?;
+            w.u8(*program as u8)?;
         }
         Event::Cc {
             beat,
@@ -240,17 +269,16 @@ fn event_record(event: Event) -> Result<Record> {
             output: _,
             source,
         } => {
-            event_number(&mut w, beat)?;
-            w.u8(cc as u8)?;
-            event_number(&mut w, value)?;
-            w.u8(channel as u8)?;
+            event_number(w, *beat)?;
+            w.u8(*cc as u8)?;
+            event_number(w, *value)?;
+            w.u8(*channel as u8)?;
             w.u8(0)?;
-            w.u8(match source {
+            w.u8(match *source {
                 "step" => 0,
                 "modulation" => 1,
                 _ => 2,
             })?;
-            35
         }
         Event::Step {
             beat,
@@ -258,24 +286,22 @@ fn event_record(event: Event) -> Result<Record> {
             step,
             voice_dots,
         } => {
-            event_number(&mut w, beat)?;
-            w.u8(position as u8)?;
-            w.u8(step as u8)?;
+            event_number(w, *beat)?;
+            w.u8(*position as u8)?;
+            w.u8(*step as u8)?;
             for dot in voice_dots {
-                w.u8(dot as u8)?;
+                w.u8(*dot as u8)?;
             }
-            36
         }
         Event::Dot { beat, voice, dot } => {
-            event_number(&mut w, beat)?;
-            w.u8(voice as u8)?;
-            w.u32(dot as u32)?;
-            37
+            event_number(w, *beat)?;
+            w.u8(*voice as u8)?;
+            w.u32(*dot as u32)?;
         }
-    };
-    Ok(record(tag, w))
+    }
+    out.end(start)
 }
-// binary::fixed admits a scalar command only with voice 0..=3 and an
+// binary::scalar_record admits a scalar command only with voice 0..=3 and an
 // integral value in the field's range (channel 1..=16, program 0..=127,
 // pattern length and maxNotesPerStep 1..=16, size 1..=64), so the usize
 // casts are exact and the index is inside the 4-voice patch.
@@ -284,7 +310,7 @@ fn event_record(event: Event) -> Result<Record> {
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
-    reason = "binary::fixed bounds voice to 0..=3 and each value to its field's integer range"
+    reason = "binary::scalar_record bounds voice to 0..=3 and each value to its field's integer range"
 )]
 fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64 {
     if let Some(index) = voice {
@@ -332,6 +358,15 @@ enum Undo {
     Scalar(u32, Option<usize>, u8, f64),
     Disposed(u32, Box<Engine>),
 }
+/// Per render work unit, the most records one tick can emit over the
+/// largest step-envelope count N of the projected patch (BINARY_ABI.md):
+/// a sequence tick N+4, an envelope tick N, a voice tick 11 (ratchet <= 4),
+/// a note-off tick 1. The reservation is budget * max(N+4, 11) + 1 for the
+/// rendered record, so it is a true bound; `Output::begin` still rejects an
+/// actual result past MAX_RECORDS inside the rollback.
+fn unit_records(envelopes: usize) -> usize {
+    (envelopes + 4).max(11)
+}
 impl Session {
     pub fn binary(&mut self, input: &[u8]) -> Vec<u8> {
         let mut writer = Writer::new();
@@ -342,34 +377,58 @@ impl Session {
     pub fn binary_into(&mut self, input: &[u8], writer: &mut Writer) -> Result<()> {
         self.binary_decoded_into(super::decode_session(input), writer)
     }
+    /// Test oracle: runs a generically decoded packet through the session,
+    /// converting each record with the same `command`/`cold_command` the
+    /// production decoder uses.
     #[cfg(test)]
-    pub(super) fn binary_decoded(&mut self, packet: Result<Packet>) -> Vec<u8> {
+    pub(super) fn binary_decoded(&mut self, input: &[u8]) -> Vec<u8> {
+        let batch = super::decode(input).and_then(|packet| {
+            let mut budget = Budget(packet.records.len());
+            let records = packet
+                .records
+                .into_iter()
+                .map(|record| match record.cold {
+                    Some(cold) => Ok(Decoded::Cold(record.tag, cold)),
+                    None => {
+                        let mut r = Reader::new(&record.payload);
+                        let command = command(record.tag, &mut r, &mut budget)?;
+                        r.end()?;
+                        Ok(Decoded::Command(command))
+                    }
+                })
+                .collect::<Result<Vec<_>>>()?;
+            Ok((packet.header, records))
+        });
         let mut writer = Writer::new();
-        self.binary_decoded_into(packet, &mut writer)
+        self.binary_decoded_into(batch, &mut writer)
             .expect("Unbounded ABI writer");
         writer.bytes
     }
-    fn binary_decoded_into(&mut self, packet: Result<Packet>, writer: &mut Writer) -> Result<()> {
+    fn binary_decoded_into(&mut self, batch: Result<Batch>, writer: &mut Writer) -> Result<()> {
         writer.bytes.clear();
-        let packet = match packet {
-            Ok(p) => p,
+        let (header, records) = match batch {
+            Ok(b) => b,
             Err(e) => return error_packet_into(Header::default(), e, None, writer),
         };
-        let header = packet.header.clone();
         if header.group != 1 {
             return error_packet_into(header, err(0, "Expected commands"), None, writer);
         }
         if header.sequence != self.binary_sequence + 1. {
             return error_packet_into(header, err(3, "Out-of-order ABI batch"), None, writer);
         }
-        // Structurally valid admitted requests consume sequence even on late IO overflow.
+        // Structurally valid admitted requests consume sequence, whether
+        // admission or preflight then rejects them or the reserved output
+        // overflows late.
         self.binary_sequence = header.sequence;
-        let result = packet
-            .records
+        let result = records
             .into_iter()
-            .map(command)
+            .map(|record| match record {
+                Decoded::Command(command) => Ok(command),
+                Decoded::Cold(tag, value) => cold_command(tag, value),
+            })
             .collect::<Result<Vec<_>>>()
             .and_then(|commands| {
+                admit(&commands)?;
                 self.preflight(&header, &commands)?;
                 self.apply_binary_into(&header, commands, writer)
             });
@@ -406,6 +465,7 @@ impl Session {
             .and_then(|id| self.revisions.get(&id))
             .copied()
             .unwrap_or(header.revision);
+        // Envelope replacements this batch has projected onto `patch`, by step.
         let mut envelope_ids: HashMap<usize, Vec<String>> = HashMap::new();
         let mut next = self.next;
         let mut records = 1usize;
@@ -496,8 +556,21 @@ impl Session {
                     if header.revision != revision {
                         return Err(err(4, "Render revision mismatch"));
                     }
-                    records = records
-                        .checked_add(budget * 16 + 1)
+                    // N over the projected patch: a replaced step counts its
+                    // replacement list, every other step its resident envelopes.
+                    let envelopes = p
+                        .steps
+                        .iter()
+                        .enumerate()
+                        .map(|(step, s)| {
+                            envelope_ids.get(&step).map_or(s.envelopes.len(), Vec::len)
+                        })
+                        .max()
+                        .unwrap_or(0);
+                    records = budget
+                        .checked_mul(unit_records(envelopes))
+                        .and_then(|n| n.checked_add(1))
+                        .and_then(|n| records.checked_add(n))
                         .ok_or_else(|| err(2, "Result count"))?;
                 }
                 Command::Snapshot => records += 1,
@@ -510,9 +583,9 @@ impl Session {
                 | Command::Queue(_)
                 | Command::Start(..)
                 | Command::Restore(_) => revision = header.revision,
-                Command::Create(_) => unreachable!(),
+                Command::Create(_) | Command::WorkerOnly => unreachable!(),
             }
-            if records > super::MAX_RECORDS {
+            if records > MAX_RECORDS {
                 return Err(err(2, "Batch result reservation limit"));
             }
         }
@@ -524,6 +597,10 @@ impl Session {
         self.apply_binary_into(header, commands, &mut writer)?;
         Ok(writer.bytes)
     }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "spent <= budget <= 4096 (admit()); position < 64 (validation::snapshot)"
+    )]
     fn apply_binary_into(
         &mut self,
         header: &Header,
@@ -544,8 +621,15 @@ impl Session {
             let id = header.engine as u32;
             Some(id)
         };
+        writer.bytes.clear();
+        let mut out = Output {
+            w: writer,
+            count: 0,
+            budget: Budget(0),
+        };
+        let events = &mut self.events;
         let result = (|| {
-            let mut output = Vec::new();
+            out.w.header(header, 2)?;
             for command in commands {
                 if let Command::Create(engine) = command {
                     self.next += 1;
@@ -553,9 +637,9 @@ impl Session {
                     self.engines.insert(id, *engine);
                     self.revisions.insert(id, header.revision);
                     target = Some(id);
-                    let mut w = Writer::new();
-                    w.f64(id as f64)?;
-                    output.push(record(50, w));
+                    let start = out.begin(50)?;
+                    out.w.f64(id as f64)?;
+                    out.end(start)?;
                     continue;
                 }
                 // preflight() rejected the batch unless every command here has
@@ -612,31 +696,32 @@ impl Session {
                     Command::Queue(step) => e.state.runtime.queued = step,
                     Command::Start(beat, from) => e.start(beat, from),
                     Command::Stop(beat) => {
-                        for event in e.stop(beat) {
-                            output.push(event_record(event)?);
+                        events.clear();
+                        e.stop_into(beat, events);
+                        for event in events.iter() {
+                            event_record(&mut out, event)?;
                         }
                     }
                     Command::Render(beat, budget) => {
-                        let result = e.render(beat, budget);
-                        for event in result.events {
-                            output.push(event_record(event)?);
+                        events.clear();
+                        let rendered = e.render_into(beat, budget, events);
+                        for event in events.iter() {
+                            event_record(&mut out, event)?;
                         }
-                        let mut w = Writer::new();
-                        w.u8(result.done as u8)?;
-                        w.f64(result.beat)?;
-                        #[allow(
-                            clippy::cast_possible_truncation,
-                            reason = "spent <= budget <= 4096 (command())"
-                        )]
-                        w.u32(result.spent as u32)?;
-                        w.u8(0)?;
-                        w.f64(0.)?;
-                        w.u8(0)?;
-                        w.f64(0.)?;
-                        output.push(record(41, w));
+                        let start = out.begin(41)?;
+                        out.w.u8(rendered.done as u8)?;
+                        out.w.f64(rendered.beat)?;
+                        out.w.u32(rendered.spent as u32)?;
+                        out.w.u8(0)?;
+                        out.w.f64(0.)?;
+                        out.w.u8(0)?;
+                        out.w.f64(0.)?;
+                        out.end(start)?;
                     }
                     Command::Snapshot => {
-                        output.push(cold_record(42, "snapshot", value::to_value(&e.state)?))
+                        let start = out.begin(42)?;
+                        Snapshots::new(out.w, &mut out.budget).record("snapshot", &e.state)?;
+                        out.end(start)?;
                     }
                     Command::Restore(snapshot) => e.state = *snapshot,
                     // preflight() checked step < 64 and that exactly one
@@ -684,7 +769,9 @@ impl Session {
                         field,
                         scalar(&mut e.index.patch, voice, field, value),
                     )),
-                    Command::Create(_) | Command::Dispose => unreachable!(),
+                    Command::Create(_) | Command::Dispose | Command::WorkerOnly => {
+                        unreachable!()
+                    }
                 }
                 self.revisions.insert(id, header.revision);
             }
@@ -693,28 +780,16 @@ impl Session {
                     .engines
                     .get(&id)
                     .ok_or_else(|| err(6, "Unknown or disposed engine"))?;
-                let mut w = Writer::new();
-                #[allow(
-                    clippy::cast_possible_truncation,
-                    reason = "position < 64 (validation::snapshot, playable steps)"
-                )]
-                w.u8(e.state.runtime.position as u8)?;
-                w.u8(e.state.runtime.started as u8)?;
-                w.f64(e.state.runtime.next_seq_beat)?;
-                output.push(record(40, w));
+                let start = out.begin(40)?;
+                out.w.u8(e.state.runtime.position as u8)?;
+                out.w.u8(e.state.runtime.started as u8)?;
+                out.w.f64(e.state.runtime.next_seq_beat)?;
+                out.end(start)?;
             }
-            encode_into(
-                &Packet {
-                    header: Header {
-                        group: 2,
-                        ..header.clone()
-                    },
-                    records: output,
-                },
-                writer,
-            )
+            out.w.finish(out.count)
         })();
         if result.is_err() {
+            out.w.bytes.clear();
             // Every undo entry names an engine that was live when it was
             // pushed, and a Disposed entry is replayed (re-inserting the
             // engine) before the earlier entries for that engine; a miss
@@ -777,8 +852,15 @@ mod tests {
         clippy::indexing_slicing,
         reason = "test code: a panic is the failure"
     )]
-    use super::super::{decode, encode};
+    use super::super::{decode, encode, Packet, Record};
     use super::*;
+    fn record(tag: u16, writer: Writer) -> Record {
+        Record {
+            tag,
+            payload: writer.bytes,
+            cold: None,
+        }
+    }
     fn patch_value() -> Value {
         let source = include_str!("../../../core/src/binary/fixtures/v1.json");
         for hex in source.lines().filter_map(|line| {
@@ -1171,5 +1253,187 @@ mod tests {
         );
         assert_eq!(s.revisions[&1], 0.);
         assert!(writer.bytes.is_empty());
+    }
+    #[test]
+    fn warm_render_adds_no_allocations_beyond_the_engines_own() {
+        // Two sessions at the same state: `s` renders through the binary
+        // boundary, `other` calls the engine directly. A no-op batch gives the
+        // transaction's own cost (the rollback snapshot clone), so the render
+        // batch may cost exactly that plus what the engine itself allocates.
+        let mut s = session();
+        let mut other = session();
+        let mut buffer = Vec::new();
+        for own in [&mut s, &mut other] {
+            own.apply_binary(&header(), vec![Command::Start(0., Some(0))])
+                .unwrap();
+        }
+        let mut writer = Writer::bounded(Vec::with_capacity(1 << 20), 1 << 20);
+        let mut beat = 4.;
+        for _ in 0..4 {
+            s.apply_binary_into(&header(), vec![Command::Render(beat, 64)], &mut writer)
+                .unwrap();
+            buffer.clear();
+            other
+                .engines
+                .get_mut(&1)
+                .unwrap()
+                .render_into(beat, 64, &mut buffer);
+            beat += 4.;
+        }
+        let idle = vec![Command::Controls {
+            presence: 0,
+            values: 0,
+            voice: None,
+            accent: None,
+        }];
+        let transaction = crate::io_allocation_tests::measured(|| {
+            s.apply_binary_into(&header(), idle, &mut writer).unwrap()
+        });
+        let engine = crate::io_allocation_tests::measured(|| {
+            buffer.clear();
+            other
+                .engines
+                .get_mut(&1)
+                .unwrap()
+                .render_into(beat, 64, &mut buffer);
+        });
+        assert!(buffer.len() > 2, "{}", buffer.len());
+        let render = vec![Command::Render(beat, 64)];
+        let batch = crate::io_allocation_tests::measured(|| {
+            s.apply_binary_into(&header(), render, &mut writer).unwrap()
+        });
+        assert_eq!(
+            (
+                batch.0 - transaction.0,
+                batch.1 - transaction.1,
+                batch.2 - transaction.2
+            ),
+            engine,
+            "allocations, reallocations, frees of a warm render batch beyond the engine's own"
+        );
+        assert_eq!(
+            super::super::decode(&writer.bytes).unwrap().records.len(),
+            buffer.len() + 2
+        );
+    }
+    #[test]
+    fn preflight_reserves_the_largest_step_envelope_count_per_unit() {
+        let mut s = session();
+        let dense = (0..super::super::MAX_RECORDS)
+            .map(|id| Envelope {
+                id: id.to_string(),
+                cc: 74,
+                channel: 1,
+                shape: None,
+                points: vec![Point {
+                    time: 0.,
+                    value: 64.,
+                }],
+            })
+            .collect::<Vec<_>>();
+        // Projected through a delta, not yet resident.
+        let projected = vec![
+            Command::Delta {
+                base: 0.,
+                changes: vec![super::super::patch::Change::Envelopes(0, dense.clone())],
+            },
+            Command::Render(0., 1),
+        ];
+        assert_eq!(
+            s.preflight(&header(), &projected).unwrap_err().message,
+            "Batch result reservation limit"
+        );
+        s.engines.get_mut(&1).unwrap().index.patch.steps[0].envelopes = dense;
+        assert_eq!(
+            s.preflight(&header(), &[Command::Render(0., 1)])
+                .unwrap_err()
+                .message,
+            "Batch result reservation limit"
+        );
+        // 4096 units of a patch with 17 envelopes on a step still fit.
+        s.engines.get_mut(&1).unwrap().index.patch.steps[0]
+            .envelopes
+            .truncate(17);
+        assert!(s.preflight(&header(), &[Command::Render(0., 4096)]).is_ok());
+    }
+    #[test]
+    fn streamed_snapshot_matches_the_value_tree_encoding() {
+        let mut s = session();
+        let e = s.engines.get_mut(&1).unwrap();
+        e.state.runtime.envelope = Some(EnvelopeRuntime {
+            step: 3,
+            start_beat: 1.,
+            length_beats: f64::INFINITY,
+            next_beat: f64::NAN,
+            sent: [("10", 1.), ("2", 0.5), ("-3", -0.)]
+                .into_iter()
+                .map(|(k, v)| (k.to_owned(), v))
+                .collect(),
+        });
+        e.state.runtime.voices[1].cursor = Some(Cursor {
+            index: -1,
+            forward: false,
+            long_step: true,
+            last_index: Some(2),
+            last_note: None,
+            order: vec![1, 0],
+        });
+        e.state.runtime.voices[2].active_note = Some(ActiveNote {
+            note: f64::NAN,
+            channel: 16,
+            off_beat: f64::NEG_INFINITY,
+        });
+        let state = &s.engines[&1].state;
+        let mut streamed = Writer::new();
+        Snapshots::new(&mut streamed, &mut Budget(1))
+            .record("snapshot", state)
+            .unwrap();
+        let mut tree = Writer::new();
+        super::super::write_value(
+            &mut tree,
+            &Value::object([("snapshot", value::to_value(state).unwrap())]),
+            &mut Budget(1),
+            0,
+        )
+        .unwrap();
+        assert_eq!(streamed.bytes, tree.bytes);
+        let restored: Snapshot = value::from_value(
+            super::super::read_value(&mut Reader::new(&streamed.bytes), &mut Budget(0), 0)
+                .unwrap()
+                .take("snapshot")
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            restored.runtime.voices[1].cursor.as_ref().unwrap().order,
+            [1, 0]
+        );
+    }
+    #[test]
+    fn snapshot_value_budget_spans_the_whole_result() {
+        let s = session();
+        let state = &s.engines[&1].state;
+        let mut w = Writer::new();
+        let mut budget = Budget(0);
+        Snapshots::new(&mut w, &mut budget)
+            .record("snapshot", state)
+            .unwrap();
+        let nodes = budget.0;
+        assert!(nodes > 1, "{nodes}");
+        // A result whose budget admits exactly one more snapshot's nodes: the
+        // record that carries it counts too, so it overflows by that one.
+        let mut out = Output {
+            w: &mut w,
+            count: 0,
+            budget: Budget(super::super::MAX_ITEMS - nodes),
+        };
+        out.begin(42).unwrap();
+        assert_eq!(
+            Snapshots::new(out.w, &mut out.budget)
+                .record("snapshot", state)
+                .unwrap_err()
+                .message,
+            "Value count limit"
+        );
     }
 }
