@@ -229,10 +229,7 @@ const fa: Translation = {
   "sequencer-modulation-remove-hint":
     "‏CC دیگر این تنظیم را مدوله نمی‌کند. انولوپ‌هایش به‌صورت CC باقی می‌مانند.",
   "sequencer-modulation-tab-transpose-fit": "تطبیق ترانسپوز",
-  "sequencer-modulation-tab-tonic": "تونیک",
   "sequencer-modulation-tab-sequencer-pace": "فاصلهٔ زمانی سکوئنسر",
-  "sequencer-modulation-tab-sequencer-transpose": "ترانسپوز سکوئنسر",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "تطبیق ضبط",
   "sequencer-modulation-modulates": "{target} را مدوله می‌کند",
   "sequencer-undo": "واگرد",
   "sequencer-redo": "انجام دوباره",

@@ -26,7 +26,6 @@ import {
   DotSetting,
   LoopMode,
   MAX_PATTERN_LENGTH,
-  MAX_STEPS,
   ModulationJSON,
   ModulationTarget,
   ModulationValue,
@@ -98,33 +97,16 @@ export const sequencerScale = (
 // what each field can be set to, in the order it lists them
 const GATES = Array.from({ length: 19 }, (_, index) => (10 + index * 5) / 100)
 const TRANSPOSE_AMOUNTS = Array.from({ length: 49 }, (_, index) => index - 24)
-const SIZES = Array.from({ length: MAX_STEPS }, (_, index) => index + 1)
 const NOTE_COUNTS = Array.from(
   { length: NOTES_PER_STEP },
   (_, index) => index + 1,
 )
-const DIRECTIONS: Direction[] = [
-  "fwd",
-  "bwd",
-  "fwdbwd",
-  "bwdfwd",
-  "random",
-  "random+",
-]
-const LOOP_MODES: LoopMode[] = ["recorded", "all", "custom"]
 const PATTERN_LENGTHS = Array.from(
   { length: MAX_PATTERN_LENGTH },
   (_, index) => index + 1,
 )
 // an action, a voice's Enable or Sync voices is off or on
 const SWITCH_STATES = [false, true]
-// C to B
-const TONICS = Array.from({ length: 12 }, (_, tonic) => tonic)
-// none, then each scale the Scale field offers
-const SCALES: (string | null)[] = [
-  null,
-  ...SEQUENCER_SCALES.map(({ name }) => name),
-]
 const CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1)
 const PROGRAMS = Array.from({ length: 128 }, (_, program) => program)
 const ARTICULATIONS: Articulation[] = ["none", "hold", "tie"]
@@ -159,22 +141,12 @@ export const modulationChoices = (
       return VOICE_RULES
     case "transposeAmt":
       return TRANSPOSE_AMOUNTS
-    case "size":
-      return SIZES
     case "maxNotesPerStep":
       return NOTE_COUNTS
-    case "direction":
-      return DIRECTIONS
-    case "loop":
-      return LOOP_MODES
     case "transposeFit":
       return SCALE_FITS
     case "patternLength":
       return PATTERN_LENGTHS
-    case "tonic":
-      return TONICS
-    case "scale":
-      return SCALES
     case "channel":
       return CHANNELS
     case "program":
@@ -381,31 +353,19 @@ export const settingValue = (
     return patch.voices[target.voice].pattern[target.dot][target.setting]
   }
   switch (target.setting) {
-    case "size":
-    case "direction":
-    case "transposeAmt":
     case "maxNotesPerStep":
-      return patch[target.setting]
-    case "loop":
-      return patch.loop.mode
+      return patch.maxNotesPerStep
     case "syncVoices":
       return patch.syncVoices
     case "pace":
       return patch.pace
-    case "transposeFit":
-      return patch.transposeFit
-    case "tonic":
-      return patch.scale?.tonic ?? 0
-    case "scale":
-      return patch.scale?.name ?? null
   }
 }
 
 /**
  * A modulation of a setting as it starts: across all of the setting's
- * values — but for a scale the patch has, its scales without none, so the
- * envelope can't take it away by accident; and for a Preset, only as far as
- * the last preset the patch has, not into custom slots it doesn't hold.
+ * values — but for a Preset, only as far as the last preset the patch has,
+ * not into custom slots it doesn't hold.
  */
 export const defaultModulation = (
   patch: PatchJSON,
@@ -416,12 +376,7 @@ export const defaultModulation = (
     target.kind === "voice" && target.setting === "preset"
       ? heldPresetChoices(patch.customPresets)
       : modulationChoices(target)
-  const from =
-    target.kind === "sequencer" &&
-    target.setting === "scale" &&
-    patch.scale !== null
-      ? choices[1]
-      : choices[0]
+  const from = choices[0]
   return { target, cc, from, to: choices[choices.length - 1] }
 }
 
@@ -618,7 +573,7 @@ export const voiceSwitchedOn = (patch: PatchJSON, voice: VoiceIndex) => {
   )
 }
 
-/** The sequencer's settings that can be modulated. */
+/** The sequencer's settings, as a step has them. */
 export interface SequencerSettings {
   size: number
   direction: Direction
@@ -633,8 +588,8 @@ export interface SequencerSettings {
 
 /**
  * The sequencer's settings `time` beats into `step`, as modulatedVoice has
- * a voice's. The voices fit their notes to a scale a modulation moves to as
- * they do to the patch's own.
+ * a voice's. Only its pace, notes per step and Sync voices follow a step's
+ * envelope; the rest are the patch's own.
  */
 export const modulatedSequencer = (
   patch: PatchJSON,
@@ -652,9 +607,6 @@ export const modulatedSequencer = (
     transposeFit: patch.transposeFit,
     syncVoices: patch.syncVoices,
   }
-  // the scale's tonic and name, where a step moves either
-  let tonic = patch.scale?.tonic
-  let name: string | null | undefined = patch.scale?.name
   for (const modulation of modulationLookup(patch.modulations).sequencer) {
     const { target } = modulation
     if (target.kind !== "sequencer") {
@@ -665,47 +617,15 @@ export const modulatedSequencer = (
       continue
     }
     const value = modulationValueAt(modulation, cc)
-    if (target.setting === "tonic") {
-      tonic = value as number
-    } else if (target.setting === "scale") {
-      name = value as string | null
-    } else if (target.setting === "pace") {
+    if (target.setting === "pace") {
       settings.pace = value as PaceId
-    } else if (target.setting === "transposeFit") {
-      settings.transposeFit = value as ScaleFit
-    } else if (target.setting === "direction") {
-      settings.direction = value as Direction
-    } else if (target.setting === "loop") {
-      settings.loop = value as LoopMode
     } else if (target.setting === "syncVoices") {
       settings.syncVoices = value as boolean
     } else {
-      settings[target.setting] = value as number
+      settings.maxNotesPerStep = value as number
     }
   }
-  settings.scale = movedScale(patch.scale, tonic, name)
   return settings
-}
-
-/**
- * The patch's scale as a step moves its tonic, its name, or both: a name of
- * null is none; a name the Scale field offers is that scale, at the tonic;
- * a tonic alone moves the scale the patch has, whatever it is, and has
- * nothing to move without one.
- */
-export const movedScale = (
-  scale: ScaleJSON | null,
-  tonic: number | undefined,
-  name: string | null | undefined,
-): ScaleJSON | null => {
-  if (name === (scale?.name ?? null)) {
-    return scale === null || tonic === scale.tonic
-      ? scale
-      : { ...scale, tonic: tonic ?? scale.tonic }
-  }
-  return name === null || name === undefined
-    ? null
-    : sequencerScale({ tonic: tonic ?? 0, name }, scale?.fit ?? "up")
 }
 
 /**

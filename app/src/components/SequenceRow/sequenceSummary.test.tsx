@@ -172,23 +172,31 @@ describe("a phone's Sequence sheet", () => {
   })
 
   it("has a gear on every setting a CC can drive", () => {
+    for (const setting of ["Pace", "Notes per step", "Sync voices"]) {
+      expect(
+        opened().getByRole("button", {
+          name: `Modulation settings: Sequencer · ${setting}`,
+        }),
+      ).toBeInTheDocument()
+    }
+  })
+
+  it("has no gear on the settings that are set once and left", () => {
     for (const setting of [
       "Size",
-      "Pace",
       "Direction",
       "Loop",
       "Scale tonic",
       "Scale",
       "Transpose",
       "Recording fit",
-      "Notes per step",
-      "Sync voices",
     ]) {
       expect(
-        opened().getByRole("button", {
+        opened().queryByRole("button", {
           name: `Modulation settings: Sequencer · ${setting}`,
         }),
-      ).toBeInTheDocument()
+        setting,
+      ).toBeNull()
     }
   })
 
@@ -202,7 +210,7 @@ describe("a phone's Sequence sheet", () => {
   it("closes a gear's popover on Escape before itself", () => {
     fireEvent.click(
       opened().getByRole("button", {
-        name: "Modulation settings: Sequencer · Size",
+        name: "Modulation settings: Sequencer · Pace",
       }),
     )
     fireEvent.keyDown(window, { key: "Escape" })

@@ -237,10 +237,7 @@ const en = {
   "sequencer-modulation-remove-hint":
     "Stops the CC modulating this. Its envelopes stay, as CCs.",
   "sequencer-modulation-tab-transpose-fit": "Transpose fit",
-  "sequencer-modulation-tab-tonic": "Tonic",
   "sequencer-modulation-tab-sequencer-pace": "Seq pace",
-  "sequencer-modulation-tab-sequencer-transpose": "Seq transpose",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "Recording fit",
   "sequencer-modulation-modulates": "Modulates {target}",
   "sequencer-undo": "Undo",
   "sequencer-redo": "Redo",

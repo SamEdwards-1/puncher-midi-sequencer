@@ -230,10 +230,7 @@ const ko: Translation = {
   "sequencer-modulation-remove-hint":
     "이 CC로 하는 모듈레이션을 해제합니다. 엔벨로프는 CC로 남습니다.",
   "sequencer-modulation-tab-transpose-fit": "조옮김 맞춤",
-  "sequencer-modulation-tab-tonic": "으뜸음",
   "sequencer-modulation-tab-sequencer-pace": "Seq 레이트",
-  "sequencer-modulation-tab-sequencer-transpose": "Seq 조옮김",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "녹음 맞춤",
   "sequencer-modulation-modulates": "모듈레이션 대상: {target}",
   "sequencer-undo": "실행 취소",
   "sequencer-redo": "다시 실행",

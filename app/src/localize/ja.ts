@@ -232,10 +232,7 @@ const ja: Translation = {
   "sequencer-modulation-remove-hint":
     "この CC によるモジュレーションを解除します。エンベロープは CC として残ります。",
   "sequencer-modulation-tab-transpose-fit": "移調補正",
-  "sequencer-modulation-tab-tonic": "主音",
   "sequencer-modulation-tab-sequencer-pace": "Seq レート",
-  "sequencer-modulation-tab-sequencer-transpose": "Seq 移調",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "録音補正",
   "sequencer-modulation-modulates": "割り当て先: {target}",
   "sequencer-undo": "元に戻す",
   "sequencer-redo": "やり直す",

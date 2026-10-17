@@ -225,19 +225,13 @@ export type DotSetting =
   | "probability"
   | "condition"
 
-/** The sequencer's settings that a CC can modulate. */
-export type SequencerSetting =
-  | "pace"
-  // the scale's tonic, and the scale at it, each driven on its own
-  | "tonic"
-  | "scale"
-  | "transposeFit"
-  | "size"
-  | "direction"
-  | "loop"
-  | "transposeAmt"
-  | "maxNotesPerStep"
-  | "syncVoices"
+/**
+ * The sequencer's settings that a CC can modulate. Not its size, direction,
+ * loop, scale, tonic, transpose or recording fit: those are set once and
+ * left, so a step moving them has no use (file version 11 drops any a
+ * file has, see file/renames.ts).
+ */
+export type SequencerSetting = "pace" | "maxNotesPerStep" | "syncVoices"
 
 /**
  * An action a CC can drive: Hold, Flip and Transpose for the whole sequence,

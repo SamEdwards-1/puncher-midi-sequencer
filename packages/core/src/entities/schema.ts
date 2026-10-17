@@ -261,18 +261,7 @@ export const ModulationTargetSchema: Check<ModulationTarget> = before(
     }),
     sequencer: object({
       kind: oneOf(["sequencer"]),
-      setting: oneOf([
-        "pace",
-        "tonic",
-        "scale",
-        "transposeFit",
-        "size",
-        "direction",
-        "loop",
-        "transposeAmt",
-        "maxNotesPerStep",
-        "syncVoices",
-      ]),
+      setting: oneOf(["pace", "maxNotesPerStep", "syncVoices"]),
     }),
     // a plain union, since an action is one kind whether or not it has a
     // voice

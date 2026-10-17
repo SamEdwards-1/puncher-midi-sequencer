@@ -786,13 +786,14 @@ describe("pattern automation and dots selected together (#310)", () => {
     ).toHaveTextContent("On the 4 selected dots only")
   })
 
-  it("selects no dot past the pattern's end with a box", () => {
+  it("selects the dots past the pattern's end with a box, as the others", () => {
     layOut()
     fireEvent.contextMenu(dot(0))
-    // voice 1's pattern is 8 long: across dots 6 to 11
+    // voice 1's pattern is 8 long: across dots 6 to 11, the last four
+    // drawn faint past its end
     fireEvent.pointerDown(lane(), { ...mouse, clientX: 105, clientY: 2 })
     fireEvent.pointerMove(lane(), { ...mouse, clientX: 205, clientY: 20 })
-    expect(ringed(0)).toEqual([5, 6, 7])
+    expect(ringed(0)).toEqual([5, 6, 7, 8, 9, 10])
   })
 })
 
