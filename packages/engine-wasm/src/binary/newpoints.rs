@@ -1,7 +1,13 @@
 use super::{err, keys, Budget, Reader, Result, Writer, MAX_ITEMS};
 
 fn key_id(name: &str) -> u16 {
-    (keys::KEYS.iter().position(|key| *key == name).unwrap() + 1) as u16
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::unwrap_used,
+        reason = "KEYS is a compile-time table of ~120 names; only the literal names time and value are looked up"
+    )]
+    let id = (keys::KEYS.iter().position(|key| *key == name).unwrap() + 1) as u16;
+    id
 }
 
 // Speculation never changes generic failure precedence: every non-success
@@ -78,6 +84,10 @@ pub(super) fn write(
     depth: usize,
 ) -> Result<()> {
     w.u8(5)?;
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "points were admitted under MAX_ITEMS (1 << 20) by read()"
+    )]
     w.u32(points.len() as u32)?;
     let time_key = key_id("time");
     let value_key = key_id("value");
@@ -157,6 +167,12 @@ pub(super) fn record_object(map: &BTreeMap<Vec<u16>, Value>) {
 }
 #[cfg(test)]
 mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        reason = "test code: a panic is the failure"
+    )]
     use super::*;
     use crate::{
         binary::{decode, encode, Header, Packet, Record},
@@ -400,7 +416,7 @@ mod tests {
         }
     }
     #[test]
-    fn compact_scope_excludes_patch_updates_options_and_unknown_point_properties() {
+    fn compact_scope_covers_runtime_patch_but_excludes_options_and_unknown_point_properties() {
         let mut input = decode(&packet(with_points(2))).unwrap();
         let cold = input.records[0].cold.as_mut().unwrap();
         if let Value::Object(options) = field(cold, "options") {
@@ -445,7 +461,7 @@ mod tests {
             step.get("envelopes").unwrap().array().unwrap()[0]
                 .get("points")
                 .unwrap(),
-            Value::Array(_)
+            Value::Points(_)
         ));
     }
     #[test]
@@ -482,7 +498,7 @@ mod tests {
         let input = packet(with_points(2));
         let mut malformed = input.clone();
         malformed.push(1);
-        let n = malformed.len() as u32;
+        let n = u32::try_from(malformed.len()).unwrap();
         malformed[8..12].copy_from_slice(&n.to_le_bytes());
         let (s, out) = compare_session(&malformed);
         assert_eq!(decode(&out).unwrap().header.group, 3);

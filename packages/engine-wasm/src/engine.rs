@@ -21,6 +21,9 @@ impl Engine {
             accent,
         }
     }
+    // Only the JSON debug `patch` op replaces a whole index this way; the binary
+    // receiver swaps `index` in place to keep its undo record (session.rs).
+    #[cfg(feature = "json-debug")]
     pub fn set_patch(&mut self, patch: Patch) {
         self.index = Index::new(patch);
     }

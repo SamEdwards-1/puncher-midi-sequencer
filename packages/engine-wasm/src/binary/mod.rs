@@ -2,7 +2,7 @@ mod keys;
 mod newpoints;
 mod patch;
 mod session;
-mod validation;
+pub(crate) mod validation;
 pub mod value;
 use std::{collections::BTreeMap, fmt};
 use value::Value;
@@ -703,7 +703,9 @@ fn decode_with_points(input: &[u8], compact: bool) -> Result<Packet> {
         let mut p = Reader::new(payload);
         let mut w = Writer::new();
         let cold = if cold_tag(tag) {
-            let path = if compact && matches!(tag, 1 | 19) {
+            // Every tag whose cold value carries a patch: create (1, 19) and
+            // runtimePatch (2, 20), the fallback for rejected point replacements.
+            let path = if compact && matches!(tag, 1 | 2 | 19 | 20) {
                 Path::Cold
             } else {
                 Path::Other
