@@ -1,5 +1,7 @@
 import type { PatchJSON } from "../entities/types"
-import type { BinaryPatchChange } from "./types"
+import { type BinaryPatchChange, BOOLEAN_SCALAR_FIELDS } from "./types"
+
+const booleanScalars = new Set<string>(BOOLEAN_SCALAR_FIELDS)
 export const applyBinaryPatchChanges = (
   before: PatchJSON,
   changes: BinaryPatchChange[],
@@ -85,10 +87,10 @@ export const applyBinaryPatchCommand = (
       ])
     case "savedScalarPatch":
     case "scalarPatch": {
-      const value =
-        command.field === "enabled" || command.field === "syncVoices"
-          ? command.value !== 0
-          : command.value
+      // 0/1 on the wire, boolean in PatchJSON (BOOLEAN_SCALAR_FIELDS).
+      const value = booleanScalars.has(command.field)
+        ? command.value !== 0
+        : command.value
       return applyBinaryPatchChanges(patch, [
         command.voice === null
           ? { kind: "root", fields: { [command.field]: value } }
