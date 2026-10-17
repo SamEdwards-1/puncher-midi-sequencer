@@ -7,7 +7,7 @@ import {
 } from "../src/binary/protocol"
 import type { BinaryMessage, BinaryResult } from "../src/binary/types"
 import { createDefaultPatch } from "../src/entities/defaults"
-import { decodeEngineJSON, encodeEngineJSON } from "../src/wasm/WasmEngine"
+import { decodeEngineJSON, encodeEngineJSON } from "../src/wasm/engineJSON"
 
 const identity = { sequence: 1, revision: 1, run: 1, job: 1, engine: 1 }
 const eventRecords = (count: number): BinaryResult[] =>

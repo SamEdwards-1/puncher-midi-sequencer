@@ -2,7 +2,7 @@ import type { EngineFactory } from "@midiseq/core"
 import {
   decodeEngineJSON,
   encodeEngineJSON,
-} from "../../../../packages/core/src/wasm/WasmEngine"
+} from "../../../../packages/core/src/wasm/engineJSON"
 import { type DiagnosticFormat, diagnosticFormat } from "./diagnosticFormat"
 
 export type Stages = Record<string, number>

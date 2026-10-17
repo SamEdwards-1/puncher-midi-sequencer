@@ -60,7 +60,8 @@ self.onmessage = async ({ data: { patch } }) => {
     }
     for (const task of ["preview", "midi", "audioEvents"]) {
       let runtime = null,
-        owner = { factory: createEngine, dispose() {} }
+        owner = { factory: createEngine, dispose() {} },
+        lastMeasurement = null
       if (import.meta.env.VITE_BATCH_ENGINE === "wasm") {
         runtime = new WasmRuntime(
           (
@@ -68,9 +69,13 @@ self.onmessage = async ({ data: { patch } }) => {
               await (await fetch(wasmURL)).arrayBuffer(),
             )
           ).instance,
-          { measureCalls: true },
+          {
+            onMeasurement: (sample) => {
+              lastMeasurement = sample
+            },
+          },
         )
-        owner = createFactory(runtime, profile)
+        owner = createFactory(runtime, profile, () => lastMeasurement)
       }
       try {
         for (let i = 0; i < 12; i++) {

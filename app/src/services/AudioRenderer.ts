@@ -8,7 +8,7 @@ import type {
   AudioRenderRequest,
 } from "../audio/audioExport"
 import { LocalizedError } from "../localize/messages"
-import { BatchPatchSender } from "./batchTransport"
+import { BatchPatchSender } from "./BatchTransport"
 import { snapshotExportPatch } from "./snapshotExportPatch"
 
 export interface AudioRenderJob {

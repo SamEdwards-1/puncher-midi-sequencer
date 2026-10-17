@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs"
 import { createDefaultPatch } from "../src/entities/defaults"
 import type { PatchJSON } from "../src/entities/types"
-import { type AbiMeasurement, WasmRuntime } from "../src/wasm/WasmEngine"
+import { debugJSON } from "../src/wasm/engineJSON"
+import {
+  type AbiMeasurement,
+  emptyMeasurement,
+  WasmRuntime,
+} from "../src/wasm/WasmRuntime"
 
 const fields = [
   "encodeMs",
@@ -56,12 +61,22 @@ export async function measureBinaryAbi() {
         },
       ]
     }
-    const make = async () =>
-      new WasmRuntime((await WebAssembly.instantiate(bytes)).instance, {
-        measureCalls: true,
-      })
-    const runtime = await make(),
-      jsonRuntime = await make()
+    // Each runtime reports through onMeasurement (#381); the bench keeps the
+    // last sample per runtime where the old `lastMeasurement` field was.
+    const make = async () => {
+      const last = { sample: emptyMeasurement() }
+      const runtime = new WasmRuntime(
+        (await WebAssembly.instantiate(bytes)).instance,
+        {
+          onMeasurement: (sample) => {
+            last.sample = sample
+          },
+        },
+      )
+      return { runtime, last }
+    }
+    const { runtime, last } = await make(),
+      { runtime: jsonRuntime, last: jsonLast } = await make()
     const record = (format: string, operation: string, samples: Sample[]) =>
       rows.push({
         fixture: `64x${points}`,
@@ -72,8 +87,8 @@ export async function measureBinaryAbi() {
     const sample = (fn: () => unknown) => {
       fn()
       return {
-        ...runtime.lastMeasurement,
-        phaseSumMs: Object.entries(runtime.lastMeasurement)
+        ...last.sample,
+        phaseSumMs: Object.entries(last.sample)
           .filter(([key]) => key.endsWith("Ms"))
           .reduce((sum, [, value]) => sum + value, 0),
       }
@@ -81,15 +96,18 @@ export async function measureBinaryAbi() {
     const engine = runtime.createEngine(patch)
     record("binary", "first-create", [
       {
-        ...runtime.lastMeasurement,
-        phaseSumMs: Object.entries(runtime.lastMeasurement)
+        ...last.sample,
+        phaseSumMs: Object.entries(last.sample)
           .filter(([k]) => k.endsWith("Ms"))
           .reduce((sum, [, v]) => sum + v, 0),
       },
     ])
     const debug = (r: unknown) => {
-      const result = jsonRuntime.debugJSON(r) as { ok: unknown; error?: string }
-      runtime.lastMeasurement = { ...jsonRuntime.lastMeasurement }
+      const result = debugJSON(jsonRuntime, r) as {
+        ok: unknown
+        error?: string
+      }
+      last.sample = { ...jsonLast.sample }
       return result
     }
     const created = debug({ op: "create", patch, seed: 1 })
@@ -98,8 +116,8 @@ export async function measureBinaryAbi() {
     const id = created.ok
     record("json-debug", "first-create", [
       {
-        ...runtime.lastMeasurement,
-        phaseSumMs: Object.entries(runtime.lastMeasurement)
+        ...last.sample,
+        phaseSumMs: Object.entries(last.sample)
           .filter(([k]) => k.endsWith("Ms"))
           .reduce((sum, [, v]) => sum + v, 0),
       },
@@ -122,9 +140,9 @@ export async function measureBinaryAbi() {
       "create",
       () => {
         const e = runtime.createEngine(patch)
-        const last = { ...runtime.lastMeasurement }
+        const created = { ...last.sample }
         e.dispose()
-        runtime.lastMeasurement = last
+        last.sample = created
       },
       points === 256 ? 20 : 50,
     )
@@ -133,9 +151,9 @@ export async function measureBinaryAbi() {
       "create",
       () => {
         const c = debug({ op: "create", patch, seed: 1 })
-        const last = { ...runtime.lastMeasurement }
+        const created = { ...last.sample }
         debug({ op: "dispose", id: c.ok })
-        runtime.lastMeasurement = last
+        last.sample = created
       },
       points === 256 ? 20 : 50,
     )

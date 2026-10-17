@@ -8,7 +8,11 @@ import {
   WasmRuntime,
 } from "@midiseq/core"
 import { audioTimeline } from "../../audio/renderAudio"
-import { createDiagnostics, type DiagnosticRuntime } from "./diagnostics"
+import {
+  createDiagnostics,
+  type DiagnosticRuntime,
+  type Stages,
+} from "./diagnostics"
 import { editPatch } from "./fixtures"
 import { type Backend, PLAN, type Task } from "./model"
 
@@ -58,9 +62,22 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
             // that branch never creates the ABI2 measured runtime.
             const MeasuredRuntime = WasmRuntime as unknown as new (
               instance: WebAssembly.Instance,
-              options: { measureCalls: boolean },
-            ) => DiagnosticRuntime
-            return new MeasuredRuntime(instance, { measureCalls: true })
+              options: { onMeasurement: (sample: Stages) => void },
+            ) => DiagnosticRuntime & {
+              measureCalls: boolean
+              lastMeasurement: Stages
+            }
+            // diagnostics.ts reads the last sample off the runtime; the
+            // runtime itself only reports through onMeasurement (#381).
+            const measured = new MeasuredRuntime(instance, {
+              onMeasurement: (sample) => {
+                measured.lastMeasurement = sample
+              },
+            })
+            return Object.assign(measured, {
+              measureCalls: true,
+              lastMeasurement: {},
+            })
           },
           () => stages,
         )

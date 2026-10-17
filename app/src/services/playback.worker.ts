@@ -1,8 +1,10 @@
 import {
+  BINARY_HEADER_BYTES,
   BINARY_LIMITS,
   createEngine,
   decodeBinaryMessage,
   loadWasmRuntime,
+  peekBinaryHeader,
 } from "@midiseq/core"
 import type { PlaybackMessage, PlaybackReply } from "./playbackProtocol"
 import { PlaybackResync, PlaybackRunner } from "./playbackRunner"
@@ -57,8 +59,8 @@ self.onmessage = ({ data }: MessageEvent<PlaybackMessage>) => {
   if (
     !(data instanceof ArrayBuffer) ||
     data.byteLength > BINARY_LIMITS.bytes ||
-    data.byteLength < 64 ||
-    new DataView(data).getUint32(12, true) > 512 ||
+    data.byteLength < BINARY_HEADER_BYTES ||
+    peekBinaryHeader(data).count > 512 ||
     queuedPackets >= 2 ||
     queuedBytes + data.byteLength > BINARY_LIMITS.queuedBytes
   ) {

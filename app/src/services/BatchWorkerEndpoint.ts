@@ -6,7 +6,7 @@ import {
   decodeBinaryMessage,
   encodeBinaryMessage,
 } from "@midiseq/core"
-import { BatchPatchReceiver, BatchResultStream } from "./batchTransport"
+import { BatchPatchReceiver, BatchResultStream } from "./BatchTransport"
 
 /** Rides with the packet that completes the stream: MIDI export's file buffer. */
 export interface BatchAttachment {

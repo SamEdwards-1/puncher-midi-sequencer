@@ -12,7 +12,7 @@ import {
   continueBatch,
   reasonOf,
   workerErrorCode,
-} from "./batchTransport"
+} from "./BatchTransport"
 import type { PreparedStepPreview } from "./previewResult"
 
 export type StepWorkJob =

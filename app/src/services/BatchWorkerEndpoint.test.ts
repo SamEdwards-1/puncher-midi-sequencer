@@ -4,8 +4,8 @@ import {
   decodeBinaryMessage,
 } from "@midiseq/core"
 import { describe, expect, it } from "vitest"
+import { BatchPatchSender, continueBatch } from "./BatchTransport"
 import { BatchWorkerEndpoint } from "./BatchWorkerEndpoint"
-import { BatchPatchSender, continueBatch } from "./batchTransport"
 
 // More records than one chunk carries, so a stream stays open after its first reply.
 function* dots(count: number): Iterator<BinaryResult> {

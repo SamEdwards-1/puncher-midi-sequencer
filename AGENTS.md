@@ -41,6 +41,9 @@ the issue. The brief wins where it says otherwise.
 - Reviewers decide ambiguities. They review and fix defects; they don't build
   new features.
 - Don't touch files outside the task; other lanes are working in parallel.
+- Module names: a module whose export is a class is PascalCase
+  (`StepWork.ts`, `BatchTransport.ts`); function, protocol and `*.worker.ts`
+  modules are camelCase (`playbackWire.ts`, `stepWork.worker.ts`).
 
 **Verifying by eye**: `pnpm verify:shot` takes a screenshot of the app in
 headless Edge (no Browser pane needed). It starts its own dev server on a
