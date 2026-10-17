@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { decodeBinaryMessage, encodeBinaryMessage } from "./protocol"
-import type { BinaryMessage } from "./types"
+import {
+  decodeBinaryMessage,
+  encodeBinaryMessage,
+  inspectBinaryMessage,
+} from "./protocol"
+import {
+  type BinaryErrorCode,
+  type BinaryMessage,
+  BinaryProtocolError,
+} from "./types"
 import { BINARY_KEYS } from "./values"
 
 // The JSON wrappers below belong to the fixture language, never the wire.
@@ -78,6 +86,61 @@ describe("language-neutral v1 golden vectors", () => {
       ).toBe(true)
     })
   }
+})
+
+// Shared malformed vectors (#371): one row per header, framing or cold-value
+// fault, each with the code both decoders must answer. The Rust session test
+// and binaryAbi.test.ts (the compiled WASM) read the same file.
+const malformedFixture = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/malformed-v1.json", import.meta.url),
+    "utf8",
+  ),
+) as { vectors: { name: string; code: BinaryErrorCode; hex: string }[] }
+describe("shared malformed v1 vectors", () => {
+  it("covers every fault class the issue lists", () => {
+    const names = malformedFixture.vectors.map((vector) => vector.name)
+    for (const fault of [
+      "magic",
+      "version",
+      "group-0",
+      "group-4",
+      "length-one-over",
+      "length-one-under",
+      "count-past-max",
+      "reserved",
+      "flags",
+      "padding",
+      "trailing",
+      "duplicate",
+      "unsorted",
+      "proto",
+      "nesting-65",
+      "array-count-past",
+      "string-past",
+    ])
+      expect(
+        names.some((name) => name.includes(fault)),
+        fault,
+      ).toBe(true)
+  })
+  for (const vector of malformedFixture.vectors)
+    it("refuses with the shared code: " + vector.name, () => {
+      const bytes = Uint8Array.from(Buffer.from(vector.hex, "hex"))
+      for (const decode of [inspectBinaryMessage, decodeBinaryMessage]) {
+        let caught: unknown
+        try {
+          decode(bytes)
+        } catch (error) {
+          caught = error
+        }
+        expect(
+          caught,
+          `${vector.name}: ${decode.name} accepted it`,
+        ).toBeInstanceOf(BinaryProtocolError)
+        expect((caught as BinaryProtocolError).code).toBe(vector.code)
+      }
+    })
 })
 
 const playbackFixture = JSON.parse(

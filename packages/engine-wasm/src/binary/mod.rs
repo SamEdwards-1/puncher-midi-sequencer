@@ -368,8 +368,13 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
         value_tag::UNDEFINED => Value::Undefined,
         value_tag::ARRAY => {
             let n = r.u32()? as usize;
-            if n > MAX_ITEMS || n > r.bytes.len() - r.at {
+            if n > MAX_ITEMS {
                 return Err(err(code::LIMIT, "Array limit"));
+            }
+            // At least one tag byte per item: a count past the remaining
+            // payload is a truncated packet, not a limit (#371, as TS).
+            if n > r.bytes.len() - r.at {
+                return Err(err(code::MALFORMED, "Truncated binary payload"));
             }
             let mut a = Vec::new();
             for _ in 0..n {
@@ -379,8 +384,12 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
         }
         value_tag::OBJECT => {
             let n = r.u32()? as usize;
-            if n > MAX_ITEMS || n > (r.bytes.len() - r.at) / 3 {
+            if n > MAX_ITEMS {
                 return Err(err(code::LIMIT, "Map limit"));
+            }
+            // At least u16 key id + one tag byte per entry.
+            if n > (r.bytes.len() - r.at) / 3 {
+                return Err(err(code::MALFORMED, "Truncated binary payload"));
             }
             let mut map = BTreeMap::new();
             let mut previous = None;
@@ -857,12 +866,17 @@ fn header(input: &[u8]) -> Result<(Header, Reader<'_>, usize)> {
     }
     let length = r.u32()? as usize;
     let count = r.u32()? as usize;
+    // Only a count past the record cap is back-pressure; a header that
+    // disagrees with its own bytes is a broken sender (#371, as TS
+    // `readHeader`: "Inconsistent binary header lengths").
+    if count > MAX_RECORDS {
+        return Err(err(code::LIMIT, "Record count limit"));
+    }
     if length != input.len()
-        || count > MAX_RECORDS
         || count > (length - wire::header::BYTES) / wire::header::RECORD_PREFIX
         || group == group::ERROR && count != 1
     {
-        return Err(err(code::LIMIT, "Invalid message length/count"));
+        return Err(err(code::MALFORMED, "Invalid message length/count"));
     }
     let sequence = identity(r.f64()?)?;
     let revision = identity(r.f64()?)?;

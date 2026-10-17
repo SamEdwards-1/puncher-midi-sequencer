@@ -1063,6 +1063,62 @@ mod tests {
         assert_eq!(result.header.group, 3);
         assert!(!s.engines[&1].state.actions.hold);
     }
+    /// Every row of the shared malformed fixture (#371) must come back as a
+    /// group-3 packet with the row's code, consume no sequence and leave
+    /// every engine as it was; the TS decoder and the compiled WASM are held
+    /// to the same table (golden.test.ts, binaryAbi.test.ts).
+    #[test]
+    fn malformed_vectors_are_refused_with_the_shared_code() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../core/src/binary/fixtures/malformed-v1.json"
+        ))
+        .unwrap();
+        let codes = [
+            "malformed",
+            "version",
+            "limit",
+            "sequence",
+            "revision",
+            "stale",
+            "engine",
+            "cancelled",
+            "internal",
+        ];
+        let mut s = session();
+        s.binary_sequence = 7.;
+        let before = serde_json::to_string(&s.engines[&1].state).unwrap();
+        let rows = fixture["vectors"].as_array().unwrap();
+        assert!(rows.len() >= 20);
+        for row in rows {
+            let name = row["name"].as_str().unwrap();
+            let hex = row["hex"].as_str().unwrap();
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            let want = codes
+                .iter()
+                .position(|c| *c == row["code"].as_str().unwrap())
+                .unwrap();
+            let reply = decode(&s.binary(&bytes)).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(reply.header.group, group::ERROR, "{name}: group");
+            assert_eq!(reply.header.sequence, 0., "{name}: default header");
+            assert_eq!(reply.records.len(), 1, "{name}: one error record");
+            assert_eq!(reply.records[0].tag, tag::ERROR, "{name}: tag");
+            assert_eq!(
+                reply.records[0].payload[0] as usize, want,
+                "{name}: code {} expected",
+                codes[want]
+            );
+            assert_eq!(s.binary_sequence, 7., "{name}: sequence consumed");
+            assert_eq!(s.engines.len(), 1, "{name}: engine set changed");
+            assert_eq!(
+                serde_json::to_string(&s.engines[&1].state).unwrap(),
+                before,
+                "{name}: state touched"
+            );
+        }
+    }
 
     #[test]
     fn changed_schema_rejects_unknown_keys_indices_and_noncanonical_fields_before_mutation() {

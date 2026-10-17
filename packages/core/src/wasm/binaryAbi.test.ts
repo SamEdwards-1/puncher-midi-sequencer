@@ -369,6 +369,65 @@ describe("binary resident WASM ABI", () => {
     ).toBe(1)
     expect(b.release_io()).toBe(0)
   })
+  it("answers every shared malformed vector with the fixture's code and consumes no sequence (#371)", async () => {
+    type IO = {
+      memory: WebAssembly.Memory
+      reserve_io(i: number, o: number): number
+      input_ptr(): number
+      invoke_reserved(n: number): number
+      response_ptr(): number
+      response_len(): number
+    }
+    const io = (await instance()).exports as unknown as IO
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL("../binary/fixtures/malformed-v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { vectors: { name: string; code: string; hex: string }[] }
+    const send = (bytes: Uint8Array) => {
+      new Uint8Array(io.memory.buffer, io.input_ptr(), bytes.byteLength).set(
+        bytes,
+      )
+      const status = io.invoke_reserved(bytes.byteLength)
+      return {
+        status,
+        reply: new Uint8Array(
+          io.memory.buffer,
+          io.response_ptr(),
+          io.response_len(),
+        ).slice(),
+      }
+    }
+    const valid = (sequence: number) =>
+      new Uint8Array(
+        encodeBinaryMessage({
+          kind: "commands",
+          sequence,
+          revision: 0,
+          run: 0,
+          job: null,
+          engine: null,
+          records: [],
+        }),
+      )
+    expect(io.reserve_io(1 << 20, 1 << 16)).toBe(0)
+    expect(send(valid(1)).status).toBe(0)
+    for (const vector of fixture.vectors) {
+      const { status, reply } = send(Buffer.from(vector.hex, "hex"))
+      expect(status, `${vector.name}: status`).toBe(0)
+      const decoded = decodeBinaryMessage(reply)
+      expect(decoded.kind, vector.name).toBe("error")
+      expect(decoded.sequence, `${vector.name}: default header`).toBe(0)
+      if (decoded.kind !== "error") throw new Error(vector.name)
+      expect(decoded.records[0].code, vector.name).toBe(vector.code)
+      // Sequence 1 was admitted above; the fault must not have advanced it.
+      expect(decodeBinaryMessage(send(valid(3)).reply).kind, vector.name).toBe(
+        "error",
+      )
+    }
+    expect(decodeBinaryMessage(send(valid(2)).reply).kind).toBe("results")
+  })
   it("uses no JSON for create, batched controls/render, incremental scalar/points and snapshot continuation", async () => {
     // A holder, not a `let`: TS narrows a `let` assigned only inside a callback
     // to its initializer, so reading `last.inputBytes` would be `never`.
