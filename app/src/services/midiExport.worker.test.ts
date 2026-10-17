@@ -50,14 +50,11 @@ describe("MIDI export worker", () => {
     const operation = { kind: "export" as const, options, budget: 256 }
 
     const first = worker.onmessage({
-      data: sender.encode(1, 1, base, { ...operation, patch: base }),
+      data: sender.encode(1, 1, base, operation),
     })
     // Prepared but never committed: the client learns it was rejected and
     // builds its next delta on revision 1, as MidiExporter does after a restart.
-    const rejected = sender.prepare(2, 2, edited, {
-      ...operation,
-      patch: edited,
-    })
+    const rejected = sender.prepare(2, 2, edited, operation)
     await worker.onmessage({ data: rejected.buffer })
     expect(reply(0)).toMatchObject({ kind: "error", job: 2 })
     ready()
@@ -65,7 +62,7 @@ describe("MIDI export worker", () => {
     expect(reply(1)).toMatchObject({ kind: "results", job: 1 })
 
     await worker.onmessage({
-      data: sender.encode(3, 3, later, { ...operation, patch: later }),
+      data: sender.encode(3, 3, later, operation),
     })
     expect(reply(2)).toMatchObject({ kind: "results", job: 3 })
     expect(worker.postMessage.mock.calls[2][0].buffer).toBeInstanceOf(
