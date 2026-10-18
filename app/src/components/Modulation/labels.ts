@@ -1,9 +1,7 @@
 import {
   Articulation,
   CustomPresetJSON,
-  Direction,
   gmProgramName,
-  LoopMode,
   ModulationTarget,
   ModulationValue,
   PACE_LABELS,
@@ -15,7 +13,6 @@ import {
 } from "@midiseq/core"
 import { instrumentName } from "../../localize/instrument"
 import { Format, LocalizationKey } from "../../localize/useLocalization"
-import { scaleNameLabel, TONICS } from "../../theory/scales"
 import { paceLabel } from "../ui/PaceIcon"
 import { shownPreset } from "../VoiceLanes/presets"
 
@@ -65,10 +62,6 @@ export const modulationValueLabel = (
       return localized[`sequencer-rule-${value as VoiceRule}`]
     case "transposeAmt":
       return (value as number) > 0 ? `+${value}` : String(value)
-    case "direction":
-      return localized[`sequencer-direction-${value as Direction}`]
-    case "loop":
-      return localized[`sequencer-loop-${value as LoopMode}`]
     case "transposeFit":
       return localized[`sequencer-scale-fit-${value as ScaleFit}`]
     case "preset":
@@ -82,16 +75,9 @@ export const modulationValueLabel = (
     case "euclidLength":
     case "euclidRotate":
     case "patternLength":
-    case "size":
     case "maxNotesPerStep":
     case "channel":
       return String(value)
-    case "tonic":
-      return TONICS[value as number]
-    case "scale":
-      return value === null
-        ? localized["sequencer-scale-none"]
-        : scaleNameLabel(value as string, say)
     case "program":
       // without `say`, as the webmcp tools call it, the core's English
       return say === undefined
@@ -121,9 +107,6 @@ export const modulationValueLabel = (
 // fit" beside the Transpose it goes with, named for it here; the
 // sequencer's is its Recording fit
 const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
-  size: "sequencer-size",
-  direction: "sequencer-direction",
-  loop: "sequencer-loop",
   transposeAmt: "sequencer-transpose-amt",
   maxNotesPerStep: "sequencer-max-notes",
   enabled: "sequencer-voice-enable",
@@ -139,8 +122,6 @@ const FIELDS: Record<ModulationTarget["setting"], LocalizationKey> = {
   euclidRotate: "sequencer-modulation-euclid-rotate",
   channel: "sequencer-voice-channel",
   program: "sequencer-voice-instrument",
-  tonic: "sequencer-scale-tonic",
-  scale: "sequencer-scale",
   transposeFit: "sequencer-modulation-tab-transpose-fit",
   hold: "sequencer-action-hold",
   sync: "sequencer-action-sync",
@@ -172,25 +153,14 @@ export const modulationTargetLabel = (
   target: ModulationTarget,
   localized: Localized,
 ): string =>
-  `${ownerLabel(target, localized)} · ${
-    localized[
-      target.kind === "sequencer" && target.setting === "transposeFit"
-        ? "sequencer-record-fit"
-        : FIELDS[target.setting]
-    ]
-  }`
+  `${ownerLabel(target, localized)} · ${localized[FIELDS[target.setting]]}`
 
 // shorter, for a lane's tab
-const TABS: Record<ModulationTarget["setting"], LocalizationKey> = {
-  ...FIELDS,
-  tonic: "sequencer-modulation-tab-tonic",
-}
+const TABS: Record<ModulationTarget["setting"], LocalizationKey> = FIELDS
 
 // the sequencer's tabs for the settings a voice has too
 const SEQUENCER_TABS: Partial<Record<SequencerSetting, LocalizationKey>> = {
   pace: "sequencer-modulation-tab-sequencer-pace",
-  transposeAmt: "sequencer-modulation-tab-sequencer-transpose",
-  transposeFit: "sequencer-modulation-tab-sequencer-transpose-fit",
 }
 
 /**

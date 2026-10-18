@@ -7,7 +7,6 @@ import {
   JumpRule,
   LoopMode,
   MAX_PATTERN_LENGTH,
-  MAX_STEPS,
   ModulationTarget,
   ModulationValue,
   NOTES_PER_STEP,
@@ -457,8 +456,8 @@ export const readInstrument = (value: unknown, what = "instrument"): number => {
 
 /**
  * The settings a CC can drive, as the tools name the fields: a voice's —
- * pace, transpose_amt and transpose_fit are the sequencer's too — a voice's
- * Sync, the sequencer's, and the actions.
+ * pace is the sequencer's too — a voice's Sync, the sequencer's, and the
+ * actions.
  */
 const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "enabled", names: ["enabled"] },
@@ -475,14 +474,9 @@ const MODULATION_SETTING_CHOICES: Choice<ModulationTarget["setting"]>[] = [
   { value: "channel", names: ["channel"] },
   { value: "program", names: ["instrument", "program"] },
   { value: "sync", names: ["sync"] },
-  { value: "tonic", names: ["tonic"] },
-  { value: "scale", names: ["scale"] },
   { value: "hold", names: ["hold"] },
   { value: "flip", names: ["flip"] },
   { value: "transpose", names: ["transpose"] },
-  { value: "size", names: ["size"] },
-  { value: "direction", names: ["direction"] },
-  { value: "loop", names: ["loop"] },
   { value: "maxNotesPerStep", names: ["max_notes_per_step", "step_notes"] },
   { value: "syncVoices", names: ["sync_voices"] },
   { value: "articulation", names: ["articulation"] },
@@ -536,14 +530,8 @@ export const readModulationValue = (
       return readRule(value, what)
     case "transposeAmt":
       return readNumber(value, what, -24, 24)
-    case "size":
-      return readNumber(value, what, 1, MAX_STEPS)
     case "maxNotesPerStep":
       return readNumber(value, what, 1, NOTES_PER_STEP)
-    case "direction":
-      return readDirection(value, what)
-    case "loop":
-      return readLoopMode(value, what)
     case "transposeFit":
       return readFit(value, what)
     case "patternLength":
@@ -555,10 +543,6 @@ export const readModulationValue = (
       return readNumber(value, what, 0, MAX_PATTERN_LENGTH - 1)
     case "preset":
       return readPresetValue(value, what)
-    case "tonic":
-      return readTonicName(value, what)
-    case "scale":
-      return readScaleName(value, what)
     case "channel":
       return readNumber(value, what, 1, 16)
     case "program":

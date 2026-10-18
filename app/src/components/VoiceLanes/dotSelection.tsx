@@ -18,8 +18,8 @@
  * pointer held so it can leave the row, and the click it ends with
  * switches nothing — but a press on a dot stays a click on that dot until
  * the box reaches another one, so a click that wobbles still switches its
- * dot. It selects the dots it reaches across, row by row, up to the
- * pattern's end, of one voice: the
+ * dot. It selects the dots it reaches across, row by row, of one
+ * voice, the faint dots past the pattern's end among them: the
  * lane it began in, or begun outside one, the voice whose row it reaches
  * nearest where it began (the open voice's, if it reaches that), whatever
  * else it passes over. A closed voice opens on the first of them as the box
@@ -39,7 +39,6 @@ import {
   useState,
 } from "react"
 import { useDotSelection } from "../../hooks/useSequencerView"
-import { useStores } from "../../hooks/useStores"
 import { useFormat } from "../../localize/useLocalization"
 
 interface Box {
@@ -246,15 +245,14 @@ export const useDotSelecting = ({
 
   // The voice's dots a box reaches: across its x, in a row of the voice's
   // that it reaches down or up into (a phone's open voice has two). Only the
-  // voice the box began in, whatever other rows it crosses, and only those
-  // in its pattern: the faint ones past its end are no part of it.
-  const { sequencerStore } = useStores()
+  // voice the box began in, whatever other rows it crosses. The faint dots
+  // past the pattern's end count too: they keep their options and come back
+  // as it grows, so they can be set, cleared or given a preset like the rest.
   const reached = (
     frame: HTMLElement,
     voice: VoiceIndex,
     { left, top, right, bottom }: Record<string, number>,
   ) => {
-    const length = sequencerStore.patch.voices[voice].patternLength
     return Array.from(
       frame.querySelectorAll<HTMLElement>(`[data-dot-row="${voice}"]`),
     ).flatMap((row) => {
@@ -267,10 +265,7 @@ export const useDotSelecting = ({
       ).flatMap((element) => {
         const dot = element.getBoundingClientRect()
         const at = dotOf(element)
-        return at !== null &&
-          at.dot < length &&
-          dot.right >= left &&
-          dot.left <= right
+        return at !== null && dot.right >= left && dot.left <= right
           ? [at.dot]
           : []
       })

@@ -265,6 +265,38 @@ export const EnvelopeEditor: FC<{
     return target !== undefined && "voice" in target ? target.voice : undefined
   }
 
+  // Each modulation's CC, on the channel its envelopes are on, wherever a
+  // step has one: its tab is in every step, so an envelope can be drawn
+  // where this step has none yet. A string, so a selector that finds the
+  // same ones again isn't a change.
+  const modulatedLanes = usePatchSelector((patch) => {
+    const modulated = new Set(patch.modulations.map(({ cc }) => cc))
+    const found = new Set<string>()
+    for (const { cc, channel } of patch.steps.flatMap(
+      ({ envelopes }) => envelopes,
+    )) {
+      if (modulated.has(cc)) {
+        found.add(`${cc}:${channel}`)
+      }
+    }
+    return [...found].join()
+  })
+  const emptyModulatedLanes = modulatedLanes
+    .split(",")
+    .filter((each) => each !== "")
+    .map((each) => {
+      const [cc, channel] = each.split(":").map(Number)
+      return { cc, channel }
+    })
+    .filter(
+      ({ cc, channel }) =>
+        !step.envelopes.some(
+          (each) => each.cc === cc && each.channel === channel,
+        ) &&
+        // the one left open is below, with its tab
+        !(lane.kind === "cc" && lane.cc === cc && lane.channel === channel),
+    )
+
   // a Velocity tab for every voice, then the step's CCs. A disabled voice's
   // tab isn't drawn off: its lane shows the notes it would play, to edit.
   const tabs: (LaneTab & {
@@ -285,6 +317,15 @@ export const EnvelopeEditor: FC<{
       dot: ccDot(each.cc),
       lane: { kind: "cc", cc: each.cc, channel: each.channel } as const,
       envelope: each.id,
+    })),
+    // the modulations' CCs this step has no envelope for yet: dimmed, as
+    // the one left open is
+    ...emptyModulatedLanes.map(({ cc, channel }) => ({
+      key: `cc-${cc}-${channel}-empty`,
+      label: ccLabel(cc, channel),
+      dot: ccDot(cc),
+      lane: { kind: "cc", cc, channel } as const,
+      off: true,
     })),
     // the CC left open, which this step has no envelope for: dimmed
     ...(lane.kind === "cc" && envelope === null

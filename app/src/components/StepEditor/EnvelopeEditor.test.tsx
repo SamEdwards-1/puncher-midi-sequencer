@@ -131,6 +131,31 @@ describe("the envelope editor", () => {
       expect(plain).toHaveAttribute("title", "Remove CC")
     })
 
+    it("shows a modulation's tab on every step, dimmed where the step has no envelope for it, and draws into it", () => {
+      setup()
+      act(() => {
+        rootStore.sequencerStore.patch = {
+          ...patch(),
+          modulations: [
+            {
+              target: { kind: "voice", voice: 0, setting: "rule" },
+              cc: 74,
+              from: "nth",
+              to: "fall",
+            },
+          ],
+        }
+      })
+      // a velocity lane left open, so the tab isn't just the lane left open
+      fireEvent.click(screen.getAllByRole("tab", { name: /^Velocity/ })[0])
+      // step 1 has CC 74's envelope; step 2 has none, and still has its tab
+      fireEvent.click(screen.getByRole("button", { name: stepName(2) }))
+      const empty = screen.getByRole("tab", { name: /Rule/ })
+      expect(patch().steps[1].envelopes).toEqual([])
+      fireEvent.click(empty)
+      expect(empty).toHaveAttribute("aria-selected", "true")
+    })
+
     const valuesItem = (name: string) => {
       if (screen.queryByRole("menu", { name: "CC values" }) === null) {
         click("CC values")

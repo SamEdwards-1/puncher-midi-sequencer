@@ -95,10 +95,10 @@ const everySettingChanged = (): PatchJSON => {
         to: 0.2,
       },
       {
-        target: { kind: "sequencer", setting: "scale" },
+        target: { kind: "sequencer", setting: "pace" },
         cc: 14,
-        from: null,
-        to: "dorian",
+        from: "4th",
+        to: "16th",
       },
       {
         target: { kind: "action", setting: "sync", voice: 1 },
@@ -249,25 +249,54 @@ describe("the file format", () => {
     }
   })
 
-  it("reads a scale's modulation, in a file from before tonics had their own, by the scales' names", () => {
+  it("drops modulations of the sequencer's size, direction, loop, scale, tonic, transpose and fit, in a file from before they were set once and left, keeping the others", () => {
     const file = beforeJumpProbability()
+    const sequencer = (setting: string, from: unknown, to: unknown) => ({
+      target: { kind: "sequencer", setting },
+      cc: 20,
+      from,
+      to,
+    })
+    const kept = {
+      target: { kind: "sequencer", setting: "pace" },
+      cc: 21,
+      from: "4th",
+      to: "16th",
+    }
     file.patch.modulations = [
+      sequencer("scale", null, { tonic: 7, name: "dorian" }),
+      sequencer("tonic", 0, 11),
+      sequencer("size", 1, 8),
+      sequencer("direction", "fwd", "bwd"),
+      sequencer("loop", "recorded", "all"),
+      sequencer("transposeAmt", -12, 12),
+      sequencer("transposeFit", "up", "down"),
+      kept,
+      // a voice's own transpose is still driven
       {
-        target: { kind: "sequencer", setting: "scale" },
-        cc: 20,
-        from: null,
-        to: { tonic: 7, name: "dorian" },
+        target: { kind: "voice", voice: 0, setting: "transposeAmt" },
+        cc: 22,
+        from: -12,
+        to: 12,
       },
     ]
     const result = parseFile(JSON.stringify(file))
-    expect(result.ok && result.patch.modulations).toEqual([
-      {
-        target: { kind: "sequencer", setting: "scale" },
-        cc: 20,
-        from: null,
-        to: "dorian",
-      },
+    expect(result.ok && result.patch.modulations.map((m) => m.cc)).toEqual([
+      21, 22,
     ])
+  })
+
+  it("rejects a modulation of a sequencer setting that is set once and left, in a current file", () => {
+    const patch = createDemoPatch()
+    patch.modulations = [
+      {
+        target: { kind: "sequencer", setting: "size" } as never,
+        cc: 20,
+        from: 1,
+        to: 8,
+      },
+    ]
+    expect(parseFile(serializeFile(createFile(patch))).ok).toBe(false)
   })
 
   it("reads a jump's Last or Not last rule, in a file from before they were dropped, as always", () => {
@@ -670,9 +699,8 @@ describe("the file format", () => {
         [3, "exclude"],
         [8, "exclude"],
       ])
+      // the sequencer's own, no longer driven, are dropped
       expect(result.patch.modulations.map(({ target }) => target)).toEqual([
-        { kind: "sequencer", setting: "transposeAmt" },
-        { kind: "sequencer", setting: "transposeFit" },
         { kind: "action", setting: "transpose" },
         { kind: "voice", voice: 1, setting: "transposeAmt" },
         { kind: "voice", voice: 2, setting: "transposeFit" },

@@ -9,11 +9,7 @@ describe("PatchSchema", () => {
   it("preserves all sequencer modulation settings through JSON", () => {
     const patch = createDefaultPatch()
     const settings: SequencerSetting[] = [
-      "size",
-      "direction",
-      "loop",
-      "transposeAmt",
-      "transposeFit",
+      "pace",
       "maxNotesPerStep",
       "syncVoices",
     ]
@@ -24,6 +20,29 @@ describe("PatchSchema", () => {
       patch.modulations,
     )
   })
+  it("rejects a sequencer modulation of a setting that is set once and left", () => {
+    const patch = createDefaultPatch()
+    for (const setting of [
+      "size",
+      "direction",
+      "loop",
+      "scale",
+      "tonic",
+      "transposeAmt",
+      "transposeFit",
+    ]) {
+      patch.modulations = [
+        {
+          target: { kind: "sequencer", setting } as never,
+          cc: 20,
+          from: null,
+          to: null,
+        },
+      ]
+      expect(validate(PatchSchema, patch).ok, setting).toBe(false)
+    }
+  })
+
   it("accepts the default patch", () => {
     expect(validate(PatchSchema, createDefaultPatch()).ok).toBe(true)
   })
@@ -78,10 +97,10 @@ describe("PatchSchema", () => {
             to: "long",
           },
           {
-            target: { kind: "sequencer", setting: "scale" },
+            target: { kind: "voice", voice: 2, setting: "rule" },
             cc: 9,
             from: "hirajoshi",
-            to: "phrygian",
+            to: "random",
           },
         ]),
       ).toEqual([
@@ -92,10 +111,10 @@ describe("PatchSchema", () => {
           to: 1,
         },
         {
-          target: { kind: "sequencer", setting: "scale" },
+          target: { kind: "voice", voice: 2, setting: "rule" },
           cc: 9,
-          from: null,
-          to: "phrygian",
+          from: "nth",
+          to: "random",
         },
       ])
     })

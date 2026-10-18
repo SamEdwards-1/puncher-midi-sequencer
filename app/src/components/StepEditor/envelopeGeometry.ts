@@ -7,7 +7,6 @@ import {
   ModulationValue,
   modulationOf,
   modulationValueAt,
-  movedScale,
   PatchJSON,
   ScaleFit,
   StepIndex,
@@ -511,7 +510,7 @@ const playable = (patch: PatchJSON, index: StepIndex) => {
  * The keys a step's notes sound on, as far as the note limit goes: as each
  * playing voice plays them, moved by its transpose, and Transpose's while
  * that is on, then fitted to the scale as its fit says — or by every
- * transpose, fit, scale and note limit the step modulates them to.
+ * transpose, fit and note limit the step modulates them to.
  * Transpose is on as its button is, `transposing`, but where the step has
  * an envelope for it. With no voice playing, the notes as they are.
  */
@@ -545,33 +544,10 @@ const stepKeys = (
     }) as boolean[],
     transposing,
   )
-  const amounts = orOwn(
-    stepModulates(patch, index, {
-      kind: "sequencer",
-      setting: "transposeAmt",
-    }) as number[],
-    patch.transposeAmt,
-  )
-  const added = [...new Set(on.flatMap((each) => (each ? amounts : [0])))]
-  // a scale a modulation moves to, as the engine takes it up
-  const tonics = orOwn(
-    stepModulates(patch, index, { kind: "sequencer", setting: "tonic" }) as (
-      | number
-      | undefined
-    )[],
-    patch.scale?.tonic,
-  )
-  const names = orOwn(
-    stepModulates(patch, index, { kind: "sequencer", setting: "scale" }) as (
-      | string
-      | null
-      | undefined
-    )[],
-    patch.scale?.name,
-  )
-  const scales = tonics.flatMap((tonic) =>
-    names.map((name) => movedScale(patch.scale, tonic, name)),
-  )
+  const added = [
+    ...new Set(on.flatMap((each) => (each ? [patch.transposeAmt] : [0]))),
+  ]
+  const scales = [patch.scale]
   return playing.flatMap((voice) => {
     const reached = (setting: VoiceSetting) =>
       stepModulates(patch, index, { kind: "voice", voice, setting })

@@ -221,3 +221,35 @@ export const savedBefore = (
   version: number,
 ): json is Record<string, unknown> =>
   isObject(json) && typeof json.version === "number" && json.version < version
+
+// Version 11 of a patch file stopped a CC driving the sequencer's size,
+// direction, loop, scale, tonic, transpose or recording fit: set once and
+// left, so a step moving them had no use. A modulation of any, from before,
+// goes; its CC's envelopes stay, sending the CC as any other does.
+const DROPPED_SEQUENCER_SETTINGS = new Set([
+  "size",
+  "direction",
+  "loop",
+  "scale",
+  "tonic",
+  "transposeAmt",
+  "transposeFit",
+])
+
+const droppedSequencerModulation = (modulation: unknown): boolean =>
+  isObject(modulation) &&
+  isObject(modulation.target) &&
+  modulation.target.kind === "sequencer" &&
+  typeof modulation.target.setting === "string" &&
+  DROPPED_SEQUENCER_SETTINGS.has(modulation.target.setting)
+
+/** A patch from a file before version 11, without modulations of the sequencer's size, direction, loop, scale, tonic, transpose or recording fit. */
+export const withoutSequencerAutomation = (patch: unknown): unknown =>
+  isObject(patch) && Array.isArray(patch.modulations)
+    ? {
+        ...patch,
+        modulations: patch.modulations.filter(
+          (modulation) => !droppedSequencerModulation(modulation),
+        ),
+      }
+    : patch

@@ -223,10 +223,7 @@ const zhHans: Translation = {
   "sequencer-modulation-remove-hint":
     "停止此 CC 对该项的调制。它的包络会保留为普通 CC。",
   "sequencer-modulation-tab-transpose-fit": "移调适配",
-  "sequencer-modulation-tab-tonic": "主音",
   "sequencer-modulation-tab-sequencer-pace": "音序步速",
-  "sequencer-modulation-tab-sequencer-transpose": "音序移调",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "录制适配",
   "sequencer-modulation-modulates": "调制对象：{target}",
   "sequencer-undo": "撤销",
   "sequencer-redo": "重做",

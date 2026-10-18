@@ -176,17 +176,17 @@ describe("envelope hot-path lookup", () => {
       from: "4th",
       to: "16th",
     }
-    const size: ModulationJSON = {
-      target: { kind: "sequencer", setting: "size" },
+    const notes: ModulationJSON = {
+      target: { kind: "sequencer", setting: "maxNotesPerStep" },
       cc: 74,
       from: 1,
       to: 4,
     }
     const items: ModulationJSON[] = [
       voice,
-      size,
+      notes,
       { ...voice, to: "8th" },
-      { ...size, to: 8 },
+      { ...notes, to: 2 },
       {
         target: { kind: "action", setting: "sync", voice: 1 },
         cc: 74,
@@ -204,7 +204,7 @@ describe("envelope hot-path lookup", () => {
     expect(modulationOf(patch, voice.target)).toBe(voice)
     expect(modulatedVoice(patch, 0, 0, 0).pace).toBe("8th")
     expect(modulatedVoice(patch, 1, 0, 0)).toBe(patch.voices[1])
-    expect(modulatedSequencer(patch, 0, 0).size).toBe(8)
+    expect(modulatedSequencer(patch, 0, 0).maxNotesPerStep).toBe(2)
     expect(
       modulatedAction(patch, 0, 0, {
         kind: "action",

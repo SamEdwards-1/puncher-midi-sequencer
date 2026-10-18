@@ -151,6 +151,23 @@ export const StripControl: FC<{
 }
 
 /**
+ * A control of a strip that no CC drives, under its name as StripControl has
+ * it, without a gear or a step's value. `className` is the control's,
+ * `rowClassName` its row's.
+ */
+export const StripPlain: FC<{
+  label: ReactNode
+  sheet?: boolean
+  className?: string
+  rowClassName?: string
+  children: ReactNode
+}> = ({ label, sheet = false, className, rowClassName, children }) => (
+  <StripRow label={label} sheet={sheet} className={rowClassName}>
+    <div className={cn("grid min-w-0", className)}>{children}</div>
+  </StripRow>
+)
+
+/**
  * Buttons in a bar, one of them lit: the value shown. An option with an
  * `icon` is drawn as it, its text its name and its tooltip. One drawn as a
  * symbol or a bare number ("+", "3") gives a `name` in words, read out and

@@ -128,17 +128,7 @@ describe("a modulation", () => {
         (setting) => ({ kind: "voice", voice: 0, setting }) as ModulationTarget,
       )
       .concat(
-        [
-          "pace",
-          "scale",
-          "transposeFit",
-          "size",
-          "direction",
-          "loop",
-          "transposeAmt",
-          "maxNotesPerStep",
-          "syncVoices",
-        ].map(
+        ["pace", "maxNotesPerStep", "syncVoices"].map(
           (setting) => ({ kind: "sequencer", setting }) as ModulationTarget,
         ),
         { kind: "action", setting: "hold" },
@@ -163,47 +153,13 @@ describe("a modulation", () => {
     }
   })
 
-  it("moves through the ten scales and none, and the twelve tonics apart", () => {
-    const scales = modulationChoices({ kind: "sequencer", setting: "scale" })
-    expect(SEQUENCER_SCALES).toHaveLength(10)
-    expect(scales).toHaveLength(11)
-    expect(scales[0]).toBeNull()
-    expect(scales[1]).toBe("major")
-    expect(modulationChoices({ kind: "sequencer", setting: "tonic" })).toEqual([
-      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
-    ])
-  })
-
-  it("starts across all of a setting's values, or for a scale it has, its ten", () => {
-    const patch = createDefaultPatch()
-    // with no scale, none and the ten
-    const none = defaultModulation(
-      patch,
-      { kind: "sequencer", setting: "scale" },
-      9,
-    )
-    expect(none.from).toBeNull()
-    expect(none.to).toBe("minorBlues")
-    expect(modulationRange(none)).toHaveLength(11)
-    expect(defaultModulation(patch, VOICE_PACE, 3)).toEqual({
+  it("starts across all of a setting's values", () => {
+    expect(defaultModulation(createDefaultPatch(), VOICE_PACE, 3)).toEqual({
       target: VOICE_PACE,
       cc: 3,
       from: "16bar",
       to: "32ndT",
     })
-    patch.scale = {
-      tonic: 2,
-      name: "dorian",
-      steps: [0, 2, 3, 5, 7, 9, 10],
-      fit: "up",
-    }
-    const scale = defaultModulation(
-      patch,
-      { kind: "sequencer", setting: "scale" },
-      9,
-    )
-    expect(scale.from).toBe("major")
-    expect(scale.to).toBe("minorBlues")
   })
 })
 
@@ -248,29 +204,6 @@ describe("modulated settings", () => {
     })
     expect(modulatedVoice(patch, 0, 0, 0.5).pace).toBe("4th")
     expect(modulatedVoice(patch, 0, 0, 1).pace).toBe("16th")
-  })
-
-  it("move the sequencer to a scale, with its steps", () => {
-    const patch = withModulation(
-      createDefaultPatch(),
-      {
-        target: { kind: "sequencer", setting: "scale" },
-        cc: 3,
-        from: null,
-        to: "minor",
-      },
-      [
-        [0, 127],
-        [1, 0],
-      ],
-    )
-    expect(modulatedSequencer(patch, 0, 0).scale).toEqual({
-      tonic: 0,
-      name: "minor",
-      steps: [0, 2, 3, 5, 7, 8, 10],
-      fit: "up",
-    })
-    expect(modulatedSequencer(patch, 1, 0).scale).toBeNull()
   })
 
   it("make a step last as long as the sequencer's pace as it lands", () => {

@@ -40,8 +40,6 @@ import {
   guessScales,
   SEQUENCER_SCALE_CHOICES,
   scaleLabel,
-  scaleNameLabel,
-  TONICS,
   weightsOfNotes,
 } from "../theory/scales"
 import { modulationSettingName } from "./input"
@@ -252,10 +250,6 @@ export const modulationValueName = (
   switch (target.setting) {
     case "gate":
       return Math.round((value as number) * 100)
-    case "tonic":
-      return TONICS[value as number]
-    case "scale":
-      return value === null ? "none" : scaleNameLabel(value as string)
     case "preset":
       // a preset's id, or none for the voice's own dots as drawn
       return value === null ? "none" : (value as string)

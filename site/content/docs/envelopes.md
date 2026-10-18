@@ -51,5 +51,5 @@ The first value sends when the sequencer enters the step. The rest follows durin
 
 Drag the ruler **up** to zoom in, **down** to zoom out, and **sideways** to scroll. Without dragging, use the zoom out, zoom in, and zoom to fit buttons at the ruler's right end, and click the ruler to center the view there. From the keyboard, Tab to the ruler: **←** / **→** scroll, **Page Up** / **Page Down** scroll by a whole view, **Home** / **End** go to the step's start or end, and **+**, **−**, and **0** zoom in, out, and to fit. The toggle in the ruler's corner, over the keys, reduces the piano roll to the keys used in the sequence. Keys that don't fit scroll inside the roll.
 
-The selected CC tab stays open when you change steps. On a step without that CC, it appears as an empty lane. Drawing there creates the envelope for that step.
+The selected CC tab stays open when you change steps. On a step without that CC, it appears as an empty lane. Drawing there creates the envelope for that step. A CC that drives a setting (see [Modulation](/docs/modulation)) has its tab on every step once any step has an envelope for it, dimmed where the step has none, so you can draw it into any step.
 

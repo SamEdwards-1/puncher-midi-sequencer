@@ -42,7 +42,7 @@ const MODULATION = object(
   {
     setting: oneOf(
       MODULATION_SETTING_NAMES,
-      "The setting the CC drives: a voice's enabled, pace, gate, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; a voice's rhythm, as its Presets panel sets it: preset, which changes only the dots that start while a step's envelope holds a preset other than what they are, within one loop of the pattern from the step's start, never the voice's length, pace or rule; or euclidean_hits, euclidean_length or euclidean_rotate, which redraw the voice's dots for a whole step whose value differs from what they are, as it lands — a voice's preset and its Euclidean settings can't both be modulated; one of a voice's dots' articulation, ratchet, probability or condition; the sequencer's pace, tonic, scale, transpose_amt, transpose_fit, size, direction, loop, max_notes_per_step or sync_voices; or the hold, flip or transpose action",
+      "The setting the CC drives: a voice's enabled, pace, gate, rule, transpose_amt, transpose_fit, pattern_length, channel or instrument, or its sync; a voice's rhythm, as its Presets panel sets it: preset, which changes only the dots that start while a step's envelope holds a preset other than what they are, within one loop of the pattern from the step's start, never the voice's length, pace or rule; or euclidean_hits, euclidean_length or euclidean_rotate, which redraw the voice's dots for a whole step whose value differs from what they are, as it lands — a voice's preset and its Euclidean settings can't both be modulated; one of a voice's dots' articulation, ratchet, probability or condition; the sequencer's pace, max_notes_per_step or sync_voices (its size, direction, loop, scale, tonic, transpose and fit are set once and can't be modulated); or the hold, flip or transpose action",
     ),
     voice: integer(
       "The voice whose setting it is, 1 to 4: needed for a voice's settings, its dots' and sync. Without one, pace, transpose_amt and transpose_fit are the sequencer's",
@@ -118,11 +118,6 @@ const readTarget = (
         )
       }
       return { kind: "action", setting, voice }
-    case "tonic":
-    case "scale":
-    case "size":
-    case "direction":
-    case "loop":
     case "maxNotesPerStep":
     case "syncVoices":
       if (voice !== null) {
@@ -132,8 +127,6 @@ const readTarget = (
       }
       return { kind: "sequencer", setting }
     case "pace":
-    case "transposeAmt":
-    case "transposeFit":
       return voice === null
         ? { kind: "sequencer", setting }
         : { kind: "voice", voice, setting }
@@ -149,7 +142,7 @@ const readTarget = (
 
 /**
  * Settings bound to CCs, as a setting's gear makes them: what makes the
- * steps' envelopes change a voice's pace or the scale as the sequence
+ * steps' envelopes change a voice's pace or the sequencer's as the sequence
  * plays. All of it one undo, or none of it if any can't be done.
  */
 export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
@@ -157,7 +150,7 @@ export const modulationsTool = ({ stores, view, edit }: ToolContext) =>
     name: "set_modulations",
     title: "Bind settings to CCs",
     description:
-      "Makes, changes or removes modulations, as a setting's gear does. A modulation lets a CC drive a setting — a voice's pace, rule or transpose, the scale, an action — so a step with an envelope for that CC sets the setting as the envelope goes, across that step, and a step without one leaves the setting as it is. The CC's values 0 to 127 spread evenly over the setting's values from `from` to `to`. A setting has at most one modulation, and a CC drives one setting. Changing a modulation takes the envelopes on its CC along, so each step plays as it did wherever it can. List each by its setting, and a voice's by its voice, with only what should change; the whole call is one entry in the app's undo history. The first voice whose setting is modulated is shown, its card opened in the lanes with the setting's gear in it, which also makes it the voice Sync plays. Then draw envelopes for the CC with set_steps: each modulation returned lists the CC value that stands for each of its setting's values.",
+      "Makes, changes or removes modulations, as a setting's gear does. A modulation lets a CC drive a setting — a voice's pace, rule or transpose, the sequencer's pace, an action — so a step with an envelope for that CC sets the setting as the envelope goes, across that step, and a step without one leaves the setting as it is. The CC's values 0 to 127 spread evenly over the setting's values from `from` to `to`. A setting has at most one modulation, and a CC drives one setting. Changing a modulation takes the envelopes on its CC along, so each step plays as it did wherever it can. List each by its setting, and a voice's by its voice, with only what should change; the whole call is one entry in the app's undo history. The first voice whose setting is modulated is shown, its card opened in the lanes with the setting's gear in it, which also makes it the voice Sync plays. Then draw envelopes for the CC with set_steps: each modulation returned lists the CC value that stands for each of its setting's values.",
     input: object(
       {
         modulations: list(

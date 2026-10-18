@@ -226,10 +226,7 @@ const th: Translation = {
   "sequencer-modulation-remove-hint":
     "หยุดให้ CC โมดูเลตค่านี้ เอนเวโลปของ CC จะยังอยู่ในฐานะ CC",
   "sequencer-modulation-tab-transpose-fit": "ย้ายคีย์เข้าสเกล",
-  "sequencer-modulation-tab-tonic": "โทนิก",
   "sequencer-modulation-tab-sequencer-pace": "อัตรา Seq",
-  "sequencer-modulation-tab-sequencer-transpose": "ย้ายคีย์ Seq",
-  "sequencer-modulation-tab-sequencer-transpose-fit": "อัดเข้าสเกล",
   "sequencer-modulation-modulates": "โมดูเลต {target}",
   "sequencer-undo": "เลิกทำ",
   "sequencer-redo": "ทำซ้ำ",

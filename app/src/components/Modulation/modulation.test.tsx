@@ -106,10 +106,6 @@ afterEach(() => {
 
 describe("modulating a setting", () => {
   it.each([
-    ["Size", "size", "1", "64"],
-    ["Direction", "direction", "Forwards", "Random+"],
-    ["Loop", "loop", "Recorded", "Custom"],
-    ["Transpose", "transposeAmt", "-24", "+24"],
     ["Notes per step", "maxNotesPerStep", "1", "4"],
   ])("creates a modulation for %s with its full range", (label, setting, from, to) => {
     setup()
@@ -157,21 +153,29 @@ describe("modulating a setting", () => {
         name: "Modulation settings: Voice 1 · Velocity",
       }),
     ).toBeNull()
-    for (const setting of [
-      "Pace",
-      "Scale",
-      "Recording fit",
-      "Size",
-      "Direction",
-      "Loop",
-      "Transpose",
-      "Notes per step",
-    ]) {
+    for (const setting of ["Pace", "Notes per step"]) {
       expect(
         sequencer().getByRole("button", {
           name: `Modulation settings: Sequencer · ${setting}`,
         }),
       ).toBeInTheDocument()
+    }
+    // set once and left: a step moving them has no use
+    for (const setting of [
+      "Scale",
+      "Scale tonic",
+      "Recording fit",
+      "Size",
+      "Direction",
+      "Loop",
+      "Transpose",
+    ]) {
+      expect(
+        sequencer().queryByRole("button", {
+          name: `Modulation settings: Sequencer · ${setting}`,
+        }),
+        setting,
+      ).toBeNull()
     }
     // the gear takes no part in naming its field
     expect(voices().getByLabelText("Pace")).toHaveValue("8th")
@@ -632,7 +636,7 @@ describe("modulating an action", () => {
 })
 
 describe("the sequencer's scale", () => {
-  it("offers the ten scales its modulation reaches, and the tonics apart", () => {
+  it("offers the ten scales, and chromatic last", () => {
     setup()
     // with no notes, nothing found in them heads the list; chromatic, no
     // scale at all, ends it
@@ -649,34 +653,6 @@ describe("the sequencer's scale", () => {
       "minor pentatonic",
       "minor blues",
       "Chromatic",
-    ])
-
-    fireEvent.click(gear("Sequencer · Scale"))
-    const from = screen.getByLabelText("Sequencer · Scale From")
-    expect((from as HTMLSelectElement).options).toHaveLength(11)
-    // with no scale, from none to the last
-    expect(from).toHaveDisplayValue("Chromatic")
-    expect(screen.getByLabelText("Sequencer · Scale To")).toHaveDisplayValue(
-      "minor blues",
-    )
-
-    fireEvent.click(gear("Sequencer · Scale tonic"))
-    const tonics = screen.getByLabelText(
-      "Sequencer · Scale tonic From",
-    ) as HTMLSelectElement
-    expect([...tonics.options].map((option) => option.text)).toEqual([
-      "C",
-      "C#",
-      "D",
-      "D#",
-      "E",
-      "F",
-      "F#",
-      "G",
-      "G#",
-      "A",
-      "A#",
-      "B",
     ])
   })
 })
@@ -701,7 +677,7 @@ describe("on a phone", () => {
     )
     expect(queryFrame()).toBeNull()
 
-    fireEvent.click(gear("Sequencer · Direction"))
+    fireEvent.click(gear("Sequencer · Pace"))
     fireEvent.click(screen.getByRole("button", { name: "Modulate" }))
 
     // the sheet goes with the grid's tab
@@ -712,7 +688,7 @@ describe("on a phone", () => {
       "aria-selected",
       "true",
     )
-    expect(screen.getByRole("tab", { name: "Direction" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Seq pace" })).toHaveAttribute(
       "aria-selected",
       "true",
     )
