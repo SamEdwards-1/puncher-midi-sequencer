@@ -91,16 +91,6 @@ describe("the envelope editor", () => {
     it("follow the voice's scale fit, though it doesn't transpose", () => {
       setup([], (start) => ({
         ...setStepNotes(setStepNotes(start, 0, [66]), 5, [72, 76]),
-        // voice 1's notes alone: the disabled voices', outlined in the roll,
-        // keep rows of their own
-        voices: start.voices.map((voice) =>
-          voice.enabled
-            ? voice
-            : {
-                ...voice,
-                pattern: voice.pattern.map((dot) => ({ ...dot, on: false })),
-              },
-        ),
         scale: {
           tonic: 0,
           name: "major",
@@ -122,10 +112,11 @@ describe("the envelope editor", () => {
       expect(played()).toEqual(["65", "65"])
       expect(keys()).toBe("65-76")
 
-      // left out, it leaves no row behind
+      // left out, it leaves no row behind: not Down's F4, only the G4 the
+      // disabled voices, still fitting up, are outlined at
       fitTo("Exclude")
       expect(played()).toEqual([])
-      expect(keys()).toBe("72-76")
+      expect(keys()).toBe("67-76")
 
       fitTo("Ignore")
       expect(played()).toEqual(["66", "66"])

@@ -20,7 +20,8 @@ let clock: FakeClock
 let ticker: ManualTicker
 
 // how many times a step's preview has been made, each a play of the
-// sequence up to it
+// sequence up to it. Step 1's come in twos: the step as it plays, and the
+// step with every voice switched on, for the disabled voices' outlines.
 const made = () => rootStore.stepWork.made
 const patch = () => rootStore.sequencerStore.patch
 const edit = (change: (patch: PatchJSON) => PatchJSON) =>
@@ -53,7 +54,9 @@ const runFor = (ms: number) =>
 /**
  * Quarter-note steps at 120 BPM, and a step 1 holding middle C, with an
  * envelope on CC 74 driving nothing: voices 1 and 2 both play it in 8ths,
- * colliding on each dot; voices 3 and 4 play nothing. Nothing else holds anything, so the sequence plays
+ * colliding on each dot. Voices 3 and 4 are disabled with every dot on, as
+ * a new patch has them, so the roll outlines what they would play. Nothing
+ * else holds anything, so the sequence plays
  * step 1 over and over. Step 1 is open on its Velocity lane, with both the
  * pattern dots and the graph showing what it plays.
  */
@@ -71,16 +74,6 @@ beforeEach(() => {
   let start: PatchJSON = { ...createDefaultPatch(), pace: "4th" }
   start = setStepNotes(start, 0, [60])
   start = setVoice(start, 1, { enabled: true })
-  // voices 3 and 4, disabled, with no dot on: nothing for the roll to
-  // outline, so no preview is made of the voices they would play
-  for (const voice of [2, 3]) {
-    start = setVoice(start, voice, {
-      pattern: start.voices[voice].pattern.map((dot) => ({
-        ...dot,
-        on: false,
-      })),
-    })
-  }
   start = addEnvelope(start, 0, {
     cc: 74,
     channel: 1,
@@ -117,15 +110,16 @@ describe("a step's preview, shared by the panels showing it", () => {
     expect(frame()).toBeTruthy()
     expect(velocities()).toEqual([64, 64])
     expect(marks(1, 1)).toEqual([0])
-    expect(made()).toBe(1)
+    expect(made()).toBe(2)
 
-    // once for each step selected, and kept for going back to
+    // once for each step selected, and kept for going back to; step 2,
+    // holding nothing, has nothing to outline
     selectStep(2)
     expect(velocities()).toEqual([])
-    expect(made()).toBe(2)
+    expect(made()).toBe(3)
     selectStep(1)
     expect(velocities()).toEqual([64, 64])
-    expect(made()).toBe(2)
+    expect(made()).toBe(3)
   })
 
   it("is not made again for edits the step does not hear", () => {
@@ -144,17 +138,17 @@ describe("a step's preview, shared by the panels showing it", () => {
     )
     expect(patch().steps[0].envelopes[0].points[0].value).toBe(100)
 
-    expect(made()).toBe(1)
+    expect(made()).toBe(2)
     expect(marks(1, 1)).toEqual([0])
   })
 
   it("is made again for an edit the step hears", () => {
     edit((patch) => setVoice(patch, 0, { velocity: 100 }))
-    expect(made()).toBe(2)
+    expect(made()).toBe(4)
     expect(velocities()).toEqual([100, 100])
     // voice 1 an octave up, apart from voice 2
     edit((patch) => setVoice(patch, 0, { transposeAmt: 12 }))
-    expect(made()).toBe(3)
+    expect(made()).toBe(6)
     expect(marks(1, 1)).toEqual([])
   })
 
@@ -166,16 +160,17 @@ describe("a step's preview, shared by the panels showing it", () => {
     expect(marks(1, 3)).toEqual([0])
     const before = made()
 
-    // an edit is heard in the round, with no preview made for it
+    // an edit is heard in the round, with no preview made for it but the
+    // outlines', which the round, sounding no disabled voice, can't give
     edit((patch) => setVoice(patch, 0, { velocity: 100 }))
     expect(velocities()).toEqual([100, 100])
     expect(marks(1, 3)).toEqual([0])
-    expect(made()).toBe(before)
+    expect(made()).toBe(before + 1)
 
     // stopped, the step is as the sequence first reaches it
     act(() => rootStore.player.stop())
     expect(marks(1, 1)).toEqual([0])
     expect(velocities()).toEqual([100, 100])
-    expect(made()).toBe(before + 1)
+    expect(made()).toBe(before + 2)
   })
 })
