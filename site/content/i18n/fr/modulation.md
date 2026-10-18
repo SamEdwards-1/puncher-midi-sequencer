@@ -21,15 +21,13 @@ Cliquez de nouveau sur l’engrenage pour changer l’assignation, retrouver les
 
 ## Quand les changements s’appliquent {#timing}
 
-La cadence au début du pas détermine sa durée. Les voix suivent leurs enveloppes en jouant. Taille, Direction et Boucle sont lues sur le pas sortant à chaque transition. **Sync des voix** est lue à l’entrée : la valeur Off/On initiale décide du redémarrage. Modifier Taille ou Notes par pas conserve les notes et pas stockés.
+La **Cadence** du séquenceur à l’entrée du pas fixe sa durée. **Sync des voix** lit sa valeur Off/On à l’entrée. **Notes par pas** change la limite active sans supprimer les notes stockées. Les réglages des voix suivent leurs enveloppes pendant le jeu.
 
-**Hold**, **Sync**, **Flip** et **Transpose** acceptent leurs enveloppes Off/On via leurs engrenages. Hold et Flip sont lus en fin de pas, Sync à l’entrée et Transpose à chaque note. Leurs petites icônes dans le titre de la grille montrent les mêmes engrenages au survol.
+Les actions **Hold**, **Sync**, **Flip** et **Transpose** acceptent des enveloppes Off/On via leurs engrenages, y compris les petites icônes au-dessus de la grille. Hold et Flip sont lus en fin de pas, Sync à l’entrée et Transpose à chaque note. Hold laissé sur On à la fin peut répéter le pas indéfiniment.
 
-**Activer** possède un engrenage lu à chaque pastille pour couper ou réintroduire une voix. Muet et Solo changent la valeur enregistrée, utilisée sans enveloppe.
+La modulation d’activation d’une voix est lue à chaque pastille ; Muet et Solo changent la valeur enregistrée. **Canal** change le canal des nouvelles notes. **Instrument** envoie un changement de programme avant la note suivante si nécessaire, puis reprend la valeur enregistrée sur un pas sans enveloppe. Les exports MIDI incluent ces programmes.
 
-**Canal** déplace les nouvelles notes vers le canal modulé. **Instrument** envoie au synthé intégré un changement de programme avant la note suivante quand l’instrument change, puis revient à la valeur propre sur un pas sans enveloppe. Ces programmes sont inclus dans les exports MIDI.
-
-La **Gamme** possède deux engrenages, tonique et gamme : on peut moduler l’une ou les deux. La tonique seule garde la gamme du patch. Les anciens patches conservent la plage de noms de leur modulation de gamme.
+**Taille**, **Direction**, **Boucle**, **Gamme**, tonique, **Transposition** et **Ajustement à l’enregistrement** du séquenceur ne sont plus modulables. À l’ouverture, les anciens patches perdent ces liaisons mais gardent leurs enveloppes comme CC ordinaires. La transposition et l’ajustement à la gamme propres à chaque voix restent modulables.
 
 ## Moduler une pastille {#dot-options}
 

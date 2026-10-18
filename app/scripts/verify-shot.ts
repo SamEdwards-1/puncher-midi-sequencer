@@ -46,6 +46,7 @@ Options
   --width <px>           viewport width (default 1440; under 768 is the phone layout)
   --height <px>          viewport height (default 900)
   --dpr <n>              device scale factor (default 1; 2 for crisp crops)
+  --clip <selector>      capture one visible element instead of the viewport
   --theme light|dark     prefers-color-scheme (default dark)
   --wait <ms>            settle time before the shot (default 600)
   --allow-error <regex>  a console error matching this doesn't fail the run (repeatable)
@@ -76,6 +77,7 @@ type Options = {
   width: number
   height: number
   dpr: number
+  clip: string | null
   theme: "light" | "dark"
   wait: number
   allow: RegExp[]
@@ -104,6 +106,7 @@ const parse = (argv: string[]): Options => {
     width: 1440,
     height: 900,
     dpr: 1,
+    clip: null,
     theme: "dark",
     wait: 600,
     allow: [],
@@ -135,6 +138,9 @@ const parse = (argv: string[]): Options => {
         break
       case "--dpr":
         options.dpr = number(flag, value)
+        break
+      case "--clip":
+        options.clip = value
         break
       case "--wait":
         options.wait = number(flag, value)
@@ -295,6 +301,8 @@ const launchEdge = async (
     path,
     [
       "--headless=new",
+      // Software compositing avoids tiled/corrupted dialog captures on Windows.
+      "--disable-gpu",
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       "--no-first-run",
@@ -546,7 +554,24 @@ const run = async (options: Options, cdp: Cdp, url: string) => {
   await sleep(500)
 
   const shoot = async () => {
-    const { data } = await cdp.send("Page.captureScreenshot", { format: "png" })
+    const clip =
+      options.clip === null
+        ? undefined
+        : await evaluate(
+            cdp,
+            `(() => {
+      const el = document.querySelector(${JSON.stringify(options.clip)})
+      if (!el) throw new Error("Screenshot clip target not found")
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) throw new Error("Screenshot clip target is hidden")
+      return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height, scale: 1 }
+    })()`,
+          )
+    const { data } = await cdp.send("Page.captureScreenshot", {
+      format: "png",
+      clip,
+      captureBeyondViewport: false,
+    })
     mkdirSync(dirname(options.out), { recursive: true })
     writeFileSync(options.out, Buffer.from(data, "base64"))
     process.stdout.write(`${options.out}\n`)

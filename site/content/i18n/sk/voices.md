@@ -11,7 +11,7 @@ Každý má tempo bodov, **Gate** (podiel znejúcej noty na trvaní bodu), pravi
 
 Sekvencer vyberá akord. Každý aktívny bod vyberie jednu notu podľa **Pravidla**. Bez nôt mlčí; pri jednej ju hrajú všetky pravidlá.
 
-![Hlas 4 na štvrtom bode s väzbou pri 3:3, možnosti pod bodmi a ostatné hlasy malé.](/screenshots/voices.png)
+![Hlas 4 otvorený na bode 4, nastavenia nad vzorom a možnosti bodu pod ním. Ostatné hlasy zostávajú viditeľné.](/screenshots/voices.png)
 
 ## Výber pravidla noty {#note-rules}
 
@@ -32,7 +32,7 @@ Sekvencer vyberá akord. Každý aktívny bod vyberie jednu notu podľa **Pravid
 
 ## Úprava vzoru {#pattern-dots}
 
-Vzor má **1–16 bodov**. Klik prepne a otvorí hlas, pravý klik či dlhé podržanie otvorí bez zmeny. Karta má hore nastavenia, pri číslovaných bodoch dĺžku a dole možnosti: zapnutie, artikuláciu, akcent, dynamiku, ratchet, pravdepodobnosť, podmienku. Kopírovať, prilepiť, posunúť, vymeniť, vložiť, reset sú vpravo alebo v **⋯**. Okrem akcentu a dynamiky majú možnosti pri ukázaní koliesko [modulácie](/docs/modulation#dot-options); aj nastavenia hlasu okrem dynamiky, pri Stlmiť pre aktiváciu. Ratchet opakuje vnútri bodu, pravdepodobnosť a [podmienky](#dot-conditions) rozhodujú o hraní.
+Vzor má **1–16 bodov**. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Karta má hore nastavenia, pri číslovaných bodoch dĺžku a dole možnosti: zapnutie, artikuláciu, akcent, dynamiku, ratchet, pravdepodobnosť, podmienku. Kopírovať, prilepiť, posunúť, vymeniť, vložiť, reset sú vpravo alebo v **⋯**. Okrem akcentu a dynamiky majú možnosti pri ukázaní koliesko [modulácie](/docs/modulation#dot-options); aj nastavenia hlasu okrem dynamiky, pri Stlmiť pre aktiváciu. Ratchet opakuje vnútri bodu, pravdepodobnosť a [podmienky](#dot-conditions) rozhodujú o hraní.
 
 Iný bod vyberiete klikom, pravým klikom, šípkami, Home či End. Zatvoriť alebo Esc zavrie kartu. Ostatné hlasy malé hneď ukazujú zmeny. Rolka orámuje noty bodu a prvú označí číslom, notou a dynamikou. Na telefóne **Možnosti** dole otvoria list. Pozri [telefón](/docs/the-interface#phone).
 
@@ -40,7 +40,7 @@ Ratchet delí bod, pravdepodobnosť ho vypĺňa pomerne, akcent mení veľkosť,
 
 ## Zarovnanie s rolkou {#against-the-roll}
 
-Šípky pri zatvorení natiahnu dráhy na celú šírku rolky a body na časy ich nôt. Krátky vzor sa opakuje, začiatky majú farebnú prerušovanú čiaru a za bodmi pokračuje mriežka i tienenie dôb. Zoom a posun sledujú pravítko. Opakovaný bod je stále ten istý: klik ho prepne a vyberie, šípky idú časovým poradím. Ostatné hlasy ukazujú iba čísla.
+Šípky pri zatvorení natiahnu dráhy na celú šírku rolky a body na časy ich nôt. Krátky vzor sa opakuje, začiatky majú farebnú prerušovanú čiaru a za bodmi pokračuje mriežka i tienenie dôb. Zoom a posun sledujú pravítko. Opakovaný bod je stále ten istý: klik ho vyberie, ďalší ho prepne vo všetkých opakovaniach, šípky idú časovým poradím. Ostatné hlasy ukazujú iba čísla.
 
 Otvorený zostáva jeden hlas: rozšírenie ostatné zavrie, otvorenie iného zavrie predošlý. Vnútorné šípky alebo Esc vrátia stĺpce; ďalší Esc zavrie hlas. Aj zatvorenie vráti stĺpce. Na telefóne zostávajú vždy.
 
@@ -64,7 +64,7 @@ Patria patchu a ukladajú sa s ním, takže aj obálky znejú rovnako inde. Nov�
 
 ## Výber bodov {#select-dots}
 
-Ťahajte obdĺžnik v paneli Vzory mimo ovládačov: z bodu, vedľa krátkeho vzoru, z prázdnej karty či medzi dráhami. Vyberá jednu dráhu po koniec vzoru: začiatkovú; mimo dráhy otvorenú, ak ju zasiahne, inak najbližší zasiahnutý riadok k začiatku. Krúžok otvoreného bodu zmizne a počas ťahania ho dostanú vybrané. Zavretý hlas sa po pustení otvorí na prvom. Bez dosiahnutia ďalšieho bodu ide o klik. **Shift + klik / šípky / Home / End** vyberá od otvoreného. Na telefóne myš začína medzi bodmi; prst podrží bod otvoreného hlasu a ťahá.
+Ťahajte obdĺžnik v paneli Vzory mimo ovládačov: z bodu, vedľa krátkeho vzoru, z prázdnej karty či medzi dráhami. Vyberá jednu dráhu vrátane vyblednutých bodov za koncom vzoru: začiatkovú; mimo dráhy otvorenú, ak ju zasiahne, inak najbližší zasiahnutý riadok k začiatku. Krúžok otvoreného bodu zmizne a počas ťahania ho dostanú vybrané. Zavretý hlas sa po pustení otvorí na prvom. Bez dosiahnutia ďalšieho bodu ide o klik. **Shift + klik / šípky / Home / End** vyberá od otvoreného. Na telefóne myš začína medzi bodmi; prst podrží bod otvoreného hlasu a ťahá.
 
 Možnosti ukazujú počet a menia zapnutie, artikuláciu, akcent, dynamiku, ratchet, pravdepodobnosť či podmienku naraz. Rozdielne hodnoty sú **Zmiešané**, prázdny zoznam či bez voľby; zmiešaný vypínač zapne všetky. Dynamika ukáže rozsah (89–99): tlačidlá, ťah či šípky posunú všetky rovnako, zadanie presunie minimum. Kolieska nie sú, CC riadi jeden bod. Prilepenie a reset platia na všetky, kopírovanie a presuny čakajú na jeden bod.
 
@@ -72,7 +72,7 @@ Panel píše **Len na 4 vybrané body**. Náhľad i aplikácia vezmú príslušn
 
 Klik, pravý klik, šípky bez Shift alebo podržanie vyberú jeden bod. **Všetky body**, Esc aj zavretie hlasu zrušia skupinu.
 
-![Predvoľby hlasu 1 skúšajú Son clave 3–2 prerušovanými bodmi, pod nimi euklidovské hodnoty, tempo a úpravy.](/screenshots/presets.png)
+![Panel predvolieb hlasu 1 so zvýrazneným Son clave 3–2 a prerušovaným náhľadom bodov, euklidovskými ovládačmi, tempom a úpravami vzoru.](/screenshots/presets.png)
 
 ## Euklidovské rytmy a úpravy {#euclidean}
 

@@ -60,7 +60,7 @@ PUNCHER มีเครื่องมือ 19 อย่าง เอเจน�
 1. เปิด `chrome://flags/#enable-webmcp-testing`
 2. ตั้ง **WebMCP for testing** เป็น **Enabled** แล้วเปิด Chrome ใหม่
 
-เบราว์เซอร์อื่นและแอปที่ใช้ Chromium อื่นยังไม่มี WebMCP ในเบราว์เซอร์เหล่านั้น PUNCHER จะไม่เสนอเครื่องมือ และไม่มีอะไรอื่นเปลี่ยน
+การรองรับของเบราว์เซอร์ยังเปลี่ยนแปลงอยู่ [Microsoft Edge ก็มี WebMCP origin trial](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a) ขั้นตอนนี้สำหรับ Chrome PUNCHER แสดงเครื่องมือเฉพาะเมื่อหน้าเว็บเปิดใช้ WebMCP API ชื่อเบราว์เซอร์เพียงอย่างเดียวไม่รับประกันว่าจะใช้ได้ หากไม่มี API ซีเควนเซอร์ยังทำงานตามปกติ
 
 ## ลองใช้ {#try-it}
 

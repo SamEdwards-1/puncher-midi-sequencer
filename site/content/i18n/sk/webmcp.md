@@ -58,7 +58,7 @@ Lokálne či na inej adrese:
 1. Otvorte `chrome://flags/#enable-webmcp-testing`.
 2. Zapnite **WebMCP for testing** na Enabled a reštartujte Chrome.
 
-Iné prehliadače a aplikácie Chromium zatiaľ WebMCP nemajú. Nástroje sa neponúknu, ostatné funguje rovnako.
+Dostupnosť sa mení: [Microsoft Edge tiež ponúka skúšobnú verziu WebMCP](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a). Tento postup je pre Chrome. PUNCHER sprístupní nástroje iba vtedy, keď má stránka zapnuté API WebMCP; názov prehliadača sám prístup nezaručí. Bez API sekvencer funguje normálne.
 
 ## Vyskúšanie {#try-it}
 

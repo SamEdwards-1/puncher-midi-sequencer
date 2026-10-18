@@ -21,17 +21,13 @@ Click the gear again to change the mapping, find the affected steps, or remove t
 
 ## When changes take effect {#timing}
 
-A step's duration is determined by the sequencer pace when the step begins. Voices follow their envelopes as they play. **Sync voices** is read as each step begins, so its envelope's Off/On value at the start of the step decides whether the voices restart there. Changes to Notes per step keep the underlying stored steps and notes.
+A step’s duration is set by the sequencer **Pace** when the step begins. **Sync voices** reads its Off/On value at step entry. **Notes per step** can change the active note limit without deleting stored notes. Voice settings follow their envelopes as the voice plays.
 
-**Hold**, **Sync**, **Flip**, and **Transpose** also accept modulation from their action buttons' gears. Their envelopes use Off and On. Hold and Flip are read at step end, Sync at step entry, and Transpose at each note.
+**Hold**, **Sync**, **Flip**, and the performance **Transpose** action accept Off/On envelopes through their gears, including the small icons above the grid. Hold and Flip are read at step end, Sync at step entry, and Transpose at each note. Hold left On at the end can keep repeating the step.
 
-A voice's **Enable** switch has a gear too, with Off and On, so an envelope can mute or bring in a voice on chosen steps. It is read at each of the voice's dots. Mute and solo change the saved value, which steps without an envelope keep.
+A voice’s **Enable** modulation is read at each dot; Mute and Solo change its saved value. **Channel** changes the channel of new notes. **Instrument** sends a program change before the next note when the instrument changes, and returns to the saved instrument on a step without an envelope. MIDI exports include these program changes.
 
-A voice's **Channel** and **Instrument** have gears as well. A modulated channel moves the voice's notes to another MIDI channel as they start. A modulated instrument sends the built-in synth a program change before the voice's next note whenever the instrument changes, and switches back on steps without an envelope. MIDI exports include those program changes.
-
-The sequencer's **Size**, **Direction**, **Loop**, **Scale** (with its tonic), **Transpose** and **Recording fit** have no gear: they are set once and left, so a step moving them has no use. Patches saved with a modulation of any of them open without it, and its envelopes stay as plain CCs. A voice's own Transpose and Scale fit keep their gears.
-
-The small **Hold**, **Sync**, **Flip**, and **Transpose** icons in the grid's title bar show the same gears on hover as the buttons under the grid.
+The sequencer’s **Size**, **Direction**, **Loop**, **Scale**, tonic, **Transpose**, and **Recording fit** cannot be modulated. Older patches discard those bindings on load but keep their envelopes as ordinary CCs. A voice’s own Transpose and Scale fit still support modulation.
 
 ## Modulate one dot {#dot-options}
 

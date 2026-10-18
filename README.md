@@ -10,7 +10,7 @@ It plays through a built-in SoundFont synth, and sends MIDI to anything on
 your machine — [Signal](https://signalmidi.app), a DAW, or hardware — and
 records from any MIDI keyboard.
 
-![The midiseq window: the sequencer's settings on the left; in the middle the grid, the step editor's header, the four voices' pattern lanes with voice 1 open, and the piano roll; the voice settings on the right](screenshots/midiseq.png)
+![The PUNCHER window: sequencer settings above the grid, the step editor, four pattern lanes with Voice 1 open, and the piano roll below](screenshots/midiseq.png)
 
 Reading the window above: the **sequencer**'s settings are on the left, the
 **grid**, the selected step's **editor**, the voices' **patterns** and the
@@ -126,7 +126,7 @@ on the step it paused on. Following leaves your selection alone: **Stop**
 goes back to the step you had selected, or the last one you clicked while
 it played.
 
-<img src="screenshots/grid.png" width="600" alt="The grid's first two rows: jumps from 3 to 6, 8 to 1 and 12 to 14 as pairs of coloured markers, step 8 selected, step 11 a rest and step 15 a skip">
+<img src="screenshots/grid.png" width="600" alt="The grid with step 8 selected, colored jump markers, a rest on step 11 and a skip on step 15">
 
 A step can be a **Rest** — visited, but silent bar its CCs — or a **Skip**,
 never visited. Set it in the step editor.
@@ -163,7 +163,7 @@ Down the left are the sequencer's own settings:
 - **Transpose** — how far the **Transpose** action moves new notes, up to 24
   semitones either way — and its **Scale fit** (see [Scales](#scales)).
 
-<img src="screenshots/sequencer.png" width="380" alt="The sequencer's settings: Size, Pace, Direction, Loop, Sync voices, Notes per step, Scale, the detected scales, Transpose and Recording fit">
+<img src="screenshots/sequencer.png" width="1280" alt="The sequencer settings row: size, pace, direction, loop, Sync voices, Notes per step, scale, transpose and Recording fit">
 
 ### Scales
 
@@ -218,7 +218,7 @@ that step shows a target icon for each jump that leads to it, in a row along
 its bottom edge. An empty step between
 two steps with notes shows as a rest, its icon in place of the number.
 
-<img src="screenshots/step-editor.png" width="693" alt="The step editor for step 8: its header with the notes E3, G#3, B3 and D4, Copy, Paste, Clear and Normal; below it the four notes, the G#3 in red with a warning, beside the A minor keys; then its jump: always, 50% of the time, to step 1, otherwise the next step">
+<img src="screenshots/step-editor.png" width="693" alt="Step 8 with E3, G#3, B3 and D4; G#3 is outside C major. The jump rule sits beside Add note below the notes">
 
 **Jumps** are what make a sequence wander. Any step can jump to any other step
 when its rule passes — always, every third visit, 25% of the time, and so on.
@@ -257,7 +257,7 @@ Velocity tab's row sets its voice's velocity; a CC's sets its number and
 channel. When there are more tabs than fit on the row, the rest wait in a
 menu at its end, beside the **+**; the open tab always stays on the row.
 
-<img src="screenshots/velocity.png" width="693" alt="Voice 1's Velocity tab: a lollipop for each of its notes, one raised onto the accent line above and showing 100, the other voices' notes dimmed behind">
+<img src="screenshots/velocity.png" width="693" alt="Voice 1 velocity controls with the other voices behind; disabled voices remain visible as dashed previews">
 
 CCs each get a tab too, with their own number and channel, and an envelope: a
 line of breakpoints drawn across the step, over a piano roll of the notes the
@@ -277,7 +277,7 @@ point; pick one with the buttons beside **Draw**. New envelopes step, and a
 knob recorded into one comes back as the steps it sent. Envelopes saved
 before this choice existed ramp, as they always did.
 
-<img src="screenshots/cc-envelope.png" width="693" alt="A CC 74 (Brightness) envelope ramping across step 8 over the step's notes in each voice's colour, the mouse on a point reading 88">
+<img src="screenshots/cc-envelope.png" width="693" alt="A CC 74 Brightness ramp across step 8, over the voices’ notes">
 
 Down the left is a keyboard with a row for every key, black and white alike,
 level with the roll's rows, and beside it a column ruling off each octave
@@ -335,8 +335,9 @@ silent; with one note, every rule plays that note.
 
 Every voice's pattern shows at once, a lane each under the step editor, 1 to
 16 dots long in sixteen columns the voices share, so the patterns line up.
-Click a dot to turn it on or off and open its voice on it; right-click it (or
-long-press it on a touch screen) to open its voice without switching it. The
+Click or tap a dot to select it and open its voice without changing its state.
+Click or tap the selected dot again to turn it on or off. Right-click or
+long-press always selects without switching it. The
 lane grows into a card in the voice's colour, with numbered dots, its pace,
 gate and rule under its name, and the dot's options in a strip under the
 dots — on or off, articulation, accent, velocity, ratchet, probability and
@@ -362,7 +363,7 @@ export the four voices — their patterns and settings — to a
 `.midiseqpat.json` file, to try against another sequence, or import them in
 one undo, leaving the sequencer and its steps as they are.
 
-<img src="screenshots/voices.png" width="693" alt="The voices' pattern lanes with voice 4 open on its fourth dot: sixteen numbered dots, and under them the dot's options, a tie with the condition 3:3; the other three voices as rows of small dots in the same columns">
+<img src="screenshots/voices.png" width="693" alt="Voice 4 open on dot 4, with voice settings above the pattern and dot options below">
 
 **Where a step comes in.** Voices run on through their patterns at their own
 paces from step to step, so a step usually comes in partway through them —
@@ -623,7 +624,7 @@ the dot's edits under them. The open voice's card sums up its settings beside
 its name; the settings button before mute and solo opens them all in a sheet
 of the same rows.
 
-![A phone, 390px wide: the Grid tab; the Step tab with voice 1 open as two rows of eight dots over the other voices and the roll, the bar naming its seventh dot; and that dot's options in a sheet](screenshots/phone.png)
+![The phone Step tab with Voice 1 open, two rows of dots and the piano roll](screenshots/phone.png)
 
 ## Agents
 

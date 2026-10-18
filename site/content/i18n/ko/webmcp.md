@@ -60,7 +60,7 @@ PUNCHER를 자신의 컴퓨터나 다른 주소에서 실행한다면 대신 Chr
 1. `chrome://flags/#enable-webmcp-testing`을 여세요.
 2. **WebMCP for testing**을 **Enabled**로 설정하고 Chrome을 다시 시작하세요.
 
-다른 브라우저와 다른 Chromium 기반 앱은 아직 WebMCP를 제공하지 않습니다. 그런 곳에서는 PUNCHER가 도구를 제공하지 않을 뿐 나머지는 달라지지 않습니다.
+브라우저 지원은 변하고 있으며 [Microsoft Edge도 WebMCP 원본 평가판을 제공합니다](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a). 위 설정은 Chrome용입니다. PUNCHER는 페이지에서 WebMCP API가 활성화된 경우에만 도구를 제공합니다. 브라우저 이름만으로 사용 가능 여부를 보장할 수 없습니다. API가 없어도 시퀀서는 정상 작동합니다.
 
 ## 직접 해 보기 {#try-it}
 

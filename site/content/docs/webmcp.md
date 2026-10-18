@@ -60,7 +60,7 @@ Running PUNCHER on your own computer, or on another address, needs Chrome's test
 1. Open `chrome://flags/#enable-webmcp-testing`.
 2. Set **WebMCP for testing** to **Enabled**, and relaunch Chrome.
 
-Other browsers, and other Chromium-based apps, do not offer WebMCP yet. In them PUNCHER offers no tools, and nothing else changes.
+Browser availability is changing: [Microsoft Edge also lists a WebMCP origin trial](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a). These setup instructions target Chrome. PUNCHER exposes tools only when the page has the WebMCP API enabled; a browser name alone does not guarantee access. Without the API, the sequencer still works normally.
 
 ## Try it {#try-it}
 

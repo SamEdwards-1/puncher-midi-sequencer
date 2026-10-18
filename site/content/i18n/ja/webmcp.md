@@ -58,7 +58,7 @@ PUNCHERは19ツールを提供し、全体の読み取りと手操作のほぼ�
 1. `chrome://flags/#enable-webmcp-testing`を開く。
 2. **WebMCP for testing**をEnabledにして再起動。
 
-他のブラウザーやChromiumアプリは未対応でツールを公開しませんが、他の動作は同じです。
+対応状況は変化しています。[Microsoft EdgeにもWebMCPのオリジントライアルがあります](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a)。この手順はChrome向けです。PUNCHERはページでWebMCP APIが有効な場合のみツールを公開します。ブラウザー名だけでは利用を保証できません。APIがなくてもシーケンサーは通常どおり使えます。
 
 ## 試す {#try-it}
 

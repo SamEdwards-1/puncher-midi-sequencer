@@ -11,7 +11,7 @@ Chaque voix a sa cadence, son **Gate** (durée en proportion de la cadence), sa 
 
 Le séquenceur choisit l’accord. Chaque pastille active choisit une note selon sa **Règle**. Sans notes, silence ; avec une seule note, toutes les règles la choisissent.
 
-![Voix 4 sur sa quatrième pastille, une liaison sur 3:3, ses options dessous ; les autres restent petites.](/screenshots/voices.png)
+![La voix 4 ouverte sur la pastille 4 : réglages au-dessus du motif, options de la pastille dessous ; les autres voix restent visibles.](/screenshots/voices.png)
 
 ## Choisir une règle de note {#note-rules}
 
@@ -32,7 +32,7 @@ Le séquenceur choisit l’accord. Chaque pastille active choisit une note selon
 
 ## Modifier le motif {#pattern-dots}
 
-Un motif compte **1–16 pastilles**. Un clic bascule et ouvre la voix ; clic droit ou appui long ouvre sans basculer. La piste devient une carte : réglages en haut, longueur près des points numérotés, options en bas (actif, articulation, accent, vélocité, ratchet, probabilité, condition). Copier, coller, décaler, échanger, insérer et réinitialiser sont à droite ou dans **⋯**. Au survol, les options sauf accent et vélocité montrent leur engrenage de [modulation](/docs/modulation#dot-options) ; les réglages de voix sauf vélocité aussi, celui de Muet pour l’activation. Ratchet répète dans un point ; probabilité et [conditions](#dot-conditions) décident du jeu.
+Un motif compte **1–16 pastilles**. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. La piste devient une carte : réglages en haut, longueur près des points numérotés, options en bas (actif, articulation, accent, vélocité, ratchet, probabilité, condition). Copier, coller, décaler, échanger, insérer et réinitialiser sont à droite ou dans **⋯**. Au survol, les options sauf accent et vélocité montrent leur engrenage de [modulation](/docs/modulation#dot-options) ; les réglages de voix sauf vélocité aussi, celui de Muet pour l’activation. Ratchet répète dans un point ; probabilité et [conditions](#dot-conditions) décident du jeu.
 
 Cliquez sur une autre pastille, ou utilisez flèches, Home, End. Fermer ou Échap referme. Les autres voix restent petites et reflètent les changements. Le roll entoure les notes du point sélectionné ; la première porte point, note et vélocité. Sur téléphone, **Options** en bas ouvre une feuille. Voir [Sur téléphone](/docs/the-interface#phone).
 
@@ -40,7 +40,7 @@ Ratchet divise le point, probabilité le remplit proportionnellement, accent cha
 
 ## Aligner une voix sur le roll {#against-the-roll}
 
-Les flèches près de Fermer étirent les pistes à la largeur du roll, chaque point à l’heure de ses notes. Un motif court se répète avec une ligne pointillée de sa couleur au début de chaque tour ; grille et battements se prolongent derrière. Zoom et défilement suivent la règle. Chaque répétition reste le même point : cliquer le bascule et le sélectionne ; les flèches suivent l’ordre temporel. Les autres voix montrent seulement leur numéro.
+Les flèches près de Fermer étirent les pistes à la largeur du roll, chaque point à l’heure de ses notes. Un motif court se répète avec une ligne pointillée de sa couleur au début de chaque tour ; grille et battements se prolongent derrière. Zoom et défilement suivent la règle. Chaque répétition reste le même point : un clic le sélectionne, le suivant le bascule pour toutes ses répétitions ; les flèches suivent l’ordre temporel. Les autres voix montrent seulement leur numéro.
 
 Une seule voix reste ouverte : aligner ferme les autres, en ouvrir une autre ferme la précédente. Les flèches rentrantes ou Échap rétablissent les colonnes ; un autre Échap ferme. Fermer la voix rétablit aussi les colonnes. Sur téléphone, elles restent toujours.
 
@@ -64,7 +64,7 @@ Ils appartiennent au patch et suivent son fichier et ses enveloppes partout. Un 
 
 ## Sélectionner des pastilles {#select-dots}
 
-Tracez un rectangle dans Motifs sauf sur une commande : départ sur un point, près d’un motif court, sur le fond d’une carte ou entre pistes. Il atteint les points d’une seule voix jusqu’à la fin du motif : piste de départ, sinon voix ouverte si atteinte, sinon rangée atteinte la plus proche du départ. Les anneaux des points atteints remplacent celui du point ouvert durant le geste. Une voix fermée s’ouvre sur le premier au relâchement. Ne pas atteindre un autre point reste un clic. **Maj + clic** ou **Maj + flèches, Home, End** sélectionne depuis le point ouvert. Sur téléphone, la souris part entre points ; le doigt maintient un point ouvert puis balaie.
+Tracez un rectangle dans Motifs sauf sur une commande : départ sur un point, près d’un motif court, sur le fond d’une carte ou entre pistes. Il atteint les points d’une seule voix y compris les points estompés après la fin du motif : piste de départ, sinon voix ouverte si atteinte, sinon rangée atteinte la plus proche du départ. Les anneaux des points atteints remplacent celui du point ouvert durant le geste. Une voix fermée s’ouvre sur le premier au relâchement. Ne pas atteindre un autre point reste un clic. **Maj + clic** ou **Maj + flèches, Home, End** sélectionne depuis le point ouvert. Sur téléphone, la souris part entre points ; le doigt maintient un point ouvert puis balaie.
 
 La bande indique leur nombre et applique actif, articulation, accent, vélocité, ratchet, probabilité et condition à tous en une annulation. Des valeurs différentes donnent **Mixte**, liste vide ou aucun choix ; l’interrupteur Mixte éteint les active tous au clic. Vélocité affiche la plage (89–99) : boutons, glissement et flèches décalent tous du même montant ; une valeur saisie y place le minimum. Pas d’engrenages multiples : un CC pilote un point. Coller et réinitialiser touchent tous ; copier et déplacer attendent un seul point.
 
@@ -72,7 +72,7 @@ Le panneau indique **Sur les 4 pastilles sélectionnées seulement**. Prévisual
 
 Clic, clic droit, flèches sans Maj ou appui long sélectionnent un seul point. **Toutes les pastilles**, Échap et fermer la voix retirent aussi le groupe.
 
-![Voix 1 prévisualise Son clave 3–2 en pointillé ; dessous, réglages euclidiens, cadence et transformations.](/screenshots/presets.png)
+![Le panneau Préréglages de la voix 1 avec Son clave 3–2 en surbrillance et son aperçu en pointillé, les réglages euclidiens, la cadence et les transformations.](/screenshots/presets.png)
 
 ## Rythmes euclidiens et transformations {#euclidean}
 

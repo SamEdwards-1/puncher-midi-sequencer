@@ -58,7 +58,7 @@ PUNCHER提供十九个工具，读取全序列并修改几乎所有手动可改�
 1. 打开`chrome://flags/#enable-webmcp-testing`。
 2. 将**WebMCP for testing**设为Enabled，重启Chrome。
 
-其他浏览器或Chromium应用尚未提供WebMCP，因此没有工具，其他功能照常。
+浏览器支持仍在变化：[Microsoft Edge也列出了WebMCP源试用](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a)。上述设置针对Chrome。只有页面启用了WebMCP API，PUNCHER才会提供工具；浏览器名称本身不能保证可用。没有该API时，音序器仍可正常使用。
 
 ## 试用 {#try-it}
 
