@@ -21,6 +21,7 @@ import {
   Plot,
   patchNoteKeys,
   pianoRows,
+  pointsWithin,
   stepCorners,
   timeAtX,
   toX,
@@ -398,5 +399,58 @@ describe("envelope geometry", () => {
       false,
       true,
     ])
+  })
+})
+
+// Hit tests search only the points near the pointer (#103); these are the
+// cases a windowed search gets wrong where the full scan didn't.
+describe("culled hit testing", () => {
+  const zoomed: Plot = {
+    width: 400,
+    height: 200,
+    pad: 8,
+    view: { start: 0.4, end: 0.5 },
+  }
+
+  it("keeps a run of points at one time whole at the window's edge", () => {
+    const points = [
+      { time: 0.1, value: 0 },
+      { time: 0.4, value: 10 },
+      { time: 0.4, value: 90 },
+      { time: 0.4, value: 50 },
+      { time: 0.9, value: 0 },
+    ]
+    expect(pointsWithin(points, 0.4, 0.5)).toEqual([1, 4])
+    expect(pointsWithin(points, 0.2, 0.4)).toEqual([1, 4])
+  })
+
+  it("hits a ramp whose two ends both lie outside the zoomed view", () => {
+    const points = [
+      { time: 0, value: 0 },
+      { time: 1, value: 127 },
+    ]
+    const x = toX(zoomed, 0.45)
+    const y = toY(zoomed, 0.45 * 127)
+    expect(hitSegment(points, zoomed, x, y)).toBe(0)
+    expect(hitSegment(points, zoomed, x, toY(zoomed, 0), "steps")).toBe(0)
+  })
+
+  it("hits a point kept past a shortened step's end", () => {
+    const plot: Plot = { ...zoomed, view: { start: 0.95, end: 1.05 } }
+    const points = [{ time: 1.02, value: 64 }]
+    expect(hitPoint(points, plot, toX(plot, 1.02), toY(plot, 64))).toBe(0)
+  })
+})
+
+describe("hit testing a plot with no width", () => {
+  it("still hits points and segments where the old full scan did", () => {
+    const plot: Plot = { width: 12, height: 140, pad: 6 }
+    const points = [
+      { time: 0, value: 0 },
+      { time: 1, value: 127 },
+    ]
+    expect(hitPoint(points, plot, 6, 134)).toBe(0)
+    expect(hitVertex(points, plot, 6, 134)).toBe(0)
+    expect(hitSegment(points, plot, 6, 70)).toBe(0)
   })
 })

@@ -60,52 +60,132 @@ export const valueAtY = ({ height, pad }: Plot, y: number) =>
     ENVELOPE_MAX_VALUE,
   )
 
-interface Segment {
-  // as moveSegment counts them: -1 before the first point, the last index
-  // after the last
-  index: number
-  from: EnvelopePointJSON
-  to: EnvelopePointJSON
+// === CULLING ===
+// Points are sorted by time (EnvelopeJSON's invariant), so those near a time
+// are one run, found by binary search: hit tests and handles cost what lies
+// near the pointer or on show, not the envelope's size (#103). Every hit test
+// below scans its candidates in the order the full scan did, with the same
+// `<=`, so the later of two equally near still wins.
+
+// the first index whose time is at least `time`, or past it with `after`
+const searchTime = (
+  points: EnvelopePointJSON[],
+  time: number,
+  after: boolean,
+): number => {
+  let low = 0
+  let high = points.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    const at = points[middle].time
+    if (at < time || (after && at === time)) {
+      low = middle + 1
+    } else {
+      high = middle
+    }
+  }
+  return low
 }
 
-// The whole line: the flat stretch into the first point, the lines between
-// points, and the flat stretch out of the last. Stepped, each point's value
-// runs flat to the next point's time instead; the rises between are left
-// to the points at either end of them.
-const segmentsOf = (
+/**
+ * The points with times in [from, to], as indexes [first, end). A run of
+ * points at one time is in or out whole, as all of it shares that time.
+ */
+export const pointsWithin = (
+  points: EnvelopePointJSON[],
+  from: number,
+  to: number,
+): [number, number] => [
+  searchTime(points, from, false),
+  searchTime(points, to, true),
+]
+
+/**
+ * How long a time `pixels` across spans, a hair over so a point exactly
+ * that far off isn't lost to rounding; unbounded on a plot with no width.
+ */
+export const timeAcross = (
+  { width, pad, view = WHOLE_STEP }: Plot,
+  pixels: number,
+): number => {
+  const span = width - 2 * pad
+  return span > 0
+    ? (pixels / span) * (view.end - view.start) * (1 + 1e-9) + 1e-12
+    : Number.POSITIVE_INFINITY
+}
+
+// The times within `pixels` of x, unclamped, as points past a shortened
+// step's end lie beyond 1. A plot with no width has no time under x, so
+// every time is a candidate and the pixel distances alone decide.
+const timesNear = (plot: Plot, x: number, pixels: number): [number, number] => {
+  const { width, pad, view = WHOLE_STEP } = plot
+  const span = width - 2 * pad
+  if (!(span > 0)) {
+    return [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY]
+  }
+  const time = view.start + ((x - pad) / span) * (view.end - view.start)
+  const reach = timeAcross(plot, pixels)
+  return [time - reach, time + reach]
+}
+
+// === HIT TESTING ===
+
+/**
+ * Each segment of the line with a time in [from, to], by `index` as
+ * moveSegment counts them: -1 before the first point, the last index after
+ * the last. Ramped: the flat stretch into the first point, the lines between
+ * points, and the flat stretch out of the last. Stepped, each point's value
+ * runs flat to the next point's time instead (or the step's end), and the
+ * rises between are left to the points at either end of them. Visited in
+ * index order without building the segments, as a pointer move runs this.
+ */
+const eachSegment = (
   points: EnvelopePointJSON[],
   shape: EnvelopeShape,
-): Segment[] => {
-  if (points.length === 0) {
-    return []
+  from: number,
+  to: number,
+  visit: (
+    index: number,
+    fromTime: number,
+    fromValue: number,
+    toTime: number,
+    toValue: number,
+  ) => void,
+) => {
+  const count = points.length
+  if (count === 0) {
+    return
   }
   const first = points[0]
-  const last = points[points.length - 1]
-  if (shape === "steps") {
-    return [
-      ...(first.time > 0
-        ? [{ index: -1, from: { ...first, time: 0 }, to: first }]
-        : []),
-      ...points.map((from, index) => ({
-        index,
-        from,
-        to: { time: points[index + 1]?.time ?? 1, value: from.value },
-      })),
-    ].filter(({ from, to }) => to.time > from.time)
+  const last = points[count - 1]
+  if (first.time > 0) {
+    visit(-1, 0, first.value, first.time, first.value)
   }
-  return [
-    ...(first.time > 0
-      ? [{ index: -1, from: { ...first, time: 0 }, to: first }]
-      : []),
-    ...points.slice(1).map((to, index) => ({
-      index,
-      from: points[index],
-      to,
-    })),
-    ...(last.time < 1
-      ? [{ index: points.length - 1, from: last, to: { ...last, time: 1 } }]
-      : []),
-  ]
+  const [low, high] = pointsWithin(points, from, to)
+  // a segment reaches into [from, to] when it starts by `to` (index below
+  // `high`) and ends from `from` on (the point after it at or past `low`)
+  if (shape === "steps") {
+    for (let index = Math.max(0, low - 1); index < high; index++) {
+      const point = points[index]
+      const end = points[index + 1]?.time ?? 1
+      if (end > point.time) {
+        visit(index, point.time, point.value, end, point.value)
+      }
+    }
+    return
+  }
+  for (
+    let index = Math.max(0, low - 1);
+    index < Math.min(count - 1, high);
+    index++
+  ) {
+    const point = points[index]
+    const next = points[index + 1]
+    visit(index, point.time, point.value, next.time, next.value)
+  }
+  if (last.time < 1) {
+    visit(count - 1, last.time, last.value, 1, last.value)
+  }
 }
 
 const distanceToLine = (
@@ -137,9 +217,11 @@ export const hitPoint = (
   y: number,
   radius = 7,
 ): number | null => {
+  const [low, high] = pointsWithin(points, ...timesNear(plot, x, radius))
   let found: number | null = null
   let nearest = radius
-  points.forEach((point, index) => {
+  for (let index = low; index < high; index++) {
+    const point = points[index]
     const distance = Math.hypot(
       toX(plot, point.time) - x,
       toY(plot, point.value) - y,
@@ -148,14 +230,14 @@ export const hitPoint = (
       nearest = distance
       found = index
     }
-  })
+  }
   return found
 }
 
 /**
  * The vertex of the line as drawn under (x, y), if one is within `radius`,
  * by the point it belongs to. Stepped, a jump's other end is a vertex too:
- * one of the `stepCorners`.
+ * one of the `stepCorners`. Points are tried before corners, as drawn.
  */
 export const hitVertex = (
   points: EnvelopePointJSON[],
@@ -165,20 +247,22 @@ export const hitVertex = (
   shape: EnvelopeShape = "ramps",
   radius = 7,
 ): number | null => {
-  const vertices = [
-    ...points.map((point, index) => ({ ...point, index })),
-    ...(shape === "steps" ? stepCorners(points) : []),
-  ]
+  const [low, high] = pointsWithin(points, ...timesNear(plot, x, radius))
   let found: number | null = null
   let nearest = radius
-  for (const vertex of vertices) {
-    const distance = Math.hypot(
-      toX(plot, vertex.time) - x,
-      toY(plot, vertex.value) - y,
-    )
+  const tryVertex = (vertexTime: number, value: number, index: number) => {
+    const distance = Math.hypot(toX(plot, vertexTime) - x, toY(plot, value) - y)
     if (distance <= nearest) {
       nearest = distance
-      found = vertex.index
+      found = index
+    }
+  }
+  for (let index = low; index < high; index++) {
+    tryVertex(points[index].time, points[index].value, index)
+  }
+  if (shape === "steps") {
+    for (const corner of stepCorners(points, low, high)) {
+      tryVertex(corner.time, corner.value, corner.index)
     }
   }
   return found
@@ -193,22 +277,29 @@ export const hitSegment = (
   shape: EnvelopeShape = "ramps",
   tolerance = 5,
 ): number | null => {
+  const [from, to] = timesNear(plot, x, tolerance)
   let found: number | null = null
   let nearest = tolerance
-  for (const { index, from, to } of segmentsOf(points, shape)) {
-    const distance = distanceToLine(
-      x,
-      y,
-      toX(plot, from.time),
-      toY(plot, from.value),
-      toX(plot, to.time),
-      toY(plot, to.value),
-    )
-    if (distance <= nearest) {
-      nearest = distance
-      found = index
-    }
-  }
+  eachSegment(
+    points,
+    shape,
+    from,
+    to,
+    (index, fromTime, fromValue, toTime, toValue) => {
+      const distance = distanceToLine(
+        x,
+        y,
+        toX(plot, fromTime),
+        toY(plot, fromValue),
+        toX(plot, toTime),
+        toY(plot, toValue),
+      )
+      if (distance <= nearest) {
+        nearest = distance
+        found = index
+      }
+    },
+  )
   return found
 }
 
@@ -261,17 +352,48 @@ const px = (value: number) => Math.round(value * 100) / 100
  * value held before it. Shown as handles in their own right, as Live shows
  * both ends of a jump, though only the point after it moves. Each belongs
  * to the point whose value it is held at, `index`, as the flat stretch
- * between them does.
+ * between them does. Only the corners at the points in [from, end), with a
+ * range (see pointsWithin).
  */
 export const stepCorners = (
   points: EnvelopePointJSON[],
-): (EnvelopePointJSON & { index: number })[] =>
-  points.slice(1).flatMap((point, index) => {
-    const before = points[index]
-    return point.value === before.value
-      ? []
-      : [{ time: point.time, value: before.value, index }]
-  })
+  from = 0,
+  end = points.length,
+): (EnvelopePointJSON & { index: number })[] => {
+  const corners: (EnvelopePointJSON & { index: number })[] = []
+  for (let index = Math.max(1, from); index < end; index++) {
+    const before = points[index - 1]
+    if (points[index].value !== before.value) {
+      corners.push({
+        time: points[index].time,
+        value: before.value,
+        index: index - 1,
+      })
+    }
+  }
+  return corners
+}
+
+/**
+ * The line across the whole step and the shading under it, as SVG paths, from
+ * one pass over the points: the area is the line closed along the bottom.
+ * See linePath and areaPath.
+ */
+export const envelopePaths = (
+  points: EnvelopePointJSON[],
+  plot: Plot,
+  shape: EnvelopeShape = "ramps",
+): { line: string; area: string } => {
+  if (points.length === 0) {
+    return { line: "", area: "" }
+  }
+  const line = lineOf(points, plot, shape)
+  const bottom = px(toY(plot, 0))
+  return {
+    line,
+    area: `${line} L${px(toX(plot, 1))},${bottom} L${px(toX(plot, 0))},${bottom} Z`,
+  }
+}
 
 // The line across the whole step, flat before the first point and after the
 // last, as an SVG path; stepped, flat from each point to the next and then
@@ -280,10 +402,20 @@ export const linePath = (
   points: EnvelopePointJSON[],
   plot: Plot,
   shape: EnvelopeShape = "ramps",
+): string => envelopePaths(points, plot, shape).line
+
+// The line closed along the bottom, to shade what lies under it.
+export const areaPath = (
+  points: EnvelopePointJSON[],
+  plot: Plot,
+  shape: EnvelopeShape = "ramps",
+): string => envelopePaths(points, plot, shape).area
+
+const lineOf = (
+  points: EnvelopePointJSON[],
+  plot: Plot,
+  shape: EnvelopeShape,
 ): string => {
-  if (points.length === 0) {
-    return ""
-  }
   const first = points[0]
   const last = points[points.length - 1]
   const corners = [
@@ -303,19 +435,6 @@ export const linePath = (
         `${index === 0 ? "M" : "L"}${px(toX(plot, point.time))},${px(toY(plot, point.value))}`,
     )
     .join(" ")
-}
-
-// The line closed along the bottom, to shade what lies under it.
-export const areaPath = (
-  points: EnvelopePointJSON[],
-  plot: Plot,
-  shape: EnvelopeShape = "ramps",
-): string => {
-  if (points.length === 0) {
-    return ""
-  }
-  const bottom = px(toY(plot, 0))
-  return `${linePath(points, plot, shape)} L${px(toX(plot, 1))},${bottom} L${px(toX(plot, 0))},${bottom} Z`
 }
 
 // The grid cell a time falls in, on lines from gridTimes.

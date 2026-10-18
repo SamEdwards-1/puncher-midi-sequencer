@@ -404,6 +404,27 @@ describe("clicking between steps", () => {
       expect(pointX(0)).toBeCloseTo(X(0.25))
     })
 
+    it("draws a dense envelope's handles only around the zoomed view, each still its own point", () => {
+      // 400 points across the beat, past the cull threshold (#103)
+      const dense = Array.from({ length: 400 }, (_, index) => ({
+        time: (index + 0.5) / 400,
+        value: index % 128,
+      }))
+      setup(dense)
+      expect(svg().querySelectorAll("[data-point]")).toHaveLength(400)
+
+      dragRuler(X(0.5), 0, -60)
+      const drawn = [...svg().querySelectorAll("[data-point]")]
+      expect(drawn.length).toBeGreaterThan(190)
+      expect(drawn.length).toBeLessThan(230)
+      // a culled handle keeps its source index: it sits where its point does
+      for (const handle of drawn) {
+        const index = Number(handle.getAttribute("data-point"))
+        expect(handle.getAttribute("aria-posinset")).toBe(String(index + 1))
+        expect(centreX(handle)).toBeCloseTo(X((dense[index].time - 0.25) * 2))
+      }
+    })
+
     it("zooms or scrolls, one at a time, changing over mid-drag", () => {
       setup()
       const width = () => pointX(1) - pointX(0)
