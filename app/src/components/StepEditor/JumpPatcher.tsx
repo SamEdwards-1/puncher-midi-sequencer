@@ -77,7 +77,12 @@ export const hasJump = (jump: JumpJSON) =>
  * The step's own jump, on one row, so it sits in the step editor: the step it
  * leaves from is the one the editor is on. Its X takes the whole jump away.
  */
-export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
+export const JumpPatcher: FC<{
+  onRemove: () => void
+  // in the step editor's row of actions, rather than a band of its own
+  // under them
+  inline?: boolean
+}> = ({ onRemove, inline = false }) => {
   const [selected] = useSelectedStep()
   const jump = usePatchSelector(
     (patch) => patch.steps[selected].jump,
@@ -120,13 +125,17 @@ export const JumpPatcher: FC<{ onRemove: () => void }> = ({ onRemove }) => {
 
   return (
     <div
-      className={cn(
-        "-ms-panel",
-        BLEED_RIGHT,
-        "flex flex-col gap-group border-t border-divider ps-panel",
-        GUTTER_RIGHT,
-        "pt-group",
-      )}
+      className={
+        inline
+          ? "flex min-w-0 flex-col gap-group"
+          : cn(
+              "-ms-panel",
+              BLEED_RIGHT,
+              "flex flex-col gap-group border-t border-divider ps-panel",
+              GUTTER_RIGHT,
+              "pt-group",
+            )
+      }
     >
       <div className="flex flex-wrap items-center gap-strip">
         <div className="flex items-center gap-label">
