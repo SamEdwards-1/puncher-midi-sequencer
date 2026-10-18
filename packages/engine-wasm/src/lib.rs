@@ -272,7 +272,7 @@ impl IoBuffers {
     }
     fn reserve(&mut self, input: usize, output: usize, legacy: usize) -> Result<(), u32> {
         if input > binary::MAX_BYTES || output > binary::MAX_BYTES {
-            return Err(2);
+            return Err(binary::io_status::CAPACITY);
         }
         // Check admission before allocating; count actual retained capacities, not requested lengths.
         let wanted_input = input.max(self.input.capacity());
@@ -282,11 +282,13 @@ impl IoBuffers {
             .and_then(|n| n.checked_add(legacy))
             .is_none_or(|n| n > 2 * binary::MAX_BYTES)
         {
-            return Err(2);
+            return Err(binary::io_status::CAPACITY);
         }
         fn storage(size: usize) -> Result<Vec<u8>, u32> {
             let mut bytes = Vec::new();
-            bytes.try_reserve_exact(size).map_err(|_| 4u32)?;
+            bytes
+                .try_reserve_exact(size)
+                .map_err(|_| binary::io_status::ALLOCATION)?;
             bytes.resize(size, 0);
             Ok(bytes)
         }
@@ -314,7 +316,7 @@ impl IoBuffers {
                 .and_then(|n| n.checked_add(legacy))
                 .is_none_or(|n| n > 2 * binary::MAX_BYTES)
         {
-            return Err(2);
+            return Err(binary::io_status::CAPACITY);
         }
         if let Some(bytes) = input_new {
             self.input = bytes;
@@ -330,9 +332,9 @@ impl IoBuffers {
     }
     fn input_mut(&mut self, len: usize) -> Result<&mut [u8], u32> {
         if len == 0 {
-            return Err(1);
+            return Err(binary::io_status::LENGTH);
         }
-        self.input.get_mut(..len).ok_or(1)
+        self.input.get_mut(..len).ok_or(binary::io_status::LENGTH)
     }
 }
 thread_local! {
@@ -352,14 +354,16 @@ pub extern "C" fn reserve_io(input: usize, output: usize) -> u32 {
     invalidate_response();
     IO.with(|io| {
         let Ok(mut io) = io.try_borrow_mut() else {
-            return 3;
+            return binary::io_status::BUSY;
         };
         ALLOCATIONS.with(|allocations| {
             let Ok(allocations) = allocations.try_borrow() else {
-                return 3;
+                return binary::io_status::BUSY;
             };
             let legacy = allocations.values().map(|v| v.len()).sum();
-            io.reserve(input, output, legacy).err().unwrap_or(0)
+            io.reserve(input, output, legacy)
+                .err()
+                .unwrap_or(binary::io_status::COMPLETE)
         })
     })
 }
@@ -377,33 +381,33 @@ pub extern "C" fn invoke_reserved(len: usize) -> u32 {
     invalidate_response();
     IO.with(|io| {
         let Ok(mut io) = io.try_borrow_mut() else {
-            return 3;
+            return binary::io_status::BUSY;
         };
         if io.input_mut(len).is_err() {
-            return 1;
+            return binary::io_status::LENGTH;
         }
         // Minimum packet capacity is known before structural admission/sequence consumption.
-        if io.output.bytes.capacity() < 64 {
-            return 2;
+        if io.output.bytes.capacity() < binary::wire::header::BYTES {
+            return binary::io_status::CAPACITY;
         }
         SESSION.with(|session| {
             let Ok(mut session) = session.try_borrow_mut() else {
-                return 3;
+                return binary::io_status::BUSY;
             };
             let IoBuffers { input, output } = &mut *io;
             let Some(input) = input.get(..len) else {
-                return 1;
+                return binary::io_status::LENGTH;
             };
             match session.binary_into(input, output) {
                 Ok(()) => {
                     PUBLISHED.with(|published| {
                         published.set((output.bytes.as_ptr() as usize, output.bytes.len()))
                     });
-                    0
+                    binary::io_status::COMPLETE
                 }
                 Err(_) => {
                     output.bytes.clear();
-                    2
+                    binary::io_status::CAPACITY
                 }
             }
         })
@@ -427,10 +431,10 @@ pub extern "C" fn release_io() -> u32 {
     invalidate_response();
     IO.with(|io| {
         let Ok(mut io) = io.try_borrow_mut() else {
-            return 3;
+            return binary::io_status::BUSY;
         };
         *io = IoBuffers::default();
-        0
+        binary::io_status::COMPLETE
     })
 }
 
@@ -514,7 +518,11 @@ fn invoke_registered(
     })
 }
 fn binary_error(message: &str) -> Vec<u8> {
-    binary::error_packet(binary::Header::default(), binary::err(0, message), None)
+    binary::error_packet(
+        binary::Header::default(),
+        binary::err(binary::code::MALFORMED, message),
+        None,
+    )
 }
 /// Response is borrowed until the next invoke; allocation/deallocation does not overwrite it.
 #[no_mangle]

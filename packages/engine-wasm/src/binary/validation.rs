@@ -1,10 +1,17 @@
-use super::{err, value::Value, Result};
+// Structural validators of cold values (patch, snapshot, delta changes,
+// modulation targets): every field the engine indexes or casts is bounded
+// here before `value::from_value` types it, because with `panic = "abort"`
+// an out-of-range index is a WASM trap. `strict` is the saved-file domain
+// (tag 1/2/22/23), lenient the runtime one (19/20/21): a resident value may
+// be fractional where a stored one may not. Mirrors the TS `validate.ts`
+// checks; a domain added on one side needs the other (BINARY_ABI.md).
+use super::{code, err, value::Value, Result};
 pub fn finite(v: &Value) -> Result<f64> {
     let n = v.number()?;
     if n.is_finite() {
         Ok(n)
     } else {
-        Err(err(0, "Expected finite number"))
+        Err(err(code::MALFORMED, "Expected finite number"))
     }
 }
 pub fn integer(v: &Value, min: f64, max: f64) -> Result<f64> {
@@ -12,7 +19,7 @@ pub fn integer(v: &Value, min: f64, max: f64) -> Result<f64> {
     if n.fract() == 0. && n >= min && n <= max {
         Ok(n)
     } else {
-        Err(err(0, "Integer out of range"))
+        Err(err(code::MALFORMED, "Integer out of range"))
     }
 }
 fn bounded(v: &Value, min: f64, max: f64) -> Result<()> {
@@ -20,21 +27,21 @@ fn bounded(v: &Value, min: f64, max: f64) -> Result<()> {
     if n >= min && n <= max {
         Ok(())
     } else {
-        Err(err(0, "Number out of range"))
+        Err(err(code::MALFORMED, "Number out of range"))
     }
 }
 fn boolean(v: &Value) -> Result<()> {
     if matches!(v, Value::Bool(_)) {
         Ok(())
     } else {
-        Err(err(0, "Expected boolean"))
+        Err(err(code::MALFORMED, "Expected boolean"))
     }
 }
 fn string(v: &Value) -> Result<()> {
     if matches!(v, Value::String(_)) {
         Ok(())
     } else {
-        Err(err(0, "Expected string"))
+        Err(err(code::MALFORMED, "Expected string"))
     }
 }
 fn choice(v: &Value, options: &str) -> Result<()> {
@@ -42,7 +49,7 @@ fn choice(v: &Value, options: &str) -> Result<()> {
     if options.split('|').any(|v| v == s) {
         Ok(())
     } else {
-        Err(err(0, format!("Unknown enum {s}")))
+        Err(err(code::MALFORMED, format!("Unknown enum {s}")))
     }
 }
 fn array(v: &Value, n: usize) -> Result<&[Value]> {
@@ -50,7 +57,7 @@ fn array(v: &Value, n: usize) -> Result<&[Value]> {
     if a.len() == n {
         Ok(a)
     } else {
-        Err(err(0, format!("Expected array length {n}")))
+        Err(err(code::MALFORMED, format!("Expected array length {n}")))
     }
 }
 fn index(v: &Value, max: f64) -> Result<()> {
@@ -72,27 +79,36 @@ fn opt(v: &Value, key: &str, f: impl FnOnce(&Value) -> Result<()>) -> Result<()>
     }
     Ok(())
 }
-const PACES:&str="16bar|14bar|12bar|10bar|8bar|6bar|4bar|2bar|1bar|2ndD|2nd|2ndT|4thD|4th|8thD|4thT|8th|16thD|8thT|16th|32ndD|16thT|32nd|32ndT";
+// Enumerations the engine switches on, as `|`-joined lists for `choice`;
+// they mirror core/src/entities (paces.ts, types.ts PATTERN_CONDITIONS).
+const PACES: &str = "16bar|14bar|12bar|10bar|8bar|6bar|4bar|2bar|1bar|2ndD|2nd|2ndT|4thD|4th|\
+                     8thD|4thT|8th|16thD|8thT|16th|32ndD|16thT|32nd|32ndT";
 const DIRECTIONS: &str = "fwd|bwd|fwdbwd|bwdfwd|random|random+";
-const RULES:&str="nth|lowest|highest|random|up|down|updown|downup|updown+|downup+|rise|fall|outsidein|insideout|ends|shuffle|walk|norepeat";
+const RULES: &str = "nth|lowest|highest|random|up|down|updown|downup|updown+|downup+|rise|fall|\
+                     outsidein|insideout|ends|shuffle|walk|norepeat";
 const CONDITIONS: &str = "always|last|notLast|2:2|3:3|4:4|5:5|6:6|7:7|8:8|1x|2x|3x|4x|5x|6x|7x";
+const VOICE_SETTINGS: &str = "enabled|pace|gate|rule|transposeAmt|transposeFit|patternLength|\
+                              channel|program|preset|euclidHits|euclidLength|euclidRotate";
+const SEQUENCER_SETTINGS: &str =
+    "pace|tonic|scale|transposeFit|size|direction|loop|transposeAmt|maxNotesPerStep|syncVoices";
+const DOT_SETTINGS: &str = "articulation|ratchet|probability|condition";
 fn dot(v: &Value, strict: bool) -> Result<()> {
     boolean(v.get("on")?)?;
     choice(v.get("articulation")?, "none|hold|tie")?;
     choice(v.get("accent")?, "none|+|-")?;
     let offset = finite(v.get("velocityOffset")?)?;
     if strict && (offset.fract() != 0. || !(-126.0..=126.).contains(&offset)) {
-        return Err(err(0, "Velocity offset"));
+        return Err(err(code::MALFORMED, "Velocity offset"));
     }
     integer(v.get("ratchet")?, 1., 4.)?;
     let p = finite(v.get("probability")?)?;
     if strict && ![10., 25., 33., 50., 67., 75., 90., 100.].contains(&p) {
-        return Err(err(0, "Probability"));
+        return Err(err(code::MALFORMED, "Probability"));
     }
     // condition's first digit is parsed by the engine, so an unchecked string could panic.
     let s = v.get("condition")?.string()?;
     if !CONDITIONS.split('|').any(|x| x == s) {
-        return Err(err(0, "Pattern condition"));
+        return Err(err(code::MALFORMED, "Pattern condition"));
     }
     Ok(())
 }
@@ -124,14 +140,29 @@ fn voice(v: &Value, strict: bool) -> Result<()> {
     index(v.get("program")?, 127.)?;
     pattern(v.get("pattern")?, strict)
 }
+/// A modulation target: `{kind, setting, voice?, dot?}` (ModulationTargetSchema).
 fn target(v: &Value) -> Result<()> {
-    match v.get("kind")?.string()?.as_str(){
- "voice"=>{index(v.get("voice")?,3.)?;choice(v.get("setting")?,"enabled|pace|gate|rule|transposeAmt|transposeFit|patternLength|channel|program|preset|euclidHits|euclidLength|euclidRotate")},
- "sequencer"=>choice(v.get("setting")?,"pace|tonic|scale|transposeFit|size|direction|loop|transposeAmt|maxNotesPerStep|syncVoices"),
- "action"=>{choice(v.get("setting")?,"hold|sync|flip|transpose")?;if v.get("setting")?.string()?=="sync"{index(v.get("voice")?,3.)?}Ok(())},
- "dot"=>{index(v.get("voice")?,3.)?;index(v.get("dot")?,15.)?;choice(v.get("setting")?,"articulation|ratchet|probability|condition")},
- _=>Err(err(0,"Unknown target"))
- }
+    match v.get("kind")?.string()?.as_str() {
+        "voice" => {
+            index(v.get("voice")?, 3.)?;
+            choice(v.get("setting")?, VOICE_SETTINGS)
+        }
+        "sequencer" => choice(v.get("setting")?, SEQUENCER_SETTINGS),
+        "action" => {
+            choice(v.get("setting")?, "hold|sync|flip|transpose")?;
+            // Only Sync is per voice; the other actions have no voice field.
+            if v.get("setting")?.string()? == "sync" {
+                index(v.get("voice")?, 3.)?;
+            }
+            Ok(())
+        }
+        "dot" => {
+            index(v.get("voice")?, 3.)?;
+            index(v.get("dot")?, 15.)?;
+            choice(v.get("setting")?, DOT_SETTINGS)
+        }
+        _ => Err(err(code::MALFORMED, "Unknown target")),
+    }
 }
 pub fn patch(v: &Value, strict: bool) -> Result<()> {
     if strict {
@@ -158,10 +189,10 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
         fit(s.get("fit")?)?;
         let steps = s.get("steps")?.array()?;
         let Some(first) = steps.first() else {
-            return Err(err(0, "Scale size"));
+            return Err(err(code::MALFORMED, "Scale size"));
         };
         if steps.len() > 12 || first.number()? != 0. {
-            return Err(err(0, "Scale size"));
+            return Err(err(code::MALFORMED, "Scale size"));
         }
         for step in steps {
             index(step, 11.)?
@@ -171,7 +202,7 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
     for step in array(v.get("steps")?, 64)? {
         let notes = step.get("notes")?.array()?;
         if notes.len() > 16 {
-            return Err(err(0, "Notes length"));
+            return Err(err(code::MALFORMED, "Notes length"));
         }
         for note in notes {
             if strict {
@@ -194,7 +225,7 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
         }
         let probability = finite(jump.get("probability")?)?;
         if strict && ![10., 25., 33., 50., 67., 75., 90., 100.].contains(&probability) {
-            return Err(err(0, "Jump probability"));
+            return Err(err(code::MALFORMED, "Jump probability"));
         }
         nullable(jump.get("dest")?, |v| index(v, 63.))?;
         nullable(jump.get("normal")?, |v| index(v, 63.))?;
@@ -232,7 +263,7 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
             match modulation.get(key)? {
                 Value::Null | Value::Bool(_) | Value::String(_) => {}
                 Value::Number(n) if n.is_finite() => {}
-                _ => return Err(err(0, "Modulation value")),
+                _ => return Err(err(code::MALFORMED, "Modulation value")),
             }
         }
     }
@@ -253,14 +284,14 @@ pub fn patch(v: &Value, strict: bool) -> Result<()> {
                 index(preset.get("cc")?, 127.)?;
                 let dots = preset.get("dots")?.array()?;
                 if dots.is_empty() {
-                    return Err(err(0, "Empty preset range"));
+                    return Err(err(code::MALFORMED, "Empty preset range"));
                 }
                 for dot in dots {
                     nullable(dot, |d| pattern(d, strict))?
                 }
                 for value in array(preset.get("loops")?, 64)? {
                     if finite(value)? <= 0. {
-                        return Err(err(0, "Preset loop"));
+                        return Err(err(code::MALFORMED, "Preset loop"));
                     }
                 }
                 Ok(())
@@ -309,7 +340,7 @@ pub fn snapshot(v: &Value) -> Result<()> {
             })?;
             let order = c.get("order")?.array()?;
             if order.len() > 16 {
-                return Err(err(0, "Shuffle order length"));
+                return Err(err(code::MALFORMED, "Shuffle order length"));
             }
             #[allow(
                 clippy::cast_precision_loss,
@@ -338,18 +369,21 @@ pub fn snapshot(v: &Value) -> Result<()> {
         }
         if let Value::Object(sent) = e.get("sent")? {
             for (key, value) in sent {
-                let key = String::from_utf16(key).map_err(|_| err(0, "Envelope key"))?;
-                let number: f64 = key.parse().map_err(|_| err(0, "Envelope key"))?;
+                let key =
+                    String::from_utf16(key).map_err(|_| err(code::MALFORMED, "Envelope key"))?;
+                let number: f64 = key
+                    .parse()
+                    .map_err(|_| err(code::MALFORMED, "Envelope key"))?;
                 if !number.is_finite()
                     || number.fract() != 0.
                     || ryu_js::Buffer::new().format(number) != key
                 {
-                    return Err(err(0, "Envelope key spelling"));
+                    return Err(err(code::MALFORMED, "Envelope key spelling"));
                 }
                 value.number()?;
             }
         } else {
-            return Err(err(0, "Sent map"));
+            return Err(err(code::MALFORMED, "Sent map"));
         }
         Ok(())
     })?;
@@ -357,7 +391,7 @@ pub fn snapshot(v: &Value) -> Result<()> {
 }
 pub fn cold(tag: u16, v: &Value) -> Result<()> {
     if v.optional("kind").is_some() {
-        return Err(err(0, "Unexpected discriminator"));
+        return Err(err(code::MALFORMED, "Unexpected discriminator"));
     }
     match tag {
         23 => delta(v),
@@ -422,7 +456,7 @@ pub fn cold(tag: u16, v: &Value) -> Result<()> {
             opt(v, "from", snapshot)?;
             opt(v, "step", |s| index(s, 63.))
         }
-        _ => Err(err(0, "Unknown cold tag")),
+        _ => Err(err(code::MALFORMED, "Unknown cold tag")),
     }
 }
 
@@ -430,7 +464,7 @@ pub fn delta(v: &Value) -> Result<()> {
     super::identity(v.get("baseRevision")?.number()?)?;
     let changes = v.get("changes")?.array()?;
     if changes.is_empty() || changes.len() > 64 {
-        return Err(err(0, "Patch change limit"));
+        return Err(err(code::MALFORMED, "Patch change limit"));
     }
     for c in changes {
         let kind = c.get("kind")?.string()?;
@@ -440,12 +474,13 @@ pub fn delta(v: &Value) -> Result<()> {
             _ => &["kind", "index", "fields"][..],
         };
         let Value::Object(entries) = c else {
-            return Err(err(0, "Patch change object"));
+            return Err(err(code::MALFORMED, "Patch change object"));
         };
         for key in entries.keys() {
-            let key = String::from_utf16(key).map_err(|_| err(0, "Patch change key"))?;
+            let key =
+                String::from_utf16(key).map_err(|_| err(code::MALFORMED, "Patch change key"))?;
             if !allowed.contains(&key.as_str()) {
-                return Err(err(0, "Unknown patch change key"));
+                return Err(err(code::MALFORMED, "Unknown patch change key"));
             }
         }
         if kind == "envelopes" {
@@ -462,16 +497,16 @@ pub fn delta(v: &Value) -> Result<()> {
         } else if kind == "step" {
             index(c.get("index")?, 63.)?
         } else if kind != "root" {
-            return Err(err(0, "Patch change kind"));
+            return Err(err(code::MALFORMED, "Patch change kind"));
         }
         let Value::Object(fields) = c.get("fields")? else {
-            return Err(err(0, "Patch fields"));
+            return Err(err(code::MALFORMED, "Patch fields"));
         };
         if fields.is_empty() {
-            return Err(err(0, "Empty patch fields"));
+            return Err(err(code::MALFORMED, "Empty patch fields"));
         }
         for (key, value) in fields {
-            let key = String::from_utf16(key).map_err(|_| err(0, "Patch key"))?;
+            let key = String::from_utf16(key).map_err(|_| err(code::MALFORMED, "Patch key"))?;
             match (kind.as_str(), key.as_str()) {
                 ("modOut", "source") => choice(
                     value,
@@ -516,7 +551,7 @@ pub fn delta(v: &Value) -> Result<()> {
                 ("step", "notes") => {
                     let a = value.array()?;
                     if a.len() > 16 {
-                        return Err(err(0, "Notes limit"));
+                        return Err(err(code::MALFORMED, "Notes limit"));
                     }
                     for n in a {
                         index(n, 127.)?;
@@ -524,7 +559,7 @@ pub fn delta(v: &Value) -> Result<()> {
                 }
                 ("step", "state") => choice(value, "normal|rest|skip")?,
                 ("step", "jump") => jump(value, true)?,
-                _ => return Err(err(0, "Unknown patch field")),
+                _ => return Err(err(code::MALFORMED, "Unknown patch field")),
             }
         }
     }
@@ -536,17 +571,17 @@ fn scale(v: &Value) -> Result<()> {
     fit(v.get("fit")?)?;
     let steps = v.get("steps")?.array()?;
     let Some(first) = steps.first() else {
-        return Err(err(0, "Scale size"));
+        return Err(err(code::MALFORMED, "Scale size"));
     };
     if steps.len() > 12 || first.number()? != 0. {
-        return Err(err(0, "Scale size"));
+        return Err(err(code::MALFORMED, "Scale size"));
     }
     let mut previous = -1.;
     for s in steps {
         index(s, 11.)?;
         let current = s.number()?;
         if current <= previous {
-            return Err(err(0, "Noncanonical scale"));
+            return Err(err(code::MALFORMED, "Noncanonical scale"));
         }
         previous = current;
     }
@@ -565,7 +600,7 @@ fn jump(v: &Value, strict: bool) -> Result<()> {
     }
     let p = finite(v.get("probability")?)?;
     if strict && ![10., 25., 33., 50., 67., 75., 90., 100.].contains(&p) {
-        return Err(err(0, "Jump probability"));
+        return Err(err(code::MALFORMED, "Jump probability"));
     }
     nullable(v.get("dest")?, |v| index(v, 63.))?;
     nullable(v.get("normal")?, |v| index(v, 63.))
@@ -583,7 +618,7 @@ fn envelope(v: &Value, strict: bool) -> Result<()> {
             || time < 0.
             || strict && (time > 64. || !(0.0..=127.).contains(&value) || value.fract() != 0.)
         {
-            return Err(err(0, "Envelope point"));
+            return Err(err(code::MALFORMED, "Envelope point"));
         }
         previous = time;
     }
@@ -598,7 +633,7 @@ fn points(v: &Value, strict: bool) -> Result<()> {
             || time < 0.
             || strict && (time > 64. || !(0.0..=127.).contains(&value) || value.fract() != 0.)
         {
-            return Err(err(0, "Invalid envelope points"));
+            return Err(err(code::MALFORMED, "Invalid envelope points"));
         }
         previous = time;
         Ok(())

@@ -19,6 +19,15 @@ import {
 
 import { deltaCommands, diffPatch } from "./patchDelta"
 
+// Resident WASM engines for the batch workers (preview, MIDI and audio
+// export). Rules, which performance/batchBench/README.md measures against:
+// - A pool holds at most two handles (`capacity <= 2`): one per concurrent
+//   job kind the worker runs, so a third lease fails loudly ("busy") rather
+//   than growing native memory.
+// - A lease is reset to the handle's initial snapshot before use and marked
+//   busy until the core's `finally` releases it; using a released lease throws.
+// - Patches reach the handle by reference diff (patchDelta.ts) when they can,
+//   by full runtimePatch otherwise; the handle's revision is its own.
 /** Worker-owned handles. A lease is reset before use and released by core's
  * finally blocks. No profiling hook: performance/batchBench wraps
  * `runtime.batchBuffer` and the runtime's `onMeasurement` instead (#381). */

@@ -1,3 +1,11 @@
+// The v1 record table: every tag's kind, group, receiver and fixed-field
+// layout, plus `writeRecord`/`readRecord`, which encode a fixed record from
+// its definition and a cold record through values.ts. Field checks here are
+// the TS half of the shared domain; validate.ts holds the value checks and
+// the Rust `fixed`/`command` readers must admit exactly the same bytes
+// (golden.test.ts and the Rust golden test hold both to fixtures/v1.json).
+// Tags, groups and field order are frozen for v1: see the note on
+// `definitions`. PROTOCOL.md is the reference; BINARY_ABI.md the receivers.
 import {
   ACTION_KEYS,
   BINARY_ERRORS,
@@ -55,6 +63,18 @@ const amount = (value: unknown) => {
   if (result < 0) malformed("Negative duration")
   return result
 }
+/**
+ * The byte that encodes null where a u8 carries an optional step or voice
+ * (`step?` fields, the scalar records' voice). Rust: `wire::NULL_U8`.
+ */
+export const NULL_U8 = 255
+// === TAG TABLE (frozen for v1) ===
+// Tag numbers, groups and payload field order are the wire contract: they
+// must equal Rust `wire::tag` and `group_tag` (engine-wasm/src/binary), and
+// fixtures/v1.json pins the bytes. Commands are 1..=23, results 32..=50, the
+// error record 63; 24..=31, 38..=39 and 51..=62 are unassigned on purpose
+// (room for each group) and both decoders reject them. Adding a tag is a
+// protocol change: new fixture vectors, PROTOCOL.md and the Rust table too.
 const definitions: Definition[] = [
   { tag: 19, kind: "runtimeCreate", group: 1, only: "wasm", cold: true },
   { tag: 20, kind: "runtimePatch", group: 1, only: "wasm", cold: true },
@@ -333,7 +353,7 @@ const writeField = (writer: Writer, field: Field, value: unknown) => {
       writer.u8(value ? 1 : 0)
       break
     case "step?":
-      writer.u8(value === null ? 255 : (value as number))
+      writer.u8(value === null ? NULL_U8 : (value as number))
       break
     case "f64?":
       writer.u8(value === null ? 0 : 1)
@@ -375,7 +395,7 @@ const readField = (
         break
       case "step?": {
         const n = reader.u8()
-        value = n === 255 ? null : n
+        value = n === NULL_U8 ? null : n
         break
       }
       case "f64?": {
@@ -498,7 +518,7 @@ export const writeRecord = (
         if (definition.kind === "savedScalarPatch") v.checkSavedScalar(fields)
         else v.checkScalar(fields)
         writer.f64(fields.baseRevision as number)
-        writer.u8(fields.voice === null ? 255 : (fields.voice as number))
+        writer.u8(fields.voice === null ? NULL_U8 : (fields.voice as number))
         writer.u8(BINARY_SCALAR_FIELDS.indexOf(fields.field as never))
         writer.f64(fields.value as number)
         break
@@ -555,6 +575,8 @@ export const writeRecord = (
       default:
         malformed("Unknown binary record")
     }
+  // Back-patch the u32 payload length at prefix offset 4; the 8-byte prefix
+  // (u16 tag, u16 flags, u32 length) is not part of the length (recordSpan).
   writer.lengthAt(begin + 4, writer.offset - begin - 8)
   writer.align()
 }
@@ -602,7 +624,7 @@ export const readRecord = (
         const fields = {
           kind: definition.kind,
           baseRevision,
-          voice: rawVoice === 255 ? null : rawVoice,
+          voice: rawVoice === NULL_U8 ? null : rawVoice,
           field,
           value,
         }

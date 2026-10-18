@@ -1,6 +1,15 @@
+// The live playback wire between PlaybackWorkerClient and playback.worker:
+// MSQB command packets carrying `playbackRecord`-mapped PlaybackCommands,
+// answered by MSQB result packets whose events and MSQR snapshot frames
+// playbackResult.ts packs and decodes. The limits here bound one batch
+// (commands per flight, full patches per flight) and the watchdog; the
+// packet-level caps are BINARY_LIMITS. Both ends import this file, so a
+// change here ships to the worker and the page together.
 import type { BinaryCommand } from "@midiseq/core"
 import type { PlaybackCommand } from "./playbackProtocol"
+/** Commands one flight may carry; the client coalesces past it. */
 export const MAX_PLAYBACK_COMMANDS = 64
+/** Full patches one flight may carry (init + one replacement). */
 export const MAX_PLAYBACK_PATCHES = 2
 /**
  * How long, in ms, either side of the playback worker waits for the other

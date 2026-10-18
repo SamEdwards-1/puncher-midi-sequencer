@@ -34,6 +34,7 @@ import {
   RawPlaybackResult,
 } from "./playbackResult"
 
+// === Errors and horizon ===
 export class PlaybackResync extends Error {
   constructor(readonly revision: number) {
     super("Playback patch base mismatch")
@@ -67,6 +68,7 @@ export class PlaybackRunner {
     this.resultState = createPlaybackResultState(limits)
   }
 
+  // === Commands and batches ===
   command(command: PlaybackCommand) {
     if (command.kind === "init") {
       this.dispose()
@@ -258,6 +260,7 @@ export class PlaybackRunner {
     return window?.kind === "window" ? window : undefined
   }
 
+  // === Rendering ===
   window(window: PlaybackWindow): PlaybackBatch {
     return this.render(playbackHorizon(window), window.budget)
   }
@@ -456,6 +459,7 @@ export class PlaybackRunner {
     )
   }
 
+  // === Lifecycle ===
   dispose() {
     if (this.engine && isWasmEngine(this.engine))
       this.engine.applyBatchBuffer([{ kind: "dispose" }])

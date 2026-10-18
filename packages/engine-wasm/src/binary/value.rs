@@ -1,4 +1,10 @@
-use super::{err, Error, Result};
+// The cold-value tree (`Value`) and its serde bridge: `to_value` /
+// `from_value` move between a validated tree and the typed model, and the
+// Serializer here writes the tree back for the test oracle. Strings are
+// UTF-16 code units (`Vec<u16>`), never `String`, because the wire keeps
+// lone surrogates; object keys are the same units, sorted by `BTreeMap`.
+// `Points` is an in-memory shape only (newpoints.rs), never a wire tag.
+use super::{code, err, Error, Result};
 use serde::{
     de::{self, IntoDeserializer, Visitor},
     ser::{self, SerializeMap, SerializeSeq, SerializeStruct},
@@ -22,7 +28,7 @@ pub enum Value {
 impl Value {
     pub fn get(&self, key: &str) -> Result<&Value> {
         self.optional(key)
-            .ok_or_else(|| err(0, format!("Missing {key}")))
+            .ok_or_else(|| err(code::MALFORMED, format!("Missing {key}")))
     }
     pub fn optional(&self, key: &str) -> Option<&Value> {
         if let Self::Object(map) = self {
@@ -34,38 +40,38 @@ impl Value {
     pub fn get_mut(&mut self, key: &str) -> Result<&mut Value> {
         if let Self::Object(map) = self {
             map.get_mut(&key.encode_utf16().collect::<Vec<_>>())
-                .ok_or_else(|| err(0, format!("Missing {key}")))
+                .ok_or_else(|| err(code::MALFORMED, format!("Missing {key}")))
         } else {
-            Err(err(0, "Expected object"))
+            Err(err(code::MALFORMED, "Expected object"))
         }
     }
     pub fn take(&mut self, key: &str) -> Result<Value> {
         if let Self::Object(map) = self {
             map.remove(&key.encode_utf16().collect::<Vec<_>>())
-                .ok_or_else(|| err(0, format!("Missing {key}")))
+                .ok_or_else(|| err(code::MALFORMED, format!("Missing {key}")))
         } else {
-            Err(err(0, "Expected object"))
+            Err(err(code::MALFORMED, "Expected object"))
         }
     }
     pub fn number(&self) -> Result<f64> {
         if let Self::Number(n) = self {
             Ok(*n)
         } else {
-            Err(err(0, "Expected number"))
+            Err(err(code::MALFORMED, "Expected number"))
         }
     }
     pub fn string(&self) -> Result<String> {
         if let Self::String(s) = self {
-            String::from_utf16(s).map_err(|_| err(0, "Invalid enum UTF16"))
+            String::from_utf16(s).map_err(|_| err(code::MALFORMED, "Invalid enum UTF16"))
         } else {
-            Err(err(0, "Expected string"))
+            Err(err(code::MALFORMED, "Expected string"))
         }
     }
     pub fn array(&self) -> Result<&[Value]> {
         if let Self::Array(a) = self {
             Ok(a)
         } else {
-            Err(err(0, "Expected array"))
+            Err(err(code::MALFORMED, "Expected array"))
         }
     }
     #[cfg(test)]
@@ -97,8 +103,9 @@ impl<'de> de::Deserializer<'de> for Value {
             Self::Null | Self::Undefined => visitor.visit_unit(),
             Self::Bool(b) => visitor.visit_bool(b),
             Self::Number(n) => visitor.visit_f64(n),
-            Self::String(s) => visitor
-                .visit_string(String::from_utf16(&s).map_err(|_| err(0, "Invalid typed UTF16"))?),
+            Self::String(s) => visitor.visit_string(
+                String::from_utf16(&s).map_err(|_| err(code::MALFORMED, "Invalid typed UTF16"))?,
+            ),
             Self::Points(points) => visitor.visit_seq(de::value::SeqDeserializer::<_, Error>::new(
                 points.into_iter().map(PointValue),
             )),
@@ -139,7 +146,7 @@ impl<'de> de::Deserializer<'de> for Value {
         if n.is_finite() && n >= 0. && n.fract() == 0. && n <= 9007199254740991. {
             v.visit_u64(n as u64)
         } else {
-            Err(err(0, "Invalid integer"))
+            Err(err(code::MALFORMED, "Invalid integer"))
         }
     }
     #[allow(
@@ -151,7 +158,7 @@ impl<'de> de::Deserializer<'de> for Value {
         if n.is_finite() && n.fract() == 0. && n.abs() <= 9007199254740991. {
             v.visit_i64(n as i64)
         } else {
-            Err(err(0, "Invalid integer"))
+            Err(err(code::MALFORMED, "Invalid integer"))
         }
     }
     #[allow(
@@ -164,7 +171,7 @@ impl<'de> de::Deserializer<'de> for Value {
         if n.is_finite() && n >= 0. && n.fract() == 0. && n <= u32::MAX as f64 {
             v.visit_u32(n as u32)
         } else {
-            Err(err(0, "Invalid u32"))
+            Err(err(code::MALFORMED, "Invalid u32"))
         }
     }
     #[allow(
@@ -176,7 +183,7 @@ impl<'de> de::Deserializer<'de> for Value {
         if n.is_finite() && n.fract() == 0. && n >= i32::MIN as f64 && n <= i32::MAX as f64 {
             v.visit_i32(n as i32)
         } else {
-            Err(err(0, "Invalid i32"))
+            Err(err(code::MALFORMED, "Invalid i32"))
         }
     }
     fn is_human_readable(&self) -> bool {
@@ -274,7 +281,7 @@ impl ser::Serializer for Serializer {
         _: &'static str,
         _: &T,
     ) -> Result<Value> {
-        Err(err(0, "Unsupported enum"))
+        Err(err(code::MALFORMED, "Unsupported enum"))
     }
     fn serialize_seq(self, len: Option<usize>) -> Result<Sequence> {
         Ok(Sequence(Vec::with_capacity(len.unwrap_or(0).min(1024))))
@@ -292,7 +299,7 @@ impl ser::Serializer for Serializer {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeTupleVariant> {
-        Err(err(0, "Unsupported enum"))
+        Err(err(code::MALFORMED, "Unsupported enum"))
     }
     fn serialize_map(self, _: Option<usize>) -> Result<Object> {
         Ok(Object {
@@ -310,7 +317,7 @@ impl ser::Serializer for Serializer {
         _: &'static str,
         _: usize,
     ) -> Result<Self::SerializeStructVariant> {
-        Err(err(0, "Unsupported enum"))
+        Err(err(code::MALFORMED, "Unsupported enum"))
     }
     fn is_human_readable(&self) -> bool {
         false
@@ -356,11 +363,14 @@ impl SerializeMap for Object {
                 self.key = Some(s);
                 Ok(())
             }
-            _ => Err(err(0, "Nonstring map key")),
+            _ => Err(err(code::MALFORMED, "Nonstring map key")),
         }
     }
     fn serialize_value<T: Serialize + ?Sized>(&mut self, v: &T) -> Result<()> {
-        let key = self.key.take().ok_or_else(|| err(0, "Missing map key"))?;
+        let key = self
+            .key
+            .take()
+            .ok_or_else(|| err(code::MALFORMED, "Missing map key"))?;
         self.fields.insert(key, to_value(v)?);
         Ok(())
     }

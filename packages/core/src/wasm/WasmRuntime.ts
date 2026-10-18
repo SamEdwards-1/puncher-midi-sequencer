@@ -144,8 +144,11 @@ export class WasmRuntime {
     // Snapshot sent-map size and model changes made through debug are data-dependent.
     if (this.debugUsed || records.some((record) => record.kind === "snapshot"))
       return undefined
-    // engine.rs: sequence tick <= envelopes+4; envelope tick <= envelopes;
-    // voice tick <=11 (ratchet<=4); note-off tick <=1. Use 16+envelopes conservatively.
+    // Per work unit the engine emits at most max(N + 4, 11) records, N the
+    // largest step-envelope count: a sequence tick N+4, an envelope tick N,
+    // a voice tick 11 (ratchet <= 4), a note-off tick 1 (session.rs
+    // `unit_records`; BINARY_ABI.md "Output budget"). Same formula as the
+    // native preflight, so a budget it admits this reservation also fits.
     // All fixed records, including headers/alignment, are <=40 bytes (status<=24).
     let count = 1
     for (const record of records) {
@@ -155,7 +158,7 @@ export class WasmRuntime {
           return undefined
         // Native rejects larger budgets before applying any commands (no clamp).
         if (record.budget > 4096) return 32768
-        addition = record.budget * (16 + this.envelopeBound) + 1
+        addition = record.budget * Math.max(this.envelopeBound + 4, 11) + 1
       } else if (record.kind === "stop") addition = 4
       else if (record.kind === "create" || record.kind === "runtimeCreate")
         addition = 1

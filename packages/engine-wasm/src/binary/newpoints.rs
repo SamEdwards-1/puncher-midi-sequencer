@@ -1,5 +1,10 @@
 #[cfg(test)]
-use super::{err, Writer};
+use super::{code, err, value_tag, Writer};
+// Compact codec for envelope `points` arrays inside a patch cold value:
+// `[{time, value}, ...]` of plain finite numbers is read straight into
+// `Value::Points` instead of a tree of objects. Speculative: `read`
+// checkpoints the reader and budget and falls back to the generic reader
+// on any deviation, so failure precedence is exactly the generic codec's.
 use super::{keys, Budget, Reader, Result, MAX_ITEMS};
 
 fn key_id(name: &str) -> u16 {
@@ -86,7 +91,7 @@ pub(super) fn write(
     b: &mut Budget,
     depth: usize,
 ) -> Result<()> {
-    w.u8(5)?;
+    w.u8(value_tag::ARRAY)?;
     #[allow(
         clippy::cast_possible_truncation,
         reason = "points were admitted under MAX_ITEMS (1 << 20) by read()"
@@ -96,18 +101,18 @@ pub(super) fn write(
     let value_key = key_id("value");
     for [time, value] in points {
         if depth + 1 > 64 {
-            return Err(err(2, "Nesting limit"));
+            return Err(err(code::LIMIT, "Nesting limit"));
         }
         b.take(1)?;
-        w.u8(6)?;
+        w.u8(value_tag::OBJECT)?;
         w.u32(2)?;
         for (key, number) in [(time_key, time), (value_key, value)] {
             w.u16(key)?;
             if depth + 2 > 64 {
-                return Err(err(2, "Nesting limit"));
+                return Err(err(code::LIMIT, "Nesting limit"));
             }
             b.take(1)?;
-            w.u8(3)?;
+            w.u8(value_tag::NUMBER)?;
             w.f64(*number)?;
         }
     }

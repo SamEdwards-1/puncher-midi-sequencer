@@ -1,3 +1,10 @@
+// Byte-level primitives of the v1 codec: the growing `Writer`, the bounded
+// `Reader`, the UTF-16 string codec, the key dictionary (`BINARY_KEYS`) and
+// the cold-value tree codec (`writeValue`/`readValue`). Limits are
+// BINARY_LIMITS; exceeding one throws "limit", any other fault "malformed"
+// (#371). Strings are UTF-16 code units, lone surrogates included, so the
+// wire round-trips any JS string. The Rust twins are value.rs/keys.rs and
+// `read_value_at`/`write_value` in mod.rs; the tag legend is above writeValue.
 import { BINARY_LIMITS, BinaryProtocolError } from "./types"
 
 export function malformed(message: string): never {
@@ -301,6 +308,15 @@ export class ValueBudget {
   }
 }
 
+// === COLD VALUE TAGS (frozen for v1; Rust `wire::value_tag`) ===
+//   0 null            5 array   := u32 count, then each value
+//   1 false           6 object  := u32 count, then per entry u16 key id
+//   2 true                         (1-based into BINARY_KEYS, 0 = inline
+//   3 number := f64                 string key), then the value
+//   4 string := u32 code units,   7 bytes   := u32 length, raw bytes
+//              UTF-16 LE          8 undefined
+// Object keys are written sorted by code unit and the reader rejects any
+// other order, a duplicate, or __proto__/prototype/constructor.
 /** Cold data only. Hot records never visit this recursive representation. */
 export const writeValue = (
   writer: Writer,

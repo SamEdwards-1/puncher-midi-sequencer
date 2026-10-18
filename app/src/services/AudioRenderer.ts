@@ -1,7 +1,8 @@
 import type { PatchJSON } from "@midiseq/core"
-import type {
-  AudioBatchMessage,
-  AudioBatchReply,
+import {
+  AUDIO_UNWRITTEN_PIECES,
+  type AudioBatchMessage,
+  type AudioBatchReply,
 } from "../audio/audioBatchProtocol"
 import type {
   AudioRenderProgress,
@@ -120,7 +121,7 @@ export const createWorkerAudioRenderer = (
             if (
               finishing ||
               !(data.bytes instanceof Uint8Array) ||
-              ++pendingPieces > 4
+              ++pendingPieces > AUDIO_UNWRITTEN_PIECES
             ) {
               fail(new Error("Invalid audio render piece"))
               return

@@ -1,3 +1,10 @@
+// Value checks of the v1 wire, shared by records.ts (fixed fields) and the
+// cold codec: identities, u8/u32/finite numbers, steps, voices, patches,
+// snapshots and scalar targets. Each check is the TS half of a domain the
+// Rust validator (engine-wasm/src/binary/validation.rs, `scalar_record`)
+// enforces too; the two must agree byte for byte or a packet one side
+// emits is refused by the other. Saved ("strict") domains come from the
+// entity schemas; runtime ones admit what a resident engine may hold.
 import { MAX_PACE_BEATS, PACE_BEATS } from "../entities/paces"
 import {
   EnvelopeSchema,

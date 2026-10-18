@@ -1,3 +1,7 @@
+// The v1 key dictionary: object keys are written as their 1-based index
+// here, 0 meaning an inline string. The order is frozen for v1 and must
+// equal TS `BINARY_KEYS` (values.ts) and the `keys` array of
+// fixtures/v1.json; golden.test.ts pins it. Append only, with a version bump.
 pub const KEYS: &[&str] = &[
     "accentAmount",
     "actions",

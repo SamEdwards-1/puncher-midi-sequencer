@@ -334,6 +334,7 @@ export class SequencerPlayer {
     })
   }
 
+  // === Settings: patch, actions, outputs, step ===
   /**
    * The sequence plays every edit, but the rounds are played again only for
    * one they hear. The name, the tempo — a round's notes are measured in
@@ -423,6 +424,7 @@ export class SequencerPlayer {
     this.endPreview(this.now())
   }
 
+  // === Step preview ===
   private startStepPreview(
     step: number,
     patch: PatchJSON,
@@ -510,6 +512,7 @@ export class SequencerPlayer {
     this.preview = null
   }
 
+  // === Rounds ===
   // The rounds on their way, and the one sounding, played again from where
   // each began, so what they show follows an edit made while they sound.
   private replayRounds() {
@@ -670,6 +673,7 @@ export class SequencerPlayer {
       this.router.clock(clockBytes(message), time)
   }
 
+  // === Scheduling: lookahead, resume, receive, publish ===
   private positionMessage(beat: number, time: number) {
     if (!this.sendTransport || !this.sendPosition || this.externalSync) return
     const position = Math.min(16383, Math.max(0, Math.floor(beat * 4)))
@@ -1276,6 +1280,7 @@ export class SequencerPlayer {
     this.stats.stall(overdue)
   }
 
+  // === Engine client and clock ===
   private command(command: PlaybackCommand) {
     this.engine?.command(command)
   }

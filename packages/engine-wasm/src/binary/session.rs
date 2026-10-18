@@ -5,9 +5,17 @@
 // writer. No result record is built in a side buffer: events, the rendered
 // status, the engine status and snapshots are framed by Writer::begin_record
 // / end_record, and the record count is back-patched at the end.
+//
+// Section map:
+//   === Command decoding ===        command, cold_command, admit
+//   === Result streaming ===        Output, event_record
+//   === Scalar apply and undo ===   scalar, Undo, unit_records
+//   === Session: admit, preflight, apply ===
+//   === Tests ===
 use super::{
-    err, error_packet_into,
+    code, err, error_packet_into, group, scalar_field,
     stream::Snapshots,
+    tag,
     value::{self, Value},
     Batch, Budget, Decoded, Header, Reader, Result, Writer, MAX_RECORDS,
 };
@@ -69,11 +77,13 @@ fn seed(n: f64) -> u32 {
         0
     }
 }
+// === Command decoding ===
 /// Decodes one group-1 fixed record into its command, validating the fields
 /// as it reads them. Structural only: `admit` judges what the batch means.
 pub(super) fn command(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<Command> {
+    use tag::*;
     Ok(match tag {
-        3 => {
+        CONTROLS => {
             let (presence, values, voice, accent) = super::controls_record(r)?;
             Command::Controls {
                 presence,
@@ -82,28 +92,28 @@ pub(super) fn command(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<Comman
                 accent,
             }
         }
-        4 => Command::Queue(super::step_null(r)?),
-        5 => Command::Start(super::double(r, true)?, super::step_null(r)?),
-        6 | 7 | 17 => Command::WorkerOnly,
-        8 => Command::Stop(super::double(r, true)?),
-        9 => Command::Render(super::double(r, false)?, r.u32()? as usize),
-        10 => {
+        QUEUE => Command::Queue(super::step_null(r)?),
+        START => Command::Start(super::double(r, true)?, super::step_null(r)?),
+        PAUSE | RESUME | CANCEL => Command::WorkerOnly,
+        STOP => Command::Stop(super::double(r, true)?),
+        RENDER => Command::Render(super::double(r, false)?, r.u32()? as usize),
+        WINDOW => {
             for _ in 0..3 {
                 super::double(r, true)?;
             }
             if super::double(r, true)? <= 0. || super::double(r, true)? < 0. {
-                return Err(err(0, "Invalid window"));
+                return Err(err(code::MALFORMED, "Invalid window"));
             }
             r.u32()?;
             Command::WorkerOnly
         }
-        11 => Command::Snapshot,
-        13 => Command::Dispose,
-        16 => {
+        SNAPSHOT => Command::Snapshot,
+        DISPOSE => Command::Dispose,
+        CONTINUE => {
             r.u32()?;
             Command::WorkerOnly
         }
-        18 => {
+        ENVELOPE_POINTS => {
             let (base, step, id, points) = super::points_record(r, b)?;
             Command::Points {
                 base,
@@ -112,7 +122,7 @@ pub(super) fn command(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<Comman
                 points,
             }
         }
-        21 | 22 => {
+        SCALAR_PATCH | SAVED_SCALAR_PATCH => {
             let (base, voice, field, value) = super::scalar_record(tag, r)?;
             Command::Scalar {
                 base,
@@ -121,13 +131,14 @@ pub(super) fn command(tag: u16, r: &mut Reader, b: &mut Budget) -> Result<Comman
                 value,
             }
         }
-        _ => return Err(err(0, "Unknown fixed record")),
+        _ => return Err(err(code::MALFORMED, "Unknown fixed record")),
     })
 }
 /// Types a validated cold value (validation::cold passed) into its command.
 fn cold_command(tag: u16, mut cold: Value) -> Result<Command> {
+    use tag::*;
     Ok(match tag {
-        1 | 19 => {
+        CREATE | RUNTIME_CREATE => {
             let patch = value::from_value(cold.take("patch")?)?;
             let options: Options = value::from_value(cold.take("options")?)?;
             Command::Create(Box::new(Engine::new(
@@ -137,17 +148,17 @@ fn cold_command(tag: u16, mut cold: Value) -> Result<Command> {
                 options.from,
             )))
         }
-        2 | 20 => Command::Patch(Box::new(value::from_value(cold.take("patch")?)?)),
-        12 => Command::Restore(Box::new(value::from_value(cold.take("snapshot")?)?)),
-        23 => {
+        PATCH | RUNTIME_PATCH => Command::Patch(Box::new(value::from_value(cold.take("patch")?)?)),
+        RESTORE => Command::Restore(Box::new(value::from_value(cold.take("snapshot")?)?)),
+        PATCH_DELTA => {
             let base = cold.get("baseRevision")?.number()?;
             Command::Delta {
                 base,
                 changes: super::patch::changes(cold.take("changes")?)?,
             }
         }
-        14 | 15 => Command::WorkerOnly,
-        _ => return Err(err(0, "Unknown cold tag")),
+        PREVIEW | EXPORT => Command::WorkerOnly,
+        _ => return Err(err(code::MALFORMED, "Unknown cold tag")),
     })
 }
 /// Semantic admission of a structurally decoded batch, before preflight:
@@ -173,6 +184,7 @@ fn admit(commands: &[Command]) -> Result<()> {
     }
     Ok(())
 }
+// === Result streaming ===
 /// The streamed group-2 result: counts records as they open so the
 /// 131072-record limit stops a render at the first record past it, not
 /// after the whole batch has been rendered.
@@ -188,7 +200,7 @@ struct Output<'a> {
 impl Output<'_> {
     fn begin(&mut self, tag: u16) -> Result<usize> {
         if self.count >= MAX_RECORDS {
-            return Err(err(2, "Response record limit"));
+            return Err(err(code::LIMIT, "Response record limit"));
         }
         self.count += 1;
         self.budget.take(1)?;
@@ -202,7 +214,7 @@ impl Output<'_> {
 // Reject within the transaction so its state and all earlier commands roll back.
 fn event_number(writer: &mut Writer, value: f64) -> Result<()> {
     if !value.is_finite() {
-        return Err(err(0, "Nonfinite event number"));
+        return Err(err(code::MALFORMED, "Nonfinite event number"));
     }
     writer.f64(value)
 }
@@ -216,12 +228,12 @@ fn event_number(writer: &mut Writer, value: f64) -> Result<()> {
 )]
 fn event_record(out: &mut Output, event: &Event) -> Result<()> {
     let tag = match event {
-        Event::NoteOn { .. } => 32,
-        Event::NoteOff { .. } => 33,
-        Event::Program { .. } => 34,
-        Event::Cc { .. } => 35,
-        Event::Step { .. } => 36,
-        Event::Dot { .. } => 37,
+        Event::NoteOn { .. } => tag::NOTE_ON,
+        Event::NoteOff { .. } => tag::NOTE_OFF,
+        Event::Program { .. } => tag::PROGRAM,
+        Event::Cc { .. } => tag::CC,
+        Event::Step { .. } => tag::STEP,
+        Event::Dot { .. } => tag::DOT,
     };
     let start = out.begin(tag)?;
     let w = &mut *out.w;
@@ -301,6 +313,7 @@ fn event_record(out: &mut Output, event: &Event) -> Result<()> {
     }
     out.end(start)
 }
+// === Scalar apply and undo ===
 // binary::scalar_record admits a scalar command only with voice 0..=3 and an
 // integral value in the field's range (channel 1..=16, program 0..=127,
 // pattern length and maxNotesPerStep 1..=16, size 1..=64), so the usize
@@ -313,13 +326,14 @@ fn event_record(out: &mut Output, event: &Event) -> Result<()> {
     reason = "binary::scalar_record bounds voice to 0..=3 and each value to its field's integer range"
 )]
 fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64 {
+    use scalar_field::*;
     if let Some(index) = voice {
         let v = &mut patch.voices[index];
         match field {
-            0 => std::mem::replace(&mut v.gate, value),
-            1 => std::mem::replace(&mut v.velocity, value),
-            2 => std::mem::replace(&mut v.transpose_amt, value),
-            3 => {
+            GATE => std::mem::replace(&mut v.gate, value),
+            VELOCITY => std::mem::replace(&mut v.velocity, value),
+            TRANSPOSE_AMT => std::mem::replace(&mut v.transpose_amt, value),
+            ENABLED => {
                 let old = v.enabled;
                 v.enabled = value != 0.;
                 if old {
@@ -328,16 +342,16 @@ fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64
                     0.
                 }
             }
-            4 => std::mem::replace(&mut v.channel, value as usize) as f64,
-            5 => std::mem::replace(&mut v.program, value as usize) as f64,
-            6 => std::mem::replace(&mut v.pattern_length, value as usize) as f64,
+            CHANNEL => std::mem::replace(&mut v.channel, value as usize) as f64,
+            PROGRAM => std::mem::replace(&mut v.program, value as usize) as f64,
+            PATTERN_LENGTH => std::mem::replace(&mut v.pattern_length, value as usize) as f64,
             _ => unreachable!(),
         }
     } else {
         match field {
-            2 => std::mem::replace(&mut patch.transpose_amt, value),
-            7 => std::mem::replace(&mut patch.size, value as usize) as f64,
-            8 => {
+            TRANSPOSE_AMT => std::mem::replace(&mut patch.transpose_amt, value),
+            SIZE => std::mem::replace(&mut patch.size, value as usize) as f64,
+            SYNC_VOICES => {
                 let old = patch.sync_voices;
                 patch.sync_voices = value != 0.;
                 if old {
@@ -346,7 +360,9 @@ fn scalar(patch: &mut Patch, voice: Option<usize>, field: u8, value: f64) -> f64
                     0.
                 }
             }
-            9 => std::mem::replace(&mut patch.max_notes_per_step, value as usize) as f64,
+            MAX_NOTES_PER_STEP => {
+                std::mem::replace(&mut patch.max_notes_per_step, value as usize) as f64
+            }
             _ => unreachable!(),
         }
     }
@@ -358,6 +374,7 @@ enum Undo {
     Scalar(u32, Option<usize>, u8, f64),
     Disposed(u32, Box<Engine>),
 }
+// === Session: admit, preflight, apply ===
 /// Per render work unit, the most records one tick can emit over the
 /// largest step-envelope count N of the projected patch (BINARY_ABI.md):
 /// a sequence tick N+4, an envelope tick N, a voice tick 11 (ratchet <= 4),
@@ -410,11 +427,21 @@ impl Session {
             Ok(b) => b,
             Err(e) => return error_packet_into(Header::default(), e, None, writer),
         };
-        if header.group != 1 {
-            return error_packet_into(header, err(0, "Expected commands"), None, writer);
+        if header.group != group::COMMANDS {
+            return error_packet_into(
+                header,
+                err(code::MALFORMED, "Expected commands"),
+                None,
+                writer,
+            );
         }
         if header.sequence != self.binary_sequence + 1. {
-            return error_packet_into(header, err(3, "Out-of-order ABI batch"), None, writer);
+            return error_packet_into(
+                header,
+                err(code::SEQUENCE, "Out-of-order ABI batch"),
+                None,
+                writer,
+            );
         }
         // Structurally valid admitted requests consume sequence, whether
         // admission or preflight then rejects them or the reserved output
@@ -453,13 +480,13 @@ impl Session {
                 reason = "engine >= 0 here; the saturating cast feeds try_from"
             )]
             let id = header.engine as u64;
-            Some(u32::try_from(id).map_err(|_| err(6, "Unknown engine"))?)
+            Some(u32::try_from(id).map_err(|_| err(code::ENGINE, "Unknown engine"))?)
         };
         let mut patch = target
             .and_then(|id| self.engines.get(&id))
             .map(|e| &e.index.patch);
         if target.is_some() && patch.is_none() {
-            return Err(err(6, "Unknown engine"));
+            return Err(err(code::ENGINE, "Unknown engine"));
         }
         let mut revision = target
             .and_then(|id| self.revisions.get(&id))
@@ -473,7 +500,7 @@ impl Session {
             if let Command::Create(engine) = command {
                 next = next
                     .checked_add(1)
-                    .ok_or_else(|| err(6, "Engine handles exhausted"))?;
+                    .ok_or_else(|| err(code::ENGINE, "Engine handles exhausted"))?;
                 target = Some(next);
                 patch = Some(&engine.index.patch);
                 envelope_ids.clear();
@@ -482,10 +509,10 @@ impl Session {
                 continue;
             }
             let (Some(_), Some(p)) = (target, patch) else {
-                return Err(err(6, "Unknown or disposed engine"));
+                return Err(err(code::ENGINE, "Unknown or disposed engine"));
             };
             if header.revision < revision {
-                return Err(err(4, "Stale ABI revision"));
+                return Err(err(code::REVISION, "Stale ABI revision"));
             }
             match command {
                 Command::Patch(p) => {
@@ -495,30 +522,33 @@ impl Session {
                 }
                 Command::Points { base, step, id, .. } => {
                     if *base != revision {
-                        return Err(err(4, "Delta base revision mismatch"));
+                        return Err(err(code::REVISION, "Delta base revision mismatch"));
                     }
                     if !p.rhythms.is_empty() || !p.presets.is_empty() {
-                        return Err(err(4, "Expanded rhythm patch requires full replacement"));
+                        return Err(err(
+                            code::REVISION,
+                            "Expanded rhythm patch requires full replacement",
+                        ));
                     }
                     let matches = if let Some(ids) = envelope_ids.get(step) {
                         ids.iter().filter(|own| *own == id).count()
                     } else {
                         p.steps
                             .get(*step)
-                            .ok_or_else(|| err(0, "Points step"))?
+                            .ok_or_else(|| err(code::MALFORMED, "Points step"))?
                             .envelopes
                             .iter()
                             .filter(|e| e.id == *id)
                             .count()
                     };
                     if matches != 1 {
-                        return Err(err(4, "Missing or ambiguous envelope"));
+                        return Err(err(code::REVISION, "Missing or ambiguous envelope"));
                     }
                     revision = header.revision;
                 }
                 Command::Delta { base, changes } => {
                     if *base != revision {
-                        return Err(err(4, "Patch delta base revision mismatch"));
+                        return Err(err(code::REVISION, "Patch delta base revision mismatch"));
                     }
                     if (!p.rhythms.is_empty() || !p.presets.is_empty())
                         && changes.iter().any(|c| {
@@ -528,7 +558,10 @@ impl Session {
                             )
                         })
                     {
-                        return Err(err(4, "Derived patch requires full replacement"));
+                        return Err(err(
+                            code::REVISION,
+                            "Derived patch requires full replacement",
+                        ));
                     }
                     for c in changes {
                         if let super::patch::Change::Envelopes(step, values) = c {
@@ -542,19 +575,22 @@ impl Session {
                     base, voice, field, ..
                 } => {
                     if *base != revision {
-                        return Err(err(4, "Scalar base revision mismatch"));
+                        return Err(err(code::REVISION, "Scalar base revision mismatch"));
                     }
                     if voice.is_some()
-                        && *field == 6
+                        && *field == scalar_field::PATTERN_LENGTH
                         && (!p.rhythms.is_empty() || !p.presets.is_empty())
                     {
-                        return Err(err(4, "Pattern length requires derived rhythm refresh"));
+                        return Err(err(
+                            code::REVISION,
+                            "Pattern length requires derived rhythm refresh",
+                        ));
                     }
                     revision = header.revision;
                 }
                 Command::Render(_, budget) => {
                     if header.revision != revision {
-                        return Err(err(4, "Render revision mismatch"));
+                        return Err(err(code::REVISION, "Render revision mismatch"));
                     }
                     // N over the projected patch: a replaced step counts its
                     // replacement list, every other step its resident envelopes.
@@ -571,7 +607,7 @@ impl Session {
                         .checked_mul(unit_records(envelopes))
                         .and_then(|n| n.checked_add(1))
                         .and_then(|n| records.checked_add(n))
-                        .ok_or_else(|| err(2, "Result count"))?;
+                        .ok_or_else(|| err(code::LIMIT, "Result count"))?;
                 }
                 Command::Snapshot => records += 1,
                 Command::Stop(_) => records += 4,
@@ -586,7 +622,7 @@ impl Session {
                 Command::Create(_) | Command::WorkerOnly => unreachable!(),
             }
             if records > MAX_RECORDS {
-                return Err(err(2, "Batch result reservation limit"));
+                return Err(err(code::LIMIT, "Batch result reservation limit"));
             }
         }
         Ok(())
@@ -629,7 +665,7 @@ impl Session {
         };
         let events = &mut self.events;
         let result = (|| {
-            out.w.header(header, 2)?;
+            out.w.header(header, group::RESULTS)?;
             for command in commands {
                 if let Command::Create(engine) = command {
                     self.next += 1;
@@ -637,14 +673,14 @@ impl Session {
                     self.engines.insert(id, *engine);
                     self.revisions.insert(id, header.revision);
                     target = Some(id);
-                    let start = out.begin(50)?;
+                    let start = out.begin(tag::CREATED)?;
                     out.w.f64(id as f64)?;
                     out.end(start)?;
                     continue;
                 }
                 // preflight() rejected the batch unless every command here has
                 // a live engine, so these lookups only fail on a logic error.
-                let unknown = || err(6, "Unknown or disposed engine");
+                let unknown = || err(code::ENGINE, "Unknown or disposed engine");
                 let id = target.ok_or_else(unknown)?;
                 if id <= old_next && !saved.contains_key(&id) {
                     let e = self.engines.get(&id).ok_or_else(unknown)?;
@@ -708,7 +744,7 @@ impl Session {
                         for event in events.iter() {
                             event_record(&mut out, event)?;
                         }
-                        let start = out.begin(41)?;
+                        let start = out.begin(tag::RENDERED)?;
                         out.w.u8(rendered.done as u8)?;
                         out.w.f64(rendered.beat)?;
                         out.w.u32(rendered.spent as u32)?;
@@ -719,7 +755,7 @@ impl Session {
                         out.end(start)?;
                     }
                     Command::Snapshot => {
-                        let start = out.begin(42)?;
+                        let start = out.begin(tag::SNAPSHOT_RESULT)?;
                         Snapshots::new(out.w, &mut out.budget).record("snapshot", &e.state)?;
                         out.end(start)?;
                     }
@@ -740,7 +776,7 @@ impl Session {
                             .envelopes
                             .iter()
                             .position(|e| e.id == envelope_id)
-                            .ok_or_else(|| err(4, "Missing or ambiguous envelope"))?;
+                            .ok_or_else(|| err(code::REVISION, "Missing or ambiguous envelope"))?;
                         let old = std::mem::replace(
                             &mut e.index.patch.steps[step].envelopes[index].points,
                             points,
@@ -779,8 +815,8 @@ impl Session {
                 let e = self
                     .engines
                     .get(&id)
-                    .ok_or_else(|| err(6, "Unknown or disposed engine"))?;
-                let start = out.begin(40)?;
+                    .ok_or_else(|| err(code::ENGINE, "Unknown or disposed engine"))?;
+                let start = out.begin(tag::STATUS)?;
                 out.w.u8(e.state.runtime.position as u8)?;
                 out.w.u8(e.state.runtime.started as u8)?;
                 out.w.f64(e.state.runtime.next_seq_beat)?;
@@ -845,6 +881,7 @@ impl Session {
     }
 }
 
+// === Tests ===
 #[cfg(test)]
 mod tests {
     #![allow(
@@ -1037,6 +1074,62 @@ mod tests {
         let result = decode(&s.binary(&bytes)).unwrap();
         assert_eq!(result.header.group, 3);
         assert!(!s.engines[&1].state.actions.hold);
+    }
+    /// Every row of the shared malformed fixture (#371) must come back as a
+    /// group-3 packet with the row's code, consume no sequence and leave
+    /// every engine as it was; the TS decoder and the compiled WASM are held
+    /// to the same table (golden.test.ts, binaryAbi.test.ts).
+    #[test]
+    fn malformed_vectors_are_refused_with_the_shared_code() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../core/src/binary/fixtures/malformed-v1.json"
+        ))
+        .unwrap();
+        let codes = [
+            "malformed",
+            "version",
+            "limit",
+            "sequence",
+            "revision",
+            "stale",
+            "engine",
+            "cancelled",
+            "internal",
+        ];
+        let mut s = session();
+        s.binary_sequence = 7.;
+        let before = serde_json::to_string(&s.engines[&1].state).unwrap();
+        let rows = fixture["vectors"].as_array().unwrap();
+        assert!(rows.len() >= 20);
+        for row in rows {
+            let name = row["name"].as_str().unwrap();
+            let hex = row["hex"].as_str().unwrap();
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            let want = codes
+                .iter()
+                .position(|c| *c == row["code"].as_str().unwrap())
+                .unwrap();
+            let reply = decode(&s.binary(&bytes)).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(reply.header.group, group::ERROR, "{name}: group");
+            assert_eq!(reply.header.sequence, 0., "{name}: default header");
+            assert_eq!(reply.records.len(), 1, "{name}: one error record");
+            assert_eq!(reply.records[0].tag, tag::ERROR, "{name}: tag");
+            assert_eq!(
+                reply.records[0].payload[0] as usize, want,
+                "{name}: code {} expected",
+                codes[want]
+            );
+            assert_eq!(s.binary_sequence, 7., "{name}: sequence consumed");
+            assert_eq!(s.engines.len(), 1, "{name}: engine set changed");
+            assert_eq!(
+                serde_json::to_string(&s.engines[&1].state).unwrap(),
+                before,
+                "{name}: state touched"
+            );
+        }
     }
 
     #[test]
@@ -1427,7 +1520,7 @@ mod tests {
             count: 0,
             budget: Budget(super::super::MAX_ITEMS - nodes),
         };
-        out.begin(42).unwrap();
+        out.begin(tag::SNAPSHOT_RESULT).unwrap();
         assert_eq!(
             Snapshots::new(out.w, &mut out.budget)
                 .record("snapshot", state)
