@@ -42,9 +42,11 @@ import { Stepper } from "../ui/Stepper"
 import { modulationTargetLabel, modulationValueLabel } from "./labels"
 
 // 24 px square, the least a pointer target may be (WCAG 2.5.8): a 14 px cog
-// in it, so the box is the target, and axe measures it as one
+// in it, so the box is the target, and axe measures it as one. Its focus ring
+// is drawn inside the box: the gear sits 2px under the top of the strip's
+// scrolling panel, which clips anything outside it.
 const GEAR =
-  "flex size-6 flex-none items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-1 focus-visible:outline-theme"
+  "flex size-6 flex-none items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-theme"
 
 /**
  * Where the gear of one control among others goes: out of the control's

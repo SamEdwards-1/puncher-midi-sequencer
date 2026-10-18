@@ -7,7 +7,7 @@
   .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); }
   .midiseq-theme[data-density="comfortable"] { --midiseq-control-height: 2.4rem; }
   .midiseq-theme[data-density="compact"] { --midiseq-control-height: initial; }
-  .midiseq :where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq :where(a[href], button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
   .midiseq .ds-button { height: var(--midiseq-control-height, 2rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
   .midiseq .ds-button:is([data-size="sm"], [data-size="icon"]) { height: var(--midiseq-control-height, 1.7rem); }
   .midiseq .ds-button[data-size="field"] { height: var(--midiseq-control-height, 1.9rem); }
