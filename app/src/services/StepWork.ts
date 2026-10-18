@@ -105,7 +105,13 @@ export class StepWork {
     step: StepIndex
     accentAmount: number
     preview: PreparedStepPreview
+    // from requestSparePreview: found by its own patch alone, never a
+    // step's last picture, being of a patch that isn't the step's
+    spare: boolean
   }[] = []
+  // the preview jobs requestSparePreview asked for, as they go from waiting
+  // to running to kept; a WeakSet, so a job replaced or failed leaves nothing
+  private spareJobs = new WeakSet<StepWorkJob>()
   // Requests completed by the worker; useful when checking duplicate work.
   made = 0
 
@@ -136,7 +142,7 @@ export class StepWork {
           each.accentAmount === accentAmount &&
           previewsAlike(each.patch, patch),
       )?.preview ??
-      this.kept.find((each) => each.step === step)?.preview ??
+      this.kept.find((each) => each.step === step && !each.spare)?.preview ??
       (this.failed ? EMPTY_UNAVAILABLE : EMPTY_PENDING)
     )
   }
@@ -162,10 +168,19 @@ export class StepWork {
    */
   requestSparePreview(patch: PatchJSON, step: StepIndex, accentAmount: number) {
     if (this.pendingPreview === null)
-      this.requestPreview(patch, step, accentAmount)
+      this.queuePreview(patch, step, accentAmount, true)
   }
 
   requestPreview(patch: PatchJSON, step: StepIndex, accentAmount: number) {
+    this.queuePreview(patch, step, accentAmount, false)
+  }
+
+  private queuePreview(
+    patch: PatchJSON,
+    step: StepIndex,
+    accentAmount: number,
+    spare: boolean,
+  ) {
     this.recover()
     if (
       this.disposed ||
@@ -191,6 +206,7 @@ export class StepWork {
       step,
       accentAmount,
     }
+    if (spare) this.spareJobs.add(this.pendingPreview)
     this.pump()
   }
 
@@ -291,6 +307,7 @@ export class StepWork {
             step: job.step,
             accentAmount: job.accentAmount,
             preview: data.preview,
+            spare: this.spareJobs.has(job),
           })
           this.kept.length = Math.min(this.kept.length, 8)
           this.version++
@@ -385,6 +402,7 @@ export class StepWork {
         step: job.step,
         accentAmount: job.accentAmount,
         preview: { ...EMPTY_UNAVAILABLE },
+        spare: this.spareJobs.has(job),
       })
       this.kept.length = Math.min(this.kept.length, 8)
       this.version++

@@ -194,6 +194,29 @@ describe("StepWork", () => {
     expect(work.made).toBe(2)
   })
 
+  it("never_shows_a_spare_previews_switched_on_voices_as_the_steps_last_picture", () => {
+    const { worker, work } = setup()
+    // voices 2 to 4 disabled, with their dots on, as a new patch has them
+    const patch = setStepNotes(createDefaultPatch(), 0, [60])
+    work.requestPreview(patch, 0, 20)
+    worker.finish()
+    const own = work.readPreview(patch, 0, 20)
+    const switchedOn = {
+      ...patch,
+      voices: patch.voices.map((voice) => ({ ...voice, enabled: true })),
+    }
+    work.requestSparePreview(switchedOn, 0, 20)
+    worker.finish()
+    expect(work.findPreview(switchedOn, 0, 20)?.notes.length).toBeGreaterThan(
+      own.notes.length,
+    )
+    // an edit not previewed yet, a velocity dragged, say, keeps the step's
+    // own last picture: not the spare's, whose disabled voices would sound
+    expect(work.readPreview(setVoice(patch, 0, { velocity: 100 }), 0, 20)).toBe(
+      own,
+    )
+  })
+
   it("supersedes queued auditions and does not hand a late result to a newer request", async () => {
     const { worker, work } = setup()
     const patch = setStepNotes(createDefaultPatch(), 0, [60])
