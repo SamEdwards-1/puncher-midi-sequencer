@@ -334,12 +334,12 @@ export class SequencerPlayer {
     })
   }
 
+  // === Settings: patch, actions, outputs, step ===
   /**
    * The sequence plays every edit, but the rounds are played again only for
    * one they hear. The name, the tempo — a round's notes are measured in
    * beats — or a CC that drives nothing leave what they play as it was.
    */
-  // === Settings: patch, actions, outputs, step ===
   setPatch(patch: PatchJSON) {
     this.patch = patch
     this.command({ kind: "patch", patch })
@@ -512,9 +512,9 @@ export class SequencerPlayer {
     this.preview = null
   }
 
+  // === Rounds ===
   // The rounds on their way, and the one sounding, played again from where
   // each began, so what they show follows an edit made while they sound.
-  // === Rounds ===
   private replayRounds() {
     this.revision++
     this.previewer.wake()
