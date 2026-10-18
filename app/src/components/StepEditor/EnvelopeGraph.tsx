@@ -67,7 +67,10 @@ import {
   useSelectedDot,
   useSetPointedNoteDot,
 } from "../../hooks/useSequencerView"
-import { useStepPreview } from "../../hooks/useStepPreview"
+import {
+  useDisabledVoiceNotes,
+  useStepPreview,
+} from "../../hooks/useStepPreview"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
@@ -590,8 +593,17 @@ export const EnvelopeGraph: FC<{
   )
   const preview = useStepPreview(step)
   const { notes } = preview
+  // A disabled voice plays nothing, so while its lane is open its notes are
+  // those it would play: outlined, dashed, in the roll, and their
+  // velocities as editable as any voice's.
+  const offNotes = useDisabledVoiceNotes(
+    step,
+    lane.kind === "velocity" ? lane.voice : null,
+  )
   const velocities =
-    lane.kind === "velocity" ? velocityPoints(notes, lane.voice) : []
+    lane.kind === "velocity"
+      ? velocityPoints(offNotes.length > 0 ? offNotes : notes, lane.voice)
+      : []
   // every other voice's notes, dimmed behind the voice on show
   const otherVelocities =
     lane.kind === "velocity"
@@ -603,7 +615,10 @@ export const EnvelopeGraph: FC<{
   // played — with Transpose too while it is on, and always every note drawn
   const [collapsed, setCollapsed] = useState(false)
   const transposing = useMobxSelector(() => player.actions.transpose, [player])
-  const shown = useMemo(() => notes.map(({ note }) => note), [notes])
+  const shown = useMemo(
+    () => [...notes, ...offNotes].map(({ note }) => note),
+    [notes, offNotes],
+  )
   const rows = usePatchSelector(
     (patch) => pianoRows(patch, collapsed, { transposing, shown }),
     [collapsed, transposing, shown],
@@ -639,15 +654,18 @@ export const EnvelopeGraph: FC<{
     element.scrollTop = Math.max(0, centre * keyHeight - (height - 2 * PAD) / 2)
   }, [step, rows, overflowing])
   // each note's bar in the roll, where it is drawn and pointed at
-  const bars: Bar[] = notes
-    .filter((note) => rowOf.has(note.note))
-    .map((note) => ({
-      note,
-      x: toX(plot, note.start),
-      y: keyY(note.note) + 0.5,
-      width: Math.max(1, toX(plot, note.end) - toX(plot, note.start)),
-      height: Math.max(1, keyHeight - 1),
-    }))
+  const barsOf = (of: StepNote[]): Bar[] =>
+    of
+      .filter((note) => rowOf.has(note.note))
+      .map((note) => ({
+        note,
+        x: toX(plot, note.start),
+        y: keyY(note.note) + 0.5,
+        width: Math.max(1, toX(plot, note.end) - toX(plot, note.start)),
+        height: Math.max(1, keyHeight - 1),
+      }))
+  const bars = barsOf(notes)
+  const offBars = barsOf(offNotes)
   // the envelope's line; a velocity lane has lollipops instead
   const points: EnvelopePointJSON[] = envelopePoints
   const span = { x: width - 2 * PAD, y: height - 2 * PAD }
@@ -1748,6 +1766,27 @@ export const EnvelopeGraph: FC<{
                 })}
               </>
             )}
+
+            {/* A disabled voice's notes, as it would play them: outlines
+                only, as they don't sound. Drawn here, over the canvases,
+                rather than as a canvas layer: they are few, and only while
+                the voice's velocity lane is open. */}
+            {offBars.map((bar) => (
+              <rect
+                key={barKey(bar)}
+                data-off-note={bar.note.note}
+                data-voice={bar.note.voice}
+                x={bar.x + 0.5}
+                y={bar.y + 0.5}
+                width={Math.max(0, bar.width - 1)}
+                height={Math.max(0, bar.height - 1)}
+                rx={2}
+                fill="none"
+                stroke={`var(--midiseq-voice-${bar.note.voice})`}
+                strokeDasharray="3 2"
+                pointerEvents="none"
+              />
+            ))}
 
             <SoundingNotes step={step} bars={bars} onscreen={onscreen} />
 

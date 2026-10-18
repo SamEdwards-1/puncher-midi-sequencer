@@ -240,6 +240,38 @@ describe("the envelope editor", () => {
       ).toHaveLength(2)
     })
 
+    it("shows a disabled voice's notes dashed, and its velocities, on its tab", () => {
+      setup(null, (start) => {
+        const next = withNotes(start)
+        next.voices[1] = {
+          ...next.voices[1],
+          enabled: false,
+          pace: "4th",
+          velocity: 100,
+        }
+        return next
+      })
+      const offNotes = () => [...svg().querySelectorAll("[data-off-note]")]
+      // its tab is a tab like any other, not drawn off
+      expect(tab("Velocity 2")).not.toHaveAttribute("aria-describedby")
+      expect(tab("Velocity 2")).not.toHaveClass("italic")
+      expect(offNotes()).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole("tab", { name: "Velocity 2" }))
+      expect(offNotes()).toHaveLength(1)
+      expect(offNotes()[0]).toHaveAttribute("data-voice", "1")
+      expect(offNotes()[0]).toHaveAttribute("fill", "none")
+      expect(offNotes()[0]).toHaveAttribute("stroke-dasharray")
+      // outlined only: it doesn't sound, so it has no bar of its own
+      expect(
+        svg().querySelectorAll('[data-note][data-voice="1"]'),
+      ).toHaveLength(0)
+      expect(velocities()).toEqual([100])
+
+      fireEvent.click(screen.getByRole("tab", { name: "Velocity 1" }))
+      expect(offNotes()).toHaveLength(0)
+    })
+
     it("marks where a note is plain and where it is either accent", () => {
       setup(null, withNotes)
       const levels = [...svg().querySelectorAll("[data-level]")].map((line) =>

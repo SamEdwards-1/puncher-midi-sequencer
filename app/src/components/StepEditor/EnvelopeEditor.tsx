@@ -265,7 +265,8 @@ export const EnvelopeEditor: FC<{
     return target !== undefined && "voice" in target ? target.voice : undefined
   }
 
-  // a Velocity tab for every voice, then the step's CCs
+  // a Velocity tab for every voice, then the step's CCs. A disabled voice's
+  // tab isn't drawn off: its lane shows the notes it would play, to edit.
   const tabs: (LaneTab & {
     lane: EnvelopeLane
     // the step's envelope the tab shows, if it has one
@@ -277,7 +278,6 @@ export const EnvelopeEditor: FC<{
       lane: { kind: "velocity", voice } as const,
       voice,
       dot: voice,
-      off: !voices[voice].enabled,
     })),
     ...step.envelopes.map((each) => ({
       key: `cc-${each.id}`,

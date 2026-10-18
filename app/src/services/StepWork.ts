@@ -141,6 +141,30 @@ export class StepWork {
     )
   }
 
+  /** The preview of exactly this patch and step, if one has been made. */
+  findPreview(
+    patch: PatchJSON,
+    step: StepIndex,
+    accentAmount: number,
+  ): PreparedStepPreview | undefined {
+    return this.kept.find(
+      (each) =>
+        each.step === step &&
+        each.accentAmount === accentAmount &&
+        previewsAlike(each.patch, patch),
+    )?.preview
+  }
+
+  /**
+   * As requestPreview, but never in place of a preview already waiting, as
+   * requestPreview's newer request would be: for a picture that can wait its
+   * turn. Its caller asks again as each preview lands (`subscribe`).
+   */
+  requestSparePreview(patch: PatchJSON, step: StepIndex, accentAmount: number) {
+    if (this.pendingPreview === null)
+      this.requestPreview(patch, step, accentAmount)
+  }
+
   requestPreview(patch: PatchJSON, step: StepIndex, accentAmount: number) {
     this.recover()
     if (
