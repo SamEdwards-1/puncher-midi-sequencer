@@ -59,7 +59,7 @@ Sur votre ordinateur ou une autre adresse :
 1. Ouvrez `chrome://flags/#enable-webmcp-testing`.
 2. Activez **WebMCP for testing**, puis relancez Chrome.
 
-Les autres navigateurs et applications Chromium ne proposent pas encore WebMCP. PUNCHER n’y expose aucun outil ; le reste fonctionne pareil.
+La disponibilité évolue : [Microsoft Edge propose aussi un essai WebMCP](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a). Ces instructions concernent Chrome. PUNCHER expose ses outils seulement si l’API WebMCP est activée dans la page ; le nom du navigateur ne garantit pas l’accès. Sans cette API, le séquenceur fonctionne normalement.
 
 ## Essayer {#try-it}
 

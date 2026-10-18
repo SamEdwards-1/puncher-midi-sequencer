@@ -11,6 +11,8 @@ Chaque voix a un onglet **Vélocité** sous les pistes de motifs. La tête du b�
 
 En mode **Dessiner**, balayez plusieurs notes pour peindre leurs vélocités. Les notes proviennent des motifs : on ne peut pas en ajouter ici. La modification touche la pastille qui a produit la note. Les lignes d’accent utilisent **Réglages → Général → Intensité de l’accent**.
 
+Une voix muette garde son onglet Vélocité. Dans toutes les pistes de vélocité et de CC, des contours en pointillé montrent les notes qu’elle jouerait si elle était activée ; cet aperçu ne produit aucun son. Vous pouvez préparer ses vélocités avant de la réactiver. Un silence ou un pas sans notes n’a rien à prévisualiser.
+
 ![Les bâtons de vélocité sous les notes des voix.](/screenshots/velocity.png)
 
 ## Dessiner une enveloppe de CC {#cc-envelope}
@@ -22,6 +24,12 @@ Passez en mode **Dessiner**, ou appuyez sur **B** quand le graphe a le focus, po
 Passez en mode **Effacer** pour supprimer des points : le pointeur devient une gomme, et un clic sur un point le supprime. Faites glisser sur plusieurs points pour tous les supprimer d’un seul geste, qui s’annule en une seule étape. Sur une enveloppe en paliers, chaque palier plat a deux poignées : son point à gauche et un coin à droite, là où il saute à la valeur suivante. Effacer l’une ou l’autre poignée supprime tout le palier, et la valeur précédente se prolonge à sa place. Les deux poignées s’allument sous la gomme.
 
 ![Une enveloppe de CC 74 en rampes sur les notes produites par les voix.](/screenshots/cc-envelope.png)
+
+## Copier, vider ou supprimer une enveloppe {#copy-clear-remove}
+
+Ouvrez le menu **Valeurs du CC** (**⋮**) et choisissez **Copier les valeurs**. Sélectionnez un autre pas ou CC, puis **Coller les valeurs**. Les points et la forme Paliers/Rampes sont remplacés, mais le numéro de CC et le canal de destination restent inchangés. Une enveloppe est créée si nécessaire. Vous pouvez ainsi reprendre une courbe de brillance du pas 1 au pas 2 sans copier les notes.
+
+**Effacer les valeurs de ce pas** conserve la piste CC vide. **Tout effacer** supprime l’enveloppe CC du pas. Si c’était la dernière enveloppe pilotant un réglage dans le patch, sa liaison de modulation disparaît aussi. Retirer la liaison avec l’engrenage du réglage conserve au contraire les enveloppes comme CC ordinaires.
 
 ## Modifier les points au clavier {#keyboard}
 
@@ -51,4 +59,4 @@ La première valeur est envoyée quand le séquenceur entre dans le pas. Le rest
 
 Tirez la règle vers le **haut** pour agrandir, vers le **bas** pour réduire, et **latéralement** pour défiler. Les boutons à droite réduisent, agrandissent ou ajustent la vue ; un clic sur la règle centre la vue à cet endroit. Au clavier, Tab vers la règle : **← / →** défile, **Page Up / Page Down** défile d’une vue, **Home / End** va au début ou à la fin du pas, **+**, **−**, **0** agrandit, réduit et ajuste. Le bouton au coin de la règle, au-dessus des touches, réduit le clavier aux notes de la séquence. Les touches qui ne tiennent pas défilent dans le piano roll.
 
-L’onglet CC sélectionné reste ouvert lors d’un changement de pas. Si ce pas ne contient pas ce CC, la piste est vide ; y dessiner crée son enveloppe.
+L’onglet CC sélectionné reste ouvert quand vous changez de pas, même si le nouveau pas n’a pas cette enveloppe. Dès qu’un CC modulé possède une enveloppe dans un pas, son onglet apparaît dans tous les pas. Un onglet estompé indique l’absence d’enveloppe ici : dessiner ou coller en crée une ; jusque-là, le réglage utilise sa valeur enregistrée.

@@ -60,11 +60,23 @@ Typography uses **DM Sans** for body text, **Space Grotesk** for headings, and *
 
 Edit the guide files in `content/docs`. Each `.md` filename is its URL slug (for example, `getting-started.md` becomes `/docs/getting-started`). The frontmatter sets the title, group, description, and navigation order. Use `## Section title {#section-id}` for sections so their links remain stable. The site reads these files for navigation, search, page metadata, section links, and previous/next guides. Keep existing filenames and section IDs stable for incoming links.
 
-The guides are also translated, in Korean, Thai and Persian: content/i18n/<lang>/<slug>.md, one file for each English guide, with the same filename, section IDs, screenshots and links (pnpm --dir site test checks all four). The site's own words (header, home page, footer) are locales/<lang>.ts, in the shape locales/en.ts gives. English is served at the root, the others under their tag (/ko/docs/voices); Persian is right-to-left, and its <html dir> is set before first paint by the script in pp/layout.tsx. A change to an English guide needs the same change in each translation, in the same pull request. A new language is registered in lib/i18n.ts, pp/layout.tsx (the browser-language redirect), and the editor's GUIDE_LANGUAGES in pp/src/localize/localization.ts, which sends the editor's Help links to a language's guides. The editor also speaks French, Japanese, Slovak and Simplified Chinese; those have no guides yet, and link to the English ones.
+The guides are translated into French, Japanese, Slovak, Simplified Chinese, Korean, Thai, and Persian: `content/i18n/<lang>/<slug>.md`, one file for each English guide, with the same filename, section IDs, screenshots, and working links. `pnpm --dir site test` checks all eight languages. The site's own words (header, home page, footer) are in `locales/<lang>.ts`, following `locales/en.ts`. English is served at the root; other languages use their tag, such as `/ko/docs/voices`. Persian is right-to-left, with `<html dir>` set before first paint in `app/layout.tsx`.
+
+Update every translation in the same pull request as the English guide. Register new languages in `lib/i18n.ts`, `app/layout.tsx` (the browser-language redirect), and the editor's `GUIDE_LANGUAGES` in `../app/src/localize/localization.ts`, which routes Help links to translated guides. Keep UI labels consistent with the editor's locale files. Screenshots are shared English-language captures; translate their captions, not the pixels.
 
 Screenshots in `public/screenshots` are copies of the application's documented screenshots in `../screenshots`, including the existing feature slices. Register a new image in `lib/screenshots.ts`, then add `![Caption](/screenshots/filename.png)` at the end of a section in its Markdown file. Static imports provide image dimensions. The screenshot component opens the original image in a keyboard-accessible dialog.
 
 The support site's UI follows its skin; screenshots deliberately retain the app's appearance at capture time. Refresh the source screenshots when app controls change, then copy the revised files here.
+
+Capture the current desktop, phone, settings, and feature examples from this worktree:
+
+```sh
+pnpm --dir app dev --host 127.0.0.1 --port 3010
+# In a second terminal; choose a scratch directory outside the checkout:
+node app/scripts/docs-shots.mjs --url http://127.0.0.1:3010 --out <scratch>/docs
+```
+
+The script uses `verify-shot.ts` and isolated headless Edge profiles with fake MIDI ports. It seeds the same patch for every capture, uses valid core pace identifiers, and fails on page errors or missing controls. `--only velocity` refreshes one recipe; `--from modulation` resumes at a recipe. `verify-shot.ts --clip <selector>` captures a focused UI region. Review the images, copy the generated PNGs to `site/public/screenshots`, and update matching files in `screenshots` used by the repository README. Update translated captions whenever the example changes. The 2026-10-18 refresh covers all 25 registered site images.
 
 Search is local and indexes guide titles, descriptions, section titles, and prose. It opens from the header or **Ctrl/⌘ K**. Use Tab to reach a result, Enter to open it, and Escape to close. Mobile navigation and image enlargement also use native dialogs for focus trapping and Escape handling.
 

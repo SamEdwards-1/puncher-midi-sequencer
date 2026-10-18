@@ -29,9 +29,9 @@ Nastavte v sekvencéri **Veľkosť** na **4**, **Rýchlosť** na **1 takt** a v 
 
 ## 3. Vytvorte rytmus {#give-it-a-rhythm}
 
-Zapnite **Hlas 1**, nastavte **Tempo bodov** na osminovú notu a **Pravidlo** na vzostupné. Zapnite pár bodov v jeho dráhe pod editorom kroku. Ostatné hlasy zatiaľ vypnite.
+Otvorte **Hlas 1**, vypnite **Stlmiť**, nastavte tempo na **osminovú notu** a pravidlo na **Nahor**. Ostatné hlasy stlmte, aby ste počuli len tento.
 
-Stlačte **Prehrať**. Hlas prechádza C, E a G pri aktívnych bodoch. Klik bod stíši, ďalší ho obnoví. Zmenou tempa bodov počas hry počujete zrýchlenie či spomalenie.
+Prvý klik bod vyberie, ďalší klik na vybraný bod ho zapne alebo vypne. Výber iného bodu nemení rytmus. Spustite **Prehrať**: hlas hrá C, E a G na aktívnych bodoch. Zmenou tempa hlasu vzor zrýchlite alebo spomalíte. Pozri [Úprava vzoru](/docs/voices#pattern-dots).
 
 ## 4. Pridajte druhý hlas {#add-a-second-voice}
 

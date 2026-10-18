@@ -21,13 +21,13 @@ Krok s prepojenou obálkou CC riadi nastavenie. Krok bez nej použije uloženú 
 
 ## Kedy sa zmeny prejavia {#timing}
 
-Trvanie určí tempo kroku pri jeho začiatku. Hlasy sledujú obálky priebežne. Veľkosť, smer a slučka sa čítajú z odchádzajúceho kroku pri prechode. **Synchronizácia hlasov** sa číta na začiatku: Off/On rozhodne o reštarte. Zmeny veľkosti a počtu nôt uložený obsah zachovajú.
+Trvanie kroku určuje **Tempo kroku** pri jeho začiatku. **Synchronizácia hlasov** číta Zap/Vyp pri vstupe. **Noty na krok** mení aktívny limit bez odstránenia uložených nôt. Nastavenia hlasov sledujú obálky počas hrania.
 
-**Hold, Sync, Flip, Transpose** majú obálky Off/On cez ozubené kolieska. Hold a Flip sa čítajú na konci, Sync na začiatku, Transpose pri každej note. Rovnaké kolieska sú pri ukázaní na malé ikony v hlavičke mriežky.
+Akcie **Hold**, **Sync**, **Flip** a **Transpose** prijímajú Zap/Vyp cez kolieska vrátane malých ikon nad mriežkou. Hold a Flip sa čítajú na konci kroku, Sync pri vstupe a Transpose pri každej note. Hold zapnutý na konci môže krok opakovať.
 
-**Zapnutie** hlasu sa číta pri každom bode. Stlmenie a Sólo menia uloženú hodnotu pre kroky bez obálky. **Kanál** presunie nové noty na iný MIDI kanál. **Nástroj** pri zmene pošle syntetizátoru program pred ďalšou notou a bez obálky sa vráti; MIDI export tieto správy obsahuje.
+Aktivácia hlasu sa číta pri každom bode; Stlmiť a Sólo menia uloženú hodnotu. **Kanál** mení kanál nových nôt. Zmena **Nástroja** odošle program change pred ďalšou notou; krok bez obálky sa vráti k uloženému nástroju. Export MIDI tieto zmeny obsahuje.
 
-**Stupnica** má kolieska pre toniku a typ. Samotná tonika zachová typ. Staré patche zachovajú pôvodný rozsah názvov stupníc.
+**Veľkosť**, **Smer**, **Slučka**, **Stupnica**, tónika, **Transpozícia** a prispôsobenie pri nahrávaní v sekvenceri sa nedajú modulovať. Staršie patche pri načítaní stratia tieto väzby, ale obálky zostanú obyčajnými CC. Transpozícia a prispôsobenie stupnici každého hlasu sa naďalej modulovať dajú.
 
 ## Modulácia jedného bodu {#dot-options}
 

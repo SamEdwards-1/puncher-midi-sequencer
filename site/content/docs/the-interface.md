@@ -21,11 +21,11 @@ The step editor sits under the grid. Its header shows the selected step's number
 
 Open a voice — click one of its dots, or its number and instrument at the start of its lane — and its card holds its settings: **Mute** and **Solo** beside its name, then a strip across the top: the **Presets** wand, then its settings in joined groups — how many dots its pattern has with its pace, rule and velocity; its **Gate**, how long each note sounds; its transposition with its scale fit — and its instrument and MIDI channel. Where the card is too narrow for them all, the channel and instrument are behind the **⋯** button at the strip's end. The wand opens the voice's **Presets** panel under its card: named rhythms to choose from, Euclidean steppers, and edits such as Reverse and Double. See [Rhythm presets](/docs/voices#rhythm-presets). On a phone, the open voice's settings button opens its settings in a sheet. See [Voices & patterns](/docs/voices).
 
-![Each voice has its own tab. The selected voice's settings fill the panel below the tabs.](/screenshots/voice-tabs.png)
+![The selected voice opens as a card, with its settings above its numbered pattern dots.](/screenshots/voice-tabs.png)
 
 ## Pattern dots {#pattern-dots}
 
-Under the step editor, each voice has a lane of **pattern dots**: its rhythm. The four lanes share sixteen columns, so their dots line up. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click a dot to toggle it and open its voice with the dot's options, such as ratchet, probability, and [condition](/docs/voices#dot-conditions), in a strip under its dots. Right-click it, or long-press it on a touch screen, to open its voice without toggling it. A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)). The figure at a lane's right end, such as **2×** or **¼×**, is how many times its pattern comes round in one step.
+Under the step editor, each voice has a lane of **pattern dots**: its rhythm. The four lanes share sixteen columns, so their dots line up. A colored dot plays a note and a grey dot is silent. Faded dots lie past the end of a shorter pattern. Click or tap a dot to select it and open its voice without changing the rhythm. Click or tap the selected dot again to turn it on or off. Right-click or long-press selects without toggling. A band marks the dots the step reaches ([pace bands](/docs/voices#pace-bands)), and chevrons mark voices playing the same note at once ([collisions](/docs/voices#collisions)). The figure at a lane's right end, such as **2×** or **¼×**, is how many times its pattern comes round in one step.
 
 Each lane starts with the voice's number and instrument; click them to select that voice and open its card, and again to close it. Beside them, **Mute** silences that voice and **Solo** plays it on its own. The arrows on the **Patterns** header above the lanes import and export all four voices' patterns. See [Edit the pattern](/docs/voices#pattern-dots).
 
@@ -49,13 +49,13 @@ Below 768 px, the tabs are **Grid** and **Step**. The top bar keeps one menu, wi
 
 - **Grid** shows the grid and its action buttons. Long-press a step for its menu. Over the grid, one line sums up the sequencer's settings: size, pace, direction, loop, scale, and transpose. Tap it for the **Sequence** sheet, which has every setting the sequencer's row has, the scales found in the notes as chips under the scale.
 - **Step** shows the step editor folded to its header, the open voice as two rows of eight dots, the other voices as small dots, and the piano roll.
-- Tap a dot to toggle it and open its voice on it. Long-press a dot to open its voice without toggling it. Draw a finger across a voice's dots to paint them all the way the first one went; that opens nothing. In the open voice, hold a dot and then draw along the row to [select dots](/docs/voices#select-dots) instead.
+- Click or tap a dot to select it and open its voice without changing the rhythm. Click or tap the selected dot again to turn it on or off. Right-click or long-press selects without toggling. Draw a finger across a voice's dots to paint them all the way the first one went; that opens nothing. In the open voice, hold a dot and then draw along the row to [select dots](/docs/voices#select-dots) instead.
 - Tap a note in the piano roll to flash the dot that plays it.
 - Once a dot is selected, the bar at the bottom names it. **Options** opens all of the dot's options in a sheet.
 - The open voice's card sums up its settings beside its name. The settings button beside **Mute** and **Solo** opens them all in a sheet: pace, pattern, rule, velocity, gate, transposition and scale fit, MIDI channel, and instrument.
 - The wand beside it opens the voice's **Presets** in a sheet: **Preset** opens the list of named rhythms in a sheet of its own, and choosing one sets the dots at once. Under it are the Euclidean steppers, the voice's pace, and the edits. See [Rhythm presets](/docs/voices#rhythm-presets).
 
-![A phone: the Grid tab, the Step tab with Voice 1 open as two rows of eight dots, and the options sheet for its seventh dot.](/screenshots/phone.png)
+![The phone’s Step tab with Voice 1 open, two rows of pattern dots, and the piano roll below.](/screenshots/phone.png)
 
 ## Transport and tempo {#transport}
 
