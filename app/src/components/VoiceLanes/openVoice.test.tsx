@@ -79,7 +79,7 @@ describe("opening a voice", () => {
     }
   })
 
-  it("opens a closed voice on a click of a dot, and switches it once open", () => {
+  it("opens a closed voice on a click of a dot, and switches only a selected dot", () => {
     // a closed voice's dot only opens it
     fireEvent.click(dot(1, 2))
     expect(patch().voices[0].pattern[1].on).toBe(true)
@@ -87,12 +87,15 @@ describe("opening a voice", () => {
     expect(selected(1)).toEqual([2])
     expect(strip(1, 2)).toBeInTheDocument()
 
-    // in the voice open, a click switches a dot and selects it
+    // in the voice open, a first click only selects another dot
     const was = patch().voices[0].pattern[4].on
     fireEvent.click(dot(1, 5))
-    expect(patch().voices[0].pattern[4].on).toBe(!was)
+    expect(patch().voices[0].pattern[4].on).toBe(was)
     expect(selected(1)).toEqual([5])
     expect(strip(1, 5)).toBeInTheDocument()
+    // and a click on the selected dot switches it
+    fireEvent.click(dot(1, 5))
+    expect(patch().voices[0].pattern[4].on).toBe(!was)
 
     // and in another voice, opens that one too
     fireEvent.click(dot(3, 2))
@@ -204,8 +207,11 @@ describe("opening a voice", () => {
     // each its own dot's options
     expect(strip(1, 3)).toBeInTheDocument()
     expect(strip(3, 2)).toBeInTheDocument()
-    // a dot of a voice kept open switches, as the open voice's do
+    // a dot of a voice kept open is selected by a click, then switched by
+    // the next, as the open voice's are
     const on = patch().voices[0].pattern[4].on
+    fireEvent.click(dot(1, 5))
+    expect(patch().voices[0].pattern[4].on).toBe(on)
     fireEvent.click(dot(1, 5))
     expect(patch().voices[0].pattern[4].on).toBe(!on)
 
