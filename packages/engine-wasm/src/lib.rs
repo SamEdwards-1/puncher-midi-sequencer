@@ -109,7 +109,23 @@ mod json_debug {
 
     /// The binary receiver's pipeline for a runtime patch (tag 2/20):
     /// tree -> `validation::patch(_, false)` -> typed `Patch`.
-    fn checked_patch(json: Value) -> Result<Patch, String> {
+    fn checked_patch(mut json: Value) -> Result<Patch, String> {
+        // The legacy JS adapter spells envelope IDs as String(id). Normalize
+        // those numbers before applying the binary validator's numeric domain.
+        if let Some(steps) = json.get_mut("steps").and_then(Value::as_array_mut) {
+            for step in steps {
+                if let Some(envelopes) = step.get_mut("envelopes").and_then(Value::as_array_mut) {
+                    for envelope in envelopes {
+                        if let Some(Value::String(id)) = envelope.get("id") {
+                            let number = id.parse::<f64>().map_err(|_| "Invalid envelope ID")?;
+                            let number = serde_json::Number::from_f64(number)
+                                .ok_or("Invalid envelope ID")?;
+                            envelope["id"] = Value::Number(number);
+                        }
+                    }
+                }
+            }
+        }
         let value = binary::value::to_value(&json).map_err(|e| e.message)?;
         binary::validation::patch(&value, false).map_err(|e| e.message)?;
         binary::value::from_value(value).map_err(|e| e.message)

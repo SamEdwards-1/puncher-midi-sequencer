@@ -31,6 +31,29 @@ const instance = async () =>
   ).instance
 
 describe("binary resident WASM ABI", () => {
+  it("accepts legacy JSON envelope IDs when comparing the diagnostic engine", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    for (const id of [-3, 1e21]) {
+      patch.steps[0].envelopes = [
+        { id, cc: 74, channel: 1, points: [{ time: 0, value: 64 }] },
+      ]
+      const created = debugJSON(runtime, { op: "create", patch }) as {
+        ok: number
+      }
+      expect(created).toMatchObject({ ok: expect.any(Number) })
+      debugJSON(runtime, { op: "start", id: created.ok })
+      const rendered = debugJSON(runtime, {
+        op: "render",
+        id: created.ok,
+        beat: 0,
+      }) as { ok: { events: unknown[] } }
+      expect(rendered.ok.events).toContainEqual(
+        expect.objectContaining({ type: "cc", cc: 74, value: 64 }),
+      )
+      debugJSON(runtime, { op: "dispose", id: created.ok })
+    }
+  })
   it("validates object runtime responses in one full codec pass without a preceding inspect graph", async () => {
     const runtime = new WasmRuntime(await instance())
     const created = runtime
@@ -210,7 +233,7 @@ describe("binary resident WASM ABI", () => {
     }
     engine.setPatch(changed)
     engine.start()
-    const result = engine.render(0, 1)
+    const result = engine.render(0)
     expect(result.events.filter((event) => event.type === "cc")).toHaveLength(
       2200,
     )
@@ -218,10 +241,27 @@ describe("binary resident WASM ABI", () => {
     expect(runtime.ioStorage.outputHighWaterBytes).toBeGreaterThan(65536)
     const ts = new Engine(changed)
     ts.start()
-    expect(result).toStrictEqual(ts.render(0, 1))
+    expect(result).toStrictEqual(ts.render(0))
     engine.dispose()
     expect(runtime.ioStorage.inputReservedBytes).toBe(0)
     expect(runtime.ioStorage.outputReservedBytes).toBe(0)
+  })
+  it("renders a short horizon with 28 envelopes under the default work budget", async () => {
+    const runtime = new WasmRuntime(await instance()),
+      patch = createDefaultPatch()
+    patch.steps[0].envelopes = Array.from({ length: 28 }, (_, id) => ({
+      id,
+      cc: id,
+      channel: 1,
+      points: [{ time: 0, value: 64 }],
+    }))
+    const engine = runtime.createEngine(patch),
+      reference = new Engine(patch)
+    engine.start()
+    reference.start()
+    expect(engine.render(0)).toStrictEqual(reference.render(0))
+    expect(engine.snapshot()).toStrictEqual(reference.snapshot())
+    engine.dispose()
   })
   it("reserves for a dense envelope delta before rendering in the same atomic batch", async () => {
     const runtime = new WasmRuntime(await instance()),

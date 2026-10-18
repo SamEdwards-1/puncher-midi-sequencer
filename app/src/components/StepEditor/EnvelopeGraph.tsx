@@ -105,7 +105,7 @@ import { Playhead } from "./Playhead"
 import { RollCanvas } from "./RollCanvas"
 import { ROLL_AXIS, ROLL_KEYS, ROLL_PAD } from "./rollGrid"
 import { GridLayer, HighlightLayer, NotesLayer, RollBar } from "./rollLayers"
-import { bandBeats, positionLabel, rollColumns } from "./rulerView"
+import { positionLabel, rollColumns } from "./rulerView"
 import {
   dotKey,
   hitLollipop,

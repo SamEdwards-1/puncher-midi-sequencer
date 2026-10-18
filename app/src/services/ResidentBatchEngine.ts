@@ -12,6 +12,7 @@ import {
   type EngineSnapshot,
   enginePatch,
   inspectBinaryMessage,
+  maxWasmRenderBudget,
   type PatchJSON,
   RENDER_BUDGET,
   type WasmRuntime,
@@ -250,7 +251,11 @@ class NativeBatchEngine {
         // unbounded native response even when a caller asks for an infinite budget.
         const records = call([
           ...controls(),
-          { kind: "render", beat, budget: Math.min(budget, RENDER_BUDGET) },
+          {
+            kind: "render",
+            beat,
+            budget: Math.min(budget, maxWasmRenderBudget(this.patch)),
+          },
         ])
         const rendered = records.find((r) => r.kind === "rendered")
         if (rendered?.kind !== "rendered")

@@ -409,6 +409,48 @@ describe("resident playback engine", () => {
       reference.dispose()
     })
   }
+  it("keeps dense envelope playback within native response record limits", () => {
+    const patch = createDefaultPatch()
+    patch.steps[0].notes = [60]
+    patch.steps[0].envelopes = Array.from({ length: 28 }, (_, id) => ({
+      id,
+      cc: id,
+      channel: 1,
+      points: [{ time: 0, value: 64 }],
+    }))
+    const runner = new PlaybackRunner(wasm.createEngine)
+    const identity = { sequence: 1, revision: 1, run: 0, job: null, engine: 0 }
+    try {
+      const packet = runner.batchBuffer(
+        [
+          { kind: "create", patch, options: { seed: 17 } },
+          { kind: "start", beat: 0, from: null },
+          {
+            kind: "window",
+            now: 0,
+            anchorTime: 0,
+            anchorBeat: 0,
+            tempo: 120,
+            lookaheadMs: 0,
+            budget: 4096,
+          },
+        ],
+        identity,
+      )
+      const result = decodePlaybackResult(
+        packet,
+        identity,
+        createPlaybackResultState(),
+      )
+      const expected = new Engine(patch, { seed: 17 })
+      expected.start()
+      expect(required(result.batch).events).toEqual(expected.render(0).events)
+      expect(required(result.batch).done).toBe(true)
+    } finally {
+      runner.dispose()
+    }
+  })
+
   it("caps binary round replies and resumes the exact remaining horizon without losing events", () => {
     const runner = new PlaybackRunner(wasm.createEngine),
       reference = new PlaybackRunner(wasm.createEngine),

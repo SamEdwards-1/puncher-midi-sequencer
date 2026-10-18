@@ -34,6 +34,24 @@ const fixture = () =>
   })
 
 describe("resident batch engines", () => {
+  it("renders dense envelope previews without exhausting native response records", async () => {
+    const pool = new ResidentBatchEngines(await runtime())
+    const patch = fixture()
+    patch.steps[0].envelopes = Array.from({ length: 28 }, (_, id) => ({
+      id,
+      cc: id,
+      channel: 1,
+      points: [{ time: 0, value: 64 }],
+    }))
+    try {
+      expect(stepEvents(patch, 0, {}, pool.factory)).toEqual(
+        stepEvents(patch, 0),
+      )
+    } finally {
+      pool.dispose()
+    }
+  })
+
   it("restores RNG, actions, queued steps and continuation for every reused preview and export", async () => {
     const wasm = await runtime()
     const invoke = vi.spyOn(wasm, "batchBuffer")

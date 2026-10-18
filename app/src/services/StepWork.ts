@@ -357,7 +357,6 @@ export class StepWork {
         job.kind === "midi"
           ? {
               kind: "export" as const,
-              patch: job.patch,
               step: job.step,
               options: job.options,
               budget: 256,

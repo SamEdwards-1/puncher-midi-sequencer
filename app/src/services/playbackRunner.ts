@@ -421,7 +421,11 @@ export class PlaybackRunner {
           native.applyBatchBuffer(
             [
               controls(),
-              { kind: "render", beat, budget: Math.min(4096, maximum - spent) },
+              {
+                kind: "render",
+                beat,
+                budget: Math.min(native.maxRenderBudget, maximum - spent),
+              },
             ],
             this.revision,
           ),

@@ -119,6 +119,34 @@ describe("StepWork", () => {
     return { worker, work: new StepWork(() => worker as unknown as Worker) }
   }
 
+  it("does not serialize the resident patch again inside a MIDI drag request", async () => {
+    const { worker, work } = setup()
+    const patch = setStepNotes(createDefaultPatch(), 0, [60])
+    const options = {
+      voices: [0] as const,
+      ccs: [],
+      layout: "combined" as const,
+      passes: 1,
+    }
+    const first = work.prepareMidi(patch, 0, options)
+    const cold = worker.packets[0].byteLength
+    const initial = decodeBinaryMessage(worker.packets[0])
+    expect(
+      Object.hasOwn(initial.records[initial.records.length - 1], "patch"),
+    ).toBe(false)
+    worker.finish()
+    await first
+    const second = work.prepareMidi(patch, 1, options)
+    const packet = worker.packets[worker.packets.length - 1]
+    expect(packet.byteLength).toBeLessThan(cold / 10)
+    const warm = decodeBinaryMessage(packet)
+    expect(warm.records).toHaveLength(1)
+    expect(Object.hasOwn(warm.records[0], "patch")).toBe(false)
+    worker.finish()
+    await second
+    work.dispose()
+  })
+
   it("publishes matching notes and collisions with one revision through edits and worker failure", () => {
     const { worker, work } = setup()
     const patch = setVoice(setStepNotes(createDefaultPatch(), 0, [60]), 1, {

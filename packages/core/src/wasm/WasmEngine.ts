@@ -36,6 +36,22 @@ interface Status {
   nextStepBeat: number
 }
 
+/** One render plus terminal status must fit the native result reservation.
+ * Dense patches need smaller work chunks even for a short time horizon. */
+export const maxWasmRenderBudget = (patch: PatchJSON): number => {
+  const envelopes = patch.steps.reduce(
+    (maximum, step) => Math.max(maximum, step.envelopes.length),
+    0,
+  )
+  return Math.max(
+    1,
+    Math.min(
+      RENDER_BUDGET,
+      Math.floor((BINARY_LIMITS.records - 2) / Math.max(envelopes + 4, 11)),
+    ),
+  )
+}
+
 /** Resident facade; hot controls/render/status/snapshots never serialize JSON. */
 export class WasmEngine {
   private readonly id: number
@@ -348,6 +364,10 @@ export class WasmEngine {
   restore(snapshot: EngineSnapshot): void {
     this.applyBatch([{ kind: "restore", snapshot }])
   }
+  /** Work cap for a native batch containing one render and terminal status. */
+  get maxRenderBudget(): number {
+    return maxWasmRenderBudget(this.patch)
+  }
   render(beat: number, budget = RENDER_BUDGET): EngineRender {
     const maximum =
       Number.isNaN(budget) || budget === Infinity
@@ -358,7 +378,11 @@ export class WasmEngine {
     for (;;) {
       const records = this.applyBatch([
         ...this.controls(),
-        { kind: "render", beat, budget: Math.min(4096, maximum - spent) },
+        {
+          kind: "render",
+          beat,
+          budget: Math.min(this.maxRenderBudget, maximum - spent),
+        },
       ])
       const result = records.find((record) => record.kind === "rendered")
       if (result?.kind !== "rendered")
