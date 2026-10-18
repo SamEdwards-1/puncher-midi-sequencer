@@ -6,7 +6,6 @@ import {
   MouseEvent,
   PointerEvent,
   RefObject,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -49,6 +48,12 @@ import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
+import {
+  actionsUnder,
+  GridPlacement,
+  gridBottomAfter,
+  gridPlacement,
+} from "./gridScroll"
 import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
@@ -726,31 +731,64 @@ export const SequenceGrid: FC<{
   // it has gone up with the editors, no further than out of sight under
   // the row. The editors are never under it, so what focus scrolls to only
   // has to clear the row.
-  const place = useCallback(() => {
-    const scrolled = Math.max(0, scroller.current?.scrollTop ?? 0)
-    // in whole pixels, so a fraction left over where it all fits doesn't
-    // move the grid, and the steps aren't drawn between pixels
-    const lift = Math.min(
+  // Placed once per frame (#335): every bound is read before the CSS
+  // variables are written, so a scroll never forces a layout between a
+  // write and a read; the grid's new bottom is worked out from the bounds
+  // read, in gridScroll.ts, rather than read back stale or forced.
+  const placed = useRef<GridPlacement>({
+    scroll: 0,
+    lift: 0,
+    height: fullLayer,
+  })
+  const write = (next: GridPlacement) => {
+    const prev = placed.current
+    placed.current = next
+    // a render with nothing moved leaves the style, and the layout, clean
+    if (prev.scroll === next.scroll && prev.lift === next.lift) {
+      return
+    }
+    frame.current?.style.setProperty("--grid-scroll", `${next.scroll}px`)
+    frame.current?.style.setProperty("--grid-lift", `${next.lift}px`)
+  }
+  const placement = () =>
+    gridPlacement(
+      scroller.current?.scrollTop ?? 0,
+      givesWayAt,
       smallestLayer,
-      Math.max(0, Math.round(scrolled - givesWayAt)),
+      fullLayer,
     )
-    frame.current?.style.setProperty("--grid-scroll", `${scrolled}px`)
-    frame.current?.style.setProperty("--grid-lift", `${lift}px`)
-  }, [givesWayAt, smallestLayer])
   // and again when the grid's sizes change with no scroll
   useLayoutEffect(() => {
-    place()
-  }, [place])
+    write(placement())
+  })
+  const scrollFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
+  // the latest render's placement, for the frame that runs after it
+  const latest = useRef(placement)
+  latest.current = placement
   const onScroll = () => {
-    place()
-    const actions = actionRow.current?.getBoundingClientRect()
-    const grid = frame.current?.getBoundingClientRect()
-    const bar = row.current?.getBoundingClientRect()
-    if (actions !== undefined && grid !== undefined && bar !== undefined) {
-      setActionsAway(
-        actions.top + actions.height / 2 < Math.max(grid.bottom, bar.bottom),
-      )
+    if (scrollFrame.current !== 0) {
+      return
     }
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0
+      const next = latest.current()
+      // reads, all before the write
+      const actions = actionRow.current?.getBoundingClientRect()
+      const grid = frame.current?.getBoundingClientRect()
+      const bar = row.current?.getBoundingClientRect()
+      const prev = placed.current
+      write(next)
+      if (actions !== undefined && grid !== undefined && bar !== undefined) {
+        setActionsAway(
+          actionsUnder(
+            actions,
+            gridBottomAfter(grid.bottom, prev, next),
+            bar.bottom,
+          ),
+        )
+      }
+    })
   }
 
   // whether a click on a step sounds it
