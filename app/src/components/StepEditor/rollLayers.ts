@@ -261,10 +261,11 @@ const drawArticulations = (
 }
 
 /**
- * The notes, a voice's at a time in one path, then the holds' hard stops and
- * the ties' slurs over them. Bars of different voices that overlap are drawn
- * in voice order rather than the SVG's time order; which shows on top of the
- * other is the only difference.
+ * The notes in the order given, then the holds' hard stops and the ties'
+ * slurs over them. The order is the SVG's and `hitBar`'s, whose later bar
+ * wins where bars overlap, so the note on top is the one a tap finds: never
+ * regroup the bars by voice. A run of one voice's bars, one after another,
+ * is filled as one path.
  */
 export const drawNotes = (
   context: Context2D,
@@ -275,23 +276,22 @@ export const drawNotes = (
 ) => {
   context.clearRect(0, 0, width, height)
   context.globalAlpha = 1
-  const voices = new Map<number, RollBar[]>()
+  let run: number | null = null
   for (const bar of layer.bars) {
-    if (barShows(bar, width, height)) {
-      const shown = voices.get(bar.voice)
-      if (shown === undefined) {
-        voices.set(bar.voice, [bar])
-      } else {
-        shown.push(bar)
+    if (!barShows(bar, width, height)) {
+      continue
+    }
+    if (bar.voice !== run) {
+      if (run !== null) {
+        context.fill()
       }
+      run = bar.voice
+      context.beginPath()
+      context.fillStyle = voiceColour(palette, run)
     }
+    box(context, bar.x, bar.y, bar.width, bar.height, 2)
   }
-  for (const [voice, bars] of [...voices].sort(([a], [b]) => a - b)) {
-    context.beginPath()
-    for (const bar of bars) {
-      box(context, bar.x, bar.y, bar.width, bar.height, 2)
-    }
-    context.fillStyle = voiceColour(palette, voice)
+  if (run !== null) {
     context.fill()
   }
 

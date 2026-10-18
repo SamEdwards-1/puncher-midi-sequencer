@@ -177,11 +177,16 @@ const useDevicePixelRatio = () => {
   return ratio
 }
 
-// the root's attributes a theme change touches: ThemeProvider swaps
-// data-theme, and the theme editor sets variables in the inline style
+// the attributes a theme change touches: ThemeProvider swaps data-theme on
+// the root, and a ThemeScope (the theme editor's live preview) sets
+// variables in the inline style of an element above the roll
 const THEME_ATTRIBUTES = ["data-theme", "data-theme-kind", "style", "class"]
 
-/** The theme's colours, read again whenever the theme changes. */
+/**
+ * The theme's colours, read again whenever the theme changes: on any of the
+ * roll's ancestors, not just the root, as a scope's variables override the
+ * root's for the roll beneath it.
+ */
 const usePalette = (frame: RefObject<HTMLElement | null>) => {
   const [palette, setPalette] = useState<RollPalette | null>(null)
   useLayoutEffect(() => {
@@ -189,16 +194,31 @@ const usePalette = (frame: RefObject<HTMLElement | null>) => {
     if (element === null) {
       return
     }
-    const read = () => setPalette(readRollPalette(element))
+    // an ancestor's style or class changing for something else (a resize, a
+    // drag) reads the same colours, which mustn't redraw every layer
+    const read = () => {
+      const next = readRollPalette(element)
+      setPalette((last) =>
+        last !== null && JSON.stringify(last) === JSON.stringify(next)
+          ? last
+          : next,
+      )
+    }
     read()
     if (typeof MutationObserver === "undefined") {
       return
     }
     const observer = new MutationObserver(read)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: THEME_ATTRIBUTES,
-    })
+    for (
+      let ancestor = element.parentElement;
+      ancestor !== null;
+      ancestor = ancestor.parentElement
+    ) {
+      observer.observe(ancestor, {
+        attributes: true,
+        attributeFilter: THEME_ATTRIBUTES,
+      })
+    }
     return () => observer.disconnect()
   }, [frame])
   return palette

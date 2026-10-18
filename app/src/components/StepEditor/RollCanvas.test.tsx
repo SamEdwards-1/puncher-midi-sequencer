@@ -23,7 +23,10 @@ const recorder = () => {
     beginPath: record("beginPath"),
     bezierCurveTo: record("bezierCurveTo"),
     clearRect: record("clearRect"),
-    fill: record("fill"),
+    // with the colour it fills in
+    fill: () => {
+      calls.push(`fill(${String(context.fillStyle)})`)
+    },
     fillRect: record("fillRect"),
     lineTo: record("lineTo"),
     moveTo: record("moveTo"),
@@ -89,6 +92,22 @@ describe("drawNotes", () => {
     )
     expect(calls.filter((call) => call.startsWith("roundRect"))).toEqual([
       "roundRect(10,10,20,8,2)",
+    ])
+  })
+
+  it("paints_overlapping_bars_in_hit_order_not_voice_order", () => {
+    // hitBar picks the later of two overlapping bars, so it must be on top
+    const { calls, context } = recorder()
+    drawNotes(
+      context,
+      { bars: [bar(10, 1), bar(15, 0)], holds: [], ties: [] },
+      palette,
+      200,
+      100,
+    )
+    expect(calls.filter((call) => call.startsWith("fill("))).toEqual([
+      "fill(#0f0)",
+      "fill(#f00)",
     ])
   })
 })
@@ -182,23 +201,50 @@ describe("RollCanvas", () => {
     expect(draws(container)).toEqual({ grid: 2, notes: 2, highlights: 2 })
   })
 
-  it("redraws_every_layer_when_the_theme_changes", async () => {
-    const { container } = render(
+  // sets a style on an element, letting the MutationObserver report
+  const restyle = async (element: HTMLElement, style: string) => {
+    await act(async () => {
+      element.setAttribute("style", style)
+      await Promise.resolve()
+    })
+  }
+  const scoped = () => (
+    <div data-scope style={{ ["--midiseq-roll-white" as string]: "red" }}>
       <RollCanvas
         width={200}
         height={100}
         grid={grid}
         notes={notes()}
         highlights={highlights()}
-      />,
-    )
-    await act(async () => {
-      document.documentElement.dataset.theme = "rollCanvasTest"
-      // MutationObserver reports in a microtask
-      await Promise.resolve()
-    })
-    delete document.documentElement.dataset.theme
+      />
+    </div>
+  )
+
+  it("redraws_every_layer_when_the_root_theme_changes", async () => {
+    const { container } = render(scoped())
+    await restyle(document.documentElement, "--midiseq-fg: #123456")
+    document.documentElement.removeAttribute("style")
     expect(draws(container)).toEqual({ grid: 2, notes: 2, highlights: 2 })
+  })
+
+  it("redraws_when_a_theme_scope_above_the_roll_changes_colour", async () => {
+    const { container } = render(scoped())
+    const scope = container.querySelector<HTMLElement>("[data-scope]")
+    if (scope === null) {
+      throw new Error("no scope")
+    }
+    await restyle(scope, "--midiseq-roll-white: green")
+    expect(draws(container)).toEqual({ grid: 2, notes: 2, highlights: 2 })
+  })
+
+  it("redraws_nothing_when_an_ancestor_restyles_without_new_colours", async () => {
+    const { container } = render(scoped())
+    const scope = container.querySelector<HTMLElement>("[data-scope]")
+    if (scope === null) {
+      throw new Error("no scope")
+    }
+    await restyle(scope, "--midiseq-roll-white: red; width: 300px")
+    expect(draws(container)).toEqual({ grid: 1, notes: 1, highlights: 1 })
   })
 
   it("draws_nothing_offscreen_and_catches_up_on_return", () => {

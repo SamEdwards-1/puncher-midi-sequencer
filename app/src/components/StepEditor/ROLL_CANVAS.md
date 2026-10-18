@@ -16,8 +16,9 @@ has to be interactive, accessible or per-frame.
 
 Each canvas compares a hash of the numbers it's drawn from (`layerKey`).
 A render that rebuilds equal arrays draws nothing. A change of size, pixel
-ratio, theme (a `MutationObserver` on the root's theme attributes and inline
-style) or a restored context redraws every layer. While `onscreen` is false
+ratio, theme (a `MutationObserver` on the theme attributes and inline style
+of every ancestor, so a `ThemeScope` like the theme editor's preview counts)
+or a restored context redraws every layer. While `onscreen` is false
 (`useOnscreen`) nothing is drawn, and the first render back catches up.
 Content wholly outside the canvas is skipped.
 
@@ -30,9 +31,9 @@ not yet restored), `onSupport(false)` tells the caller to draw these layers
 as SVG, as before. Tests run on this path. The canvas path has its own tests
 against a recording context (`RollCanvas.test.tsx`).
 
-**Known differences from the SVG.** Overlapping bars of different voices
-stack in voice order, not time order. The selection rings sit under the SVG
-sounding-note glow instead of over it.
+**Known difference from the SVG.** The selection rings sit under the SVG
+sounding-note glow instead of over it. Notes keep the SVG's order, so where
+bars overlap the one on top is the one `hitBar` finds.
 
 ## Weighed and not adopted
 
