@@ -285,4 +285,22 @@ describe("RollCanvas", () => {
         ?.getAttribute("data-roll-canvas"),
     ).toBe("fallback")
   })
+
+  it("reads_no_styles_and_watches_no_ancestors_on_the_fallback", async () => {
+    // the whole-app tests run on this path, where each read is a jsdom
+    // style recalculation after any attribute change above the roll
+    HTMLCanvasElement.prototype.getContext = () => null
+    const styles = vi.spyOn(window, "getComputedStyle")
+    const observe = vi.spyOn(MutationObserver.prototype, "observe")
+    try {
+      const { container } = render(scoped())
+      const scope = container.querySelector<HTMLElement>("[data-scope]")
+      await restyle(scope as HTMLElement, "--midiseq-roll-white: green")
+      expect(styles).not.toHaveBeenCalled()
+      expect(observe).not.toHaveBeenCalled()
+    } finally {
+      styles.mockRestore()
+      observe.mockRestore()
+    }
+  })
 })

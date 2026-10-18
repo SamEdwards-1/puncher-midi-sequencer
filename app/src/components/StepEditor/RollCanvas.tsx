@@ -60,13 +60,13 @@ export const RollCanvas: FC<{
   const notesCanvas = useRef<HTMLCanvasElement>(null)
   const highlightCanvas = useRef<HTMLCanvasElement>(null)
   const ratio = useDevicePixelRatio()
-  const palette = usePalette(frame)
   // bumped when a lost context comes back, which hands back blank canvases
   const [restored, setRestored] = useState(0)
   const supported = useContextLoss(
     [gridCanvas, notesCanvas, highlightCanvas],
     () => setRestored((count) => count + 1),
   )
+  const palette = usePalette(frame, supported)
   useEffect(() => onSupport?.(supported), [supported, onSupport])
 
   // the key each canvas was last drawn from; emptied by a change of size,
@@ -186,12 +186,17 @@ const THEME_ATTRIBUTES = ["data-theme", "data-theme-kind", "style", "class"]
  * The theme's colours, read again whenever the theme changes: on any of the
  * roll's ancestors, not just the root, as a scope's variables override the
  * root's for the roll beneath it.
+ *
+ * Only while `enabled`, i.e. the canvases have contexts: on the SVG fallback
+ * (jsdom, a lost context) nothing is drawn, so nothing reads styles or
+ * watches ancestors, which in jsdom means a style recalculation after every
+ * attribute change above the roll. Enabled again, it reads afresh.
  */
-const usePalette = (frame: RefObject<HTMLElement | null>) => {
+const usePalette = (frame: RefObject<HTMLElement | null>, enabled: boolean) => {
   const [palette, setPalette] = useState<RollPalette | null>(null)
   useLayoutEffect(() => {
     const element = frame.current
-    if (element === null) {
+    if (element === null || !enabled) {
       return
     }
     // an ancestor's style or class changing for something else (a resize, a
@@ -220,7 +225,7 @@ const usePalette = (frame: RefObject<HTMLElement | null>) => {
       })
     }
     return () => observer.disconnect()
-  }, [frame])
+  }, [frame, enabled])
   return palette
 }
 
