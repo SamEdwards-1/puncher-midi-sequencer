@@ -646,6 +646,8 @@ export const StepEditor: FC<{
                       <Button
                         type="button"
                         size="sm"
+                        // filled as the button groups beside it are
+                        className="ds-field-button"
                         data-add-note
                         onClick={() =>
                           addNote(
@@ -674,6 +676,7 @@ export const StepEditor: FC<{
                         <Button
                           type="button"
                           size="sm"
+                          className="ds-field-button"
                           data-add-jump
                           onClick={() => setOpenedJump(selected)}
                         >

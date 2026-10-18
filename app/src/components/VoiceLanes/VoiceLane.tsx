@@ -325,6 +325,10 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
         open === null
           ? "cursor-pointer bg-background hover:bg-[linear-gradient(var(--midiseq-highlight),var(--midiseq-highlight))]"
           : "bg-background-dark",
+        // Each lane is positioned, with a ground of its own, so the lane
+        // after would paint over a focus ring reaching past this one's edge:
+        // the lane holding the keyboard's focus is lifted over the others.
+        "has-[:focus-visible]:z-10",
       )}
       style={voiceStyle(voiceIndex)}
       onClick={

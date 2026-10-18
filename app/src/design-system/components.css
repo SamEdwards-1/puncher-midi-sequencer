@@ -19,9 +19,9 @@
   /* A button group is filled like a stepper or select: no border or seams, its unlit buttons bare on the fill, a hovered one lifted by the same tint. */
   .midiseq .ds-button-group { background: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); }
   .midiseq .ds-button-group > .ds-button:not([data-active="true"]) { background: transparent; }
-  /* An icon button sitting in a bar of fields, filled as they are. */
-  .midiseq .ds-icon-button.ds-field-button { background: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); }
-  .midiseq .ds-icon-button.ds-field-button:enabled:hover { background: color-mix(in srgb, var(--midiseq-fg) 12%, var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h))); }
+  /* A button sitting among fields or button groups, filled as they are: an icon button, or a lone button beside groups. */
+  .midiseq :is(.ds-icon-button, .ds-button).ds-field-button { background: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); }
+  .midiseq :is(.ds-icon-button, .ds-button).ds-field-button:enabled:hover { background: color-mix(in srgb, var(--midiseq-fg) 12%, var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h))); }
   .midiseq .ds-button-group > .ds-button:not([data-active="true"]):enabled:hover { background: color-mix(in srgb, var(--midiseq-fg) 12%, var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h))); }
   /* Selects, comboboxes and steppers are filled, not outlined: a darker tint (a fixed OKLCH lightness step, so it reads on every theme) of the field colour and no visible border (kept transparent, so the focus colour can still draw it). */
   .midiseq .ds-select { height: var(--midiseq-control-height, 1.9rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-field-fg, var(--midiseq-fg)); background-color: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); border-color: transparent; }
