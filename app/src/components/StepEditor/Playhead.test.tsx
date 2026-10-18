@@ -112,6 +112,43 @@ describe("the envelope editor's playhead", () => {
     await waitFor(() => expect(shownAt()).toBeNull())
   })
 
+  it("stops drawing offscreen and comes back where the sound is now", async () => {
+    // the roll's observer, called as the roll leaves and re-enters the view
+    const seen: ((entries: { isIntersecting: boolean }[]) => void)[] = []
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (typeof seen)[number]) {
+          seen.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    try {
+      setup({ audition: true })
+      await act(async () => {})
+      expect(shownAt()).toBe(0)
+      const roll = (onscreen: boolean) =>
+        act(() => {
+          for (const callback of seen) {
+            callback([{ isIntersecting: onscreen }])
+          }
+        })
+
+      roll(false)
+      clock.time += 250
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      // scrolled away, it was left where it was
+      expect(shownAt()).toBe(0)
+
+      roll(true)
+      expect(shownAt()).toBeCloseTo(0.5)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it("follows the sequence from step to step, keeping the tab open", () => {
     setup({ audition: true })
     act(() => rootStore.player.play())

@@ -15,8 +15,16 @@ const CAP = 9
  * It moves every frame, set on the element rather than rendered, and only
  * while something sounds; the step not sounding, or sounding outside the
  * stretch zoomed in on, it is hidden.
+ *
+ * Each frame writes only the attributes that changed, and the loop stops
+ * while the roll is offscreen; coming back restarts it at the clock's current
+ * position (#334).
  */
-export const Playhead: FC<{ step: number; plot: Plot }> = ({ step, plot }) => {
+export const Playhead: FC<{ step: number; plot: Plot; onscreen?: boolean }> = ({
+  step,
+  plot,
+  onscreen = true,
+}) => {
   const { player } = useStores()
   // each wakes the loop: playing starts, or a click sounds a step
   const isPlaying = useMobxGetter(player, "isPlaying")
@@ -35,24 +43,31 @@ export const Playhead: FC<{ step: number; plot: Plot }> = ({ step, plot }) => {
       return
     }
     let frame = 0
+    // what the last frame wrote, so a frame that moves nothing writes nothing
+    let shown: string | null = null
     const draw = () => {
       const time = player.playhead(step)
       const x = time === null ? null : toX(latest.current, time)
-      if (x === null || x < 0 || x > latest.current.width) {
-        element.setAttribute("visibility", "hidden")
-        element.removeAttribute("data-time")
-      } else {
-        element.setAttribute("visibility", "visible")
-        element.setAttribute("transform", `translate(${x} 0)`)
-        element.setAttribute("data-time", String(time))
+      const next =
+        x === null || x < 0 || x > latest.current.width ? "" : `${x} ${time}`
+      if (next !== shown) {
+        shown = next
+        if (next === "") {
+          element.setAttribute("visibility", "hidden")
+          element.removeAttribute("data-time")
+        } else {
+          element.setAttribute("visibility", "visible")
+          element.setAttribute("transform", `translate(${x} 0)`)
+          element.setAttribute("data-time", String(time))
+        }
       }
-      if (player.sounding()) {
+      if (onscreen && player.sounding()) {
         frame = requestAnimationFrame(draw)
       }
     }
     draw()
     return () => cancelAnimationFrame(frame)
-  }, [player, step, isPlaying, preview])
+  }, [player, step, isPlaying, preview, onscreen])
 
   return (
     <g
