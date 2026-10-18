@@ -76,17 +76,18 @@ import { joinedDots } from "../VoiceLanes/joins"
 import { EnvelopePointOptions } from "./EnvelopePointOptions"
 import { EnvelopeRuler, RulerZoom } from "./EnvelopeRuler"
 import {
-  areaPath,
   cellAt,
+  envelopePaths,
   hitBar,
   hitPoint,
   hitSegment,
   hitVertex,
   isBlackKey,
-  linePath,
   Plot,
   pianoRows,
+  pointsWithin,
   stepCorners,
+  timeAcross,
   timeAtX,
   toX,
   toY,
@@ -145,6 +146,35 @@ const ERASE_SAMPLE = 3
 const AXIS = [127, 96, 64, 32, 0]
 // a point's square handle, this many pixels across
 const HANDLE = 6
+
+const NO_POINTS: EnvelopePointJSON[] = []
+
+// Guard: up to this many points every handle is drawn, on show or not, so a
+// screen reader lists every point as an option of the roll's listbox, as it
+// always has. Only a larger (recorded or imported) envelope has its
+// offscreen handles culled, where their DOM nodes cost more than the full
+// option list is worth; the keyboard still reaches every point (#103).
+const CULL_HANDLES = 256
+
+// The indexes of the handles drawn: those in [from, end), and any of `kept`
+// outside it, in time order so the later is drawn on top, as hitPoint has it.
+const handleIndexes = (
+  count: number,
+  from: number,
+  end: number,
+  kept: (number | null)[],
+): number[] => {
+  const indexes = new Set<number>()
+  for (const index of kept) {
+    if (index !== null && index >= 0 && index < count) {
+      indexes.add(index)
+    }
+  }
+  for (let index = from; index < end; index++) {
+    indexes.add(index)
+  }
+  return [...indexes].sort((a, b) => a - b)
+}
 // A modulated setting's values down the right, no closer than this; the
 // graph is ruled at each where they are no closer than the second.
 const MIN_LABEL_GAP = 13
@@ -526,8 +556,13 @@ export const EnvelopeGraph: FC<{
   // Stored in beats, drawn and edited as fractions of the step as it is now:
   // an envelope keeps its timing when the pace changes, and whatever lies
   // past a shortened step's end is kept, off to the right, rather than lost.
-  const envelopePoints =
-    envelope === null ? [] : toStepTimes(envelope.points, stepBeats)
+  // memoised so the line's geometry below is too: a hover or a selection
+  // re-renders without the points changing (#103)
+  const envelopePoints = useMemo(
+    () =>
+      envelope === null ? NO_POINTS : toStepTimes(envelope.points, stepBeats),
+    [envelope, stepBeats],
+  )
   const grid = useMemo(
     () => gridTimes(stepBeats, gridBeats),
     [stepBeats, gridBeats],
@@ -595,6 +630,28 @@ export const EnvelopeGraph: FC<{
   // the envelope's line; a velocity lane has lollipops instead
   const points: EnvelopePointJSON[] = envelopePoints
   const span = { x: width - 2 * PAD, y: height - 2 * PAD }
+  // the line and the shading under it, worked out once per points, shape,
+  // size and zoom, not on every hover (#103)
+  const { start: viewStart, end: viewEnd } = view
+  const paths = useMemo(
+    () =>
+      envelopePaths(
+        points,
+        { width, height, pad: PAD, view: { start: viewStart, end: viewEnd } },
+        shape,
+      ),
+    [points, shape, width, height, viewStart, viewEnd],
+  )
+  // Past CULL_HANDLES points, only the handles on show are drawn: those
+  // within the view or close enough past its edge to show in the pad. The
+  // hovered point, the one open for its value and the keyboard's (also the
+  // one being dragged) are drawn wherever they are, so aria-activedescendant
+  // always names a live element and a drag out of view keeps its handle.
+  const handleReach = timeAcross(plot, PAD + HANDLE)
+  const [shownFrom, shownTo] =
+    points.length > CULL_HANDLES
+      ? pointsWithin(points, viewStart - handleReach, viewEnd + handleReach)
+      : [0, points.length]
 
   // Lines as close as the grid allows, failing that beats, failing that
   // bars; and columns shaded in turn, by the bar or the beat as the zoom
@@ -1756,19 +1813,19 @@ export const EnvelopeGraph: FC<{
             {points.length > 0 && (
               <>
                 <path
-                  d={areaPath(points, plot, shape)}
+                  d={paths.area}
                   fill="var(--midiseq-envelope)"
                   fillOpacity={0.08}
                 />
                 <path
                   data-envelope-line
-                  d={linePath(points, plot, shape)}
+                  d={paths.line}
                   fill="none"
                   stroke="var(--midiseq-envelope)"
                   strokeWidth={hover.segment !== null ? 2 : 1.25}
                 />
                 {shape === "steps" &&
-                  stepCorners(points).map((corner) => {
+                  stepCorners(points, shownFrom, shownTo).map((corner) => {
                     // lit with its step's point under the eraser, the two
                     // ends going together
                     const lit = tool === "erase" && hover.point === corner.index
@@ -1792,7 +1849,12 @@ export const EnvelopeGraph: FC<{
                       />
                     )
                   })}
-                {points.map((point, index) => {
+                {handleIndexes(points.length, shownFrom, shownTo, [
+                  hover.point,
+                  menuOpen ? pointMenu.index : null,
+                  activeIndex,
+                ]).map((index) => {
+                  const point = points[index]
                   // lit while hovered, open for its value, or the keyboard's
                   const lit =
                     hover.point === index ||
@@ -1800,11 +1862,12 @@ export const EnvelopeGraph: FC<{
                     activeIndex === index
                   return (
                     <rect
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a point is its place in time order
                       key={index}
                       id={pointId(index)}
                       role="option"
                       aria-selected={activeIndex === index}
+                      aria-setsize={points.length}
+                      aria-posinset={index + 1}
                       aria-label={pointLabel(index, point)}
                       data-point={index}
                       data-velocity={
