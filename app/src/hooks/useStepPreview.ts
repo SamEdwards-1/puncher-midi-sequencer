@@ -1,5 +1,6 @@
-import { previewsAlike, StepIndex, StepNote, VoiceIndex } from "@midiseq/core"
+import { PatchJSON, previewsAlike, StepIndex, StepNote } from "@midiseq/core"
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import type { PreparedStepPreview } from "../services/previewResult"
 import { ShownStepPreview } from "../services/StepWork"
 import { useAccentAmount } from "./useAccentAmount"
 import { useMobxSelector } from "./useMobxSelector"
@@ -59,60 +60,83 @@ export function useStepPreview(step: StepIndex): ShownStepPreview {
 
 const NO_NOTES: StepNote[] = []
 
+// Whether a disabled voice could play anything on the step: a step with
+// notes, not a rest, and a disabled voice with a dot on. Most patches have
+// disabled voices (a new one, all but the first), so the spare preview below
+// is skipped wherever it could only come back empty.
+const disabledMayPlay = (patch: PatchJSON, step: StepIndex) => {
+  const { notes, state } = patch.steps[step]
+  return (
+    notes.length > 0 &&
+    state !== "rest" &&
+    patch.voices.some(
+      ({ enabled, pattern }) => !enabled && pattern.some(({ on }) => on),
+    )
+  )
+}
+
 /**
- * A disabled voice's notes on a step, as it would play them were it on, so
- * its velocity lane has notes to show and to edit: from a preview of the
- * patch with that voice switched on, of which only its own notes are true.
- * The others' can differ, as an enabled voice draws on the shared random
- * numbers. None for an enabled voice, or none chosen.
+ * The disabled voices' notes on a step, as they would play them were they
+ * on, for the roll to outline: from a preview of the patch with every voice
+ * switched on, of which only the disabled voices' notes are taken. (The
+ * enabled voices' can differ there, as each voice switched on draws on the
+ * shared random numbers.) As that patch has every voice on, muting or
+ * unmuting one asks for no new preview, only a new choice of its notes.
  *
  * StepWork waits on one preview at a time, a newer request replacing the
  * one waiting, so this one is a spare request, asked again as each preview
- * lands: it never pushes out the step's own. Until it lands, the voice's
- * last notes on the step stay.
+ * lands: it never pushes out the step's own. Until it lands, the step's
+ * last such notes stay.
  */
-export function useDisabledVoiceNotes(
-  step: StepIndex,
-  voice: VoiceIndex | null,
-): StepNote[] {
+export function useDisabledVoiceNotes(step: StepIndex): StepNote[] {
   const patch = usePatchSelector((patch) => patch, [], previewsAlike)
   const { stepWork } = useStores()
   const { accentAmount } = useAccentAmount()
   const landed = useSyncExternalStore(stepWork.subscribe, stepWork.snapshot)
   const switchedOn = useMemo(
     () =>
-      voice === null || patch.voices[voice].enabled
+      !disabledMayPlay(patch, step)
         ? null
         : {
             ...patch,
-            voices: patch.voices.map((each, index) =>
-              index === voice ? { ...each, enabled: true } : each,
+            voices: patch.voices.map((each) =>
+              each.enabled ? each : { ...each, enabled: true },
             ),
           },
-    [patch, voice],
+    [patch, step],
   )
   // biome-ignore lint/correctness/useExhaustiveDependencies: asked again as each preview lands, which may have freed the queue
   useEffect(() => {
     if (switchedOn !== null)
       stepWork.requestSparePreview(switchedOn, step, accentAmount)
   }, [stepWork, switchedOn, step, accentAmount, landed])
+  // the notes taken, kept with what they were taken from, so a render that
+  // changes neither hands back the same array
   const last = useRef<{
     step: StepIndex
-    voice: VoiceIndex
+    off: string
+    found: PreparedStepPreview
     notes: StepNote[]
   }>(null)
-  if (switchedOn === null || voice === null) {
+  if (switchedOn === null) {
     return NO_NOTES
   }
+  const off = patch.voices
+    .flatMap(({ enabled }, voice) => (enabled ? [] : [voice]))
+    .join()
   const found = stepWork.findPreview(switchedOn, step, accentAmount)
-  if (found !== undefined) {
+  if (
+    found !== undefined &&
+    (last.current?.found !== found || last.current.off !== off)
+  ) {
     last.current = {
       step,
-      voice,
-      notes: found.notes.filter((note) => note.voice === voice),
+      off,
+      found,
+      notes: found.notes.filter((note) => !patch.voices[note.voice].enabled),
     }
   }
-  return last.current?.step === step && last.current.voice === voice
+  return last.current?.step === step && last.current.off === off
     ? last.current.notes
     : NO_NOTES
 }

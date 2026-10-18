@@ -593,16 +593,16 @@ export const EnvelopeGraph: FC<{
   )
   const preview = useStepPreview(step)
   const { notes } = preview
-  // A disabled voice plays nothing, so while its lane is open its notes are
-  // those it would play: outlined, dashed, in the roll, and their
-  // velocities as editable as any voice's.
-  const offNotes = useDisabledVoiceNotes(
-    step,
-    lane.kind === "velocity" ? lane.voice : null,
-  )
+  // A disabled voice plays nothing, so its notes are those it would play:
+  // outlined, dashed, in the roll on every lane, and on its own velocity
+  // lane their velocities as editable as any voice's.
+  const offNotes = useDisabledVoiceNotes(step)
   const velocities =
     lane.kind === "velocity"
-      ? velocityPoints(offNotes.length > 0 ? offNotes : notes, lane.voice)
+      ? [
+          ...velocityPoints(notes, lane.voice),
+          ...velocityPoints(offNotes, lane.voice),
+        ]
       : []
   // every other voice's notes, dimmed behind the voice on show
   const otherVelocities =
@@ -1767,10 +1767,10 @@ export const EnvelopeGraph: FC<{
               </>
             )}
 
-            {/* A disabled voice's notes, as it would play them: outlines
+            {/* The disabled voices' notes, as they would play them: outlines
                 only, as they don't sound. Drawn here, over the canvases,
-                rather than as a canvas layer: they are few, and only while
-                the voice's velocity lane is open. */}
+                rather than as a canvas layer: a step's are few, and they
+                aren't pointed at, lit or ringed. */}
             {offBars.map((bar) => (
               <rect
                 key={barKey(bar)}

@@ -53,7 +53,7 @@ const runFor = (ms: number) =>
 /**
  * Quarter-note steps at 120 BPM, and a step 1 holding middle C, with an
  * envelope on CC 74 driving nothing: voices 1 and 2 both play it in 8ths,
- * colliding on each dot. Nothing else holds anything, so the sequence plays
+ * colliding on each dot; voices 3 and 4 play nothing. Nothing else holds anything, so the sequence plays
  * step 1 over and over. Step 1 is open on its Velocity lane, with both the
  * pattern dots and the graph showing what it plays.
  */
@@ -71,6 +71,16 @@ beforeEach(() => {
   let start: PatchJSON = { ...createDefaultPatch(), pace: "4th" }
   start = setStepNotes(start, 0, [60])
   start = setVoice(start, 1, { enabled: true })
+  // voices 3 and 4, disabled, with no dot on: nothing for the roll to
+  // outline, so no preview is made of the voices they would play
+  for (const voice of [2, 3]) {
+    start = setVoice(start, voice, {
+      pattern: start.voices[voice].pattern.map((dot) => ({
+        ...dot,
+        on: false,
+      })),
+    })
+  }
   start = addEnvelope(start, 0, {
     cc: 74,
     channel: 1,

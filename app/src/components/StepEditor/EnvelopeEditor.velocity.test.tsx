@@ -91,6 +91,16 @@ describe("the envelope editor", () => {
     it("follow the voice's scale fit, though it doesn't transpose", () => {
       setup([], (start) => ({
         ...setStepNotes(setStepNotes(start, 0, [66]), 5, [72, 76]),
+        // voice 1's notes alone: the disabled voices', outlined in the roll,
+        // keep rows of their own
+        voices: start.voices.map((voice) =>
+          voice.enabled
+            ? voice
+            : {
+                ...voice,
+                pattern: voice.pattern.map((dot) => ({ ...dot, on: false })),
+              },
+        ),
         scale: {
           tonic: 0,
           name: "major",
@@ -240,7 +250,7 @@ describe("the envelope editor", () => {
       ).toHaveLength(2)
     })
 
-    it("shows a disabled voice's notes dashed, and its velocities, on its tab", () => {
+    it("outlines a disabled voice's notes, dashed, on every lane, and takes its velocities on its tab", () => {
       setup(null, (start) => {
         const next = withNotes(start)
         next.voices[1] = {
@@ -251,25 +261,25 @@ describe("the envelope editor", () => {
         }
         return next
       })
-      const offNotes = () => [...svg().querySelectorAll("[data-off-note]")]
-      // its tab is a tab like any other, not drawn off
-      expect(tab("Velocity 2")).not.toHaveAttribute("aria-describedby")
-      expect(tab("Velocity 2")).not.toHaveClass("italic")
-      expect(offNotes()).toHaveLength(0)
-
-      fireEvent.click(screen.getByRole("tab", { name: "Velocity 2" }))
+      const offNotes = () => [
+        ...svg().querySelectorAll('[data-off-note][data-voice="1"]'),
+      ]
+      // on voice 1's lane, as on any
+      expect(tab("Velocity 1")).toHaveAttribute("aria-selected", "true")
       expect(offNotes()).toHaveLength(1)
-      expect(offNotes()[0]).toHaveAttribute("data-voice", "1")
       expect(offNotes()[0]).toHaveAttribute("fill", "none")
       expect(offNotes()[0]).toHaveAttribute("stroke-dasharray")
       // outlined only: it doesn't sound, so it has no bar of its own
       expect(
         svg().querySelectorAll('[data-note][data-voice="1"]'),
       ).toHaveLength(0)
-      expect(velocities()).toEqual([100])
 
-      fireEvent.click(screen.getByRole("tab", { name: "Velocity 1" }))
-      expect(offNotes()).toHaveLength(0)
+      // its tab is a tab like any other, not drawn off
+      expect(tab("Velocity 2")).not.toHaveAttribute("aria-describedby")
+      expect(tab("Velocity 2")).not.toHaveClass("italic")
+      fireEvent.click(screen.getByRole("tab", { name: "Velocity 2" }))
+      expect(offNotes()).toHaveLength(1)
+      expect(velocities()).toEqual([100])
     })
 
     it("marks where a note is plain and where it is either accent", () => {
