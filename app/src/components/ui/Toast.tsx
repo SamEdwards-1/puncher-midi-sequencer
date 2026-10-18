@@ -219,7 +219,7 @@ export const Toast: FC<{
             type="button"
             aria-label={dismissLabel}
             title={dismissLabel}
-            className="flex h-[1.6rem] w-[1.6rem] items-center justify-center rounded-control text-white/80 hover:bg-white/15 hover:text-white"
+            className="ds-round-ring flex h-[1.6rem] w-[1.6rem] items-center justify-center rounded-control text-white/80 hover:bg-white/15 hover:text-white"
             onClick={onDismiss}
           >
             <CloseIcon size={16} />

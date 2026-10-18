@@ -54,6 +54,7 @@ import {
 import { usePatchEditor, usePatchGesture } from "../../actions/patch"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
+import { useOnscreen } from "../../hooks/useOnscreen"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
   type PointedNote,
@@ -66,7 +67,10 @@ import {
   useSelectedDot,
   useSetPointedNoteDot,
 } from "../../hooks/useSequencerView"
-import { useStepPreview } from "../../hooks/useStepPreview"
+import {
+  useDisabledVoiceNotes,
+  useStepPreview,
+} from "../../hooks/useStepPreview"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
@@ -76,17 +80,18 @@ import { joinedDots } from "../VoiceLanes/joins"
 import { EnvelopePointOptions } from "./EnvelopePointOptions"
 import { EnvelopeRuler, RulerZoom } from "./EnvelopeRuler"
 import {
-  areaPath,
   cellAt,
+  envelopePaths,
   hitBar,
   hitPoint,
   hitSegment,
   hitVertex,
   isBlackKey,
-  linePath,
   Plot,
   pianoRows,
+  pointsWithin,
   stepCorners,
+  timeAcross,
   timeAtX,
   toX,
   toY,
@@ -97,8 +102,10 @@ import { envelopeKey } from "./envelopeKeys"
 import { observeDrag } from "./observeDrag"
 import { PianoKeys } from "./PianoKeys"
 import { Playhead } from "./Playhead"
+import { RollCanvas } from "./RollCanvas"
 import { ROLL_AXIS, ROLL_KEYS, ROLL_PAD } from "./rollGrid"
-import { bandBeats, positionLabel, rollColumns } from "./rulerView"
+import { GridLayer, HighlightLayer, NotesLayer, RollBar } from "./rollLayers"
+import { positionLabel, rollColumns } from "./rulerView"
 import {
   dotKey,
   hitLollipop,
@@ -145,6 +152,35 @@ const ERASE_SAMPLE = 3
 const AXIS = [127, 96, 64, 32, 0]
 // a point's square handle, this many pixels across
 const HANDLE = 6
+
+const NO_POINTS: EnvelopePointJSON[] = []
+
+// Guard: up to this many points every handle is drawn, on show or not, so a
+// screen reader lists every point as an option of the roll's listbox, as it
+// always has. Only a larger (recorded or imported) envelope has its
+// offscreen handles culled, where their DOM nodes cost more than the full
+// option list is worth; the keyboard still reaches every point (#103).
+const CULL_HANDLES = 256
+
+// The indexes of the handles drawn: those in [from, end), and any of `kept`
+// outside it, in time order so the later is drawn on top, as hitPoint has it.
+const handleIndexes = (
+  count: number,
+  from: number,
+  end: number,
+  kept: (number | null)[],
+): number[] => {
+  const indexes = new Set<number>()
+  for (const index of kept) {
+    if (index !== null && index >= 0 && index < count) {
+      indexes.add(index)
+    }
+  }
+  for (let index = from; index < end; index++) {
+    indexes.add(index)
+  }
+  return [...indexes].sort((a, b) => a - b)
+}
 // A modulated setting's values down the right, no closer than this; the
 // graph is ruled at each where they are no closer than the second.
 const MIN_LABEL_GAP = 13
@@ -279,7 +315,11 @@ const barKey = ({ note }: Bar) => `${note.voice}-${note.note}-${note.start}`
  * playhead, it is watched each frame while the step sounds, and drawn again
  * only as a note starts or stops.
  */
-const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
+const SoundingNotes: FC<{ step: number; bars: Bar[]; onscreen: boolean }> = ({
+  step,
+  bars,
+  onscreen,
+}) => {
   const { player } = useStores()
   // each wakes the loop: playing starts, or a click sounds a step
   const isPlaying = useMobxGetter(player, "isPlaying")
@@ -303,14 +343,16 @@ const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
               .filter(({ note }) => note.start <= time && time < note.end)
               .map(barKey)
               .join(" ")
+      // an unchanged string bails out of the render, so a frame between
+      // note edges costs no React work; offscreen, the loop stops (#334)
       setSounding(keys)
-      if (player.sounding()) {
+      if (onscreen && player.sounding()) {
         frame = requestAnimationFrame(check)
       }
     }
     check()
     return () => cancelAnimationFrame(frame)
-  }, [player, step, isPlaying, preview])
+  }, [player, step, isPlaying, preview, onscreen])
 
   const keys = new Set(sounding.split(" "))
   return (
@@ -412,7 +454,19 @@ export const EnvelopeGraph: FC<{
   const width = useWidth(frame, FALLBACK_WIDTH)
   // the roll and its ruler, which scroll the keys that don't fit
   const scroller = useRef<HTMLDivElement>(null)
+  // the playhead and sounding notes stop drawing while the roll is offscreen
+  const onscreen = useOnscreen(scroller)
   const [scrollTop, setScrollTop] = useState(0)
+  // A scroll redraws the whole roll, and a wheel can fire several scroll
+  // events a frame: take the latest once per frame, not each event (#334).
+  const scrollFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
+  const onRollScroll = (element: HTMLDivElement) => {
+    cancelAnimationFrame(scrollFrame.current)
+    scrollFrame.current = requestAnimationFrame(() =>
+      setScrollTop(element.scrollTop),
+    )
+  }
   // the stretch of the step zoomed in on, from the ruler; kept from step to
   // step, as they all share one pace, and followed by the voice lanes laid
   // out against the roll
@@ -526,16 +580,30 @@ export const EnvelopeGraph: FC<{
   // Stored in beats, drawn and edited as fractions of the step as it is now:
   // an envelope keeps its timing when the pace changes, and whatever lies
   // past a shortened step's end is kept, off to the right, rather than lost.
-  const envelopePoints =
-    envelope === null ? [] : toStepTimes(envelope.points, stepBeats)
+  // memoised so the line's geometry below is too: a hover or a selection
+  // re-renders without the points changing (#103)
+  const envelopePoints = useMemo(
+    () =>
+      envelope === null ? NO_POINTS : toStepTimes(envelope.points, stepBeats),
+    [envelope, stepBeats],
+  )
   const grid = useMemo(
     () => gridTimes(stepBeats, gridBeats),
     [stepBeats, gridBeats],
   )
   const preview = useStepPreview(step)
   const { notes } = preview
+  // A disabled voice plays nothing, so its notes are those it would play:
+  // outlined, dashed, in the roll on every lane, and on its own velocity
+  // lane their velocities as editable as any voice's.
+  const offNotes = useDisabledVoiceNotes(step)
   const velocities =
-    lane.kind === "velocity" ? velocityPoints(notes, lane.voice) : []
+    lane.kind === "velocity"
+      ? [
+          ...velocityPoints(notes, lane.voice),
+          ...velocityPoints(offNotes, lane.voice),
+        ]
+      : []
   // every other voice's notes, dimmed behind the voice on show
   const otherVelocities =
     lane.kind === "velocity"
@@ -547,7 +615,10 @@ export const EnvelopeGraph: FC<{
   // played — with Transpose too while it is on, and always every note drawn
   const [collapsed, setCollapsed] = useState(false)
   const transposing = useMobxSelector(() => player.actions.transpose, [player])
-  const shown = useMemo(() => notes.map(({ note }) => note), [notes])
+  const shown = useMemo(
+    () => [...notes, ...offNotes].map(({ note }) => note),
+    [notes, offNotes],
+  )
   const rows = usePatchSelector(
     (patch) => pianoRows(patch, collapsed, { transposing, shown }),
     [collapsed, transposing, shown],
@@ -583,18 +654,43 @@ export const EnvelopeGraph: FC<{
     element.scrollTop = Math.max(0, centre * keyHeight - (height - 2 * PAD) / 2)
   }, [step, rows, overflowing])
   // each note's bar in the roll, where it is drawn and pointed at
-  const bars: Bar[] = notes
-    .filter((note) => rowOf.has(note.note))
-    .map((note) => ({
-      note,
-      x: toX(plot, note.start),
-      y: keyY(note.note) + 0.5,
-      width: Math.max(1, toX(plot, note.end) - toX(plot, note.start)),
-      height: Math.max(1, keyHeight - 1),
-    }))
+  const barsOf = (of: StepNote[]): Bar[] =>
+    of
+      .filter((note) => rowOf.has(note.note))
+      .map((note) => ({
+        note,
+        x: toX(plot, note.start),
+        y: keyY(note.note) + 0.5,
+        width: Math.max(1, toX(plot, note.end) - toX(plot, note.start)),
+        height: Math.max(1, keyHeight - 1),
+      }))
+  const bars = barsOf(notes)
+  const offBars = barsOf(offNotes)
   // the envelope's line; a velocity lane has lollipops instead
   const points: EnvelopePointJSON[] = envelopePoints
   const span = { x: width - 2 * PAD, y: height - 2 * PAD }
+  // the line and the shading under it, worked out once per points, shape,
+  // size and zoom, not on every hover (#103)
+  const { start: viewStart, end: viewEnd } = view
+  const paths = useMemo(
+    () =>
+      envelopePaths(
+        points,
+        { width, height, pad: PAD, view: { start: viewStart, end: viewEnd } },
+        shape,
+      ),
+    [points, shape, width, height, viewStart, viewEnd],
+  )
+  // Past CULL_HANDLES points, only the handles on show are drawn: those
+  // within the view or close enough past its edge to show in the pad. The
+  // hovered point, the one open for its value and the keyboard's (also the
+  // one being dragged) are drawn wherever they are, so aria-activedescendant
+  // always names a live element and a drag out of view keeps its handle.
+  const handleReach = timeAcross(plot, PAD + HANDLE)
+  const [shownFrom, shownTo] =
+    points.length > CULL_HANDLES
+      ? pointsWithin(points, viewStart - handleReach, viewEnd + handleReach)
+      : [0, points.length]
 
   // Lines as close as the grid allows, failing that beats, failing that
   // bars; and columns shaded in turn, by the bar or the beat as the zoom
@@ -1323,6 +1419,54 @@ export const EnvelopeGraph: FC<{
           ({ note }) =>
             note.voice === selectedDot.voice && joined.includes(note.dot),
         )
+
+  // The same layers for the canvases (#337, ROLL_CANVAS.md), drawn there
+  // rather than as SVG wherever a 2D context can be had. The SVG draws them
+  // until RollCanvas says it can, and again if a context is lost.
+  const [canvasRoll, setCanvasRoll] = useState(false)
+  const rollBar = ({ note, x, y, width, height }: Bar): RollBar => ({
+    voice: note.voice,
+    x,
+    y,
+    width,
+    height,
+  })
+  const gridLayer: GridLayer = {
+    rows: rows.map((note) => ({
+      y: keyY(note),
+      height: keyHeight,
+      black: isBlackKey(note),
+    })),
+    bands: bands.map(({ from, to }) => ({
+      x: toX(plot, from),
+      width: Math.max(0, toX(plot, to) - toX(plot, from)),
+    })),
+    lines: lines.map(({ time, onBeat }) => ({ x: toX(plot, time), onBeat })),
+  }
+  const notesLayer: NotesLayer = {
+    bars: bars.map(rollBar),
+    holds: holds.map(rollBar),
+    ties: ties.map(({ bar, next }) => ({
+      from: rollBar(bar),
+      next: next === undefined ? undefined : rollBar(next),
+    })),
+  }
+  const standingOut = new Set(
+    shownBars.filter((bar) => bar.pointedAt || bar.lit).map(barKey),
+  )
+  const highlightLayer: HighlightLayer = {
+    pointed: shownBars.filter((bar) => bar.pointedAt).map(rollBar),
+    lit: shownBars.filter((bar) => bar.lit).map(rollBar),
+    ringed: ringed.map(rollBar),
+    holds: holds.filter((bar) => standingOut.has(barKey(bar))).map(rollBar),
+    ties: ties
+      .filter(({ bar }) => standingOut.has(barKey(bar)))
+      .map(({ bar, next }) => ({
+        from: rollBar(bar),
+        next: next === undefined ? undefined : rollBar(next),
+      })),
+  }
+
   const tagged =
     ringed.find(({ note }) => note.dot === selectedDot?.dot) ?? ringed[0]
   const tag = (() => {
@@ -1361,7 +1505,7 @@ export const EnvelopeGraph: FC<{
       // time runs left to right, as in any DAW, whichever way the text runs
       dir="ltr"
       style={{ height: ROLL_RULER + height }}
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+      onScroll={(event) => onRollScroll(event.currentTarget)}
     >
       <div
         className="sticky top-0 grid"
@@ -1442,7 +1586,7 @@ export const EnvelopeGraph: FC<{
           aria-busy={preview.status === "pending"}
           tabIndex={0}
           data-tool={tool}
-          className="min-w-0 rounded-sm outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-theme"
+          className="relative min-w-0 rounded-sm outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-theme"
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
           onFocus={() => {
@@ -1459,6 +1603,15 @@ export const EnvelopeGraph: FC<{
               {localized["sequencer-envelope-keys-hint"]}
             </span>
           )}
+          <RollCanvas
+            width={width}
+            height={height}
+            grid={gridLayer}
+            notes={notesLayer}
+            highlights={highlightLayer}
+            onscreen={onscreen}
+            onSupport={setCanvasRoll}
+          />
           <svg
             ref={svg}
             // between the listbox and its options, so it mustn't read as a
@@ -1467,7 +1620,8 @@ export const EnvelopeGraph: FC<{
             data-keys={`${rows[rows.length - 1]}-${rows[0]}`}
             width={width}
             height={height}
-            className="block select-none"
+            // positioned, to lie over the canvases, which are
+            className="relative block select-none"
             style={{ cursor }}
             onMouseDown={onMouseDown}
             onMouseMove={onMouseMove}
@@ -1493,145 +1647,178 @@ export const EnvelopeGraph: FC<{
             }}
           >
             <title>{localized["sequencer-envelope"]}</title>
-            <rect
-              width={width}
-              height={height}
-              fill="var(--midiseq-editor-background)"
-            />
+            {/* the canvases' layers, drawn here while they can't be */}
+            {!canvasRoll && (
+              <>
+                <rect
+                  width={width}
+                  height={height}
+                  fill="var(--midiseq-editor-background)"
+                />
 
-            {/* a row to each key, the black keys' darker, as the keyboard has */}
-            {rows.map((note) => (
-              <rect
-                key={note}
-                data-row={note}
-                x={0}
-                y={keyY(note)}
-                width={width}
-                height={keyHeight}
-                fill={
-                  isBlackKey(note)
-                    ? "var(--midiseq-roll-black)"
-                    : "var(--midiseq-roll-white)"
-                }
-              />
-            ))}
+                {/* a row to each key, the black keys' darker, as the keyboard has */}
+                {rows.map((note) => (
+                  <rect
+                    key={note}
+                    data-row={note}
+                    x={0}
+                    y={keyY(note)}
+                    width={width}
+                    height={keyHeight}
+                    fill={
+                      isBlackKey(note)
+                        ? "var(--midiseq-roll-black)"
+                        : "var(--midiseq-roll-white)"
+                    }
+                  />
+                ))}
 
-            {bands.map(({ from, to }) => (
-              <rect
-                key={from}
-                data-band={from}
-                x={toX(plot, from)}
-                y={0}
-                width={Math.max(0, toX(plot, to) - toX(plot, from))}
-                height={height}
-                fill="var(--midiseq-roll-band)"
-              />
-            ))}
+                {bands.map(({ from, to }) => (
+                  <rect
+                    key={from}
+                    data-band={from}
+                    x={toX(plot, from)}
+                    y={0}
+                    width={Math.max(0, toX(plot, to) - toX(plot, from))}
+                    height={height}
+                    fill="var(--midiseq-roll-band)"
+                  />
+                ))}
 
-            {lines.map(({ time, onBeat }) => (
-              <line
-                key={time}
-                x1={toX(plot, time)}
-                x2={toX(plot, time)}
-                y1={0}
-                y2={height}
-                stroke={
-                  onBeat
-                    ? "var(--midiseq-editor-grid)"
-                    : "var(--midiseq-editor-grid-secondary)"
-                }
-                strokeWidth={1}
-              />
-            ))}
+                {lines.map(({ time, onBeat }) => (
+                  <line
+                    key={time}
+                    x1={toX(plot, time)}
+                    x2={toX(plot, time)}
+                    y1={0}
+                    y2={height}
+                    stroke={
+                      onBeat
+                        ? "var(--midiseq-editor-grid)"
+                        : "var(--midiseq-editor-grid-secondary)"
+                    }
+                    strokeWidth={1}
+                  />
+                ))}
 
-            {shownBars.map(({ note, x, y, width, height, pointedAt, lit }) => (
-              <rect
-                key={`${note.voice}-${note.note}-${note.start}`}
-                data-note={note.note}
-                data-voice={note.voice}
-                data-pointed={pointedAt || undefined}
-                data-lit={lit || undefined}
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                rx={2}
-                fill={
-                  pointedAt
-                    ? "var(--midiseq-fg)"
-                    : `var(--midiseq-voice-${note.voice})`
-                }
-                stroke={lit ? "var(--midiseq-fg)" : undefined}
-                strokeOpacity={lit ? 0.75 : undefined}
-              />
-            ))}
+                {shownBars.map(
+                  ({ note, x, y, width, height, pointedAt, lit }) => (
+                    <rect
+                      key={`${note.voice}-${note.note}-${note.start}`}
+                      data-note={note.note}
+                      data-voice={note.voice}
+                      data-pointed={pointedAt || undefined}
+                      data-lit={lit || undefined}
+                      x={x}
+                      y={y}
+                      width={width}
+                      height={height}
+                      rx={2}
+                      fill={
+                        pointedAt
+                          ? "var(--midiseq-fg)"
+                          : `var(--midiseq-voice-${note.voice})`
+                      }
+                      stroke={lit ? "var(--midiseq-fg)" : undefined}
+                      strokeOpacity={lit ? 0.75 : undefined}
+                    />
+                  ),
+                )}
 
-            {/* a hold's hard stop: a bar across the note's square end */}
-            {holds.map((bar) => (
+                {/* a hold's hard stop: a bar across the note's square end */}
+                {holds.map((bar) => (
+                  <rect
+                    key={barKey(bar)}
+                    data-hold={bar.note.dot}
+                    x={bar.x + bar.width - Math.min(3, bar.width / 2)}
+                    y={bar.y - 1}
+                    width={Math.min(3, bar.width / 2)}
+                    height={bar.height + 2}
+                    fill="var(--midiseq-fg)"
+                    pointerEvents="none"
+                  />
+                ))}
+
+                {/* a tie's slur, from the note's end on to the note it runs
+                into, or trailing on past the step where that's in the next */}
+                {ties.map(({ bar, next }) => {
+                  const fromX = bar.x + bar.width
+                  const fromY = bar.y + bar.height / 2
+                  const endX = next === undefined ? fromX + 8 : next.x
+                  const endY =
+                    next === undefined ? fromY : next.y + next.height / 2
+                  const bend = Math.min(
+                    8,
+                    Math.max(4, Math.abs(endY - fromY) / 2),
+                  )
+                  return (
+                    <path
+                      key={barKey(bar)}
+                      data-tie={bar.note.dot}
+                      d={`M ${fromX - 4} ${fromY} C ${fromX} ${fromY - bend}, ${endX} ${endY - bend}, ${endX + 4} ${endY}`}
+                      fill="none"
+                      stroke="var(--midiseq-fg)"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      pointerEvents="none"
+                    />
+                  )
+                })}
+              </>
+            )}
+
+            {/* The disabled voices' notes, as they would play them: outlines
+                only, as they don't sound. Drawn here, over the canvases,
+                rather than as a canvas layer: a step's are few, and they
+                aren't pointed at, lit or ringed. */}
+            {offBars.map((bar) => (
               <rect
                 key={barKey(bar)}
-                data-hold={bar.note.dot}
-                x={bar.x + bar.width - Math.min(3, bar.width / 2)}
-                y={bar.y - 1}
-                width={Math.min(3, bar.width / 2)}
-                height={bar.height + 2}
-                fill="var(--midiseq-fg)"
+                data-off-note={bar.note.note}
+                data-voice={bar.note.voice}
+                x={bar.x + 0.5}
+                y={bar.y + 0.5}
+                width={Math.max(0, bar.width - 1)}
+                height={Math.max(0, bar.height - 1)}
+                rx={2}
+                fill="none"
+                stroke={`var(--midiseq-voice-${bar.note.voice})`}
+                strokeDasharray="3 2"
                 pointerEvents="none"
               />
             ))}
 
-            {/* a tie's slur, from the note's end on to the note it runs
-                into, or trailing on past the step where that's in the next */}
-            {ties.map(({ bar, next }) => {
-              const fromX = bar.x + bar.width
-              const fromY = bar.y + bar.height / 2
-              const endX = next === undefined ? fromX + 8 : next.x
-              const endY = next === undefined ? fromY : next.y + next.height / 2
-              const bend = Math.min(8, Math.max(4, Math.abs(endY - fromY) / 2))
-              return (
-                <path
-                  key={barKey(bar)}
-                  data-tie={bar.note.dot}
-                  d={`M ${fromX - 4} ${fromY} C ${fromX} ${fromY - bend}, ${endX} ${endY - bend}, ${endX + 4} ${endY}`}
-                  fill="none"
-                  stroke="var(--midiseq-fg)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  pointerEvents="none"
-                />
-              )
-            })}
-
-            <SoundingNotes step={step} bars={bars} />
+            <SoundingNotes step={step} bars={bars} onscreen={onscreen} />
 
             {/* the selected dot's notes, ringed white, as the dot is, with
                 an edge that reads on a light roll */}
-            {ringed.map((bar) => (
-              <g
-                key={barKey(bar)}
-                data-selected-note={bar.note.dot}
-                fill="none"
-                pointerEvents="none"
-              >
-                <rect
-                  x={bar.x - 3}
-                  y={bar.y - 3}
-                  width={bar.width + 6}
-                  height={bar.height + 6}
-                  rx={4}
-                  stroke="color-mix(in srgb, var(--midiseq-fg) 50%, transparent)"
-                />
-                <rect
-                  x={bar.x - 1.5}
-                  y={bar.y - 1.5}
-                  width={bar.width + 3}
-                  height={bar.height + 3}
-                  rx={3}
-                  stroke="#fff"
-                  strokeWidth={1.5}
-                />
-              </g>
-            ))}
+            {!canvasRoll &&
+              ringed.map((bar) => (
+                <g
+                  key={barKey(bar)}
+                  data-selected-note={bar.note.dot}
+                  fill="none"
+                  pointerEvents="none"
+                >
+                  <rect
+                    x={bar.x - 3}
+                    y={bar.y - 3}
+                    width={bar.width + 6}
+                    height={bar.height + 6}
+                    rx={4}
+                    stroke="color-mix(in srgb, var(--midiseq-fg) 50%, transparent)"
+                  />
+                  <rect
+                    x={bar.x - 1.5}
+                    y={bar.y - 1.5}
+                    width={bar.width + 3}
+                    height={bar.height + 3}
+                    rx={3}
+                    stroke="#fff"
+                    strokeWidth={1.5}
+                  />
+                </g>
+              ))}
             {tag !== null && (
               <g data-dot-tag={tag.text} pointerEvents="none">
                 <rect
@@ -1756,19 +1943,19 @@ export const EnvelopeGraph: FC<{
             {points.length > 0 && (
               <>
                 <path
-                  d={areaPath(points, plot, shape)}
+                  d={paths.area}
                   fill="var(--midiseq-envelope)"
                   fillOpacity={0.08}
                 />
                 <path
                   data-envelope-line
-                  d={linePath(points, plot, shape)}
+                  d={paths.line}
                   fill="none"
                   stroke="var(--midiseq-envelope)"
                   strokeWidth={hover.segment !== null ? 2 : 1.25}
                 />
                 {shape === "steps" &&
-                  stepCorners(points).map((corner) => {
+                  stepCorners(points, shownFrom, shownTo).map((corner) => {
                     // lit with its step's point under the eraser, the two
                     // ends going together
                     const lit = tool === "erase" && hover.point === corner.index
@@ -1792,7 +1979,12 @@ export const EnvelopeGraph: FC<{
                       />
                     )
                   })}
-                {points.map((point, index) => {
+                {handleIndexes(points.length, shownFrom, shownTo, [
+                  hover.point,
+                  menuOpen ? pointMenu.index : null,
+                  activeIndex,
+                ]).map((index) => {
+                  const point = points[index]
                   // lit while hovered, open for its value, or the keyboard's
                   const lit =
                     hover.point === index ||
@@ -1800,11 +1992,12 @@ export const EnvelopeGraph: FC<{
                     activeIndex === index
                   return (
                     <rect
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a point is its place in time order
                       key={index}
                       id={pointId(index)}
                       role="option"
                       aria-selected={activeIndex === index}
+                      aria-setsize={points.length}
+                      aria-posinset={index + 1}
                       aria-label={pointLabel(index, point)}
                       data-point={index}
                       data-velocity={
@@ -1846,7 +2039,7 @@ export const EnvelopeGraph: FC<{
               </>
             )}
 
-            <Playhead step={step} plot={plot} />
+            <Playhead step={step} plot={plot} onscreen={onscreen} />
 
             {mark !== null && (
               <line

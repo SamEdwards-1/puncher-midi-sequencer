@@ -1,18 +1,28 @@
+import {
+  BatchWorkerEndpoint,
+  installBatchWorker,
+  postToPage,
+} from "./BatchWorkerEndpoint"
 import { loadBatchEngine } from "./batchEngine"
-import type { MidiExportRequest } from "./midiExportProtocol"
+import { wrapMidiExportReply } from "./midiExportProtocol"
 import { runMidiExport } from "./midiExportRunner"
 
-self.onmessage = async ({ data }: MessageEvent<MidiExportRequest>) => {
-  try {
-    const { factory } = await loadBatchEngine()
-    const reply = runMidiExport(data, factory)
-    self.postMessage(reply, {
-      transfer: reply.kind === "done" ? [reply.buffer] : [],
-    })
-  } catch (error) {
-    self.postMessage({
-      kind: "error",
-      message: error instanceof Error ? error.message : String(error),
-    })
-  }
-}
+installBatchWorker(
+  new BatchWorkerEndpoint(
+    async ({ patch, operation }) => {
+      if (operation.kind !== "export") throw new Error("Invalid MIDI export")
+      const { factory } = await loadBatchEngine()
+      const result = runMidiExport(
+        { patch, options: operation.options, step: operation.step },
+        factory,
+      )
+      if (result.kind === "error") throw new Error(result.message)
+      return {
+        records: [][Symbol.iterator](),
+        attachment: { extra: result.buffer, transfer: [result.buffer] },
+      }
+    },
+    postToPage,
+    { wrap: wrapMidiExportReply },
+  ),
+)

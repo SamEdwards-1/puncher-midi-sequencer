@@ -688,6 +688,8 @@ describe("pattern automation and dots selected together (#310)", () => {
   it("keeps a click that wobbles within its dot a click, switching that dot", async () => {
     layOut()
     await openPanel()
+    // a first click selects the dot; the wobbling one then switches it
+    fireEvent.click(dot(4))
     fireEvent.pointerDown(dot(4), { ...mouse, clientX: 82, clientY: 14 })
     fireEvent.pointerMove(dot(4), { ...mouse, clientX: 88, clientY: 16 })
     fireEvent.pointerUp(dot(4), mouse)

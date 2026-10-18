@@ -5,7 +5,8 @@ import { afterEach, vi } from "vitest"
 // implementation. The TypeScript implementation remains the differential oracle.
 vi.mock("../engine/Engine", async (original) => {
   const actual = await original<typeof import("../engine/Engine")>()
-  const { WasmEngine, WasmRuntime } = await import("./WasmEngine")
+  const { WasmEngine } = await import("./WasmEngine")
+  const { WasmRuntime } = await import("./WasmRuntime")
   const wasm = new WasmRuntime(
     (
       await WebAssembly.instantiate(

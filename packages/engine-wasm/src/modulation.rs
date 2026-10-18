@@ -95,6 +95,22 @@ fn key(v: &Value) -> String {
         _ => v.to_string(),
     }
 }
+// choices() builds every range with the JSON type its setting reads back
+// (numbers() for the integer settings, strings() for the names), so a
+// mismatch here is a programming error, not bad input.
+fn as_bool(v: &Value) -> bool {
+    v.as_bool().expect("choices() typed a bool")
+}
+fn as_str(v: &Value) -> &str {
+    v.as_str().expect("choices() typed a string")
+}
+fn as_f64(v: &Value) -> f64 {
+    v.as_f64().expect("choices() typed a number")
+}
+fn as_usize(v: &Value) -> usize {
+    usize::try_from(v.as_u64().expect("choices() typed a non-negative integer"))
+        .expect("choices() integers are at most 127")
+}
 fn choice_index(c: &[Value], v: &Value) -> Option<usize> {
     if let Some(i) = c.iter().position(|x| key(x) == key(v)) {
         return Some(i);
@@ -136,6 +152,14 @@ pub struct Settings {
     pub sync_voices: bool,
 }
 impl Index {
+    // validation::patch admits a target's voice as 0..=3 and dot as 0..=15,
+    // and target() requires both for kind "voice"/"dot"; choice_index returns
+    // an index into `c` or None, so from..=to lies inside `c`.
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::unwrap_used,
+        reason = "validation::target bounds voice (0..=3, 4 lanes) and dot, and requires them for these kinds; from/to are indexes into c"
+    )]
     pub fn new(patch: Patch) -> Self {
         let mut s = Self {
             envelopes: vec![],
@@ -181,6 +205,28 @@ impl Index {
         }
         s
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "step < 64 = steps.len() (validation::delta); envelopes and has_points have one entry per step"
+    )]
+    pub fn refresh_step(&mut self, step: usize) {
+        let own = &self.patch.steps[step];
+        let mut by_cc = HashMap::new();
+        for (i, e) in own.envelopes.iter().enumerate() {
+            by_cc.entry(e.cc).or_insert(i);
+        }
+        self.envelopes[step] = by_cc;
+        self.has_points[step] = own.envelopes.iter().any(|e| !e.points.is_empty());
+    }
+    // cc is clamped to 0..=127, so `at` lands in 0..range.len(); a range has
+    // at most 128 entries (choices "program").
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "i indexes modulations and ranges (one per modulation); step < 64; at is in 0..range.len()"
+    )]
     fn value(&self, i: usize, step: usize, time: f64) -> Option<&Value> {
         let m = &self.patch.modulations[i];
         let e = self.envelopes[step].get(&m.cc)?;
@@ -220,6 +266,13 @@ impl Index {
     // The voice's dot as its Preset envelope on `step` draws it for a dot
     // starting `time` beats in, if it changes it (see Patch::presets; the
     // core's presetTime and presetValue).
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "step < 64 = steps.len(); cc is clamped to 0..=127 so at is in 0..dots.len(), and dots is non-empty (validation::patch)"
+    )]
     fn preset_dot(&self, voice: usize, dot: usize, step: usize, time: f64) -> Option<&Dot> {
         let p = self.patch.presets.get(voice)?.as_ref()?;
         let e = self.envelopes[step].get(&p.cc)?;
@@ -232,6 +285,10 @@ impl Index {
         let at = round(cc / 127.0 * (p.dots.len() - 1) as f64) as usize;
         p.dots.get(at)?.as_ref()?.get(dot)
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "voice < 4 = voices.len() (validation::patch); i indexes modulations"
+    )]
     pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> Voice {
         let mut v = self.patch.voices[voice].clone();
         let Some(step) = step else {
@@ -248,15 +305,15 @@ impl Index {
                 continue;
             };
             match self.patch.modulations[*i].target.setting.as_str() {
-                "enabled" => v.enabled = value.as_bool().unwrap(),
-                "pace" => v.pace = value.as_str().unwrap().into(),
-                "gate" => v.gate = value.as_f64().unwrap(),
-                "rule" => v.rule = value.as_str().unwrap().into(),
-                "transposeAmt" => v.transpose_amt = value.as_f64().unwrap(),
-                "transposeFit" => v.transpose_fit = value.as_str().unwrap().into(),
-                "patternLength" => v.pattern_length = value.as_u64().unwrap() as usize,
-                "channel" => v.channel = value.as_u64().unwrap() as usize,
-                "program" => v.program = value.as_u64().unwrap() as usize,
+                "enabled" => v.enabled = as_bool(value),
+                "pace" => v.pace = as_str(value).into(),
+                "gate" => v.gate = as_f64(value),
+                "rule" => v.rule = as_str(value).into(),
+                "transposeAmt" => v.transpose_amt = as_f64(value),
+                "transposeFit" => v.transpose_fit = as_str(value).into(),
+                "patternLength" => v.pattern_length = as_usize(value),
+                "channel" => v.channel = as_usize(value),
+                "program" => v.program = as_usize(value),
                 // preset, euclidHits, euclidLength, euclidRotate: already
                 // drawn into Patch::rhythms, read above
                 _ => (),
@@ -264,6 +321,10 @@ impl Index {
         }
         v
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "voice < 4 and dot < 16 index the patch's fixed pattern arrays (validation::patch); i indexes modulations"
+    )]
     pub fn dot(&self, voice: usize, dot: usize, step: Option<usize>, time: f64) -> Dot {
         let mut d = self.patch.voices[voice].pattern[dot].clone();
         let Some(step) = step else {
@@ -280,16 +341,20 @@ impl Index {
                     continue;
                 };
                 match self.patch.modulations[*i].target.setting.as_str() {
-                    "articulation" => d.articulation = value.as_str().unwrap().into(),
-                    "condition" => d.condition = value.as_str().unwrap().into(),
-                    "ratchet" => d.ratchet = value.as_u64().unwrap() as usize,
-                    "probability" => d.probability = value.as_f64().unwrap(),
+                    "articulation" => d.articulation = as_str(value).into(),
+                    "condition" => d.condition = as_str(value).into(),
+                    "ratchet" => d.ratchet = as_usize(value),
+                    "probability" => d.probability = as_f64(value),
                     _ => (),
                 }
             }
         }
         d
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "i indexes modulations; SCALE_NAMES and SCALE_STEPS are parallel 10-entry tables"
+    )]
     pub fn sequencer(&self, step: Option<usize>, time: f64) -> Settings {
         let p = &self.patch;
         let mut s = Settings {
@@ -314,13 +379,13 @@ impl Index {
             match p.modulations[*i].target.setting.as_str() {
                 "tonic" => tonic = v.as_f64(),
                 "scale" => name = v.as_str().map(String::from),
-                "pace" => s.pace = v.as_str().unwrap().into(),
-                "direction" => s.direction = v.as_str().unwrap().into(),
-                "loop" => s.loop_mode = v.as_str().unwrap().into(),
-                "syncVoices" => s.sync_voices = v.as_bool().unwrap(),
-                "size" => s.size = v.as_u64().unwrap() as usize,
-                "maxNotesPerStep" => s.max_notes_per_step = v.as_u64().unwrap() as usize,
-                "transposeAmt" => s.transpose_amt = v.as_f64().unwrap(),
+                "pace" => s.pace = as_str(v).into(),
+                "direction" => s.direction = as_str(v).into(),
+                "loop" => s.loop_mode = as_str(v).into(),
+                "syncVoices" => s.sync_voices = as_bool(v),
+                "size" => s.size = as_usize(v),
+                "maxNotesPerStep" => s.max_notes_per_step = as_usize(v),
+                "transposeAmt" => s.transpose_amt = as_f64(v),
                 _ => (),
             }
         }

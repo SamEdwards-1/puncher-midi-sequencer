@@ -1,6 +1,10 @@
 import {
+  type BinaryErrorCode,
+  BinaryIdentity,
   createDefaultPatch,
+  decodeBinaryMessage,
   Engine,
+  encodeBinaryMessage,
   noteCollisions,
   PatchJSON,
   setVoice,
@@ -13,7 +17,6 @@ import {
   playJob,
   RESTART_MS,
   RoundJob,
-  WorkerReply,
 } from "./RoundPreviewer"
 import { RoundStats } from "./RoundStats"
 
@@ -24,7 +27,8 @@ class FakeWorker {
   // what posting takes, in ms on the test's clock
   static postCost = 0
   posted: Record<string, unknown>[] = []
-  onmessage: ((event: { data: WorkerReply }) => void) | null = null
+  identities: BinaryIdentity[] = []
+  onmessage: ((event: { data: ArrayBuffer }) => void) | null = null
   onmessageerror: (() => void) | null = null
   onerror: ((event: { preventDefault(): void }) => void) | null = null
   terminated = false
@@ -38,12 +42,24 @@ class FakeWorker {
     FakeWorker.made.push(this)
   }
 
-  postMessage(data: Record<string, unknown>) {
+  postMessage(packet: ArrayBuffer) {
     if (this.uncloneable) {
       throw new DOMException("Could not be cloned", "DataCloneError")
     }
     time += FakeWorker.postCost
-    this.posted.push(data)
+    const message = decodeBinaryMessage(packet)
+    if (message.kind !== "commands") throw new Error("Expected commands")
+    const operation = message.records.find((r) => r.kind === "preview")
+    if (operation?.kind !== "preview") throw new Error("Expected preview")
+    const patch = message.records.find((r) => r.kind === "patch")
+    this.identities.push(message)
+    this.posted.push({
+      id: message.job,
+      revision: message.revision,
+      from: operation.from,
+      accentAmount: operation.accentAmount,
+      ...(patch?.kind === "patch" ? { patch: patch.patch } : {}),
+    })
   }
 
   terminate() {
@@ -52,16 +68,36 @@ class FakeWorker {
 
   // hands back what the round it was sent last played, which took `ms`
   reply(ms = 0) {
-    const { id, revision } = this.posted[this.posted.length - 1]
+    this.onmessage?.({ data: this.replyBuffer(ms) })
+  }
+  replyBuffer(ms = 0, revision?: number) {
+    const identity = this.identities.at(-1)
+    if (!identity) throw new Error("Missing identity")
+    return encodeBinaryMessage({
+      ...identity,
+      revision: revision ?? identity.revision,
+      kind: "results",
+      records: [
+        { kind: "previewStatus", done: true, voiceDots: [0, 0, 0, 0], ms },
+      ],
+    })
+  }
+
+  // answers the round it was sent last with an error record
+  err(code: BinaryErrorCode, message: string) {
+    const identity = this.identities.at(-1)
+    if (!identity) throw new Error("Missing identity")
+    const { sequence, revision, run, job, engine } = identity
     this.onmessage?.({
-      data: {
-        id,
+      data: encodeBinaryMessage({
+        sequence,
         revision,
-        notes: [],
-        collisions: [],
-        dots: [],
-        ms,
-      } as WorkerReply,
+        run,
+        job,
+        engine,
+        kind: "error",
+        records: [{ kind: "error", code, message, record: null }],
+      }),
     })
   }
 
@@ -80,6 +116,18 @@ const patchWithNotes = (note: number): PatchJSON => {
   return patch
 }
 
+const plainSnapshot = <T>(value: T): T =>
+  (Array.isArray(value)
+    ? value.map(plainSnapshot)
+    : value !== null && typeof value === "object"
+      ? Object.fromEntries(
+          Object.entries(value).map(([key, each]) => [
+            key,
+            plainSnapshot(each),
+          ]),
+        )
+      : value) as T
+
 const job = (
   id: number,
   revision: number,
@@ -88,7 +136,13 @@ const job = (
 ): RoundJob => {
   const engine = new Engine(patch)
   engine.start(0)
-  return { id, revision, from: engine.snapshot(), patch, accentAmount }
+  return {
+    id,
+    revision,
+    from: plainSnapshot(engine.snapshot()),
+    patch,
+    accentAmount,
+  }
 }
 
 describe("createWorkerRoundPreviewer", () => {
@@ -205,27 +259,9 @@ describe("createWorkerRoundPreviewer", () => {
       old.crash()
       vi.advanceTimersByTime(RESTART_MS)
       const current = FakeWorker.made[1]
-      late?.({
-        data: {
-          id: 0,
-          revision: 0,
-          notes: [],
-          collisions: [],
-          dots: [],
-          ms: 1,
-        },
-      })
+      late?.({ data: old.replyBuffer(1) })
       expect(played).toEqual([])
-      current.onmessage?.({
-        data: {
-          id: 0,
-          revision: 999,
-          notes: [],
-          collisions: [],
-          dots: [],
-          ms: 1,
-        },
-      })
+      current.onmessage?.({ data: current.replyBuffer(1, 999) })
       expect(played).toEqual([])
       current.reply()
       expect(played).toHaveLength(1)
@@ -354,6 +390,45 @@ describe("createWorkerRoundPreviewer", () => {
       expect(played.map(({ id }) => id)).toEqual([0])
       expect(lost.map(({ id }) => id)).toEqual([1])
       expect(stats.report()).toMatchObject({ failures: 1, workers: 1 })
+    })
+
+    it("round_previewer_keeps_last_worker_error_reason", () => {
+      const patch = patchWithNotes(60)
+      queue = [job(0, 0, patch)]
+      create().wake()
+      const [worker] = FakeWorker.made
+      worker.err(
+        "revision",
+        "Batch patch revision mismatch; cold resync required",
+      )
+
+      expect(worker.terminated).toBe(true)
+      expect(lost.map(({ id }) => id)).toEqual([0])
+      expect(stats.report()).toMatchObject({
+        failures: 1,
+        lastFailure: "Batch patch revision mismatch; cold resync required",
+      })
+    })
+
+    it("one_bad_round_does_not_restart_the_worker", () => {
+      const patch = patchWithNotes(60)
+      queue = [job(0, 0, patch), job(1, 0, patch)]
+      create().wake()
+      const [worker] = FakeWorker.made
+      worker.err("engine", "Engine exploded")
+
+      // the round is dropped, not re-queued, and the next goes to the same worker
+      expect(worker.terminated).toBe(false)
+      expect(FakeWorker.made).toHaveLength(1)
+      expect(lost).toEqual([])
+      expect(worker.posted.map(({ id }) => id)).toEqual([0, 1])
+      worker.reply()
+      expect(played.map(({ id }) => id)).toEqual([1])
+      expect(stats.report()).toMatchObject({
+        failures: 0,
+        errors: 1,
+        lastFailure: "Engine exploded",
+      })
     })
 
     it("starts no other when the player has stopped since", () => {

@@ -1,6 +1,9 @@
 import { createDefaultPatch } from "@midiseq/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { PlaybackWorkerMetrics } from "./PlaybackWorker"
+import {
+  MAX_PLAYBACK_BOOTSTRAP_CALLS,
+  type PlaybackWorkerMetrics,
+} from "./PlaybackWorker"
 
 afterEach(() => {
   vi.doUnmock("./PlaybackWorkerClient")
@@ -87,6 +90,39 @@ describe("lazy playback startup", () => {
     await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce())
     expect(failed.mock.calls[0][0]).toEqual(expect.any(String))
     expect(metrics.failures).toBe(1)
+    client.dispose()
+  })
+  it("replays every startup edit in order so the client coalesces them", async () => {
+    const { createPlaybackWorker, wire, metrics, failed } = await setup()
+    const patch = createDefaultPatch(),
+      client = createPlaybackWorker(patch, 1, failed, metrics)
+    let latest = patch
+    for (let i = 0; i < 100; i++) {
+      latest = { ...latest, transposeAmt: i % 24 }
+      client.command({ kind: "patch", patch: latest })
+    }
+    await vi.waitFor(() => expect(wire.command).toHaveBeenCalledTimes(100))
+    expect(wire.command).toHaveBeenLastCalledWith({
+      kind: "patch",
+      patch: latest,
+    })
+    expect(failed).not.toHaveBeenCalled()
+    client.dispose()
+  })
+  it("fails closed at the startup buffer cap before creating a worker", async () => {
+    const { createPlaybackWorker, factory, metrics, failed } = await setup()
+    const client = createPlaybackWorker(
+      createDefaultPatch(),
+      1,
+      failed,
+      metrics,
+    )
+    for (let i = 0; i <= MAX_PLAYBACK_BOOTSTRAP_CALLS; i++)
+      client.command({ kind: "actions", actions: { hold: !!(i % 2) } })
+    expect(failed).toHaveBeenCalledOnce()
+    await import("./PlaybackWorkerClient")
+    await Promise.resolve()
+    expect(factory).not.toHaveBeenCalled()
     client.dispose()
   })
 })

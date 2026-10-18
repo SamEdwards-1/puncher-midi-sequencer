@@ -27,9 +27,11 @@ export interface LaneTab {
   remove?: { label: string; title: string; onRemove: () => void }
 }
 
-// a tab has a ground of its own, over the dots behind the row
+// a tab has a ground of its own, over the dots behind the row; its focus
+// ring is drawn inside it, as the tablist, flush with the tabs, hides what
+// overflows it
 const TAB =
-  "flex h-7 flex-none items-center gap-group whitespace-nowrap rounded-t-control border-b-[0.15rem] bg-background-secondary ps-2 text-small"
+  "flex h-7 flex-none items-center gap-group whitespace-nowrap rounded-t-control border-b-[0.15rem] bg-background-secondary ps-2 text-small focus-visible:-outline-offset-2"
 // a little room on the right, more where the × sits
 const TAB_RIGHT = "pe-3"
 const TAB_RIGHT_REMOVE = "pe-7"
@@ -340,7 +342,7 @@ export const LaneTabs: FC<{
         type="button"
         aria-label={addLabel}
         title={addLabel}
-        className="mb-label flex h-6 flex-none items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg"
+        className="ds-round-ring mb-label flex h-6 flex-none items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg"
         style={{ width: ADD }}
         onClick={onAdd}
       >

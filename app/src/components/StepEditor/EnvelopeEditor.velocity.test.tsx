@@ -112,10 +112,11 @@ describe("the envelope editor", () => {
       expect(played()).toEqual(["65", "65"])
       expect(keys()).toBe("65-76")
 
-      // left out, it leaves no row behind
+      // left out, it leaves no row behind: not Down's F4, only the G4 the
+      // disabled voices, still fitting up, are outlined at
       fitTo("Exclude")
       expect(played()).toEqual([])
-      expect(keys()).toBe("72-76")
+      expect(keys()).toBe("67-76")
 
       fitTo("Ignore")
       expect(played()).toEqual(["66", "66"])
@@ -238,6 +239,38 @@ describe("the envelope editor", () => {
       expect(
         svg().querySelectorAll("[data-other-velocities] [data-voice='0']"),
       ).toHaveLength(2)
+    })
+
+    it("outlines a disabled voice's notes, dashed, on every lane, and takes its velocities on its tab", () => {
+      setup(null, (start) => {
+        const next = withNotes(start)
+        next.voices[1] = {
+          ...next.voices[1],
+          enabled: false,
+          pace: "4th",
+          velocity: 100,
+        }
+        return next
+      })
+      const offNotes = () => [
+        ...svg().querySelectorAll('[data-off-note][data-voice="1"]'),
+      ]
+      // on voice 1's lane, as on any
+      expect(tab("Velocity 1")).toHaveAttribute("aria-selected", "true")
+      expect(offNotes()).toHaveLength(1)
+      expect(offNotes()[0]).toHaveAttribute("fill", "none")
+      expect(offNotes()[0]).toHaveAttribute("stroke-dasharray")
+      // outlined only: it doesn't sound, so it has no bar of its own
+      expect(
+        svg().querySelectorAll('[data-note][data-voice="1"]'),
+      ).toHaveLength(0)
+
+      // its tab is a tab like any other, not drawn off
+      expect(tab("Velocity 2")).not.toHaveAttribute("aria-describedby")
+      expect(tab("Velocity 2")).not.toHaveClass("italic")
+      fireEvent.click(screen.getByRole("tab", { name: "Velocity 2" }))
+      expect(offNotes()).toHaveLength(1)
+      expect(velocities()).toEqual([100])
     })
 
     it("marks where a note is plain and where it is either accent", () => {

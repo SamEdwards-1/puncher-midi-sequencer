@@ -1,4 +1,4 @@
-import { createDefaultPatch, PatchJSON } from "@midiseq/core"
+import { createDefaultPatch, PatchJSON, PatchSchema } from "@midiseq/core"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
@@ -18,7 +18,12 @@ const selectStep = (number: number) =>
   fireEvent.click(screen.getByRole("button", { name: stepName(number) }))
 const setPatch = (change: (patch: PatchJSON) => void) =>
   act(() => {
-    const next = structuredClone(rootStore.sequencerStore.patch)
+    // vmThreads exposes the host structuredClone, whose object prototypes are
+    // foreign to this context. Clone this canonical patch through its schema,
+    // as the browser would produce same-realm objects, preserving every value.
+    const next = PatchSchema(rootStore.sequencerStore.patch)
+    expect(next).toEqual(rootStore.sequencerStore.patch)
+    expect(next).not.toBe(rootStore.sequencerStore.patch)
     change(next)
     rootStore.sequencerStore.patch = next
   })

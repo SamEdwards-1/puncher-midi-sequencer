@@ -1,181 +1,67 @@
+/**
+ * The resident facade over one native engine handle: an EngineLike whose hot
+ * controls/render/status/snapshot paths never serialize JSON. The ABI
+ * exchange is WasmRuntime.ts; the patch the engine takes is enginePatch.ts;
+ * the setPatch diff is incrementalPatch.ts (#381). Create engines through
+ * `WasmRuntime.createEngine`, never with `new` from outside this package.
+ */
+import {
+  ACTION_KEYS,
+  applyBinaryPatchCommand,
+  BINARY_HEADER_BYTES,
+  BINARY_LIMITS,
+  type BinaryCommand,
+  BinaryProtocolError,
+  type BinaryResult,
+  peekBinaryHeader,
+  recordSpan,
+} from "../binary"
 import { createActions, RENDER_BUDGET } from "../engine/contract"
 import type {
   EngineActions,
+  EngineLike,
   EngineOptions,
   EngineRender,
   EngineSnapshot,
 } from "../engine/Engine"
 import type { EngineEvent } from "../engine/events"
-import { modulationLookup } from "../entities/lookup"
-import {
-  modulatedVoice,
-  modulationRange,
-  rhythmVoice,
-} from "../entities/modulation"
-import {
-  isRhythmSetting,
-  presetDot,
-  presetLoopBeats,
-} from "../entities/rhythmModulation"
 import type { PatchJSON, StepIndex, VoiceIndex } from "../entities/types"
+import { enginePatch } from "./enginePatch"
+import { incrementalCommands } from "./incrementalPatch"
+import type { WasmRuntime } from "./WasmRuntime"
 
-/**
- * The patch as the Rust engine takes it. That engine has no presets and no
- * Euclidean code, so what a voice's rhythm modulations draw is worked out
- * here, by the rules in rhythmModulation.ts, and handed over beside the
- * patch (model.rs Patch::rhythms and Patch::presets):
- * - `rhythms`, by voice then step: the dots and length the step's Euclidean
- *   values draw (rhythmVoice), null where it plays the voice as drawn.
- * - `presets`, by voice, null for a voice whose Preset isn't modulated: its
- *   CC; `dots`, by place in the modulation's range — the place a CC value
- *   stands for, as the engine reads any modulation — the voice's dots as
- *   that value draws them (presetDot), null for one that plays them as
- *   drawn; and `loops`, by step, how many beats from the step's start its
- *   envelope counts for (presetLoopBeats). The Rust engine reads the
- *   envelope where each dot starts, or at 0 past the loop, as presetTime.
- *   A custom preset's dots come from the patch's customPresets here, so
- *   Rust never sees those (serde leaves the unknown field behind).
- * A patch with no rhythm modulation goes as it is.
- */
-export const enginePatch = (patch: PatchJSON): PatchJSON => {
-  if (
-    !patch.modulations.some(
-      ({ target }) =>
-        target.kind === "voice" && isRhythmSetting(target.setting),
-    )
-  ) {
-    return patch
-  }
-  const lookup = modulationLookup(patch.modulations)
-  const rhythms = patch.voices.map((own, voice) =>
-    patch.steps.map((_, step) => {
-      const drawn = rhythmVoice(patch, voice as VoiceIndex, step)
-      return drawn === own
-        ? null
-        : { pattern: drawn.pattern, patternLength: drawn.patternLength }
-    }),
-  )
-  const presets = patch.voices.map((own, voice) => {
-    const modulation = lookup.presets[voice]
-    if (modulation === undefined) {
-      return null
-    }
-    return {
-      cc: modulation.cc,
-      dots: modulationRange(modulation).map((value) =>
-        presetDot(own, value, 0, patch.customPresets) === null
-          ? null
-          : own.pattern.map((_, dot) =>
-              presetDot(own, value, dot, patch.customPresets),
-            ),
-      ),
-      loops: patch.steps.map((_, step) =>
-        presetLoopBeats(modulatedVoice(patch, voice as VoiceIndex, step, 0)),
-      ),
-    }
-  })
-  return { ...patch, rhythms, presets } as PatchJSON
-}
-
-interface EngineExports extends WebAssembly.Exports {
-  memory: WebAssembly.Memory
-  abi_version(): number
-  alloc(length: number): number
-  dealloc(pointer: number, length: number): void
-  invoke(pointer: number, length: number): number
-  response_len(): number
-}
 interface Status {
   position: number
   isStarted: boolean
   nextStepBeat: number
 }
 
-/** Lossless runtime sentinels; undefined fields retain JSON's omission semantics. */
-export const encodeEngineJSON = (value: unknown): string =>
-  JSON.stringify(value, function (key, value) {
-    // Envelope identity uses JS object keys in snapshots. Keep String(id)
-    // exactly, including negative and large schema-valid integers.
-    if (key === "id" && Array.isArray(this.points)) return String(value)
-    return typeof value === "number" && Number.isNaN(value)
-      ? "#NaN"
-      : value === Infinity
-        ? "#Infinity"
-        : value === -Infinity
-          ? "#-Infinity"
-          : value
-  })
-export const decodeEngineJSON = (text: string): unknown => {
-  // Finite event batches need no recursive JS reviver per event/property.
-  // Snapshots containing runtime sentinels use the lossless slow path.
-  if (!text.includes('"#')) return JSON.parse(text)
-  return JSON.parse(text, (_key, value) =>
-    value === "#NaN"
-      ? NaN
-      : value === "#Infinity"
-        ? Infinity
-        : value === "#-Infinity"
-          ? -Infinity
-          : value,
+/** One render plus terminal status must fit the native result reservation.
+ * Dense patches need smaller work chunks even for a short time horizon. */
+export const maxWasmRenderBudget = (patch: PatchJSON): number => {
+  const envelopes = patch.steps.reduce(
+    (maximum, step) => Math.max(maximum, step.envelopes.length),
+    0,
+  )
+  return Math.max(
+    1,
+    Math.min(
+      RENDER_BUDGET,
+      Math.floor((BINARY_LIMITS.records - 2) / Math.max(envelopes + 4, 11)),
+    ),
   )
 }
 
-/** One module per worker. Every engine's patch/index/runtime lives in its handle. */
-export class WasmRuntime {
-  private readonly exports: EngineExports
-  private readonly encoder = new TextEncoder()
-  private readonly decoder = new TextDecoder()
-
-  constructor(instance: WebAssembly.Instance) {
-    this.exports = instance.exports as EngineExports
-    if (this.exports.abi_version() !== 1) {
-      throw new Error("Unsupported sequencer WASM ABI")
-    }
-  }
-
-  call(request: unknown): { ok: unknown; status?: Status } {
-    const input = this.encoder.encode(encodeEngineJSON(request))
-    const pointer = this.exports.alloc(input.length)
-    try {
-      new Uint8Array(this.exports.memory.buffer, pointer, input.length).set(
-        input,
-      )
-      const output = this.exports.invoke(pointer, input.length)
-      // invoke may grow memory: always take a fresh view after calling it.
-      const result = decodeEngineJSON(
-        this.decoder.decode(
-          new Uint8Array(
-            this.exports.memory.buffer,
-            output,
-            this.exports.response_len(),
-          ),
-        ),
-      ) as { ok: unknown; status?: Status; error?: string }
-      if (result.error !== undefined) throw new Error(result.error)
-      return result
-    } finally {
-      this.exports.dealloc(pointer, input.length)
-    }
-  }
-
-  get memoryBytes(): number {
-    return this.exports.memory.buffer.byteLength
-  }
-
-  createEngine = (patch: PatchJSON, options: EngineOptions = {}): WasmEngine =>
-    new WasmEngine(this, patch, options)
-}
-
-/** The numerical implementation is Rust; this class only marshals coarse calls. */
+/** Resident facade; hot controls/render/status/snapshots never serialize JSON. */
 export class WasmEngine {
   private readonly id: number
+  private revision = 0
   private status: Status = { position: 0, isStarted: false, nextStepBeat: 0 }
   private disposed = false
-  private controls = ""
+  private synced: readonly (boolean | number)[] = []
   actions: EngineActions
   selectedVoice: VoiceIndex
   accentAmount: number
-
   constructor(
     private readonly wasm: WasmRuntime,
     private patch: PatchJSON,
@@ -184,99 +70,351 @@ export class WasmEngine {
     this.actions = structuredClone(options.from?.actions ?? createActions())
     this.selectedVoice = options.from?.selectedVoice ?? 0
     this.accentAmount = options.accentAmount ?? 20
-    this.id = wasm.call({
-      op: "create",
-      patch: enginePatch(patch),
-      ...options,
-      seed: (options.seed ?? 1) >>> 0,
-    }).ok as number
-    this.call("status")
+    const records = wasm.batch([
+      { kind: "runtimeCreate", patch: enginePatch(patch), options },
+    ])
+    const created = records.find((record) => record.kind === "created")
+    if (created?.kind !== "created")
+      throw new Error("WASM create response missing")
+    this.id = created.engine
+    this.accept(records)
   }
-
-  private call(op: string, fields: object = {}): unknown {
+  private accept(records: BinaryResult[]) {
+    for (const record of records)
+      if (record.kind === "status")
+        this.status = {
+          position: record.position,
+          isStarted: record.isStarted,
+          nextStepBeat: record.nextStepBeat,
+        }
+  }
+  private controls(): BinaryCommand[] {
+    const next = [
+      this.actions.hold,
+      this.actions.sync,
+      this.actions.flip,
+      this.actions.transpose,
+      this.selectedVoice,
+      this.accentAmount,
+    ]
+    return next.every((value, index) => Object.is(value, this.synced[index]))
+      ? []
+      : [
+          {
+            kind: "controls",
+            actions: { ...this.actions },
+            selectedVoice: this.selectedVoice,
+            accentAmount: this.accentAmount,
+          },
+        ]
+  }
+  private validateBatch(commands: BinaryCommand[]): void {
     if (this.disposed) throw new Error("Sequencer engine was disposed")
-    const result = this.wasm.call({ op, id: this.id, ...fields })
-    if (result.status) this.status = result.status
-    return result.ok
+    if (
+      commands.some(
+        (command) =>
+          command.kind === "create" || command.kind === "runtimeCreate",
+      )
+    )
+      throw new BinaryProtocolError(
+        "engine",
+        "Create through WasmRuntime, not a resident facade",
+      )
   }
-
+  private commitBatch(commands: BinaryCommand[], revision: number): void {
+    for (const command of commands)
+      switch (command.kind) {
+        case "controls":
+          this.actions = { ...this.actions, ...command.actions }
+          if (command.selectedVoice !== undefined)
+            this.selectedVoice = command.selectedVoice
+          if (command.accentAmount !== undefined)
+            this.accentAmount = command.accentAmount
+          this.synced =
+            command.selectedVoice !== undefined &&
+            command.accentAmount !== undefined &&
+            command.actions !== undefined &&
+            ACTION_KEYS.every((key) => command.actions?.[key] !== undefined)
+              ? [
+                  this.actions.hold,
+                  this.actions.sync,
+                  this.actions.flip,
+                  this.actions.transpose,
+                  this.selectedVoice,
+                  this.accentAmount,
+                ]
+              : []
+          break
+        case "restore":
+          this.actions = structuredClone(command.snapshot.actions)
+          this.selectedVoice = command.snapshot.selectedVoice
+          this.synced = []
+          break
+        case "dispose":
+          this.disposed = true
+          break
+        default:
+          // The one patch-command applier shared with the app (#379); other
+          // kinds return the same patch reference.
+          this.patch = applyBinaryPatchCommand(this.patch, command)
+      }
+    this.revision = revision
+  }
+  /** Runtime already validates the whole native packet. Read only its fixed
+   * terminal status here, without another event/snapshot object decode. */
+  private bufferStatus(
+    buffer: ArrayBuffer,
+    revision: number,
+    disposed: boolean,
+  ): Status | null {
+    const view = new DataView(buffer)
+    // exchangeBatch sent run 0 and job null (-1 on the wire), so the reply
+    // must echo them with this engine's id and the committed revision.
+    const header =
+      view.byteLength >= BINARY_HEADER_BYTES ? peekBinaryHeader(view) : null
+    if (
+      header === null ||
+      header.byteLength !== view.byteLength ||
+      header.kind !== "results" ||
+      header.revision !== revision ||
+      header.run !== 0 ||
+      header.job !== null ||
+      header.engine !== this.id
+    )
+      throw new BinaryProtocolError(
+        "sequence",
+        "Resident raw response identity mismatch",
+      )
+    let offset = BINARY_HEADER_BYTES,
+      status: Status | null = null
+    const count = header.count
+    if (count > BINARY_LIMITS.records)
+      throw new BinaryProtocolError("limit", "Resident result count")
+    for (let i = 0; i < count; i++) {
+      const { tag, length, payload, next: aligned } = recordSpan(view, offset)
+      if (tag === 40) {
+        if (
+          status !== null ||
+          length !== 10 ||
+          i !== count - 1 ||
+          view.getUint8(payload) > 63 ||
+          view.getUint8(payload + 1) > 1
+        )
+          throw new BinaryProtocolError("malformed", "Resident terminal status")
+        status = {
+          position: view.getUint8(payload),
+          isStarted: view.getUint8(payload + 1) === 1,
+          nextStepBeat: view.getFloat64(payload + 2, true),
+        }
+      }
+      offset = aligned
+    }
+    if (
+      offset !== view.byteLength ||
+      (disposed ? status !== null : status === null)
+    )
+      throw new BinaryProtocolError(
+        "malformed",
+        "Resident status missing or misplaced",
+      )
+    return status
+  }
+  /** The full codec already validates fields; retain raw terminal semantics. */
+  private recordsStatus(
+    records: BinaryResult[],
+    disposed: boolean,
+  ): Status | null {
+    let status: Status | null = null
+    for (const [index, record] of records.entries()) {
+      if (record.kind !== "status") continue
+      if (status !== null || index !== records.length - 1 || disposed)
+        throw new BinaryProtocolError("malformed", "Resident terminal status")
+      status = {
+        position: record.position,
+        isStarted: record.isStarted,
+        nextStepBeat: record.nextStepBeat,
+      }
+    }
+    if (!disposed && status === null)
+      throw new BinaryProtocolError(
+        "malformed",
+        "Resident status missing or misplaced",
+      )
+    return status
+  }
+  private executeBatch(
+    commands: BinaryCommand[],
+    revision: number,
+    raw: true,
+  ): ArrayBuffer
+  private executeBatch(
+    commands: BinaryCommand[],
+    revision: number,
+    raw: false,
+  ): BinaryResult[]
+  private executeBatch(
+    commands: BinaryCommand[],
+    revision: number,
+    raw: boolean,
+  ): ArrayBuffer | BinaryResult[] {
+    this.validateBatch(commands)
+    // Native headers alone do not mutate resident revision. Preserve an empty barrier.
+    const native =
+      commands.length === 0 && revision !== this.revision
+        ? [{ kind: "controls" } as const]
+        : commands
+    const disposed = commands.some((command) => command.kind === "dispose")
+    let result: ArrayBuffer | BinaryResult[]
+    let status: Status | null
+    if (raw) {
+      const buffer = this.wasm.batchBuffer(native, {
+        engine: this.id,
+        revision,
+      })
+      status = this.bufferStatus(buffer, revision, disposed)
+      result = buffer
+    } else {
+      const records = this.wasm.batch(native, { engine: this.id, revision })
+      status = this.recordsStatus(records, disposed)
+      result = records
+    }
+    // Neither representation can publish facade changes before complete success.
+    this.commitBatch(commands, revision)
+    if (status !== null) this.status = status
+    return result
+  }
+  /** Owned raw operations for worker egress; no event/snapshot object decode. */
+  applyBatchBuffer(
+    commands: BinaryCommand[],
+    revision = this.revision,
+  ): ArrayBuffer {
+    return this.executeBatch(commands, revision, true)
+  }
+  /** Object convenience facade, sharing admission, terminal checks and commit. */
+  applyBatch(
+    commands: BinaryCommand[],
+    revision = this.revision,
+  ): BinaryResult[] {
+    return this.executeBatch(commands, revision, false)
+  }
   get position(): StepIndex {
     return this.status.position
   }
-  get isStarted(): boolean {
+  get isStarted() {
     return this.status.isStarted
   }
-  get nextStepBeat(): number {
+  get nextStepBeat() {
     return this.status.nextStepBeat
   }
-  getPatch(): PatchJSON {
+  getPatch() {
     return this.patch
   }
   setPatch(patch: PatchJSON): void {
-    this.call("patch", { patch: enginePatch(patch) })
+    const commands = incrementalCommands(this.patch, patch),
+      revision = this.revision + 1
+    if (commands !== null) {
+      let base = this.revision
+      for (const command of commands) {
+        if (command.kind === "scalarPatch" || command.kind === "envelopePoints")
+          command.baseRevision = base
+        base = revision
+      }
+      this.applyBatch(
+        commands.length > 0 ? commands : [{ kind: "controls" }],
+        revision,
+      )
+    } else
+      this.applyBatch(
+        [{ kind: "runtimePatch", patch: enginePatch(patch) }],
+        revision,
+      )
     this.patch = patch
   }
   setActions(actions: Partial<EngineActions>): void {
-    this.actions = { ...this.actions, ...actions }
-    this.syncControls()
-  }
-  private syncControls(): void {
-    const controls = {
-      actions: this.actions,
-      selectedVoice: this.selectedVoice,
-      accentAmount: this.accentAmount,
-    }
-    const encoded = JSON.stringify(controls)
-    if (encoded !== this.controls) {
-      this.call("actions", controls)
-      this.controls = encoded
-    }
+    const next = { ...this.actions, ...actions }
+    this.applyBatch([
+      {
+        kind: "controls",
+        actions: next,
+        selectedVoice: this.selectedVoice,
+        accentAmount: this.accentAmount,
+      },
+    ])
   }
   queueStep(step: StepIndex | null): void {
-    this.call("queue", { step })
+    this.applyBatch([{ kind: "queue", step }])
   }
   start(beat = 0, from: StepIndex | null = null): void {
-    this.syncControls()
-    this.call("start", { beat, from })
+    this.applyBatch([...this.controls(), { kind: "start", beat, from }])
   }
   stop(beat: number): EngineEvent[] {
-    return this.call("stop", { beat }) as EngineEvent[]
+    return this.applyBatch([{ kind: "stop", beat }]).flatMap((record) =>
+      record.kind === "event" ? [record.event] : [],
+    )
   }
   snapshot(): EngineSnapshot {
-    this.syncControls()
-    return this.call("snapshot") as EngineSnapshot
+    const record = this.applyBatch([
+      ...this.controls(),
+      { kind: "snapshot" },
+    ]).find((record) => record.kind === "snapshot")
+    if (record?.kind !== "snapshot")
+      throw new Error("WASM snapshot response missing")
+    return record.snapshot
   }
   restore(snapshot: EngineSnapshot): void {
-    this.actions = structuredClone(snapshot.actions)
-    this.selectedVoice = snapshot.selectedVoice
-    this.call("restore", { snapshot })
-    this.controls = ""
+    this.applyBatch([{ kind: "restore", snapshot }])
+  }
+  /** Work cap for a native batch containing one render and terminal status. */
+  get maxRenderBudget(): number {
+    return maxWasmRenderBudget(this.patch)
   }
   render(beat: number, budget = RENDER_BUDGET): EngineRender {
-    this.syncControls()
-    return this.call("render", { beat, budget }) as EngineRender
+    const maximum =
+      Number.isNaN(budget) || budget === Infinity
+        ? Infinity
+        : Math.max(0, Math.ceil(budget))
+    const events: EngineEvent[] = []
+    let spent = 0
+    for (;;) {
+      const records = this.applyBatch([
+        ...this.controls(),
+        {
+          kind: "render",
+          beat,
+          budget: Math.min(this.maxRenderBudget, maximum - spent),
+        },
+      ])
+      const result = records.find((record) => record.kind === "rendered")
+      if (result?.kind !== "rendered")
+        throw new Error("WASM render response missing")
+      for (const record of records)
+        if (record.kind === "event") events.push(record.event)
+      spent += result.spent
+      if (events.length > BINARY_LIMITS.records)
+        throw new BinaryProtocolError(
+          "limit",
+          "Materialized render event limit; consume bounded batches",
+        )
+      if (result.done || spent >= maximum)
+        return { events, done: result.done, beat: result.beat, spent }
+      // BINARY_ABI.md promises only that a zero budget may finish with no
+      // work, not that a positive budget always advances. Without this guard a
+      // native reply of done:false, spent:0 spins this thread forever (#370).
+      if (result.spent === 0)
+        throw new BinaryProtocolError(
+          "internal",
+          "Native render made no progress",
+        )
+    }
   }
   dispose(): void {
     if (!this.disposed) {
-      this.call("dispose")
-      this.disposed = true
+      this.applyBatch([{ kind: "dispose" }])
+      this.wasm.releaseIO()
     }
   }
 }
 
-let initializing: Promise<WasmRuntime> | undefined
-
-/** Rejection is retained; consumers report worker failure, never render on the page. */
-export const loadWasmRuntime = (): Promise<WasmRuntime> => {
-  initializing ??= (async () => {
-    const response = await fetch(new URL("./engine.wasm", import.meta.url))
-    if (!response.ok) {
-      throw new Error(`Sequencer WASM download failed (${response.status})`)
-    }
-    const { instance } = await WebAssembly.instantiate(
-      await response.arrayBuffer(),
-    )
-    return new WasmRuntime(instance)
-  })()
-  return initializing
-}
+/** Narrow an engine to the resident facade instead of probing for methods. */
+export const isWasmEngine = (engine: EngineLike): engine is WasmEngine =>
+  engine instanceof WasmEngine

@@ -7,7 +7,7 @@
   .midiseq-theme { color: var(--midiseq-fg); background: var(--midiseq-background); font-family: var(--midiseq-font); font-feature-settings: var(--midiseq-font-features); }
   .midiseq-theme[data-density="comfortable"] { --midiseq-control-height: 2.4rem; }
   .midiseq-theme[data-density="compact"] { --midiseq-control-height: initial; }
-  .midiseq :where(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
+  .midiseq :where(a[href], button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--midiseq-focus, var(--midiseq-theme)); outline-offset: 3px; }
   .midiseq .ds-button { height: var(--midiseq-control-height, 2rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-button-fg, var(--midiseq-fg)); background: var(--midiseq-button-bg, var(--midiseq-background-secondary)); }
   .midiseq .ds-button:is([data-size="sm"], [data-size="icon"]) { height: var(--midiseq-control-height, 1.7rem); }
   .midiseq .ds-button[data-size="field"] { height: var(--midiseq-control-height, 1.9rem); }
@@ -19,9 +19,9 @@
   /* A button group is filled like a stepper or select: no border or seams, its unlit buttons bare on the fill, a hovered one lifted by the same tint. */
   .midiseq .ds-button-group { background: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); }
   .midiseq .ds-button-group > .ds-button:not([data-active="true"]) { background: transparent; }
-  /* An icon button sitting in a bar of fields, filled as they are. */
-  .midiseq .ds-icon-button.ds-field-button { background: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); }
-  .midiseq .ds-icon-button.ds-field-button:enabled:hover { background: color-mix(in srgb, var(--midiseq-fg) 12%, var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h))); }
+  /* A button sitting among fields or button groups, filled as they are: an icon button, or a lone button beside groups. */
+  .midiseq :is(.ds-icon-button, .ds-button).ds-field-button { background: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); }
+  .midiseq :is(.ds-icon-button, .ds-button).ds-field-button:enabled:hover { background: color-mix(in srgb, var(--midiseq-fg) 12%, var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h))); }
   .midiseq .ds-button-group > .ds-button:not([data-active="true"]):enabled:hover { background: color-mix(in srgb, var(--midiseq-fg) 12%, var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h))); }
   /* Selects, comboboxes and steppers are filled, not outlined: a darker tint (a fixed OKLCH lightness step, so it reads on every theme) of the field colour and no visible border (kept transparent, so the focus colour can still draw it). */
   .midiseq .ds-select { height: var(--midiseq-control-height, 1.9rem); border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); color: var(--midiseq-field-fg, var(--midiseq-fg)); background-color: var(--midiseq-field-fill, oklch(from var(--midiseq-field-bg, var(--midiseq-background)) calc(l - 0.07) c h)); border-color: transparent; }
@@ -50,6 +50,10 @@
   .midiseq .ds-icon-button[data-bare="true"]:is(:enabled:hover, [data-active="true"]) { border-radius: 999px; background: transparent; -webkit-tap-highlight-color: transparent; }
   .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]) { color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]):enabled:hover { color: var(--midiseq-icon-toggle-hover, oklch(from var(--midiseq-fg) calc(2 * l - 0.6) c h)); }
+  /* An icon button's focus ring is a circle, the bare one's: drawn by ::after, as an outline follows the button's own corners, and a square fill stays square. Not one of a group's (ds-field-button), whose ring is the group's shape.
+     --midiseq-ring-gap is the ring's distance out from the button, as outline-offset; one in a panel that clips draws it inside with a negative gap. Positioned, and lifted, only while focused, so its ring paints over a positioned neighbour with a ground of its own, and over an open lane's frame (z 6; a voice lane under the Patterns header), as the lane holding the focus is lifted (VoiceLane), but under menus (z 30). Otherwise it paints over nothing; a positioning or z utility (absolute, z-10) still wins, being in a later layer. */
+  .midiseq :is(.ds-icon-button:not(.ds-field-button), .ds-icon-toggle, .ds-round-ring):focus-visible { position: relative; z-index: 10; outline: none; }
+  .midiseq :is(.ds-icon-button:not(.ds-field-button), .ds-icon-toggle, .ds-round-ring):focus-visible::after { content: ""; position: absolute; inset: calc(-2px - var(--midiseq-ring-gap, 3px)); border: 2px solid var(--midiseq-focus, var(--midiseq-theme)); border-radius: 999px; pointer-events: none; }
   .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-toggle:enabled:hover { color: var(--midiseq-icon-toggle-hover, var(--midiseq-fg)); }
   .midiseq .ds-icon-toggle[data-active="true"],

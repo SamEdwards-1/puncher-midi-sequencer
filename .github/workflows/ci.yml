@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches: [main, 'rust-threads*']
+  pull_request:
+permissions:
+  contents: read
+# A newer push to the same branch or PR cancels the run still going for the
+# old head: lanes push in quick succession and the stale run only burns minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/engine-wasm
+      - name: Rust fmt, host clippy, tests
+        run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+        working-directory: packages/engine-wasm
+      - name: Rust clippy for wasm32 (usize is 32-bit there)
+        run: cargo clippy --locked --all-targets --target wasm32-unknown-unknown -- -D warnings
+        working-directory: packages/engine-wasm
+      - name: Rust parity and binaryAbi raw-bridge regressions
+        run: pnpm test:wasm
+      - name: Typecheck and Biome
+        run: pnpm typecheck && pnpm check
+      # The "quick" vitest project is every app test that does not render <App>,
+      # plus the four engine-facing whole-app files; the rest of the whole-app
+      # suite is slow and load-sensitive, so the orchestrator runs it before a
+      # merge instead (AGENTS.md, "Checks").
+      - name: App tests (quick project, engine whole-app files, harness analyzer)
+        run: pnpm --dir app test:ci
+      - name: Build app (TypeScript engines, default)
+        run: pnpm --dir app build
+      - name: Build app (VITE_PLAYBACK_ENGINE=wasm, VITE_BATCH_ENGINE=wasm)
+        run: pnpm --dir app build
+        env:
+          VITE_BATCH_ENGINE: wasm
+          VITE_PLAYBACK_ENGINE: wasm

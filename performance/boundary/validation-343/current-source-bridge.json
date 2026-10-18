@@ -1,0 +1,198 @@
+{
+  "schema": "final343-current-production-source-bridge-v1",
+  "measuredBaseline": "2ca8dd4d8f4252f62bf313d20c13d3554494dc55",
+  "measuredCandidate": "0322b97eafc813476e879d5c986abb4e442ae516",
+  "harnessOverlay": "5ea39174c4bb9f9d2b31ad2bb41928d5e27c01f1",
+  "testedProductionHead": "26355fa450715ac8c6072a73093b443bc3c0d88d",
+  "latestMainAncestor": "166a25b7bab02951c8c7cf9dd85734bd48d250a6",
+  "completeChangedPaths0322To26355": [
+    "app/src/components/SequenceGrid/SequenceGrid.tsx",
+    "app/src/components/SequenceRow/SequenceRow.tsx",
+    "app/src/components/SequencerEditor/editing.test.tsx",
+    "app/src/components/StepEditor/EnvelopeEditor.tsx",
+    "app/src/components/StepEditor/StepEditor.tsx",
+    "app/src/components/StepEditor/rulerView.ts",
+    "app/src/components/VoiceLanes/TimelineRow.tsx",
+    "app/src/components/VoiceLanes/VoiceLane.tsx",
+    "app/src/components/VoiceLanes/VoiceLanes.tsx",
+    "app/src/components/VoiceLanes/VoiceOptions.tsx",
+    "app/src/components/VoiceLanes/laneMotion.ts",
+    "app/src/components/VoiceLanes/openVoice.test.tsx",
+    "app/src/components/VoiceLanes/timeline.ts",
+    "app/src/components/ui/Button.tsx",
+    "app/src/components/ui/Stepper.test.tsx",
+    "app/src/components/ui/Stepper.tsx",
+    "app/src/components/ui/mdi.tsx",
+    "app/src/design-system/Inputs.stories.tsx",
+    "app/src/design-system/PatternEditor.stories.tsx",
+    "app/src/design-system/README.md",
+    "app/src/design-system/components.css",
+    "app/src/localize/en.ts",
+    "app/src/localize/fa.ts",
+    "app/src/localize/fr.ts",
+    "app/src/localize/ja.ts",
+    "app/src/localize/ko.ts",
+    "app/src/localize/sk.ts",
+    "app/src/localize/th.ts",
+    "app/src/localize/zh-Hans.ts",
+    "app/src/services/SequencerPlayer.test.ts",
+    "app/src/services/SequencerPlayer.ts",
+    "app/src/styles.css",
+    "performance/boundary/README.md",
+    "performance/boundary/validation-343/README.md",
+    "performance/boundary/validation-343/SHA256SUMS.json",
+    "performance/boundary/validation-343/case-index.json",
+    "performance/boundary/validation-343/configuration.example.json",
+    "performance/boundary/validation-343/payload-manifest.json",
+    "performance/boundary/validation-343/reproduction.md",
+    "performance/boundary/validation-343/retention.json",
+    "performance/boundary/validation-343/source-and-fixtures.json"
+  ],
+  "identicalObjects": [
+    {
+      "path": "packages/core",
+      "measuredCandidateGitObject": "c7754cd98b3c8b1048eb1b8ec0aa9d40cf84f2e0",
+      "testedIntegrationGitObject": "c7754cd98b3c8b1048eb1b8ec0aa9d40cf84f2e0",
+      "identical": true
+    },
+    {
+      "path": "packages/engine-wasm",
+      "measuredCandidateGitObject": "0c36094345157d0f5d2ca04d68c0ee2942921ca4",
+      "testedIntegrationGitObject": "0c36094345157d0f5d2ca04d68c0ee2942921ca4",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/playback.worker.ts",
+      "measuredCandidateGitObject": "92d9760aa3591e9f09ad8ab059d9402f188d36c6",
+      "testedIntegrationGitObject": "92d9760aa3591e9f09ad8ab059d9402f188d36c6",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/PlaybackWorkerClient.ts",
+      "measuredCandidateGitObject": "688e79c94bf63e6098c0ba6404ddcb239715842b",
+      "testedIntegrationGitObject": "688e79c94bf63e6098c0ba6404ddcb239715842b",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/batchEngine.ts",
+      "measuredCandidateGitObject": "50b804fa50e1c656558ee6e11aeb3a8b8a131f7b",
+      "testedIntegrationGitObject": "50b804fa50e1c656558ee6e11aeb3a8b8a131f7b",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/batchTransport.ts",
+      "measuredCandidateGitObject": "c75b400c9dae1319fde7815b8db92ef0ddb86d1d",
+      "testedIntegrationGitObject": "c75b400c9dae1319fde7815b8db92ef0ddb86d1d",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/batchWorkerEndpoint.ts",
+      "measuredCandidateGitObject": "7bbd5571add6536ede20930e4237deed2db41ed4",
+      "testedIntegrationGitObject": "7bbd5571add6536ede20930e4237deed2db41ed4",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/stepWork.worker.ts",
+      "measuredCandidateGitObject": "a5ef3c69ad1dd391aa1624f81e6ec58c474bfb6e",
+      "testedIntegrationGitObject": "a5ef3c69ad1dd391aa1624f81e6ec58c474bfb6e",
+      "identical": true
+    },
+    {
+      "path": "app/src/services/midiExport.worker.ts",
+      "measuredCandidateGitObject": "f38e8539b8d05ea0b177ea7f96f87fd4bfb22202",
+      "testedIntegrationGitObject": "f38e8539b8d05ea0b177ea7f96f87fd4bfb22202",
+      "identical": true
+    },
+    {
+      "path": "app/src/performance",
+      "measuredCandidateGitObject": "44caa64f76cd77f30372f0fa8056f1f7952bb3cf",
+      "testedIntegrationGitObject": "44caa64f76cd77f30372f0fa8056f1f7952bb3cf",
+      "identical": true
+    }
+  ],
+  "executableHarnessChangedPaths": [],
+  "qualification": "0322 timings remain historical measurements of that revision. New UI/ruler/locale and SequencerPlayer timing changes are covered by26355 checks/preview, not relabelled old timings. Final PR must contain documentation/data only.",
+  "fullSuite": {
+    "owner": "root orchestrator",
+    "command": "pnpm test:all",
+    "nativeExecutionSession": 72051,
+    "exitCode": 0,
+    "successfulTasks": 2,
+    "core": {
+      "tests": 675,
+      "files": 44,
+      "validUnchangedInputCacheHit": true
+    },
+    "app": {
+      "tests": 1458,
+      "files": 117,
+      "fresh": true
+    },
+    "turboSeconds": 238.338,
+    "appSeconds": 234.11,
+    "warnings": "React act warnings; no failed tests",
+    "rawLog": {
+      "availability": "Retained locally; no public download",
+      "relativeName": "final-343-full-suite-26355-app.log",
+      "sha256": "e9db4c901d5ef3dae7ece8559ecde76a9d98cbfd76a1c2b3023326656d2de1fe"
+    }
+  },
+  "postmergeCI": {
+    "run": 38780387980,
+    "head": "26355fa450715ac8c6072a73093b443bc3c0d88d",
+    "conclusion": "SUCCESS"
+  },
+  "preview": {
+    "operatorLocalURL": "http://localhost:3017",
+    "publicDeployment": false,
+    "actualWASMPlaybackVerified": true,
+    "workerErrorObserved": false,
+    "userConfirmation": "Built-in synth/playhead offset seemed fixed",
+    "physicalDevicesVerified": false
+  },
+  "historicalCompilerQualification": {
+    "trackedNativePin": "1.90",
+    "historicalGlobalOutsideCrateSeal": "Rust/Cargo1.99",
+    "actualHistoricalSelectedExecutableHashes": null,
+    "actualHistoricalInheritedCargoConfigAbsence": null,
+    "operatorBuildLogsAndCompiledArtifactHashesRetained": true,
+    "laterFreshMatchedIOBuilds": "0322/6d84580 actual native-crate1.90/proxies/config absence independently bound. Equal fresh B WASM hash does not retrospectively prove historical selection."
+  },
+  "requiredReports": [
+    {
+      "label": "Original performance review",
+      "sha256": "a9210e5f8a1b61167a45b4e0330bfbcb890154c6ebc792efefed1fb438cbb495",
+      "readAndApplied": true,
+      "historicalReviewedHead": "eaad16ea0d7692043e51f1d3ac50333726b89093"
+    },
+    {
+      "label": "Performance handoff",
+      "sha256": "b9c93988d9d2d3139a23bea769dc8177e0ad74d00b93c5ad85e8cbc555f0c2fd",
+      "readAndApplied": true
+    }
+  ],
+  "sourceAnchors": [
+    {
+      "path": "app/src/services/playback.worker.ts",
+      "line": 12,
+      "meaning": "Independent playback WASM opt-in; TypeScript default"
+    },
+    {
+      "path": "app/src/services/batchEngine.ts",
+      "line": 19,
+      "meaning": "Independent batch WASM opt-in; TypeScript default"
+    },
+    {
+      "path": "app/src/services/PlaybackWorkerClient.ts",
+      "line": 305,
+      "meaning": "Decoder slice/wait/yield counters; initial setup excluded"
+    },
+    {
+      "path": "app/src/services/SequencerPlayer.ts",
+      "line": 1044,
+      "meaning": "Inclusive receive-dispatch counter; nonadditive with RTT/decode medians"
+    }
+  ],
+  "complete343": false,
+  "mergeAuthorized": false
+}

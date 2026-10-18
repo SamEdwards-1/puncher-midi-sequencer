@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "test": "node ../scripts/build-engine-wasm.mjs && vitest run --project quick",
     "test:all": "node ../scripts/build-engine-wasm.mjs && vitest run",
+    "test:ci": "node ../scripts/build-engine-wasm.mjs && vitest run --project quick && vitest run src/components/FileMenu/renderAudio.test.tsx src/hooks/useStepPreview.test.tsx src/components/FileMenu/exportMidi.test.tsx src/components/VoiceLanes/collisions.test.tsx && node --test ../performance/boundary/analyze.test.mjs",
     "typecheck": "tsc --noEmit",
     "ui-font": "python scripts/protect-ui-font.py",
     "logo": "node --disable-warning=ExperimentalWarning scripts/build-logo.ts",

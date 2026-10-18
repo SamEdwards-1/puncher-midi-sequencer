@@ -1,0 +1,248 @@
+{
+  "node": "v24.21.0",
+  "platform": "win32",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+  "measurements": [
+    {
+      "name": "sparse-patch",
+      "records": 1,
+      "binaryBytes": 22464,
+      "jsonUtf8Bytes": 24677,
+      "nodeV8ObjectBytes": 22397,
+      "iterationsPerSample": 100,
+      "samples": 5,
+      "warmup": 5,
+      "binaryEncode": {
+        "medianMs": 0.7047090000000003,
+        "minMs": 0.6746950000000015,
+        "maxMs": 0.8394730000000004
+      },
+      "binaryDecode": {
+        "medianMs": 0.44604300000000197,
+        "minMs": 0.44410700000000136,
+        "maxMs": 0.4740319999999997
+      },
+      "binaryInspect": {
+        "medianMs": 0.45269900000000235,
+        "minMs": 0.44227499999999964,
+        "maxMs": 0.5026279999999997
+      },
+      "jsonEncode": {
+        "medianMs": 0.29400899999999636,
+        "minMs": 0.25715799999999944,
+        "maxMs": 0.33222299999999905
+      },
+      "jsonDecode": {
+        "medianMs": 0.17642199999999775,
+        "minMs": 0.17217599999999947,
+        "maxMs": 0.1793109999999979
+      },
+      "objectClone": {
+        "medianMs": 0.3738110000000006,
+        "minMs": 0.3667459999999983,
+        "maxMs": 0.3821219999999994
+      }
+    },
+    {
+      "name": "dense-patch",
+      "records": 1,
+      "binaryBytes": 461376,
+      "jsonUtf8Bytes": 466277,
+      "nodeV8ObjectBytes": 466493,
+      "iterationsPerSample": 3,
+      "samples": 5,
+      "warmup": 5,
+      "binaryEncode": {
+        "medianMs": 14.297866666666627,
+        "minMs": 13.638966666666724,
+        "maxMs": 14.41883333333332
+      },
+      "binaryDecode": {
+        "medianMs": 12.719933333333302,
+        "minMs": 9.740233333333284,
+        "maxMs": 13.61883333333329
+      },
+      "binaryInspect": {
+        "medianMs": 10.798599999999928,
+        "minMs": 9.677866666666583,
+        "maxMs": 11.213833333333392
+      },
+      "jsonEncode": {
+        "medianMs": 6.721633333333254,
+        "minMs": 6.6889333333333525,
+        "maxMs": 9.348400000000007
+      },
+      "jsonDecode": {
+        "medianMs": 3.8332999999999324,
+        "minMs": 3.7628333333332193,
+        "maxMs": 4.591133333333346
+      },
+      "objectClone": {
+        "medianMs": 10.323833333333369,
+        "minMs": 9.932899999999941,
+        "maxMs": 11.46266666666664
+      }
+    },
+    {
+      "name": "sparse-envelope-points",
+      "records": 1,
+      "binaryBytes": 128,
+      "jsonUtf8Bytes": 223,
+      "nodeV8ObjectBytes": 213,
+      "iterationsPerSample": 100,
+      "samples": 5,
+      "warmup": 5,
+      "binaryEncode": {
+        "medianMs": 0.006243999999996959,
+        "minMs": 0.0046059999999988575,
+        "maxMs": 0.007341999999998734
+      },
+      "binaryDecode": {
+        "medianMs": 0.002082000000000335,
+        "minMs": 0.0019259999999985667,
+        "maxMs": 0.004101000000000568
+      },
+      "binaryInspect": {
+        "medianMs": 0.0023309999999992213,
+        "minMs": 0.0016309999999975845,
+        "maxMs": 0.003125
+      },
+      "jsonEncode": {
+        "medianMs": 0.004428000000002612,
+        "minMs": 0.004183000000002721,
+        "maxMs": 0.006221000000000459
+      },
+      "jsonDecode": {
+        "medianMs": 0.002015999999998712,
+        "minMs": 0.0019240000000036162,
+        "maxMs": 0.004184000000000196
+      },
+      "objectClone": {
+        "medianMs": 0.004322999999999411,
+        "minMs": 0.004231999999997242,
+        "maxMs": 0.005470000000000255
+      }
+    },
+    {
+      "name": "dense-envelope-points",
+      "records": 1,
+      "binaryBytes": 4192,
+      "jsonUtf8Bytes": 7123,
+      "nodeV8ObjectBytes": 7152,
+      "iterationsPerSample": 100,
+      "samples": 5,
+      "warmup": 5,
+      "binaryEncode": {
+        "medianMs": 0.047530000000001564,
+        "minMs": 0.04305299999999988,
+        "maxMs": 0.07195099999999911
+      },
+      "binaryDecode": {
+        "medianMs": 0.018859999999999672,
+        "minMs": 0.018297000000002298,
+        "maxMs": 0.02007799999999861
+      },
+      "binaryInspect": {
+        "medianMs": 0.03324000000000069,
+        "minMs": 0.01017699999999877,
+        "maxMs": 0.03439499999999953
+      },
+      "jsonEncode": {
+        "medianMs": 0.10340499999999793,
+        "minMs": 0.09989799999999832,
+        "maxMs": 0.1096979999999985
+      },
+      "jsonDecode": {
+        "medianMs": 0.05761599999999817,
+        "minMs": 0.05536800000000312,
+        "maxMs": 0.08505600000000413
+      },
+      "objectClone": {
+        "medianMs": 0.15088300000000346,
+        "minMs": 0.1466910000000007,
+        "maxMs": 0.15950000000000727
+      }
+    },
+    {
+      "name": "sparse-events",
+      "records": 12,
+      "binaryBytes": 416,
+      "jsonUtf8Bytes": 1301,
+      "nodeV8ObjectBytes": 1184,
+      "iterationsPerSample": 100,
+      "samples": 5,
+      "warmup": 5,
+      "binaryEncode": {
+        "medianMs": 0.02883100000000013,
+        "minMs": 0.01872400000000198,
+        "maxMs": 0.03623000000000502
+      },
+      "binaryDecode": {
+        "medianMs": 0.018186000000005153,
+        "minMs": 0.01570600000000013,
+        "maxMs": 0.03372699999999895
+      },
+      "binaryInspect": {
+        "medianMs": 0.01668300000000272,
+        "minMs": 0.013837000000003173,
+        "maxMs": 0.018726000000006026
+      },
+      "jsonEncode": {
+        "medianMs": 0.01744900000000598,
+        "minMs": 0.014929000000001906,
+        "maxMs": 0.026643999999996594
+      },
+      "jsonDecode": {
+        "medianMs": 0.01914699999999357,
+        "minMs": 0.017501000000002022,
+        "maxMs": 0.020060000000003127
+      },
+      "objectClone": {
+        "medianMs": 0.027205999999996493,
+        "minMs": 0.024962999999997917,
+        "maxMs": 0.035358000000005635
+      }
+    },
+    {
+      "name": "dense-events",
+      "records": 24576,
+      "binaryBytes": 720960,
+      "jsonUtf8Bytes": 2591507,
+      "nodeV8ObjectBytes": 2256982,
+      "iterationsPerSample": 3,
+      "samples": 5,
+      "warmup": 5,
+      "binaryEncode": {
+        "medianMs": 15.77503333333334,
+        "minMs": 15.322199999999915,
+        "maxMs": 16.715133333333444
+      },
+      "binaryDecode": {
+        "medianMs": 15.653300000000248,
+        "minMs": 15.34403333333315,
+        "maxMs": 16.156766666666652
+      },
+      "binaryInspect": {
+        "medianMs": 9.062099999999797,
+        "minMs": 8.86830000000009,
+        "maxMs": 9.50490000000021
+      },
+      "jsonEncode": {
+        "medianMs": 29.53206666666665,
+        "minMs": 29.391633333333328,
+        "maxMs": 30.71939999999995
+      },
+      "jsonDecode": {
+        "medianMs": 22.151266666666743,
+        "minMs": 21.44870000000022,
+        "maxMs": 28.404333333333245
+      },
+      "objectClone": {
+        "medianMs": 46.234733333333374,
+        "minMs": 43.71516666666654,
+        "maxMs": 51.490499999999884
+      }
+    }
+  ]
+}

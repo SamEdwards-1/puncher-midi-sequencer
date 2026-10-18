@@ -1,10 +1,13 @@
+import { decodeBinaryMessage, encodeBinaryMessage } from "@midiseq/core"
+import {
+  BatchPatchReceiver,
+  BatchResultStream,
+} from "../services/BatchTransport"
+import { stepResultRecords } from "../services/batchResultRecords"
 import { MIDISink } from "../services/MIDISink"
 import { MidiExporter } from "../services/MidiExporter"
 import { MidiImportSession } from "../services/MidiImportSession"
-import type {
-  MidiExportReply,
-  MidiExportRequest,
-} from "../services/midiExportProtocol"
+import type { MidiExportWireReply } from "../services/midiExportProtocol"
 import { runMidiExport } from "../services/midiExportRunner"
 import type {
   MidiImportReply,
@@ -17,21 +20,67 @@ import {
   RoundJob,
   RoundQueue,
 } from "../services/RoundPreviewer"
-import { StepWork, StepWorkJob, StepWorkResult } from "../services/StepWork"
+import { StepWork, StepWorkJob } from "../services/StepWork"
 import { runStepWork } from "../services/stepWorkRunner"
 import { Ticker } from "../services/Ticker"
 
-/** Complete worker requests immediately in UI tests that inspect settled views. */
-export const immediateStepWork = () =>
+/**
+ * Complete worker requests in UI tests that inspect settled views.
+ *
+ * A real worker's reply is always asynchronous, and a synchronous one
+ * re-enters the sender before the posting code has finished (#372), so
+ * `StepWork` commits before it posts. Pass `queueMicrotask` as `schedule`
+ * to deliver as a worker would; the default stays synchronous because
+ * `useStepPreview.test.tsx` and `Playhead.test.tsx` count results right
+ * after each edit. TODO(#372): move those two files to the microtask
+ * schedule and make it the default.
+ */
+export const immediateStepWork = (
+  schedule: (run: () => void) => void = (run) => run(),
+) =>
   new StepWork(() => {
+    const receiver = new BatchPatchReceiver()
+    let stream: BatchResultStream | null = null
     const worker = {
-      onmessage: null as ((event: MessageEvent<StepWorkResult>) => void) | null,
+      onmessage: null as ((event: MessageEvent<ArrayBuffer>) => void) | null,
       onerror: null,
       onmessageerror: null,
-      postMessage(job: StepWorkJob) {
-        this.onmessage?.({
-          data: runStepWork(job),
-        } as MessageEvent<StepWorkResult>)
+      postMessage(packet: ArrayBuffer) {
+        const message = decodeBinaryMessage(packet)
+        if (message.kind !== "commands")
+          throw new Error("Expected batch commands")
+        if (message.records[0]?.kind !== "continue") {
+          const { patch, operation, identity } = receiver.accept(packet)
+          if (operation.step === undefined) throw new Error("Missing step")
+          const job: StepWorkJob =
+            operation.kind === "export"
+              ? {
+                  id: identity.job,
+                  kind: "midi",
+                  patch,
+                  step: operation.step,
+                  options: operation.options,
+                }
+              : {
+                  id: identity.job,
+                  kind: operation.mode === "events" ? "events" : "preview",
+                  patch,
+                  step: operation.step,
+                  accentAmount: operation.accentAmount ?? 20,
+                }
+          const result = runStepWork(job)
+          stream = new BatchResultStream(
+            identity,
+            stepResultRecords(result),
+            result.kind === "preview" ? result.preview.voiceDots : [0, 0, 0, 0],
+            0,
+          )
+        }
+        if (!stream) throw new Error("Batch stream missing")
+        const reply = stream.next(message.run).buffer
+        schedule(() => {
+          this.onmessage?.({ data: reply } as MessageEvent<ArrayBuffer>)
+        })
       },
       terminate() {},
     }
@@ -39,21 +88,59 @@ export const immediateStepWork = () =>
   })
 
 export const immediateMidiExporter = (
-  schedule: (run: () => void) => void = (run) => run(),
+  schedule: (run: () => void) => void = queueMicrotask,
 ) =>
   new MidiExporter(() => {
+    const receiver = new BatchPatchReceiver()
     const worker = {
       onmessage: null as
-        | ((event: MessageEvent<MidiExportReply>) => void)
+        | ((event: MessageEvent<MidiExportWireReply>) => void)
         | null,
       onerror: null,
       onmessageerror: null,
-      postMessage(request: MidiExportRequest) {
-        schedule(() =>
+      postMessage(packet: ArrayBuffer) {
+        const { patch, operation, identity } = receiver.accept(packet)
+        if (operation.kind !== "export") throw new Error("Expected export")
+        schedule(() => {
+          const result = runMidiExport({
+            patch,
+            options: operation.options,
+            step: operation.step,
+          })
+          const reply = encodeBinaryMessage(
+            result.kind === "done"
+              ? {
+                  ...identity,
+                  kind: "results",
+                  records: [
+                    {
+                      kind: "previewStatus",
+                      done: true,
+                      voiceDots: [0, 0, 0, 0],
+                      ms: 0,
+                    },
+                  ],
+                }
+              : {
+                  ...identity,
+                  kind: "error",
+                  records: [
+                    {
+                      kind: "error",
+                      code: "internal",
+                      message: result.message,
+                      record: null,
+                    },
+                  ],
+                },
+          )
           this.onmessage?.({
-            data: runMidiExport(request),
-          } as MessageEvent<MidiExportReply>),
-        )
+            data: {
+              packet: reply,
+              ...(result.kind === "done" ? { buffer: result.buffer } : {}),
+            },
+          } as MessageEvent<MidiExportWireReply>)
+        })
       },
       terminate() {},
     }

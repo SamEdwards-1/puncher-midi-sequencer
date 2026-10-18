@@ -38,22 +38,13 @@ export interface PlaybackBatch {
   toBeat: number
   ms: number
 }
-export interface PlaybackMessage {
-  version: typeof PLAYBACK_PROTOCOL
-  sequence: number
-  revision: number
-  run: number
-  command: PlaybackCommand | { kind: "render"; window: PlaybackWindow }
-}
+export type PlaybackMessage = ArrayBuffer
+// Bootstrap readiness/fatal errors and rare revision recovery are cold control
+// replies. Every accepted command packet returns one owned binary results buffer.
 export type PlaybackReply =
+  | ArrayBuffer
+  | { kind: "resync"; sequence: number; revision: number; run: number }
   | { kind: "ready"; backend: "typescript" | "wasm"; ms: number }
-  | {
-      kind: "batch"
-      sequence: number
-      revision: number
-      run: number
-      batch: PlaybackBatch
-    }
   | { kind: "error"; message: string }
 
 export interface PlaybackEngineClient {

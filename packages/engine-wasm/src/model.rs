@@ -49,6 +49,7 @@ pub enum Event {
     },
 }
 
+#[cfg(feature = "json-debug")]
 #[derive(Serialize)]
 pub struct Render {
     pub events: Vec<Event>,
@@ -57,14 +58,23 @@ pub struct Render {
     pub beat: f64,
     pub spent: usize,
 }
+/// What a render returns besides its events (which go to the caller's buffer).
+pub struct Rendered {
+    pub done: bool,
+    pub beat: f64,
+    pub spent: usize,
+}
 
 // JSON cannot represent these runtime sentinels. The JS adapter uses the same
 // tagged strings, without changing finite beat values or optional fields.
 pub mod beat {
-    use serde::{Deserialize, Deserializer, Serializer};
-    use serde_json::Value;
+    use serde::{
+        de::{self, Visitor},
+        Deserializer, Serializer,
+    };
+    use std::fmt;
     pub fn serialize<S: Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
-        if v.is_finite() {
+        if !s.is_human_readable() || v.is_finite() {
             s.serialize_f64(*v)
         } else {
             s.serialize_str(if v.is_nan() {
@@ -77,18 +87,68 @@ pub mod beat {
         }
     }
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
-        match Value::deserialize(d)? {
-            Value::Number(n) => n
-                .as_f64()
-                .ok_or_else(|| serde::de::Error::custom("invalid beat")),
-            Value::String(s) if s == "#Infinity" => Ok(f64::INFINITY),
-            Value::String(s) if s == "#-Infinity" => Ok(f64::NEG_INFINITY),
-            Value::String(s) if s == "#NaN" => Ok(f64::NAN),
-            _ => Err(serde::de::Error::custom("invalid beat")),
+        struct Number;
+        impl<'de> Visitor<'de> for Number {
+            type Value = f64;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                write!(f, "number or debug sentinel")
+            }
+            fn visit_f64<E: de::Error>(self, n: f64) -> Result<f64, E> {
+                Ok(n)
+            }
+            // A beat is a JS number: an integer past 2^53 rounds as it would there.
+            #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
+            fn visit_i64<E: de::Error>(self, n: i64) -> Result<f64, E> {
+                Ok(n as f64)
+            }
+            #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
+            fn visit_u64<E: de::Error>(self, n: u64) -> Result<f64, E> {
+                Ok(n as f64)
+            }
+            fn visit_str<E: de::Error>(self, s: &str) -> Result<f64, E> {
+                match s {
+                    "#Infinity" => Ok(f64::INFINITY),
+                    "#-Infinity" => Ok(f64::NEG_INFINITY),
+                    "#NaN" => Ok(f64::NAN),
+                    _ => Err(E::custom("invalid beat")),
+                }
+            }
         }
+        d.deserialize_any(Number)
     }
 }
-
+pub fn envelope_id<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    struct Identity;
+    impl<'de> serde::de::Visitor<'de> for Identity {
+        type Value = String;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            write!(f, "numeric envelope identity")
+        }
+        fn visit_str<E: serde::de::Error>(self, s: &str) -> Result<String, E> {
+            Ok(s.to_owned())
+        }
+        fn visit_string<E: serde::de::Error>(self, s: String) -> Result<String, E> {
+            Ok(s)
+        }
+        fn visit_f64<E: serde::de::Error>(self, n: f64) -> Result<String, E> {
+            if n.is_finite() && n.fract() == 0. {
+                Ok(ryu_js::Buffer::new().format(n).to_owned())
+            } else {
+                Err(E::custom("invalid envelope ID"))
+            }
+        }
+        // The ID is spelled as JS spells the number, so it rounds past 2^53 as JS does.
+        #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
+        fn visit_u64<E: serde::de::Error>(self, n: u64) -> Result<String, E> {
+            self.visit_f64(n as f64)
+        }
+        #[allow(clippy::cast_precision_loss, reason = "JS number semantics")]
+        fn visit_i64<E: serde::de::Error>(self, n: i64) -> Result<String, E> {
+            self.visit_f64(n as f64)
+        }
+    }
+    d.deserialize_any(Identity)
+}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Patch {
@@ -169,6 +229,7 @@ pub struct JumpRule {
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Envelope {
+    #[serde(deserialize_with = "envelope_id")]
     pub id: String,
     pub cc: usize,
     pub channel: usize,
@@ -229,37 +290,43 @@ pub struct Target {
     pub dot: Option<usize>,
 }
 
+// === Snapshot ===
+// Field order is the wire order: binary::stream serializes a snapshot
+// straight into the result record, and the cold-value codec requires object
+// keys in ascending UTF-16 order (as the camelCase wire key). Keep every
+// struct below sorted by its wire key; the serializer rejects a misordered
+// struct ("Nonascending key") and session.rs' snapshot tests catch it.
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Actions {
+    pub flip: bool,
     pub hold: bool,
     pub sync: bool,
-    pub flip: bool,
     pub transpose: bool,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
-    pub runtime: Runtime,
-    pub rng: u32,
-    pub navigation_direction: String,
     pub actions: Actions,
+    pub navigation_direction: String,
+    pub rng: u32,
+    pub runtime: Runtime,
     pub selected_voice: usize,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Runtime {
-    pub started: bool,
-    pub position: usize,
-    pub pending_first_step: bool,
+    pub direction_state: DirectionState,
+    pub envelope: Option<EnvelopeRuntime>,
+    pub jump_counts: Vec<f64>,
     #[serde(with = "beat")]
     pub next_seq_beat: f64,
+    pub pending_first_step: bool,
+    pub position: usize,
+    pub queued: Option<usize>,
     #[serde(with = "beat")]
     pub seq_beat: f64,
-    pub direction_state: DirectionState,
-    pub jump_counts: Vec<usize>,
-    pub queued: Option<usize>,
+    pub started: bool,
     pub voices: Vec<VoiceRuntime>,
-    pub envelope: Option<EnvelopeRuntime>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct DirectionState {
@@ -268,30 +335,30 @@ pub struct DirectionState {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VoiceRuntime {
+    pub active_note: Option<ActiveNote>,
+    pub condition_counts: Vec<f64>,
+    pub cursor: Option<Cursor>,
+    pub last_played: Option<bool>,
     #[serde(with = "beat")]
     pub next_beat: f64,
     pub pattern_index: usize,
-    pub cursor: Option<Cursor>,
-    pub condition_counts: Vec<usize>,
-    pub last_played: Option<bool>,
-    pub active_note: Option<ActiveNote>,
     pub program: Option<Program>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cursor {
-    pub index: i32,
     pub forward: bool,
-    pub long_step: bool,
+    pub index: i32,
     pub last_index: Option<usize>,
     pub last_note: Option<f64>,
+    pub long_step: bool,
     pub order: Vec<usize>,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActiveNote {
-    pub note: f64,
     pub channel: usize,
+    pub note: f64,
     #[serde(with = "beat")]
     pub off_beat: f64,
 }
@@ -303,12 +370,14 @@ pub struct Program {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EnvelopeRuntime {
-    pub step: usize,
-    pub start_beat: f64,
     pub length_beats: f64,
     #[serde(with = "beat")]
     pub next_beat: f64,
+    // BTreeMap, not HashMap: the serializer streams entries in iteration
+    // order and the wire needs them ascending.
     pub sent: BTreeMap<String, f64>,
+    pub start_beat: f64,
+    pub step: usize,
 }
 
 impl Runtime {
@@ -320,7 +389,7 @@ impl Runtime {
             next_seq_beat: 0.0,
             seq_beat: f64::NEG_INFINITY,
             direction_state: DirectionState::new(&p.direction),
-            jump_counts: vec![0; p.steps.len()],
+            jump_counts: vec![0.0; p.steps.len()],
             queued: None,
             envelope: None,
             voices: p
@@ -330,7 +399,7 @@ impl Runtime {
                     next_beat: 0.0,
                     pattern_index: 0,
                     cursor: None,
-                    condition_counts: vec![0; 16],
+                    condition_counts: vec![0.0; 16],
                     last_played: None,
                     active_note: None,
                     program: None,

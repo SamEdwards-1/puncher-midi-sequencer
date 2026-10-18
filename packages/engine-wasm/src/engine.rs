@@ -21,6 +21,9 @@ impl Engine {
             accent,
         }
     }
+    // Only the JSON debug `patch` op replaces a whole index this way; the binary
+    // receiver swaps `index` in place to keep its undo record (session.rs).
+    #[cfg(feature = "json-debug")]
     pub fn set_patch(&mut self, patch: Patch) {
         self.index = Index::new(patch);
     }
@@ -40,8 +43,14 @@ impl Engine {
             .filter(|i| steps.contains(i))
             .unwrap_or_else(|| steps.first().copied().unwrap_or(0));
     }
+    #[cfg(feature = "json-debug")]
     pub fn stop(&mut self, beat: f64) -> Vec<Event> {
         let mut events = vec![];
+        self.stop_into(beat, &mut events);
+        events
+    }
+    /// Releases every held note into `events` and halts the transport.
+    pub fn stop_into(&mut self, beat: f64, events: &mut Vec<Event>) {
         for (i, v) in self.state.runtime.voices.iter_mut().enumerate() {
             if let Some(a) = v.active_note.take() {
                 events.push(Event::NoteOff {
@@ -54,10 +63,13 @@ impl Engine {
             v.cursor = None;
         }
         self.state.runtime.started = false;
-        events
     }
     // Strict comparison preserves the insertion priority on equal timestamps:
     // sequencer, envelope, each voice, then each pending release.
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "envelope.step < 64 = has_points.len()"
+    )]
     fn candidate(&self, to: f64) -> Option<(u8, usize, f64)> {
         let r = &self.state.runtime;
         let mut best = None;
@@ -82,12 +94,28 @@ impl Engine {
         }
         best
     }
+    #[cfg(feature = "json-debug")]
     pub fn render(&mut self, to: f64, budget: usize) -> Render {
         let mut events = vec![];
+        let Rendered { done, beat, spent } = self.render_into(to, budget, &mut events);
+        Render {
+            events,
+            done,
+            beat,
+            spent,
+        }
+    }
+    /// Renders up to `budget` work units towards `to`, appending to `events`.
+    /// The binary session passes its reusable buffer, so a warm render adds
+    /// no boundary allocations (session.rs' allocation test).
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "candidate() yields a voice index from enumerating runtime.voices"
+    )]
+    pub fn render_into(&mut self, to: f64, budget: usize, events: &mut Vec<Event>) -> Rendered {
         let mut spent = 0;
         if !self.state.runtime.started {
-            return Render {
-                events,
+            return Rendered {
                 done: true,
                 beat: to,
                 spent: 0,
@@ -96,8 +124,7 @@ impl Engine {
         loop {
             let Some((kind, voice, beat)) = self.candidate(to) else {
                 self.skip_empty(to, true);
-                return Render {
-                    events,
+                return Rendered {
                     done: true,
                     beat: to,
                     spent,
@@ -105,22 +132,21 @@ impl Engine {
             };
             if spent >= budget {
                 self.skip_empty(beat, false);
-                return Render {
-                    events,
+                return Rendered {
                     done: false,
                     beat,
                     spent,
                 };
             }
             match kind {
-                0 => self.tick_seq(beat, &mut events),
+                0 => self.tick_seq(beat, events),
                 1 => {
-                    self.send_envelopes(beat, &mut events);
+                    self.send_envelopes(beat, events);
                     if let Some(e) = &mut self.state.runtime.envelope {
                         e.next_beat = next_sample(beat, e.start_beat, e.length_beats);
                     }
                 }
-                2 => self.tick_voice(voice, beat, &mut events),
+                2 => self.tick_voice(voice, beat, events),
                 _ => {
                     if let Some(a) = self.state.runtime.voices[voice].active_note.take() {
                         events.push(Event::NoteOff {
@@ -163,6 +189,10 @@ impl Engine {
             .and_then(|e| self.index.action("sync", Some(voice), e.step, 0.0))
             .unwrap_or(self.state.actions.sync && voice == self.state.selected_voice)
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "i ranges over runtime.voices.len()"
+    )]
     fn tick_synced(&mut self, beat: f64) {
         self.state.runtime.seq_beat = beat;
         for i in 0..self.state.runtime.voices.len() {
@@ -186,6 +216,15 @@ impl Engine {
                 )
             })
     }
+    // Grid geometry: nav.size is 1..=64, so ceil(sqrt(size)) <= 8 and the
+    // x/y/end ratios divide small exact integers.
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "steps[0] is read after the is_empty check; size <= 64 keeps every cast exact"
+    )]
     fn tick_seq(&mut self, beat: f64, events: &mut Vec<Event>) {
         if !self.state.runtime.pending_first_step && self.action("hold", beat) {
             let held = self.state.runtime.envelope.as_ref().map(|e| e.step);
@@ -307,6 +346,10 @@ impl Engine {
             )
         }
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "current_step() < 64 = steps.len(); jump_counts is resized past position just before it is written"
+    )]
     fn advance(
         &mut self,
         steps: &[usize],
@@ -327,11 +370,11 @@ impl Engine {
                 .jump_counts
                 .get(position)
                 .copied()
-                .unwrap_or(0);
+                .unwrap_or(0.0);
             if position >= self.state.runtime.jump_counts.len() {
-                self.state.runtime.jump_counts.resize(position + 1, 0);
+                self.state.runtime.jump_counts.resize(position + 1, 0.0);
             }
-            self.state.runtime.jump_counts[position] = count + 1;
+            self.state.runtime.jump_counts[position] = count + 1.0;
             if probability(jump.probability, &mut self.state.rng) && jump_rule(&jump.rule, count) {
                 return self.enter_range(position_of(dest, size, flip, loop_end), steps, direction);
             }
@@ -357,6 +400,10 @@ impl Engine {
         });
         self.send_envelopes(beat, events);
     }
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "envelope.step < 64 = has_points.len()"
+    )]
     fn skip_empty(&mut self, beat: f64, inclusive: bool) {
         if let Some(e) = &mut self.state.runtime.envelope {
             if e.next_beat > beat
@@ -378,6 +425,7 @@ impl Engine {
             };
         }
     }
+    #[allow(clippy::indexing_slicing, reason = "envelope.step < 64 = steps.len()")]
     fn send_envelopes(&mut self, beat: f64, events: &mut Vec<Event>) {
         let Some(e) = &mut self.state.runtime.envelope else {
             return;
@@ -427,6 +475,13 @@ impl Engine {
             }
         }
     }
+    // ratchet (hits) is 1..=4 and pattern_length 1..=16 (validation::patch),
+    // so dot < 16 = condition_counts.len() and the hit casts are exact.
+    #[allow(
+        clippy::indexing_slicing,
+        clippy::cast_precision_loss,
+        reason = "index enumerates runtime.voices; dot < pattern_length <= 16; current_step() < 64; hits <= 4"
+    )]
     fn tick_voice(&mut self, index: usize, beat: f64, events: &mut Vec<Event>) {
         let (step, time) = self.context(beat);
         let voice = self.index.voice(index, step, time);
@@ -445,7 +500,7 @@ impl Engine {
         let dot = r.pattern_index % voice.pattern_length;
         r.pattern_index = (dot + 1) % voice.pattern_length;
         let pass = r.condition_counts[dot];
-        r.condition_counts[dot] = pass + 1;
+        r.condition_counts[dot] = pass + 1.0;
         let last = r.last_played;
         r.last_played = Some(false);
         if !voice.enabled {
@@ -537,7 +592,9 @@ impl Engine {
                     .as_ref()
                     .is_some_and(|a| a.note == note && a.channel == voice.channel)
             {
-                r.active_note.as_mut().unwrap().off_beat = off;
+                if let Some(active) = r.active_note.as_mut() {
+                    active.off_beat = off;
+                }
                 continue;
             }
             if let Some(a) = &previous {
@@ -592,6 +649,10 @@ fn next_sample(beat: f64, start: f64, length: f64) -> f64 {
         f64::INFINITY
     }
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "i < size <= 64 = p.steps.len() (validation::patch, modulation choices)"
+)]
 fn loop_end_at(p: &Patch, size: usize, mode: &str) -> usize {
     match mode {
         "all" => size - 1,
@@ -599,6 +660,10 @@ fn loop_end_at(p: &Patch, size: usize, mode: &str) -> usize {
         _ => (0..size).rev().find(|i| content(&p.steps[*i])).unwrap_or(0),
     }
 }
+#[allow(
+    clippy::indexing_slicing,
+    reason = "view() returns an index below size <= 64 = p.steps.len()"
+)]
 fn playable_at(p: &Patch, size: usize, mode: &str, flip: bool) -> Vec<usize> {
     let end = loop_end_at(p, size, mode);
     (0..=end)

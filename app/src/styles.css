@@ -526,9 +526,12 @@
   }
 
   /* The collision marks of the dot under the mouse, and their partners on
-     the other voices' dots: a small, steady bob so the group stands out. */
+     the other voices' dots: two quick bobs as the mouse arrives, so the
+     group stands out, then still. Bounded, and `transform` only: the
+     steady loop this once was kept every hovered dot's marks compositing
+     for as long as the mouse rested, which janked the lanes' motion. */
   .collision-bounce {
-    animation: midiseq-collision-bounce 0.9s ease-in-out infinite;
+    animation: midiseq-collision-bounce 280ms ease-in-out 2;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -688,7 +691,7 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
 }
 

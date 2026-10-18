@@ -1,5 +1,6 @@
 import { createDemoPatch } from "@midiseq/core"
 import { OutputRouter } from "../services/OutputRouter"
+import { createPlaybackProfile } from "../services/PlaybackWorker"
 import { SequencerPlayer } from "../services/SequencerPlayer"
 import { createWorkerTicker } from "../services/Ticker"
 import { playbackFixture } from "./fixtures"
@@ -43,6 +44,8 @@ export const measurePlaybackWorker = async (repeats = 3, durationMs = 2000) => {
       )
       const player = new SequencerPlayer(patch, router, { seed: 17 })
       player.setSendClock(true)
+      // Opt into the per-phase profile; players keep only health fields (#381).
+      player.workerMetrics.profile = createPlaybackProfile()
       const start = performance.now()
       player.play()
       // Cold first batch includes startup, module loading, command/patch

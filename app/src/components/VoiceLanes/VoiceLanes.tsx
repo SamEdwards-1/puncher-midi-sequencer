@@ -650,9 +650,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     if (shiftSelect(event, voice, dot)) {
       return
     }
+    const wasSelected = selectedDot?.voice === voice && selectedDot.dot === dot
     clearSelection()
-    // only an open voice's dots switch: a closed voice's open it on the dot
-    if (isOpen(voice)) {
+    // Only the selected dot of an open voice switches: a first click on any
+    // other dot selects it, and a closed voice's dot opens the voice on it
+    if (isOpen(voice) && wasSelected) {
       togglePatternDot(voice, dot)
       if (phone && touched) {
         tick()

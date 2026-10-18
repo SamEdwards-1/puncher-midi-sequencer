@@ -1,5 +1,12 @@
+import { decodeBinaryMessage, type PatchJSON } from "@midiseq/core"
+import { BatchPatchSender } from "./BatchTransport"
 import { FileService, FileStream, MIDI_FILE } from "./FileService"
-import type { MidiExportReply, MidiExportRequest } from "./midiExportProtocol"
+import {
+  MIN_MIDI_FILE_BYTES,
+  type MidiExportRequest,
+  type MidiExportWireReply,
+} from "./midiExportProtocol"
+import { snapshotExportPatch } from "./snapshotExportPatch"
 
 export class MidiExportCancelled extends Error {}
 
@@ -7,6 +14,19 @@ export class MidiExportCancelled extends Error {}
 export class MidiExporter {
   private active: { cancel: () => void } | null = null
   private disposed = false
+  private worker: Worker | null = null
+  private sender = new BatchPatchSender()
+  private patchSnapshot: PatchJSON | null = null
+  private nextId = 0
+  private idle: ReturnType<typeof setTimeout> | null = null
+  private endWorker() {
+    if (this.idle !== null) clearTimeout(this.idle)
+    this.idle = null
+    this.worker?.terminate()
+    this.worker = null
+    this.sender = new BatchPatchSender()
+    this.patchSnapshot = null
+  }
   private listeners = new Set<() => void>()
   private name: string | null = null
 
@@ -54,7 +74,7 @@ export class MidiExporter {
     const job = {
       cancel: () => {
         cancelled = true
-        worker?.terminate()
+        if (worker !== null && worker === this.worker) this.endWorker()
         rejectCancel(new MidiExportCancelled("Export cancelled"))
         if (this.active === job) {
           this.active = null
@@ -75,23 +95,72 @@ export class MidiExporter {
         () => {},
       )
       this.changed(name)
-      // Snapshot settings/patch before the picker yields to edits elsewhere.
-      const snapshot = structuredClone(request)
+      // Encode while the initiating values are still current. The owned packet is
+      // the snapshot, so a dense patch is not cloned and then encoded a second time.
+      if (
+        Object.keys(request).some(
+          (key) => !["patch", "options", "step"].includes(key),
+        )
+      )
+        throw new Error("Invalid MIDI export request")
+      const id = ++this.nextId
+      const sender = this.sender
+      const preparedWorker = this.worker
+      if (this.idle !== null) clearTimeout(this.idle)
+      this.idle = null
+      const patchSnapshot = snapshotExportPatch(
+        request.patch,
+        this.patchSnapshot,
+      )
+      const prepared = sender.prepare(id, id, patchSnapshot, {
+        kind: "export",
+        options: request.options,
+        step: request.step,
+        budget: 256,
+      })
+      const packet = prepared.buffer
+      const identity = prepared.identity
       stream = await Promise.race([destination, cancellation])
+      if (cancelled) throw new MidiExportCancelled("Export cancelled")
       if (stream === null) return null
-      worker = this.createWorker()
+      if (this.worker !== preparedWorker)
+        throw new Error(
+          "MIDI worker restarted while choosing destination; retry export",
+        )
+      this.worker ??= this.createWorker()
+      worker = this.worker
       const bytes = await Promise.race([
         new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
           if (worker === null) throw new Error("MIDI export worker unavailable")
-          worker.onmessage = ({ data }: MessageEvent<MidiExportReply>) => {
-            if (
-              data?.kind === "done" &&
-              data.buffer instanceof ArrayBuffer &&
-              data.buffer.byteLength >= 14
-            )
+          worker.onmessage = ({ data }: MessageEvent<MidiExportWireReply>) => {
+            if (cancelled || this.worker !== worker) return
+            try {
+              if (!(data?.packet instanceof ArrayBuffer))
+                throw new Error("Invalid MIDI export reply")
+              const reply = decodeBinaryMessage(data.packet)
+              if (
+                reply.job !== identity.job ||
+                reply.revision !== identity.revision ||
+                reply.sequence !== identity.sequence ||
+                reply.run !== 0 ||
+                reply.engine !== null
+              )
+                return
+              if (reply.kind === "error")
+                throw new Error(reply.records[0].message)
+              if (
+                reply.kind !== "results" ||
+                reply.records.length !== 1 ||
+                reply.records[0].kind !== "previewStatus" ||
+                !reply.records[0].done ||
+                !(data.buffer instanceof ArrayBuffer) ||
+                data.buffer.byteLength < MIN_MIDI_FILE_BYTES
+              )
+                throw new Error("Invalid MIDI export reply")
               resolve(new Uint8Array(data.buffer))
-            else if (data?.kind === "error") reject(new Error(data.message))
-            else reject(new Error("Invalid MIDI export reply"))
+            } catch (error) {
+              reject(error)
+            }
           }
           worker.onerror = (event) => {
             event.preventDefault()
@@ -103,16 +172,31 @@ export class MidiExporter {
           }
           worker.onmessageerror = () =>
             reject(new Error("MIDI export reply could not be read"))
-          worker.postMessage(snapshot)
+          // Commit before posting: the next export's delta must build on what
+          // was sent. A post that throws ends the worker, resetting the sender.
+          prepared.commit()
+          this.patchSnapshot = patchSnapshot
+          worker.postMessage(packet, [packet])
         }),
         cancellation,
       ])
-      worker.terminate()
+      if (cancelled) throw new MidiExportCancelled("Export cancelled")
+      worker.onmessage = null
+      const idleWorker = worker
+      worker.onerror = (event) => {
+        event.preventDefault()
+        if (this.worker === idleWorker) this.endWorker()
+      }
+      worker.onmessageerror = () => {
+        if (this.worker === idleWorker) this.endWorker()
+      }
       worker = null
+      this.idle = setTimeout(() => this.endWorker(), 30_000)
       await Promise.race([stream.write(bytes), cancellation])
       return await Promise.race([stream.close(), cancellation])
     } catch (error) {
       cancelled = true
+      if (worker !== null && worker === this.worker) this.endWorker()
       const cleanup = abort(stream ?? acquired)
       // Opening a native writable can still be pending. Its eventual abort
       // must not delay settlement of a cancelled/disposed export request.
@@ -120,8 +204,10 @@ export class MidiExporter {
       else await Promise.race([cleanup, cancellation])
       throw error
     } finally {
-      worker?.terminate()
+      if (worker !== null && worker === this.worker) this.endWorker()
       if (this.active === job) {
+        if (this.worker !== null && worker === null && this.idle === null)
+          this.idle = setTimeout(() => this.endWorker(), 30_000)
         this.active = null
         this.changed(null)
       }
@@ -131,6 +217,7 @@ export class MidiExporter {
   dispose() {
     this.disposed = true
     this.cancel()
+    this.endWorker()
     this.listeners.clear()
   }
 }

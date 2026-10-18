@@ -565,7 +565,7 @@ export const PresetList: FC<{
                   })}
                   data-preset-delete={id}
                   className={cn(
-                    "flex flex-none items-center justify-center rounded-control text-fg-tertiary hover:bg-highlight hover:text-fg focus-visible:outline-1 focus-visible:outline-theme",
+                    "ds-round-ring flex flex-none items-center justify-center rounded-control text-fg-tertiary hover:bg-highlight hover:text-fg",
                     sheet ? "h-11 w-11" : "h-6 w-6",
                   )}
                   onClick={() => remove(preset)}

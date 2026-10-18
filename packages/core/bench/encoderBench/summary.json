@@ -1,0 +1,351 @@
+{
+  "source": {
+    "base": "8be1726e4ff4a124b62c49d3e39b1af1a604aacd",
+    "candidate": "8537ece1b985b6d60807bccc65fe741273db47e1",
+    "controlMethod": "same clean candidate tree with only values.ts replaced in-memory by git show exact base; all other runtime sources identical to base",
+    "baselineValuesSHA256": "1360f487582d32b087c877994372d35af883abb97d33bebcf9e87deb35ba0598",
+    "wasmSHA256": "d1bf17a7b02770f589cd3aae9a92c5f87295f4217dc32ce4633f74792f4cd0db"
+  },
+  "sampleSupport": "5 independent pages per variant/fixture; page medians3fresh owner jobs or5additive diagnostics; correlated insidepage",
+  "errors": [],
+  "parityMismatches": [],
+  "measurements": [
+    {
+      "points": 2,
+      "metric": "encodeMs",
+      "baselinePageMedians": [
+        0.699999988079071,
+        0.9000000357627869,
+        1.0999999642372131,
+        1.0999999642372131,
+        0.9000000357627869
+      ],
+      "candidatePageMedians": [
+        0.6000000238418579,
+        0.7999999523162842,
+        1.2000000476837158,
+        1.199999988079071,
+        0.8999999761581421
+      ],
+      "medianBaseline": 0.9000000357627869,
+      "medianCandidate": 0.8999999761581421,
+      "medianPairedRatio": 0.9999999337726195
+    },
+    {
+      "points": 2,
+      "metric": "snapshotColdMs",
+      "baselinePageMedians": [
+        0.20000004768371582,
+        0.20000004768371582,
+        0.20000004768371582,
+        0.30000001192092896,
+        0.30000001192092896
+      ],
+      "candidatePageMedians": [
+        0.19999998807907104,
+        0.19999998807907104,
+        0.30000001192092896,
+        0.30000001192092896,
+        0.30000001192092896
+      ],
+      "medianBaseline": 0.20000004768371582,
+      "medianCandidate": 0.30000001192092896,
+      "medianPairedRatio": 1.0
+    },
+    {
+      "points": 2,
+      "metric": "snapshotWarmMs",
+      "baselinePageMedians": [
+        0.19999998807907104,
+        0.30000001192092896,
+        0.30000001192092896,
+        0.3999999761581421,
+        0.40000003576278687
+      ],
+      "candidatePageMedians": [
+        0.19999998807907104,
+        0.30000001192092896,
+        0.40000003576278687,
+        0.30000001192092896,
+        0.30000001192092896
+      ],
+      "medianBaseline": 0.30000001192092896,
+      "medianCandidate": 0.30000001192092896,
+      "medianPairedRatio": 1.0
+    },
+    {
+      "points": 2,
+      "metric": "objectPostMs",
+      "baselinePageMedians": [
+        0.19999998807907104,
+        0.20000004768371582,
+        0.2999999523162842,
+        0.30000001192092896,
+        0.19999998807907104
+      ],
+      "candidatePageMedians": [
+        0.19999998807907104,
+        0.30000001192092896,
+        0.30000001192092896,
+        0.3999999761581421,
+        0.30000001192092896
+      ],
+      "medianBaseline": 0.20000004768371582,
+      "medianCandidate": 0.30000001192092896,
+      "medianPairedRatio": 1.3333332008785723
+    },
+    {
+      "points": 2,
+      "metric": "preview_syncMs",
+      "baselinePageMedians": [
+        1.800000011920929,
+        2,
+        2.199999988079071,
+        1.800000011920929,
+        1.699999988079071
+      ],
+      "candidatePageMedians": [
+        1.300000011920929,
+        1.800000011920929,
+        2.099999964237213,
+        1.699999988079071,
+        1.5
+      ],
+      "medianBaseline": 1.800000011920929,
+      "medianCandidate": 1.699999988079071,
+      "medianPairedRatio": 0.9000000059604645
+    },
+    {
+      "points": 2,
+      "metric": "preview_totalMs",
+      "baselinePageMedians": [
+        28.100000023841858,
+        27.600000023841858,
+        42.30000001192093,
+        27.399999976158142,
+        31.80000001192093
+      ],
+      "candidatePageMedians": [
+        21.200000047683716,
+        22.600000023841858,
+        30.19999998807907,
+        30.200000047683716,
+        27.80000001192093
+      ],
+      "medianBaseline": 28.100000023841858,
+      "medianCandidate": 27.80000001192093,
+      "medianPairedRatio": 0.8188405798666368
+    },
+    {
+      "points": 2,
+      "metric": "midi_syncMs",
+      "baselinePageMedians": [
+        1.7999999523162842,
+        1.9000000357627869,
+        2.300000011920929,
+        2,
+        1.800000011920929
+      ],
+      "candidatePageMedians": [
+        1.5999999642372131,
+        1.399999976158142,
+        2,
+        2.299999952316284,
+        1.699999988079071
+      ],
+      "medianBaseline": 1.9000000357627869,
+      "medianCandidate": 1.699999988079071,
+      "medianPairedRatio": 0.888888892568188
+    },
+    {
+      "points": 2,
+      "metric": "midi_totalMs",
+      "baselinePageMedians": [
+        33.40000003576279,
+        33.5,
+        53,
+        37.10000002384186,
+        37.69999998807907
+      ],
+      "candidatePageMedians": [
+        26.100000023841858,
+        30.700000047683716,
+        37.60000002384186,
+        40.69999998807907,
+        39.90000003576279
+      ],
+      "medianBaseline": 37.10000002384186,
+      "medianCandidate": 37.60000002384186,
+      "medianPairedRatio": 0.9164179118711557
+    },
+    {
+      "points": 256,
+      "metric": "encodeMs",
+      "baselinePageMedians": [
+        8.399999976158142,
+        13.600000023841858,
+        8.199999988079071,
+        11.600000023841858,
+        11.899999976158142
+      ],
+      "candidatePageMedians": [
+        7.300000011920929,
+        8.899999976158142,
+        8.699999988079071,
+        12.5,
+        6.699999988079071
+      ],
+      "medianBaseline": 11.600000023841858,
+      "medianCandidate": 8.699999988079071,
+      "medianPairedRatio": 0.8690476229334094
+    },
+    {
+      "points": 256,
+      "metric": "snapshotColdMs",
+      "baselinePageMedians": [
+        3,
+        4.699999988079071,
+        2.699999988079071,
+        4.600000023841858,
+        3.5
+      ],
+      "candidatePageMedians": [
+        3.400000035762787,
+        3.400000035762787,
+        4.699999988079071,
+        4.800000011920929,
+        3.799999952316284
+      ],
+      "medianBaseline": 3.5,
+      "medianCandidate": 3.799999952316284,
+      "medianPairedRatio": 1.085714272090367
+    },
+    {
+      "points": 256,
+      "metric": "snapshotWarmMs",
+      "baselinePageMedians": [
+        3.400000035762787,
+        6,
+        3.300000011920929,
+        5.599999964237213,
+        4
+      ],
+      "candidatePageMedians": [
+        3.899999976158142,
+        5.199999988079071,
+        6,
+        5.699999988079071,
+        3.100000023841858
+      ],
+      "medianBaseline": 4,
+      "medianCandidate": 5.199999988079071,
+      "medianPairedRatio": 1.017857147228657
+    },
+    {
+      "points": 256,
+      "metric": "objectPostMs",
+      "baselinePageMedians": [
+        3.199999988079071,
+        5.600000023841858,
+        2.900000035762787,
+        4.800000011920929,
+        4.699999988079071
+      ],
+      "candidatePageMedians": [
+        3.5,
+        4.100000023841858,
+        3.800000011920929,
+        5.199999988079071,
+        2.900000035762787
+      ],
+      "medianBaseline": 4.699999988079071,
+      "medianCandidate": 3.800000011920929,
+      "medianPairedRatio": 1.0833333281593192
+    },
+    {
+      "points": 256,
+      "metric": "preview_syncMs",
+      "baselinePageMedians": [
+        14.200000047683716,
+        21.80000001192093,
+        17.600000023841858,
+        25,
+        20.5
+      ],
+      "candidatePageMedians": [
+        16.100000023841858,
+        15.900000035762787,
+        17.900000035762787,
+        15.399999976158142,
+        12
+      ],
+      "medianBaseline": 20.5,
+      "medianCandidate": 15.900000035762787,
+      "medianPairedRatio": 0.7293577994067966
+    },
+    {
+      "points": 256,
+      "metric": "preview_totalMs",
+      "baselinePageMedians": [
+        55,
+        80.30000001192093,
+        74.60000002384186,
+        104,
+        96.69999998807907
+      ],
+      "candidatePageMedians": [
+        70.10000002384186,
+        72,
+        68.40000003576279,
+        77.69999998807907,
+        68.60000002384186
+      ],
+      "medianBaseline": 80.30000001192093,
+      "medianCandidate": 70.10000002384186,
+      "medianPairedRatio": 0.8966376088332658
+    },
+    {
+      "points": 256,
+      "metric": "midi_syncMs",
+      "baselinePageMedians": [
+        16.200000047683716,
+        18.19999998807907,
+        19.80000001192093,
+        22.80000001192093,
+        23.5
+      ],
+      "candidatePageMedians": [
+        16.100000023841858,
+        20.30000001192093,
+        16,
+        19.69999998807907,
+        15.699999988079071
+      ],
+      "medianBaseline": 19.80000001192093,
+      "medianCandidate": 16.100000023841858,
+      "medianPairedRatio": 0.8640350867446916
+    },
+    {
+      "points": 256,
+      "metric": "midi_totalMs",
+      "baselinePageMedians": [
+        58.30000001192093,
+        75.40000003576279,
+        77.80000001192093,
+        96.60000002384186,
+        99.30000001192093
+      ],
+      "candidatePageMedians": [
+        69.90000003576279,
+        80.39999997615814,
+        71.19999998807907,
+        86,
+        72.5
+      ],
+      "medianBaseline": 77.80000001192093,
+      "medianCandidate": 72.5,
+      "medianPairedRatio": 0.9151670948222291
+    }
+  ],
+  "comparisonQualification": "Main-thread values.ts control override only. Identical candidate worker bundles are held constant in both variants. Synchronous main encoder/admission comparison is matched; total times are inclusive diagnostics, not full-runtime baseline/candidate performance."
+}

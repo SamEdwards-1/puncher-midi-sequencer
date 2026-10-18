@@ -189,12 +189,15 @@ describe("a phone's Step tab", () => {
     const vibrate = vi.fn(() => true)
     vi.stubGlobal("navigator", { ...navigator, vibrate })
     openVoice(1)
+    // a first click only selects the dot; the next one switches it
+    fireEvent.click(dot(1, 2))
     fireEvent.pointerDown(dot(1, 2), { pointerType: "touch", button: 0 })
     fireEvent.pointerUp(dot(1, 2), { pointerType: "touch" })
     fireEvent.click(dot(1, 2))
     expect(vibrate).toHaveBeenCalledTimes(1)
 
     // the mouse has no buzz to it
+    fireEvent.click(dot(1, 3))
     fireEvent.pointerDown(dot(1, 3), { pointerType: "mouse", button: 0 })
     fireEvent.click(dot(1, 3))
     expect(vibrate).toHaveBeenCalledTimes(1)

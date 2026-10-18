@@ -1,0 +1,93 @@
+{
+  "schema": "final343-publication-checks-and-review-v1",
+  "scope": "Strict documentation/numerical-data-only descendant of tested26355; no app/core/native/test/build/config/lock/harness executable change.",
+  "newMeasurements": false,
+  "projection": {
+    "files": 88,
+    "manifestSHA256": "58e8bb9294d23b691268149e9b67bad9f77b97f3828a8696bb0e0c11e1a24a8a",
+    "independentResult": "GO",
+    "independentReceiptRelativeName": "final-docs-independent-projection-review.json",
+    "independentReceiptSHA256": "7a7e621402994eaffbfef80c4b6cc57cd913a012083600d1c8fb24bf1f302731",
+    "numbers": 470814,
+    "nulls": 29977,
+    "metadataOnlyChangedStrings": 517,
+    "injectiveProfileAliases": 24,
+    "negativeControlsRejected": [
+      "numerical mutation",
+      "sample deletion",
+      "nonpath failure mutation",
+      "negative-zero loss"
+    ],
+    "independentReviewedManifestBeforeLFNormalizationSHA256": "cdd19014dd05f9b5c4899b140e98acec5cb84ef9a56de9804a15c6622af67842",
+    "normalizationQualification": "The88 projected files are unchanged. Only projection-manifest serialization was normalized CRLF\u2192LF to match .gitattributes; original independent7a7e review remains semantic evidence and staged Git-byte review is required before publication."
+  },
+  "analyzer": {
+    "schema": "final343-projected-analyzer-reproduction-v1",
+    "newMeasurements": false,
+    "baselineExitCode": 0,
+    "candidateExitCode": 1,
+    "expectedFailures": 128,
+    "exactOriginalFailureLinesReproduced": true,
+    "allThresholds": 975,
+    "allBaselineSummariesExactlyMatchFrozenBaseline": true,
+    "analyzerGitBlob": "f2ab6ae82ba69bc87955963d0bbc1ab3f7ab814f",
+    "files": [
+      {
+        "path": "baseline-summary.json",
+        "sha256": "31da3153a0d5e05c44a94ddb63d3df5797d40f6d5b5e67cb741e9ea5398feca7",
+        "bytes": 162456
+      },
+      {
+        "path": "candidate-summary.json",
+        "sha256": "b64b52f11a66ad5d22daa3a36ad0c658e680abe0ff7afe214754973810b1f08a",
+        "bytes": 162750
+      }
+    ],
+    "independentReceiptRelativeName": "final-docs-independent-gate-reproduction.json",
+    "independentReceiptSHA256": "e4b423cc0807f0616492fd71831b57988e3ec6477dc54dd767a08913fed1ef07",
+    "independentAll975JSONAndCSVRowsMatch": true
+  },
+  "focusedChecks": [
+    {
+      "command": "pnpm typecheck",
+      "exitCode": 0,
+      "successfulTasks": 3,
+      "validCacheHits": 3
+    },
+    {
+      "command": "pnpm check",
+      "exitCode": 0,
+      "checkedFiles": 592,
+      "preexistingWarnings": 4,
+      "fixesApplied": false
+    },
+    {
+      "command": "node --test performance/boundary/analyze.test.mjs",
+      "exitCode": 0,
+      "passed": 17,
+      "failed": 0
+    }
+  ],
+  "finalOriginalOutcomeAudit": {
+    "receipt": "canonical/final-audit/canonical24-independent-failure-final-coverage-review.json",
+    "originalSHA256": "70dc9816",
+    "originalFullSHA256": "70dc98161fd44175e23c9a3c14d35c944f47a884029587c2fdbbd5b442464698",
+    "commandsAttempted": 24,
+    "validChunks": 21,
+    "failedChunks": 3,
+    "validRows": 720,
+    "plannedRows": 740,
+    "validMatchedLongRows": 0
+  },
+  "integrationSuite": {
+    "head": "26355fa450715ac8c6072a73093b443bc3c0d88d",
+    "owner": "root",
+    "exitCode": 0,
+    "coreTests": 675,
+    "coreValidUnchangedInputCacheHit": true,
+    "appTestsFresh": 1458
+  },
+  "finalPRReviewAndCI": "Pending at publication freeze; root owns merge/issue disposition",
+  "complete343": false,
+  "mergeAuthorized": false
+}

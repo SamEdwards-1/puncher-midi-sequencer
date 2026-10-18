@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { createDefaultPatch, Engine, WasmRuntime } from "@midiseq/core"
+import {
+  createDefaultPatch,
+  decodeBinaryMessage,
+  Engine,
+  WasmRuntime,
+} from "@midiseq/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { audioTimeline } from "../audio/renderAudio"
+import { BatchPatchSender } from "./BatchTransport"
 import { runMidiExport } from "./midiExportRunner"
 import { runStepWork } from "./stepWorkRunner"
 
@@ -24,7 +30,25 @@ const patch = createDefaultPatch()
 patch.steps[0].notes = [60, 64]
 patch.steps[1].notes = [67]
 
-beforeEach(() => vi.stubEnv("VITE_BATCH_ENGINE", "wasm"))
+const originalClone = globalThis.structuredClone
+const browserRealm = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? Array.from(value, browserRealm)
+    : value !== null &&
+        typeof value === "object" &&
+        Object.prototype.toString.call(value) === "[object Object]"
+      ? Object.fromEntries(
+          Object.entries(value).map(([key, each]) => [key, browserRealm(each)]),
+        )
+      : value
+beforeEach(() => {
+  vi.stubEnv("VITE_BATCH_ENGINE", "wasm")
+  vi.stubGlobal(
+    "structuredClone",
+    (value: unknown, options?: StructuredSerializeOptions) =>
+      browserRealm(originalClone(value, options)),
+  )
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -80,7 +104,7 @@ describe("batch consumers with the compiled Rust engine", () => {
       }) => Promise<void>,
     }
     vi.stubGlobal("self", worker)
-    const create = vi.spyOn(wasm, "createEngine")
+    const create = vi.spyOn(wasm, "batchBuffer")
     vi.doMock("@midiseq/core", async (original) => ({
       ...(await original<object>()),
       loadWasmRuntime: async () => wasm,
@@ -88,20 +112,32 @@ describe("batch consumers with the compiled Rust engine", () => {
     await import("./roundPreview.worker")
     const engine = new Engine(patch)
     engine.start()
-    await worker.onmessage({
-      data: { id: 1, revision: 1, patch, from: engine.snapshot() },
-    })
-    await worker.onmessage({
-      data: { id: 2, revision: 1, from: engine.snapshot() },
-    })
-    expect(create).toHaveBeenCalledTimes(1)
-    expect(postMessage.mock.calls[1][0].notes).toEqual(
-      postMessage.mock.calls[0][0].notes,
-    )
+    const sender = new BatchPatchSender()
+    for (const id of [1, 2])
+      await worker.onmessage({
+        data: sender.encode(id, 1, patch, {
+          kind: "preview",
+          mode: "round",
+          from: engine.snapshot(),
+          budget: 256,
+        }),
+      })
+    expect(
+      create.mock.calls.filter(([records]) =>
+        records.some((r) => r.kind === "runtimeCreate"),
+      ),
+    ).toHaveLength(1)
+    const notes = (index: number) =>
+      decodeBinaryMessage(postMessage.mock.calls[index][0]).records.filter(
+        (r) => r.kind === "previewNote",
+      )
+    expect(notes(1)).toEqual(notes(0))
     create.mockRestore()
   })
   for (const file of ["stepWork", "roundPreview", "midiExport"] as const) {
-    it(`reports ${file} worker initialization failure through its existing failure channel`, async () => {
+    // An opt-in runtime that fails to load is not a worker failure: the
+    // client would restart the worker only to fail the same way (#373).
+    it(`falls ${file} worker back to the TypeScript engine when the opted-in WASM runtime fails to load`, async () => {
       vi.useFakeTimers()
       const worker = {
         postMessage: vi.fn(),
@@ -110,6 +146,7 @@ describe("batch consumers with the compiled Rust engine", () => {
         }) => Promise<void>,
       }
       vi.stubGlobal("self", worker)
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
       vi.doMock("@midiseq/core", async (original) => ({
         ...(await original<object>()),
         loadWasmRuntime: async () => {
@@ -119,18 +156,57 @@ describe("batch consumers with the compiled Rust engine", () => {
       if (file === "stepWork") await import("./stepWork.worker")
       else if (file === "roundPreview") await import("./roundPreview.worker")
       else await import("./midiExport.worker")
-      await worker.onmessage({
-        data: { id: 1, kind: "preview", patch, step: 0, options },
-      })
-      if (file === "midiExport")
-        expect(worker.postMessage).toHaveBeenCalledWith({
-          kind: "error",
-          message: "WASM unavailable",
-        })
-      else expect(() => vi.runAllTimers()).toThrow("WASM unavailable")
+      const sender = new BatchPatchSender()
+      const operation =
+        file === "midiExport"
+          ? { kind: "export" as const, patch, options, budget: 256 }
+          : {
+              kind: "preview" as const,
+              mode:
+                file === "roundPreview"
+                  ? ("round" as const)
+                  : ("step" as const),
+              step: 0,
+              from: new Engine(patch).snapshot(),
+              budget: 256,
+            }
+      await worker.onmessage({ data: sender.encode(1, 1, patch, operation) })
+      const wire = worker.postMessage.mock.calls[0][0]
+      const reply = decodeBinaryMessage(
+        file === "midiExport" ? wire.packet : wire,
+      )
+      expect(reply.kind).not.toBe("error")
+      expect(reply.records.length).toBeGreaterThan(0)
+      expect(warn).toHaveBeenCalledTimes(1)
+      warn.mockRestore()
     })
   }
-  it("reports audio worker initialization failure before synthesis or encoding", async () => {
+  for (const file of ["midiExport", "audio"] as const) {
+    it(`fails ${file} worker malformed packets through Worker.onerror instead of an unhandled promise`, async () => {
+      vi.useFakeTimers()
+      const worker = {
+        postMessage: vi.fn(),
+        onmessage: undefined as unknown as (event: {
+          data: unknown
+        }) => Promise<void>,
+      }
+      vi.stubGlobal("self", worker)
+      if (file === "midiExport") await import("./midiExport.worker")
+      else await import("../audio/renderAudio.worker")
+      const packet = new ArrayBuffer(0)
+      await worker
+        .onmessage({
+          data:
+            file === "midiExport"
+              ? packet
+              : { type: "render", job: 1, packet, request: {} },
+        })
+        .catch(() => {})
+      expect(() => vi.runAllTimers()).toThrow()
+      expect(worker.postMessage).not.toHaveBeenCalled()
+    })
+  }
+  it("falls the audio worker back to the TypeScript engine when the opted-in WASM runtime fails to load", async () => {
     const worker = {
       postMessage: vi.fn(),
       onmessage: undefined as unknown as (event: {
@@ -138,6 +214,7 @@ describe("batch consumers with the compiled Rust engine", () => {
       }) => Promise<void>,
     }
     vi.stubGlobal("self", worker)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     vi.doMock("@midiseq/core", async (original) => ({
       ...(await original<object>()),
       loadWasmRuntime: async () => {
@@ -145,10 +222,26 @@ describe("batch consumers with the compiled Rust engine", () => {
       },
     }))
     await import("../audio/renderAudio.worker")
-    await worker.onmessage({ data: { type: "render", request: { patch } } })
-    expect(worker.postMessage).toHaveBeenCalledWith(
-      { type: "error", message: "WASM unavailable" },
-      { transfer: [] },
+    const sender = new BatchPatchSender()
+    await worker.onmessage({
+      data: {
+        type: "render",
+        job: 1,
+        packet: sender.encode(1, 1, patch, {
+          kind: "export",
+          options,
+          budget: 256,
+        }),
+        request: {},
+      },
+    })
+    // The job gets as far as synthesis (which this environment lacks):
+    // the runtime's failure to load is no longer the worker's.
+    expect(worker.postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ message: "WASM unavailable" }),
+      expect.anything(),
     )
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 })

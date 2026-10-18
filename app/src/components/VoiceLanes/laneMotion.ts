@@ -5,8 +5,11 @@
 //
 // Sections:
 //   SPRINGS AND TIMINGS        the springs, waits and easings
-//   SNAPSHOT                   what is measured: boxes, keys, capture, rebase
-//   LANE MOTION                the component: when to move, and play()
+//   SNAPSHOT                   what is measured: boxes, keys, the selectors
+//   MOTION HELPERS             two springs at once, ground motion, hand-over
+//   CAPTURE                    capture(): the one read of the lanes; rebase
+//   LANE MOTION                the component: when to move, copies, cleanup
+//   PLAY                       play(): the FLIP of every change
 //   LAID OUT AGAINST THE ROLL  relay(): widths, carried controls, passes
 //   THE CARD                   glide(): the card's stand-ins
 import { Component, RefObject } from "react"
@@ -90,6 +93,7 @@ interface FramePart {
 
 /** A dot as it was drawn: where, and whether it was a dot or a pip. */
 interface DotShot {
+  opacity: number
   box: Box
   on: boolean
   big: boolean
@@ -127,6 +131,7 @@ interface Snapshot {
   carried: Map<Element, Box>
   heads: Map<string, { element: Element; box: Box }>
   marks: Map<Element, Box>
+  opacities: Map<Element, number>
   after: Map<Element, Box>
   frame: FramePart[]
   /** what only an open voice has, copied to fade out once it has gone */
@@ -203,8 +208,8 @@ const partOf = (
   kind: string,
   lane: string,
   box: Box,
+  style: CSSStyleDeclaration = getComputedStyle(element),
 ): FramePart => {
-  const style = getComputedStyle(element)
   return {
     kind,
     lane,
@@ -279,6 +284,8 @@ const passesOf = (keys: Iterable<string>) => {
 
 const centre = (box: Box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 })
 
+// === MOTION HELPERS ===
+
 /**
  * A move made of two springs at once, as keyframes sixty times a second: a
  * thing carried along with another, whose centre goes from `carried[0]` to
@@ -317,7 +324,30 @@ const twoSprings = ({
   )
   const count = Math.max(2, Math.round(duration * 60))
   const keyframes: Keyframe[] = []
-  for (let index = 0; index <= count; index++) {
+  // Preserve the original frame grid during either active spring. Skip only
+  // the wait where the carry's entire decaying tail is below a quarter of
+  // a pixel/scale tolerance for this actual geometry, not a fixed distance.
+  const travel = Math.hypot(c1.x - c0.x, c1.y - c0.y)
+  const growth = Math.abs(scale[1] - scale[0])
+  const tolerance = Math.min(
+    travel === 0 ? Infinity : 0.125 / travel,
+    growth === 0 ? Infinity : 0.00125 / growth,
+  )
+  const omega = (2 * Math.PI) / carry.duration
+  const zeta = 1 - Math.min(Math.max(carry.bounce, 0), 0.95)
+  const envelope = (t: number) =>
+    zeta >= 1
+      ? Math.exp(-omega * t) * (1 + omega * t)
+      : Math.exp(-zeta * omega * t) / Math.sqrt(1 - zeta * zeta)
+  let tail = 0
+  while (tail < duration && envelope(tail) > tolerance) tail += 1 / 60
+  const carryEnd = Math.min(count, Math.ceil((tail / duration) * count) + 1)
+  const peelStart = Math.max(0, Math.floor((delay / duration) * count) - 1)
+  const indices: number[] = []
+  for (let i = 0; i <= carryEnd; i++) indices.push(i)
+  for (let i = Math.max(carryEnd + 1, peelStart); i <= count; i++)
+    indices.push(i)
+  for (const index of indices) {
     const t = (duration * index) / count
     const a = index === count ? 1 : springAt(carry, t).value
     const b =
@@ -345,6 +375,82 @@ const geometry = (box: Box): Keyframe => ({
   width: `${box.w}px`,
   height: `${box.h}px`,
 })
+
+// A ground's bottom stroke is drawn separately so its thickness never scales.
+const groundBorders = new WeakMap<HTMLElement, string>()
+
+const groundMotion = (from: Box, to: Box, border: number, spring: Spring) => {
+  const timing = springTiming(spring)
+  // Preserve the existing cached cubic fallback on older browsers.
+  if (!timing.easing.startsWith("linear(")) return null
+  const values = timing.easing.slice(7, -1).split(",").map(Number)
+  const basis = { ...to, w: Math.max(1, to.w), h: Math.max(1, border, to.h) }
+  const at = (value: number, offset?: number) => {
+    const x = from.x + (to.x - from.x) * value
+    const y = from.y + (to.y - from.y) * value
+    const w = Math.max(0, from.w + (to.w - from.w) * value)
+    const h = Math.max(border, from.h + (to.h - from.h) * value)
+    return {
+      surface: {
+        translate: `${x - to.x}px ${y - to.y}px`,
+        scale: `${w / basis.w} ${h / basis.h}`,
+        ...(offset === undefined ? {} : { offset }),
+      } as Keyframe,
+      stroke: {
+        translate: `${x - to.x}px ${y + h - (to.y + Math.max(border, to.h))}px`,
+        scale: `${w / basis.w} 1`,
+        ...(offset === undefined ? {} : { offset }),
+      } as Keyframe,
+    }
+  }
+  const clips = values.some(
+    (value) =>
+      from.w + (to.w - from.w) * value < 0 ||
+      from.h + (to.h - from.h) * value < border,
+  )
+  let samples: ReturnType<typeof at>[]
+  if (!clips) samples = [at(0), at(1)]
+  else {
+    // These are the actual rounded easing knots, plus exact used-size crossings.
+    const offsets = new Set(
+      values.map((_, index) => index / (values.length - 1)),
+    )
+    const limits = [
+      to.w === from.w ? null : -from.w / (to.w - from.w),
+      to.h === from.h ? null : (border - from.h) / (to.h - from.h),
+    ]
+    for (let index = 0; index < values.length - 1; index++) {
+      const a = values[index],
+        b = values[index + 1]
+      for (const limit of limits)
+        if (
+          limit !== null &&
+          a !== b &&
+          limit > Math.min(a, b) &&
+          limit < Math.max(a, b)
+        )
+          offsets.add((index + (limit - a) / (b - a)) / (values.length - 1))
+    }
+    samples = [...offsets]
+      .sort((a, b) => a - b)
+      .map((offset) => {
+        const progress = offset * (values.length - 1)
+        const index = Math.min(values.length - 2, Math.floor(progress))
+        return at(
+          values[index] +
+            (values[index + 1] - values[index]) * (progress - index),
+          offset,
+        )
+      })
+  }
+  return {
+    basis,
+    surface: samples.map((sample) => sample.surface),
+    stroke: samples.map((sample) => sample.stroke),
+    timing: clips ? { ...timing, easing: "linear" } : timing,
+    finalScale: `${Math.max(0, to.w) / basis.w} ${Math.max(border, to.h) / basis.h}`,
+  }
+}
 
 const mix = (a: Box, b: Box, share: number): Box => ({
   x: a.x + (b.x - a.x) * share,
@@ -381,11 +487,23 @@ const handOver = (
   return { keyframes, duration: Math.round(duration * 1000) }
 }
 
+// === CAPTURE ===
+
 /**
  * Takes down how the lanes are drawn, mid-flight or at rest: every lane,
  * dot, header and mark, what follows them, the card, and, before they go,
  * copies of what only an open voice has, to fade out once it has gone.
  */
+const liveAll = <T extends Element = Element>(
+  section: Element,
+  selector: string,
+): T[] =>
+  [...section.querySelectorAll<T>(selector)].filter(
+    // Not the outgoing copies (see ownCopy): they stand where what they copy
+    // was, so they would be measured as it, and moved or copied again.
+    (element) => !element.closest("[data-lane-outgoing]"),
+  )
+
 const capture = (
   section: HTMLElement,
   open: readonly number[],
@@ -394,29 +512,52 @@ const capture = (
   grounded: HTMLElement[],
   copyLeaving: boolean,
   copyUnlaid: boolean,
+  copies: Iterable<HTMLElement> = [],
 ): Snapshot | null => {
   const origin = section.getBoundingClientRect()
   if (origin.height === 0) {
     return null
   }
+  // One read phase, one cache: a lane can also be its ground and frame,
+  // and a departing mark is both copied and measured. The next FLIP
+  // snapshot must measure afresh, including an interrupted visual box.
+  const boxes = new Map<Element, Box>()
+  const styles = new Map<Element, CSSStyleDeclaration>()
+  const measure = (element: Element): Box => {
+    const known = boxes.get(element)
+    // Snapshot roles own their values, even when they share a measurement.
+    if (known !== undefined) return { ...known }
+    const box = boxOf(element, origin)
+    boxes.set(element, box)
+    return box
+  }
+  const styleOf = (element: Element) => {
+    let style = styles.get(element)
+    if (style === undefined) {
+      style = getComputedStyle(element)
+      styles.set(element, style)
+    }
+    return style
+  }
   const lanes = new Map<string, Box>()
   const colors = new Map<string, string>()
-  for (const lane of section.querySelectorAll<HTMLElement>("[data-lane]")) {
-    lanes.set(lane.dataset.lane ?? "", boxOf(lane, origin))
+  for (const lane of liveAll<HTMLElement>(section, "[data-lane]")) {
+    lanes.set(lane.dataset.lane ?? "", measure(lane))
     if (copyUnlaid) {
       colors.set(
         lane.dataset.lane ?? "",
-        getComputedStyle(lane).getPropertyValue("--midiseq-voice"),
+        styleOf(lane).getPropertyValue("--midiseq-voice"),
       )
     }
   }
   const dots = new Map<string, DotShot>()
   const dotElements = new Map<string, HTMLElement>()
   const selected = new Map<string, number>()
-  for (const dot of section.querySelectorAll<HTMLElement>("[data-dot-of]")) {
+  for (const dot of liveAll<HTMLElement>(section, "[data-dot-of]")) {
     const key = dotKey(dot)
     dots.set(key, {
-      box: boxOf(dot, origin),
+      opacity: Number(styleOf(dot).opacity),
+      box: measure(dot),
       on: dot.dataset.on === "true",
       big: dot.dataset.size === "big",
       selected: dot.dataset.selected === "true",
@@ -426,6 +567,21 @@ const capture = (
       selected.set(laneOf(dot), dotIndex(key))
     }
   }
+  // Capture a departing repeat before stop cancels it, only when no real
+  // logical dot owns that key. Its visual position hands off on reversal.
+  for (const copy of copies) {
+    if (!copy.isConnected || !copy.hasAttribute("data-dot-of")) continue
+    const key = dotKey(copy)
+    if (dots.has(key)) continue
+    dots.set(key, {
+      box: measure(copy),
+      opacity: Number(styleOf(copy).opacity),
+      on: copy.dataset.on === "true",
+      big: copy.dataset.size === "big",
+      selected: copy.dataset.selected === "true",
+    })
+    dotElements.set(key, copy)
+  }
   // The lanes' grounds and the header's, as they are seen: their stand-ins,
   // if the lanes are still changing width, otherwise their own. An open
   // card's ground is the card's stand-in's to draw: its own is only the
@@ -433,17 +589,21 @@ const capture = (
   const grounds = new Map<string, Ground>()
   const groundOf = (element: HTMLElement, key: string) => {
     const stretching = grounded.find((ghost) => ghost.dataset.groundOf === key)
-    const style = getComputedStyle(stretching ?? element)
+    const style = styleOf(stretching ?? element)
     grounds.set(key, {
-      box: boxOf(stretching ?? element, origin),
+      box: measure(stretching ?? element),
       backgroundColor:
         stretching === undefined && element.hasAttribute("data-frame")
           ? "transparent"
           : style.backgroundColor,
-      borderBottom: `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`,
+      borderBottom:
+        (stretching === undefined
+          ? undefined
+          : groundBorders.get(stretching)) ??
+        `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`,
     })
   }
-  for (const lane of section.querySelectorAll<HTMLElement>("[data-lane]")) {
+  for (const lane of liveAll<HTMLElement>(section, "[data-lane]")) {
     groundOf(lane, lane.dataset.lane ?? "")
   }
   const header = section.querySelector<HTMLElement>("[data-lanes-header]")
@@ -451,21 +611,21 @@ const capture = (
     groundOf(header, "")
   }
   const carried = new Map<Element, Box>()
-  for (const element of section.querySelectorAll(CARRIED)) {
-    carried.set(element, boxOf(element, origin))
+  for (const element of liveAll(section, CARRIED)) {
+    carried.set(element, measure(element))
   }
   const unlaid: Snapshot["unlaid"] = []
-  for (const element of copyUnlaid ? section.querySelectorAll(UNLAID) : []) {
+  for (const element of copyUnlaid ? liveAll(section, UNLAID) : []) {
     if (element.parentElement?.closest(UNLAID)) {
       continue
     }
     const clone = element.cloneNode(true) as HTMLElement
-    const style = getComputedStyle(element)
+    const style = styleOf(element)
     unlaid.push({
       element,
       clone,
       lane: laneOf(element),
-      box: boxOf(element, origin),
+      box: measure(element),
       opacity: Number(style.opacity),
       font: [
         "font-family",
@@ -480,16 +640,21 @@ const capture = (
     })
   }
   const heads = new Map<string, { element: Element; box: Box }>()
-  for (const mover of section.querySelectorAll(MOVING)) {
-    heads.set(moverKey(mover), { element: mover, box: boxOf(mover, origin) })
+  for (const mover of liveAll(section, MOVING)) {
+    heads.set(moverKey(mover), { element: mover, box: measure(mover) })
   }
   const marks = new Map<Element, Box>()
-  for (const mark of section.querySelectorAll("[data-band], [data-join]")) {
-    marks.set(mark, boxOf(mark, origin))
+  const opacities = new Map<Element, number>()
+  for (const mark of liveAll(
+    section,
+    "[data-band], [data-join], [data-timeline-seam]",
+  )) {
+    marks.set(mark, measure(mark))
+    opacities.set(mark, Number(styleOf(mark).opacity))
   }
   const after = new Map<Element, Box>()
   for (const element of following(section)) {
-    after.set(element, boxOf(element, origin))
+    after.set(element, measure(element))
   }
   // the card as it is seen: its stand-ins, if they are still gliding,
   // otherwise its own pieces
@@ -502,19 +667,21 @@ const capture = (
               ghost,
               ghost.dataset.ghostOf ?? "",
               ghost.dataset.ghostLane ?? "",
-              boxOf(ghost, origin),
+              measure(ghost),
+              styleOf(ghost),
             ),
           )
-      : [...section.querySelectorAll<HTMLElement>("[data-frame]")].map((part) =>
+      : [...liveAll<HTMLElement>(section, "[data-frame]")].map((part) =>
           partOf(
             part,
             part.dataset.frame ?? "",
             laneOf(part),
-            boxOf(part, origin),
+            measure(part),
+            styleOf(part),
           ),
         )
   const leaving: Snapshot["leaving"] = []
-  for (const element of copyLeaving ? section.querySelectorAll(LEAVING) : []) {
+  for (const element of copyLeaving ? liveAll(section, LEAVING) : []) {
     // copied once, with whatever it is in
     if (element.parentElement?.closest(LEAVING)) {
       continue
@@ -532,9 +699,9 @@ const capture = (
       element,
       clone,
       lane: laneOf(element),
-      box: boxOf(element, origin),
+      box: measure(element),
       // as faded in as it had got, if it was still coming
-      opacity: Number(getComputedStyle(element).opacity),
+      opacity: Number(styleOf(element).opacity),
     })
   }
   return {
@@ -553,6 +720,7 @@ const capture = (
     carried,
     heads,
     marks,
+    opacities,
     after,
     frame,
     leaving,
@@ -650,6 +818,7 @@ interface LaneMotionProps {
 export class LaneMotion extends Component<LaneMotionProps> {
   private running = new Set<Animation>()
   private ghosts: HTMLElement[] = []
+  private copies = new Set<HTMLElement>()
   // the lanes' grounds and the header's while the lanes change width
   private grounds: HTMLElement[] = []
   // counts the changes, so only the latest is played
@@ -678,6 +847,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
       this.grounds,
       !reducedMotion(),
       relaid && !reducedMotion(),
+      this.copies,
     )
   }
 
@@ -717,6 +887,8 @@ export class LaneMotion extends Component<LaneMotionProps> {
       animation.cancel()
     }
     this.running.clear()
+    for (const copy of this.copies) copy.remove()
+    this.copies.clear()
     for (const ghost of this.ghosts) {
       ghost.remove()
     }
@@ -725,6 +897,19 @@ export class LaneMotion extends Component<LaneMotionProps> {
       ground.remove()
     }
     this.grounds = []
+  }
+
+  // `data-lane-outgoing` marks a copy this component owns, made of what an
+  // open voice had, to fade out once it has gone; liveAll leaves such copies
+  // out of the next snapshot, and stop() removes them.
+  private ownCopy(copy: HTMLElement) {
+    copy.dataset.laneOutgoing = ""
+    this.copies.add(copy)
+  }
+
+  private removeCopy(copy: HTMLElement) {
+    this.copies.delete(copy)
+    copy.remove()
   }
 
   private animate(
@@ -770,6 +955,8 @@ export class LaneMotion extends Component<LaneMotionProps> {
     })
   }
 
+  // === PLAY ===
+
   private play(taken: Snapshot) {
     const section = this.props.target.current
     if (section === null) {
@@ -802,9 +989,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
         .filter((voice) => !this.props.open.includes(voice))
         .map(String),
     )
-    const laneElements = [
-      ...section.querySelectorAll<HTMLElement>("[data-lane]"),
-    ]
+    const laneElements = [...liveAll<HTMLElement>(section, "[data-lane]")]
     const openedLanes = laneElements.filter((lane) =>
       opening.has(lane.dataset.lane ?? ""),
     )
@@ -818,7 +1003,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
         }
       }
       if (relaid) {
-        for (const row of section.querySelectorAll("[data-lane-dots]")) {
+        for (const row of liveAll(section, "[data-lane-dots]")) {
           this.fade(row, 0, 1, 150, ENTER)
         }
       }
@@ -905,7 +1090,8 @@ export class LaneMotion extends Component<LaneMotionProps> {
     }
     // the dot each lane's ripple starts from: the one selected in it
     const rippleFrom = new Map(snapshot.selected)
-    for (const dot of section.querySelectorAll<HTMLElement>(
+    for (const dot of liveAll<HTMLElement>(
+      section,
       "[data-dot-of][data-selected='true']",
     )) {
       rippleFrom.set(laneOf(dot), dotIndex(dot.dataset.dotOf ?? ""))
@@ -924,12 +1110,10 @@ export class LaneMotion extends Component<LaneMotionProps> {
     const dotCentres: { lane: string; x: number; index: number }[] = []
     const passes = relaid
       ? passesOf(
-          [...section.querySelectorAll<HTMLElement>("[data-dot-of]")].map(
-            dotKey,
-          ),
+          [...liveAll<HTMLElement>(section, "[data-dot-of]")].map(dotKey),
         )
       : new Map<string, { pass: number; at: number }>()
-    for (const dot of section.querySelectorAll<HTMLElement>("[data-dot-of]")) {
+    for (const dot of liveAll<HTMLElement>(section, "[data-dot-of]")) {
       const key = dotKey(dot)
       const lane = key.split(":")[0]
       const is = now.dots.get(key)
@@ -944,7 +1128,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
         if (relaid) {
           const wait = spreading ? 120 : 160 + dotIndex(key) * IN_PASS * 2
           // to how faded it is drawn: a dot past the pattern's length is
-          const opacity = Number(getComputedStyle(dot).opacity)
+          const opacity = is.opacity
           this.fade(dot, 0, opacity, 160, ENTER, wait)
           this.spring(dot, [{ scale: "0.3" }, { scale: "1" }], POP, wait)
         }
@@ -1027,7 +1211,8 @@ export class LaneMotion extends Component<LaneMotionProps> {
 
     // The reach band and the joins between the dots stretch with them, or,
     // drawn afresh, bloom out of the row's middle.
-    for (const mark of section.querySelectorAll<HTMLElement>(
+    for (const mark of liveAll<HTMLElement>(
+      section,
       "[data-band], [data-join]",
     )) {
       const lane = laneOf(mark)
@@ -1065,7 +1250,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
           )
         }
       } else if (relaid || opening.has(lane) || closing.has(lane)) {
-        const opacity = Number(getComputedStyle(mark).opacity)
+        const opacity = now.opacities.get(mark) ?? 1
         this.fade(mark, 0, opacity, 220, ENTER, wait + 60)
         this.spring(
           mark,
@@ -1083,7 +1268,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
     // A voice's name and buttons move up to the card's top as it opens, and
     // back to the middle of the row as it closes. Where the head is drawn afresh, as a phone's
     // is, the new one fades in as the old one goes.
-    for (const head of section.querySelectorAll(MOVING)) {
+    for (const head of liveAll(section, MOVING)) {
       const lane = laneOf(head)
       const was = snapshot.heads.get(moverKey(head))
       const is = now.heads.get(moverKey(head))
@@ -1173,10 +1358,12 @@ export class LaneMotion extends Component<LaneMotionProps> {
         pointerEvents: "none",
         zIndex: element.matches("[data-lane-close]") ? "7" : "5",
       })
+      this.ownCopy(clone)
       section.append(clone)
       const spins = element.matches("[data-lane-close]")
       const gone = [
-        clone.animate(
+        this.animate(
+          clone,
           spins
             ? [
                 { opacity, scale: "1", rotate: "0deg" },
@@ -1196,7 +1383,8 @@ export class LaneMotion extends Component<LaneMotionProps> {
       if (was !== undefined && is !== undefined) {
         const bottom = box.y + box.h
         gone.push(
-          clone.animate(
+          this.animate(
+            clone,
             [
               {
                 clipPath: `inset(-8px -8px ${bottom - (was.y + was.h)}px -8px)`,
@@ -1207,7 +1395,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
           ),
         )
       }
-      const remove = () => clone.remove()
+      const remove = () => this.removeCopy(clone)
       Promise.all(gone.map((animation) => animation.finished)).then(
         remove,
         remove,
@@ -1256,33 +1444,73 @@ export class LaneMotion extends Component<LaneMotionProps> {
     const stretches: Animation[] = []
     for (const [key, is] of now.grounds) {
       const was = snapshot.grounds.get(key)
+      const from = was?.box ?? snapshot.lanes.get(key) ?? is.box
+      const border = Number.parseFloat(is.borderBottom) || 0
+      // Scaling a patterned border would stretch its dash pattern. Preserve that compatibility path.
+      const motion = /^\S+\s+(solid|none|hidden)\s/.test(is.borderBottom)
+        ? groundMotion(from, is.box, border, spring)
+        : null
       const ground = document.createElement("div")
       ground.setAttribute("aria-hidden", "true")
       ground.dataset.groundOf = key
-      Object.assign(ground.style, geometry(is.box), {
+      Object.assign(ground.style, geometry(motion?.basis ?? is.box), {
         position: "absolute",
         boxSizing: "border-box",
         pointerEvents: "none",
         zIndex: "-1",
         backgroundColor: is.backgroundColor,
-        borderBottom: is.borderBottom,
+        borderBottom: motion === null ? is.borderBottom : "none",
+        transformOrigin: "0 0",
+        ...(motion === null
+          ? {}
+          : { translate: "0px 0px", scale: motion.finalScale }),
       })
+      groundBorders.set(ground, is.borderBottom)
       section.append(ground)
       this.grounds.push(ground)
-      stretches.push(
-        this.spring(
-          ground,
-          [
-            geometry(was?.box ?? snapshot.lanes.get(key) ?? is.box),
-            geometry(is.box),
-          ],
-          spring,
-        ),
-      )
-      if (was === undefined) {
-        this.fade(ground, 0, 1, 200, ENTER, 120)
+      if (motion === null) {
+        stretches.push(
+          this.spring(ground, [geometry(from), geometry(is.box)], spring),
+        )
+      } else {
+        stretches.push(
+          this.animate(ground, motion.surface, {
+            ...motion.timing,
+            fill: "backwards",
+          }),
+        )
+        if (border > 0) {
+          const stroke = document.createElement("div")
+          stroke.setAttribute("aria-hidden", "true")
+          stroke.dataset.groundBorderOf = key
+          Object.assign(stroke.style, {
+            position: "absolute",
+            boxSizing: "border-box",
+            pointerEvents: "none",
+            zIndex: "-1",
+            left: `${is.box.x}px`,
+            top: `${is.box.y + Math.max(border, is.box.h) - border}px`,
+            width: `${motion.basis.w}px`,
+            height: `${border}px`,
+            borderBottom: is.borderBottom,
+            transformOrigin: "0 0",
+            translate: "0px 0px",
+            scale: `${Math.max(0, is.box.w) / motion.basis.w} 1`,
+          })
+          section.append(stroke)
+          this.grounds.push(stroke)
+          stretches.push(
+            this.animate(stroke, motion.stroke, {
+              ...motion.timing,
+              fill: "backwards",
+            }),
+          )
+          if (was === undefined) this.fade(stroke, 0, 1, 200, ENTER, 120)
+        }
       }
+      if (was === undefined) this.fade(ground, 0, 1, 200, ENTER, 120)
     }
+
     Promise.all(stretches.map((stretch) => stretch.finished)).then(
       () => {
         if (this.transition !== transition) {
@@ -1339,11 +1567,12 @@ export class LaneMotion extends Component<LaneMotionProps> {
       )
       clone.style.setProperty(VIEW_START, snapshot.view.start)
       clone.style.setProperty(VIEW_LENGTH, snapshot.view.length)
+      this.ownCopy(clone)
       section.append(clone)
       return clone
     }
     const goes = (clone: HTMLElement, animations: Animation[]) => {
-      const remove = () => clone.remove()
+      const remove = () => this.removeCopy(clone)
       Promise.all(animations.map((animation) => animation.finished)).then(
         remove,
         remove,
@@ -1368,12 +1597,13 @@ export class LaneMotion extends Component<LaneMotionProps> {
       const lane = key.split(":")[0]
       const clone = copy(element, lane, was.box, "2")
       // as faded as it was drawn, a dot past the pattern's length
-      const opacity = Number(getComputedStyle(clone).opacity)
+      const opacity = was.opacity
       const first = snapshot.dots.get(firstPass(key))
       const into = key.includes("@") ? now.dots.get(firstPass(key)) : undefined
       if (into === undefined || first === undefined) {
         goes(clone, [
-          clone.animate(
+          this.animate(
+            clone,
             [
               { opacity, scale: "1" },
               { opacity: 0, scale: "0.4" },
@@ -1395,12 +1625,12 @@ export class LaneMotion extends Component<LaneMotionProps> {
         scale: [1, seenSize(into) / seenSize(was)],
       })
       goes(clone, [
-        clone.animate(fold.keyframes, {
+        this.animate(clone, fold.keyframes, {
           duration: fold.duration,
           fill: "both",
         }),
         // gone as it reaches the dot, which takes over from it
-        clone.animate([{ opacity }, { opacity: 0 }], {
+        this.animate(clone, [{ opacity }, { opacity: 0 }], {
           duration: 120,
           easing: EXIT,
           delay: wait + tucked * 0.55,
@@ -1427,7 +1657,7 @@ export class LaneMotion extends Component<LaneMotionProps> {
       clone.style.cssText += font
       clone.style.color = color
       goes(clone, [
-        clone.animate([{ opacity }, { opacity: 0 }], {
+        this.animate(clone, [{ opacity }, { opacity: 0 }], {
           duration: 180,
           easing: EXIT,
           fill: "forwards",
@@ -1439,31 +1669,54 @@ export class LaneMotion extends Component<LaneMotionProps> {
     // dots, and the seams drawn down across them in time order; or a closed
     // lane's name and buttons back in its header.
     if (spreading) {
-      for (const grid of section.querySelectorAll("[data-timeline-grid]")) {
+      for (const grid of liveAll(section, "[data-timeline-grid]")) {
         this.fade(grid, 0, 1, 360, ENTER, 60)
       }
       // a closed lane's mute and solo, which wait in the roll's column
-      for (const tools of section.querySelectorAll("[data-lane-tools]")) {
+      for (const tools of liveAll(section, "[data-lane-tools]")) {
         this.fade(tools, 0, 1, 200, ENTER, 120)
       }
-      for (const seam of section.querySelectorAll<HTMLElement>(
+      for (const seam of liveAll<HTMLElement>(
+        section,
         "[data-timeline-seam]",
       )) {
-        const box =
-          now.marks.get(seam) ?? boxOf(seam, section.getBoundingClientRect())
+        const box = now.marks.get(seam)
+        if (box === undefined) continue
         const wait = sweep(box.x) + 60
-        this.fade(seam, 0, 1, 200, ENTER, wait)
-        this.spring(seam, [{ scale: "1 0" }, { scale: "1 1" }], POP, wait)
+        const timing = springTiming(POP)
+        if (timing.duration <= 200) {
+          this.fade(seam, 0, 1, 200, ENTER, wait)
+          this.spring(seam, [{ scale: "1 0" }, { scale: "1 1" }], POP, wait)
+          continue
+        }
+        // Separate property frames keep the fade's 200 ms easing while the
+        // spring continues. The seam's underlying opacity is already one.
+        this.animate(
+          seam,
+          [
+            { offset: 0, opacity: 0, easing: ENTER },
+            { offset: 0, scale: "1 0", easing: timing.easing },
+            { offset: 200 / timing.duration, opacity: 1, easing: "linear" },
+            { offset: 1, opacity: 1 },
+            { offset: 1, scale: "1 1" },
+          ],
+          {
+            duration: timing.duration,
+            easing: "linear",
+            delay: wait,
+            fill: "backwards",
+          },
+        )
       }
     } else {
-      for (const extra of section.querySelectorAll("[data-head-extra]")) {
+      for (const extra of liveAll(section, "[data-head-extra]")) {
         if (!snapshot.unlaid.some(({ element }) => element === extra)) {
           this.fade(extra, 0, 1, 200, ENTER, 120)
         }
       }
     }
     // the button's arrows turn about, pointing out or in
-    for (const arrows of section.querySelectorAll("[data-lane-expand] svg")) {
+    for (const arrows of liveAll(section, "[data-lane-expand] svg")) {
       this.spring(
         arrows,
         [

@@ -14,7 +14,6 @@ import {
   memo,
   ReactNode,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react"
@@ -37,6 +36,7 @@ import { scaleLabel } from "../../theory/scales"
 import { ScaleKeys } from "../Scale/ScaleKeys"
 import { StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
+import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
 import { Point } from "../ui/Menu"
@@ -461,143 +461,192 @@ export const StepEditor: FC<{
                       "py-strip text-fg-secondary",
                     )}
                   >
-                    {notes.map(
-                      ({ note, beyond, voices, outside }, position) => (
-                        <Row
-                          key={note}
-                          className={cn("gap-group", beyond && "opacity-45")}
-                          data-beyond={beyond}
-                          data-out-of-scale={outside}
-                        >
-                          <div className="grow">
-                            <Stepper
-                              label={`${localized["sequencer-step-note"]} ${position + 1}`}
-                              value={note}
-                              min={0}
-                              max={127}
-                              format={noteNumberToName}
-                              parse={(text) => parseNoteText(text, note)}
-                              sanitize={sanitizeNoteText}
-                              invalid={outside}
-                              marker={
-                                voices.length > 0 ? (
-                                  <VoiceDots voices={voices} />
-                                ) : undefined
-                              }
-                              onChange={(next) =>
-                                editNote(selected, position, next)
-                              }
-                            />
-                          </div>
-                          {/* kept for every note while there is a scale, so the
-                      notes line up whether or not they are in it */}
-                          {scale !== null && (
-                            <span
-                              className="flex w-4 flex-none justify-center text-error"
-                              title={
-                                outside
-                                  ? localized["sequencer-step-out-of-scale"]
-                                  : undefined
-                              }
+                    {/* The notes always take the room of MAX_NOTES rows, so
+                        the editor never changes height as playback moves
+                        between steps: a hidden sizer of that many rows sets
+                        the height, and the rows shown sit over it, scrolling
+                        only when a step has more notes than that or its
+                        over-limit warning shows. The rows' layer reaches 5px
+                        past the sizer on every side, padded back in, so its
+                        scrolling doesn't clip a focus ring (2px outline at a
+                        3px offset, components.css). */}
+                    <div className="relative">
+                      <div
+                        aria-hidden
+                        data-notes-sizer
+                        className="flex flex-col gap-label"
+                        style={{ visibility: "hidden" }}
+                      >
+                        {Array.from({ length: MAX_NOTES }, (_, slot) => (
+                          <Row
+                            // biome-ignore lint/suspicious/noArrayIndexKey: sizer rows have no identity
+                            key={slot}
+                          >
+                            <div className="grow">
+                              <Stepper
+                                label=""
+                                value={60}
+                                min={0}
+                                max={127}
+                                onChange={() => {}}
+                              />
+                            </div>
+                          </Row>
+                        ))}
+                      </div>
+                      <div className="absolute -inset-[5px] flex flex-col gap-label overflow-y-auto p-[5px]">
+                        {notes.map(
+                          ({ note, beyond, voices, outside }, position) => (
+                            <Row
+                              key={note}
+                              className={cn(
+                                "gap-group",
+                                beyond && "opacity-45",
+                              )}
+                              data-beyond={beyond}
+                              data-out-of-scale={outside}
                             >
-                              {outside && (
-                                <AlertIcon
-                                  size={16}
-                                  role="img"
-                                  aria-label={
-                                    localized["sequencer-step-out-of-scale"]
+                              <div className="grow">
+                                <Stepper
+                                  label={`${localized["sequencer-step-note"]} ${position + 1}`}
+                                  value={note}
+                                  min={0}
+                                  max={127}
+                                  format={noteNumberToName}
+                                  parse={(text) => parseNoteText(text, note)}
+                                  sanitize={sanitizeNoteText}
+                                  invalid={outside}
+                                  marker={
+                                    voices.length > 0 ? (
+                                      <VoiceDots voices={voices} />
+                                    ) : undefined
+                                  }
+                                  onChange={(next) =>
+                                    editNote(selected, position, next)
                                   }
                                 />
+                              </div>
+                              {/* kept for every note while there is a scale, so the
+                      notes line up whether or not they are in it */}
+                              {scale !== null && (
+                                <span
+                                  className="flex w-4 flex-none justify-center text-error"
+                                  title={
+                                    outside
+                                      ? localized["sequencer-step-out-of-scale"]
+                                      : undefined
+                                  }
+                                >
+                                  {outside && (
+                                    <AlertIcon
+                                      size={16}
+                                      role="img"
+                                      aria-label={
+                                        localized["sequencer-step-out-of-scale"]
+                                      }
+                                    />
+                                  )}
+                                </span>
                               )}
-                            </span>
-                          )}
-                          <IconButton
-                            bare
-                            aria-label={format(
-                              "sequencer-step-remove-note-of",
-                              {
-                                note: position + 1,
-                              },
-                            )}
-                            title={localized["sequencer-step-remove-note"]}
-                            data-note-remove
-                            onClick={() => {
-                              removeNote(selected, position)
-                              // to the note that took its place, else the
-                              // one before, else Add note
-                              focusAfter(() => {
-                                const removes =
-                                  noteList.current?.querySelectorAll(
-                                    "[data-note-remove]",
-                                  )
-                                return (
-                                  removes?.[position] ??
-                                  removes?.[position - 1] ??
-                                  noteList.current?.querySelector(
-                                    "[data-add-note]",
-                                  )
-                                )
-                              })
-                            }}
-                          >
-                            <CloseIcon size={16} />
-                          </IconButton>
-                        </Row>
-                      ),
-                    )}
+                              <IconButton
+                                bare
+                                aria-label={format(
+                                  "sequencer-step-remove-note-of",
+                                  {
+                                    note: position + 1,
+                                  },
+                                )}
+                                title={localized["sequencer-step-remove-note"]}
+                                data-note-remove
+                                onClick={() => {
+                                  removeNote(selected, position)
+                                  // to the note that took its place, else the
+                                  // one before, else Add note
+                                  focusAfter(() => {
+                                    const removes =
+                                      noteList.current?.querySelectorAll(
+                                        "[data-note-remove]",
+                                      )
+                                    return (
+                                      removes?.[position] ??
+                                      removes?.[position - 1] ??
+                                      noteList.current?.querySelector(
+                                        "[data-add-note]",
+                                      )
+                                    )
+                                  })
+                                }}
+                              >
+                                <CloseIcon size={16} />
+                              </IconButton>
+                            </Row>
+                          ),
+                        )}
 
-                    {/* Room for every note a step can have, so the editor holds
+                        {/* Room for every note a step can have, so the editor holds
                         its height as playback moves between steps with fewer
                         or more. Each empty slot is a hidden copy of a note's
                         row, so it is exactly as tall as one however the
                         stepper is styled. */}
-                    {Array.from(
-                      { length: Math.max(0, MAX_NOTES - notes.length) },
-                      (_, slot) => (
-                        <Row
-                          // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have no identity
-                          key={`empty-${slot}`}
-                          aria-hidden
-                          data-empty-note
-                          className="relative"
-                        >
-                          <div
-                            className="grow"
-                            style={{ visibility: "hidden" }}
-                          >
-                            <Stepper
-                              label=""
-                              value={60}
-                              min={0}
-                              max={127}
-                              onChange={() => {}}
-                            />
-                          </div>
-                          {notes.length === 0 && slot === 0 && (
-                            <div className="absolute inset-0 flex items-center text-fg-tertiary">
-                              <Localized name="sequencer-step-no-notes" />
+                        {Array.from(
+                          { length: Math.max(0, MAX_NOTES - notes.length) },
+                          (_, slot) => (
+                            <Row
+                              // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have no identity
+                              key={`empty-${slot}`}
+                              aria-hidden
+                              data-empty-note
+                              className="relative"
+                            >
+                              <div
+                                className="grow"
+                                style={{ visibility: "hidden" }}
+                              >
+                                <Stepper
+                                  label=""
+                                  value={60}
+                                  min={0}
+                                  max={127}
+                                  onChange={() => {}}
+                                />
+                              </div>
+                              {notes.length === 0 && slot === 0 && (
+                                <div className="absolute inset-0 flex items-center text-fg-tertiary">
+                                  <Localized name="sequencer-step-no-notes" />
+                                </div>
+                              )}
+                            </Row>
+                          ),
+                        )}
+
+                        {beyondLimit && (
+                          <Row className="gap-strip">
+                            <div className="text-yellow">
+                              <Localized name="sequencer-step-over-limit" />
                             </div>
-                          )}
-                        </Row>
-                      ),
-                    )}
+                            <div className="grow" />
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={trimToLimit}
+                            >
+                              <Localized name="sequencer-step-trim" />
+                            </Button>
+                          </Row>
+                        )}
+                      </div>
+                    </div>
 
-                    {beyondLimit && (
-                      <Row className="gap-strip">
-                        <div className="text-yellow">
-                          <Localized name="sequencer-step-over-limit" />
-                        </div>
-                        <div className="grow" />
-                        <Button type="button" size="sm" onClick={trimToLimit}>
-                          <Localized name="sequencer-step-trim" />
-                        </Button>
-                      </Row>
-                    )}
-
+                    {/* The step's actions, and its jump in their row once it
+                        has one. The row is always as tall as the jump's
+                        controls (the hidden ComboBox), so showing a jump
+                        doesn't shift the layout. */}
                     <Row className="mt-group flex-wrap gap-strip">
                       <Button
                         type="button"
                         size="sm"
+                        // filled as the button groups beside it are
+                        className="ds-field-button"
                         data-add-note
                         onClick={() =>
                           addNote(
@@ -609,10 +658,24 @@ export const StepEditor: FC<{
                         <PlusIcon size={14} />
                         <Localized name="sequencer-step-add-note" />
                       </Button>
-                      {!jumpShown && (
+                      {jumpShown ? (
+                        <JumpPatcher
+                          inline
+                          onRemove={() => {
+                            setOpenedJump(null)
+                            // to Add jump, back in the jump's place
+                            focusAfter(() =>
+                              noteList.current?.querySelector(
+                                "[data-add-jump]",
+                              ),
+                            )
+                          }}
+                        />
+                      ) : (
                         <Button
                           type="button"
                           size="sm"
+                          className="ds-field-button"
                           data-add-jump
                           onClick={() => setOpenedJump(selected)}
                         >
@@ -620,6 +683,14 @@ export const StepEditor: FC<{
                           <Localized name="sequencer-jump-add" />
                         </Button>
                       )}
+                      <div
+                        aria-hidden
+                        inert
+                        className="w-0 overflow-hidden"
+                        style={{ visibility: "hidden" }}
+                      >
+                        <ComboBox value="" options={[]} onChange={() => {}} />
+                      </div>
                       {/* the whole step up or down, at the far end */}
                       <ButtonGroup
                         className="ms-auto"
@@ -642,18 +713,6 @@ export const StepEditor: FC<{
                         ))}
                       </ButtonGroup>
                     </Row>
-
-                    {jumpShown && (
-                      <JumpPatcher
-                        onRemove={() => {
-                          setOpenedJump(null)
-                          // to Add jump, back in the jump's place
-                          focusAfter(() =>
-                            noteList.current?.querySelector("[data-add-jump]"),
-                          )
-                        }}
-                      />
-                    )}
                   </div>
                 </div>
               </div>
