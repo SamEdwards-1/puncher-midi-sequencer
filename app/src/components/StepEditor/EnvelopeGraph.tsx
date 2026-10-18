@@ -99,7 +99,9 @@ import { envelopeKey } from "./envelopeKeys"
 import { observeDrag } from "./observeDrag"
 import { PianoKeys } from "./PianoKeys"
 import { Playhead } from "./Playhead"
+import { RollCanvas } from "./RollCanvas"
 import { ROLL_AXIS, ROLL_KEYS, ROLL_PAD } from "./rollGrid"
+import { GridLayer, HighlightLayer, NotesLayer, RollBar } from "./rollLayers"
 import { bandBeats, positionLabel, rollColumns } from "./rulerView"
 import {
   dotKey,
@@ -1399,6 +1401,54 @@ export const EnvelopeGraph: FC<{
           ({ note }) =>
             note.voice === selectedDot.voice && joined.includes(note.dot),
         )
+
+  // The same layers for the canvases (#337, ROLL_CANVAS.md), drawn there
+  // rather than as SVG wherever a 2D context can be had. The SVG draws them
+  // until RollCanvas says it can, and again if a context is lost.
+  const [canvasRoll, setCanvasRoll] = useState(false)
+  const rollBar = ({ note, x, y, width, height }: Bar): RollBar => ({
+    voice: note.voice,
+    x,
+    y,
+    width,
+    height,
+  })
+  const gridLayer: GridLayer = {
+    rows: rows.map((note) => ({
+      y: keyY(note),
+      height: keyHeight,
+      black: isBlackKey(note),
+    })),
+    bands: bands.map(({ from, to }) => ({
+      x: toX(plot, from),
+      width: Math.max(0, toX(plot, to) - toX(plot, from)),
+    })),
+    lines: lines.map(({ time, onBeat }) => ({ x: toX(plot, time), onBeat })),
+  }
+  const notesLayer: NotesLayer = {
+    bars: bars.map(rollBar),
+    holds: holds.map(rollBar),
+    ties: ties.map(({ bar, next }) => ({
+      from: rollBar(bar),
+      next: next === undefined ? undefined : rollBar(next),
+    })),
+  }
+  const standingOut = new Set(
+    shownBars.filter((bar) => bar.pointedAt || bar.lit).map(barKey),
+  )
+  const highlightLayer: HighlightLayer = {
+    pointed: shownBars.filter((bar) => bar.pointedAt).map(rollBar),
+    lit: shownBars.filter((bar) => bar.lit).map(rollBar),
+    ringed: ringed.map(rollBar),
+    holds: holds.filter((bar) => standingOut.has(barKey(bar))).map(rollBar),
+    ties: ties
+      .filter(({ bar }) => standingOut.has(barKey(bar)))
+      .map(({ bar, next }) => ({
+        from: rollBar(bar),
+        next: next === undefined ? undefined : rollBar(next),
+      })),
+  }
+
   const tagged =
     ringed.find(({ note }) => note.dot === selectedDot?.dot) ?? ringed[0]
   const tag = (() => {
@@ -1518,7 +1568,7 @@ export const EnvelopeGraph: FC<{
           aria-busy={preview.status === "pending"}
           tabIndex={0}
           data-tool={tool}
-          className="min-w-0 rounded-sm outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-theme"
+          className="relative min-w-0 rounded-sm outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-theme"
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
           onFocus={() => {
@@ -1535,6 +1585,15 @@ export const EnvelopeGraph: FC<{
               {localized["sequencer-envelope-keys-hint"]}
             </span>
           )}
+          <RollCanvas
+            width={width}
+            height={height}
+            grid={gridLayer}
+            notes={notesLayer}
+            highlights={highlightLayer}
+            onscreen={onscreen}
+            onSupport={setCanvasRoll}
+          />
           <svg
             ref={svg}
             // between the listbox and its options, so it mustn't read as a
@@ -1543,7 +1602,8 @@ export const EnvelopeGraph: FC<{
             data-keys={`${rows[rows.length - 1]}-${rows[0]}`}
             width={width}
             height={height}
-            className="block select-none"
+            // positioned, to lie over the canvases, which are
+            className="relative block select-none"
             style={{ cursor }}
             onMouseDown={onMouseDown}
             onMouseMove={onMouseMove}
@@ -1569,145 +1629,157 @@ export const EnvelopeGraph: FC<{
             }}
           >
             <title>{localized["sequencer-envelope"]}</title>
-            <rect
-              width={width}
-              height={height}
-              fill="var(--midiseq-editor-background)"
-            />
-
-            {/* a row to each key, the black keys' darker, as the keyboard has */}
-            {rows.map((note) => (
-              <rect
-                key={note}
-                data-row={note}
-                x={0}
-                y={keyY(note)}
-                width={width}
-                height={keyHeight}
-                fill={
-                  isBlackKey(note)
-                    ? "var(--midiseq-roll-black)"
-                    : "var(--midiseq-roll-white)"
-                }
-              />
-            ))}
-
-            {bands.map(({ from, to }) => (
-              <rect
-                key={from}
-                data-band={from}
-                x={toX(plot, from)}
-                y={0}
-                width={Math.max(0, toX(plot, to) - toX(plot, from))}
-                height={height}
-                fill="var(--midiseq-roll-band)"
-              />
-            ))}
-
-            {lines.map(({ time, onBeat }) => (
-              <line
-                key={time}
-                x1={toX(plot, time)}
-                x2={toX(plot, time)}
-                y1={0}
-                y2={height}
-                stroke={
-                  onBeat
-                    ? "var(--midiseq-editor-grid)"
-                    : "var(--midiseq-editor-grid-secondary)"
-                }
-                strokeWidth={1}
-              />
-            ))}
-
-            {shownBars.map(({ note, x, y, width, height, pointedAt, lit }) => (
-              <rect
-                key={`${note.voice}-${note.note}-${note.start}`}
-                data-note={note.note}
-                data-voice={note.voice}
-                data-pointed={pointedAt || undefined}
-                data-lit={lit || undefined}
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                rx={2}
-                fill={
-                  pointedAt
-                    ? "var(--midiseq-fg)"
-                    : `var(--midiseq-voice-${note.voice})`
-                }
-                stroke={lit ? "var(--midiseq-fg)" : undefined}
-                strokeOpacity={lit ? 0.75 : undefined}
-              />
-            ))}
-
-            {/* a hold's hard stop: a bar across the note's square end */}
-            {holds.map((bar) => (
-              <rect
-                key={barKey(bar)}
-                data-hold={bar.note.dot}
-                x={bar.x + bar.width - Math.min(3, bar.width / 2)}
-                y={bar.y - 1}
-                width={Math.min(3, bar.width / 2)}
-                height={bar.height + 2}
-                fill="var(--midiseq-fg)"
-                pointerEvents="none"
-              />
-            ))}
-
-            {/* a tie's slur, from the note's end on to the note it runs
-                into, or trailing on past the step where that's in the next */}
-            {ties.map(({ bar, next }) => {
-              const fromX = bar.x + bar.width
-              const fromY = bar.y + bar.height / 2
-              const endX = next === undefined ? fromX + 8 : next.x
-              const endY = next === undefined ? fromY : next.y + next.height / 2
-              const bend = Math.min(8, Math.max(4, Math.abs(endY - fromY) / 2))
-              return (
-                <path
-                  key={barKey(bar)}
-                  data-tie={bar.note.dot}
-                  d={`M ${fromX - 4} ${fromY} C ${fromX} ${fromY - bend}, ${endX} ${endY - bend}, ${endX + 4} ${endY}`}
-                  fill="none"
-                  stroke="var(--midiseq-fg)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  pointerEvents="none"
+            {/* the canvases' layers, drawn here while they can't be */}
+            {!canvasRoll && (
+              <>
+                <rect
+                  width={width}
+                  height={height}
+                  fill="var(--midiseq-editor-background)"
                 />
-              )
-            })}
+
+                {/* a row to each key, the black keys' darker, as the keyboard has */}
+                {rows.map((note) => (
+                  <rect
+                    key={note}
+                    data-row={note}
+                    x={0}
+                    y={keyY(note)}
+                    width={width}
+                    height={keyHeight}
+                    fill={
+                      isBlackKey(note)
+                        ? "var(--midiseq-roll-black)"
+                        : "var(--midiseq-roll-white)"
+                    }
+                  />
+                ))}
+
+                {bands.map(({ from, to }) => (
+                  <rect
+                    key={from}
+                    data-band={from}
+                    x={toX(plot, from)}
+                    y={0}
+                    width={Math.max(0, toX(plot, to) - toX(plot, from))}
+                    height={height}
+                    fill="var(--midiseq-roll-band)"
+                  />
+                ))}
+
+                {lines.map(({ time, onBeat }) => (
+                  <line
+                    key={time}
+                    x1={toX(plot, time)}
+                    x2={toX(plot, time)}
+                    y1={0}
+                    y2={height}
+                    stroke={
+                      onBeat
+                        ? "var(--midiseq-editor-grid)"
+                        : "var(--midiseq-editor-grid-secondary)"
+                    }
+                    strokeWidth={1}
+                  />
+                ))}
+
+                {shownBars.map(
+                  ({ note, x, y, width, height, pointedAt, lit }) => (
+                    <rect
+                      key={`${note.voice}-${note.note}-${note.start}`}
+                      data-note={note.note}
+                      data-voice={note.voice}
+                      data-pointed={pointedAt || undefined}
+                      data-lit={lit || undefined}
+                      x={x}
+                      y={y}
+                      width={width}
+                      height={height}
+                      rx={2}
+                      fill={
+                        pointedAt
+                          ? "var(--midiseq-fg)"
+                          : `var(--midiseq-voice-${note.voice})`
+                      }
+                      stroke={lit ? "var(--midiseq-fg)" : undefined}
+                      strokeOpacity={lit ? 0.75 : undefined}
+                    />
+                  ),
+                )}
+
+                {/* a hold's hard stop: a bar across the note's square end */}
+                {holds.map((bar) => (
+                  <rect
+                    key={barKey(bar)}
+                    data-hold={bar.note.dot}
+                    x={bar.x + bar.width - Math.min(3, bar.width / 2)}
+                    y={bar.y - 1}
+                    width={Math.min(3, bar.width / 2)}
+                    height={bar.height + 2}
+                    fill="var(--midiseq-fg)"
+                    pointerEvents="none"
+                  />
+                ))}
+
+                {/* a tie's slur, from the note's end on to the note it runs
+                into, or trailing on past the step where that's in the next */}
+                {ties.map(({ bar, next }) => {
+                  const fromX = bar.x + bar.width
+                  const fromY = bar.y + bar.height / 2
+                  const endX = next === undefined ? fromX + 8 : next.x
+                  const endY =
+                    next === undefined ? fromY : next.y + next.height / 2
+                  const bend = Math.min(
+                    8,
+                    Math.max(4, Math.abs(endY - fromY) / 2),
+                  )
+                  return (
+                    <path
+                      key={barKey(bar)}
+                      data-tie={bar.note.dot}
+                      d={`M ${fromX - 4} ${fromY} C ${fromX} ${fromY - bend}, ${endX} ${endY - bend}, ${endX + 4} ${endY}`}
+                      fill="none"
+                      stroke="var(--midiseq-fg)"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      pointerEvents="none"
+                    />
+                  )
+                })}
+              </>
+            )}
 
             <SoundingNotes step={step} bars={bars} onscreen={onscreen} />
 
             {/* the selected dot's notes, ringed white, as the dot is, with
                 an edge that reads on a light roll */}
-            {ringed.map((bar) => (
-              <g
-                key={barKey(bar)}
-                data-selected-note={bar.note.dot}
-                fill="none"
-                pointerEvents="none"
-              >
-                <rect
-                  x={bar.x - 3}
-                  y={bar.y - 3}
-                  width={bar.width + 6}
-                  height={bar.height + 6}
-                  rx={4}
-                  stroke="color-mix(in srgb, var(--midiseq-fg) 50%, transparent)"
-                />
-                <rect
-                  x={bar.x - 1.5}
-                  y={bar.y - 1.5}
-                  width={bar.width + 3}
-                  height={bar.height + 3}
-                  rx={3}
-                  stroke="#fff"
-                  strokeWidth={1.5}
-                />
-              </g>
-            ))}
+            {!canvasRoll &&
+              ringed.map((bar) => (
+                <g
+                  key={barKey(bar)}
+                  data-selected-note={bar.note.dot}
+                  fill="none"
+                  pointerEvents="none"
+                >
+                  <rect
+                    x={bar.x - 3}
+                    y={bar.y - 3}
+                    width={bar.width + 6}
+                    height={bar.height + 6}
+                    rx={4}
+                    stroke="color-mix(in srgb, var(--midiseq-fg) 50%, transparent)"
+                  />
+                  <rect
+                    x={bar.x - 1.5}
+                    y={bar.y - 1.5}
+                    width={bar.width + 3}
+                    height={bar.height + 3}
+                    rx={3}
+                    stroke="#fff"
+                    strokeWidth={1.5}
+                  />
+                </g>
+              ))}
             {tag !== null && (
               <g data-dot-tag={tag.text} pointerEvents="none">
                 <rect
