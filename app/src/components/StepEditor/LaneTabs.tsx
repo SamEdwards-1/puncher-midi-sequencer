@@ -342,7 +342,7 @@ export const LaneTabs: FC<{
         type="button"
         aria-label={addLabel}
         title={addLabel}
-        className="mb-label flex h-6 flex-none items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg"
+        className="ds-round-ring mb-label flex h-6 flex-none items-center justify-center rounded-control text-fg-secondary hover:bg-highlight hover:text-fg"
         style={{ width: ADD }}
         onClick={onAdd}
       >

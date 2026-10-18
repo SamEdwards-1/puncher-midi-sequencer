@@ -50,6 +50,10 @@
   .midiseq .ds-icon-button[data-bare="true"]:is(:enabled:hover, [data-active="true"]) { border-radius: 999px; background: transparent; -webkit-tap-highlight-color: transparent; }
   .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]) { color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-button[data-bare="true"]:not([data-active="true"]):enabled:hover { color: var(--midiseq-icon-toggle-hover, oklch(from var(--midiseq-fg) calc(2 * l - 0.6) c h)); }
+  /* An icon button's focus ring is a circle, the bare one's: drawn by ::after, as an outline follows the button's own corners, and a square fill stays square. Not one of a group's (ds-field-button), whose ring is the group's shape.
+     --midiseq-ring-gap is the ring's distance out from the button, as outline-offset; one in a panel that clips draws it inside with a negative gap. Positioned, and lifted, only while focused, so its ring paints over a positioned neighbour with a ground of its own, and over an open lane's frame (z 6; a voice lane under the Patterns header), as the lane holding the focus is lifted (VoiceLane), but under menus (z 30). Otherwise it paints over nothing; a positioning or z utility (absolute, z-10) still wins, being in a later layer. */
+  .midiseq :is(.ds-icon-button:not(.ds-field-button), .ds-icon-toggle, .ds-round-ring):focus-visible { position: relative; z-index: 10; outline: none; }
+  .midiseq :is(.ds-icon-button:not(.ds-field-button), .ds-icon-toggle, .ds-round-ring):focus-visible::after { content: ""; position: absolute; inset: calc(-2px - var(--midiseq-ring-gap, 3px)); border: 2px solid var(--midiseq-focus, var(--midiseq-theme)); border-radius: 999px; pointer-events: none; }
   .midiseq .ds-icon-toggle { border-radius: var(--midiseq-radius, var(--midiseq-control-radius)); background: transparent; color: var(--midiseq-icon-toggle-fg, var(--midiseq-fg-secondary)); }
   .midiseq .ds-icon-toggle:enabled:hover { color: var(--midiseq-icon-toggle-hover, var(--midiseq-fg)); }
   .midiseq .ds-icon-toggle[data-active="true"],

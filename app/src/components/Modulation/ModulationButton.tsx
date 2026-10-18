@@ -46,7 +46,7 @@ import { modulationTargetLabel, modulationValueLabel } from "./labels"
 // is drawn inside the box: the gear sits 2px under the top of the strip's
 // scrolling panel, which clips anything outside it.
 const GEAR =
-  "flex size-6 flex-none items-center justify-center rounded-control transition-opacity duration-100 hover:bg-highlight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-theme"
+  "flex size-6 flex-none items-center justify-center ds-round-ring rounded-control transition-opacity duration-100 [--midiseq-ring-gap:-2px] hover:bg-highlight"
 
 /**
  * Where the gear of one control among others goes: out of the control's
