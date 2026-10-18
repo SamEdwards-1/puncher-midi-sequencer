@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { createDefaultPatch, PatchJSON } from "@midiseq/core"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { frame as envelopeFrame } from "../../test/envelopeEditor"
@@ -14,6 +14,22 @@ const scroller = () =>
   document.querySelector("[data-grid-scroller]") as HTMLElement
 
 const frame = () => document.querySelector("[data-grid-frame]") as HTMLElement
+
+// The grid handles a scroll in the next animation frame; this runs that
+// frame straight away.
+const scroll = () => {
+  const queued: FrameRequestCallback[] = []
+  const spy = vi
+    .spyOn(window, "requestAnimationFrame")
+    .mockImplementation((callback) => queued.push(callback))
+  fireEvent.scroll(scroller())
+  spy.mockRestore()
+  act(() => {
+    for (const callback of queued) {
+      callback(performance.now())
+    }
+  })
+}
 
 // jsdom lays nothing out, so the column is given a height: 800, from 100 to
 // 900 down the window. Given no width, the grid uses 85px-wide steps, 6 px
@@ -95,7 +111,7 @@ describe("the centre column", () => {
       value: 120,
       configurable: true,
     })
-    fireEvent.scroll(scroller())
+    scroll()
     expect(frame().style.getPropertyValue("--grid-scroll")).toBe("120px")
     expect(scroller().style.getPropertyValue("--grid-scroll")).toBe("")
   })
@@ -205,7 +221,7 @@ describe("the room round the grid", () => {
         configurable: true,
         writable: true,
       })
-      fireEvent.scroll(scroller())
+      scroll()
     }
     const lift = () => frame().style.getPropertyValue("--grid-lift")
 

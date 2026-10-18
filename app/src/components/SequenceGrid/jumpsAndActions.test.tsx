@@ -384,7 +384,7 @@ describe("action buttons", () => {
     expect(rootStore.player.actions.hold).toBe(false)
   })
 
-  it("drops the actions into the title bar once they are under the grid", () => {
+  it("drops the actions into the title bar once they are under the grid", async () => {
     setup()
     const icons = () =>
       document.querySelector("[data-action-icons]") as HTMLElement
@@ -404,6 +404,8 @@ describe("action buttons", () => {
     fireEvent.scroll(
       document.querySelector("[data-grid-scroller]") as HTMLElement,
     )
+    // the scroll is handled in the next animation frame
+    await act(() => new Promise(requestAnimationFrame))
 
     expect(icons().getAttribute("aria-hidden")).toBe("false")
     const hold = within(icons()).getByRole("button", { name: "Hold" })
