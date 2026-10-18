@@ -54,6 +54,7 @@ import {
 import { usePatchEditor, usePatchGesture } from "../../actions/patch"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useMobxGetter, useMobxSelector } from "../../hooks/useMobxSelector"
+import { useOnscreen } from "../../hooks/useOnscreen"
 import { usePatchSelector } from "../../hooks/usePatch"
 import {
   type PointedNote,
@@ -279,7 +280,11 @@ const barKey = ({ note }: Bar) => `${note.voice}-${note.note}-${note.start}`
  * playhead, it is watched each frame while the step sounds, and drawn again
  * only as a note starts or stops.
  */
-const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
+const SoundingNotes: FC<{ step: number; bars: Bar[]; onscreen: boolean }> = ({
+  step,
+  bars,
+  onscreen,
+}) => {
   const { player } = useStores()
   // each wakes the loop: playing starts, or a click sounds a step
   const isPlaying = useMobxGetter(player, "isPlaying")
@@ -303,14 +308,16 @@ const SoundingNotes: FC<{ step: number; bars: Bar[] }> = ({ step, bars }) => {
               .filter(({ note }) => note.start <= time && time < note.end)
               .map(barKey)
               .join(" ")
+      // an unchanged string bails out of the render, so a frame between
+      // note edges costs no React work; offscreen, the loop stops (#334)
       setSounding(keys)
-      if (player.sounding()) {
+      if (onscreen && player.sounding()) {
         frame = requestAnimationFrame(check)
       }
     }
     check()
     return () => cancelAnimationFrame(frame)
-  }, [player, step, isPlaying, preview])
+  }, [player, step, isPlaying, preview, onscreen])
 
   const keys = new Set(sounding.split(" "))
   return (
@@ -412,7 +419,19 @@ export const EnvelopeGraph: FC<{
   const width = useWidth(frame, FALLBACK_WIDTH)
   // the roll and its ruler, which scroll the keys that don't fit
   const scroller = useRef<HTMLDivElement>(null)
+  // the playhead and sounding notes stop drawing while the roll is offscreen
+  const onscreen = useOnscreen(scroller)
   const [scrollTop, setScrollTop] = useState(0)
+  // A scroll redraws the whole roll, and a wheel can fire several scroll
+  // events a frame: take the latest once per frame, not each event (#334).
+  const scrollFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
+  const onRollScroll = (element: HTMLDivElement) => {
+    cancelAnimationFrame(scrollFrame.current)
+    scrollFrame.current = requestAnimationFrame(() =>
+      setScrollTop(element.scrollTop),
+    )
+  }
   // the stretch of the step zoomed in on, from the ruler; kept from step to
   // step, as they all share one pace, and followed by the voice lanes laid
   // out against the roll
@@ -1361,7 +1380,7 @@ export const EnvelopeGraph: FC<{
       // time runs left to right, as in any DAW, whichever way the text runs
       dir="ltr"
       style={{ height: ROLL_RULER + height }}
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+      onScroll={(event) => onRollScroll(event.currentTarget)}
     >
       <div
         className="sticky top-0 grid"
@@ -1602,7 +1621,7 @@ export const EnvelopeGraph: FC<{
               )
             })}
 
-            <SoundingNotes step={step} bars={bars} />
+            <SoundingNotes step={step} bars={bars} onscreen={onscreen} />
 
             {/* the selected dot's notes, ringed white, as the dot is, with
                 an edge that reads on a light roll */}
@@ -1846,7 +1865,7 @@ export const EnvelopeGraph: FC<{
               </>
             )}
 
-            <Playhead step={step} plot={plot} />
+            <Playhead step={step} plot={plot} onscreen={onscreen} />
 
             {mark !== null && (
               <line
