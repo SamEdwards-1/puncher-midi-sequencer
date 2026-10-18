@@ -467,7 +467,10 @@ export const StepEditor: FC<{
                         between steps: a hidden sizer of that many rows sets
                         the height, and the rows shown sit over it, scrolling
                         only when a step has more notes than that or its
-                        over-limit warning shows. */}
+                        over-limit warning shows. The rows' layer reaches 5px
+                        past the sizer on every side, padded back in, so its
+                        scrolling doesn't clip a focus ring (2px outline at a
+                        3px offset, components.css). */}
                     <div className="relative">
                       <div
                         aria-hidden
@@ -492,7 +495,7 @@ export const StepEditor: FC<{
                           </Row>
                         ))}
                       </div>
-                      <div className="absolute inset-0 flex flex-col gap-label overflow-y-auto">
+                      <div className="absolute -inset-[5px] flex flex-col gap-label overflow-y-auto p-[5px]">
                         {notes.map(
                           ({ note, beyond, voices, outside }, position) => (
                             <Row
@@ -640,36 +643,21 @@ export const StepEditor: FC<{
                         controls (the hidden ComboBox), so showing a jump
                         doesn't shift the layout. */}
                     <Row className="mt-group flex-wrap gap-strip">
-                      <ButtonGroup
-                        aria-label={localized["sequencer-step-editor"]}
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-add-note
+                        onClick={() =>
+                          addNote(
+                            selected,
+                            step.notes[step.notes.length - 1] ?? 60,
+                          )
+                        }
                       >
-                        <Button
-                          type="button"
-                          size="sm"
-                          data-add-note
-                          onClick={() =>
-                            addNote(
-                              selected,
-                              step.notes[step.notes.length - 1] ?? 60,
-                            )
-                          }
-                        >
-                          <PlusIcon size={14} />
-                          <Localized name="sequencer-step-add-note" />
-                        </Button>
-                        {!jumpShown && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            data-add-jump
-                            onClick={() => setOpenedJump(selected)}
-                          >
-                            <PlusIcon size={14} />
-                            <Localized name="sequencer-jump-add" />
-                          </Button>
-                        )}
-                      </ButtonGroup>
-                      {jumpShown && (
+                        <PlusIcon size={14} />
+                        <Localized name="sequencer-step-add-note" />
+                      </Button>
+                      {jumpShown ? (
                         <JumpPatcher
                           inline
                           onRemove={() => {
@@ -682,6 +670,16 @@ export const StepEditor: FC<{
                             )
                           }}
                         />
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          data-add-jump
+                          onClick={() => setOpenedJump(selected)}
+                        >
+                          <PlusIcon size={14} />
+                          <Localized name="sequencer-jump-add" />
+                        </Button>
                       )}
                       <div
                         aria-hidden
