@@ -196,13 +196,6 @@ export const PatternDot: FC<PatternDotProps> = ({
             className={cn("flex", bouncing && "collision-bounce")}
             style={{ color: collisionColor(collision) }}
           >
-            {/* its number beside its link on a big dot, so the dots of
-                one collision pair up without their colour (1.4.1) */}
-            {size === "big" && (
-              <span data-collision-number className="ds-dot-collision-number">
-                {collision + 1}
-              </span>
-            )}
             <LinkVariantIcon size={14} />
           </span>
         ))}

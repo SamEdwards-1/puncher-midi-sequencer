@@ -191,7 +191,6 @@
      at the upper right and the index below the dot. */
   .ds-dot-collisions { position: absolute; left: calc(100% - 3px); top: calc(100% - 9px); display: flex; pointer-events: none; }
   .ds-dot-collisions > * { position: relative; align-items: center; }
-  .ds-dot-collision-number { font: 700 9px/1 var(--midiseq-mono-font); }
   /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
   .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
   /* Compact links remain within the pip's 28 px row. */
