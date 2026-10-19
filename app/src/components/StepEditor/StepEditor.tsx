@@ -57,6 +57,7 @@ import { VoiceLanes } from "../VoiceLanes/VoiceLanes"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
+import { StepEditorMotion } from "./StepEditorMotion"
 
 // a row of the step's notes or of what goes with them; `className` spaces it
 const Row: FC<HTMLAttributes<HTMLDivElement>> = ({ className, ...props }) => (
@@ -170,6 +171,7 @@ export const StepEditor: FC<{
   // the lanes and the roll under them, whose bottom a phone's roll keeps at
   // the window's
   const timeline = useRef<HTMLDivElement>(null)
+  const section = useRef<HTMLElement>(null)
   const {
     editStepState,
     addNote,
@@ -213,6 +215,7 @@ export const StepEditor: FC<{
 
   return (
     <>
+      <StepEditorMotion open={open} section={section} timeline={timeline} />
       {/* Beside the grid, running on to the lanes' header with no line
           across it, across the column however wide the step is; a phone's
           has a tab of its own. */}
@@ -220,9 +223,10 @@ export const StepEditor: FC<{
         <div>
           {lead}
           <section
+            ref={section}
             aria-label={localized["sequencer-step-editor"]}
             // as wide as the lanes under it, so its gutter is over theirs
-            className={cn("@container", !phone && LANES_WIDTH)}
+            className={cn("@container relative", !phone && LANES_WIDTH)}
             data-step-editor
           >
             {/* one 40 px row; in a narrow column, where the step's actions
@@ -415,7 +419,10 @@ export const StepEditor: FC<{
             {open && (
               // in a box of its own on the dots, as wide as the lanes, with
               // no sides; a phone's across its tab
-              <div className={cn(!phone && "pb-group @min-[48rem]:pb-strip")}>
+              <div
+                data-step-editor-motion-body
+                className={cn(!phone && "pb-group @min-[48rem]:pb-strip")}
+              >
                 <div
                   id={body}
                   className={cn(

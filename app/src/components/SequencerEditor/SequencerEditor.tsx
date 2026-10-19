@@ -23,7 +23,7 @@ export const SequencerEditor: FC = () => {
   useFollowPlayback()
 
   return (
-    <div className="flex min-h-0 grow flex-col bg-background">
+    <div className="motion-app flex min-h-0 grow flex-col bg-background">
       <TopBar columns={columns} />
       {/* the page's main landmark and its one h1, under the top bar's
           transport and file controls (1.3.1, 2.4.1) */}
