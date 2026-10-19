@@ -156,6 +156,7 @@
   /* Seven velocity bands, at 20-point thresholds. Keep the button and its
      surrounding markers fixed while only the visible dot changes size. */
   .ds-dot[data-velocity-band] .ds-dot-body { scale: var(--ds-dot-velocity-scale); }
+  .ds-dot[data-collision-partner="true"] .ds-dot-body { scale: max(1.3, calc(var(--ds-dot-velocity-scale, 1) * 1.4)); }
   .ds-dot-fill { position: absolute; inset: 0; border-radius: 50%; background: var(--midiseq-voice); }
   /* Off: a small pip, a third of the dot (all of a pip), in the divider colour, which keeps 3:1 on the ground (1.4.11, theme/contrast.ts). */
   .ds-dot[data-on="false"] .ds-dot-fill { background: radial-gradient(circle closest-side, var(--midiseq-divider) 0 33.3%, transparent calc(33.3% + 0.5px)); }
@@ -186,19 +187,17 @@
   .ds-dot-playhead { position: absolute; left: 12.5%; right: 12.5%; bottom: -6px; height: 2px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--midiseq-fg) 50%, transparent); pointer-events: none; }
   .ds-dot:has(> .ds-dot-index) .ds-dot-playhead { bottom: -20px; }
   .ds-dot[data-size="pip"] .ds-dot-playhead { left: 1px; right: 1px; bottom: -4px; }
-  /* above the dot and clear of a reach band's line, at the same height on every dot */
-  .ds-dot-collisions { position: absolute; left: 50%; bottom: calc(100% + 2px); display: flex; translate: -50% 0; pointer-events: none; }
-  .ds-dot-collisions > * + * { margin-inline-start: -0.75rem; }
-  /* a collision's number at its chevron's left, in the chevron's colour; placed absolutely, so the chevrons stay centred over the dot and clear of the controls above the card's dots */
-  .ds-dot-collisions > * { position: relative; }
-  .ds-dot-collision-number { position: absolute; right: calc(100% - 3px); top: 50%; translate: 0 -50%; font: 700 9px/1 var(--midiseq-mono-font); }
+  /* Link badges occupy the lower-right corner, clear of the condition pip
+     at the upper right and the index below the dot. */
+  .ds-dot-collisions { position: absolute; left: calc(100% - 3px); top: calc(100% - 9px); display: flex; pointer-events: none; }
+  .ds-dot-collisions > * { position: relative; align-items: center; }
+  .ds-dot-collision-number { font: 700 9px/1 var(--midiseq-mono-font); }
   /* clear of the reach band's edge under the dot, in the roll ruler's labels' type */
   .ds-dot-index { position: absolute; top: 100%; left: 50%; margin-top: 9px; translate: -50% 0; font: 10px/1 var(--midiseq-mono-font); color: var(--midiseq-ruler-label); pointer-events: none; }
-  /* a pip draws nothing outside its 28 px row: no index, and its collisions as small marks in the room above it */
+  /* Compact links remain within the pip's 28 px row. */
   .ds-dot[data-size="pip"] .ds-dot-index { display: none; }
-  .ds-dot[data-size="pip"] .ds-dot-collisions { bottom: calc(100% - 3px); }
-  .ds-dot[data-size="pip"] .ds-dot-collisions svg { width: 12px; height: 12px; }
-  .ds-dot[data-size="pip"] .ds-dot-collisions > * + * { margin-inline-start: -6px; }
+  .ds-dot[data-size="pip"] .ds-dot-collisions { left: calc(100% - 1px); top: calc(100% - 3px); }
+  .ds-dot[data-size="pip"] .ds-dot-collisions svg { width: 10px; height: 10px; }
   /* Past the pattern's end: its parts at a quarter, inside a dashed ring in the divider colour at full strength, so the dot keeps a 3:1 edge (1.4.11) and a focus ring round it is whole. Dimming the parts rather than the button is what keeps the ring. */
   .ds-dot[data-dimmed="true"] :is(.ds-dot-body > *, .ds-dot-collisions, .ds-dot-index, .ds-dot-playhead) { opacity: 0.25; }
   .ds-dot[data-dimmed="true"] .ds-dot-body::before { content: ""; position: absolute; inset: 0; border: 1px dashed var(--midiseq-divider); border-radius: 50%; pointer-events: none; }

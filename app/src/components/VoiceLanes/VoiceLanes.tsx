@@ -351,6 +351,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // selects it, as does its voice's header, which picks the dot that voice
   // last had.
   const selectedDot = useSelectedDot()
+  const selectedCollisions = new Set(
+    selectedDot === null
+      ? []
+      : (collisionsAt.get(`${selectedDot.voice}:${selectedDot.dot}`) ?? []),
+  )
   const setSelectedDot = useSetSelectedDot()
   // A phone's open voice is its own: a dot selected in another voice stays
   // selected as the open one closes, and a stroke painted across a voice's
@@ -868,6 +873,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         key={dotIndex}
         state={state}
         velocity={playedVelocity(voice.velocity, accentAmount, dot)}
+        data-collision-partner={
+          !(
+            selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex
+          ) && collided.some((index) => selectedCollisions.has(index))
+        }
         size={big ? "big" : "pip"}
         // numbered in the open voice
         index={big ? dotIndex : undefined}

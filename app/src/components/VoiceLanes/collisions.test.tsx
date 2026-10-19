@@ -50,6 +50,19 @@ beforeEach(() => {
 })
 
 describe("collisions on the pattern dots", () => {
+  it("enlarges only the selected dot's collision partners and clears on another selection", () => {
+    fireEvent.click(dot(1, 1))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
+    expect(dot(1, 1)).toHaveAttribute("data-collision-partner", "false")
+    expect(dot(2, 2)).toHaveAttribute("data-collision-partner", "false")
+    fireEvent.click(dot(1, 2))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
+    expect(dot(2, 2)).toHaveAttribute("data-collision-partner", "true")
+    fireEvent.click(dot(1, 3))
+    expect(
+      document.querySelectorAll('[data-collision-partner="true"]'),
+    ).toHaveLength(0)
+  })
   it("marks the dots of voices sounding the same note at once", () => {
     // the first collision on each voice's first dot, the second on its second
     expect(marks(1, 1)).toEqual([0])

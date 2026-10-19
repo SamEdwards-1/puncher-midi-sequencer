@@ -185,9 +185,9 @@ Tu hlas 2 hrá osminové noty z 12-bodkového vzoru. Krok 1 dosiahne na bodky 1�
 
 ## Hlasy na rovnakej note {#collisions}
 
-Ak viac hlasov hrá rovnakú klávesu súčasne, nad bodmi sú **šípky nadol**, každá kolízia vlastnou farbou. Opakovanie vo vlastnom hlase nie je kolízia. Platí pre krok v editore.
+Ak viac hlasov hrá rovnakú klávesu súčasne, vpravo dole pri bodoch sú **ikony prepojenia**, každá kolízia vlastnou farbou. Opakovanie vo vlastnom hlase nie je kolízia. Platí pre krok v editore.
 
-Tooltip ukáže klávesu a ostatné hlasy; šípky sa pri ukázaní hýbu.
+Výber označeného bodu zväčší body ostatných hlasov, s ktorými koliduje. Iný výber zvýraznenie zmení; bod bez kolízie ho zruší. Tooltip ukáže klávesu a ostatné hlasy; ikony sa pri ukázaní hýbu.
 
 Poltaktové C4–E4–G4 hrá hlas 1 vzostupne v šestnástinách a hlas 2 najnižšiu notu v osminách. Prvé body znejú C4 spolu (červená); siedmy prvého sa vráti na C4 so štvrtým druhého (žltá).
 

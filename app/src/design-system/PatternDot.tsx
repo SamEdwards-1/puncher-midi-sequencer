@@ -1,7 +1,7 @@
 import type { Accent, PaceId } from "@midiseq/core"
 import type { ButtonHTMLAttributes, CSSProperties, FC, ReactNode } from "react"
 import { cn } from "../components/ui/cn"
-import { ChevronDownIcon, MusicNoteIcon } from "../components/ui/mdi"
+import { LinkVariantIcon, MusicNoteIcon } from "../components/ui/mdi"
 import { PaceIcon } from "../components/ui/PaceIcon"
 import { type VoiceIndex, voiceStyle } from "./SequencerPrimitives"
 
@@ -96,7 +96,7 @@ export interface PatternDotProps
   velocity?: number
   /** 0-based position in the pattern, numbered under a big dot */
   index?: number
-  /** the collisions it is in, one mark above it each */
+  /** the collisions it is in, link marks at the lower right */
   collisions?: readonly DotCollision[]
   /**
    * the pace its voice plays it at, the note it shows while pointed: a
@@ -185,7 +185,7 @@ export const PatternDot: FC<PatternDotProps> = ({
       )}
     </span>
     {collisions.length > 0 && (
-      // above the dot and clear of the band's line, one chevron per
+      // at the lower right, one link per
       // collision it is in, each in that collision's colour
       <span aria-hidden data-collision-mark className="ds-dot-collisions">
         {collisions.map(({ index: collision, bouncing = false }) => (
@@ -196,19 +196,14 @@ export const PatternDot: FC<PatternDotProps> = ({
             className={cn("flex", bouncing && "collision-bounce")}
             style={{ color: collisionColor(collision) }}
           >
-            {/* its number over its chevron on a big dot, so the dots of
+            {/* its number beside its link on a big dot, so the dots of
                 one collision pair up without their colour (1.4.1) */}
             {size === "big" && (
               <span data-collision-number className="ds-dot-collision-number">
                 {collision + 1}
               </span>
             )}
-            <ChevronDownIcon
-              size={22}
-              stroke="currentColor"
-              strokeWidth={1.2}
-              strokeLinejoin="round"
-            />
+            <LinkVariantIcon size={14} />
           </span>
         ))}
       </span>

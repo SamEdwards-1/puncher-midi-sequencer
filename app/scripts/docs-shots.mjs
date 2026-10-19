@@ -54,7 +54,7 @@ const recipes = [
   { name: "presets", keepScroll: true, actions: [...select(8), ...fold, ...open(1), ...click("Presets"), "--hover", "[data-preset='son-clave-3-2']", ...run("if (!document.querySelector('[data-presets-panel]')) throw new Error('Presets must be open')")] },
   { name: "pace-bands", actions: [...pace, ...select(1), ...fold], clip: "section[aria-label='Patterns']" },
   { name: "pace-bands-wrap", actions: [...pace, ...select(2), ...fold], clip: "section[aria-label='Patterns']" },
-  { name: "collision-dots", actions: [...collision, ...select(1), ...fold], clip: "section[aria-label='Patterns']" },
+  { name: "collision-dots", actions: [...collision, ...select(1), ...fold, ...click("Voice 1 Dot 1")], clip: "section[aria-label='Patterns']" },
   { name: "collisions", actions: [...collision, ...select(1), ...fold, ...click("Velocity 2"), "--hover", "[aria-label='Voice 2 Dot 1']"], clip: "[data-envelope-editor]" },
   { name: "modulation", actions: [...patch(`p.modulations=[{target:{kind:'voice',voice:0,setting:'pace'},cc:3,from:'8th',to:'32nd'}];p.steps[7].envelopes=[{id:0,cc:3,channel:1,shape:'steps',points:[{time:0,value:0},{time:1,value:64},{time:2,value:127}]}]`), ...select(8), ...fold, ...click("Pace 1")], clip: "[data-envelope-editor]" },
   { name: "control-movement", width: 960, height: 1100, actions: [...patch(`p.modulations=[{target:{kind:'voice',voice:0,setting:'gate'},cc:3,from:0.1,to:1}];p.voices.forEach((v,i)=>{v.enabled=true;v.pace=i%2?'8th':'16th';v.transposeAmt=0});p.steps[7].envelopes=[{id:0,cc:3,channel:1,shape:'steps',points:[12,100,42,120,64,20,92,48,112,32,76,124,52,8,104,68].map((value,i)=>({time:i/4,value}))}]`), ...select(8), ...fold, ...click("Gate 1")], clip: "[data-envelope-editor]" },
