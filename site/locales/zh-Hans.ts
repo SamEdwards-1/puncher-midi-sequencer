@@ -98,14 +98,13 @@ const zhHans: SiteStrings = {
     deepTitle: "一种不一样的音序。",
     // two lines
     deepAside: ["步承载音符。", "接下来怎么演奏，由声部决定。"],
-    voicesAlt:
-      "声部1展开为两行带编号的圆点，下方是另外三个声部各自独立的节奏轨道",
+    voicesAlt: "声部1横向展开至钢琴卷帘全宽，显示节奏圆点、声部设置和圆点选项",
     voicesEyebrow: "节奏 / 音符选择",
     voicesTitle: "一个和弦，四种视角。",
     voicesText:
       "每个声部都按自己的步速读取当前步。把一个和弦变成低音线、琶音和旋律，它们时而交汇，时而分离。",
     voicesLink: "了解声部",
-    modulationAlt: "调制声部1门限时长的 MIDI CC 包络",
+    modulationAlt: "以十六个数值改变声部1门限时长的阶梯式 MIDI CC 包络",
     modulationEyebrow: "控制 / 变化",
     modulationTitle: "支持完整的 MIDI CC 自动化。",
     modulationText:

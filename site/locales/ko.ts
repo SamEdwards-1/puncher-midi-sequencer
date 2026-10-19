@@ -101,13 +101,14 @@ const ko: SiteStrings = {
     // two lines
     deepAside: ["노트는 스텝이 담습니다.", "그다음은 보이스의 몫입니다."],
     voicesAlt:
-      "보이스 1이 번호 붙은 두 줄의 도트로 열려 있고, 그 아래에 저마다 다른 리듬을 가진 나머지 세 보이스의 패턴 레인이 있습니다",
+      "보이스 1이 피아노 롤 전체 너비로 펼쳐져 패턴 도트, 보이스 설정, 도트 옵션이 표시됩니다",
     voicesEyebrow: "리듬 / 노트 선택",
     voicesTitle: "코드 하나, 네 가지 시선.",
     voicesText:
       "각 보이스는 현재 스텝을 저마다의 레이트로 읽습니다. 코드 하나를 서로 만났다 멀어지는 베이스 라인, 아르페지오, 멜로디로 바꿔 보세요.",
     voicesLink: "보이스 이해하기",
-    modulationAlt: "보이스 1의 게이트를 모듈레이션하는 MIDI CC 엔벨로프",
+    modulationAlt:
+      "보이스 1의 게이트를 16가지 값으로 변화시키는 계단형 MIDI CC 엔벨로프",
     modulationEyebrow: "컨트롤 / 움직임",
     modulationTitle: "MIDI CC 오토메이션을 완벽하게 지원합니다.",
     modulationText:

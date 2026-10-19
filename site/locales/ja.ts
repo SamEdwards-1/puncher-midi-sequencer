@@ -99,13 +99,14 @@ const ja: SiteStrings = {
     // two lines
     deepAside: ["ステップはノートを持つだけ。", "その先はボイス次第です。"],
     voicesAlt:
-      "ボイス1を番号付きドットの2行で開き、その下に独立したリズムを持つ他の3ボイスのレーンを表示",
+      "ボイス1をピアノロール全幅に展開し、パターンのドット、ボイス設定、ドットのオプションを表示",
     voicesEyebrow: "リズム / ノートの選択",
     voicesTitle: "1 つのコード、4 つの視点。",
     voicesText:
       "各ボイスは、現在のステップを自分のレートで読み取ります。1 つのコードが、ベースライン、アルペジオ、メロディーになり、重なっては離れていきます。",
     voicesLink: "ボイスを理解する",
-    modulationAlt: "ボイス1のゲートを変調するMIDI CCエンベロープ",
+    modulationAlt:
+      "ボイス1のゲートを16種類の値で変化させるステップ型MIDI CCエンベロープ",
     modulationEyebrow: "コントロール / 動き",
     modulationTitle: "MIDI CC オートメーションに完全対応。",
     modulationText:

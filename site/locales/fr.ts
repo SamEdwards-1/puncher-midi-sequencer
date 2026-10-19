@@ -103,13 +103,14 @@ const fr: SiteStrings = {
     // two lines
     deepAside: ["Les pas contiennent les notes.", "La suite dépend des voix."],
     voicesAlt:
-      "La voix 1 ouverte en deux rangées de points numérotés au-dessus des trois autres pistes, chacune avec son rythme",
+      "La voix 1 déployée sur le piano roll, avec les points du motif, les réglages de voix et les options du point visibles",
     voicesEyebrow: "RYTHME / CHOIX DES NOTES",
     voicesTitle: "Un accord. Quatre points de vue.",
     voicesText:
       "Chaque voix lit le pas en cours à sa propre cadence. Faites d’un accord une ligne de basse, un arpège et une mélodie qui se rejoignent puis s’éloignent.",
     voicesLink: "Comprendre les voix",
-    modulationAlt: "Une enveloppe MIDI CC module le Gate de la voix 1",
+    modulationAlt:
+      "Une enveloppe MIDI CC en paliers fait varier le Gate de la voix 1 sur seize valeurs",
     modulationEyebrow: "CONTRÔLE / MOUVEMENT",
     modulationTitle: "Automation complète des CC MIDI.",
     modulationText:
