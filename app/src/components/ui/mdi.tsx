@@ -47,6 +47,7 @@ import PauseIconMdi from "mdi-react/PauseIcon"
 import PencilIconMdi from "mdi-react/PencilIcon"
 import PlayIconMdi from "mdi-react/PlayIcon"
 import PlusIconMdi from "mdi-react/PlusIcon"
+import PowerIconMdi from "mdi-react/PowerIcon"
 import RecordIconMdi from "mdi-react/RecordIcon"
 import RestoreIconMdi from "mdi-react/RestoreIcon"
 import SineWaveIconMdi from "mdi-react/SineWaveIcon"
@@ -138,6 +139,7 @@ export const TrashCanOutlineIcon = /* @__PURE__ */ decorative(
 export const TuneVariantIcon = /* @__PURE__ */ decorative(TuneVariantIconMdi)
 export const VolumeHighIcon = /* @__PURE__ */ decorative(VolumeHighIconMdi)
 export const VolumeOffIcon = /* @__PURE__ */ decorative(VolumeOffIconMdi)
+export const PowerIcon = /* @__PURE__ */ decorative(PowerIconMdi)
 
 // Hidden unless named: an icon with an aria-label, or one told
 // aria-hidden={false}, is read as itself. A function declaration, so the

@@ -177,7 +177,7 @@ describe("opening a voice", () => {
 
   it("opens on a click anywhere on its lane but mute and solo", () => {
     fireEvent.click(
-      within(lane(2)).getByRole("button", { name: "Mute Voice 2" }),
+      within(lane(2)).getByRole("button", { name: "Enable Voice 2" }),
     )
     fireEvent.click(
       within(lane(2)).getByRole("button", { name: "Solo Voice 2" }),
@@ -741,7 +741,7 @@ describe("the voice's settings", () => {
     expect(lane(1).querySelector("[data-summary]")).toBeNull()
     // the name, mute and solo at the card's head
     expect(
-      within(lane(1)).getByRole("button", { name: "Mute Voice 1" }),
+      within(lane(1)).getByRole("button", { name: "Enable Voice 1" }),
     ).toBeInTheDocument()
   })
 

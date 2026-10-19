@@ -1,9 +1,4 @@
-import {
-  EnvelopePointJSON,
-  PatchJSON,
-  setStepNotes,
-  setVoice,
-} from "@midiseq/core"
+import { EnvelopePointJSON, PatchJSON, setStepNotes } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { choose } from "../../test/combobox"
@@ -39,72 +34,6 @@ const setup = (
 describe("the envelope editor", () => {
   describe("the notes underneath", () => {
     const notes = () => [...svg().querySelectorAll("[data-note]")]
-
-    it("keeps transposed note positions and gate lengths when a voice is muted or edited while muted", () => {
-      setup([], (start) =>
-        setVoice(setStepNotes(start, 0, [60, 64]), 0, {
-          transposeAmt: 12,
-          transposeFit: "ignore",
-          pace: "16th",
-          gate: 0.25,
-        }),
-      )
-      const sounding = () =>
-        notes().filter((note) => note.getAttribute("data-voice") === "0")
-      const pitches = sounding().map((note) => note.getAttribute("data-note"))
-      const widths = sounding().map((note) =>
-        Number(note.getAttribute("width")),
-      )
-      const vertical = sounding().map((note) => [
-        Number(note.getAttribute("y")) + 0.5,
-        Number(note.getAttribute("height")) - 1,
-      ])
-      const keys = svg().getAttribute("data-keys")
-      act(() => {
-        rootStore.sequencerStore.patch = setVoice(patch(), 0, {
-          enabled: false,
-        })
-      })
-      const outlines = () => [
-        ...svg().querySelectorAll('[data-off-note][data-voice="0"]'),
-      ]
-      expect(
-        outlines().map((note) => note.getAttribute("data-off-note")),
-      ).toEqual(pitches)
-      expect(svg().getAttribute("data-keys")).toBe(keys)
-      expect(
-        outlines().map((note) => [
-          Number(note.getAttribute("y")),
-          Number(note.getAttribute("height")),
-        ]),
-      ).toEqual(vertical)
-      expect(
-        outlines().map((note) => Number(note.getAttribute("width")) + 1),
-      ).toEqual(widths)
-      act(() => {
-        rootStore.sequencerStore.patch = setVoice(patch(), 0, {
-          transposeAmt: -12,
-          gate: 0.75,
-        })
-      })
-      const mutedPitches = outlines().map((note) =>
-        note.getAttribute("data-off-note"),
-      )
-      const mutedWidths = outlines().map(
-        (note) => Number(note.getAttribute("width")) + 1,
-      )
-      expect(mutedPitches).not.toEqual(pitches)
-      expect(mutedWidths).not.toEqual(widths)
-      act(() => {
-        rootStore.sequencerStore.patch = setVoice(patch(), 0, { enabled: true })
-      })
-      expect(sounding().map((note) => note.getAttribute("data-note"))).toEqual(
-        mutedPitches,
-      )
-      expect(
-        sounding().map((note) => Number(note.getAttribute("width"))),
-      ).toEqual(mutedWidths)
-    })
 
     it("shows the notes the step plays, in each voice's colour", () => {
       // voice 1 plays 8ths across the quarter-note step

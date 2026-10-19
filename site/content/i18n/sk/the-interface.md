@@ -19,7 +19,7 @@ Pod mriežkou hlavička ukazuje číslo, stupnicu, tempo, noty, **Kopírovať, P
 
 ## Nastavenia hlasu {#voice-settings}
 
-Klik na bod alebo číslo a nástroj na začiatku dráhy otvorí kartu. Pri názve sú **Stlmiť / Sólo**, hore prútik **Predvoľby**, skupiny dĺžka vzoru, tempo, pravidlo, dynamika; **Gate**, trvanie zvuku; transpozícia a prispôsobenie stupnici; nástroj a MIDI kanál. Ak je tesno, kanál a nástroj sú v **⋯**. Prútik otvorí pomenované rytmy, euklidovské ovládače a úpravy ako Obrátiť či Zdvojiť. Pozri [predvoľby rytmov](/docs/voices#rhythm-presets). Na telefóne nastavenia otvorí list. Pozri [hlasy a vzory](/docs/voices).
+Klik na bod alebo číslo a nástroj na začiatku dráhy otvorí kartu. Pri názve sú **Zapnutý / Sólo**, hore prútik **Predvoľby**, skupiny dĺžka vzoru, tempo, pravidlo, dynamika; **Gate**, trvanie zvuku; transpozícia a prispôsobenie stupnici; nástroj a MIDI kanál. Ak je tesno, kanál a nástroj sú v **⋯**. Prútik otvorí pomenované rytmy, euklidovské ovládače a úpravy ako Obrátiť či Zdvojiť. Pozri [predvoľby rytmov](/docs/voices#rhythm-presets). Na telefóne nastavenia otvorí list. Pozri [hlasy a vzory](/docs/voices).
 
 ![Vybraný hlas sa otvorí ako karta s nastaveniami nad číslovanými bodmi vzoru.](/screenshots/voice-tabs.png)
 
@@ -27,7 +27,7 @@ Klik na bod alebo číslo a nástroj na začiatku dráhy otvorí kartu. Pri náz
 
 Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), šípky [kolízie](/docs/voices#collisions), číslo **2× / ¼×** počet obehov za krok.
 
-Číslo a nástroj na začiatku otvárajú i zatvárajú kartu. **Stlmiť** umlčí hlas, **Sólo** izoluje. Šípky v hlavičke **Vzory** importujú a exportujú všetky štyri. Pozri [úpravu vzoru](/docs/voices#pattern-dots).
+Každá dráha začína číslom a nástrojom hlasu; kliknutím otvoríte alebo zavriete jeho kartu. **Zapnutý** je uložený, automatizovateľný prepínač. **Sólo** izoluje počúvanie bez zmeny zapnutia. Šípky v hlavičke **Patterns** importujú a exportujú vzory všetkých štyroch hlasov. Pozrite [Zapnutie a Sólo](/docs/voices#enable-and-solo) a [Úprava vzoru](/docs/voices#pattern-dots).
 
 ![Štyri dráhy s číslom, nástrojom, stlmením a sólom na začiatku.](/screenshots/pattern-dots.png)
 
@@ -52,7 +52,7 @@ Pod 768 px sú karty **Mriežka / Krok**. Hore je pri prehrávaní jedno menu pr
 - Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Ťah prsta maľuje ako prvý bod a nič neotvorí. V otvorenom hlase podržte a ťahajte pre [výber bodov](/docs/voices#select-dots).
 - Ťuk na notu rozbliká jej bod.
 - Spodná lišta pomenuje bod; **Možnosti** otvorí jeho nastavenia v liste.
-- Karta sumarizuje hlas. Tlačidlo pri Stlmiť / Sólo otvorí tempo, vzor, pravidlo, dynamiku, gate, transpozíciu, prispôsobenie, kanál a nástroj.
+- Karta sumarizuje hlas. Tlačidlo pri Zapnutý / Sólo otvorí tempo, vzor, pravidlo, dynamiku, gate, transpozíciu, prispôsobenie, kanál a nástroj.
 - Prútik otvorí **Predvoľby**, pole Predvoľba ďalší list rytmov s okamžitým výberom. Dole sú euklidovské hodnoty, tempo a úpravy. Pozri [rytmické predvoľby](/docs/voices#rhythm-presets).
 
 ![Karta Krok na telefóne s otvoreným hlasom 1, dvoma riadkami bodov a pianovou rolkou pod nimi.](/screenshots/phone.png)

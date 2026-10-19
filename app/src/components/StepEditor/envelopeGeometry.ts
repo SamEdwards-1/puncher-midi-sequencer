@@ -518,12 +518,10 @@ const stepKeys = (
   patch: PatchJSON,
   index: StepIndex,
   transposing: boolean,
-  includeDisabled: boolean,
 ): number[] => {
   const notes = playable(patch, index)
   // the voices on somewhere in the step, as its envelopes switch them
   const playing = patch.voices.flatMap((voice, at) =>
-    includeDisabled ||
     orOwn(
       stepModulates(patch, index, {
         kind: "voice",
@@ -582,28 +580,24 @@ const stepKeys = (
  * their fits say, as the step modulates them. Taken across all the steps
  * rather than the one on show, so the piano roll holds still from step to
  * step, and moves only when a note, a transpose or a fit takes it somewhere
- * new. Include disabled voices for visual previews of what they would play.
+ * new.
  */
 export const patchNoteKeys = (
   patch: PatchJSON,
   transposing = false,
-  includeDisabled = false,
 ): number[] => {
   const keys = new Set(
     patch.steps
       .slice(0, stepCount(patch.size))
-      .flatMap((_, index) =>
-        stepKeys(patch, index, transposing, includeDisabled),
-      ),
+      .flatMap((_, index) => stepKeys(patch, index, transposing)),
   )
   return [...keys].sort((a, b) => a - b)
 }
 
 /**
  * The piano roll's rows, top to bottom: every key from the lowest to the
- * highest the grid plays (including muted voices' previews), or collapsed,
- * only those keys. With nothing played, collapsing leaves the whole range.
- * `shown` are the keys of the
+ * highest the grid plays, or collapsed, only the keys it plays. With nothing
+ * played, collapsing leaves the whole range. `shown` are the keys of the
  * notes the roll draws, which always have rows: a round played live, or a
  * picture from before an edit while the new one is made, can sound where
  * the grid as it is now doesn't reach.
@@ -617,10 +611,7 @@ export const pianoRows = (
   }: { transposing?: boolean; shown?: readonly number[] } = {},
 ): number[] => {
   const played = [
-    // Muted voices are still drawn as outlines. Keep their full pitch range
-    // across the sequence, just as when enabled, so muting cannot move or
-    // resize the notes (or drop their transposed keys on another step).
-    ...new Set([...patchNoteKeys(patch, transposing, true), ...shown]),
+    ...new Set([...patchNoteKeys(patch, transposing), ...shown]),
   ].sort((a, b) => a - b)
   if (collapsed && played.length > 0) {
     return played.reverse()

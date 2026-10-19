@@ -13,6 +13,12 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ![Voice 4 open on dot 4, with voice settings above the pattern and dot options below. Other voices remain visible.](/screenshots/voices.png)
 
+## Enable and Solo {#enable-and-solo}
+
+**Enable** (the power button) is the voice’s saved on/off switch. Its gear connects CC automation; the envelope controls Enable at each dot.
+
+**Solo** (headphones) is a separate listening toggle. It isolates one voice without changing any Enable settings. Switch Solo to another voice, or press it again to hear all enabled voices. A disabled voice stays silent unless Enable or its automation turns it on. Enable edits made during Solo remain when Solo ends. Solo is not automated or saved in the patch, and does not affect exported MIDI or audio.
+
 ## Choose a note rule {#note-rules}
 
 | Rule | Note choice |
@@ -32,7 +38,7 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ## Edit the pattern {#pattern-dots}
 
-Patterns contain **1–16 dots**. Click or tap a dot to select it and open its voice without changing the rhythm. Click or tap the selected dot again to turn it on or off. Right-click or long-press selects without toggling. Either way the lane grows into a card: the voice's settings in a strip across its top, how many dots its pattern has beside its numbered dots, and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are buttons at the strip's right end, or behind the **⋯** button there when the strip is too narrow to show them all. Point at an option other than accent or velocity to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options); every voice setting but velocity has one too, Mute's for whether the voice plays. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
+Patterns contain **1–16 dots**. Click or tap a dot to select it and open its voice without changing the rhythm. Click or tap the selected dot again to turn it on or off. Right-click or long-press selects without toggling. Either way the lane grows into a card: the voice's settings in a strip across its top, how many dots its pattern has beside its numbered dots, and the dot's options in a strip under them — on or off, articulation, accent, velocity, ratchet, probability, and condition. Copy, paste, shift, swap, insert, and reset are buttons at the strip's right end, or behind the **⋯** button there when the strip is too narrow to show them all. Point at an option other than accent or velocity to show its gear, which lets a CC [modulate it](/docs/modulation#dot-options); every voice setting but velocity has one too, Enable's for whether the voice plays. A ratchet repeats within a dot; probability and [conditions](#dot-conditions) decide whether it plays.
 
 While a voice is open, click or right-click another of its dots, or use the arrow keys, Home, and End, to edit another dot. The close button at the card's corner, or Escape, closes it. The other voices stay small, and show every edit as it is made. In the piano roll, the selected dot's notes are ringed, and the first is labelled with the dot, its note, and its velocity.
 

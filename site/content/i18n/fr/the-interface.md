@@ -19,7 +19,7 @@ Sous la grille, son en-tête montre le numéro, la gamme, la cadence et les note
 
 ## Réglages des voix {#voice-settings}
 
-Cliquez sur une pastille ou sur le numéro et l’instrument au début d’une piste pour ouvrir sa carte. **Muet** et **Solo** accompagnent le nom. La bande du haut contient la baguette **Préréglages**, puis des groupes : longueur du motif, cadence, règle et vélocité ; **Gate**, la durée sonore ; transposition et ajustement à la gamme ; instrument et canal MIDI. Si la place manque, instrument et canal passent dans **⋯**. La baguette ouvre sous la carte les rythmes nommés, réglages euclidiens et transformations comme Inverser et Doubler. Voir [Préréglages rythmiques](/docs/voices#rhythm-presets). Sur téléphone, le bouton de réglages ouvre une feuille. Voir [Voix et motifs](/docs/voices).
+Cliquez sur une pastille ou sur le numéro et l’instrument au début d’une piste pour ouvrir sa carte. **Activer** et **Solo** accompagnent le nom. La bande du haut contient la baguette **Préréglages**, puis des groupes : longueur du motif, cadence, règle et vélocité ; **Gate**, la durée sonore ; transposition et ajustement à la gamme ; instrument et canal MIDI. Si la place manque, instrument et canal passent dans **⋯**. La baguette ouvre sous la carte les rythmes nommés, réglages euclidiens et transformations comme Inverser et Doubler. Voir [Préréglages rythmiques](/docs/voices#rhythm-presets). Sur téléphone, le bouton de réglages ouvre une feuille. Voir [Voix et motifs](/docs/voices).
 
 ![La voix sélectionnée s’ouvre en carte, avec ses réglages au-dessus des pastilles numérotées.](/screenshots/voice-tabs.png)
 
@@ -27,9 +27,9 @@ Cliquez sur une pastille ou sur le numéro et l’instrument au début d’une p
 
 Sous l’éditeur, quatre pistes partagent seize colonnes. Une pastille colorée joue, une grise se tait ; les pastilles estompées dépassent la longueur du motif. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. Une bande marque les [pastilles atteintes](/docs/voices#pace-bands) et des chevrons les [collisions](/docs/voices#collisions). À droite, **2×** ou **¼×** indique le nombre de tours du motif par pas.
 
-Cliquez sur le numéro ou l’instrument à gauche pour ouvrir ou refermer la carte. **Muet** coupe la voix et **Solo** l’isole. Les flèches du titre **Motifs** importent et exportent les quatre voix. Voir [Modifier le motif](/docs/voices#pattern-dots).
+Chaque piste commence par le numéro et l’instrument de la voix ; cliquez dessus pour ouvrir ou fermer sa carte. **Activer** est son interrupteur enregistré et automatisable. **Solo** isole son écoute sans modifier l’activation. Les flèches de l’en-tête **Patterns** importent et exportent les motifs des quatre voix. Voir [Activation et Solo](/docs/voices#enable-and-solo) et [Modifier le motif](/docs/voices#pattern-dots).
 
-![Quatre pistes avec numéro, instrument, Muet et Solo au début.](/screenshots/pattern-dots.png)
+![Quatre pistes avec numéro, instrument, Activer et Solo au début.](/screenshots/pattern-dots.png)
 
 ## L’éditeur d’enveloppes {#envelope-editor}
 
@@ -52,7 +52,7 @@ Sous 768 px, les onglets sont **Grille** et **Pas**. Un seul menu réunit Fichie
 - Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. Balayez pour peindre toutes les pastilles comme la première, sans ouvrir. Dans une voix ouverte, maintenez puis balayez pour [sélectionner](/docs/voices#select-dots).
 - Touchez une note du roll pour faire clignoter sa pastille.
 - La barre du bas nomme la pastille choisie ; **Options** ouvre toutes ses options.
-- La carte résume les réglages près du nom. Le bouton à côté de **Muet** et **Solo** ouvre cadence, motif, règle, vélocité, gate, transposition, ajustement, canal et instrument.
+- La carte résume les réglages près du nom. Le bouton à côté de **Activer** et **Solo** ouvre cadence, motif, règle, vélocité, gate, transposition, ajustement, canal et instrument.
 - La baguette ouvre les **Préréglages**. **Préréglage** ouvre une seconde feuille de rythmes ; choisir applique immédiatement. Puis viennent réglages euclidiens, cadence et transformations. Voir [Préréglages rythmiques](/docs/voices#rhythm-presets).
 
 ![L’onglet Pas sur téléphone, avec la voix 1 ouverte, deux rangées de pastilles et le piano roll dessous.](/screenshots/phone.png)

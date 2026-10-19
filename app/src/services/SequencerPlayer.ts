@@ -182,6 +182,8 @@ export class SequencerPlayer {
   // patterns; null when stopped
   roundNotes: RoundNotes | null = null
   actions: EngineActions = createActions()
+  // A listening control only: never written into the saved patch or its history.
+  soloVoice: VoiceIndex | null = null
   // how the scheduling keeps up, and playing the rounds ahead, for reading
   // from the console
   readonly stats = new SchedulerStats()
@@ -213,6 +215,7 @@ export class SequencerPlayer {
   private readonly startDelayMs: number
   private readonly renderBudget: number
   private patch: PatchJSON
+  private sourcePatch: PatchJSON
   // the patch the rounds are played ahead with: the latest edit they hear,
   // which plays them just as `patch` does (see previewsAlike)
   private roundPatch: PatchJSON
@@ -286,6 +289,7 @@ export class SequencerPlayer {
     options: SequencerPlayerOptions = {},
   ) {
     this.patch = patch
+    this.sourcePatch = patch
     this.roundPatch = patch
     this.tempo = patch.tempo
     this.now = options.now ?? (() => performance.now())
@@ -321,6 +325,8 @@ export class SequencerPlayer {
       modulated: observable.ref,
       roundNotes: observable.ref,
       actions: observable.ref,
+      soloVoice: observable,
+      setSoloVoice: action,
       workerError: observable,
       // each publishes what it changes at once, so whatever reads several
       // of them hears of them together
@@ -341,6 +347,26 @@ export class SequencerPlayer {
    * beats — or a CC that drives nothing leave what they play as it was.
    */
   setPatch(patch: PatchJSON) {
+    this.sourcePatch = patch
+    if (this.soloVoice !== null) {
+      const solo = this.soloVoice
+      patch = {
+        ...patch,
+        voices: patch.voices.map((voice, index) =>
+          index === solo || !voice.enabled
+            ? voice
+            : { ...voice, enabled: false },
+        ),
+        // Enable automation still controls the soloed voice, but cannot
+        // bring another voice through the temporary listening isolation.
+        modulations: patch.modulations.filter(
+          ({ target }) =>
+            target.kind !== "voice" ||
+            target.setting !== "enabled" ||
+            target.voice === solo,
+        ),
+      }
+    }
     this.patch = patch
     this.command({ kind: "patch", patch })
     const heard = !previewsAlike(this.roundPatch, patch)
@@ -349,6 +375,15 @@ export class SequencerPlayer {
       this.roundPatch = patch
       this.replayRounds()
     }
+  }
+
+  setSoloVoice = (voice: VoiceIndex | null) => {
+    if (voice === this.soloVoice) return
+    const preview = this.preview?.step
+    this.stopPreview()
+    this.soloVoice = voice
+    this.setPatch(this.sourcePatch)
+    if (preview !== undefined && !this.isPlaying) this.previewStep(preview)
   }
 
   setActions(actions: Partial<EngineActions>) {

@@ -424,7 +424,7 @@ describe("a phone's voice sheet", () => {
       `1 ${voiceInstrument}, select voice`,
       "Voice 1 · Presets",
       "Voice 1 settings",
-      "Mute Voice 1",
+      "Enable Voice 1",
       // Mute is the voice's Enable, which a CC can drive
       "Modulation settings: Voice 1 · Enable",
       "Solo Voice 1",

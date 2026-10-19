@@ -14,8 +14,8 @@ import {
   AutoFixIcon,
   CloseIcon,
   HeadphonesIcon,
+  PowerIcon,
   TuneVariantIcon,
-  VolumeOffIcon,
 } from "../ui/mdi"
 import { openOnLaneClick, RowMarks } from "./VoiceLane"
 
@@ -123,7 +123,7 @@ const VoiceButton: FC<{
 /**
  * The open voice on a phone: a card in its colour, its number, name and
  * summary, then the wand that opens its Presets in a sheet and the button
- * that opens its settings in another, mute and
+ * that opens its settings in another, Enable and
  * solo, over its sixteen 36 px dots in two rows of eight, each row with
  * its own reach band, an index under every dot, and a target of 44 px
  * wherever the window has the room.
@@ -138,7 +138,7 @@ export const PhoneOpenVoice: FC<
     presetsOpen: boolean
     onSettings: (voice: VoiceIndex) => void
     onPresets: (voice: VoiceIndex) => void
-    onMute: (voice: VoiceIndex) => void
+    onEnable: (voice: VoiceIndex) => void
     onSolo: (voice: VoiceIndex) => void
     onClose: () => void
   }
@@ -155,7 +155,7 @@ export const PhoneOpenVoice: FC<
   onSelect,
   onSettings,
   onPresets,
-  onMute,
+  onEnable,
   onSolo,
   onClose,
   children,
@@ -188,7 +188,7 @@ export const PhoneOpenVoice: FC<
         data-lane-head
         className={cn(
           "flex h-8 min-w-0 items-center gap-label [&_[data-head-button]]:size-7",
-          // driven by a CC, the mute shows the step's value in the
+          // driven by a CC, Enable shows the step's value in the
           // envelopes' colour
           "[&_[data-live=true]]:[--midiseq-icon-toggle-active:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-icon-toggle-fg:var(--midiseq-envelope)]",
         )}
@@ -229,10 +229,8 @@ export const PhoneOpenVoice: FC<
         >
           <TuneVariantIcon size={16} aria-hidden="true" />
         </IconButton>
-        {/* Mute is the voice's Enable, switched off, with the gear that
-            lets a CC drive it after it, always there on a touch screen:
-            in the row, not at mute's corner, where it covered mute and
-            solo (2.5.8), nor over it, where the card has no room. */}
+        {/* Enable's automation gear stays beside its toggle on touch screens,
+            separate from Solo and outside either button's touch target. */}
         <StripPart
           target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
           className="me-label flex-none"
@@ -240,15 +238,15 @@ export const PhoneOpenVoice: FC<
         >
           {(shown) => (
             <IconToggleButton
-              active={!shown(voice.enabled)}
-              aria-label={format("sequencer-voice-mute-of", {
+              active={shown(voice.enabled)}
+              aria-label={format("sequencer-voice-enable-of", {
                 voice: voiceIndex + 1,
               })}
-              title={localized["sequencer-voice-mute"]}
+              title={localized["sequencer-voice-enable"]}
               data-head-button
-              onClick={() => onMute(voiceIndex)}
+              onClick={() => onEnable(voiceIndex)}
             >
-              <VolumeOffIcon size={16} aria-hidden="true" />
+              <PowerIcon size={16} aria-hidden="true" />
             </IconToggleButton>
           )}
         </StripPart>

@@ -245,10 +245,9 @@ describe("envelope geometry", () => {
     // C# up to D, or down to C, though nothing transposes it
     expect(fitted("up")).toEqual([62, 64])
     expect(fitted("down")).toEqual([60, 64])
-    // Excluded from the sounding notes.
+    // left out, it has no row, collapsed or not
     expect(fitted("exclude")).toEqual([64])
-    // Muted voices still preview C# fitted up to D, so their rows remain.
-    expect(pianoRows(patch, false)).toEqual([64, 63, 62])
+    expect(pianoRows(patch, false)).toEqual([64])
     expect(fitted("ignore")).toEqual([61, 64])
     // with no scale, nothing to fit to
     patch.scale = null

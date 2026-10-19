@@ -13,6 +13,12 @@ Le séquenceur choisit l’accord. Chaque pastille active choisit une note selon
 
 ![La voix 4 ouverte sur la pastille 4 : réglages au-dessus du motif, options de la pastille dessous ; les autres voix restent visibles.](/screenshots/voices.png)
 
+## Activation et Solo {#enable-and-solo}
+
+**Activer** (bouton d’alimentation) est l’interrupteur enregistré de la voix. Son engrenage permet l’automatisation CC ; l’enveloppe contrôle l’activation à chaque pastille.
+
+**Solo** (casque) est une commande d’écoute séparée. Elle isole une voix sans modifier les activations. Passez à une autre voix ou appuyez à nouveau pour entendre toutes les voix actives. Une voix désactivée reste silencieuse tant que son interrupteur ou son automatisation ne l’active pas. Les modifications d’activation faites pendant le Solo restent après sa désactivation. Le Solo n’est ni automatisé ni enregistré dans le patch et ne modifie pas les exports MIDI ou audio.
+
 ## Choisir une règle de note {#note-rules}
 
 | Règle | Choix de la note |
@@ -32,7 +38,7 @@ Le séquenceur choisit l’accord. Chaque pastille active choisit une note selon
 
 ## Modifier le motif {#pattern-dots}
 
-Un motif compte **1–16 pastilles**. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. La piste devient une carte : réglages en haut, longueur près des points numérotés, options en bas (actif, articulation, accent, vélocité, ratchet, probabilité, condition). Copier, coller, décaler, échanger, insérer et réinitialiser sont à droite ou dans **⋯**. Au survol, les options sauf accent et vélocité montrent leur engrenage de [modulation](/docs/modulation#dot-options) ; les réglages de voix sauf vélocité aussi, celui de Muet pour l’activation. Ratchet répète dans un point ; probabilité et [conditions](#dot-conditions) décident du jeu.
+Un motif compte **1–16 pastilles**. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. La piste devient une carte : réglages en haut, longueur près des points numérotés, options en bas (actif, articulation, accent, vélocité, ratchet, probabilité, condition). Copier, coller, décaler, échanger, insérer et réinitialiser sont à droite ou dans **⋯**. Au survol, les options sauf accent et vélocité montrent leur engrenage de [modulation](/docs/modulation#dot-options) ; les réglages de voix sauf vélocité aussi, celui de Activer pour l’activation. Ratchet répète dans un point ; probabilité et [conditions](#dot-conditions) décident du jeu.
 
 Cliquez sur une autre pastille, ou utilisez flèches, Home, End. Fermer ou Échap referme. Les autres voix restent petites et reflètent les changements. Le roll entoure les notes du point sélectionné ; la première porte point, note et vélocité. Sur téléphone, **Options** en bas ouvre une feuille. Voir [Sur téléphone](/docs/the-interface#phone).
 

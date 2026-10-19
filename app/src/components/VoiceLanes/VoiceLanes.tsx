@@ -52,7 +52,6 @@ import {
   useSelectedStep,
   useSelectedVoice,
   useSetSelectedDot,
-  useSoloRestore,
 } from "../../hooks/useSequencerView"
 import { useStepPreview } from "../../hooks/useStepPreview"
 import { useStores } from "../../hooks/useStores"
@@ -234,8 +233,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const { player, sequencerStore } = useStores()
   const voiceDots = useMobxGetter(player, "voiceDots")
   const sounding = useMobxGetter(player, "step")
-  const { togglePatternDot, editPatternStep, editVoice, editVoicesEnabled } =
-    usePatchEditor()
+  const { togglePatternDot, editPatternStep, editVoice } = usePatchEditor()
   const { accentAmount } = useAccentAmount()
   const [, setLane] = useSelectedLane()
   const [step] = useSelectedStep()
@@ -766,38 +764,14 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     paint.current = null
   }
 
-  // Mute and solo are the voices' own Enable settings: a muted voice is one
-  // switched off, and a soloed voice the only one on.
+  // Enable belongs to the patch; Solo is independent listening state.
   const enabled = voices.map((voice) => voice.enabled)
-  const soloed = (voice: VoiceIndex) =>
-    enabled.every((on, index) => on === (index === voice))
-  const [soloRestore, setSoloRestore] = useSoloRestore()
-  const mute = (voice: VoiceIndex) =>
+  const soloVoice = useMobxGetter(player, "soloVoice")
+  const soloed = (voice: VoiceIndex) => soloVoice === voice
+  const toggleEnabled = (voice: VoiceIndex) =>
     editVoice(voice, { enabled: !enabled[voice] })
-  // Soloing switches the others off, remembering which were on; soloing
-  // another voice from a solo keeps what was on before the first. Un-soloing
-  // switches them back on, or, with nothing remembered — a solo made by
-  // hand, or before a reload — every voice.
-  const solo = (voice: VoiceIndex) => {
-    if (soloed(voice)) {
-      const before =
-        soloRestore?.voice === voice
-          ? soloRestore.enabled
-          : enabled.map(() => true)
-      editVoicesEnabled(before.map((on, index) => on || index === voice))
-      setSoloRestore(null)
-      return
-    }
-    const other = VOICES.find(soloed)
-    setSoloRestore({
-      voice,
-      enabled:
-        other !== undefined && soloRestore?.voice === other
-          ? soloRestore.enabled
-          : enabled,
-    })
-    editVoicesEnabled(enabled.map((_, index) => index === voice))
-  }
+  const solo = (voice: VoiceIndex) =>
+    player.setSoloVoice(soloed(voice) ? null : voice)
 
   // Each voice's place in the step: the dots it reaches while the sequencer
   // sits on one — from the dot it is on when the step playing sounds, or
@@ -1135,7 +1109,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 onSelect={onSelect}
                 onSettings={setSettingsOf}
                 onPresets={setPresetsOf}
-                onMute={mute}
+                onEnable={toggleEnabled}
                 onSolo={solo}
                 onClose={() => close()}
               >
@@ -1298,7 +1272,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             }
             timeline={laid === null ? null : { timeline: laid, stepBeats }}
             onSelect={onSelect}
-            onMute={mute}
+            onEnable={toggleEnabled}
             onSolo={solo}
           >
             {laid === null

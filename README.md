@@ -356,12 +356,19 @@ probability under 100% a wedge of that share, a hold a bridge and a tie a
 slur from the dot before, and a condition a mark at its corner.
 Clicking or right-clicking a dot also selects its voice; clicking a lane's
 number or instrument selects the voice and opens it on the dot it last had,
-or closes it again, without changing any dots, and its mute and solo buttons
+or closes it again, without changing any dots, and its Enable and Solo buttons
 sit beside them. The figure at a lane's end is how many times its pattern
 comes round in a step. The arrows on the lanes' **Patterns** header
 export the four voices — their patterns and settings — to a
 `.midiseqpat.json` file, to try against another sequence, or import them in
 one undo, leaving the sequencer and its steps as they are.
+
+**Enable and Solo.** The power button sets the voice's saved Enable value and
+its gear connects Enable automation. Solo is a separate listening toggle:
+it isolates one voice without changing Enable, saving an edit, or affecting
+MIDI and audio exports. A disabled soloed voice stays silent unless Enable
+or its automation turns it on. Press Solo again to hear all enabled voices.
+Enable edits made during Solo remain when Solo ends.
 
 <img src="screenshots/voices.png" width="693" alt="Voice 4 open on dot 4, with voice settings above the pattern and dot options below">
 
@@ -621,7 +628,7 @@ undo, opening nothing. Tap a note in the roll and its dot flashes. Once a dot
 is selected, a bar at the bottom names it and sums up its options;
 **Options** opens them all in a sheet, as rows big enough for a finger, with
 the dot's edits under them. The open voice's card sums up its settings beside
-its name; the settings button before mute and solo opens them all in a sheet
+its name; the settings button before Enable and Solo opens them all in a sheet
 of the same rows.
 
 ![The phone Step tab with Voice 1 open, two rows of dots and the piano roll](screenshots/phone.png)
