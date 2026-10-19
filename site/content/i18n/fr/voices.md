@@ -15,7 +15,11 @@ Le séquenceur choisit l’accord. Chaque pastille active choisit une note selon
 
 ## Activation et Solo {#enable-and-solo}
 
-**Activer** (bouton d’alimentation) est l’interrupteur enregistré de la voix. Son engrenage permet l’automatisation CC ; l’enveloppe contrôle l’activation à chaque pastille.
+**Activer** est l’interrupteur enregistré au début des outils du motif, au-dessus des points. Son engrenage relie l’automation CC, lue à chaque point.
+
+**Muet** (l’icône de haut-parleur d’origine) coupe temporairement la voix sans modifier Activer ni son automation. Les notes restent visibles en contours pointillés. Muet n’est pas enregistré dans le patch et ne modifie pas les exports.
+
+Les préréglages sont groupés avec la longueur du motif, la cadence, la règle et la vélocité. Les deux barres restent sur une ligne. Quand la carte rétrécit, les commandes passent progressivement dans **⋯** : les éditions de points, puis condition, probabilité, répétitions, vélocité, accent et articulation. L’image utilise les préréglages Croches pointées, Noires legato, Habanera et Soutenu pour montrer les liaisons et les tenues.
 
 **Solo** (casque) est une commande d’écoute séparée. Elle isole une voix sans modifier les activations. Passez à une autre voix ou appuyez à nouveau pour entendre toutes les voix actives. Une voix désactivée reste silencieuse tant que son interrupteur ou son automatisation ne l’active pas. Les modifications d’activation faites pendant le Solo restent après sa désactivation. Le Solo n’est ni automatisé ni enregistré dans le patch et ne modifie pas les exports MIDI ou audio.
 

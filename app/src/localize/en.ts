@@ -5,6 +5,9 @@ import { midiSyncMessages } from "./midiSync"
 
 const en = {
   ...midiSyncMessages("en"),
+  "sequencer-dot-more-options": "More dot options and edits",
+  "sequencer-voice-mute": "Mute",
+  "sequencer-voice-mute-of": "Mute Voice {voice}",
   "sequencer-import-planning": "Preparing import…",
   "sequencer-import-applying": "Importing…",
   "sequencer-import-patch-changed":

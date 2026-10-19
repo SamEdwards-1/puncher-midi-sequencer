@@ -1,4 +1,10 @@
-import { PatchJSON, previewsAlike, StepIndex, StepNote } from "@midiseq/core"
+import {
+  PatchJSON,
+  previewsAlike,
+  StepIndex,
+  StepNote,
+  VoiceIndex,
+} from "@midiseq/core"
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { PreparedStepPreview } from "../services/previewResult"
 import { ShownStepPreview } from "../services/StepWork"
@@ -64,13 +70,19 @@ const NO_NOTES: StepNote[] = []
 // notes, not a rest, and a disabled voice with a dot on. Most patches have
 // disabled voices (a new one, all but the first), so the spare preview below
 // is skipped wherever it could only come back empty.
-const disabledMayPlay = (patch: PatchJSON, step: StepIndex) => {
+const disabledMayPlay = (
+  patch: PatchJSON,
+  step: StepIndex,
+  muted: readonly VoiceIndex[],
+) => {
   const { notes, state } = patch.steps[step]
   return (
     notes.length > 0 &&
     state !== "rest" &&
     patch.voices.some(
-      ({ enabled, pattern }) => !enabled && pattern.some(({ on }) => on),
+      ({ enabled, pattern }, voice) =>
+        (!enabled || muted.includes(voice as VoiceIndex)) &&
+        pattern.some(({ on }) => on),
     )
   )
 }
@@ -90,12 +102,13 @@ const disabledMayPlay = (patch: PatchJSON, step: StepIndex) => {
  */
 export function useDisabledVoiceNotes(step: StepIndex): StepNote[] {
   const patch = usePatchSelector((patch) => patch, [], previewsAlike)
-  const { stepWork } = useStores()
+  const { stepWork, player } = useStores()
+  const muted = useMobxSelector(() => player.mutedVoices, [player])
   const { accentAmount } = useAccentAmount()
   const landed = useSyncExternalStore(stepWork.subscribe, stepWork.snapshot)
   const switchedOn = useMemo(
     () =>
-      !disabledMayPlay(patch, step)
+      !disabledMayPlay(patch, step, muted)
         ? null
         : {
             ...patch,
@@ -103,7 +116,7 @@ export function useDisabledVoiceNotes(step: StepIndex): StepNote[] {
               each.enabled ? each : { ...each, enabled: true },
             ),
           },
-    [patch, step],
+    [patch, step, muted],
   )
   // biome-ignore lint/correctness/useExhaustiveDependencies: asked again as each preview lands, which may have freed the queue
   useEffect(() => {
@@ -122,7 +135,9 @@ export function useDisabledVoiceNotes(step: StepIndex): StepNote[] {
     return NO_NOTES
   }
   const off = patch.voices
-    .flatMap(({ enabled }, voice) => (enabled ? [] : [voice]))
+    .flatMap(({ enabled }, voice) =>
+      enabled && !muted.includes(voice as VoiceIndex) ? [] : [voice],
+    )
     .join()
   const found = stepWork.findPreview(switchedOn, step, accentAmount)
   if (
@@ -133,7 +148,10 @@ export function useDisabledVoiceNotes(step: StepIndex): StepNote[] {
       step,
       off,
       found,
-      notes: found.notes.filter((note) => !patch.voices[note.voice].enabled),
+      notes: found.notes.filter(
+        (note) =>
+          !patch.voices[note.voice].enabled || muted.includes(note.voice),
+      ),
     }
   }
   return last.current?.step === step && last.current.off === off

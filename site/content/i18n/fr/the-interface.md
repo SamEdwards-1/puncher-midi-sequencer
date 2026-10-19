@@ -19,7 +19,11 @@ Sous la grille, son en-tête montre le numéro, la gamme, la cadence et les note
 
 ## Réglages des voix {#voice-settings}
 
-Cliquez sur une pastille ou sur le numéro et l’instrument au début d’une piste pour ouvrir sa carte. **Activer** et **Solo** accompagnent le nom. La bande du haut contient la baguette **Préréglages**, puis des groupes : longueur du motif, cadence, règle et vélocité ; **Gate**, la durée sonore ; transposition et ajustement à la gamme ; instrument et canal MIDI. Si la place manque, instrument et canal passent dans **⋯**. La baguette ouvre sous la carte les rythmes nommés, réglages euclidiens et transformations comme Inverser et Doubler. Voir [Préréglages rythmiques](/docs/voices#rhythm-presets). Sur téléphone, le bouton de réglages ouvre une feuille. Voir [Voix et motifs](/docs/voices).
+**Activer** est l’interrupteur enregistré au début des outils du motif, au-dessus des points. Son engrenage relie l’automation CC, lue à chaque point.
+
+Les préréglages sont groupés avec la longueur du motif, la cadence, la règle et la vélocité. Les deux barres restent sur une ligne. Quand la carte rétrécit, les commandes passent progressivement dans **⋯** : les éditions de points, puis condition, probabilité, répétitions, vélocité, accent et articulation. L’image utilise les préréglages Croches pointées, Noires legato, Habanera et Soutenu pour montrer les liaisons et les tenues.
+
+[Activation et Solo](/docs/voices#enable-and-solo) · [Presets](/docs/voices#rhythm-presets) · [Patterns](/docs/voices)
 
 ![La voix sélectionnée s’ouvre en carte, avec ses réglages au-dessus des pastilles numérotées.](/screenshots/voice-tabs.png)
 
@@ -27,9 +31,9 @@ Cliquez sur une pastille ou sur le numéro et l’instrument au début d’une p
 
 Sous l’éditeur, quatre pistes partagent seize colonnes. Une pastille colorée joue, une grise se tait ; les pastilles estompées dépassent la longueur du motif. Cliquez ou touchez une pastille pour la sélectionner et ouvrir sa voix sans changer le rythme. Cliquez ou touchez de nouveau la pastille sélectionnée pour l’activer ou la désactiver. Le clic droit ou l’appui long sélectionne sans basculer. Une bande marque les [pastilles atteintes](/docs/voices#pace-bands) et des chevrons les [collisions](/docs/voices#collisions). À droite, **2×** ou **¼×** indique le nombre de tours du motif par pas.
 
-Chaque piste commence par le numéro et l’instrument de la voix ; cliquez dessus pour ouvrir ou fermer sa carte. **Activer** est son interrupteur enregistré et automatisable. **Solo** isole son écoute sans modifier l’activation. Les flèches de l’en-tête **Patterns** importent et exportent les motifs des quatre voix. Voir [Activation et Solo](/docs/voices#enable-and-solo) et [Modifier le motif](/docs/voices#pattern-dots).
+Cliquez sur le numéro ou l’instrument pour ouvrir ou fermer la carte. **Muet** et **Solo** servent à l’écoute temporaire. L’interrupteur automatisable **Activer** commence les outils au-dessus des points ; les préréglages sont groupés avec la longueur, la cadence, la règle et la vélocité. Les flèches **Motifs** importent et exportent les quatre voix. Voir [Activer et Solo](/docs/voices#enable-and-solo) et [Modifier le motif](/docs/voices#pattern-dots).
 
-![Quatre pistes avec numéro, instrument, Activer et Solo au début.](/screenshots/pattern-dots.png)
+![Quatre pistes avec numéro, instrument, Muet et Solo au début.](/screenshots/pattern-dots.png)
 
 ## L’éditeur d’enveloppes {#envelope-editor}
 

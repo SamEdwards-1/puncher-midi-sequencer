@@ -201,6 +201,34 @@ describe("SequencerPlayer", () => {
     )
   })
 
+  it("temporarily mutes a voice without changing Enable and blocks its Enable automation", () => {
+    let patch = makePatch()
+    patch.modulations = [
+      {
+        target: { kind: "voice", voice: 0, setting: "enabled" },
+        cc: 3,
+        from: false,
+        to: true,
+      },
+    ]
+    patch = addEnvelope(patch, 0, {
+      cc: 3,
+      channel: 1,
+      points: [{ time: 0, value: 127 }],
+    })
+    player.setPatch(patch)
+    player.setVoiceMuted(0, true)
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90)).toHaveLength(0)
+    expect(patch.voices[0].enabled).toBe(true)
+    player.setVoiceMuted(0, false)
+    all.sent.length = 0
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90).length).toBeGreaterThan(0)
+  })
+
   it("waits for a buffered output before moving the sequence playhead", () => {
     const sink = Object.assign(new FakeSink(), { minimumLeadMs: () => 150 })
     const router = new OutputRouter()

@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Simplified Chinese
 const zhHans: Translation = {
   ...midiSyncMessages("zh-Hans"),
+  "sequencer-dot-more-options": "更多圆点选项与编辑",
+  "sequencer-voice-mute": "静音",
+  "sequencer-voice-mute-of": "静音声部 {voice}",
   "sequencer-import-planning": "正在准备导入…",
   "sequencer-import-applying": "正在导入…",
   "sequencer-import-patch-changed": "序列已更改。请检查预览并重新导入。",

@@ -38,14 +38,17 @@ const pace = patch(`p.steps.forEach(s=>{s.notes=[60,64,67];s.state='normal';s.en
 const collision = patch(`p.pace='2nd';p.steps.forEach(s=>{s.notes=[60,64,67];s.state='normal';s.envelopes=[];s.jump.dest=null});p.voices.forEach((v,i)=>{v.enabled=i<2;v.transposeAmt=0;v.pace=i===0?'16th':'8th';v.rule=i===0?'up':'lowest';v.patternLength=16;v.gate=0.5;v.pattern.forEach(d=>{d.on=true;d.articulation='none';d.ratchet=1;d.probability=100;d.condition='always';d.accent='none'})})`)
 const midi = readFileSync(join(root, "Brass Sparrow step 4.mid")).toString("base64")
 const importFile = run(`(() => { const original=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type!=='file')return original.call(this); const dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(atob('${midi}'),c=>c.charCodeAt(0))],'Brass Sparrow step 4.mid',{type:'audio/midi'}));this.files=dt.files;this.dispatchEvent(new Event('change'));HTMLInputElement.prototype.click=original; }; })()`)
+const coreUrl = `/@fs/${join(root, "packages/core/src/index.ts").replaceAll("\\", "/")}`
+const phrases = run(`(async () => { const { withPreset } = await import('${coreUrl}'); const p=JSON.parse(JSON.stringify(midiseq.sequencerStore.patch)); p.voices=p.voices.map((v,i)=>withPreset(v,['dotted-eighths','quarters-legato','habanera','sustained'][i])); if(p.voices[0].patternLength!==16) throw new Error('Phrase preset was not applied'); midiseq.sequencerStore.patch=p; })()`)
+const noWrap = run(`for (const strip of document.querySelectorAll('[data-voice-options],[data-dot-options]')) { const children=[...strip.children].filter(e=>e.getBoundingClientRect().width>0 && !e.matches('[role=dialog],[role=menu]')); if(new Set(children.map(e=>Math.round(e.getBoundingClientRect().bottom))).size>1 || strip.scrollWidth>strip.clientWidth+1) throw new Error('Pattern tools must stay in one row'); }`)
 const recipes = [
   { name: "midiseq", height: 1100, actions: [...select(8), ...fold, ...open(1)], aliases: ["homepage"] },
   { name: "grid", actions: select(8), clip: "[data-grid-frame]" },
   { name: "sequencer", actions: [], clip: "[data-sequence-row]" },
   { name: "step-editor", actions: select(8), clip: "[data-step-editor]" },
-  { name: "voices", actions: [...select(8), ...fold, ...open(4), ...click("Voice 4 Dot 4")], clip: "section[aria-label='Patterns']", aliases: ["voice-tabs"] },
+  { name: "voices", actions: [...select(8), ...fold, ...phrases, ...open(4), ...click("Voice 4 Dot 4"), ...noWrap], clip: "section[aria-label='Patterns']", aliases: ["voice-tabs"] },
   { name: "pattern-dots", actions: [...select(8), ...fold], clip: "section[aria-label='Patterns']" },
-  { name: "pattern-lanes", width: 960, actions: [...select(8), ...fold, ...open(1), ...click("Voice 1 Dot 4"), ...click("Line voice 1 up with the roll")], clip: "section[aria-label='Patterns']" },
+  { name: "pattern-lanes", width: 960, actions: [...select(8), ...fold, ...phrases, ...open(1), ...click("Voice 1 Dot 4"), ...click("Line voice 1 up with the roll"), ...noWrap], clip: "section[aria-label='Patterns']" },
   { name: "velocity", actions: [...select(8), ...fold, ...patch("p.voices[2].enabled=false;p.voices[2].transposeAmt=0"), ...click("Velocity 1")], clip: "[data-envelope-editor]" },
   { name: "cc-envelope", actions: [...select(8), ...fold, ...cc], clip: "[data-envelope-editor]", aliases: ["envelope-editor"] },
   { name: "presets", keepScroll: true, actions: [...select(8), ...fold, ...open(1), ...click("Presets"), "--hover", "[data-preset='son-clave-3-2']", ...run("if (!document.querySelector('[data-presets-panel]')) throw new Error('Presets must be open')")] },
@@ -76,7 +79,7 @@ for (const recipe of recipes) {
     "--height", String(recipe.height ?? 1500), "--wait", "1200", ...run(seed), ...recipe.actions]
   if (recipe.clip) command.push("--clip", recipe.clip)
   // Keep captures scrolled to the top unless a focused region is requested.
-  if (!recipe.keepScroll) command.push(...run("document.querySelector('[data-grid-scroller]')?.scrollTo(0,0)"))
+  if (!recipe.keepScroll) command.push(...run("window.scrollTo(0,0);document.querySelector('[data-grid-scroller]')?.scrollTo(0,0)"))
   console.log(`Capturing ${recipe.name}`)
   const result = spawnSync(process.execPath, command, { cwd: root, stdio: "inherit", windowsHide: true })
   if (result.status !== 0) process.exit(result.status ?? 1)

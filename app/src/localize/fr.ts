@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // French
 const fr: Translation = {
   ...midiSyncMessages("fr"),
+  "sequencer-dot-more-options": "Autres options et éditions du point",
+  "sequencer-voice-mute": "Muet",
+  "sequencer-voice-mute-of": "Voix {voice} muette",
   "sequencer-import-planning": "Préparation de l’import…",
   "sequencer-import-applying": "Importation…",
   "sequencer-import-patch-changed":

@@ -19,7 +19,11 @@ Pod mriežkou hlavička ukazuje číslo, stupnicu, tempo, noty, **Kopírovať, P
 
 ## Nastavenia hlasu {#voice-settings}
 
-Klik na bod alebo číslo a nástroj na začiatku dráhy otvorí kartu. Pri názve sú **Zapnutý / Sólo**, hore prútik **Predvoľby**, skupiny dĺžka vzoru, tempo, pravidlo, dynamika; **Gate**, trvanie zvuku; transpozícia a prispôsobenie stupnici; nástroj a MIDI kanál. Ak je tesno, kanál a nástroj sú v **⋯**. Prútik otvorí pomenované rytmy, euklidovské ovládače a úpravy ako Obrátiť či Zdvojiť. Pozri [predvoľby rytmov](/docs/voices#rhythm-presets). Na telefóne nastavenia otvorí list. Pozri [hlasy a vzory](/docs/voices).
+**Zapnutý** je uložený prepínač na začiatku nástrojov patternu nad bodkami. Jeho ozubené koliesko pripája CC automatizáciu, ktorá sa číta pri každej bodke.
+
+Presety sú v skupine s dĺžkou patternu, tempom, pravidlom a dynamikou. Oba panely nástrojov zostávajú na jednom riadku. Pri zúžení karty sa ovládanie postupne presúva do **⋯**: najprv úpravy bodiek, potom podmienka, pravdepodobnosť, opakovanie, dynamika, akcent a artikulácia. Obrázok používa presety Dotted eighths, Quarters legato, Habanera a Sustained na zobrazenie viazaných a držaných nôt.
+
+[Zapnutie a Sólo](/docs/voices#enable-and-solo) · [Presets](/docs/voices#rhythm-presets) · [Patterns](/docs/voices)
 
 ![Vybraný hlas sa otvorí ako karta s nastaveniami nad číslovanými bodmi vzoru.](/screenshots/voice-tabs.png)
 
@@ -27,7 +31,7 @@ Klik na bod alebo číslo a nástroj na začiatku dráhy otvorí kartu. Pri náz
 
 Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), šípky [kolízie](/docs/voices#collisions), číslo **2× / ¼×** počet obehov za krok.
 
-Každá dráha začína číslom a nástrojom hlasu; kliknutím otvoríte alebo zavriete jeho kartu. **Zapnutý** je uložený, automatizovateľný prepínač. **Sólo** izoluje počúvanie bez zmeny zapnutia. Šípky v hlavičke **Patterns** importujú a exportujú vzory všetkých štyroch hlasov. Pozrite [Zapnutie a Sólo](/docs/voices#enable-and-solo) a [Úprava vzoru](/docs/voices#pattern-dots).
+Číslo hlasu alebo nástroj otvára a zatvára kartu. **Stlmiť** a **Sólo** sú dočasné ovládanie počúvania. Automatizovateľný prepínač **Zapnutý** je prvý nad bodkami; presety sú v skupine s dĺžkou, tempom patternu, pravidlom a dynamikou. Šípky **Patterny** importujú a exportujú štyri hlasy. Pozrite [Zapnutie a Sólo](/docs/voices#enable-and-solo) a [Úprava patternu](/docs/voices#pattern-dots).
 
 ![Štyri dráhy s číslom, nástrojom, stlmením a sólom na začiatku.](/screenshots/pattern-dots.png)
 

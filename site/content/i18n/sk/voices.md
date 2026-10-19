@@ -15,7 +15,11 @@ Sekvencer vyberá akord. Každý aktívny bod vyberie jednu notu podľa **Pravid
 
 ## Zapnutie a Sólo {#enable-and-solo}
 
-**Zapnutý** (tlačidlo napájania) je uložený prepínač hlasu. Jeho koliesko pripája CC automatizáciu; obálka riadi zapnutie pri každom bode.
+**Zapnutý** je uložený prepínač na začiatku nástrojov patternu nad bodkami. Jeho ozubené koliesko pripája CC automatizáciu, ktorá sa číta pri každej bodke.
+
+**Stlmiť** (pôvodná ikona reproduktora) dočasne stíši hlas bez zmeny zapnutia či automatizácie. Noty zostávajú viditeľné s prerušovaným obrysom. Stlmenie sa neukladá do patchu a neovplyvňuje export.
+
+Presety sú v skupine s dĺžkou patternu, tempom, pravidlom a dynamikou. Oba panely nástrojov zostávajú na jednom riadku. Pri zúžení karty sa ovládanie postupne presúva do **⋯**: najprv úpravy bodiek, potom podmienka, pravdepodobnosť, opakovanie, dynamika, akcent a artikulácia. Obrázok používa presety Dotted eighths, Quarters legato, Habanera a Sustained na zobrazenie viazaných a držaných nôt.
 
 **Sólo** (slúchadlá) je samostatný prepínač na počúvanie. Izoluje jeden hlas bez zmeny zapnutia hlasov. Prepnite Sólo na iný hlas alebo ho stlačte znova, aby ste počuli všetky zapnuté hlasy. Vypnutý hlas zostane tichý, kým ho nezapne prepínač alebo automatizácia. Zmeny zapnutia počas Sóla zostanú zachované aj po jeho vypnutí. Sólo sa neautomatizuje ani neukladá do patchu a nemení export MIDI ani audia.
 

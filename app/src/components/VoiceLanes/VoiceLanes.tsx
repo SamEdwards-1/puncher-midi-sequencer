@@ -233,7 +233,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const { player, sequencerStore } = useStores()
   const voiceDots = useMobxGetter(player, "voiceDots")
   const sounding = useMobxGetter(player, "step")
-  const { togglePatternDot, editPatternStep, editVoice } = usePatchEditor()
+  const { togglePatternDot, editPatternStep } = usePatchEditor()
   const { accentAmount } = useAccentAmount()
   const [, setLane] = useSelectedLane()
   const [step] = useSelectedStep()
@@ -765,11 +765,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   }
 
   // Enable belongs to the patch; Solo is independent listening state.
-  const enabled = voices.map((voice) => voice.enabled)
+  const mutedVoices = useMobxGetter(player, "mutedVoices")
   const soloVoice = useMobxGetter(player, "soloVoice")
   const soloed = (voice: VoiceIndex) => soloVoice === voice
-  const toggleEnabled = (voice: VoiceIndex) =>
-    editVoice(voice, { enabled: !enabled[voice] })
+  const toggleMute = (voice: VoiceIndex) =>
+    player.setVoiceMuted(voice, !mutedVoices.includes(voice))
   const solo = (voice: VoiceIndex) =>
     player.setSoloVoice(soloed(voice) ? null : voice)
 
@@ -1109,7 +1109,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
                 onSelect={onSelect}
                 onSettings={setSettingsOf}
                 onPresets={setPresetsOf}
-                onEnable={toggleEnabled}
+                onMute={toggleMute}
+                muted={mutedVoices.includes(voiceIndex)}
                 onSolo={solo}
                 onClose={() => close()}
               >
@@ -1272,7 +1273,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             }
             timeline={laid === null ? null : { timeline: laid, stepBeats }}
             onSelect={onSelect}
-            onEnable={toggleEnabled}
+            onMute={toggleMute}
+            muted={mutedVoices.includes(voiceIndex)}
             onSolo={solo}
           >
             {laid === null

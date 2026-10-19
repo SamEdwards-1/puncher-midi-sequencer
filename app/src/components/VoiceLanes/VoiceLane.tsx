@@ -8,7 +8,6 @@ import {
 import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { ROLL_AXIS, ROLL_KEYS } from "../StepEditor/rollGrid"
-import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import {
@@ -16,7 +15,7 @@ import {
   ArrowExpandHorizontalIcon,
   CloseIcon,
   HeadphonesIcon,
-  PowerIcon,
+  VolumeOffIcon,
 } from "../ui/mdi"
 import { patternJoins } from "./joins"
 import { BRIDGE, MARKS, SLUR } from "./laneMarks"
@@ -197,12 +196,13 @@ export interface VoiceLaneProps {
   reach: number
   /** the dots it plays then, as [first, count] runs */
   runs: [number, number][]
+  muted: boolean
   soloed: boolean
   /** the dot whose note is pointed at in the roll, which its join follows */
   pointedDot: number | null
   /**
    * Open, the voice is a card in its colour, three rows on the lanes' own
-   * columns: its settings, its name, Enable and Solo at their head; its 36 px
+   * columns: its settings, its name, Mute and Solo at their head; its 36 px
    * numbered dots in a 76 px row, room under them for their numbers clear of
    * the band; and the dot's options. A close button
    * sits at its corner, and on a desktop the button laying the lanes out
@@ -218,7 +218,7 @@ export interface VoiceLaneProps {
    */
   timeline?: LaneTimeline | null
   onSelect: (voice: VoiceIndex) => void
-  onEnable: (voice: VoiceIndex) => void
+  onMute: (voice: VoiceIndex) => void
   onSolo: (voice: VoiceIndex) => void
   /** the voice's dots, each placed in its column, or its slot in time */
   children: ReactNode
@@ -226,7 +226,7 @@ export interface VoiceLaneProps {
 
 /**
  * One voice in the lanes under the step editor: a header with its number,
- * instrument, Enable and Solo; its sixteen dots in the columns every voice
+ * instrument, Mute and Solo; its sixteen dots in the columns every voice
  * shares, over the reach band and the holds and ties between them. Open, it
  * shows before its dots how many times its pattern comes round a step, and is
  * the card the voice's settings and a selected dot's options sit in.
@@ -237,12 +237,13 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   selected,
   reach,
   runs,
+  muted,
   soloed,
   pointedDot,
   open = null,
   timeline = null,
   onSelect,
-  onEnable,
+  onMute,
   onSolo,
   children,
 }) => {
@@ -259,24 +260,24 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   // a closed lane against the roll: its header its number alone
   const headless = timeline !== null && open === null
   // Against the roll a closed lane's header has room for its number alone,
-  // so its Enable and Solo stand in the roll's right-hand column instead
+  // so its Mute and Solo stand in the roll's right-hand column instead
   // (`tools`), narrower than a header's. At 18 px wide they fall short of
   // 2.5.8's 24 px target, which the same buttons in the open card meet.
   const toolClass = "h-6 w-[1.125rem]"
-  const enable = (enabled: boolean, tool = false) => (
+  const mute = (tool = false) => (
     <IconToggleButton
-      active={enabled}
-      aria-label={format("sequencer-voice-enable-of", {
+      active={muted}
+      aria-label={format("sequencer-voice-mute-of", {
         voice: voiceIndex + 1,
       })}
-      title={localized["sequencer-voice-enable"]}
+      title={localized["sequencer-voice-mute"]}
       className={tool ? toolClass : undefined}
       // gone from a closed lane's header against the roll, which the lanes'
       // motion fades out and back in
       data-head-extra={tool ? undefined : true}
-      onClick={() => onEnable(voiceIndex)}
+      onClick={() => onMute(voiceIndex)}
     >
-      <PowerIcon size={tool ? 12 : 14} aria-hidden="true" />
+      <VolumeOffIcon size={tool ? 12 : 14} aria-hidden="true" />
     </IconToggleButton>
   )
   const solo = (tool = false) => (
@@ -387,7 +388,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             {/* selects the voice, and opens it, or closes it again: its
                 number at the lane's inset, its hover reaching round it.
                 Against the roll a closed lane's is its number alone, its
-                name the tooltip, and Enable and Solo wait for it to open or
+                name the tooltip, and Mute and Solo wait for it to open or
                 the lanes to come back to their columns. */}
             <button
               type="button"
@@ -416,21 +417,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
                 </span>
               )}
             </button>
-            {/* The saved Enable toggle owns automation; Solo is independent. */}
-            {headless ? null : open === null ? (
-              enable(voice.enabled)
-            ) : (
-              <StripPart
-                target={{
-                  kind: "voice",
-                  voice: voiceIndex,
-                  setting: "enabled",
-                }}
-                className="flex-none"
-              >
-                {(shown) => enable(shown(voice.enabled))}
-              </StripPart>
-            )}
+            {!headless && mute()}
             {!headless && solo()}
           </div>
         </div>
@@ -441,7 +428,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
             // which keeps them tabbable though unseen the rest of the time
             className="col-start-3 row-start-1 flex items-center justify-center opacity-0 transition-opacity group-focus-within/lane:opacity-100 group-hover/lane:opacity-100"
           >
-            {enable(voice.enabled, true)}
+            {mute(true)}
             {solo(true)}
           </div>
         )}

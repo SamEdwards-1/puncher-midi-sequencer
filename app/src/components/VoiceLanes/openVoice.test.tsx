@@ -177,7 +177,7 @@ describe("opening a voice", () => {
 
   it("opens on a click anywhere on its lane but mute and solo", () => {
     fireEvent.click(
-      within(lane(2)).getByRole("button", { name: "Enable Voice 2" }),
+      within(lane(2)).getByRole("button", { name: "Mute Voice 2" }),
     )
     fireEvent.click(
       within(lane(2)).getByRole("button", { name: "Solo Voice 2" }),
@@ -290,14 +290,19 @@ describe("closing a voice", () => {
     fireEvent.contextMenu(dot(1, 1))
     fireEvent.click(
       dotOptions(1, 1).getByRole("button", {
-        name: "Copy, paste, shift, swap, insert, reset",
+        name: /Copy, paste, shift, swap, insert, reset|More dot options and edits/,
       }),
     )
-    const menu = screen.getByRole("menu")
-    fireEvent.keyDown(within(menu).getAllByRole("menuitem")[0], {
+    const menu =
+      screen.queryByRole("menu") ??
+      screen.getByRole("dialog", { name: "More dot options and edits" })
+    fireEvent.keyDown(menu, {
       key: "Escape",
     })
     expect(screen.queryByRole("menu")).toBeNull()
+    expect(
+      screen.queryByRole("dialog", { name: "More dot options and edits" }),
+    ).toBeNull()
     expect(isOpen(1)).toBe("true")
   })
 
@@ -572,7 +577,7 @@ describe("the dot's options", () => {
       function (this: HTMLElement) {
         const width = this.matches("[data-dot-options]")
           ? 1130
-          : this.matches("[data-dot-edits]")
+          : this.matches("[data-dot-edits], [data-fold='edits']")
             ? 260
             : this.matches("[data-dot-options] > :first-child")
               ? 20 * (this.querySelector("span")?.textContent?.length ?? 0)
@@ -741,7 +746,7 @@ describe("the voice's settings", () => {
     expect(lane(1).querySelector("[data-summary]")).toBeNull()
     // the name, mute and solo at the card's head
     expect(
-      within(lane(1)).getByRole("button", { name: "Enable Voice 1" }),
+      within(lane(1)).getByRole("button", { name: "Mute Voice 1" }),
     ).toBeInTheDocument()
   })
 
@@ -778,6 +783,7 @@ describe("the voice's settings", () => {
       .map((gear) => gear.getAttribute("aria-label"))
     expect(gears).toEqual(
       [
+        "Enable",
         "Pattern",
         "Pace",
         "Rule",

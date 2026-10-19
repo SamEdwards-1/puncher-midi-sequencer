@@ -424,9 +424,7 @@ describe("a phone's voice sheet", () => {
       `1 ${voiceInstrument}, select voice`,
       "Voice 1 · Presets",
       "Voice 1 settings",
-      "Enable Voice 1",
-      // Mute is the voice's Enable, which a CC can drive
-      "Modulation settings: Voice 1 · Enable",
+      "Mute Voice 1",
       "Solo Voice 1",
       "Close voice 1",
     ])
@@ -474,6 +472,7 @@ describe("a phone's voice sheet", () => {
         .map((gear) => gear.getAttribute("aria-label")),
     ).toEqual(
       [
+        "Enable",
         "Pace",
         "Pattern",
         "Rule",

@@ -28,7 +28,7 @@ export const narrowStrips = () =>
   vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: HTMLElement) {
-      const width = this.matches("[data-dot-options]") ? 400 : 100
+      const width = this.matches("[data-dot-options]") ? 750 : 100
       return {
         left: 0,
         top: 0,
@@ -39,15 +39,20 @@ export const narrowStrips = () =>
       } as DOMRect
     })
 
-// Picks an item of the strip's ⋯ menu: copy, paste, shift, swap, insert or
-// reset.
+// The overflow is a menu when it holds edits alone, otherwise a panel
+// holding the folded controls and edit buttons together.
 export const moreItem = (options: DotOptions, item: string) => {
   fireEvent.click(
     options.getByRole("button", {
-      name: "Copy, paste, shift, swap, insert, reset",
+      name: /Copy, paste, shift, swap, insert, reset|More dot options and edits/,
     }),
   )
+  const menu = screen.queryByRole("menu")
   fireEvent.click(
-    within(screen.getByRole("menu")).getByRole("menuitem", { name: item }),
+    menu
+      ? within(menu).getByRole("menuitem", { name: item })
+      : within(
+          screen.getByRole("dialog", { name: "More dot options and edits" }),
+        ).getByRole("button", { name: item }),
   )
 }

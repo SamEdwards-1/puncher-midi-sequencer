@@ -6,7 +6,6 @@ import {
 } from "../../design-system/SequencerPrimitives"
 import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
@@ -14,10 +13,11 @@ import {
   AutoFixIcon,
   CloseIcon,
   HeadphonesIcon,
-  PowerIcon,
   TuneVariantIcon,
+  VolumeOffIcon,
 } from "../ui/mdi"
 import { openOnLaneClick, RowMarks } from "./VoiceLane"
+import { VoiceEnable } from "./VoiceOptions"
 
 // The open voice's dots on a phone: two rows of eight.
 export const PHONE_ROW = 8
@@ -131,6 +131,7 @@ const VoiceButton: FC<{
 export const PhoneOpenVoice: FC<
   PhoneVoiceProps & {
     summary: string
+    muted: boolean
     soloed: boolean
     /** whether its settings' sheet is open */
     settingsOpen: boolean
@@ -138,7 +139,7 @@ export const PhoneOpenVoice: FC<
     presetsOpen: boolean
     onSettings: (voice: VoiceIndex) => void
     onPresets: (voice: VoiceIndex) => void
-    onEnable: (voice: VoiceIndex) => void
+    onMute: (voice: VoiceIndex) => void
     onSolo: (voice: VoiceIndex) => void
     onClose: () => void
   }
@@ -149,13 +150,14 @@ export const PhoneOpenVoice: FC<
   runs,
   pointedDot,
   summary,
+  muted,
   soloed,
   settingsOpen,
   presetsOpen,
   onSelect,
   onSettings,
   onPresets,
-  onEnable,
+  onMute,
   onSolo,
   onClose,
   children,
@@ -229,27 +231,17 @@ export const PhoneOpenVoice: FC<
         >
           <TuneVariantIcon size={16} aria-hidden="true" />
         </IconButton>
-        {/* Enable's automation gear stays beside its toggle on touch screens,
-            separate from Solo and outside either button's touch target. */}
-        <StripPart
-          target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
-          className="me-label flex-none"
-          beside
+        <IconToggleButton
+          active={muted}
+          aria-label={format("sequencer-voice-mute-of", {
+            voice: voiceIndex + 1,
+          })}
+          title={localized["sequencer-voice-mute"]}
+          data-head-button
+          onClick={() => onMute(voiceIndex)}
         >
-          {(shown) => (
-            <IconToggleButton
-              active={shown(voice.enabled)}
-              aria-label={format("sequencer-voice-enable-of", {
-                voice: voiceIndex + 1,
-              })}
-              title={localized["sequencer-voice-enable"]}
-              data-head-button
-              onClick={() => onEnable(voiceIndex)}
-            >
-              <PowerIcon size={16} aria-hidden="true" />
-            </IconToggleButton>
-          )}
-        </StripPart>
+          <VolumeOffIcon size={16} aria-hidden="true" />
+        </IconToggleButton>
         <IconToggleButton
           active={soloed}
           aria-label={format("sequencer-voice-solo-of", {
@@ -271,6 +263,12 @@ export const PhoneOpenVoice: FC<
         >
           <CloseIcon size={16} aria-hidden="true" />
         </IconButton>
+      </div>
+      <div
+        className="flex items-end gap-strip py-label"
+        data-phone-pattern-tools
+      >
+        <VoiceEnable voiceIndex={voiceIndex} />
       </div>
       {[0, PHONE_ROW].map((from) => (
         // a finger dragged across them paints, or after a long press

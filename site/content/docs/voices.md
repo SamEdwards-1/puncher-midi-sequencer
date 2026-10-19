@@ -15,7 +15,11 @@ The sequencer chooses the current chord. At each active pattern dot, a voice cho
 
 ## Enable and Solo {#enable-and-solo}
 
-**Enable** (the power button) is the voice’s saved on/off switch. Its gear connects CC automation; the envelope controls Enable at each dot.
+**Enable** is the saved on/off switch at the beginning of the pattern tools above the dots. Its gear connects CC automation; the envelope controls Enable at each dot.
+
+**Mute** (the original speaker icon) temporarily silences the voice without changing Enable or its automation. Muted notes remain visible as dashed outlines. Mute is a listening control, not saved in the patch or applied to exports.
+
+Presets is grouped with pattern length, pace, rule and velocity. The voice and dot toolbars each stay on one line. As the card narrows, controls progressively move into **⋯**. Dot edits move first, followed by condition, probability, ratchet, velocity, accent and articulation. The screenshot uses the Dotted eighths, Quarters legato, Habanera and Sustained presets to show ties and holds.
 
 **Solo** (headphones) is a separate listening toggle. It isolates one voice without changing any Enable settings. Switch Solo to another voice, or press it again to hear all enabled voices. A disabled voice stays silent unless Enable or its automation turns it on. Enable edits made during Solo remain when Solo ends. Solo is not automated or saved in the patch, and does not affect exported MIDI or audio.
 

@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Japanese
 const ja: Translation = {
   ...midiSyncMessages("ja"),
+  "sequencer-dot-more-options": "ドットのその他の設定と編集",
+  "sequencer-voice-mute": "ミュート",
+  "sequencer-voice-mute-of": "ボイス {voice} をミュート",
   "sequencer-import-planning": "インポートを準備中…",
   "sequencer-import-applying": "インポート中…",
   "sequencer-import-patch-changed":

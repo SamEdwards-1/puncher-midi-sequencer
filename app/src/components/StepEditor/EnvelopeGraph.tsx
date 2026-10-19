@@ -592,7 +592,11 @@ export const EnvelopeGraph: FC<{
     [stepBeats, gridBeats],
   )
   const preview = useStepPreview(step)
-  const { notes } = preview
+  const muted = useMobxSelector(() => player.mutedVoices, [player])
+  const notes = useMemo(
+    () => preview.notes.filter((note) => !muted.includes(note.voice)),
+    [preview.notes, muted],
+  )
   // A disabled voice plays nothing, so its notes are those it would play:
   // outlined, dashed, in the roll on every lane, and on its own velocity
   // lane their velocities as editable as any voice's.

@@ -10,13 +10,22 @@ let rootStore: RootStore
 const enabled = () =>
   rootStore.sequencerStore.patch.voices.map((voice) => voice.enabled)
 const button = (name: "Enable" | "Solo", voice: number) =>
-  screen.getByRole("button", { name: `${name} Voice ${voice}` })
+  screen.getByRole(name === "Enable" ? "switch" : "button", {
+    name: `${name} Voice ${voice}`,
+  })
 const pressed = (name: "Enable" | "Solo") =>
-  [1, 2, 3, 4].map(
-    (voice) => button(name, voice).getAttribute("aria-pressed") === "true",
-  )
-const click = (name: "Enable" | "Solo", voice: number) =>
+  [1, 2, 3, 4].map((voice) => {
+    if (name === "Enable") openVoice(voice)
+    return (
+      button(name, voice).getAttribute(
+        name === "Enable" ? "aria-checked" : "aria-pressed",
+      ) === "true"
+    )
+  })
+const click = (name: "Enable" | "Solo", voice: number) => {
+  if (name === "Enable") openVoice(voice)
   fireEvent.click(button(name, voice))
+}
 const enableGear = (voice: number) =>
   screen.queryByRole("button", {
     name: `Modulation settings: Voice ${voice} · Enable`,
@@ -36,6 +45,26 @@ beforeEach(() => {
 })
 
 describe("independent Enable and Solo", () => {
+  it("keeps temporary Mute separate from the Enable switch in the pattern tools", () => {
+    openVoice(1)
+    const patch = rootStore.sequencerStore.patch
+    const enable = screen.getByRole("switch", { name: "Enable Voice 1" })
+    const mute = screen.getByRole("button", { name: "Mute Voice 1" })
+    expect(enable).toBeChecked()
+    fireEvent.click(mute)
+    expect(mute).toHaveAttribute("aria-pressed", "true")
+    expect(enable).toBeChecked()
+    expect(rootStore.sequencerStore.patch).toBe(patch)
+    expect(enableGear(1)).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /Modulation settings:.*Mute/ }),
+    ).toBeNull()
+    const group = screen
+      .getByRole("button", { name: "Presets" })
+      .closest('[data-fold-group="pattern"]')
+    expect(group).not.toBeNull()
+    expect(enable.closest("[data-voice-options]")).not.toBeNull()
+  })
   it("does not rewrite saved Enable settings when Solo is toggled or moved", () => {
     const patch = rootStore.sequencerStore.patch
     click("Solo", 2)

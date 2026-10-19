@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Thai
 const th: Translation = {
   ...midiSyncMessages("th"),
+  "sequencer-dot-more-options": "ตัวเลือกและการแก้ไขจุดเพิ่มเติม",
+  "sequencer-voice-mute": "ปิดเสียง",
+  "sequencer-voice-mute-of": "ปิดเสียงวอยซ์ {voice}",
   "sequencer-import-planning": "กำลังเตรียมนำเข้า…",
   "sequencer-import-applying": "กำลังนำเข้า…",
   "sequencer-import-patch-changed": "ซีเควนซ์เปลี่ยนไปแล้ว ตรวจดูตัวอย่างแล้วนำเข้าอีกครั้ง",

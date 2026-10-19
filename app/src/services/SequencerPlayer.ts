@@ -184,6 +184,7 @@ export class SequencerPlayer {
   actions: EngineActions = createActions()
   // A listening control only: never written into the saved patch or its history.
   soloVoice: VoiceIndex | null = null
+  mutedVoices: readonly VoiceIndex[] = []
   // how the scheduling keeps up, and playing the rounds ahead, for reading
   // from the console
   readonly stats = new SchedulerStats()
@@ -326,6 +327,8 @@ export class SequencerPlayer {
       roundNotes: observable.ref,
       actions: observable.ref,
       soloVoice: observable,
+      mutedVoices: observable.ref,
+      setVoiceMuted: action,
       setSoloVoice: action,
       workerError: observable,
       // each publishes what it changes at once, so whatever reads several
@@ -348,12 +351,15 @@ export class SequencerPlayer {
    */
   setPatch(patch: PatchJSON) {
     this.sourcePatch = patch
-    if (this.soloVoice !== null) {
+    if (this.soloVoice !== null || this.mutedVoices.length > 0) {
       const solo = this.soloVoice
+      const audible = (voice: number) =>
+        (solo === null || voice === solo) &&
+        !this.mutedVoices.includes(voice as VoiceIndex)
       patch = {
         ...patch,
         voices: patch.voices.map((voice, index) =>
-          index === solo || !voice.enabled
+          audible(index) || !voice.enabled
             ? voice
             : { ...voice, enabled: false },
         ),
@@ -363,7 +369,7 @@ export class SequencerPlayer {
           ({ target }) =>
             target.kind !== "voice" ||
             target.setting !== "enabled" ||
-            target.voice === solo,
+            audible(target.voice),
         ),
       }
     }
@@ -382,6 +388,17 @@ export class SequencerPlayer {
     const preview = this.preview?.step
     this.stopPreview()
     this.soloVoice = voice
+    this.setPatch(this.sourcePatch)
+    if (preview !== undefined && !this.isPlaying) this.previewStep(preview)
+  }
+
+  setVoiceMuted = (voice: VoiceIndex, muted: boolean) => {
+    if (this.mutedVoices.includes(voice) === muted) return
+    const preview = this.preview?.step
+    this.stopPreview()
+    this.mutedVoices = muted
+      ? [...this.mutedVoices, voice]
+      : this.mutedVoices.filter((each) => each !== voice)
     this.setPatch(this.sourcePatch)
     if (preview !== undefined && !this.isPlaying) this.previewStep(preview)
   }
