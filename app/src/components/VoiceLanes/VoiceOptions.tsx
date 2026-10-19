@@ -53,6 +53,7 @@ import {
 import { paceOptions } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
+import { Toggle } from "../ui/Toggle"
 import { PresetsWand } from "./PresetsWand"
 
 // The desktop panel loads when its wand is opened; the phone sheet stays eager.
@@ -359,13 +360,16 @@ export const VoiceOptions: FC<{
       data-voice-options
       className={cn(
         "relative z-[6] m-0 flex min-w-0 border-0 [--midiseq-toggle-active:var(--midiseq-voice)]",
-        sheet ? STRIP_SHEET : "flex-wrap items-end gap-strip p-0",
+        sheet
+          ? STRIP_SHEET
+          : "flex-nowrap items-end gap-strip p-0 [&>div]:shrink-0",
         // over the card's ring and its close button while the ⋯ panel is
         // open, which reaches past them
         moreOpen && "z-[8]",
       )}
       style={voiceStyle(voiceIndex)}
     >
+      <VoiceEnable voiceIndex={voiceIndex} sheet={sheet} />
       {sheet ? (
         STRIP_ORDER.map((name) => (
           <Fragment key={name}>
@@ -375,40 +379,40 @@ export const VoiceOptions: FC<{
         ))
       ) : (
         <>
-          {/* the wand, with no name over it but the one it is read out
+          <div className={STRIP_JOINED} data-fold-group="pattern">
+            {/* the wand, with no name over it but the one it is read out
               and shown by as a tooltip, and its panel, next in the tab
               order */}
-          <div ref={wand} className="flex flex-none items-end" data-presets>
-            <PresetsWand
-              label={localized["sequencer-presets"]}
-              open={presetsOpen}
-              controls={presetsId}
-              onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
-            />
-            {presetsOpen && (
-              <Suspense fallback={null}>
-                <PresetsPanel
-                  id={presetsId}
-                  voiceIndex={voiceIndex}
-                  reach={reach}
-                  pace={control("pace", false)}
-                  anchor={wand}
-                  onClose={(refocus) => {
-                    setPresetsOf(null)
-                    if (refocus) {
-                      wand.current
-                        ?.querySelector<HTMLElement>("[data-presets-wand]")
-                        ?.focus()
-                    }
-                  }}
-                />
-              </Suspense>
-            )}
-          </div>
-          {/* how many dots the pattern runs to, joined to what it plays and
+            <div ref={wand} className="flex flex-none items-end" data-presets>
+              <PresetsWand
+                label={localized["sequencer-presets"]}
+                open={presetsOpen}
+                controls={presetsId}
+                onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
+              />
+              {presetsOpen && (
+                <Suspense fallback={null}>
+                  <PresetsPanel
+                    id={presetsId}
+                    voiceIndex={voiceIndex}
+                    reach={reach}
+                    pace={control("pace", false)}
+                    anchor={wand}
+                    onClose={(refocus) => {
+                      setPresetsOf(null)
+                      if (refocus) {
+                        wand.current
+                          ?.querySelector<HTMLElement>("[data-presets-wand]")
+                          ?.focus()
+                      }
+                    }}
+                  />
+                </Suspense>
+              )}
+            </div>
+            {/* how many dots the pattern runs to, joined to what it plays and
               how: one bar, which loses its parts from its far end as the
               strip narrows */}
-          <div className={STRIP_JOINED} data-fold-group="pattern">
             <PatternLength voiceIndex={voiceIndex} />
             {PATTERN_GROUP.filter((name) => !foldedAway.has(name)).map(
               (name) => (
@@ -715,5 +719,38 @@ const ChannelInstrument: FC<{
         </StripControl>
       )}
     </>
+  )
+}
+
+/** Saved Enable belongs to the pattern tools, independent of listening controls. */
+export const VoiceEnable: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
+  voiceIndex,
+  sheet = false,
+}) => {
+  const enabled = usePatchSelector(
+    (patch) => patch.voices[voiceIndex].enabled,
+    [voiceIndex],
+  )
+  const { editVoice } = usePatchEditor()
+  const localized = useLocalization()
+  const format = useFormat()
+  return (
+    <StripControl
+      label={localized["sequencer-voice-enable"]}
+      target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
+      sheet={sheet}
+    >
+      {(shown) => (
+        <div className={ROW_HEIGHT}>
+          <Toggle
+            checked={shown(enabled)}
+            label={format("sequencer-voice-enable-of", {
+              voice: voiceIndex + 1,
+            })}
+            onChange={(enabled) => editVoice(voiceIndex, { enabled })}
+          />
+        </div>
+      )}
+    </StripControl>
   )
 }

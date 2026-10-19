@@ -101,13 +101,14 @@ const sk: SiteStrings = {
     deepTitle: "Iný druh sekvencie.",
     deepAside: ["Kroky držia noty.", "Čo bude ďalej, je na hlasoch."],
     voicesAlt:
-      "Hlas 1 otvorený v dvoch riadkoch očíslovaných bodov nad dráhami ostatných troch hlasov, každý s vlastným rytmom",
+      "Hlas 1 rozbalený cez piano roll s viditeľnými bodmi vzoru, nastaveniami hlasu a voľbami bodu",
     voicesEyebrow: "RYTMUS / VÝBER NOTY",
     voicesTitle: "Jeden akord. Štyri pohľady.",
     voicesText:
       "Každý hlas číta aktuálny krok vlastnou rýchlosťou. Premeňte akord na basovú linku, arpeggio a melódiu, ktoré sa stretávajú a zase rozchádzajú.",
     voicesLink: "Ako fungujú hlasy",
-    modulationAlt: "Obálka MIDI CC moduluje Gate hlasu 1",
+    modulationAlt:
+      "Stupňovitá obálka MIDI CC mení Gate hlasu 1 cez šestnásť hodnôt",
     modulationEyebrow: "OVLÁDANIE / POHYB",
     modulationTitle: "Plná podpora automatizácie MIDI CC.",
     modulationText:

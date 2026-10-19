@@ -145,7 +145,7 @@ export function HomePage({ lang }: { lang: SiteLanguage }) {
                     src={screenshots["pattern-lanes.png"]}
                     alt={t.voicesAlt}
                     loading="lazy"
-                    sizes="340px"
+                    sizes="(max-width: 767px) 80vw, 550px"
                   />
                 </div>
               </div>

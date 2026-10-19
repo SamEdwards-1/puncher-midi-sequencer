@@ -29,7 +29,7 @@ Réglez la **Taille** du séquenceur sur **4**, sa **Cadence** sur **1 mesure** 
 
 ## 3. Lui donner un rythme {#give-it-a-rhythm}
 
-Ouvrez la **Voix 1**, désactivez **Muet**, réglez **Cadence** sur **Croche** et **Règle** sur **Montant**. Coupez les autres voix pour entendre celle-ci clairement.
+Ouvrez la **voix 1**, activez **Activer**, réglez **Pace** sur **8th** et **Rule** sur **Up**. Désactivez les autres voix avec leur interrupteur pour entendre celle-ci clairement.
 
 Un premier clic sélectionne une pastille ; un clic sur la pastille sélectionnée l’active ou la désactive. Sélectionner une autre pastille ne change pas le rythme. Appuyez sur **Lecture** : la voix parcourt do, mi et sol sur les pastilles actives. Changez sa cadence pour accélérer ou ralentir le motif. Voir [Modifier le motif](/docs/voices#pattern-dots).
 

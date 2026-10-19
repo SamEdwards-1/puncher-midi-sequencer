@@ -40,8 +40,9 @@ import {
   STRIP_SHEET_LABEL,
   STRIP_SHEET_ROW,
   StripControl,
+  StripPanel,
   StripRow,
-  useStripFold,
+  useStripFolds,
 } from "../Strip/Strip"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
@@ -68,6 +69,16 @@ const parseNumber = (text: string) => {
 
 const ARTICULATIONS: Articulation[] = ["none", "hold", "tie"]
 // softer to the left, louder to the right
+const DOT_FOLD_ORDER = [
+  "edits",
+  "condition",
+  "probability",
+  "ratchet",
+  "velocity",
+  "accent",
+  "articulation",
+] as const
+
 const ACCENTS: Accent[] = ["-", "none", "+"]
 const RATCHETS: Ratchet[] = [1, 2, 3, 4]
 const PROBABILITIES: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
@@ -228,10 +239,13 @@ export const DotOptions: FC<DotOptionsProps> = ({
           length: patternLength,
         })
   // the edits in a row, or the ⋯ menu, opened under its button
-  const { strip, inline } = useStripFold(sheet, `${dotOfLength}|${layout}`, {
-    end: "[data-dot-end]",
-    inline: "[data-dot-edits]",
-  })
+  const { strip, folded } = useStripFolds(
+    sheet,
+    `${dotOfLength}|${layout}`,
+    DOT_FOLD_ORDER,
+  )
+  const foldedAway = new Set<string>(DOT_FOLD_ORDER.slice(0, folded))
+  const inline = folded === 0
   const [menuAt, setMenuAt] = useState<Point | null>(null)
 
   // one of this dot's options, as a CC can drive it
@@ -336,87 +350,32 @@ export const DotOptions: FC<DotOptionsProps> = ({
         change((each) => ({ ...createDefaultPatternStep(), on: each.on })),
     },
   ]
-  const more = localized["sequencer-dot-more"]
+  const more =
+    localized[folded > 1 ? "sequencer-dot-more-options" : "sequencer-dot-more"]
   const editOf = (key: DotEdit["key"]) => edits.find((each) => each.key === key)
 
-  return (
-    // In the voice's colour: what is lit, and the switch when it is on.
-    <fieldset
-      ref={strip}
-      aria-label={
-        many === undefined
-          ? format("sequencer-voice-dot-of", {
-              voice: voiceIndex + 1,
-              dot: dotIndex + 1,
-            })
-          : format("sequencer-voice-dots-of", {
-              voice: voiceIndex + 1,
-              count: many.length,
-            })
-      }
-      data-dot-options
-      data-dots={targets.length}
-      className={cn(
-        "relative z-[5] m-0 flex min-w-0 border-0",
-        sheet
-          ? STRIP_SHEET
-          : // placed, and padded, by the card it is in
-            "flex-wrap items-end gap-strip p-0",
-        "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-button-active-fg:var(--midiseq-voice-on)] [--midiseq-toggle-active:var(--midiseq-voice)]",
-        // a control showing a step's value is in the envelopes' colour
-        "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",
-      )}
-      style={voiceStyle(voiceIndex)}
-    >
-      <div className={sheet ? STRIP_SHEET_ROW : STRIP_NAMED}>
-        <span aria-hidden className={sheet ? STRIP_SHEET_LABEL : STRIP_LABEL}>
-          {dotOfLength}
-        </span>
-        {/* as tall as the controls beside it, the switch in its middle */}
-        <span className="flex h-[1.7rem] items-center gap-label">
-          <Toggle
-            checked={allOn}
-            label={
-              many === undefined
-                ? format("sequencer-dot-on", { dot: dotIndex + 1 })
-                : someOn
-                  ? `${localized["sequencer-dots-on"]} (${mixed})`
-                  : localized["sequencer-dots-on"]
-            }
-            onChange={(on) => change({ on })}
-          />
-          {/* some on, some off: the switch shows off, and turns all on */}
-          {someOn && (
-            <span aria-hidden className="text-tiny text-fg-tertiary">
-              {mixed}
-            </span>
-          )}
-        </span>
-      </div>
-
-      {option(
-        localized["sequencer-dot-articulation"],
-        "articulation",
-        undefined,
-        (shown) => (
-          <Choices
-            label={localized["sequencer-dot-articulation"]}
-            value={
-              many === undefined
-                ? shown(dot.articulation)
-                : shared((each) => each.articulation)
-            }
-            options={ARTICULATIONS.map((value) => ({
-              value,
-              text: localized[`sequencer-dot-articulation-${value}`],
-            }))}
-            onPick={(articulation) => change({ articulation })}
-          />
-        ),
-      )}
-
-      {/* The accent and velocity are the dot's alone: no CC drives them,
-          so they have no gear. */}
+  const controls = {
+    articulation: option(
+      localized["sequencer-dot-articulation"],
+      "articulation",
+      undefined,
+      (shown) => (
+        <Choices
+          label={localized["sequencer-dot-articulation"]}
+          value={
+            many === undefined
+              ? shown(dot.articulation)
+              : shared((each) => each.articulation)
+          }
+          options={ARTICULATIONS.map((value) => ({
+            value,
+            text: localized[`sequencer-dot-articulation-${value}`],
+          }))}
+          onPick={(articulation) => change({ articulation })}
+        />
+      ),
+    ),
+    accent: (
       <StripRow label={localized["sequencer-dot-accent"]} sheet={sheet}>
         <div className="grid min-w-0">
           <Choices
@@ -445,7 +404,8 @@ export const DotOptions: FC<DotOptionsProps> = ({
           />
         </div>
       </StripRow>
-
+    ),
+    velocity: (
       <StripRow label={localized["sequencer-voice-velocity"]} sheet={sheet}>
         <div className={cn("grid min-w-0", sheet ? "w-44" : "w-[6.5rem]")}>
           <Stepper
@@ -484,93 +444,169 @@ export const DotOptions: FC<DotOptionsProps> = ({
           />
         </div>
       </StripRow>
-
-      {option(
-        localized["sequencer-dot-ratchet"],
-        "ratchet",
-        undefined,
-        (shown) => (
-          <Choices
-            label={localized["sequencer-dot-ratchet"]}
-            value={
-              many === undefined
-                ? shown(dot.ratchet)
-                : shared((each) => each.ratchet)
-            }
-            options={RATCHETS.map((value) => ({
-              value,
-              text: String(value),
-              name: format("sequencer-dot-ratchet-count", { count: value }),
-            }))}
-            onPick={(ratchet) => change({ ratchet })}
-          />
-        ),
-      )}
-
-      {option(
-        localized["sequencer-dot-probability"],
-        "probability",
-        sheet ? undefined : "w-[5.5rem]",
-        (shown) => (
-          <ComboBox
-            aria-label={localized["sequencer-dot-probability"]}
-            className={COMPACT}
-            placeholder={mixed}
-            value={
-              many === undefined
-                ? shown(dot.probability)
-                : shared((each) => each.probability)
-            }
-            options={PROBABILITIES.map((value) => ({
-              value,
-              label: `${value}%`,
-            }))}
-            onChange={(probability) => change({ probability })}
-          />
-        ),
-      )}
-
-      {option(
-        localized["sequencer-dot-condition"],
-        "condition",
-        sheet ? undefined : "w-[7.5rem]",
-        (shown) => {
-          const condition =
+    ),
+    ratchet: option(
+      localized["sequencer-dot-ratchet"],
+      "ratchet",
+      undefined,
+      (shown) => (
+        <Choices
+          label={localized["sequencer-dot-ratchet"]}
+          value={
             many === undefined
-              ? shown(dot.condition)
-              : shared((each) => each.condition)
-          return (
-            // the hint shown as the field takes the keyboard's focus too,
-            // not only in a title the mouse alone can find (3.3.2)
-            <Tooltip
-              content={
-                condition === null ? mixed : conditionHint(condition, format)
-              }
-            >
-              <div className="grid w-full min-w-0">
-                <ComboBox
-                  aria-label={localized["sequencer-dot-condition"]}
-                  className={COMPACT}
-                  placeholder={mixed}
-                  value={condition}
-                  options={PATTERN_CONDITIONS.map((value) => {
-                    const passes = conditionPasses(value)
-                    return {
-                      value,
-                      label: conditionLabel(value, localized),
-                      hint:
-                        passes === null ? undefined : (
-                          <PassDots passes={passes} />
-                        ),
-                    }
-                  })}
-                  onChange={(next) => change({ condition: next })}
-                />
-              </div>
-            </Tooltip>
-          )
-        },
+              ? shown(dot.ratchet)
+              : shared((each) => each.ratchet)
+          }
+          options={RATCHETS.map((value) => ({
+            value,
+            text: String(value),
+            name: format("sequencer-dot-ratchet-count", { count: value }),
+          }))}
+          onPick={(ratchet) => change({ ratchet })}
+        />
+      ),
+    ),
+    probability: option(
+      localized["sequencer-dot-probability"],
+      "probability",
+      sheet ? undefined : "w-[5.5rem]",
+      (shown) => (
+        <ComboBox
+          aria-label={localized["sequencer-dot-probability"]}
+          className={COMPACT}
+          placeholder={mixed}
+          value={
+            many === undefined
+              ? shown(dot.probability)
+              : shared((each) => each.probability)
+          }
+          options={PROBABILITIES.map((value) => ({
+            value,
+            label: `${value}%`,
+          }))}
+          onChange={(probability) => change({ probability })}
+        />
+      ),
+    ),
+    condition: option(
+      localized["sequencer-dot-condition"],
+      "condition",
+      sheet ? undefined : "w-[7.5rem]",
+      (shown) => {
+        const condition =
+          many === undefined
+            ? shown(dot.condition)
+            : shared((each) => each.condition)
+        return (
+          // the hint shown as the field takes the keyboard's focus too,
+          // not only in a title the mouse alone can find (3.3.2)
+          <Tooltip
+            content={
+              condition === null ? mixed : conditionHint(condition, format)
+            }
+          >
+            <div className="grid w-full min-w-0">
+              <ComboBox
+                aria-label={localized["sequencer-dot-condition"]}
+                className={COMPACT}
+                placeholder={mixed}
+                value={condition}
+                options={PATTERN_CONDITIONS.map((value) => {
+                  const passes = conditionPasses(value)
+                  return {
+                    value,
+                    label: conditionLabel(value, localized),
+                    hint:
+                      passes === null ? undefined : (
+                        <PassDots passes={passes} />
+                      ),
+                  }
+                })}
+                onChange={(next) => change({ condition: next })}
+              />
+            </div>
+          </Tooltip>
+        )
+      },
+    ),
+  }
+  const renderControl = (name: keyof typeof controls) =>
+    sheet ? (
+      <Fragment key={name}>{controls[name]}</Fragment>
+    ) : foldedAway.has(name) ? null : (
+      <div className="flex-none" data-fold={name}>
+        {controls[name]}
+      </div>
+    )
+
+  return (
+    // In the voice's colour: what is lit, and the switch when it is on.
+    <fieldset
+      ref={strip}
+      aria-label={
+        many === undefined
+          ? format("sequencer-voice-dot-of", {
+              voice: voiceIndex + 1,
+              dot: dotIndex + 1,
+            })
+          : format("sequencer-voice-dots-of", {
+              voice: voiceIndex + 1,
+              count: many.length,
+            })
+      }
+      data-dot-options
+      data-dots={targets.length}
+      className={cn(
+        "relative z-[5] m-0 flex min-w-0 border-0",
+        sheet
+          ? STRIP_SHEET
+          : // placed, and padded, by the card it is in
+            "flex-nowrap items-end gap-strip p-0 [&>div]:shrink-0",
+        "[--midiseq-button-active-bg:var(--midiseq-voice)] [--midiseq-button-active-fg:var(--midiseq-voice-on)] [--midiseq-toggle-active:var(--midiseq-voice)]",
+        // a control showing a step's value is in the envelopes' colour
+        "[&_[data-live=true]]:[--midiseq-button-active-bg:var(--midiseq-envelope)]",
       )}
+      style={voiceStyle(voiceIndex)}
+    >
+      <div className={sheet ? STRIP_SHEET_ROW : STRIP_NAMED}>
+        <span aria-hidden className={sheet ? STRIP_SHEET_LABEL : STRIP_LABEL}>
+          {dotOfLength}
+        </span>
+        {/* as tall as the controls beside it, the switch in its middle */}
+        <span className="flex h-[1.7rem] items-center gap-label">
+          <Toggle
+            checked={allOn}
+            label={
+              many === undefined
+                ? format("sequencer-dot-on", { dot: dotIndex + 1 })
+                : someOn
+                  ? `${localized["sequencer-dots-on"]} (${mixed})`
+                  : localized["sequencer-dots-on"]
+            }
+            onChange={(on) => change({ on })}
+          />
+          {/* some on, some off: the switch shows off, and turns all on */}
+          {someOn && (
+            <span aria-hidden className="text-tiny text-fg-tertiary">
+              {mixed}
+            </span>
+          )}
+        </span>
+      </div>
+
+      {renderControl("articulation")}
+
+      {/* The accent and velocity are the dot's alone: no CC drives them,
+          so they have no gear. */}
+      {renderControl("accent")}
+
+      {renderControl("velocity")}
+
+      {renderControl("ratchet")}
+
+      {renderControl("probability")}
+
+      {renderControl("condition")}
 
       {sheet ? (
         // in a sheet, in three columns: the moves in pairs, left and
@@ -596,7 +632,12 @@ export const DotOptions: FC<DotOptionsProps> = ({
         // The strip's far end, one element whichever it holds, so the
         // lanes' motion drops it in with the rest even when it changes
         // from one to the other as the strip is first measured.
-        <div className="ms-auto flex flex-none items-end" data-dot-end>
+        <div
+          className="ms-auto flex flex-none items-end"
+          data-dot-end
+          data-fold={inline ? "edits" : undefined}
+          data-fold-more={!inline ? "" : undefined}
+        >
           {inline ? (
             // a bar for each group, a move's under its name
             <div className="flex items-end gap-group" data-dot-edits>
@@ -636,7 +677,7 @@ export const DotOptions: FC<DotOptionsProps> = ({
             <IconButton
               aria-label={more}
               title={more}
-              aria-haspopup="menu"
+              aria-haspopup={folded > 1 ? "dialog" : "menu"}
               aria-expanded={menuAt !== null}
               className="h-7 w-7 bg-background-secondary"
               // a press on it while the menu is open is the menu's to close,
@@ -656,7 +697,37 @@ export const DotOptions: FC<DotOptionsProps> = ({
           )}
         </div>
       )}
-      {menuAt !== null && (
+      {menuAt !== null && folded > 1 && (
+        <StripPanel
+          label={more}
+          onClose={(refocus) => {
+            setMenuAt(null)
+            if (refocus)
+              strip.current
+                ?.querySelector<HTMLButtonElement>("[data-fold-more] button")
+                ?.focus()
+          }}
+        >
+          {Object.entries(controls)
+            .filter(([name]) => foldedAway.has(name))
+            .map(([name, control]) => (
+              <div key={name}>{control}</div>
+            ))}
+          <div className="grid grid-cols-2 gap-label">
+            {SHEET_EDITS.map((key) => {
+              const edit = editOf(key)
+              return (
+                edit && (
+                  <Button key={key} disabled={edit.disabled} onClick={edit.run}>
+                    {edit.label}
+                  </Button>
+                )
+              )
+            })}
+          </div>
+        </StripPanel>
+      )}
+      {menuAt !== null && folded <= 1 && (
         <ContextMenu label={more} at={menuAt} onClose={() => setMenuAt(null)}>
           {(close) =>
             // the clipboard, the moves, then the reset, set apart

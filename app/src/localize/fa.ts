@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Persian (Farsi)
 const fa: Translation = {
   ...midiSyncMessages("fa"),
+  "sequencer-dot-more-options": "گزینه‌ها و ویرایش‌های بیشتر نقطه",
+  "sequencer-voice-mute": "بی‌صدا",
+  "sequencer-voice-mute-of": "بی‌صدا کردن وویس {voice}",
   "sequencer-import-planning": "در حال آماده‌سازی برای وارد کردن…",
   "sequencer-import-applying": "در حال وارد کردن…",
   "sequencer-import-patch-changed":
@@ -382,8 +385,7 @@ const fa: Translation = {
   "sequencer-voice-patterns": "پترن‌ها",
   "sequencer-voice-pattern": "پترن وویس {voice}",
   "sequencer-voice-select": "{voice} {instrument}، انتخاب وویس",
-  "sequencer-voice-mute": "بی‌صدا",
-  "sequencer-voice-mute-of": "بی‌صدا کردن وویس {voice}",
+  "sequencer-voice-enable-of": "فعال کردن وویس {voice}",
   "sequencer-voice-solo": "سولو",
   "sequencer-voice-solo-of": "سولو کردن وویس {voice}",
   "sequencer-patterns-export": "صادر کردن پترن‌ها",

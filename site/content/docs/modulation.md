@@ -25,7 +25,9 @@ A step’s duration is set by the sequencer **Pace** when the step begins. **Syn
 
 **Hold**, **Sync**, **Flip**, and the performance **Transpose** action accept Off/On envelopes through their gears, including the small icons above the grid. Hold and Flip are read at step end, Sync at step entry, and Transpose at each note. Hold left On at the end can keep repeating the step.
 
-A voice’s **Enable** modulation is read at each dot; Mute and Solo change its saved value. **Channel** changes the channel of new notes. **Instrument** sends a program change before the next note when the instrument changes, and returns to the saved instrument on a step without an envelope. MIDI exports include these program changes.
+**Enable** is the saved on/off switch at the beginning of the pattern tools above the dots. Its gear connects CC automation; the envelope controls Enable at each dot.
+
+A voice’s **Enable** modulation is read at each dot. **Solo** is independent listening isolation and has no automation gear. **Channel** changes the channel of new notes. **Instrument** sends a program change before the next note when the instrument changes, and returns to the saved instrument on a step without an envelope. MIDI exports include these program changes.
 
 The sequencer’s **Size**, **Direction**, **Loop**, **Scale**, tonic, **Transpose**, and **Recording fit** cannot be modulated. Older patches discard those bindings on load but keep their envelopes as ordinary CCs. A voice’s own Transpose and Scale fit still support modulation.
 

@@ -6,7 +6,6 @@ import {
 } from "../../design-system/SequencerPrimitives"
 import { instrumentName } from "../../localize/instrument"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import { StripPart } from "../Strip/Strip"
 import { IconButton, IconToggleButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { focusAfter } from "../ui/focusAfter"
@@ -18,6 +17,7 @@ import {
   VolumeOffIcon,
 } from "../ui/mdi"
 import { openOnLaneClick, RowMarks } from "./VoiceLane"
+import { VoiceEnable } from "./VoiceOptions"
 
 // The open voice's dots on a phone: two rows of eight.
 export const PHONE_ROW = 8
@@ -123,7 +123,7 @@ const VoiceButton: FC<{
 /**
  * The open voice on a phone: a card in its colour, its number, name and
  * summary, then the wand that opens its Presets in a sheet and the button
- * that opens its settings in another, mute and
+ * that opens its settings in another, Enable and
  * solo, over its sixteen 36 px dots in two rows of eight, each row with
  * its own reach band, an index under every dot, and a target of 44 px
  * wherever the window has the room.
@@ -131,6 +131,7 @@ const VoiceButton: FC<{
 export const PhoneOpenVoice: FC<
   PhoneVoiceProps & {
     summary: string
+    muted: boolean
     soloed: boolean
     /** whether its settings' sheet is open */
     settingsOpen: boolean
@@ -149,6 +150,7 @@ export const PhoneOpenVoice: FC<
   runs,
   pointedDot,
   summary,
+  muted,
   soloed,
   settingsOpen,
   presetsOpen,
@@ -188,7 +190,7 @@ export const PhoneOpenVoice: FC<
         data-lane-head
         className={cn(
           "flex h-8 min-w-0 items-center gap-label [&_[data-head-button]]:size-7",
-          // driven by a CC, the mute shows the step's value in the
+          // driven by a CC, Enable shows the step's value in the
           // envelopes' colour
           "[&_[data-live=true]]:[--midiseq-icon-toggle-active:var(--midiseq-envelope)] [&_[data-live=true]]:[--midiseq-icon-toggle-fg:var(--midiseq-envelope)]",
         )}
@@ -229,29 +231,17 @@ export const PhoneOpenVoice: FC<
         >
           <TuneVariantIcon size={16} aria-hidden="true" />
         </IconButton>
-        {/* Mute is the voice's Enable, switched off, with the gear that
-            lets a CC drive it after it, always there on a touch screen:
-            in the row, not at mute's corner, where it covered mute and
-            solo (2.5.8), nor over it, where the card has no room. */}
-        <StripPart
-          target={{ kind: "voice", voice: voiceIndex, setting: "enabled" }}
-          className="me-label flex-none"
-          beside
+        <IconToggleButton
+          active={muted}
+          aria-label={format("sequencer-voice-mute-of", {
+            voice: voiceIndex + 1,
+          })}
+          title={localized["sequencer-voice-mute"]}
+          data-head-button
+          onClick={() => onMute(voiceIndex)}
         >
-          {(shown) => (
-            <IconToggleButton
-              active={!shown(voice.enabled)}
-              aria-label={format("sequencer-voice-mute-of", {
-                voice: voiceIndex + 1,
-              })}
-              title={localized["sequencer-voice-mute"]}
-              data-head-button
-              onClick={() => onMute(voiceIndex)}
-            >
-              <VolumeOffIcon size={16} aria-hidden="true" />
-            </IconToggleButton>
-          )}
-        </StripPart>
+          <VolumeOffIcon size={16} aria-hidden="true" />
+        </IconToggleButton>
         <IconToggleButton
           active={soloed}
           aria-label={format("sequencer-voice-solo-of", {
@@ -273,6 +263,12 @@ export const PhoneOpenVoice: FC<
         >
           <CloseIcon size={16} aria-hidden="true" />
         </IconButton>
+      </div>
+      <div
+        className="flex items-end gap-strip py-label"
+        data-phone-pattern-tools
+      >
+        <VoiceEnable voiceIndex={voiceIndex} />
       </div>
       {[0, PHONE_ROW].map((from) => (
         // a finger dragged across them paints, or after a long press

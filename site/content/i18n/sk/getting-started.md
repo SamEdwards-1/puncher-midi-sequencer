@@ -29,7 +29,7 @@ Nastavte v sekvencéri **Veľkosť** na **4**, **Rýchlosť** na **1 takt** a v 
 
 ## 3. Vytvorte rytmus {#give-it-a-rhythm}
 
-Otvorte **Hlas 1**, vypnite **Stlmiť**, nastavte tempo na **osminovú notu** a pravidlo na **Nahor**. Ostatné hlasy stlmte, aby ste počuli len tento.
+Otvorte **hlas 1**, zapnite **Zapnutý**, nastavte **Pace** na **8th** a **Rule** na **Up**. Ostatné hlasy vypnite ich prepínačom, aby ste tento hlas počuli jasne.
 
 Prvý klik bod vyberie, ďalší klik na vybraný bod ho zapne alebo vypne. Výber iného bodu nemení rytmus. Spustite **Prehrať**: hlas hrá C, E a G na aktívnych bodoch. Zmenou tempa hlasu vzor zrýchlite alebo spomalíte. Pozri [Úprava vzoru](/docs/voices#pattern-dots).
 

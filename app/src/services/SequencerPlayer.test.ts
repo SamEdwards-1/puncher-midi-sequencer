@@ -118,6 +118,117 @@ describe("SequencerPlayer", () => {
     ])
   })
 
+  it("isolates Solo without rewriting Enable, including enabled automation and edits during Solo", () => {
+    let patch = makePatch()
+    patch.voices[1] = { ...patch.voices[0], channel: 2 }
+    patch.modulations = [
+      {
+        target: { kind: "voice", voice: 0, setting: "enabled" },
+        cc: 3,
+        from: false,
+        to: true,
+      },
+    ]
+    patch = addEnvelope(patch, 0, {
+      cc: 3,
+      channel: 1,
+      points: [{ time: 0, value: 127 }],
+    })
+    player.setPatch(patch)
+    player.setSoloVoice(1)
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90).map(({ data }) => data[0] & 15)).toEqual([1])
+    expect(patch.voices.map(({ enabled }) => enabled)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ])
+    // The soloed voice's own Enable automation still applies.
+    player.setPatch({
+      ...patch,
+      modulations: [
+        {
+          ...patch.modulations[0],
+          target: { kind: "voice", voice: 1, setting: "enabled" },
+          from: true,
+          to: false,
+        },
+      ],
+    })
+    all.sent.length = 0
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90)).toHaveLength(0)
+    // An Enable edit while soloed survives releasing Solo.
+    patch = {
+      ...patch,
+      voices: patch.voices.map((v, i) =>
+        i === 1 ? { ...v, enabled: false } : v,
+      ),
+    }
+    player.setPatch(patch)
+    player.setSoloVoice(null)
+    all.sent.length = 0
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90).map(({ data }) => data[0] & 15)).toEqual([0])
+    // Switching Solo during transport applies the same isolation.
+    player.stopPreview()
+    player.setPatch({
+      ...patch,
+      voices: patch.voices.map((v, i) =>
+        i === 1 ? { ...v, enabled: true } : v,
+      ),
+    })
+    player.play()
+    runFor(1000)
+    player.setSoloVoice(1)
+    runFor(1000)
+    all.sent.length = 0
+    runFor(2000)
+    expect(all.ofType(0x90).length).toBeGreaterThan(0)
+    expect(new Set(all.ofType(0x90).map(({ data }) => data[0] & 15))).toEqual(
+      new Set([1]),
+    )
+    player.setSoloVoice(null)
+    runFor(1000)
+    all.sent.length = 0
+    runFor(2000)
+    expect(new Set(all.ofType(0x90).map(({ data }) => data[0] & 15))).toEqual(
+      new Set([0, 1]),
+    )
+  })
+
+  it("temporarily mutes a voice without changing Enable and blocks its Enable automation", () => {
+    let patch = makePatch()
+    patch.modulations = [
+      {
+        target: { kind: "voice", voice: 0, setting: "enabled" },
+        cc: 3,
+        from: false,
+        to: true,
+      },
+    ]
+    patch = addEnvelope(patch, 0, {
+      cc: 3,
+      channel: 1,
+      points: [{ time: 0, value: 127 }],
+    })
+    player.setPatch(patch)
+    player.setVoiceMuted(0, true)
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90)).toHaveLength(0)
+    expect(patch.voices[0].enabled).toBe(true)
+    player.setVoiceMuted(0, false)
+    all.sent.length = 0
+    player.previewStep(0)
+    runFor(500)
+    expect(all.ofType(0x90).length).toBeGreaterThan(0)
+  })
+
   it("waits for a buffered output before moving the sequence playhead", () => {
     const sink = Object.assign(new FakeSink(), { minimumLeadMs: () => 150 })
     const router = new OutputRouter()

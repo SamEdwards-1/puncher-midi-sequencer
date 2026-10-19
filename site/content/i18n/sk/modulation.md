@@ -25,7 +25,9 @@ Trvanie kroku určuje **Tempo kroku** pri jeho začiatku. **Synchronizácia hlas
 
 Akcie **Hold**, **Sync**, **Flip** a **Transpose** prijímajú Zap/Vyp cez kolieska vrátane malých ikon nad mriežkou. Hold a Flip sa čítajú na konci kroku, Sync pri vstupe a Transpose pri každej note. Hold zapnutý na konci môže krok opakovať.
 
-Aktivácia hlasu sa číta pri každom bode; Stlmiť a Sólo menia uloženú hodnotu. **Kanál** mení kanál nových nôt. Zmena **Nástroja** odošle program change pred ďalšou notou; krok bez obálky sa vráti k uloženému nástroju. Export MIDI tieto zmeny obsahuje.
+**Zapnutý** je uložený prepínač na začiatku nástrojov patternu nad bodkami. Jeho ozubené koliesko pripája CC automatizáciu, ktorá sa číta pri každej bodke.
+
+Modulácia **Zapnutý** sa číta pri každom bode. Prepínač Zapnutý mení uloženú hodnotu; **Sólo** je nezávislé oddelenie počúvania bez kolieska automatizácie. **Kanál** mení kanál nových nôt. **Nástroj** pri zmene odošle zmenu programu pred ďalšou notou a na kroku bez obálky sa vráti k uloženému nástroju. Export MIDI tieto zmeny obsahuje.
 
 **Veľkosť**, **Smer**, **Slučka**, **Stupnica**, tónika, **Transpozícia** a prispôsobenie pri nahrávaní v sekvenceri sa nedajú modulovať. Staršie patche pri načítaní stratia tieto väzby, ale obálky zostanú obyčajnými CC. Transpozícia a prispôsobenie stupnici každého hlasu sa naďalej modulovať dajú.
 

@@ -29,7 +29,7 @@ Set the sequencer's **Size** to **4**, **Pace** to **1 Bar**, and **Loop** to **
 
 ## 3. Give it a rhythm {#give-it-a-rhythm}
 
-Open **Voice 1**, turn **Mute** off, set **Pace** to **8th** and **Rule** to **Up**. Mute the other voices so you can hear this one clearly.
+Open **Voice 1**, turn **Enable** on, set **Pace** to **8th** and **Rule** to **Up**. Turn Enable off for the other voices so you can hear this one clearly.
 
 Click a dot once to select it, then click the selected dot again to turn it off or on. Selecting another dot leaves the rhythm unchanged. Press **Play**: Voice 1 cycles through C, E, and G on its active dots. Change its pace to hear the pattern speed up or slow down. See [Edit the pattern](/docs/voices#pattern-dots).
 

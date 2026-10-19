@@ -13,6 +13,16 @@ Sekvencer vyberá akord. Každý aktívny bod vyberie jednu notu podľa **Pravid
 
 ![Hlas 4 otvorený na bode 4, nastavenia nad vzorom a možnosti bodu pod ním. Ostatné hlasy zostávajú viditeľné.](/screenshots/voices.png)
 
+## Zapnutie a Sólo {#enable-and-solo}
+
+**Zapnutý** je uložený prepínač na začiatku nástrojov patternu nad bodkami. Jeho ozubené koliesko pripája CC automatizáciu, ktorá sa číta pri každej bodke.
+
+**Stlmiť** (pôvodná ikona reproduktora) dočasne stíši hlas bez zmeny zapnutia či automatizácie. Noty zostávajú viditeľné s prerušovaným obrysom. Stlmenie sa neukladá do patchu a neovplyvňuje export.
+
+Presety sú v skupine s dĺžkou patternu, tempom, pravidlom a dynamikou. Oba panely nástrojov zostávajú na jednom riadku. Pri zúžení karty sa ovládanie postupne presúva do **⋯**: najprv úpravy bodiek, potom podmienka, pravdepodobnosť, opakovanie, dynamika, akcent a artikulácia. Obrázok používa presety Dotted eighths, Quarters legato, Habanera a Sustained na zobrazenie viazaných a držaných nôt.
+
+**Sólo** (slúchadlá) je samostatný prepínač na počúvanie. Izoluje jeden hlas bez zmeny zapnutia hlasov. Prepnite Sólo na iný hlas alebo ho stlačte znova, aby ste počuli všetky zapnuté hlasy. Vypnutý hlas zostane tichý, kým ho nezapne prepínač alebo automatizácia. Zmeny zapnutia počas Sóla zostanú zachované aj po jeho vypnutí. Sólo sa neautomatizuje ani neukladá do patchu a nemení export MIDI ani audia.
+
 ## Výber pravidla noty {#note-rules}
 
 | Pravidlo | Výber noty |
@@ -32,7 +42,7 @@ Sekvencer vyberá akord. Každý aktívny bod vyberie jednu notu podľa **Pravid
 
 ## Úprava vzoru {#pattern-dots}
 
-Vzor má **1–16 bodov**. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Karta má hore nastavenia, pri číslovaných bodoch dĺžku a dole možnosti: zapnutie, artikuláciu, akcent, dynamiku, ratchet, pravdepodobnosť, podmienku. Kopírovať, prilepiť, posunúť, vymeniť, vložiť, reset sú vpravo alebo v **⋯**. Okrem akcentu a dynamiky majú možnosti pri ukázaní koliesko [modulácie](/docs/modulation#dot-options); aj nastavenia hlasu okrem dynamiky, pri Stlmiť pre aktiváciu. Ratchet opakuje vnútri bodu, pravdepodobnosť a [podmienky](#dot-conditions) rozhodujú o hraní.
+Vzor má **1–16 bodov**. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Karta má hore nastavenia, pri číslovaných bodoch dĺžku a dole možnosti: zapnutie, artikuláciu, akcent, dynamiku, ratchet, pravdepodobnosť, podmienku. Kopírovať, prilepiť, posunúť, vymeniť, vložiť, reset sú vpravo alebo v **⋯**. Okrem akcentu a dynamiky majú možnosti pri ukázaní koliesko [modulácie](/docs/modulation#dot-options); aj nastavenia hlasu okrem dynamiky, pri Zapnutý pre aktiváciu. Ratchet opakuje vnútri bodu, pravdepodobnosť a [podmienky](#dot-conditions) rozhodujú o hraní.
 
 Iný bod vyberiete klikom, pravým klikom, šípkami, Home či End. Zatvoriť alebo Esc zavrie kartu. Ostatné hlasy malé hneď ukazujú zmeny. Rolka orámuje noty bodu a prvú označí číslom, notou a dynamikou. Na telefóne **Možnosti** dole otvoria list. Pozri [telefón](/docs/the-interface#phone).
 

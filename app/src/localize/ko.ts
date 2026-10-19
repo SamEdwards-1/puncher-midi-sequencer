@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Korean
 const ko: Translation = {
   ...midiSyncMessages("ko"),
+  "sequencer-dot-more-options": "추가 점 옵션 및 편집",
+  "sequencer-voice-mute": "뮤트",
+  "sequencer-voice-mute-of": "보이스 {voice} 뮤트",
   "sequencer-import-planning": "가져오기 준비 중…",
   "sequencer-import-applying": "가져오는 중…",
   "sequencer-import-patch-changed":
@@ -381,8 +384,7 @@ const ko: Translation = {
   "sequencer-voice-patterns": "패턴",
   "sequencer-voice-pattern": "보이스 {voice} 패턴",
   "sequencer-voice-select": "{voice} {instrument}, 보이스 선택",
-  "sequencer-voice-mute": "뮤트",
-  "sequencer-voice-mute-of": "보이스 {voice} 뮤트",
+  "sequencer-voice-enable-of": "보이스 {voice} 활성화",
   "sequencer-voice-solo": "솔로",
   "sequencer-voice-solo-of": "보이스 {voice} 솔로",
   "sequencer-patterns-export": "패턴 내보내기",

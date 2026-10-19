@@ -53,6 +53,36 @@ describe("the envelope editor", () => {
       expect(notes()).toHaveLength(3)
     })
 
+    it("renders temporarily muted notes as dashed outlines without changing their geometry or Enable", () => {
+      setup(ramp, (start) => setStepNotes(start, 0, [60, 64]))
+      const before = notes().map((n) => [
+        n.getAttribute("x"),
+        n.getAttribute("y"),
+        n.getAttribute("width"),
+        n.getAttribute("height"),
+      ])
+      const saved = patch()
+      act(() => rootStore.player.setVoiceMuted(0, true))
+      const outlined = [
+        ...svg().querySelectorAll('[data-off-note][data-voice="0"]'),
+      ]
+      expect(
+        outlined.map((n) => [
+          String(Number(n.getAttribute("x")) - 0.5),
+          String(Number(n.getAttribute("y")) - 0.5),
+          String(Number(n.getAttribute("width")) + 1),
+          String(Number(n.getAttribute("height")) + 1),
+        ]),
+      ).toEqual(before)
+      expect(outlined.length).toBeGreaterThan(0)
+      for (const note of outlined)
+        expect(note).toHaveAttribute("stroke-dasharray")
+      expect(notes()).toHaveLength(0)
+      expect(patch()).toBe(saved)
+      act(() => rootStore.player.setVoiceMuted(0, false))
+      expect(notes()).toHaveLength(before.length)
+    })
+
     it("keep their voice's own colour under an envelope", () => {
       setup(ramp, (start) => setStepNotes(start, 0, [60]))
       expect(notes()[0]).not.toHaveAttribute("fill-opacity")

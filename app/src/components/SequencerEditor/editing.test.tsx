@@ -112,8 +112,7 @@ describe("editing the sequencer", () => {
 
   it("edits the open voice", () => {
     const voice = voiceSettings(2)
-    // its mute is its Enable, switched off
-    fireEvent.click(screen.getByRole("button", { name: "Mute Voice 2" }))
+    fireEvent.click(voice.getByRole("switch", { name: "Enable Voice 2" }))
     expect(patch().voices[1].enabled).toBe(true)
 
     choose(voice.getByLabelText("Rule"), "Down / Up")

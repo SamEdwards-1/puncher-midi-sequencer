@@ -292,21 +292,6 @@ export function useSidePane() {
   return useAtom(sidePaneAtom)
 }
 
-/**
- * Which voices were on before a solo, and the voice soloed, so un-soloing
- * it can bring them back. Soloing is only ever the voices' own Enable
- * settings; this remembers what they were.
- */
-export interface SoloRestore {
-  voice: VoiceIndex
-  enabled: readonly boolean[]
-}
-const soloRestoreAtom = atom<SoloRestore | null>(null)
-
-export function useSoloRestore() {
-  return useAtom(soloRestoreAtom)
-}
-
 // Whether a voice's instrument, changed, changes every voice's with it, and
 // while it does, each voice's instrument from before they were linked, which
 // unlinking gives back. Unlinked to start with, every visit.

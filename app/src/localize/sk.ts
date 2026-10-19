@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Slovak
 const sk: Translation = {
   ...midiSyncMessages("sk"),
+  "sequencer-dot-more-options": "Ďalšie možnosti a úpravy bodu",
+  "sequencer-voice-mute": "Stlmiť",
+  "sequencer-voice-mute-of": "Stlmiť hlas {voice}",
   "sequencer-import-planning": "Pripravuje sa import…",
   "sequencer-import-applying": "Importuje sa…",
   "sequencer-import-patch-changed":
@@ -394,8 +397,7 @@ const sk: Translation = {
   "sequencer-voice-patterns": "Vzory",
   "sequencer-voice-pattern": "Vzor hlasu {voice}",
   "sequencer-voice-select": "{voice} {instrument}, vybrať hlas",
-  "sequencer-voice-mute": "Stlmiť",
-  "sequencer-voice-mute-of": "Stlmiť hlas {voice}",
+  "sequencer-voice-enable-of": "Zapnúť hlas {voice}",
   "sequencer-voice-solo": "Sólo",
   "sequencer-voice-solo-of": "Sólo hlasu {voice}",
   "sequencer-patterns-export": "Exportovať vzory",

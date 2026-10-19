@@ -104,13 +104,14 @@ const en = {
       "What happens next is up to the voices.",
     ],
     voicesAlt:
-      "Voice 1 open as two rows of numbered dots over the other three voices' pattern lanes, each with its own rhythm",
+      "Voice 1 expanded across the piano roll, with pattern dots, voice settings, and dot options visible",
     voicesEyebrow: "RHYTHM / NOTE CHOICE",
     voicesTitle: "One chord. Four perspectives.",
     voicesText:
       "Each voice reads the current step at its own pace. Turn a chord into a bass line, an arpeggio, and a melody that meet and drift apart.",
     voicesLink: "Understand voices",
-    modulationAlt: "A MIDI CC envelope modulating Voice 1's gate",
+    modulationAlt:
+      "A stepped MIDI CC envelope varying Voice 1's gate across sixteen values",
     modulationEyebrow: "CONTROL / MOVEMENT",
     modulationTitle: "Supports full MIDI CC automation.",
     modulationText:

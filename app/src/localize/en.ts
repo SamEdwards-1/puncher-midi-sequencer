@@ -5,6 +5,9 @@ import { midiSyncMessages } from "./midiSync"
 
 const en = {
   ...midiSyncMessages("en"),
+  "sequencer-dot-more-options": "More dot options and edits",
+  "sequencer-voice-mute": "Mute",
+  "sequencer-voice-mute-of": "Mute Voice {voice}",
   "sequencer-import-planning": "Preparing import…",
   "sequencer-import-applying": "Importing…",
   "sequencer-import-patch-changed":
@@ -390,8 +393,7 @@ const en = {
   "sequencer-voice-patterns": "Patterns",
   "sequencer-voice-pattern": "Voice {voice} pattern",
   "sequencer-voice-select": "{voice} {instrument}, select voice",
-  "sequencer-voice-mute": "Mute",
-  "sequencer-voice-mute-of": "Mute Voice {voice}",
+  "sequencer-voice-enable-of": "Enable Voice {voice}",
   "sequencer-voice-solo": "Solo",
   "sequencer-voice-solo-of": "Solo Voice {voice}",
   "sequencer-patterns-export": "Export patterns",

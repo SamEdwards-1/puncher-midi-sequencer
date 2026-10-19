@@ -4,6 +4,9 @@ import { midiSyncMessages } from "./midiSync"
 // Thai
 const th: Translation = {
   ...midiSyncMessages("th"),
+  "sequencer-dot-more-options": "ตัวเลือกและการแก้ไขจุดเพิ่มเติม",
+  "sequencer-voice-mute": "ปิดเสียง",
+  "sequencer-voice-mute-of": "ปิดเสียงวอยซ์ {voice}",
   "sequencer-import-planning": "กำลังเตรียมนำเข้า…",
   "sequencer-import-applying": "กำลังนำเข้า…",
   "sequencer-import-patch-changed": "ซีเควนซ์เปลี่ยนไปแล้ว ตรวจดูตัวอย่างแล้วนำเข้าอีกครั้ง",
@@ -373,8 +376,7 @@ const th: Translation = {
   "sequencer-voice-patterns": "แพทเทิร์น",
   "sequencer-voice-pattern": "แพทเทิร์นของวอยซ์ {voice}",
   "sequencer-voice-select": "{voice} {instrument} เลือกวอยซ์",
-  "sequencer-voice-mute": "ปิดเสียง",
-  "sequencer-voice-mute-of": "ปิดเสียงวอยซ์ {voice}",
+  "sequencer-voice-enable-of": "เปิดใช้งานวอยซ์ {voice}",
   "sequencer-voice-solo": "โซโล",
   "sequencer-voice-solo-of": "โซโลวอยซ์ {voice}",
   "sequencer-patterns-export": "ส่งออกแพทเทิร์น",
