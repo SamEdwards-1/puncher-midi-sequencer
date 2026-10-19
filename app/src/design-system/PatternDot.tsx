@@ -92,6 +92,8 @@ export interface PatternDotProps
   voice?: VoiceIndex
   /** 36 px for the open voice, or a 12 px pip that keeps every state */
   size?: DotSize
+  /** Played velocity, including the voice, accent and per-dot offset. */
+  velocity?: number
   /** 0-based position in the pattern, numbered under a big dot */
   index?: number
   /** the collisions it is in, one mark above it each */
@@ -123,6 +125,7 @@ export const PatternDot: FC<PatternDotProps> = ({
   state,
   voice,
   size = "big",
+  velocity,
   index,
   collisions = [],
   pace,
@@ -135,6 +138,11 @@ export const PatternDot: FC<PatternDotProps> = ({
     type="button"
     {...props}
     {...dotAttributes(state, size)}
+    data-velocity-band={
+      velocity === undefined
+        ? undefined
+        : Math.min(6, Math.max(0, Math.floor(velocity / 20)))
+    }
     // a quick bounce as its music note appears
     className={cn("ds-dot", state.pointed && "dot-pulse", className)}
     style={
@@ -142,6 +150,12 @@ export const PatternDot: FC<PatternDotProps> = ({
         ...(voice === undefined ? {} : voiceStyle(voice)),
         "--ds-dot-chance": `${state.probability}%`,
         "--ds-dot-hits": state.ratchet,
+        "--ds-dot-velocity-scale":
+          velocity === undefined
+            ? undefined
+            : [0.55, 0.65, 0.75, 0.85, 0.95, 1.05, 1.15][
+                Math.min(6, Math.max(0, Math.floor(velocity / 20)))
+              ],
         ...style,
       } as CSSProperties
     }

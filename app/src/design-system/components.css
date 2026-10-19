@@ -153,6 +153,9 @@
   .ds-dot-body { --ds-dot-ring: 0 0 transparent; --ds-dot-glow: 0 0 transparent; position: absolute; inset: 0; border-radius: 50%; box-shadow: var(--ds-dot-ring), var(--ds-dot-glow); transition: scale 100ms; }
   .ds-dot[data-accent="+"] .ds-dot-body { scale: 1.15; }
   .ds-dot[data-accent="-"] .ds-dot-body { scale: 0.8; }
+  /* Seven velocity bands, at 20-point thresholds. Keep the button and its
+     surrounding markers fixed while only the visible dot changes size. */
+  .ds-dot[data-velocity-band] .ds-dot-body { scale: var(--ds-dot-velocity-scale); }
   .ds-dot-fill { position: absolute; inset: 0; border-radius: 50%; background: var(--midiseq-voice); }
   /* Off: a small pip, a third of the dot (all of a pip), in the divider colour, which keeps 3:1 on the ground (1.4.11, theme/contrast.ts). */
   .ds-dot[data-on="false"] .ds-dot-fill { background: radial-gradient(circle closest-side, var(--midiseq-divider) 0 33.3%, transparent calc(33.3% + 0.5px)); }

@@ -867,6 +867,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       <PatternDot
         key={dotIndex}
         state={state}
+        velocity={playedVelocity(voice.velocity, accentAmount, dot)}
         size={big ? "big" : "pip"}
         // numbered in the open voice
         index={big ? dotIndex : undefined}
