@@ -164,6 +164,7 @@ export const PatternDot: FC<PatternDotProps> = ({
         it where they are on every dot */}
     <span aria-hidden className="ds-dot-body">
       <span className="ds-dot-fill" />
+      <span className="ds-focus-arrival" />
       {state.condition && <span className="ds-dot-condition" />}
       {state.pointed && (
         // over any ratchet's hits while it shows, in a colour that stands
