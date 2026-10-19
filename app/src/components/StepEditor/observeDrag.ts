@@ -1,4 +1,5 @@
 export interface Drag {
+  stopOnLeave?: boolean
   // how far the mouse is from where it went down, in pixels
   onMove?: (event: MouseEvent, delta: { x: number; y: number }) => void
   onUp?: (event: MouseEvent) => void
@@ -16,9 +17,10 @@ const DRAG_THRESHOLD = 3
  */
 export const observeDrag = (
   down: MouseEvent,
-  { onMove, onUp, onClick }: Drag,
+  { onMove, onUp, onClick, stopOnLeave = false }: Drag,
 ) => {
   let moved = false
+  let ended = false
 
   const move = (event: MouseEvent) => {
     const delta = {
@@ -31,15 +33,29 @@ export const observeDrag = (
     }
   }
 
-  const up = (event: MouseEvent) => {
+  const finish = (event: MouseEvent, click: boolean) => {
+    if (ended) return
+    ended = true
     document.removeEventListener("mousemove", move)
     document.removeEventListener("mouseup", up)
+    document.removeEventListener("mouseout", leave)
+    window.removeEventListener("blur", cancel)
     onUp?.(event)
-    if (!moved) {
+    if (click && !moved) {
       onClick?.(event)
     }
+  }
+  const up = (event: MouseEvent) => finish(event, true)
+  const cancel = () => finish(down, false)
+  const leave = (event: MouseEvent) => {
+    if (event.relatedTarget === null) finish(event, false)
   }
 
   document.addEventListener("mousemove", move)
   document.addEventListener("mouseup", up)
+  if (stopOnLeave) {
+    document.addEventListener("mouseout", leave)
+    window.addEventListener("blur", cancel)
+  }
+  return cancel
 }

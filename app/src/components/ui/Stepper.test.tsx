@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, expect, it, vi } from "vitest"
 import { Field } from "./Field"
 import { Stepper, StepperProps } from "./Stepper"
 
 afterEach(cleanup)
+afterEach(() => vi.useRealTimers())
 
 const Held = (props: Partial<StepperProps>) => {
   const [value, setValue] = useState(props.value ?? 4)
@@ -22,6 +23,67 @@ const Held = (props: Partial<StepperProps>) => {
     />
   )
 }
+
+it.each([
+  "leave",
+  "blur",
+])("releases a drag on window %s without resuming on return", (end) => {
+  const onChange = vi.fn()
+  render(<Held onChange={onChange} />)
+  fireEvent.mouseDown(screen.getByRole("spinbutton"), { clientY: 100 })
+  fireEvent.mouseMove(document, { clientY: 80 })
+  expect(document.documentElement.dataset.midiseqDragging).toBe("")
+  if (end === "leave") fireEvent.mouseOut(document, { relatedTarget: null })
+  else fireEvent.blur(window)
+  expect(document.documentElement.dataset.midiseqDragging).toBeUndefined()
+  const calls = onChange.mock.calls.length
+  fireEvent.mouseMove(document, { clientY: 20 })
+  expect(onChange).toHaveBeenCalledTimes(calls)
+  fireEvent.mouseUp(document)
+})
+
+it.each([
+  "up",
+  "down",
+])("accelerates held %s steps and stops on release without an extra click", (direction) => {
+  vi.useFakeTimers()
+  const onChange = vi.fn()
+  render(<Held value={500} max={1000} onChange={onChange} />)
+  const button = screen.getByRole("button", { name: `Bars ${direction}` })
+  fireEvent.mouseDown(button)
+  act(() => vi.advanceTimersByTime(1000))
+  const first = onChange.mock.calls.length
+  expect(first).toBeGreaterThan(1)
+  act(() => vi.advanceTimersByTime(1000))
+  expect(onChange.mock.calls.length - first).toBeGreaterThan(first)
+  const calls = onChange.mock.calls.length
+  expect(onChange.mock.lastCall?.[0]).toBe(
+    500 + (direction === "up" ? calls : -calls),
+  )
+  fireEvent.mouseUp(document)
+  fireEvent.click(button, { detail: 1 })
+  act(() => vi.advanceTimersByTime(1000))
+  expect(onChange).toHaveBeenCalledTimes(calls)
+})
+
+it("stops a held button on window exit and unmount, while short clicks stay single steps", () => {
+  vi.useFakeTimers()
+  const onChange = vi.fn()
+  const { unmount } = render(<Held onChange={onChange} />)
+  const button = screen.getByRole("button", { name: "Bars up" })
+  fireEvent.mouseDown(button)
+  fireEvent.mouseUp(document)
+  fireEvent.click(button)
+  expect(onChange).toHaveBeenLastCalledWith(5)
+  fireEvent.mouseDown(button)
+  fireEvent.mouseOut(document, { relatedTarget: null })
+  act(() => vi.advanceTimersByTime(1000))
+  expect(onChange).toHaveBeenCalledTimes(1)
+  fireEvent.mouseDown(button)
+  unmount()
+  act(() => vi.advanceTimersByTime(1000))
+  expect(onChange).toHaveBeenCalledTimes(1)
+})
 
 it("is a spinbutton with its range, not a bare text box (4.1.2)", () => {
   render(<Held />)
