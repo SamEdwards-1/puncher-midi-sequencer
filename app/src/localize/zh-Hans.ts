@@ -631,7 +631,7 @@ const zhHans: Translation = {
   "sequencer-no-output":
     "尚未路由到任何输出。请在 MIDI 设置中选择一个输出才能听到声音。",
   "sequencer-status-open-settings": "打开设置",
-  "sequencer-synth-loading": "正在启动内置音源…",
+  "sequencer-synth-loading": "正在加载 SoundFont…",
   "sequencer-status-dismiss": "关闭",
   "sequencer-transport-playing": "正在播放",
   "sequencer-transport-paused": "已暂停",

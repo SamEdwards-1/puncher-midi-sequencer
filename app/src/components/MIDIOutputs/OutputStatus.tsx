@@ -87,6 +87,7 @@ export const OutputStatus: FC = () => {
     <Toast
       open={open}
       tone={tone}
+      loading={kind === "synth-loading"}
       action={
         shown === "no-output" ? (
           <ToastAction onClick={() => settingsTab.show("midi")}>

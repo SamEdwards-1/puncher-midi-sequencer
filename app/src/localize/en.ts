@@ -669,7 +669,7 @@ const en = {
   "sequencer-no-output":
     "Nothing is routed. Pick an output in MIDI settings to hear this.",
   "sequencer-status-open-settings": "Open settings",
-  "sequencer-synth-loading": "Starting the built-in sound…",
+  "sequencer-synth-loading": "Loading SoundFont…",
   "sequencer-status-dismiss": "Dismiss",
   "sequencer-transport-playing": "Playing",
   "sequencer-transport-paused": "Paused",

@@ -83,12 +83,22 @@ const sideFor = (toast: HTMLElement, focused: Element): Side => {
 export const Toast: FC<{
   open: boolean
   tone: ToastTone
+  loading?: boolean
   children: ReactNode
   action?: ReactNode
   title?: string
   dismissLabel: string
   onDismiss: () => void
-}> = ({ open, tone, children, action, title, dismissLabel, onDismiss }) => {
+}> = ({
+  open,
+  tone,
+  loading = false,
+  children,
+  action,
+  title,
+  dismissLabel,
+  onDismiss,
+}) => {
   const box = useRef<HTMLDivElement>(null)
   const [side, setSide] = useState<Side>("bottom")
 
@@ -204,6 +214,13 @@ export const Toast: FC<{
           TONES[tone],
         )}
       >
+        {open && loading && (
+          <span
+            aria-hidden="true"
+            data-toast-loading
+            className="mt-0.5 size-4 flex-none rounded-full border-2 border-white/35 border-t-white motion-safe:animate-spin"
+          />
+        )}
         {/* overflow-wrap:anywhere so a long URL in a message breaks inside the toast */}
         <div className="min-w-0 [overflow-wrap:anywhere]">
           {/* read out from the live regions above, not here */}

@@ -655,7 +655,7 @@ const ko: Translation = {
   "sequencer-no-output":
     "연결된 출력이 없습니다. 소리를 들으려면 MIDI 설정에서 출력을 선택하세요.",
   "sequencer-status-open-settings": "설정 열기",
-  "sequencer-synth-loading": "내장 사운드 시작 중…",
+  "sequencer-synth-loading": "SoundFont 로딩 중…",
   "sequencer-status-dismiss": "닫기",
   "sequencer-transport-playing": "재생 중",
   "sequencer-transport-paused": "일시정지",

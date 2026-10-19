@@ -676,7 +676,7 @@ const fr: Translation = {
   "sequencer-no-output":
     "Rien n’est routé. Choisissez une sortie dans les réglages MIDI pour entendre le son.",
   "sequencer-status-open-settings": "Ouvrir les réglages",
-  "sequencer-synth-loading": "Démarrage du son intégré…",
+  "sequencer-synth-loading": "Chargement de la SoundFont…",
   "sequencer-status-dismiss": "Fermer",
   "sequencer-transport-playing": "Lecture",
   "sequencer-transport-paused": "En pause",

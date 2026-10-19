@@ -25,6 +25,22 @@ afterEach(() => {
 })
 
 describe("OutputStatus", () => {
+  it("shows an animated SoundFont loader on initial load and removes it when ready", () => {
+    const rootStore = createStore()
+    rootStore.synthStore.state = "loading"
+    rootStore.midiDeviceStore.toggleOutput("loopMIDI Port", true)
+    render(<App rootStore={rootStore} />)
+    expect(status()).toHaveTextContent(/Loading SoundFont/)
+    expect(document.querySelector("[data-toast-loading]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    )
+    act(() => {
+      rootStore.synthStore.state = "ready"
+    })
+    expect(status()).toBeNull()
+    expect(document.querySelector("[data-toast-loading]")).toBeNull()
+  })
   it("says why nothing can be heard until an output is chosen", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
@@ -54,7 +70,7 @@ describe("OutputStatus", () => {
     act(() => {
       rootStore.synthStore.state = "loading"
     })
-    expect(status()).toHaveTextContent(/Starting the built-in sound/)
+    expect(status()).toHaveTextContent(/Loading SoundFont/)
 
     act(() => {
       rootStore.synthStore.state = "error"

@@ -635,7 +635,7 @@ const th: Translation = {
   "sequencer-no-output":
     "ยังไม่ได้เลือกเอาต์พุต เลือกเอาต์พุตในการตั้งค่า MIDI เพื่อให้ได้ยินเสียง",
   "sequencer-status-open-settings": "เปิดการตั้งค่า",
-  "sequencer-synth-loading": "กำลังเริ่มเสียงในตัว…",
+  "sequencer-synth-loading": "กำลังโหลด SoundFont…",
   "sequencer-status-dismiss": "ปิด",
   "sequencer-transport-playing": "กำลังเล่น",
   "sequencer-transport-paused": "หยุดชั่วคราว",
