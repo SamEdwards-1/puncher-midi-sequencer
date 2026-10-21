@@ -150,6 +150,7 @@ export function StepPad({
       }
     >
       <span className="ds-step-surface" aria-hidden="true" />
+      <span className="ds-focus-arrival" aria-hidden="true" />
       <span className="ds-step-label">
         {autoRest ? (
           <RestIcon className="ds-step-rest" />

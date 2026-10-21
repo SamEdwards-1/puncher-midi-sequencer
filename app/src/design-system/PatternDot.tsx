@@ -1,7 +1,7 @@
 import type { Accent, PaceId } from "@midiseq/core"
 import type { ButtonHTMLAttributes, CSSProperties, FC, ReactNode } from "react"
 import { cn } from "../components/ui/cn"
-import { ChevronDownIcon, MusicNoteIcon } from "../components/ui/mdi"
+import { LinkVariantIcon, MusicNoteIcon } from "../components/ui/mdi"
 import { PaceIcon } from "../components/ui/PaceIcon"
 import { type VoiceIndex, voiceStyle } from "./SequencerPrimitives"
 
@@ -41,10 +41,9 @@ export const dotState = (state: Partial<DotState> = {}): DotState => ({
   ...state,
 })
 
-/** A collision the dot is in: which, for its colour, and whether it bobs. */
+/** A collision the dot is in, indexed for its colour. */
 export interface DotCollision {
   index: number
-  bouncing?: boolean
 }
 
 // the colours collisions take in turn, as styles.css defines them
@@ -92,9 +91,11 @@ export interface PatternDotProps
   voice?: VoiceIndex
   /** 36 px for the open voice, or a 12 px pip that keeps every state */
   size?: DotSize
+  /** Played velocity, including the voice, accent and per-dot offset. */
+  velocity?: number
   /** 0-based position in the pattern, numbered under a big dot */
   index?: number
-  /** the collisions it is in, one mark above it each */
+  /** the collisions it is in, link marks at the lower right */
   collisions?: readonly DotCollision[]
   /**
    * the pace its voice plays it at, the note it shows while pointed: a
@@ -123,6 +124,7 @@ export const PatternDot: FC<PatternDotProps> = ({
   state,
   voice,
   size = "big",
+  velocity,
   index,
   collisions = [],
   pace,
@@ -135,6 +137,11 @@ export const PatternDot: FC<PatternDotProps> = ({
     type="button"
     {...props}
     {...dotAttributes(state, size)}
+    data-velocity-band={
+      velocity === undefined
+        ? undefined
+        : Math.min(6, Math.max(0, Math.floor(velocity / 20)))
+    }
     // a quick bounce as its music note appears
     className={cn("ds-dot", state.pointed && "dot-pulse", className)}
     style={
@@ -142,6 +149,12 @@ export const PatternDot: FC<PatternDotProps> = ({
         ...(voice === undefined ? {} : voiceStyle(voice)),
         "--ds-dot-chance": `${state.probability}%`,
         "--ds-dot-hits": state.ratchet,
+        "--ds-dot-velocity-scale":
+          velocity === undefined
+            ? undefined
+            : [0.55, 0.65, 0.75, 0.85, 0.95, 1.05, 1.15][
+                Math.min(6, Math.max(0, Math.floor(velocity / 20)))
+              ],
         ...style,
       } as CSSProperties
     }
@@ -150,6 +163,7 @@ export const PatternDot: FC<PatternDotProps> = ({
         it where they are on every dot */}
     <span aria-hidden className="ds-dot-body">
       <span className="ds-dot-fill" />
+      <span className="ds-focus-arrival" />
       {state.condition && <span className="ds-dot-condition" />}
       {state.pointed && (
         // over any ratchet's hits while it shows, in a colour that stands
@@ -171,30 +185,17 @@ export const PatternDot: FC<PatternDotProps> = ({
       )}
     </span>
     {collisions.length > 0 && (
-      // above the dot and clear of the band's line, one chevron per
+      // at the lower right, one link per
       // collision it is in, each in that collision's colour
       <span aria-hidden data-collision-mark className="ds-dot-collisions">
-        {collisions.map(({ index: collision, bouncing = false }) => (
+        {collisions.map(({ index: collision }) => (
           <span
             key={collision}
             data-collision={collision}
-            data-bouncing={bouncing}
-            className={cn("flex", bouncing && "collision-bounce")}
+            className="flex"
             style={{ color: collisionColor(collision) }}
           >
-            {/* its number over its chevron on a big dot, so the dots of
-                one collision pair up without their colour (1.4.1) */}
-            {size === "big" && (
-              <span data-collision-number className="ds-dot-collision-number">
-                {collision + 1}
-              </span>
-            )}
-            <ChevronDownIcon
-              size={22}
-              stroke="currentColor"
-              strokeWidth={1.2}
-              strokeLinejoin="round"
-            />
+            <LinkVariantIcon size={18} />
           </span>
         ))}
       </span>

@@ -660,7 +660,7 @@ const ja: Translation = {
   "sequencer-no-output":
     "出力先がありません。音を聴くには、MIDI 設定で出力を選んでください。",
   "sequencer-status-open-settings": "設定を開く",
-  "sequencer-synth-loading": "内蔵音源を起動中…",
+  "sequencer-synth-loading": "SoundFontを読み込み中…",
   "sequencer-status-dismiss": "閉じる",
   "sequencer-transport-playing": "再生中",
   "sequencer-transport-paused": "一時停止中",

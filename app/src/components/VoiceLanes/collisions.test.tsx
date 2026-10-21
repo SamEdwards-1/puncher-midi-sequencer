@@ -50,6 +50,19 @@ beforeEach(() => {
 })
 
 describe("collisions on the pattern dots", () => {
+  it("enlarges only the selected dot's collision partners and clears on another selection", () => {
+    fireEvent.click(dot(1, 1))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
+    expect(dot(1, 1)).toHaveAttribute("data-collision-partner", "false")
+    expect(dot(2, 2)).toHaveAttribute("data-collision-partner", "false")
+    fireEvent.click(dot(1, 2))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
+    expect(dot(2, 2)).toHaveAttribute("data-collision-partner", "true")
+    fireEvent.click(dot(1, 3))
+    expect(
+      document.querySelectorAll('[data-collision-partner="true"]'),
+    ).toHaveLength(0)
+  })
   it("marks the dots of voices sounding the same note at once", () => {
     // the first collision on each voice's first dot, the second on its second
     expect(marks(1, 1)).toEqual([0])
@@ -77,26 +90,22 @@ describe("collisions on the pattern dots", () => {
     expect(dot(2, 1).title).toContain("Voice 1")
   })
 
-  it("bobs a collision's marks on every dot while one of its dots is hovered", () => {
-    const bouncing = () =>
-      [...document.querySelectorAll("[data-bouncing='true']")].map((mark) =>
-        Number(mark.getAttribute("data-collision")),
-      )
-    expect(bouncing()).toEqual([])
-
+  it("does not retain collision growth from hover after selection moves", () => {
+    fireEvent.click(dot(1, 1))
     fireEvent.mouseEnter(dot(1, 1))
-    // both voices' marks for the first collision, and not the second's
-    expect(bouncing()).toEqual([0, 0])
-    expect(dot(2, 1).querySelector("[data-collision]")?.classList).toContain(
-      "collision-bounce",
-    )
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
+    fireEvent.click(dot(1, 3))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
+  })
 
-    fireEvent.mouseLeave(dot(1, 1))
-    expect(bouncing()).toEqual([])
-
-    // a dot with no collision sets nothing going
-    fireEvent.mouseEnter(dot(1, 3))
-    expect(bouncing()).toEqual([])
+  it("grows a collision partner in a kept-open voice without a selected circle", () => {
+    fireEvent.contextMenu(dot(2, 1))
+    fireEvent.contextMenu(dot(1, 1))
+    expect(dot(1, 1)).toHaveAttribute("data-selected", "true")
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
+    expect(dot(2, 1)).toHaveAttribute("data-selected", "false")
+    fireEvent.click(screen.getByRole("button", { name: "Close voice 1" }))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
   })
 
   it("follows the step in the editor", () => {

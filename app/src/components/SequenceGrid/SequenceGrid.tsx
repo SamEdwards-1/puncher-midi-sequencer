@@ -58,6 +58,7 @@ import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
+import { useGridFeedback } from "./useGridFeedback"
 
 const JUMP_COLOURS = 8
 
@@ -69,6 +70,7 @@ interface JumpIn {
 
 /** What a step pad draws, and says in its name. */
 interface StepMark {
+  content: string
   notes: number
   autoRest: boolean
   state: "normal" | "rest" | "skip"
@@ -80,12 +82,12 @@ interface StepMark {
 // a step's index as its pad shows it: "03"
 const padStep = (index: number) => String(index + 1).padStart(2, "0")
 
-// A landing wave is over in 0.6s: each step's bounce takes 360ms, and the
-// steps start one after another across the 240ms left, so on a big grid
+// A landing wave is over in 420ms: each step settles in 260ms, and the
+// steps start one after another across the 160ms left, so on a big grid
 // they overlap closely and on a small one less so. styles.css holds the
 // bounce's own length.
-const LAND_MS = 360
-const LAND_TOTAL_MS = 600
+const LAND_MS = 260
+const LAND_TOTAL_MS = 420
 
 /**
  * The class that sets the steps bouncing in, from each import until the
@@ -110,6 +112,7 @@ const useLanding = (count: number) => {
     return () => clearTimeout(done)
   }, [landing])
   return {
+    token: landing,
     className: on
       ? landing % 2 === 0
         ? "step-land"
@@ -121,7 +124,7 @@ const useLanding = (count: number) => {
 
 // A step pushed off the grid's end slides out past its edge, then falls
 // away and fades, in this long.
-const FALL_MS = 560
+const FALL_MS = 240
 
 // When a step an insert or a delete moved starts moving: in a wave from the
 // edit to the grid's end, over the time a landing's wave takes.
@@ -386,6 +389,7 @@ export const SequenceGrid: FC<{
       steps.map((step, index): StepMark => {
         const autoRest = isAutoRest(steps, index, stepCount(size))
         return {
+          content: JSON.stringify(step),
           notes: step.notes.length,
           autoRest,
           state:
@@ -475,6 +479,12 @@ export const SequenceGrid: FC<{
   const landing = useLanding(stepCount(size))
   const arrivals = useArrivals(stepCount(size))
   const edit = useEditShown(stepCount(size))
+  const editToken = useGridEdit()
+  const signatures = useMemo(
+    () => marks.slice(0, stepCount(size)).map((mark) => mark.content),
+    [marks, size],
+  )
+  useGridFeedback(scroller, signatures, editToken, landing.token)
 
   const onStepClick = (index: number, event: MouseEvent) => {
     // a mode takes over the click: set a jump target

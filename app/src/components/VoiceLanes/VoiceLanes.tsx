@@ -288,14 +288,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     })
     return at
   }, [collisions])
-  // the dot under the mouse, whose collisions bob wherever they're marked,
-  // and whose notes come up out of the piano roll's dimmed ones
-  const [hoveredDot, setHoveredDot] = useHoveredDot()
-  const bouncing = new Set(
-    hoveredDot === null
-      ? []
-      : (collisionsAt.get(`${hoveredDot.voice}:${hoveredDot.dot}`) ?? []),
-  )
+  // Hover highlights notes in the piano roll; collision growth follows selection.
+  const [, setHoveredDot] = useHoveredDot()
   // the dot that played the note pointed at in the piano roll, which shows
   // the pace its voice played it at: as the step in the editor has it where
   // the note starts, which may modulate it
@@ -351,6 +345,11 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   // selects it, as does its voice's header, which picks the dot that voice
   // last had.
   const selectedDot = useSelectedDot()
+  const selectedCollisions = new Set(
+    selectedDot === null
+      ? []
+      : (collisionsAt.get(`${selectedDot.voice}:${selectedDot.dot}`) ?? []),
+  )
   const setSelectedDot = useSetSelectedDot()
   // A phone's open voice is its own: a dot selected in another voice stays
   // selected as the open one closes, and a stroke painted across a voice's
@@ -818,6 +817,9 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     // a velocity landing on an accent's shows as that accent
     const accent = shownAccent(voice.velocity, accentAmount, dot)
     const collided = collisionsAt.get(`${voiceIndex}:${dotIndex}`) ?? []
+    const collisionPartner =
+      !(selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex) &&
+      collided.some((index) => selectedCollisions.has(index))
     const pointedDot =
       slot === null ||
       (pointedNoteDot !== null && inSlot(slot, pointedNoteDot.start))
@@ -843,6 +845,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       // selected together, or a box being drawn, those are ringed instead
       selected:
         !previewing &&
+        !collisionPartner &&
         (group !== undefined
           ? grouped
           : (selectedDot?.voice === voiceIndex &&
@@ -867,6 +870,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       <PatternDot
         key={dotIndex}
         state={state}
+        velocity={playedVelocity(voice.velocity, accentAmount, dot)}
+        data-collision-partner={collisionPartner}
         size={big ? "big" : "pip"}
         // numbered in the open voice
         index={big ? dotIndex : undefined}
@@ -893,7 +898,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         )}
         collisions={collided.map((index) => ({
           index,
-          bouncing: bouncing.has(index),
         }))}
         pace={pointedDot === dotIndex ? pointedPace : undefined}
         aria-label={

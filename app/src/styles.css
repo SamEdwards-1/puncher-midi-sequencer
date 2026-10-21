@@ -461,51 +461,58 @@
 }
 
 @layer components {
-  /* A step bouncing in after an import: from 60% of its size, past its
-     size and back, settling. Each waits its turn, so the grid fills in
-     step order as a wave, over in 0.6s (see SequenceGrid). */
+  /* The shell establishes itself first, then the work surface arrives.
+     These finite compositor animations never block input or measure layout. */
+  /* Never transform the top bar: its menus and settings use fixed positioning.
+     Backwards fill releases entrance stacking contexts when motion finishes. */
+  .motion-brand { animation: midiseq-shell-enter 220ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+  .motion-app > main { animation: midiseq-workspace-enter 280ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+  @media (prefers-reduced-motion: reduce) {
+    .motion-brand, .motion-app > main { animation: none; }
+  }
+  /* Imported steps settle from a small lift and scale, with restrained
+     overshoot. The complete wave fits in 420ms (see SequenceGrid). */
   .step-land {
-    animation: midiseq-step-land 360ms ease-out both;
+    animation: midiseq-step-land 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   /* the same, under another name, so the next import starts it afresh */
   .step-land-again {
-    animation: midiseq-step-land-again 360ms ease-out both;
+    animation: midiseq-step-land-again 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
-  /* A step cleared: the bounce the other way, squashed to 70% and springing
-     back out empty. */
+  /* A cleared step contracts gently and settles back empty. */
   .step-clear {
-    animation: midiseq-step-clear 360ms ease-out both;
+    animation: midiseq-step-clear 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   .step-clear-again {
-    animation: midiseq-step-clear-again 360ms ease-out both;
+    animation: midiseq-step-clear-again 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   /* The steps an insert moved on, or a delete moved back: each bounces in
      from the side it came from, in a wave from the edit (see SequenceGrid). */
   .step-shift-on {
-    animation: midiseq-step-shift-on 360ms ease-out both;
+    animation: midiseq-step-shift-on 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   .step-shift-on-again {
-    animation: midiseq-step-shift-on-again 360ms ease-out both;
+    animation: midiseq-step-shift-on-again 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   .step-shift-back {
-    animation: midiseq-step-shift-back 360ms ease-out both;
+    animation: midiseq-step-shift-back 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   .step-shift-back-again {
-    animation: midiseq-step-shift-back-again 360ms ease-out both;
+    animation: midiseq-step-shift-back-again 260ms cubic-bezier(0.2, 0, 0, 1) both;
   }
 
   /* The step an insert pushed off the grid's end: it slides out past the
      grid's edge (--fall-slide, see SequenceGrid), then drops, tipping over
      and fading as it goes. */
   .step-fall {
-    animation: midiseq-step-fall 560ms both;
+    animation: midiseq-step-fall 240ms both;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -521,21 +528,6 @@
     .step-shift-on-again,
     .step-shift-back,
     .step-shift-back-again {
-      animation: none;
-    }
-  }
-
-  /* The collision marks of the dot under the mouse, and their partners on
-     the other voices' dots: two quick bobs as the mouse arrives, so the
-     group stands out, then still. Bounded, and `transform` only: the
-     steady loop this once was kept every hovered dot's marks compositing
-     for as long as the mouse rested, which janked the lanes' motion. */
-  .collision-bounce {
-    animation: midiseq-collision-bounce 280ms ease-in-out 2;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .collision-bounce {
       animation: none;
     }
   }
@@ -685,16 +677,6 @@
   }
 }
 
-@keyframes midiseq-collision-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
 @keyframes midiseq-dot-pulse {
   0% {
     transform: scale(1);
@@ -764,18 +746,30 @@
   }
 }
 
+@keyframes midiseq-shell-enter {
+  from { transform: translateY(-4px); opacity: 0.5; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes midiseq-workspace-enter {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
 @keyframes midiseq-step-land {
   0% {
-    transform: scale(0.6);
+    transform: translateY(8px) scale(0.94);
+    opacity: 0.25;
   }
   55% {
-    transform: scale(1.12);
+    transform: translateY(0) scale(1.025);
+    opacity: 1;
   }
   75% {
-    transform: scale(0.95);
+    transform: scale(0.995);
   }
   90% {
-    transform: scale(1.02);
+    transform: scale(1);
   }
   100% {
     transform: scale(1);
@@ -784,16 +778,18 @@
 
 @keyframes midiseq-step-land-again {
   0% {
-    transform: scale(0.6);
+    transform: translateY(8px) scale(0.94);
+    opacity: 0.25;
   }
   55% {
-    transform: scale(1.12);
+    transform: translateY(0) scale(1.025);
+    opacity: 1;
   }
   75% {
-    transform: scale(0.95);
+    transform: scale(0.995);
   }
   90% {
-    transform: scale(1.02);
+    transform: scale(1);
   }
   100% {
     transform: scale(1);
@@ -805,13 +801,15 @@
     transform: scale(1);
   }
   30% {
-    transform: scale(0.7);
+    transform: scale(0.94);
+    opacity: 0.45;
   }
   60% {
-    transform: scale(1.1);
+    transform: scale(1.01);
+    opacity: 1;
   }
   80% {
-    transform: scale(0.96);
+    transform: scale(1);
   }
   100% {
     transform: scale(1);
@@ -823,13 +821,15 @@
     transform: scale(1);
   }
   30% {
-    transform: scale(0.7);
+    transform: scale(0.94);
+    opacity: 0.45;
   }
   60% {
-    transform: scale(1.1);
+    transform: scale(1.01);
+    opacity: 1;
   }
   80% {
-    transform: scale(0.96);
+    transform: scale(1);
   }
   100% {
     transform: scale(1);
@@ -884,7 +884,7 @@
     animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
   }
   100% {
-    transform: translateX(var(--fall-slide)) translateY(260%) rotate(35deg);
+    transform: translateX(var(--fall-slide)) translateY(24px) rotate(8deg);
     opacity: 0;
   }
 }

@@ -655,7 +655,7 @@ const fa: Translation = {
   "sequencer-no-output":
     "هیچ خروجی‌ای تعیین نشده است. برای شنیدن، در تنظیمات MIDI یک خروجی انتخاب کنید.",
   "sequencer-status-open-settings": "باز کردن تنظیمات",
-  "sequencer-synth-loading": "در حال راه‌اندازی صدای داخلی…",
+  "sequencer-synth-loading": "در حال بارگذاری SoundFont…",
   "sequencer-status-dismiss": "بستن",
   "sequencer-transport-playing": "در حال پخش",
   "sequencer-transport-paused": "مکث",

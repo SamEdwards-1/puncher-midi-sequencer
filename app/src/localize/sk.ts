@@ -676,7 +676,7 @@ const sk: Translation = {
   "sequencer-no-output":
     "Nič nie je smerované. Ak to chcete počuť, vyberte výstup v nastaveniach MIDI.",
   "sequencer-status-open-settings": "Otvoriť nastavenia",
-  "sequencer-synth-loading": "Spúšťa sa vstavaný zvuk…",
+  "sequencer-synth-loading": "Načítava sa SoundFont…",
   "sequencer-status-dismiss": "Zavrieť",
   "sequencer-transport-playing": "Prehráva sa",
   "sequencer-transport-paused": "Pozastavené",

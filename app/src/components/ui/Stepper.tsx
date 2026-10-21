@@ -3,6 +3,7 @@ import {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
   ReactNode,
+  useEffect,
   useRef,
   useState,
 } from "react"
@@ -81,6 +82,58 @@ export const Stepper: FC<StepperProps> = ({
   const history = useStores()?.history
   // the value a drag last set, so a move that lands on it again stays quiet
   const dragged = useRef(value)
+  const interaction = useRef<(() => void) | undefined>(undefined)
+  const repeated = useRef(false)
+  const latest = useRef({ value, min, max, step, onChange })
+  latest.current = { value, min, max, step, onChange }
+  useEffect(() => () => interaction.current?.(), [])
+
+  const holdButton = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    direction: number,
+  ) => {
+    if (event.button !== 0) return
+    interaction.current?.()
+    repeated.current = false
+    let delay = 150
+    let held = false
+    const repeat = () => {
+      const current = latest.current
+      const next = Math.min(
+        current.max,
+        Math.max(current.min, current.value + direction * current.step),
+      )
+      if (next === current.value) return
+      if (!held) {
+        held = true
+        history?.hold()
+      }
+      repeated.current = true
+      current.value = next
+      current.onChange(next)
+      timer = window.setTimeout(repeat, delay)
+      delay = Math.max(30, delay * 0.85)
+    }
+    let timer = window.setTimeout(repeat, 400)
+    interaction.current = observeDrag(event.nativeEvent, {
+      stopOnLeave: true,
+      onUp: () => {
+        window.clearTimeout(timer)
+        if (held) history?.release()
+      },
+    })
+  }
+
+  const clickButton = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    direction: number,
+  ) => {
+    // A mouse click following a hold must not add one last step. Keyboard
+    // and assistive-technology clicks (detail 0) remain independent.
+    if (!repeated.current || event.detail === 0)
+      onChange(clamp(value + direction * step))
+    repeated.current = false
+  }
 
   // Drags the value up or down from `from`, a slow drag stepping by one and
   // a quick one sweeping the range. `move` takes how far the mouse is from
@@ -127,10 +180,12 @@ export const Stepper: FC<StepperProps> = ({
     if (event.button !== 0) {
       return
     }
+    interaction.current?.()
     if (document.activeElement !== input) {
       event.preventDefault()
       const drag = dragFrom(value)
-      observeDrag(event.nativeEvent, {
+      interaction.current = observeDrag(event.nativeEvent, {
+        stopOnLeave: true,
         onMove: (_, { y }) => drag.move(y),
         onUp: drag.end,
         onClick: () => input.focus(),
@@ -139,7 +194,8 @@ export const Stepper: FC<StepperProps> = ({
     }
     // undecided until the mouse first moves, then a drag or null for text
     let drag: ReturnType<typeof dragFrom> | null | undefined
-    observeDrag(event.nativeEvent, {
+    interaction.current = observeDrag(event.nativeEvent, {
+      stopOnLeave: true,
       onMove: (_, { x, y }) => {
         if (drag === undefined) {
           drag = Math.abs(y) > Math.abs(x) ? takeOver(input) : null
@@ -317,7 +373,8 @@ export const Stepper: FC<StepperProps> = ({
         className={STEP}
         aria-label={say("sequencer-stepper-down", { label })}
         disabled={value <= min}
-        onClick={() => onChange(clamp(value - step))}
+        onMouseDown={(event) => holdButton(event, -1)}
+        onClick={(event) => clickButton(event, -1)}
       >
         <MinusIcon size={14} />
       </button>
@@ -327,7 +384,8 @@ export const Stepper: FC<StepperProps> = ({
         className={STEP}
         aria-label={say("sequencer-stepper-up", { label })}
         disabled={value >= max}
-        onClick={() => onChange(clamp(value + step))}
+        onMouseDown={(event) => holdButton(event, 1)}
+        onClick={(event) => clickButton(event, 1)}
       >
         <PlusIcon size={14} />
       </button>
