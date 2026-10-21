@@ -29,7 +29,7 @@ Presety sú v skupine s dĺžkou patternu, tempom, pravidlom a dynamikou. Oba pa
 
 ## Body vzoru {#pattern-dots}
 
-Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), šípky [kolízie](/docs/voices#collisions), číslo **2× / ¼×** počet obehov za krok.
+Štyri dráhy pod editorom zdieľajú 16 stĺpcov. Farebný bod hrá, sivý mlčí, vyblednutý je za koncom krátkeho vzoru. Kliknutím alebo ťuknutím bod vyberiete a otvoríte jeho hlas bez zmeny rytmu. Ďalší klik alebo ťuk na vybraný bod ho zapne či vypne. Pravý klik alebo podržanie iba vyberá. Pás ukáže [dosiahnuté body](/docs/voices#pace-bands), ikony prepojenia vpravo dole pri bodoch [kolízie](/docs/voices#collisions), číslo **2× / ¼×** počet obehov za krok.
 
 Číslo hlasu alebo nástroj otvára a zatvára kartu. **Stlmiť** a **Sólo** sú dočasné ovládanie počúvania. Automatizovateľný prepínač **Zapnutý** je prvý nad bodkami; presety sú v skupine s dĺžkou, tempom patternu, pravidlom a dynamikou. Šípky **Patterny** importujú a exportujú štyri hlasy. Pozrite [Zapnutie a Sólo](/docs/voices#enable-and-solo) a [Úprava patternu](/docs/voices#pattern-dots).
 
