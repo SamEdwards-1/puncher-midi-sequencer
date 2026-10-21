@@ -406,7 +406,7 @@ describe("importing MIDI", () => {
     expect(patch().tempo).toBe(120)
   })
 
-  it("bounces the grid's steps in, in order, within 0.6s", async () => {
+  it("settles imported steps in order within the 420ms motion budget", async () => {
     setup()
     const step = (number: number) =>
       screen.getByRole("button", { name: stepName(number) })
@@ -415,17 +415,16 @@ describe("importing MIDI", () => {
     await openImport()
     await interact.click(dialog().getByRole("button", { name: "Import" }))
     // The delays are read while the class is seen, in the one check: the
-    // wave's class lasts 650ms, and waitFor resolves through a timer, so
+    // wave's class is temporary, and waitFor resolves through a timer, so
     // under a busy suite the wave could end before the next line ran.
     const [first, middle, last] = await waitFor(() => {
       expect(step(1).className).toContain("step-land")
       return [1, 33, 64].map((number) => step(number).style.animationDelay)
     })
-    // one after another, the last starting 240ms in, so its 360ms bounce
-    // ends at 0.6s
+    // The last starts 160ms in, so its 260ms motion ends at 420ms.
     expect(first).toBe("0ms")
-    expect(parseFloat(middle)).toBeCloseTo((240 * 32) / 63)
-    expect(last).toBe("240ms")
+    expect(parseFloat(middle)).toBeCloseTo((160 * 32) / 63)
+    expect(last).toBe("160ms")
     // and done with once it has run
     await waitFor(() => expect(step(1).className).not.toContain("step-land"), {
       timeout: 1500,

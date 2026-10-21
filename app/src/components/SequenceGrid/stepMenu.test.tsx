@@ -232,8 +232,8 @@ describe("a step's menu", () => {
     expect(step(1).className).not.toMatch(/\bstep-/)
     expect(step(2).className).toMatch(/\bstep-land(-again)?\b/)
     expect(step(3).className).toMatch(/\bstep-shift-on(-again)?\b/)
-    // the last starting 240ms in, so its 360ms move ends at 0.6s
-    expect(step(64).style.animationDelay).toBe("240ms")
+    // The last starts 160ms in, so its 260ms move ends at 420ms.
+    expect(step(64).style.animationDelay).toBe("160ms")
     // an empty step went off the end, so nothing falls
     expect(document.querySelector("[data-falling-step]")).toBeNull()
   })
