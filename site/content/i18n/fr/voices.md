@@ -188,7 +188,7 @@ Ici, la voix 2 joue à la cadence 1/8 sur un motif de 12 pastilles. Le pas 1 att
 
 Une **icône de lien** en bas à droite marque les points de plusieurs voix jouant une même touche simultanément. Chaque collision a sa couleur ; rejouer sa propre touche n’en est pas une. Les marques décrivent le pas édité.
 
-Sélectionnez ou survolez un point marqué pour agrandir ses partenaires à 1,615 fois leur taille normale. Les liens restent immobiles et ont la même taille dans les motifs ouverts et repliés. L’infobulle nomme la touche et les autres voix.
+Sélectionnez un point marqué pour agrandir ses partenaires à 1,615 fois leur taille normale, sans cercle de sélection. Ils retrouvent leur taille normale lorsque la sélection change ou est effacée. Les liens restent immobiles et ont la même taille dans les motifs ouverts et repliés. L’infobulle nomme la touche et les autres voix.
 
 Ici Do4–Mi4–Sol4 joue en pas d’une demi-mesure. Voix 1 monte en doubles croches, Voix 2 prend la note la plus basse en croches. Leurs premiers points jouent Do4 ensemble (rouge) ; le septième de Voix 1 revient sur Do4 avec le quatrième de Voix 2 (jaune).
 

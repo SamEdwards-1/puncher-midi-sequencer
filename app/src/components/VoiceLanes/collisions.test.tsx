@@ -90,16 +90,22 @@ describe("collisions on the pattern dots", () => {
     expect(dot(2, 1).title).toContain("Voice 1")
   })
 
-  it("grows linked dots on hover without bouncing their icons", () => {
+  it("does not retain collision growth from hover after selection moves", () => {
+    fireEvent.click(dot(1, 1))
     fireEvent.mouseEnter(dot(1, 1))
     expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
-    expect(dot(1, 1)).toHaveAttribute("data-collision-partner", "false")
-    expect(dot(2, 2)).toHaveAttribute("data-collision-partner", "false")
-    expect(document.querySelector(".collision-bounce")).toBeNull()
-    fireEvent.mouseLeave(dot(1, 1))
+    fireEvent.click(dot(1, 3))
     expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
-    fireEvent.mouseEnter(dot(1, 3))
-    expect(document.querySelector('[data-collision-partner="true"]')).toBeNull()
+  })
+
+  it("grows a collision partner in a kept-open voice without a selected circle", () => {
+    fireEvent.contextMenu(dot(2, 1))
+    fireEvent.contextMenu(dot(1, 1))
+    expect(dot(1, 1)).toHaveAttribute("data-selected", "true")
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
+    expect(dot(2, 1)).toHaveAttribute("data-selected", "false")
+    fireEvent.click(screen.getByRole("button", { name: "Close voice 1" }))
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
   })
 
   it("follows the step in the editor", () => {
