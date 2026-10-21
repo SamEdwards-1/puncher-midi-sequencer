@@ -191,7 +191,7 @@ Here Voice 2 plays 8th notes from a 12-dot pattern. Step 1 reaches dots 1–8, s
 
 When two or more voices sound the same key at the same time, a **link icon** appears at the lower right of each dot that played it. Each collision has its own color, so links of one color belong together. A voice striking its own key again is not a collision. The links describe the step in the editor.
 
-Select a marked dot to enlarge its collision partners in the other voices. Selecting another dot updates the emphasis; selecting a dot without collisions clears it. Hover a marked dot to see the key and the other voices in its tooltip. The links of its collisions bob while you hover.
+Select or hover a marked dot to grow its collision partners to **1.615× their normal size**. The link icons stay still and use the same size in expanded and collapsed patterns. Selecting another dot updates the emphasis; selecting a dot without collisions clears it. Hover a marked dot to see the key and the other voices in its tooltip.
 
 This example plays one chord, C4–E4–G4, in half-bar steps. Voice 1 uses **Up** at 16th pace, so it climbs the chord. Voice 2 uses **Lowest** at 8th pace, so it plays C4 on every dot. Their first dots play C4 together (red). Voice 1's seventh dot comes back round to C4 as Voice 2 plays its fourth (yellow).
 

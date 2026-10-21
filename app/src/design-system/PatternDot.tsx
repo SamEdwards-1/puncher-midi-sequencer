@@ -41,10 +41,9 @@ export const dotState = (state: Partial<DotState> = {}): DotState => ({
   ...state,
 })
 
-/** A collision the dot is in: which, for its colour, and whether it bobs. */
+/** A collision the dot is in, indexed for its colour. */
 export interface DotCollision {
   index: number
-  bouncing?: boolean
 }
 
 // the colours collisions take in turn, as styles.css defines them
@@ -189,15 +188,14 @@ export const PatternDot: FC<PatternDotProps> = ({
       // at the lower right, one link per
       // collision it is in, each in that collision's colour
       <span aria-hidden data-collision-mark className="ds-dot-collisions">
-        {collisions.map(({ index: collision, bouncing = false }) => (
+        {collisions.map(({ index: collision }) => (
           <span
             key={collision}
             data-collision={collision}
-            data-bouncing={bouncing}
-            className={cn("flex", bouncing && "collision-bounce")}
+            className="flex"
             style={{ color: collisionColor(collision) }}
           >
-            <LinkVariantIcon size={14} />
+            <LinkVariantIcon size={18} />
           </span>
         ))}
       </span>

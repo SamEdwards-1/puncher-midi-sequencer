@@ -121,22 +121,15 @@ describe("the pattern dot", () => {
     ).toHaveClass("text-fg")
   })
 
-  it("marks each collision above the dot in its colour, bobbing on request", () => {
-    const dot = draw(
-      {},
-      { collisions: [{ index: 1 }, { index: 7, bouncing: true }] },
-    )
+  it("marks each collision with a stationary link in its colour", () => {
+    const dot = draw({}, { collisions: [{ index: 1 }, { index: 7 }] })
     const marks = [...dot.querySelectorAll<HTMLElement>("[data-collision]")]
     expect(marks.map((mark) => mark.style.color)).toEqual([
       "var(--midiseq-collision-1)",
       // the colours come round again
       "var(--midiseq-collision-1)",
     ])
-    expect(marks.map((mark) => mark.dataset.bouncing)).toEqual([
-      "false",
-      "true",
-    ])
-    expect(marks[1]).toHaveClass("collision-bounce")
+    expect(dot.querySelector(".collision-bounce")).toBeNull()
   })
 
   it("numbers a dot under it, 1-based", () => {

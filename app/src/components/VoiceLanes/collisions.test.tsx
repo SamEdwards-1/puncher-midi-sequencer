@@ -90,26 +90,16 @@ describe("collisions on the pattern dots", () => {
     expect(dot(2, 1).title).toContain("Voice 1")
   })
 
-  it("bobs a collision's marks on every dot while one of its dots is hovered", () => {
-    const bouncing = () =>
-      [...document.querySelectorAll("[data-bouncing='true']")].map((mark) =>
-        Number(mark.getAttribute("data-collision")),
-      )
-    expect(bouncing()).toEqual([])
-
+  it("grows linked dots on hover without bouncing their icons", () => {
     fireEvent.mouseEnter(dot(1, 1))
-    // both voices' marks for the first collision, and not the second's
-    expect(bouncing()).toEqual([0, 0])
-    expect(dot(2, 1).querySelector("[data-collision]")?.classList).toContain(
-      "collision-bounce",
-    )
-
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "true")
+    expect(dot(1, 1)).toHaveAttribute("data-collision-partner", "false")
+    expect(dot(2, 2)).toHaveAttribute("data-collision-partner", "false")
+    expect(document.querySelector(".collision-bounce")).toBeNull()
     fireEvent.mouseLeave(dot(1, 1))
-    expect(bouncing()).toEqual([])
-
-    // a dot with no collision sets nothing going
+    expect(dot(2, 1)).toHaveAttribute("data-collision-partner", "false")
     fireEvent.mouseEnter(dot(1, 3))
-    expect(bouncing()).toEqual([])
+    expect(document.querySelector('[data-collision-partner="true"]')).toBeNull()
   })
 
   it("follows the step in the editor", () => {

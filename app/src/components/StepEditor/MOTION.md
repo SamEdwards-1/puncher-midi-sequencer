@@ -1,6 +1,8 @@
 # Workspace motion
 
-The shell enters over 220 ms and the workspace over 280 ms. Grid surfaces
+The brand enters over 220 ms and the workspace fades in over 280 ms. The
+header stays untransformed so menus and dialogs retain their viewport placement;
+entrance animations release their stacking contexts when finished. Grid surfaces
 arrive over 240 ms with at most 120 ms of stagger. Explicit imports and
 structural edits settle over 260 ms with a total wave budget of 420 ms;
 ordinary content edits receive 160 ms of feedback on changed pads only.

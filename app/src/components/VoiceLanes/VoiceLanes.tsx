@@ -288,10 +288,10 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
     })
     return at
   }, [collisions])
-  // the dot under the mouse, whose collisions bob wherever they're marked,
+  // the dot under the mouse, whose collision partners grow,
   // and whose notes come up out of the piano roll's dimmed ones
   const [hoveredDot, setHoveredDot] = useHoveredDot()
-  const bouncing = new Set(
+  const hoveredCollisions = new Set(
     hoveredDot === null
       ? []
       : (collisionsAt.get(`${hoveredDot.voice}:${hoveredDot.dot}`) ?? []),
@@ -874,9 +874,12 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         state={state}
         velocity={playedVelocity(voice.velocity, accentAmount, dot)}
         data-collision-partner={
-          !(
+          (!(
             selectedDot?.voice === voiceIndex && selectedDot.dot === dotIndex
-          ) && collided.some((index) => selectedCollisions.has(index))
+          ) &&
+            collided.some((index) => selectedCollisions.has(index))) ||
+          (!(hoveredDot?.voice === voiceIndex && hoveredDot.dot === dotIndex) &&
+            collided.some((index) => hoveredCollisions.has(index)))
         }
         size={big ? "big" : "pip"}
         // numbered in the open voice
@@ -904,7 +907,6 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
         )}
         collisions={collided.map((index) => ({
           index,
-          bouncing: bouncing.has(index),
         }))}
         pace={pointedDot === dotIndex ? pointedPace : undefined}
         aria-label={

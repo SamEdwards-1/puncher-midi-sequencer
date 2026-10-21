@@ -68,7 +68,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
         // section step clear of the menus; a phone's has less to spare.
         // With no rule between them the bar and the toolbar row read
         // as one surface, where a phone's tabs keep theirs.
-        "box-border flex h-12 flex-shrink-0 items-center justify-between bg-background-dark",
+        "relative z-30 box-border flex h-12 flex-shrink-0 items-center justify-between bg-background-dark",
         columns === "phone"
           ? "gap-label border-b border-divider px-strip"
           : "gap-section px-panel",
@@ -103,7 +103,7 @@ const Logo: FC<{ spaced?: boolean }> = ({ spaced }) => (
     href={docsPath(useCurrentLanguage(), "/")}
     aria-label="Puncher"
     className={cn(
-      "flex size-7 flex-none text-logo no-underline [&>svg]:size-full",
+      "motion-brand flex size-7 flex-none text-logo no-underline [&>svg]:size-full",
       spaced && "me-strip",
     )}
     // biome-ignore lint/security/noDangerouslySetInnerHtml: our own asset

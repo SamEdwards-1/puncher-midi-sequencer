@@ -463,10 +463,12 @@
 @layer components {
   /* The shell establishes itself first, then the work surface arrives.
      These finite compositor animations never block input or measure layout. */
-  .motion-app > :first-child { animation: midiseq-shell-enter 220ms cubic-bezier(0.2, 0, 0, 1) both; }
-  .motion-app > main { animation: midiseq-workspace-enter 280ms cubic-bezier(0.2, 0, 0, 1) both; }
+  /* Never transform the top bar: its menus and settings use fixed positioning.
+     Backwards fill releases entrance stacking contexts when motion finishes. */
+  .motion-brand { animation: midiseq-shell-enter 220ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+  .motion-app > main { animation: midiseq-workspace-enter 280ms cubic-bezier(0.2, 0, 0, 1) backwards; }
   @media (prefers-reduced-motion: reduce) {
-    .motion-app > :first-child, .motion-app > main { animation: none; }
+    .motion-brand, .motion-app > main { animation: none; }
   }
   /* Imported steps settle from a small lift and scale, with restrained
      overshoot. The complete wave fits in 420ms (see SequenceGrid). */
@@ -526,21 +528,6 @@
     .step-shift-on-again,
     .step-shift-back,
     .step-shift-back-again {
-      animation: none;
-    }
-  }
-
-  /* The collision marks of the dot under the mouse, and their partners on
-     the other voices' dots: two quick bobs as the mouse arrives, so the
-     group stands out, then still. Bounded, and `transform` only: the
-     steady loop this once was kept every hovered dot's marks compositing
-     for as long as the mouse rested, which janked the lanes' motion. */
-  .collision-bounce {
-    animation: midiseq-collision-bounce 280ms ease-in-out 2;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .collision-bounce {
       animation: none;
     }
   }
@@ -690,16 +677,6 @@
   }
 }
 
-@keyframes midiseq-collision-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
-}
-
 @keyframes midiseq-dot-pulse {
   0% {
     transform: scale(1);
@@ -775,8 +752,8 @@
 }
 
 @keyframes midiseq-workspace-enter {
-  from { transform: translateY(8px); opacity: 0.5; }
-  to { transform: none; opacity: 1; }
+  from { opacity: 0.5; }
+  to { opacity: 1; }
 }
 
 @keyframes midiseq-step-land {
