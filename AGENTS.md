@@ -81,6 +81,12 @@ Raw #343 captures live in a release asset, see
 
 ## Landmines
 
+- **`pnpm start` doesn't use turbo.** In an interactive Windows console
+  (VS Code, Windows Terminal), `turbo run dev` crashes with `0xC0000409`
+  right after printing its version, and starts nothing. Piped output hides
+  the crash. `start` runs `pnpm -r --parallel run dev` instead; dev tasks
+  aren't cached, so turbo added nothing there.
+
 - **Shared turbo cache.** Turbo keeps every worktree's cache in the main
   checkout's `.turbo/cache` (no `cacheDir` in `turbo.json`, on purpose). A
   task whose `inputs` miss a file it reads gives stale hits in every lane;
