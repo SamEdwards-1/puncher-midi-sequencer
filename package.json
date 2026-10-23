@@ -8,7 +8,7 @@
     "test:wasm": "node scripts/build-engine-wasm.mjs && pnpm --dir packages/core test:wasm",
     "storybook": "pnpm --dir app storybook",
     "build:storybook": "pnpm --dir app build:storybook",
-    "start": "turbo run dev --parallel --ui=stream",
+    "start": "pnpm -r --parallel run dev",
     "build": "turbo run build",
     "build:publish": "pnpm --dir app build && pnpm --dir site build && node scripts/assemble-publish.mjs",
     "test": "turbo run test",
