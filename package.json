@@ -18,7 +18,8 @@
     "format": "biome format . --write",
     "check": "node scripts/check-evidence-size.mjs && biome check .",
     "theme": "pnpm --dir app theme",
-    "verify:shot": "node --disable-warning=ExperimentalWarning app/scripts/verify-shot.ts"
+    "verify:shot": "node --disable-warning=ExperimentalWarning app/scripts/verify-shot.ts",
+    "demo:video": "node --disable-warning=ExperimentalWarning app/scripts/demo-video.ts"
   },
   "packageManager": "pnpm@12.11.2",
   "engines": {

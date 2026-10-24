@@ -63,6 +63,12 @@ dev builds only. Shots go to your scratch dir, never the repo root. Start a
 dev server of your own only when you need a live one, on a free port; never
 act in another session's browser tabs.
 
+**Demo video**: `pnpm demo:video --out <scratch>/demo.mp4` records the
+YouTube feature tour the same way (headless Edge, the first patch playing
+through the built-in synth, a scripted cursor and captions) and needs
+ffmpeg (`--ffmpeg` or `MIDISEQ_FFMPEG`). The scenes are the `SCENES` list
+in `app/scripts/demo-video.ts`; `--from`/`--until` run part of the tour.
+
 **Finish**: commit, push, open a PR into the base. Don't merge. Report:
 PR link; verdict (reviewers); at most 5 bullets of changes; open items;
 skills or tools used.
