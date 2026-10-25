@@ -8,17 +8,27 @@ pub struct Engine {
 }
 impl Engine {
     pub fn new(patch: Patch, seed: u32, accent: f64, from: Option<Snapshot>) -> Self {
-        let state = from.unwrap_or_else(|| Snapshot {
-            runtime: Runtime::new(&patch),
+        Self::from_index(Index::new(patch), seed, accent, from)
+    }
+    /// Builds an engine around an already indexed patch: `crate::instance`
+    /// indexes patches off the process thread and hands the result in.
+    pub fn from_index(index: Index, seed: u32, accent: f64, from: Option<Snapshot>) -> Self {
+        let state = from.unwrap_or_else(|| Self::initial(&index.patch, seed));
+        Self {
+            index,
+            state,
+            accent,
+        }
+    }
+    /// The state a new engine starts from: stopped, at the patch's first
+    /// step, default actions, voice 0, with `seed` as the RNG state.
+    pub fn initial(patch: &Patch, seed: u32) -> Snapshot {
+        Snapshot {
+            runtime: Runtime::new(patch),
             rng: seed,
             navigation_direction: patch.direction.clone(),
             actions: Actions::default(),
             selected_voice: 0,
-        });
-        Self {
-            index: Index::new(patch),
-            state,
-            accent,
         }
     }
     // Only the JSON debug `patch` op replaces a whole index this way; the binary

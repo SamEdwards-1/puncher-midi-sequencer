@@ -381,8 +381,47 @@ enum Undo {
 /// a note-off tick 1. The reservation is budget * max(N+4, 11) + 1 for the
 /// rendered record, so it is a true bound; `Output::begin` still rejects an
 /// actual result past MAX_RECORDS inside the rollback.
-fn unit_records(envelopes: usize) -> usize {
+/// `crate::instance` sizes its caller-provided event buffers with the same
+/// bound (#423), so a change here changes the native capacity contract too.
+pub(crate) fn unit_records(envelopes: usize) -> usize {
     (envelopes + 4).max(11)
+}
+/// A standalone patch or snapshot, decoded off the process thread for
+/// `crate::instance` (#423).
+pub(crate) enum State {
+    Patch(Box<Patch>),
+    Snapshot(Box<Snapshot>),
+}
+/// Decodes a group-1 message whose only record is `patch` (2, strict saved
+/// patch), `runtimePatch` (20, with the core's derived rhythms) or `restore`
+/// (12), through the same `decode_session` -> `validation::cold` ->
+/// `cold_command` pipeline the session applies, so a native instance admits
+/// exactly what the WASM receiver admits. The header's sequence, revision,
+/// run, job and engine fields are ignored: a native instance has no batch
+/// sequence, and its caller owns revisions.
+pub(crate) fn state(input: &[u8]) -> Result<State> {
+    let (header, records) = super::decode_session(input)?;
+    if header.group != group::COMMANDS {
+        return Err(err(code::MALFORMED, "Expected commands"));
+    }
+    let mut records = records.into_iter();
+    let (Some(Decoded::Cold(tag, value)), None) = (records.next(), records.next()) else {
+        return Err(err(
+            code::MALFORMED,
+            "Expected exactly one patch, runtimePatch or restore record",
+        ));
+    };
+    if !matches!(tag, tag::PATCH | tag::RUNTIME_PATCH | tag::RESTORE) {
+        return Err(err(
+            code::MALFORMED,
+            "Expected exactly one patch, runtimePatch or restore record",
+        ));
+    }
+    match cold_command(tag, value)? {
+        Command::Patch(patch) => Ok(State::Patch(patch)),
+        Command::Restore(snapshot) => Ok(State::Snapshot(snapshot)),
+        _ => Err(err(code::INTERNAL, "Unexpected state command")),
+    }
 }
 impl Session {
     pub fn binary(&mut self, input: &[u8]) -> Vec<u8> {

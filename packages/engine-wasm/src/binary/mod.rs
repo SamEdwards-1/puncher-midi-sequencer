@@ -26,9 +26,12 @@ mod stream;
 pub(crate) mod validation;
 pub mod value;
 pub(crate) mod wire;
+pub(crate) use session::{state, unit_records, State};
 use std::{collections::BTreeMap, fmt};
 use value::Value;
-pub(crate) use wire::{code, group, io_status, scalar_field, tag, value_tag, NULL_U8};
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) use wire::io_status;
+pub(crate) use wire::{code, group, scalar_field, tag, value_tag, NULL_U8};
 // === Errors and header ===
 pub const MAX_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_RECORDS: usize = 131072;
@@ -1053,6 +1056,7 @@ pub fn encode_into(packet: &Packet, w: &mut Writer) -> Result<()> {
 pub fn roundtrip(input: &[u8]) -> Result<Vec<u8>> {
     encode(&decode(input)?)
 }
+#[cfg(any(target_arch = "wasm32", test))]
 pub fn error_packet(header: Header, error: Error, index: Option<usize>) -> Vec<u8> {
     let mut writer = Writer::new();
     error_packet_into(header, error, index, &mut writer).expect("Unbounded ABI writer");

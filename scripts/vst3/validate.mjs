@@ -1,0 +1,123 @@
+// Runs the headless checks on a built "Puncher (dev)" bundle:
+//   1. Steinberg's VST 3 SDK `validator` (built once from the pinned SDK);
+//   2. plugin/tests/host/HostSmokeTest, which loads the bundle like a host,
+//      drives process() playing / stopped / without a ProcessContext and
+//      checks the MIDI it emits and the state chunk.
+// Full output goes to plugin/build/<variant>/; a copy with repo paths made
+// relative goes to plugin/qualification/validator/<variant>.txt (a few KB;
+// commit it as evidence).
+//
+//   node scripts/vst3/validate.mjs                      # default bundle
+//   node scripts/vst3/validate.mjs --experiment-silent-stereo-out
+//   node scripts/vst3/validate.mjs --no-save            # don't write evidence
+//
+// Exit code: 0 only when both tools pass.
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import {
+  buildDir,
+  bundlePath,
+  capture,
+  findToolchain,
+  hasFlag,
+  paths,
+  pins,
+  pluginDir,
+  repoRoot,
+  run,
+  variantFromArgs,
+} from "./lib.mjs"
+
+const { variant, experiment } = variantFromArgs()
+const cmakePath = (p) => p.replaceAll("\\", "/")
+
+function buildHostTools(tc) {
+  const build = join(pluginDir, "build", "host-tools")
+  const bin = join(build, "bin", "Release")
+  const t = pins.toolchain
+  run(tc.cmake, [
+    "-S",
+    join(pluginDir, "tests", "host"),
+    "-B",
+    build,
+    "-G",
+    t.generator,
+    "-A",
+    t.platform,
+    "-T",
+    `version=${t.msvc},host=x64`,
+    `-DCMAKE_SYSTEM_VERSION=${t.windowsSdk}`,
+    `-DVST3_SDK_DIR=${cmakePath(paths.vst3sdk())}`,
+  ])
+  run(tc.cmake, [
+    "--build",
+    build,
+    "--config",
+    "Release",
+    "--parallel",
+    "--target",
+    "validator",
+    "HostSmokeTest",
+  ])
+  const validator = join(bin, "validator.exe")
+  // HostSmokeTest is not an SDK target, so it lands in CMake's default folder
+  const smoke = join(build, "Release", "HostSmokeTest.exe")
+  for (const exe of [validator, smoke]) {
+    if (!existsSync(exe)) throw new Error(`not built: ${exe}`)
+  }
+  return { validator, smoke }
+}
+
+function runTool(label, exe, args) {
+  console.log(`> ${exe} ${args.join(" ")}`)
+  const result = spawnSync(exe, args, { encoding: "utf8", windowsHide: true })
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`
+  process.stdout.write(output)
+  return { label, status: result.status, output }
+}
+
+function main() {
+  const tc = findToolchain()
+  const bundle = bundlePath(variant)
+  if (!existsSync(bundle)) {
+    throw new Error(`No bundle at ${bundle}; run node scripts/vst3/build.mjs first`)
+  }
+  const tools = buildHostTools(tc)
+  const results = [
+    runTool("Steinberg validator", tools.validator, [bundle]),
+    runTool("HostSmokeTest", tools.smoke, [bundle, experiment ? "2" : "0"]),
+  ]
+
+  let commit = "unknown"
+  try {
+    commit = capture("git", ["rev-parse", "--short=12", "HEAD"], { cwd: repoRoot })
+  } catch {}
+  const header = [
+    `# Headless checks for ${bundle.replace(repoRoot, "<repo>")} (variant ${variant})`,
+    `# VST 3 SDK ${pins.sources.vst3sdk.describe}; repo HEAD at validation: ${commit}`,
+    ...results.map((r) => `# ${r.label}: exit ${r.status}`),
+    "",
+  ].join("\n")
+  const body = results
+    .map((r) => `\n===== ${r.label} =====\n${r.output}`)
+    .join("")
+  writeFileSync(join(buildDir(variant), "validator.txt"), header + body)
+  if (!hasFlag("--no-save")) {
+    const dir = join(pluginDir, "qualification", "validator")
+    mkdirSync(dir, { recursive: true })
+    const relative = body.replaceAll("\r\n", "\n").replaceAll(repoRoot, "<repo>")
+    writeFileSync(join(dir, `${variant}.txt`), header + relative)
+    console.log(`\nSaved plugin/qualification/validator/${variant}.txt`)
+  }
+  const failed = results.filter((r) => r.status !== 0)
+  for (const r of results) console.log(`${r.label}: exit ${r.status}`)
+  process.exit(failed.length ? 1 : 0)
+}
+
+try {
+  main()
+} catch (error) {
+  console.error(error.message)
+  process.exit(1)
+}

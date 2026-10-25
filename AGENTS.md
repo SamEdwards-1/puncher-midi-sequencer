@@ -79,6 +79,12 @@ measurements: `app/src/services/PLAYBACK_INGRESS.md` and
 Raw #343 captures live in a release asset, see
 `performance/boundary/validation-343/EVIDENCE-LOCATION.md`.
 
+The VST3 plugin links the same crate natively: `packages/engine-wasm/native`
+is a second Cargo workspace member with a per-instance C ABI (contract:
+`native/include/midiseq_engine.h`) over `src/instance.rs`. The cargo checks
+above cover it; `pnpm test:native` (Windows, MSVC) builds the static library
+and runs the C++ link test.
+
 ## Landmines
 
 - **`pnpm start` doesn't use turbo.** In an interactive Windows console
@@ -96,6 +102,16 @@ Raw #343 captures live in a release asset, see
   by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
   preview config that skips `predev`) serves none, and the built-in synth
   fails to load.
+- **Generated native event fixture.**
+  `packages/core/src/wasm/fixtures/native-events-v1.json` is written by
+  `nativeFixture.test.ts` from the TypeScript engine and replayed through the
+  C ABI by `native/tests/abi.rs`. After an intended engine change, rewrite it
+  with `UPDATE_NATIVE_FIXTURE=1 pnpm test:wasm` (rebuilds `engine.wasm`
+  first, which the test also checks); never hand-edit it.
+- **Engine features unify across the Cargo workspace.** Building both members
+  together turns the engine's `json-debug` on for the plugin library too.
+  Build the library alone (`cargo build --release -p midiseq-native`), as
+  `pnpm test:native` does and checks.
 - **Generated presets table.** The built-in presets table in
   `site/content/docs/voices.md` is written by
   `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
@@ -108,10 +124,26 @@ Raw #343 captures live in a release asset, see
   itself stays as drawn); the two built-in ones in `styles.css` are
   hand-set. `theme/themes.test.ts` fails on any theme below. A new text or
   edge colour pair goes in that table.
+- **Plugin editor composition.** The VST3 editor (`app/plugin.html`,
+  `app/src/plugin/`) composes `AppStore` over the native bridge with no
+  synth, SoundFont, audio export or browser player. Shared code
+  (`AppStore`, `platform/Platform.ts`, components) may import those only as
+  types; browser-only UI goes through the `platform/PlatformUI.tsx` slots.
+  `pnpm --dir app build:plugin` (to `app/dist-plugin/`) fails on any audio
+  module or asset, or the fake bridge, that gets in
+  (`app/scripts/pluginBundleCheck.ts`).
+  `pnpm --dir app dev:plugin` serves it with the fake native bridge
+  (`?bridge=none` shows the missing-bridge error).
 - **Batch replies.** Batch senders commit resident-patch identity on send; the
   only recovery from a worker-side rejection is terminating the worker, so
   never reply to a batch request without results or an error packet carrying
   the request identity.
+- **No VST3 SDKs in a fresh worktree.** `plugin/.deps/` (iPlug2, VST 3 SDK,
+  WIL, WebView2 at the pins in `scripts/vst3/pins.json`) and `plugin/build/`
+  are gitignored; `pnpm vst3:build` fetches them. Never hand-edit `.deps`:
+  the one iPlug2 change is `SOURCE_EDITS` in `scripts/vst3/fetch.mjs`.
+  Never install a build into a DAW folder unless the user asks; that is
+  their step (`scripts/vst3/install-dev.ps1`, `plugin/README.md`).
 - **No raw captures in `performance/`.** `pnpm check` fails on any file over
   1 MB there (`scripts/check-evidence-size.mjs`); publish captures as a release asset.
 

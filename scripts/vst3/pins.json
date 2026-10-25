@@ -1,0 +1,43 @@
+{
+  "$comment": "Pinned native inputs for the VST3 plugin (#422). scripts/vst3/fetch.mjs reads the sources, build.mjs checks the toolchain. Git sources are pinned by commit (a content address); archives by sha256. Change a pin only in a PR that rebuilds, reruns the SDK validator and says so. See plugin/README.md.",
+  "sources": {
+    "iplug2": {
+      "repo": "https://github.com/iPlug2/iPlug2",
+      "commit": "39ea73aafe6f62fa0b52b9c633d2a480f5abb353",
+      "describe": "master, 2026-10-18 (Merge pull request #1428)",
+      "license": "zlib-style (iPlug2 LICENSE.txt); WDL zlib"
+    },
+    "vst3sdk": {
+      "repo": "https://github.com/steinbergmedia/vst3sdk",
+      "commit": "3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96",
+      "describe": "tag v3.8.1_build_84",
+      "submodules": ["base", "cmake", "pluginterfaces", "public.sdk"],
+      "license": "MIT (VST 3 SDK 3.8+)"
+    },
+    "wil": {
+      "repo": "https://github.com/microsoft/wil",
+      "commit": "f0c6a81c0c9a4b23b6801f40554b8bec425a83b4",
+      "describe": "tag v1.0.240803.1 (the tag the pinned iPlug2 WebView.cmake names)",
+      "license": "MIT"
+    },
+    "webview2": {
+      "url": "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40",
+      "version": "1.0.2903.40",
+      "sha256": "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74",
+      "describe": "the version the pinned iPlug2 WebView.cmake names",
+      "license": "BSD-3-Clause (Microsoft.Web.WebView2 NuGet package)"
+    }
+  },
+  "toolchain": {
+    "generator": "Visual Studio 17 2022",
+    "platform": "x64",
+    "msvc": "14.38",
+    "msvcFull": "14.38.33130",
+    "windowsSdk": "10.0.22621.0",
+    "cmake": "3.27.2-msvc1",
+    "cmakeSource": "the CMake bundled with Visual Studio 2022 (Common7/IDE/CommonExtensions/Microsoft/CMake)",
+    "rust": "1.90.0",
+    "rustTarget": "x86_64-pc-windows-msvc",
+    "rustNote": "No Rust is linked into the #422 shell. 1.90.0 matches packages/engine-wasm/rust-toolchain.toml; #423 adds the native target there."
+  }
+}

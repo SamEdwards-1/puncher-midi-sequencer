@@ -6,6 +6,7 @@
   "scripts": {
     "build:wasm": "node scripts/build-engine-wasm.mjs",
     "test:wasm": "node scripts/build-engine-wasm.mjs && pnpm --dir packages/core test:wasm",
+    "test:native": "node scripts/test-engine-native.mjs",
     "storybook": "pnpm --dir app storybook",
     "build:storybook": "pnpm --dir app build:storybook",
     "start": "pnpm -r --parallel run dev",
@@ -18,7 +19,10 @@
     "format": "biome format . --write",
     "check": "node scripts/check-evidence-size.mjs && biome check .",
     "theme": "pnpm --dir app theme",
-    "verify:shot": "node --disable-warning=ExperimentalWarning app/scripts/verify-shot.ts"
+    "verify:shot": "node --disable-warning=ExperimentalWarning app/scripts/verify-shot.ts",
+    "vst3:fetch": "node scripts/vst3/fetch.mjs",
+    "vst3:build": "node scripts/vst3/build.mjs",
+    "vst3:validate": "node scripts/vst3/validate.mjs"
   },
   "packageManager": "pnpm@12.11.2",
   "engines": {

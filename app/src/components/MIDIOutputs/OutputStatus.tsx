@@ -26,9 +26,11 @@ const browserSupportUrl = (language: Language) =>
  * port.
  */
 export const OutputStatus: FC = () => {
-  const { synthStore, recorder, settingsTab } = useStores()
-  const state = useMobxGetter(synthStore, "state")
-  const error = useMobxGetter(synthStore, "error")
+  const { synthStore, recorder, settingsTab, platform } = useStores()
+  // the plugin's MIDI is the host's: no Web MIDI to lack, nothing to route
+  const browser = platform === "browser"
+  const state = useMobxGetter(synthStore ?? undefined, "state")
+  const error = useMobxGetter(synthStore ?? undefined, "error")
   const recordingError = useMobxGetter(recorder, "recordingError")
   const { isSupported, outputNames, inputNames } = useMIDIDevice()
   const { isRecording } = useRecorder()
@@ -51,7 +53,7 @@ export const OutputStatus: FC = () => {
     outputNames.voices.some((name) => name !== null)
 
   const kind =
-    !isSupported && !unsupportedDismissed
+    browser && !isSupported && !unsupportedDismissed
       ? "midi-unsupported"
       : recordingError !== null
         ? "recording-error"
@@ -61,7 +63,7 @@ export const OutputStatus: FC = () => {
             ? "synth-loading"
             : state === "error"
               ? "synth-error"
-              : routed
+              : routed || !browser
                 ? null
                 : "no-output"
 
