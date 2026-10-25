@@ -217,7 +217,8 @@ pitch bend, channel aftertouch and a note; notes an octave lower while the
 transport is stopped. Since #427 it is a dev switch for the qualification
 pass (L3–L6 measure exactly these messages): it plays only when the host was
 started with `PUNCHER_TEST_GENERATOR=1`, and only until the editor's first
-patch reaches the engine.
+patch reaches the engine. Release builds (`PUNCHER_RELEASE_BUILD`, #432) compile it
+out, switch included.
 
 The plug-in overrides `process()` to record the raw `ProcessContext` flags
 and fields (L6, L7), counts every event it sends and every MIDI message it
@@ -249,7 +250,9 @@ data goes to `%LOCALAPPDATA%\Puncher\dev\WebView2` (L10). Default size
 
 The #422 status page (`resources/web/index.html`, compiled in) is now a
 diagnostic view: shown when the bundle has no `web\` folder or the host was
-started with `PUNCHER_STATUS_PAGE=1`.
+started with `PUNCHER_STATUS_PAGE=1`. Release builds (`PUNCHER_RELEASE_BUILD`) compile it out:
+the page, its inlined HTML and the switch; they always load the bundled
+editor.
 
 ### Bridge
 

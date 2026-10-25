@@ -14,6 +14,12 @@
 // static-HTML status page is now the diagnostic view, shown only when the
 // bundle has no web/ folder or PUNCHER_STATUS_PAGE=1 is set.
 //
+// Release builds (PUNCHER_RELEASE_BUILD, defined by CMake with
+// PUNCHER_RELEASE=ON, #432) compile out both dev tools: the test generator
+// and the status page, with their strings, the inlined HTML and the
+// PUNCHER_TEST_GENERATOR / PUNCHER_STATUS_PAGE switches. The package check
+// fails a release bundle that still carries them; dev builds are unchanged.
+//
 // Threads:
 // - Process thread (host callback): process() / ProcessBlock() /
 //   ProcessMidiMsg(). Runs EngineRunner::Process (engine, transport, MIDI
@@ -34,7 +40,9 @@
 #include "EngineRunner.h"
 #include "HostTransport.h"
 #include "StateChunk.h"
+#ifndef PUNCHER_RELEASE_BUILD
 #include "TestGenerator.h"
+#endif
 
 #include <atomic>
 #include <cstdint>
@@ -128,7 +136,14 @@ public:
   int UnserializeState(const IByteChunk& chunk, int startPos) override;
 
 private:
-  enum class EditorView { None, Bundle, StatusPage };
+  enum class EditorView
+  {
+    None,
+    Bundle,
+#ifndef PUNCHER_RELEASE_BUILD
+    StatusPage,  // the #422 diagnostic page (dev builds)
+#endif
+  };
 
   /** One posted message (the whole envelope): bridge "PNCH" messages go to
    *  EditorBridge, iPlug2's key forwarding is checked and passed on, the
@@ -153,7 +168,9 @@ private:
   void WriteReport(const std::string& text);
 
   HostStats mStats;
+#ifndef PUNCHER_RELEASE_BUILD
   puncher::TestGenerator mGenerator;
+#endif
   // Declared before mBridge, which holds a pointer to it.
   puncher::EngineRunner mRunner;
 
@@ -163,11 +180,13 @@ private:
   puncher::HostTime mHostTime;      // this block's ProcessContext, from process()
   bool mOfflineThisBlock = false;
   bool mBlockRan = false;           // ProcessBlock ran in this process() (not bypassed)
+#ifndef PUNCHER_RELEASE_BUILD
   bool mGeneratorActive = true;     // until the engine takes over
 
   // PUNCHER_TEST_GENERATOR=1 at construction: the #422 generator plays until
   // the engine has a patch (the qualification pass's L3/L4/L6 probe)
   bool mGeneratorEnabled = false;
+#endif
 
   // set on the main thread, applied by the process thread at its next block
   std::atomic<bool> mResetPending{true};

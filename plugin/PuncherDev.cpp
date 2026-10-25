@@ -161,12 +161,14 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
   mBridge.AttachRunner(&mRunner);
+#ifndef PUNCHER_RELEASE_BUILD
   {
     char generator[8] = {};
     mGeneratorEnabled =
       GetEnvironmentVariableA("PUNCHER_TEST_GENERATOR", generator, sizeof(generator)) > 0 &&
       generator[0] == '1';
   }
+#endif
 
 #ifdef WEBVIEW_EDITOR_DELEGATE
   mEditorInitFunc = [this]() {
@@ -176,6 +178,11 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
     // https://iplug.example/, so the page's sibling chunks, CSS, fonts and
     // workers load from the bundle with no server, checkout or internet.
     const std::string index = EditorIndexPath();
+#ifdef PUNCHER_RELEASE_BUILD
+    // no status page in a release (#432): the bundled editor only
+    mEditorView = EditorView::Bundle;
+    LoadFile(index.c_str(), nullptr);
+#else
     char forced[8] = {};
     const bool statusPage =
       GetEnvironmentVariableA("PUNCHER_STATUS_PAGE", forced, sizeof(forced)) > 0 &&
@@ -195,6 +202,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
       mEditorView = EditorView::StatusPage;
       LoadHTML(kEditorHtml);
     }
+#endif
     EnableScroll(false);
   };
 #endif
@@ -313,10 +321,13 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   // preallocated for 512+ messages, drained every process()): SendMidiMsg
   // past that reallocs on this thread. The engine gets 512 less the
   // generator's share when the dev generator is switched on.
-  constexpr int kGeneratorCapacity = 64;
   constexpr int kCapacity = puncher::EngineRunner::kMaxBlockEvents;
   static_assert(kCapacity <= 512, "iPlug2's VST3 MIDI queue holds 512 without growing");
   puncher::MidiOut events[kCapacity];
+#ifdef PUNCHER_RELEASE_BUILD
+  int count = mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events, kCapacity);
+#else
+  constexpr int kGeneratorCapacity = 64;
   int count = mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events,
                               kCapacity - (mGeneratorEnabled ? kGeneratorCapacity : 0));
 
@@ -340,6 +351,7 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
       events[count++] = {gen[i].offset, gen[i].status, gen[i].data1, gen[i].data2};
     mStats.skippedSteps.store(mGenerator.SkippedSteps(), std::memory_order_relaxed);
   }
+#endif
 
   for (int i = 0; i < count; i++)
   {
@@ -660,12 +672,14 @@ void PuncherDev::OnIdle()
   // the host is stopped, then what a getState saves (#429)
   if (mBridge.ServiceRuntime()) PublishSavedState();
 #ifdef WEBVIEW_EDITOR_DELEGATE
+#ifndef PUNCHER_RELEASE_BUILD
   if (mEditorView == EditorView::StatusPage && mEditorOpen && now - mLastPushMs >= 250)
   {
     mLastPushMs = now;
     const std::string js = "window.puncherStatus && window.puncherStatus(" + StatusJson() + ")";
     EvaluateJavaScript(js.c_str());
   }
+#endif
   // host MIDI input: to the editor's recorder; with no editor, held while
   // the recorder is armed, else dropped (TakeInputMessages). A probe-driven
   // bridge (connected, no webview) drains it itself.
@@ -830,8 +844,10 @@ bool PuncherDev::OnCanNavigateToURL(const char* url)
   // Native privileges (the bridge) only for bundled content: the editor's
   // virtual host, or the inline status page. No other page may load.
   if (!url) return false;
+#ifndef PUNCHER_RELEASE_BUILD
   if (mEditorView == EditorView::StatusPage)
     return strncmp(url, "data:", 5) == 0 || strcmp(url, "about:blank") == 0;
+#endif
   return strncmp(url, "https://iplug.example/", 22) == 0;
 }
 
