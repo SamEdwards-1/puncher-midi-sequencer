@@ -85,6 +85,18 @@ struct TransportSegment
   int32_t to = 0;
   double beat = 0.;
   bool restart = false;
+  /**
+   * How far (in beats, under one sample) the musical start lies before
+   * `beat`: the engine starts at `beat - lead`. Non-zero only where the
+   * start falls between two samples: a loop wrap inside a block (the cycle
+   * start; `beat` is the first sample's overshoot past it) and a count-in
+   * crossing beat 0 (beat 0). Events in that sliver land on `from`, on time.
+   * Starting the engine at the overshoot instead shifted every later pass's
+   * timeline by up to a sample against the host's grid, so an envelope
+   * breakpoint on the grid read the value just before it (#431,
+   * HostParityTest's loop and count-in scenarios).
+   */
+  double lead = 0.;
 };
 
 struct TransportPlan

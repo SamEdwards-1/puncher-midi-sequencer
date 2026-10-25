@@ -163,6 +163,17 @@ target_include_directories(EngineRunnerTest PRIVATE
 target_link_libraries(EngineRunnerTest PRIVATE ${_engine_libs})
 add_test(NAME EngineRunnerTest COMMAND EngineRunnerTest
   "${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-events-v1.json")
+# Native differential parity through the full process-thread path (#431):
+# the TypeScript events of native-host-parity-v1.json (hostParityFixture.
+# test.ts) against EngineRunner + HostTransport under a simulated host matrix.
+add_executable(HostParityTest tests/HostParityTest.cpp EngineRunner.cpp HostTransport.cpp)
+target_compile_features(HostParityTest PRIVATE cxx_std_17)
+target_include_directories(HostParityTest PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
+  "${IPLUG2_DIR}/Dependencies/Extras/nlohmann")
+target_link_libraries(HostParityTest PRIVATE ${_engine_libs})
+add_test(NAME HostParityTest COMMAND HostParityTest
+  "${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-host-parity-v1.json")
 # The saved-state chunk (#429): round trip, legacy, corrupt, truncated,
 # oversized and future chunks, and a simulated upgrade, without a host. The
 # documents come from packages/core's generated fixtures (path below).

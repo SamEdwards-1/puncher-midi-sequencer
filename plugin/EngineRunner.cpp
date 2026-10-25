@@ -527,6 +527,7 @@ void EngineRunner::RenderWithParams(const TransportSegment& segment, double beat
       part.beat = split;
       part.from = at;
       part.restart = false;
+      part.lead = 0.;  // the start sliver belongs to the head
       mStats.paramSplits.fetch_add(1, std::memory_order_relaxed);
     }
     // every point on this sample, then the engine hears the result once
@@ -656,12 +657,12 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     {
       if (i > 0) ReleaseAt(segment.from, false);  // the loop wrap's sample
       mSuspended = false;
-      Start(segment.beat);
+      Start(segment.beat - segment.lead);
     }
     else if (!mStarted && !mSuspended)
     {
       // engine adopted mid-play, or the play head crossed beat 0
-      Start(segment.beat);
+      Start(segment.beat - segment.lead);
     }
     if (i == 0)
     {
@@ -924,7 +925,10 @@ void EngineRunner::Place(const MidiseqEvent& event, const TransportSegment& segm
   }
   int32_t offset = segment.from;
   if (sample > 0.) offset += static_cast<int32_t>(sample);
-  if (position < -kBoundaryEpsilon) mStats.lateEvents.fetch_add(1, std::memory_order_relaxed);
+  // late: before its segment, except the lead sliver a start between two
+  // samples puts on the segment's first sample (TransportSegment::lead)
+  if (position < -segment.lead / beatsPerSample - kBoundaryEpsilon)
+    mStats.lateEvents.fetch_add(1, std::memory_order_relaxed);
   // keep the reserve for note-offs; anything else waits
   const int needed = event.kind == MIDISEQ_EVENT_NOTE_OFF ? 1 : kReleaseReserve + 1;
   if (OutFree() < needed || !Emit(event, offset))

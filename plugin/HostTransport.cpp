@@ -20,6 +20,8 @@ bool TrimPreroll(TransportSegment& segment, double beatsPerSample)
   segment.from += skip;
   segment.beat += skip * beatsPerSample;
   if (segment.beat < 0.) segment.beat = 0.;
+  // the engine starts on beat 0 itself, not on this sample's overshoot past it
+  segment.lead = segment.beat;
   return true;
 }
 
@@ -115,7 +117,8 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
       const int32_t split = static_cast<int32_t>(at);
       segments[0].to = split;
       const double wrapped = time.cycleStart + (beat + split * bps - time.cycleEnd);
-      segments[1] = {split, frames, wrapped, true};
+      // the engine starts on the cycle start itself (TransportSegment::lead)
+      segments[1] = {split, frames, wrapped, true, wrapped - time.cycleStart};
       count = 2;
       plan.events |= kTransportLoopWrap;
       endBeat = wrapped + (frames - split) * bps;
