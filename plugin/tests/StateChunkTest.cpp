@@ -12,6 +12,7 @@
 //   set PUNCHER_UPDATE_STATE_FIXTURE=1 and run StateChunkTest
 #include "StateChunk.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -271,6 +272,64 @@ static void a_crafted_chunk_with_a_valid_checksum_is_still_checked(const Json& d
   Check(!Decodes(EncodeStateChunk(nanAccent), back, error), "a non-finite accent is refused");
 }
 
+// Anything a project file can hold: random edits to a real payload, the
+// checksum fixed so the section parser sees every one (a deterministic
+// fuzz). None may crash or read past the chunk, and whatever decodes must be
+// in range and come back the same through a re-encode.
+static void a_randomly_crafted_chunk_never_decodes_past_its_bytes(const Json& documents)
+{
+  SavedState small = Sample(Case(documents, "demo")["patch"]);
+  small.document = DocumentText(Json::object());  // short, so edits hit every section
+  const std::vector<uint8_t> bytes = EncodeStateChunk(small);
+  uint32_t rng = 0x2545F491u;
+  auto next = [&rng] {
+    rng ^= rng << 13;
+    rng ^= rng >> 17;
+    rng ^= rng << 5;
+    return rng;
+  };
+  int decoded = 0;
+  int wrong = 0;
+  for (int round = 0; round < 20000; round++)
+  {
+    const auto crafted = Crafted(bytes, [&](std::vector<uint8_t>& p) {
+      for (uint32_t edits = 1 + next() % 4; edits > 0 && !p.empty(); edits--)
+      {
+        const size_t at = next() % p.size();
+        switch (next() % 4)
+        {
+          case 0: p[at] = static_cast<uint8_t>(next()); break;
+          case 1: p.erase(p.begin() + at, p.begin() + std::min(p.size(), at + 1 + next() % 16)); break;
+          case 2:
+          {
+            const std::vector<uint8_t> copy(p.begin(), p.begin() + std::min(p.size(), size_t{1 + next() % 24}));
+            p.insert(p.begin() + at, copy.begin(), copy.end());  // e.g. a duplicate section
+            break;
+          }
+          default:  // a small length or count where a field was
+            if (at + 4 <= p.size()) PutU32At(p, at, next() % 64);
+        }
+      }
+    });
+    SavedState back;
+    std::string error;
+    size_t consumed = 0;
+    if (!DecodeStateChunk(crafted.data(), crafted.size(), back, consumed, error)) continue;
+    decoded++;
+    const auto& c = back.controls;
+    const bool inBounds =
+      consumed == crafted.size() &&
+      back.document.size() + back.runtime.size() + back.parameters.size() * 12 <=
+        crafted.size() - kChunkHeaderBytes &&
+      c.solo >= -1 && c.solo < static_cast<int>(kVoiceCount) && c.selectedVoice < kVoiceCount &&
+      c.mutedMask < (1u << kVoiceCount) && std::isfinite(c.accentAmount);
+    SavedState again;
+    if (!inBounds || !Decodes(EncodeStateChunk(back), again, error) || !Same(back, again)) wrong++;
+  }
+  std::printf("     (%d of 20000 crafted chunks decoded)\n", decoded);
+  Check(wrong == 0, "a randomly crafted chunk decodes in bounds or is refused, never past its bytes");
+}
+
 // === Prepare ================================================================
 
 static void a_corrupt_document_or_runtime_fails_the_restore_without_a_handle(const Json& documents)
@@ -445,6 +504,7 @@ int main()
   a_truncated_chunk_is_refused_at_every_length(documents);
   an_oversized_or_future_chunk_is_refused_before_it_is_read(documents);
   a_crafted_chunk_with_a_valid_checksum_is_still_checked(documents);
+  a_randomly_crafted_chunk_never_decodes_past_its_bytes(documents);
   a_corrupt_document_or_runtime_fails_the_restore_without_a_handle(documents);
   every_older_file_version_restores_through_the_browsers_migrations();
   a_project_restores_and_plays_with_the_editor_never_opened(documents);
