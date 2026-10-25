@@ -1144,6 +1144,42 @@ void host_input_is_stamped_with_the_step_sounding_at_its_sample()
         "input is never echoed to the output");
 }
 
+void host_input_before_a_loop_wrap_in_its_block_stays_on_the_step_sounding()
+{
+  // loop brace 0..2 beats (wrap at sample 48000); the block from 47600 wraps
+  // at offset 400. A knob at offset 100 is still on the loop's last step
+  // (begun in an earlier block), one at 450 on the first step again. The
+  // wrap's release used to clear the carried step for the whole block.
+  const auto marks = StepMarks(gDemo, 2.);
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.cycleOn = true;
+  host.cycleStart = 0.;
+  host.cycleEnd = 2.;
+  host.Run(*runner, 47600, {512});
+  const int64_t blockStart = host.samples;
+  runner->QueueInput(100, 0xB0, 74, 10);
+  runner->QueueInput(450, 0xB0, 74, 20);
+  host.Block(*runner, 512);
+  std::vector<puncher::InputEvent> got;
+  puncher::InputEvent event;
+  while (runner->PopInput(event)) got.push_back(event);
+  std::pair<double, int> before = {0., -1};
+  for (const auto& m : marks)
+    if (static_cast<int64_t>(std::floor(m.first * 24000. + 1e-6)) <= blockStart + 100) before = m;
+  const bool carried = static_cast<int64_t>(std::floor(before.first * 24000. + 1e-6)) < blockStart;
+  Check(carried && !marks.empty(), "the loop's last step begins before the wrapping block (oracle)");
+  const double beat = (blockStart + 100) / 24000.;
+  const bool ok = got.size() == 2 && got[0].sequencing && got[0].step == before.second &&
+                  std::fabs(got[0].beatInStep - (beat - before.first)) < 1e-9 && got[1].sequencing &&
+                  got[1].step == marks[0].second && std::fabs(got[1].beatInStep - 50. / 24000.) < 1e-9;
+  if (got.size() == 2)
+    std::printf("  before the wrap: step %d (want %d) seq %d; after: step %d (want %d), in step %.6f\n",
+                got[0].step, before.second, got[0].sequencing, got[1].step, marks[0].second,
+                got[1].beatInStep);
+  Check(ok, "input: a message before a loop wrap in its block is on the step still sounding");
+}
+
 std::string ReadFile(const char* path)
 {
   std::ifstream f(path, std::ios::binary);
@@ -1200,6 +1236,7 @@ int main(int argc, char** argv)
   stop_preview_releases_the_audition_at_the_next_block();
   a_panic_sends_all_notes_off_on_every_used_channel_after_the_note_offs();
   host_input_is_stamped_with_the_step_sounding_at_its_sample();
+  host_input_before_a_loop_wrap_in_its_block_stays_on_the_step_sounding();
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

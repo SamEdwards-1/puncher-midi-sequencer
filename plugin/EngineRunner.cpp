@@ -304,6 +304,7 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mSilenced = mSilencedVoices.load(std::memory_order_relaxed);
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
   mMarkCount = 0;
+  mReleaseCount = 0;
 
   const bool reset = mResetRequested.load(std::memory_order_relaxed) && frames > 0 &&
                      mResetRequested.exchange(false, std::memory_order_acquire);
@@ -425,6 +426,8 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mInputCount = 0;
   if (mAuditioning || mAuditionReleaseOwed) EndAudition(0);
   ReleaseAt(0, false);
+  mCarriedMark.step = -1;  // no StampInputs follows to carry the release
+  mReleaseCount = 0;
   mSuspended = false;
   Finish();
   return mOutCount;
@@ -539,8 +542,12 @@ void EngineRunner::ReleaseAt(int32_t offset, bool panic)
       if (!Emit(mScratch[i], offset)) Defer(mScratch[i], true);
   }
   mStarted = false;
-  // the step and dots end with the run; input after this isn't on a step
-  mCarriedMark.step = -1;
+  // The step and dots end with the run: input from this sample on isn't on
+  // the step before it. Kept as an offset, not by clearing mCarriedMark:
+  // input earlier in this block (before a loop wrap's release) is still on
+  // the carried step (StampInputs).
+  if (mReleaseCount < kMaxReleases) mReleases[mReleaseCount++] = offset;
+  else mReleases[kMaxReleases - 1] = offset;
   mDotsValid = false;
   mPlayingDots = 0xFFFFFFFFu;
   // 3. anything still owned that the engine no longer tracks
@@ -918,10 +925,17 @@ void EngineRunner::StampInputs(const TransportPlan& plan)
     int segment = -1;
     for (int s = 0; s < plan.segmentCount; s++)
       if (m.offset >= plan.segments[s].from && m.offset < plan.segments[s].to) segment = s;
-    // the step sounding at the message's sample: the last mark at or before it
+    // the step sounding at the message's sample: the last mark at or before
+    // it (the carried one counts as before this block), unless a release
+    // fell after that mark and at or before the message (a stop, seek or
+    // loop wrap ended that step; a release and a mark on one sample are a
+    // restart, the mark after the release)
     StepMark mark = mCarriedMark;
+    mark.offset = -1;
     for (int k = 0; k < mMarkCount; k++)
       if (mMarks[k].offset <= m.offset) mark = mMarks[k];
+    for (int r = 0; r < mReleaseCount; r++)
+      if (mReleases[r] <= m.offset && mReleases[r] > mark.offset) mark.step = -1;
     InputEvent event{};
     event.status = m.status;
     event.data1 = m.data1;
@@ -942,8 +956,15 @@ void EngineRunner::StampInputs(const TransportPlan& plan)
       (note ? mStats.inputNotes : mStats.inputCCs).fetch_add(1, std::memory_order_relaxed);
   }
   mInputCount = 0;
-  if (!mStarted) mCarriedMark.step = -1;
-  else if (mMarkCount > 0) mCarriedMark = mMarks[mMarkCount - 1];
+  // what the next block's input before its first mark is on: this block's
+  // last mark, or the one carried in, unless a release came after it
+  StepMark last = mCarriedMark;
+  last.offset = -1;
+  if (mMarkCount > 0) last = mMarks[mMarkCount - 1];
+  for (int r = 0; r < mReleaseCount; r++)
+    if (mReleases[r] > last.offset) last.step = -1;
+  if (!mStarted) last.step = -1;
+  mCarriedMark = last;
 }
 
 }  // namespace puncher

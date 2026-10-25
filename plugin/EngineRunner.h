@@ -411,6 +411,11 @@ private:
   StepMark mMarks[kMaxMarks] = {};
   int mMarkCount = 0;
   StepMark mCarriedMark = {0, -1, 0.};  // the last mark of earlier blocks
+  // offsets of this block's ReleaseAt calls: at most one at the block start
+  // and one at a loop wrap (HostTransport plans 2 segments), so 4 is spare
+  static constexpr int kMaxReleases = 4;
+  int32_t mReleases[kMaxReleases] = {};
+  int mReleaseCount = 0;
   Pending mPending[kPendingEvents];
   int mPendingCount = 0;
   MidiseqEvent mScratch[kEngineEvents];
