@@ -22,16 +22,18 @@
  * - Control side vs process thread. Functions marked [control] allocate or
  *   free and belong off the audio callback: prepare, destroy, create,
  *   reserve_events, reset. Functions marked [process] allocate and free
- *   nothing in this ABI layer: swap_patch and swap_snapshot are O(1) pointer
+ *   nothing, engine included (#424): swap_patch and swap_snapshot are O(1)
  *   swaps that hand the previous patch/state back for destruction on the
- *   control side. The engine's own rendering still allocates in places;
- *   #424 makes it real-time safe. [process] does not mean that yet.
+ *   control side, and start, render, stop and panic run on storage that
+ *   create and prepare reserved to fixed bounds (4 voices, 64 steps, 16
+ *   notes, MIDISEQ_MAX_STEP_ENVELOPES). They take no locks and do no I/O.
  * - Patches and snapshots arrive as MSQB v1 command messages (the browser's
  *   binary protocol, packages/core/src/binary/PROTOCOL.md) with exactly one
  *   `patch` (tag 2), `runtimePatch` (20) or `restore` (12) record, checked
  *   by the same validators as the browser's WASM receiver. Header sequence,
  *   revision, run, job and engine are ignored. No JSON anywhere.
- * - Events go to caller-provided arrays of MidiseqEvent (8-byte aligned).
+ * - Events go to caller-provided arrays of MidiseqEvent (8-byte aligned),
+ *   which may be uninitialised: slots are only written, never read.
  *   Nothing is dropped or split: a render runs only as many work units as
  *   fit; stop and panic release notes only if every note-off fits.
  * - Errors are result codes. A call that returns an error changes nothing
@@ -61,7 +63,8 @@ typedef int32_t MidiseqResult;
 #define MIDISEQ_ERR_ABI (-2)         /* struct_size or abi_version mismatch */
 #define MIDISEQ_ERR_INVALID_ARGUMENT (-3) /* value outside its domain, misaligned buffer */
 #define MIDISEQ_ERR_MALFORMED (-4)   /* message failed decoding or validation */
-#define MIDISEQ_ERR_LIMIT (-5)       /* message over a size cap (32 MiB, record/item caps) */
+#define MIDISEQ_ERR_LIMIT (-5)       /* message over a size cap (32 MiB, record/item caps,
+                                        MIDISEQ_MAX_STEP_ENVELOPES) */
 #define MIDISEQ_ERR_CAPACITY (-6)    /* event buffer or reservation too small; nothing changed */
 #define MIDISEQ_ERR_STATE (-7)       /* refused now: it would drop a held note */
 #define MIDISEQ_ERR_ALLOCATION (-8)  /* event reservation refused by the allocator */
@@ -172,8 +175,11 @@ uint32_t midiseq_abi_version(void);
  * new handle; otherwise it is NULL. `out_error` (optional) is filled on
  * MALFORMED and LIMIT and left untouched on any other result, including OK.
  * `bytes` may be NULL only when `len` is 0. Returns MALFORMED or LIMIT for
- * bad input; a message with a `restore` record is MALFORMED here.
+ * bad input; a message with a `restore` record is MALFORMED here. A patch
+ * with a step of more than MIDISEQ_MAX_STEP_ENVELOPES envelopes is LIMIT:
+ * the bound the engine's per-step CC dedupe store is reserved for.
  */
+#define MIDISEQ_MAX_STEP_ENVELOPES 2048u /* one per CC (128) and channel (16) */
 MidiseqResult midiseq_patch_prepare(const uint8_t* bytes, size_t len,
                                     MidiseqPatch** out_patch,
                                     MidiseqError* out_error);
@@ -232,7 +238,8 @@ MidiseqResult midiseq_engine_set_controls(MidiseqEngine* engine,
 MidiseqResult midiseq_engine_queue(MidiseqEngine* engine, uint8_t step);
 /*
  * Start at `beat` (finite) from step 0..63, or MIDISEQ_NONE for the first
- * playable step. Rebuilds the transport state (allocates today; #424).
+ * playable step. Resets the transport state in place. Notes still held are
+ * forgotten without a note-off, as in the browser: stop or panic first.
  */
 MidiseqResult midiseq_engine_start(MidiseqEngine* engine, double beat,
                                    uint8_t from_step);

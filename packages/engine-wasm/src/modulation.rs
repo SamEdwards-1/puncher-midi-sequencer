@@ -1,3 +1,15 @@
+// The patch's modulation index: what a step's envelopes make of each voice,
+// dot and sequencer setting at a given time.
+//
+// Invariants (#424):
+// - Building an Index (`new`) allocates and runs on the control side. Every
+//   lookup the engine makes while rendering (`voice`, `dot`, `sequencer`,
+//   `action`, `voice_program`) allocates nothing: the results borrow from
+//   the Index, and modulation values are typed `Choice`s, not serde Values.
+// - `patch.modulations` never changes after `new` (patch deltas in
+//   binary/patch.rs touch steps, voices, mod outputs and root fields; a
+//   modulation edit builds a new Index), so the caches derived from them
+//   stay valid. Caches derived from steps are refreshed by `refresh_step`.
 use crate::{model::*, rules::*};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -47,29 +59,67 @@ const SCALE_STEPS: [&[f64]; 10] = [
     &[0., 3., 5., 6., 7., 10.],
 ];
 
-fn strings(items: &[&str]) -> Vec<Value> {
-    items.iter().map(|s| json!(s)).collect()
+// === Modulation ranges ===
+/// A modulation range entry, as `choices` types it. Copy, so reading one
+/// while rendering clones nothing (a serde Value would clone its string).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Choice {
+    Null,
+    Bool(bool),
+    Num(f64),
+    Str(&'static str),
 }
-fn numbers(from: i32, to: i32) -> Vec<Value> {
-    (from..=to).map(|i| json!(i)).collect()
+impl Choice {
+    pub fn as_bool(self) -> Option<bool> {
+        match self {
+            Self::Bool(b) => Some(b),
+            _ => None,
+        }
+    }
+    pub fn as_f64(self) -> Option<f64> {
+        match self {
+            Self::Num(n) => Some(n),
+            _ => None,
+        }
+    }
+    pub fn as_str(self) -> Option<&'static str> {
+        match self {
+            Self::Str(s) => Some(s),
+            _ => None,
+        }
+    }
 }
-fn choices(t: &Target) -> Vec<Value> {
+// Each entry pairs the JSON value `choice_index` matches a modulation's
+// from/to against (the same values as before #424, so matching is
+// unchanged) with the typed value the engine reads.
+fn strings(items: &[&'static str]) -> Vec<(Value, Choice)> {
+    items.iter().map(|s| (json!(s), Choice::Str(s))).collect()
+}
+fn numbers(from: i32, to: i32) -> Vec<(Value, Choice)> {
+    (from..=to)
+        .map(|i| (json!(i), Choice::Num(f64::from(i))))
+        .collect()
+}
+fn choices(t: &Target) -> Vec<(Value, Choice)> {
     match t.setting.as_str() {
         "pace" => strings(&PACES),
         "gate" => (0..19)
-            .map(|i| json!((10 + i * 5) as f64 / 100.0))
+            .map(|i| {
+                let gate = f64::from(10 + i * 5) / 100.0;
+                (json!(gate), Choice::Num(gate))
+            })
             .collect(),
         "rule" => strings(&VOICE_RULES),
         "transposeAmt" => numbers(-24, 24),
         "size" => numbers(1, 64),
         "maxNotesPerStep" => numbers(1, 4),
-        "direction" => strings(&["fwd", "bwd", "fwdbwd", "bwdfwd", "random", "random+"]),
+        "direction" => strings(&DIRECTIONS),
         "loop" => strings(&["recorded", "all", "custom"]),
         "transposeFit" => strings(&["up", "down", "exclude", "ignore"]),
         "patternLength" => numbers(1, 16),
         "tonic" => numbers(0, 11),
         "scale" => {
-            let mut c = vec![Value::Null];
+            let mut c = vec![(Value::Null, Choice::Null)];
             c.extend(strings(&SCALE_NAMES));
             c
         }
@@ -79,13 +129,16 @@ fn choices(t: &Target) -> Vec<Value> {
         "ratchet" => numbers(1, 4),
         "probability" => [100, 90, 75, 67, 50, 33, 25, 10]
             .iter()
-            .map(|i| json!(i))
+            .map(|i| (json!(i), Choice::Num(f64::from(*i))))
             .collect(),
         "condition" => strings(&[
             "always", "2:2", "3:3", "4:4", "5:5", "6:6", "7:7", "8:8", "1x", "2x", "3x", "4x",
             "5x", "6x", "7x", "last", "notLast",
         ]),
-        _ => vec![json!(false), json!(true)],
+        _ => vec![
+            (json!(false), Choice::Bool(false)),
+            (json!(true), Choice::Bool(true)),
+        ],
     }
 }
 fn key(v: &Value) -> String {
@@ -95,30 +148,37 @@ fn key(v: &Value) -> String {
         _ => v.to_string(),
     }
 }
-// choices() builds every range with the JSON type its setting reads back
-// (numbers() for the integer settings, strings() for the names), so a
-// mismatch here is a programming error, not bad input.
-fn as_bool(v: &Value) -> bool {
+// choices() types every range as its setting reads it back (numbers() for
+// the integer settings, strings() for the names), so a mismatch here is a
+// programming error, not bad input.
+fn as_bool(v: Choice) -> bool {
     v.as_bool().expect("choices() typed a bool")
 }
-fn as_str(v: &Value) -> &str {
+fn as_str(v: Choice) -> &'static str {
     v.as_str().expect("choices() typed a string")
 }
-fn as_f64(v: &Value) -> f64 {
+fn as_f64(v: Choice) -> f64 {
     v.as_f64().expect("choices() typed a number")
 }
-fn as_usize(v: &Value) -> usize {
-    usize::try_from(v.as_u64().expect("choices() typed a non-negative integer"))
-        .expect("choices() integers are at most 127")
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "checked just before: an integer in 0..=127"
+)]
+fn as_usize(v: Choice) -> usize {
+    match v {
+        Choice::Num(n) if (0.0..=127.0).contains(&n) && n.fract() == 0.0 => n as usize,
+        _ => panic!("choices() typed an integer in 0..=127"),
+    }
 }
-fn choice_index(c: &[Value], v: &Value) -> Option<usize> {
-    if let Some(i) = c.iter().position(|x| key(x) == key(v)) {
+fn choice_index(c: &[(Value, Choice)], v: &Value) -> Option<usize> {
+    if let Some(i) = c.iter().position(|(x, _)| key(x) == key(v)) {
         return Some(i);
     }
     let n = v.as_f64()?;
     let mut best = None;
     let mut distance = f64::INFINITY;
-    for (i, c) in c.iter().enumerate() {
+    for (i, (c, _)) in c.iter().enumerate() {
         if let Some(c) = c.as_f64() {
             let d = (c - n).abs();
             if d < distance {
@@ -129,26 +189,106 @@ fn choice_index(c: &[Value], v: &Value) -> Option<usize> {
     }
     best
 }
+
+// === Index ===
+/// An action a modulation can drive (`Index::action`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Hold,
+    Flip,
+    Transpose,
+    /// The Sync of one voice (0..=3).
+    Sync(usize),
+}
 pub struct Index {
     pub patch: Patch,
     envelopes: Vec<HashMap<usize, usize>>,
     pub has_points: Vec<bool>,
-    targets: HashMap<Target, usize>,
     pub mod_ccs: HashSet<usize>,
     voices: Vec<Vec<usize>>,
     sequencer: Vec<usize>,
     dots: HashMap<(usize, usize), Vec<usize>>,
-    ranges: Vec<Vec<Value>>,
+    ranges: Vec<Vec<Choice>>,
+    // The first modulation of each action target, as a lookup of
+    // Target { kind: "action", setting, voice, dot: None } found it.
+    hold: Option<usize>,
+    flip: Option<usize>,
+    transpose: Option<usize>,
+    sync: [Option<usize>; VOICES],
+    // Whether Target { kind: "voice", setting: "program", voice, dot: None }
+    // exists, per voice.
+    program: [bool; VOICES],
 }
-#[derive(Clone)]
-pub struct Settings {
+/// A voice's settings as modulated at one moment, borrowed from the Index.
+#[derive(Clone, Copy)]
+pub struct VoiceView<'a> {
+    pub enabled: bool,
+    pub pace: &'a str,
+    pub gate: f64,
+    pub rule: &'a str,
+    pub transpose_amt: f64,
+    pub transpose_fit: &'a str,
+    pub pattern_length: usize,
+    pub velocity: f64,
+    pub channel: usize,
+    pub program: usize,
+}
+impl<'a> From<&'a Voice> for VoiceView<'a> {
+    fn from(v: &'a Voice) -> Self {
+        Self {
+            enabled: v.enabled,
+            pace: &v.pace,
+            gate: v.gate,
+            rule: &v.rule,
+            transpose_amt: v.transpose_amt,
+            transpose_fit: &v.transpose_fit,
+            pattern_length: v.pattern_length,
+            velocity: v.velocity,
+            channel: v.channel,
+            program: v.program,
+        }
+    }
+}
+/// A pattern dot as modulated at one moment, borrowed from the Index.
+#[derive(Clone, Copy)]
+pub struct DotView<'a> {
+    pub on: bool,
+    pub articulation: &'a str,
+    pub accent: &'a str,
+    pub velocity_offset: f64,
+    pub ratchet: usize,
+    pub probability: f64,
+    pub condition: &'a str,
+}
+impl<'a> From<&'a Dot> for DotView<'a> {
+    fn from(d: &'a Dot) -> Self {
+        Self {
+            on: d.on,
+            articulation: &d.articulation,
+            accent: &d.accent,
+            velocity_offset: d.velocity_offset,
+            ratchet: d.ratchet,
+            probability: d.probability,
+            condition: &d.condition,
+        }
+    }
+}
+/// What `rules::voiced` reads of a scale.
+#[derive(Clone, Copy)]
+pub struct ScaleView<'a> {
+    pub tonic: f64,
+    pub steps: &'a [f64],
+}
+/// The sequencer settings as modulated at one moment, borrowed from the Index.
+#[derive(Clone, Copy)]
+pub struct Settings<'a> {
     pub size: usize,
-    pub direction: String,
-    pub loop_mode: String,
+    pub direction: &'a str,
+    pub loop_mode: &'a str,
     pub transpose_amt: f64,
     pub max_notes_per_step: usize,
-    pub pace: String,
-    pub scale: Option<Scale>,
+    pub pace: &'a str,
+    pub scale: Option<ScaleView<'a>>,
     pub sync_voices: bool,
 }
 impl Index {
@@ -164,12 +304,16 @@ impl Index {
         let mut s = Self {
             envelopes: vec![],
             has_points: vec![],
-            targets: HashMap::new(),
             mod_ccs: HashSet::new(),
-            voices: vec![vec![]; 4],
+            voices: vec![vec![]; VOICES],
             sequencer: vec![],
             dots: HashMap::new(),
             ranges: vec![],
+            hold: None,
+            flip: None,
+            transpose: None,
+            sync: [None; VOICES],
+            program: [false; VOICES],
             patch,
         };
         for step in &s.patch.steps {
@@ -181,8 +325,9 @@ impl Index {
             s.has_points
                 .push(step.envelopes.iter().any(|e| !e.points.is_empty()));
         }
+        let mut targets = HashMap::new();
         for (i, m) in s.patch.modulations.iter().enumerate() {
-            s.targets.entry(m.target.clone()).or_insert(i);
+            targets.entry(m.target.clone()).or_insert(i);
             s.mod_ccs.insert(m.cc);
             match m.target.kind.as_str() {
                 "voice" => s.voices[m.target.voice.unwrap()].push(i),
@@ -197,11 +342,31 @@ impl Index {
             let c = choices(&m.target);
             let from = choice_index(&c, &m.from).unwrap_or(0);
             let to = choice_index(&c, &m.to).unwrap_or(c.len() - 1);
-            let mut range = c[from.min(to)..=from.max(to)].to_vec();
+            let mut range: Vec<Choice> = c[from.min(to)..=from.max(to)]
+                .iter()
+                .map(|(_, choice)| *choice)
+                .collect();
             if from > to {
                 range.reverse();
             }
             s.ranges.push(range);
+        }
+        let find = |kind: &str, setting: &str, voice: Option<usize>| {
+            targets
+                .get(&Target {
+                    kind: kind.into(),
+                    setting: setting.into(),
+                    voice,
+                    dot: None,
+                })
+                .copied()
+        };
+        s.hold = find("action", "hold", None);
+        s.flip = find("action", "flip", None);
+        s.transpose = find("action", "transpose", None);
+        for voice in 0..VOICES {
+            s.sync[voice] = find("action", "sync", Some(voice));
+            s.program[voice] = find("voice", "program", Some(voice)).is_some();
         }
         s
     }
@@ -227,36 +392,26 @@ impl Index {
         clippy::cast_sign_loss,
         reason = "i indexes modulations and ranges (one per modulation); step < 64; at is in 0..range.len()"
     )]
-    fn value(&self, i: usize, step: usize, time: f64) -> Option<&Value> {
+    fn value(&self, i: usize, step: usize, time: f64) -> Option<Choice> {
         let m = &self.patch.modulations[i];
         let e = self.envelopes[step].get(&m.cc)?;
         let cc = round(value_at(&self.patch.steps[step].envelopes[*e], time)?).clamp(0., 127.);
         let range = &self.ranges[i];
         let at = round(cc / 127.0 * (range.len() - 1) as f64) as usize;
-        Some(&range[at])
+        Some(range[at])
     }
-    pub fn has_target(&self, kind: &str, setting: &str, voice: Option<usize>) -> bool {
-        self.targets.contains_key(&Target {
-            kind: kind.into(),
-            setting: setting.into(),
-            voice,
-            dot: None,
-        })
+    /// Whether a modulation targets the voice's program.
+    pub fn voice_program(&self, voice: usize) -> bool {
+        self.program.get(voice).copied().unwrap_or(false)
     }
-    pub fn action(
-        &self,
-        setting: &str,
-        voice: Option<usize>,
-        step: usize,
-        time: f64,
-    ) -> Option<bool> {
-        let i = self.targets.get(&Target {
-            kind: "action".into(),
-            setting: setting.into(),
-            voice,
-            dot: None,
-        })?;
-        self.value(*i, step, time)?.as_bool()
+    pub fn action(&self, action: Action, step: usize, time: f64) -> Option<bool> {
+        let i = match action {
+            Action::Hold => self.hold,
+            Action::Flip => self.flip,
+            Action::Transpose => self.transpose,
+            Action::Sync(voice) => self.sync.get(voice).copied().flatten(),
+        }?;
+        self.value(i, step, time)?.as_bool()
     }
     // The voice's dots as `step`'s Euclidean modulations draw them, if they
     // change them (see Patch::rhythms).
@@ -289,15 +444,14 @@ impl Index {
         clippy::indexing_slicing,
         reason = "voice < 4 = voices.len() (validation::patch); i indexes modulations"
     )]
-    pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> Voice {
-        let mut v = self.patch.voices[voice].clone();
+    pub fn voice(&self, voice: usize, step: Option<usize>, time: f64) -> VoiceView<'_> {
+        let mut v = VoiceView::from(&self.patch.voices[voice]);
         let Some(step) = step else {
             return v;
         };
         // its Euclidean rhythm first, so a step driving its pattern length as
         // well has the last word; a Preset changes dots only (dot below)
         if let Some(r) = self.rhythm(voice, step) {
-            v.pattern = r.pattern.clone();
             v.pattern_length = r.pattern_length;
         }
         for i in &self.voices[voice] {
@@ -306,11 +460,11 @@ impl Index {
             };
             match self.patch.modulations[*i].target.setting.as_str() {
                 "enabled" => v.enabled = as_bool(value),
-                "pace" => v.pace = as_str(value).into(),
+                "pace" => v.pace = as_str(value),
                 "gate" => v.gate = as_f64(value),
-                "rule" => v.rule = as_str(value).into(),
+                "rule" => v.rule = as_str(value),
                 "transposeAmt" => v.transpose_amt = as_f64(value),
-                "transposeFit" => v.transpose_fit = as_str(value).into(),
+                "transposeFit" => v.transpose_fit = as_str(value),
                 "patternLength" => v.pattern_length = as_usize(value),
                 "channel" => v.channel = as_usize(value),
                 "program" => v.program = as_usize(value),
@@ -325,15 +479,15 @@ impl Index {
         clippy::indexing_slicing,
         reason = "voice < 4 and dot < 16 index the patch's fixed pattern arrays (validation::patch); i indexes modulations"
     )]
-    pub fn dot(&self, voice: usize, dot: usize, step: Option<usize>, time: f64) -> Dot {
-        let mut d = self.patch.voices[voice].pattern[dot].clone();
+    pub fn dot(&self, voice: usize, dot: usize, step: Option<usize>, time: f64) -> DotView<'_> {
+        let mut d = DotView::from(&self.patch.voices[voice].pattern[dot]);
         let Some(step) = step else {
             return d;
         };
         if let Some(p) = self.preset_dot(voice, dot, step, time) {
-            d = p.clone();
+            d = DotView::from(p);
         } else if let Some(r) = self.rhythm(voice, step) {
-            d = r.pattern[dot].clone();
+            d = DotView::from(&r.pattern[dot]);
         }
         if let Some(mods) = self.dots.get(&(voice, dot)) {
             for i in mods {
@@ -341,8 +495,8 @@ impl Index {
                     continue;
                 };
                 match self.patch.modulations[*i].target.setting.as_str() {
-                    "articulation" => d.articulation = as_str(value).into(),
-                    "condition" => d.condition = as_str(value).into(),
+                    "articulation" => d.articulation = as_str(value),
+                    "condition" => d.condition = as_str(value),
                     "ratchet" => d.ratchet = as_usize(value),
                     "probability" => d.probability = as_f64(value),
                     _ => (),
@@ -355,33 +509,36 @@ impl Index {
         clippy::indexing_slicing,
         reason = "i indexes modulations; SCALE_NAMES and SCALE_STEPS are parallel 10-entry tables"
     )]
-    pub fn sequencer(&self, step: Option<usize>, time: f64) -> Settings {
+    pub fn sequencer(&self, step: Option<usize>, time: f64) -> Settings<'_> {
         let p = &self.patch;
         let mut s = Settings {
             size: p.size,
-            direction: p.direction.clone(),
-            loop_mode: p.r#loop.mode.clone(),
+            direction: &p.direction,
+            loop_mode: &p.r#loop.mode,
             transpose_amt: p.transpose_amt,
             max_notes_per_step: p.max_notes_per_step,
-            pace: p.pace.clone(),
-            scale: p.scale.clone(),
+            pace: &p.pace,
+            scale: p.scale.as_ref().map(|s| ScaleView {
+                tonic: s.tonic,
+                steps: &s.steps,
+            }),
             sync_voices: p.sync_voices,
         };
         let Some(step) = step else {
             return s;
         };
         let mut tonic = p.scale.as_ref().map(|s| s.tonic);
-        let mut name = p.scale.as_ref().map(|s| s.name.clone());
+        let mut name = p.scale.as_ref().map(|s| s.name.as_str());
         for i in &self.sequencer {
             let Some(v) = self.value(*i, step, time) else {
                 continue;
             };
             match p.modulations[*i].target.setting.as_str() {
                 "tonic" => tonic = v.as_f64(),
-                "scale" => name = v.as_str().map(String::from),
-                "pace" => s.pace = as_str(v).into(),
-                "direction" => s.direction = as_str(v).into(),
-                "loop" => s.loop_mode = as_str(v).into(),
+                "scale" => name = v.as_str(),
+                "pace" => s.pace = as_str(v),
+                "direction" => s.direction = as_str(v),
+                "loop" => s.loop_mode = as_str(v),
                 "syncVoices" => s.sync_voices = as_bool(v),
                 "size" => s.size = as_usize(v),
                 "maxNotesPerStep" => s.max_notes_per_step = as_usize(v),
@@ -389,22 +546,19 @@ impl Index {
                 _ => (),
             }
         }
-        if name == p.scale.as_ref().map(|s| s.name.clone()) {
+        if name == p.scale.as_ref().map(|s| s.name.as_str()) {
             if let Some(scale) = &mut s.scale {
                 scale.tonic = tonic.unwrap_or(scale.tonic);
             }
         } else {
             s.scale = name.and_then(|name| {
-                SCALE_NAMES.iter().position(|n| *n == name).map(|i| Scale {
-                    name,
-                    tonic: tonic.unwrap_or(0.0),
-                    steps: SCALE_STEPS[i].to_vec(),
-                    fit: p
-                        .scale
-                        .as_ref()
-                        .map(|s| s.fit.clone())
-                        .unwrap_or("up".into()),
-                })
+                SCALE_NAMES
+                    .iter()
+                    .position(|n| *n == name)
+                    .map(|i| ScaleView {
+                        tonic: tonic.unwrap_or(0.0),
+                        steps: SCALE_STEPS[i],
+                    })
             });
         }
         s
