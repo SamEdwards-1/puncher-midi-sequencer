@@ -1,7 +1,31 @@
 # VST3 plugin implementation plan
 
 Updated 2026-10-24 against main `a612ac668278a4e51936cd00390c03bcaea1efcf`.
-Integration branch: `feature/vst3-plugin`.
+
+| | |
+| --- | --- |
+| Umbrella issue | [VST3 plugin #421](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/421), with sub-issues #422–#433 |
+| Integration branch | `feature/vst3-plugin` (cut from main `a612ac6`) |
+| Primary host | **Ableton Live 11** on Windows 11 x64 |
+| Reference host | REAPER (diagnostics and second qualified host) |
+| First release | Windows x64 VST3, MIDI only, no audio |
+| Status | Planning. No plugin binary exists and no DAW compatibility is established. |
+
+**How to read this.** This file is the design and the working agreement for
+the plugin. The GitHub issues are the execution spec: each child issue owns
+its scope, dependencies and acceptance evidence, and wins over this file
+where they disagree. Fix the disagreement in the same PR that finds it.
+Repository-wide rules (checks, lanes, landmines) live in the root
+`AGENTS.md`; this file only adds what is different for plugin work.
+
+Contents: [Provenance](#provenance-and-changes) ·
+[Product scope](#product-scope) ·
+[Target host: Ableton Live 11](#target-host-ableton-live-11) ·
+[Architecture](#architecture) · [Repository map](#repository-map) ·
+[Development workflow](#development-workflow) ·
+[Ordered work](#ordered-work-and-dependencies) ·
+[Release gates](#release-gates) · [Open decisions](#open-decisions) ·
+[References](#references)
 
 ## Provenance and changes
 
@@ -12,137 +36,380 @@ The old ignored file was moved from the e22d worktree to 4e39; neither
 file is present now. This is the updated, tracked implementation plan;
 the historical ignored plan is not being force-added.
 
-Keep iPlug2, the React/Vite webview editor, Windows x64 first, and MIDI-only
-operation. Replace the proposed C++ engine rewrite with reuse of the Rust
-engine already in packages/engine-wasm. The current browser boundary is
-binary (JSON debug is optional), but native instance ownership and
-real-time safety still need explicit work. File format is now version 11.
-Use pnpm and current scripts; do not reuse obsolete npm build commands.
+What carried over, and what changed:
+
+| Kept from October | Changed since |
+| --- | --- |
+| iPlug2 as the VST3 wrapper | Sequencing reuses the Rust engine in `packages/engine-wasm`, built natively, instead of a C++ rewrite |
+| The React/Vite app as a webview editor | The browser boundary is now binary (JSON debug optional), but native per-instance ownership and real-time safety still need explicit work |
+| Windows x64 first | Patch files are now version 11, not v3; native state must run the current migrations |
+| MIDI-only operation | pnpm and the current scripts replace the obsolete npm build commands |
+| | Ableton Live 11 is the named primary host (was "identify the user's primary DAW") |
 
 The old C++17 toolchain check and local SDK downloads were setup evidence,
-not a working VST3. No plugin binary or DAW compatibility is established.
+not a working VST3. They do not establish a reproducible build.
 
 ## Product scope
 
-The plugin generates/processes MIDI for instruments supplied by the DAW.
-There are **no SoundFonts, built-in synthesizers, voice instruments or
+The plugin generates and processes MIDI for instruments supplied by the
+DAW. There are **no SoundFonts, built-in synthesizers, voice instruments or
 instrument selectors, audio rendering, audio export, or audio output**.
 Voices remain independent musical lanes with notes, channels, patterns,
 mutes and CC envelopes. Audition emits MIDI to the host only. Imported
 browser instrument metadata cannot initialize or restore an instrument.
 
-First release: Windows x64 VST3, initially one host event input/output bus
-with per-voice channels. Preserve musical editing, undo/redo, themes,
-localization, patch/pattern files, MIDI files and recording as qualified.
-macOS, AU, CLAP, Linux, native standalone, MPE and hardware multiport routing
-are separate future scope. Preserve the browser application's capabilities.
+In scope for the first release:
 
-Prove zero audio buses in named target DAWs first. Do not introduce dummy
-audio buses as an unreviewed workaround. REAPER is the initial reference;
-qualify at least one additional Windows host and identify the user's
-primary DAW before promising support. A host's VST3 support alone does not
-prove usable MIDI routing.
+- Windows x64 VST3, one host event input and one event output bus, with
+  each voice on its own MIDI channel.
+- Musical editing, undo/redo, themes, localization, patch/pattern files,
+  MIDI files and recording, each as qualified in the host matrix.
+- The browser application keeps every capability it has today, including
+  its audio. Plugin work must not regress it.
+
+Out of scope (separate future work): macOS, AU, CLAP, Linux, a native
+standalone app, MPE, hardware multiport routing, and any host not named in
+the release matrix. Ableton Live 12 is not claimed until it is qualified
+separately.
+
+## Target host: Ableton Live 11
+
+Live 11 is the host the user works in, so it decides what "works" means.
+REAPER stays as the reference host: it is permissive, quick to rescan and
+good for isolating whether a fault is in the plugin or in Live. A feature
+passes only when it works in Live 11; passing in REAPER alone is a
+diagnostic result, not a release result.
+
+**Pin the host.** Record the exact Live build (Help › About Live, e.g.
+11.3.x), edition (Suite/Standard/Intro/Lite) and Windows build in #422, and
+re-record them whenever qualification is rerun. Intro and Lite cap track
+counts but host VST3 plugins; the routing below needs two MIDI tracks.
+
+### How Live hosts a MIDI-generating VST3
+
+Live has no slot for VST MIDI effects, and a plugin on one track cannot feed
+MIDI to the next device in the same chain. Ableton's documented pattern
+(see References) is a two-track setup:
+
+```
+ MIDI track A: "Puncher"                  MIDI track B: "Keys"
+ ┌──────────────────────────┐             ┌───────────────────────────────┐
+ │ clip / keyboard input    │             │ MIDI From:  A  ›  Puncher     │
+ │        ↓                 │  MIDI out   │ Monitor:    In                │
+ │ Puncher VST3 (as an      │ ──────────▶ │        ↓                      │
+ │ instrument device)       │             │ any instrument (Live or VST)  │
+ └──────────────────────────┘             └───────────────────────────────┘
+```
+
+1. Load the plugin on MIDI track A. Live treats it as an instrument device.
+2. On MIDI track B, set *MIDI From* to track A, set the lower chooser to
+   the plugin, and set *Monitor* to *In*.
+3. Load the instrument on track B. To keep the generated part as clips,
+   arm track B and record.
+
+The user-facing docs (#433) teach exactly this setup, with screenshots.
+
+### Live 11 risks to settle in #422
+
+Each row is a question #422 must answer with evidence in Live 11 before
+dependent work relies on it. "Reported" means community reports, not
+Ableton documentation; treat it as a warning, not a fact.
+
+| # | Question | What is known | If it fails |
+| --- | --- | --- | --- |
+| L1 | Does Live load, process and list a VST3 with **zero audio buses**? | Reported: Live rejects or never calls `process` on some MIDI-only VST3s; JUCE's MIDI logger example adds an audio output "for Live" | Decide in an [open decision](#open-decisions) whether a silent stereo output bus is acceptable. It is not audio rendering, but it changes the product claim, so it needs the user's approval, never a silent workaround |
+| L2 | Which VST3 subcategory makes Live put the plugin on a MIDI track and feed it clip MIDI? | Live has no VST MIDI-effect slot; reported: an "Fx" or MIDI-effect category misplaces the plugin, "Instrument" works | Choose the subcategory the pinned iPlug2 emits for that, and record it with the frozen IDs |
+| L3 | Do **notes** from the plugin's event output reach track B? | Documented by Ableton for VST plugins | Blocker; stop and resolve scope |
+| L4 | Do **CC** messages reach track B? (VST3 sends them as `LegacyMIDICCOutEvent`) | Reported for Live 11.3: notes arrive, some or all CCs do not; one report says only CC numbers the MIDI spec defines get through | CC envelopes are a core feature. Measure which CC numbers and which message types (pitch bend, aftertouch, program) survive, then decide the fallback in [open decisions](#open-decisions) |
+| L5 | Can track B take **one channel** of the plugin's output, so voices go to different instruments? | Unknown for track-to-track routing | Fall back to one receiving track per instrument that filters by channel itself (a multitimbral instrument, or a channel filter device), and document it |
+| L6 | Does Live call `process` while its **transport is stopped**, so audition and live input work? | Expected, unverified | Audition only while playing; document it |
+| L7 | What does `ProcessContext` carry: tempo, time signature, PPQ position, bar position, playing state, **loop (cycle) range**? | Varies by host; must be measured | #427 derives what is missing (e.g. detects loop jumps from position discontinuities) |
+| L8 | What happens on **Freeze**, **Export Audio/Video** (offline, faster than real time) and when track B records from a frozen track A? | Unknown | Document unsupported cases; never generate different notes offline |
+| L9 | Does the **WebView2 editor** work in Live's plugin window: focus, typing (Live intercepts some keys), resize, 150 % DPI with and without Live's *Auto-Scale Plug-In Window*? | Unknown | Track in #426; keyboard shortcuts that Live swallows need an on-screen alternative |
+| L10 | Where does WebView2 put its **user data folder**? | Its default is beside the host exe, which is under Program Files and not writable | Set an explicit per-user folder under `%LOCALAPPDATA%`; verify in Live and on a clean machine (#432) |
+
+Two behaviours shape the daily dev loop rather than the product:
+
+- **Live locks the plugin DLL while it runs.** A rebuilt `.vst3` cannot be
+  copied over the loaded one. Close Live (or at least remove every instance
+  and wait for unload) before installing a new build, then reopen the set.
+- **Live scans the VST3 system folder** (`C:\Program Files\Common Files\VST3`)
+  and, from 11.1, an optional VST3 custom folder (Preferences › Plug-Ins ›
+  Plug-In Sources). Rescan after installing; forum reports describe custom
+  folders that drop out until rescanned, so #422 decides which location the
+  dev loop uses and documents the rescan step.
 
 ## Architecture
 
-- React/TypeScript: editing and display through explicit plugin composition.
-- iPlug2/C++: VST3 lifecycle, host event/parameter adapters, transport and webview.
-- Shared Rust: musical execution, built natively behind a per-instance C ABI.
-- Non-real-time control side: validation, migration, patch preparation,
-  serialization, resource loading and native/UI messaging.
-- Process thread: adopt prepared revisions, consume host input/automation,
-  render bounded work and emit current-block sample-offset MIDI.
+- **React/TypeScript editor**: editing and display, composed for the plugin
+  explicitly (no browser player, synth or SoundFont stores).
+- **iPlug2/C++ shell**: VST3 lifecycle, host event and parameter adapters,
+  transport, state chunks and the webview.
+- **Shared Rust engine**: musical execution, built natively behind a
+  per-instance C ABI. The same crate still builds to WASM for the browser.
+- **Control side** (non-real-time thread): validation, migration, patch
+  preparation, serialization, resource loading and native/UI messaging.
+- **Process thread** (host audio callback): adopt prepared revisions, consume
+  host input and automation, render bounded work and emit MIDI with
+  sample offsets inside the current block.
 
-The webview is never in the timing path. MIDI still has process deadlines;
-an asynchronous current-block round trip cannot insert events after the
-callback returns. Playback and state save/restore work with the editor
-closed or never opened and during faster-than-real-time host processing.
+```
+ webview (React)  ⇄  control side (C++/Rust)  ──prepared revision──▶  process thread
+   edits, acks,        validate, migrate,         lock-free handoff     host MIDI in/out,
+   snapshots           serialize, chunks   ◀──retired snapshots──       transport, render
+```
 
-Do not reuse WASM thread-local session/output storage as plugin-global
-state. Define explicit handles, ownership, capacities and ABI errors.
-Current clones/collections and dynamic state need auditing even though the
-browser binary boundary reuses buffers. No allocation/free, locks, JSON,
-logging, files, webview calls or waits in the callback. Reclaim snapshots
-off-thread; bound overload and preserve note releases.
+The webview is never in the timing path. An asynchronous round trip to the
+UI cannot add events to a block after the callback returns. Playback and
+state save/restore work with the editor closed or never opened, and during
+faster-than-real-time offline processing (Live's Export and Freeze).
+
+Real-time rules for the process thread: no allocation or free, locks, JSON,
+logging, file access, webview calls or waits. Do not reuse WASM
+thread-local session/output storage as plugin-global state; Live can run
+several instances and may call them from different worker threads, so all
+state is per instance behind explicit handles with fixed capacities and ABI
+error codes. Current clones, collections and dynamic state need auditing
+even though the browser boundary reuses buffers. Snapshots are reclaimed
+off the process thread; overload is bounded and never drops a note-off.
 
 Use revisioned edits, request IDs, instance/session tokens and transport
 epochs. Native state is authoritative; the UI receives acknowledgments and
-throttled snapshots. State chunks are versioned, bounded and support
-current v11 file migrations independently of the UI. Freeze stable plugin
-and parameter IDs before saved-session compatibility tests.
+throttled snapshots. State chunks are versioned, bounded and run the
+current v11 file migrations without the UI. Freeze the plugin, class and
+parameter IDs before saved-session compatibility tests; a Live set saved
+with one ID will not find a plugin whose ID changed.
 
 ## Repository map
 
 | Area | Starting points | Work |
 | --- | --- | --- |
-| Shared engine | packages/engine-wasm/src/{lib,engine,model}.rs | Portable API, native library, real-time audit |
-| Reference behavior | packages/core/src/engine, packages/core/src/wasm | Differential fixtures and browser regression coverage |
-| Composition | app/src/stores/RootStore.ts | Replace concrete browser player/synth dependencies with platform composition |
-| MIDI and clock | app/src/services/{SequencerPlayer,OutputRouter,AllOutDedupe,MIDIInput,MIDIRecorder}.ts | Native host adapters and behavioral parity |
-| State | packages/core/src/file/file.ts and migrations | v11 compatibility, native chunks, safe restore |
-| Build | app/package.json, app/vite.config.ts | Separate plugin entry, relative assets, no SoundFont hooks or audio dependencies |
+| Shared engine | `packages/engine-wasm/src/{lib,engine,model}.rs` | Portable API, native library, real-time audit |
+| Reference behavior | `packages/core/src/engine`, `packages/core/src/wasm` | Differential fixtures and browser regression coverage |
+| Composition | `app/src/stores/RootStore.ts` | Replace concrete browser player/synth dependencies with platform composition |
+| MIDI and clock | `app/src/services/{SequencerPlayer,OutputRouter,AllOutDedupe,MIDIInput,MIDIRecorder}.ts` | Native host adapters and behavioral parity |
+| State | `packages/core/src/file/file.ts` and migrations | v11 compatibility, native chunks, safe restore |
+| Build | `app/package.json`, `app/vite.config.ts` | Separate plugin entry, relative assets, no SoundFont hooks or audio dependencies |
 
-Proposed implementation locations: plugin/ for the C++ shell/build/bridge/
-state adapter; a portable/native Rust surface alongside the current crate;
-app/src/platform and app/src/plugin for composition and editor integration;
-scripts/vst3 for reproducible build/staging/validation. Final module naming
-follows AGENTS.md. No copied third-party SDK trees or generated web bundles
-are committed.
+New locations (proposed; the issue that creates each one may refine it):
+
+| Path | Contents | Created by |
+| --- | --- | --- |
+| `plugin/` | C++ shell, build files, native bridge, state adapter, this plan | #422 |
+| `plugin/qualification/` | Host checklists, results tables, small Live/REAPER test sets | #422, grown by #431 |
+| next to `packages/engine-wasm` | Portable/native Rust surface and C ABI | #423 |
+| `app/src/platform/`, `app/src/plugin/` | Platform contracts, plugin composition, editor bridge client | #425, #426 |
+| `scripts/vst3/` | Reproducible SDK fetch, build, staging, validation, install | #422, #432 |
+
+Module names follow `AGENTS.md`. Never commit copied third-party SDK trees,
+downloaded dependencies, build output or generated web bundles.
+
+## Development workflow
+
+The repository's standing rules apply unchanged: lanes in their own
+worktrees, the issue text as spec, scoped tests, new tests seen failing
+first, PRs that never self-merge. This section covers what the native
+toolchain and a DAW add.
+
+### Roles
+
+| Who | Does | Never |
+| --- | --- | --- |
+| Orchestrator session | Schedules dependency-ready issues, briefs lanes, merges authorized PRs into `feature/vst3-plugin`, runs `pnpm test:all` at checkpoints, syncs main into the integration branch | Merges without the user's go-ahead; publishes |
+| Implementer lane | One issue, one worktree, one branch; builds, tests, opens a PR into `feature/vst3-plugin` | Installs into the shared Live plugin folder without asking; touches another lane's files |
+| Reviewer lane | Reviews a PR against its issue, fixes defects, gives a verdict | Builds new features |
+| User (maintainer) | Runs Live 11 qualification passes, approves open decisions, authorizes merges, signing and release | — |
+
+Agents cannot judge timing, sound or Live's UI reliably, so **every Live 11
+result in a release gate comes from a pass the user runs** against the
+checklist in `plugin/qualification/`. Agents prepare the build, the test
+set and the checklist, and record the results the user reports.
+
+### Branches
+
+```
+main ──▶ feature/vst3-plugin ──▶ vst3/<issue>-<slug>   (one per lane)
+            ▲      │
+            └──────┘ PRs from lanes, merged by the orchestrator on approval
+```
+
+- Lane branches: `vst3/<issue>-<slug>`, e.g. `vst3/422-host-shell`. Never a
+  `claude/` prefix.
+- The orchestrator merges main into `feature/vst3-plugin` when main moves,
+  so browser fixes and the shared engine stay current. Lanes rebase or
+  merge from the integration branch, not from main.
+- `feature/vst3-plugin` reaches main only through a reviewed PR, after the
+  release gates it claims have passed.
+
+### Lane setup
+
+On top of the root `AGENTS.md` setup (`pnpm install`, the SoundFont copy for
+browser-app work):
+
+1. Native toolchain, pinned by #422 in tracked config: MSVC and Windows SDK
+   versions, CMake, the Rust toolchain from `rust-toolchain.toml` (its native
+   host target is `x86_64-pc-windows-msvc`; the file currently lists only
+   `wasm32-unknown-unknown` as an extra target).
+2. Third-party SDKs (iPlug2, VST3 SDK and submodules, WebView2 SDK, WIL)
+   come from `scripts/vst3/` into a gitignored location at pinned revisions.
+   A fresh worktree has none of them, like the SoundFont landmine: run the
+   fetch script, or point it at a shared cache outside the repo. Never copy
+   them from another lane's worktree by hand.
+3. Build output stays inside the lane's own worktree, so parallel lanes
+   never overwrite each other's binaries.
+
+### Three loops
+
+Most work never needs Live. Pick the cheapest loop that proves the change.
+
+| Loop | Use for | Runs | Evidence |
+| --- | --- | --- | --- |
+| **Browser** | Editor UI, plugin composition, bridge client logic | The `midiseq-app` preview, or a plugin-entry dev config added by #425, with a **fake native bridge** (as `verify:shot` fakes Web MIDI) | Preview URL; `pnpm verify:shot` screenshots |
+| **Native, headless** | Rust engine, C ABI, C++ shell, state chunks, bridge protocol | `cargo test`, C++ unit tests, the Steinberg SDK `validator` on the built `.vst3` | Command output in the PR |
+| **DAW** | Routing, transport, editor-in-host, recall, offline render | Install the build, run the Live 11 checklist (REAPER first when isolating a fault) | Filled checklist rows, exact versions, screenshots or captured MIDI |
+
+The fake bridge is part of the product, not a test toy: #425/#426 keep it
+in step with the real protocol so the browser loop stays trustworthy.
+
+### Checks before a PR
+
+All lanes: `pnpm typecheck` and `pnpm check` (read the exit code), plus the
+vitest files for what changed. Then by area:
+
+| Change touches | Also run |
+| --- | --- |
+| `packages/engine-wasm` | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, the wasm32 clippy, and `pnpm test:wasm`. The browser app ships this crate too: a native-only change that breaks the WASM build or parity breaks main's app |
+| C++ shell or build | A Release build of the `.vst3`, the SDK `validator` against it, and the C++ tests #422 sets up |
+| `app/` editor or composition | The browser loop with the fake bridge, and a browser-app smoke check that audio and SoundFonts still work there |
+| State chunks or migrations | Round-trip tests for current and legacy patches through the native path, without the UI |
+| Routing, transport, editor-in-host | The DAW loop, recorded as checklist rows. Say plainly in the PR which rows still need the user's Live pass |
+
+New turbo tasks for native builds must hash every file they read (see the
+shared-cache landmine in `AGENTS.md`); otherwise keep native builds outside
+turbo, called from `scripts/vst3/`.
+
+### Installing into Live
+
+There is one Live and one plugin folder on the machine, so installing is a
+shared resource:
+
+- One installed dev build at a time. A lane installs only when the user or
+  the orchestrator asks, and the PR names the commit that was installed.
+- Close Live before installing (DLL lock), rescan after, reopen the test set.
+- Until the IDs are frozen, dev builds use a distinct name (e.g.
+  "Puncher (dev)") so a dev build is never mistaken for a release. #422
+  decides whether dev builds also use their own class ID.
+- Installing locally is not a deploy. Publishing a release, signing with
+  release credentials, and merging to main are, and need the user's explicit
+  authorization each time.
+
+### Ending a task
+
+The root rule (finish with the preview URL) applies to anything the browser
+can show. For native or host work, end with: the path of the built `.vst3`
+and its commit, the validator result, and which Live 11 checklist rows pass,
+fail or are waiting on the user's pass.
+
+### Models and effort
+
+C++, iPlug2 and native Rust work follow the "Any Rust work" row of the
+`AGENTS.md` table (high effort for implementation and review). Editor-only
+UI changes follow their usual rows.
 
 ## Ordered work and dependencies
 
-[VST3 plugin #421](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/421)
-and its sub-issues are the execution source of truth.
-Each child specifies scope, dependencies and acceptance evidence.
+The sub-issues of #421 are the execution source of truth; each one lists
+scope, dependencies and acceptance evidence.
 
-1. [prove MIDI-only host compatibility and pin the native toolchain (#422)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/422) — depends on nothing.
-2. [expose the shared Rust engine through a per-instance native API (#423)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/423) — depends on #422.
-3. [make Rust rendering and state handoff bounded and real-time safe (#424)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/424) — depends on #423.
-4. [add a plugin frontend with no SoundFonts or voice instruments (#425)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/425) — depends on #422.
-5. [embed the React editor and implement the versioned native bridge (#426)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/426) — depends on #422, #423, #425.
-6. [drive sequencing from DAW transport with sample-offset events (#427)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/427) — depends on #422, #423, #424.
-7. [implement host MIDI routing, input, recording and note ownership (#428)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/428) — depends on #423, #424, #427.
-8. [persist native project state and current patch-file migrations (#429)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/429) — depends on #423, #424, #425.
-9. [define stable host automation and performance controls (#430)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/430) — depends on #426, #427, #429.
-10. [verify musical parity and qualify supported DAWs (#431)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/431) — depends on #426, #428, #429, #430.
-11. [automate reproducible builds and distributable Windows packages (#432)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/432) — depends on #422, #425, #423, #429.
-12. [complete beta validation, documentation and public release (#433)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/433) — depends on #431, #432.
+| # | Issue | Depends on | Live 11 focus |
+| --- | --- | --- | --- |
+| 1 | [Prove MIDI-only host compatibility and pin the native toolchain (#422)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/422) | — | Answer L1–L10 with evidence; pin the Live build |
+| 2 | [Expose the shared Rust engine through a per-instance native API (#423)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/423) | #422 | Instances isolated across Live's worker threads |
+| 3 | [Make Rust rendering and state handoff bounded and real-time safe (#424)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/424) | #423 | Dense patches within Live's smallest buffer size |
+| 4 | [Add a plugin frontend with no SoundFonts or voice instruments (#425)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/425) | #422 | — (browser loop, fake bridge) |
+| 5 | [Embed the React editor and implement the versioned native bridge (#426)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/426) | #422, #423, #425 | L9, L10: keys, focus, DPI in Live's window |
+| 6 | [Drive sequencing from DAW transport with sample-offset events (#427)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/427) | #422, #423, #424 | L6, L7: stop/start, loop brace, tempo automation, playhead jumps |
+| 7 | [Implement host MIDI routing, input, recording and note ownership (#428)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/428) | #423, #424, #427 | L3–L5: the two-track routing, recording onto track B, CC fallback |
+| 8 | [Persist native project state and current patch-file migrations (#429)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/429) | #423, #424, #425 | Live set save/reopen with the editor never opened |
+| 9 | [Define stable host automation and performance controls (#430)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/430) | #426, #427, #429 | Parameters in Live's *Configure* list and automation lanes |
+| 10 | [Verify musical parity and qualify supported DAWs (#431)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/431) | #426, #428, #429, #430 | Full Live 11 matrix, L8 offline render |
+| 11 | [Automate reproducible builds and distributable Windows packages (#432)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/432) | #422, #423, #425, #429 | Install location Live scans; clean-machine rescan |
+| 12 | [Complete beta validation, documentation and public release (#433)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/433) | #431, #432 | The routing guide above, with screenshots |
 
-Dependency-ready tasks may proceed separately. Implementers branch from
-feature/vst3-plugin and target it with PRs; do not merge without the
-orchestrator's authorization. Follow repository checks: pnpm install,
-typecheck, Biome and relevant test files; see new regression tests fail
-before their fixes. Full-suite integration checks belong to the orchestrator.
-Browser-visible changes also require the configured live preview.
+Dependency-ready issues can run in parallel lanes. With the dependencies
+above, the waves are:
+
+| Wave | Issues | Notes |
+| --- | --- | --- |
+| 0 | #422 | Gate for everything. If L1 or L3 fails, stop and resolve scope first |
+| 1 | #423, #425 | Rust vs `app/`; no shared files |
+| 2 | #424, #426 | Rust vs C++ bridge and `app/`; coordinate on the C ABI header |
+| 3 | #427, #429 | Both touch the C++ processor; split files up front or run in sequence |
+| 4 | #428, #430, #432 | #428 and #430 both touch host adapters; schedule by file ownership |
+| 5 | #431 | Mostly user-run Live passes plus fixes |
+| 6 | #433 | Release; needs the user's authorization for the concrete artifact |
+
+The orchestrator runs `pnpm test:all` before each merge into
+`feature/vst3-plugin` and at the end of each wave.
 
 ## Release gates
 
-1. Zero-audio-bus shell scans, runs and routes notes/CC in two named hosts.
-2. Native behavior matches shared musical fixtures; callback safety and
+1. The shell scans, loads and processes in **Live 11 and REAPER** with the
+   bus layout settled in #422 (zero audio buses, or an approved silent
+   output), and routes notes and the agreed CC set to an instrument on
+   another track.
+2. Native behavior matches the shared musical fixtures. Callback safety and
    bounded capacity/overflow behavior have measured evidence.
-3. Closed-editor playback, offline host processing, timing discontinuities,
-   note release, recording, automation and independent instances pass.
-4. Projects/presets restore before editor creation; migrations and corrupt
-   state handling pass; stable IDs survive a simulated upgrade.
-5. Plugin assets contain no SoundFonts, synths, instrument UI or audio export.
-   Installed editor needs no checkout, dev server or internet.
-6. SDK validator and host qualification pass; clean-machine install,
+3. Closed-editor playback, offline processing (Live's Export and Freeze),
+   timing discontinuities, note release, recording, automation and
+   independent instances pass.
+4. Projects and presets restore before the editor is created; migrations and
+   corrupt-state handling pass; stable IDs survive a simulated upgrade of a
+   saved Live set.
+5. Plugin assets contain no SoundFonts, synths, instrument UI or audio
+   export. The installed editor needs no checkout, dev server or internet.
+6. The SDK validator and the host qualification pass; clean-machine install,
    update/uninstall, WebView2 handling, notices and signed artifacts pass.
-7. Beta blockers are resolved and release docs/downloads are verified.
-   Actual publishing requires the final artifact's release authorization.
+7. Beta blockers are resolved and release docs and downloads are verified.
+   Publishing needs the user's authorization for the final artifact.
 
-Do not claim sample-accurate automation until the pinned wrapper's parameter
-queue behavior is verified. Host optional timing, CC input mapping and MIDI
-output support must be qualified, with unsupported cases documented.
+Do not claim sample-accurate automation until the pinned wrapper's
+parameter-queue behavior is verified in Live. Host timing fields, CC input
+mapping and MIDI output support must be qualified per host, with
+unsupported cases documented rather than marked as passes.
 
-## References checked for this update
+## Open decisions
+
+Owned by the user; record each answer here and in the issue that needs it.
+
+| Decision | Needed by | Options |
+| --- | --- | --- |
+| Silent audio output if Live 11 rejects zero buses (L1) | #422 | Approve a silent stereo output bus, or drop Live 11 as primary host |
+| CC fallback if Live 11 drops VST3 CC output (L4) | #428 | Restrict envelopes to CC numbers Live passes; offer pitch bend/aftertouch alternatives; document the limitation |
+| Splitting voices to separate instruments (L5) | #428 | Per-channel input filter on track B if Live offers one; else one multitimbral instrument or a channel-filter device |
+| Dev build identity | #422 | Same class ID as release with a "(dev)" name, or a separate dev class ID |
+| Dev install location | #422 | VST3 system folder (needs admin, Live's default) or the Live 11.1+ VST3 custom folder |
+| Release install location | #432 | Per-user or system-wide installer |
+| Second qualified host | #431 | REAPER (default), or another Windows DAW the user also uses |
+
+After #422 settles the host wording, update the host lines in #421, #422 and
+#431 (they still say "identify the user's primary DAW").
+
+## References
+
+Checked for this update. Framework APIs, dependency versions, licenses and
+redistribution terms must be rechecked at the exact implementation pins.
 
 - [iPlug2 webviews](https://github.com/iPlug2/iPlug2/wiki/Using-WebViews)
 - [iPlug2 IWebView API](https://iplug2.github.io/docs/class_i_web_view.html)
 - [VST3 host timing context](https://steinbergmedia.github.io/vst3_doc/vstinterfaces/structSteinberg_1_1Vst_1_1ProcessContext.html)
 - [MIDI in VST3](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical%2BDocumentation/About%2BMIDI/Index.html)
 - [VST3 CC output events](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical%2BDocumentation/Change%2BHistory/3.6.12/LegacyMIDICCOutEvent.html)
+- [Ableton: Accessing the MIDI output of a VST plug-in](https://help.ableton.com/hc/en-us/articles/209070189-Accessing-the-MIDI-output-of-a-VST-plug-in) — the two-track routing
+- [Ableton: VST/AU plug-in doesn't appear in Live's Browser](https://help.ableton.com/hc/en-us/articles/115000349184) — plug-in sources and rescans
 
-Framework APIs, dependency versions, licenses and redistribution terms must
-be checked at the exact implementation pins. The old local SDK/toolchain
-versions do not establish a reproducible or qualified release environment.
+Community reports behind the L-table warnings (anecdotal; verify in #422):
+
+- [JUCE forum: VST3 MIDI plugins won't load in Ableton Live](https://forum.juce.com/t/vst3-midi-plugins-wont-load-in-ableton-live/36323) — zero-bus and category behaviour (L1, L2)
+- [JUCE forum: MIDI CC from VST3 in Ableton Live 11](https://forum.juce.com/t/midi-cc-from-vst3-in-ableton-live-11/51107) — CC output in Live 11.3 (L4)
+- [Ableton forum: VST3 custom folder in Live 11](https://forum.ableton.com/viewtopic.php?p=1799171) — custom folder reliability
