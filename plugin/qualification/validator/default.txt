@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: bd6ee84d3f96
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 7b0e2474ba5f
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
