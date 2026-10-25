@@ -265,6 +265,7 @@ int main(int argc, char** argv)
     const char* documents = argc >= 6 ? argv[5] : nullptr;
     RunTransportChecks(*module, host, argv[3], documents);
     RunHostMidiChecks(*module, host, argv[3], documents);
+    RunParameterChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }
   if (argc >= 7) RunStateChecks(*module, host, argv[5], argv[6]);

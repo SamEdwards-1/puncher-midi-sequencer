@@ -592,13 +592,15 @@ static void a_session_saved_before_a_parameter_existed_keeps_its_control_value(c
 
 static void a_parameter_id_from_a_newer_build_is_skipped_not_misread(const Json& documents)
 {
-  // A newer build's chunk: an id this build doesn't have, even a huge value
+  // A newer build's chunk: ids this build doesn't have (read as one of its
+  // own, they would switch CTRL's Hold or Transpose off)
   PreparedRestore prepared;
   const bool ok = Restored(WithParameters(Case(documents, "demo")["patch"],
-                                          {{kHostParamCount, 1.}, {4242, -7.}, {kParamSync, 1.}}),
+                                          {{kHostParamCount + kParamHold, 0.}, {4240 + kParamTranspose, 0.},
+                                           {kParamSync, 1.}}),
                            prepared);
-  Check(ok && prepared.controls.sync && prepared.controls.accentAmount == 33.5 &&
-          prepared.controls.mutedMask == 0b1001,
+  Check(ok && prepared.controls.sync && prepared.controls.hold && prepared.controls.transpose &&
+          prepared.controls.accentAmount == 33.5 && prepared.controls.mutedMask == 0b1001,
         "restore: unknown parameter IDs (a newer build's) are ignored; known ones apply");
   PreparedRestore clamped;
   Check(Restored(WithParameters(Case(documents, "demo")["patch"], {{kParamAccent, 1e300}, {kParamSolo, -9.}}),

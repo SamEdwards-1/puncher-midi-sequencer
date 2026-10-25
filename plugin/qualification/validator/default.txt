@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 1491956816b9
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: b0ec3adbd2d6
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -56,7 +56,18 @@ Info:       Out[0]: "MIDI Output" (Main-Default Active)
 
 [Scan Parameters]
 Info:  ===Scan Parameters ====================================
-Info:  This component does not export any parameters!
+Info:  This component exports 10 parameter(s)
+Info:     Parameter 000 (id=0): [title="Hold"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 001 (id=1): [title="Sync"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 002 (id=2): [title="Flip"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 003 (id=3): [title="Transpose"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 004 (id=4): [title="Mute 1"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 005 (id=5): [title="Mute 2"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 006 (id=6): [title="Mute 3"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 007 (id=7): [title="Mute 4"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 008 (id=8): [title="Solo"] [unit=""] [type = Discrete, default = 0.000000, unit = 0]
+Info:     Parameter 009 (id=9): [title="Accent"] [unit="vel"] [type = Discrete, default = 0.312500, unit = 0]
+Info:  No bypass parameter found. This is an instrument.
 [Succeeded]
 
 [MIDI Mapping]
@@ -216,13 +227,11 @@ Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ==========================
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Block, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Block, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 [Accuracy: Sample, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Sample, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Sample, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 -------------------------------------------------------------
@@ -291,13 +300,11 @@ Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ==========================
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Block, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Block, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 [Accuracy: Sample, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Sample, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Sample, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 -------------------------------------------------------------
@@ -384,6 +391,24 @@ ok   host MIDI: armed, input while the editor is closed waits, and the next edit
 ok   host MIDI: not armed, input while the editor is closed is dropped
 ok   host MIDI: no note stuck, offsets in block, no forced note-off
 host MIDI: input notes 2, CCs 1, ignored 0; auditions 2 (refused 1); deduped 1, retriggers 0, orphan note-offs 0
+--- host parameters (#430) ---
+ok   params A: setupProcessing 48 kHz, active
+ok   params A: the demo patch is acked
+ok   params B: setupProcessing 48 kHz, active
+ok   params B: the demo patch is acked
+ok   params: the host lists exactly the 10 frozen parameters (IDs, names, steps, defaults, units)
+ok   params: the demo has a note-on inside a block to automate around
+ok   params: a mute lane on for one sample mutes exactly the note on it (each point at its own sample, every point applied, not only the queue's last)
+ok   params: a second instance in the same blocks plays on untouched (isolation)
+ok   params: host automation reaches the editor as one controls message and is never sent back to the host
+params: point changes 9, render splits 2, late 0
+ok   params: an editor mute goes to the host as one begin/perform/end gesture
+ok   params: the host's echo of an editor gesture reaches neither the editor nor the host (no loop)
+ok   params: an editor change of solo gestures only solo, not the mute it restated
+ok   params C: setupProcessing 48 kHz, active
+ok   params C: the demo patch is acked
+ok   params: getState/setState brings every parameter back, read back by the host
+ok   params: no note stuck, offsets in block
 --- editor bridge (#426) ---
 ok   engine fixture read (native-events-v1.json)
 ok   the bundle carries Contents/Resources/web/index.html

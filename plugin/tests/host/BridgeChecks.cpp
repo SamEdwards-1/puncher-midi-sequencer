@@ -388,7 +388,11 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           "inputNotes", "inputCCs", "inputIgnored", "inputDiscarded",
                           "auditionsStarted", "auditionsRefused", "auditionsEnded",
                           "allNotesOffSent", "dedupedNoteOns", "retriggers", "orphanNoteOffs",
-                          "auditioning"})
+                          "auditioning",
+                          // host parameters (#430)
+                          "paramChanges", "paramSplits", "paramLate", "controlEdits",
+                          "hostChanges", "hostGestures", "param0", "param1", "param2", "param3",
+                          "param4", "param5", "param6", "param7", "param8", "param9"})
   {
     int64 value = -1;
     message->getAttributes()->getInt(key, value);

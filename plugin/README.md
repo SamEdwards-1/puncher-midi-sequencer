@@ -64,7 +64,7 @@ one orphans every saved set that used it.
 | iPlug2 four-char codes | `PnDv` (plug-in), `Pnch` (manufacturer); not used for the VST3 IDs |
 
 Frozen-for-release candidates: the reserved release class ID above, and the
-parameter IDs #430 adds. Saved state keys host parameters by ID (the chunk's
+parameter IDs below ("Host parameters"). Saved state keys host parameters by ID (the chunk's
 `PARM` section), so a parameter ID, once released, is never renumbered or
 reused; the chunk names no class ID, so a version bump of the plug-in alone
 never orphans a saved project (`StateChunkTest`'s frozen chunk).
@@ -81,8 +81,9 @@ silently binds a release, and both can be installed at once.
   (`PLUG_TYPE 1`) with `"0-0"` I/O and has no audio bus at all. The validator
   reports `Audio Buses: [0 In(s) => 0 Out(s)]`, `Event Buses: [1 In(s) => 1 Out(s)]`.
 - **Event buses: 16 channels each way** (`VST3_NUM_MIDI_*_CHANS=16`; iPlug2's
-  default is 1). `VST3_NUM_CC_CHANS=0`: no MIDI-CC-to-parameter mapping on
-  the input, which would add 2,080 hidden parameters to Live's list.
+  default is 1). `VST3_NUM_CC_CHANS=0` (`CMakeLists.txt`): no
+  MIDI-CC-to-parameter mapping on the input. See "Host parameters" for what
+  raising it would add to the host's parameter list.
 - **Subcategory `Instrument`** (iPlug2 would emit `Instrument|Synth` for
   `PLUG_TYPE 1`). Live has no VST MIDI-effect slot; an instrument loads on a
   MIDI track and gets clip MIDI, and the shell synthesises nothing, so not
@@ -208,6 +209,87 @@ as in the browser.
 
 Routing recipes and per-host limits are the qualification rows (section 16
 of `qualification/live11/` and `reaper/`); nothing here is a host claim.
+
+## Host parameters (#430)
+
+A deliberately small set, so Live's *Configure* list and automation lanes
+stay usable: the controls a performer plays live. **Frozen for release
+(candidates):** the ID is the VST3 ParamID and the PARM key in saved state;
+once released an ID is never renumbered, reused or repurposed, and new
+parameters only append. The table lives in `HostParams.h`; its frozen copy
+is `tests/fixtures/parameters-v1.txt` (StateChunkTest fails on any change
+but an append), and HostSmokeTest restates it against the bundle.
+
+| ID | Name | Range (plain) | Units | Default | Mirrors |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Hold | Off / On | | Off | the Hold action |
+| 1 | Sync | Off / On | | Off | the Sync action |
+| 2 | Flip | Off / On | | Off | the Flip action |
+| 3 | Transpose | Off / On | | Off | the Transpose action |
+| 4–7 | Mute 1 – Mute 4 | Off / On | | Off | voice 1–4 mute |
+| 8 | Solo | Off, Voice 1 … Voice 4 | | Off | the soloed voice |
+| 9 | Accent | 0 – 64, whole steps | vel | 20 | the accent amount (Settings) |
+
+All stepped and automatable; normalized = plain / steps (iPlug2's stepped
+mapping). Each is a *live* control: stored in the saved state (PARM, and
+CTRL as before), never in the patch, so automating one never adds an undo
+step or a patch revision. Not parameters, on purpose: patch fields such as
+per-voice transpose and velocity (the issue's first candidates; they are
+patch edits with undo and revisions, which native can't make without a new
+ABI), the selected voice, modulation-CC sending, audition and queued steps
+(transient, and routed separately). There is no Enabled/Bypass parameter:
+iPlug2 adds a bypass parameter only for effects, so the host's device
+on/off deactivates the plug-in or stops processing it (README "Host
+transport": bypass and deactivation release every note).
+
+**Who wins.** One rule: the last change to reach the process thread.
+- The process thread owns the controls as played (`EngineRunner`). The
+  editor's changes reach it at the next block start, and only the fields the
+  editor changed, so a field it merely restated can't overwrite automation
+  it hadn't seen yet. The host's points apply at their sample in the block.
+- Editor change: native sends the host one begin/perform/end gesture per
+  parameter whose value changed (`PuncherDev::SendHostGestures`), so Live
+  records automation and can undo it. A restore or host automation never
+  makes a gesture.
+- Host automation: applied on the process thread with no allocation, then
+  published to the main thread, which updates the controls, republishes the
+  saved state and pushes one `controls` message to an open editor. The
+  editor adopts it without sending anything back.
+- No loop: the host echoing an editor gesture through its queue applies the
+  same value, the bridge sees no difference and sends nothing. While a lane
+  plays, an editor change is overridden by the lane at its next point (the
+  host's own touch/latch rules decide when automation resumes).
+- State restore sets every parameter (PARM wins over CTRL; an unknown ID is
+  ignored; a missing one keeps CTRL's value, so a later addition needs no
+  chunk version) and the host's parameter values; patch edits never touch
+  parameters.
+
+**Granularity, found in the pinned iPlug2.** Its
+`IPlugVST3ProcessorBase::ProcessParameterChanges` reads only the **last
+point** of each parameter queue and reports it once per block (its offset
+goes to `OnParamChange`). So `PuncherDev::process` reads every queue itself
+before iPlug2 does, and `EngineRunner` applies each point at its own sample
+offset: the render is split there, a mute silences note-ons from that
+sample, and an action or accent change reaches the engine between the two
+renders (an event exactly on the point's sample hears the new value). Up to
+256 points a block; past that the last value per parameter applies at the
+block end (counted, `paramLate`). Points in a 0-sample flush call, a
+stopped block or a bypassed one apply at once (no notes to place).
+Audition (stopped transport) follows block granularity. **Not claimed:**
+sample-accurate automation in a DAW. That depends on how many points and
+which offsets the host sends; Live may send one point per block or ramp in
+steps. The qualification rows (section 17) are where it is measured.
+
+**`VST3_NUM_CC_CHANS` (left as is, an input to the user's decision).** The
+build sets it to 0 (`CMakeLists.txt`), not iPlug2's default of 1, so
+`IMidiMapping` offers the host no CC assignment and a DAW delivers no CC
+input at all (the validator's "MIDI Mapping: no assignment available"). The
+#428 CC input check passes only because HostSmokeTest pushes the wrapper's
+CC parameter (65538 + CC) directly. Each channel raised adds 130 more
+host-visible parameters (128 CCs, aftertouch, pitch bend; flags 0, so listed
+but not automatable) from ID 65538, in a "MIDI CC" unit, after the ten
+above: 1 channel lists 140 parameters, 16 list 2,090. The ten IDs, their
+state and the automation path don't change either way.
 
 ## Test generator and host report
 
@@ -337,6 +419,7 @@ the restored document.
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
 | `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): a note event and an `IMidiMapping` CC reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed |
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
+| `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the ten listed as frozen; a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
 None of these prove a DAW routes the MIDI; that is the user's pass in
@@ -344,10 +427,16 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
 
 ## Landmines
 
-- **Host CC input is channel 1 only** (`VST3_NUM_CC_CHANS` defaults to 1 in
-  the pinned iPlug2). Raising it adds 130 host-visible parameters per
-  channel (IDs from 65538), which changes what the DAW lists and automates:
-  a product decision, not a fix (#428 open item).
+- **No host CC input in this build.** `CMakeLists.txt` sets
+  `VST3_NUM_CC_CHANS=0` (iPlug2's default is 1), so no CC reaches the
+  plug-in from a DAW; the "channel 1" in the Host MIDI table is what 1 would
+  give. Raising it adds 130 host-visible parameters per channel (IDs from
+  65538, "Host parameters"): a product decision, not a fix (#428, #430).
+- **Host parameter IDs are frozen** (`HostParams.h`). Append only; a new
+  parameter extends `tests/fixtures/parameters-v1.txt`
+  (`PUNCHER_UPDATE_PARAMETER_FIXTURE=1`), HostSmokeTest's `kExpected` and
+  the README table. Read the host queue in `PuncherDev::process`, never in
+  `OnParamChange` (iPlug2 hands that only each queue's last point).
 - **Note ownership is shared with audition.** Owner bits 0–3 are the
   engine's voices, 4–7 the same voices auditioning (`EngineRunner.h`); a
   release that clears all bits instead of its own leaves the other owner's

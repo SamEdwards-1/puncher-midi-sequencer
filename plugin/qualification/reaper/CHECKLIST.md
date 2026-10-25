@@ -224,3 +224,27 @@ after each step.
    window, play R3's item, reopen: still recording, and the take landed.
    Repeat, saving the project before reopening and reloading it: the take
    is expected to be missing (README "Host MIDI").
+
+## 17. Host parameters and automation (#430)
+
+Same steps as the Live checklist's section 17, with REAPER's envelopes: the
+FX window's **Param** menu (or the track's envelope button) lists the
+plug-in's parameters. Read the host report's **paramChanges**,
+**paramSplits** and **hostGestures** after each step.
+
+1. **P1 Parameter list**: the list shows Hold, Sync, Flip, Transpose,
+   Mute 1–4 (Off/On), Solo (Off, Voice 1–4) and Accent (0–64 vel,
+   default 20), and nothing else. Record exactly what REAPER lists.
+2. **P2 Recording envelopes from the editor**: set the track's automation
+   mode to Write (then Touch and Latch), play, toggle Mute 2 and change the
+   accent in the editor: envelopes record the moves; **hostGestures** rises
+   once per change; undo removes a move.
+3. **P3 Playback**: mode Read: the editor follows the envelopes, voice 2
+   falls silent where the envelope says, no new points are written. A Mute 1
+   envelope on and off within one beat mutes the notes in the gap.
+4. **P4 Save and reopen**: values and envelopes come back; playback
+   matches P3.
+5. **P5 Editor closed**: close the FX window and play: the envelopes still
+   apply; reopening shows the current values.
+6. **P6 Offline render**: render (or freeze) with the envelopes: the notes
+   match a real-time take, gaps included; report **offline** = 1.

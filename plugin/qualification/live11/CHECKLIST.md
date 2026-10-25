@@ -322,7 +322,40 @@ each step (section 9).
    and reload it: the take is expected to be missing (it only reaches the
    saved patch once an editor records it; README "Host MIDI"). Record both.
 
-## 17. Decisions this pass informs
+## 17. Host parameters and automation (#430)
+
+The ten parameters are in `plugin/README.md` ("Host parameters"). Use the
+two-track set and the pattern from section 16, without
+`PUNCHER_TEST_GENERATOR`. Read the host report's **paramChanges**,
+**paramSplits** and **hostGestures** after each step.
+
+1. **P1 Configure list**: click the device's *Configure* button and touch
+   each control in the editor (Hold, Sync, Flip, Transpose, the four mutes,
+   solo, and the accent in Settings). Each appears in the device with its
+   name: Hold, Sync, Flip, Transpose, Mute 1–4 (Off/On), Solo (Off,
+   Voice 1–4) and Accent (0–64 vel, default 20). Nothing else appears,
+   and the list shows no other parameters (no "Bypass": an instrument has
+   none). Record exactly what Live lists.
+2. **P2 Recording automation from the editor**: arm automation (Live's
+   *Automation Arm*), play, and toggle Mute 2 and drag Accent in the editor.
+   Lanes appear for both with the moves where you made them;
+   **hostGestures** rises once per change. Undo (Ctrl+Z) removes a move.
+3. **P3 Playback**: play the recorded lanes with the editor open. The editor
+   shows the mute and accent following the lanes, voice 2 falls silent and
+   comes back where the lane says, and nothing echoes (no new automation
+   while not armed; **hostGestures** doesn't rise). Draw a lane that turns
+   Mute 1 on and off within one beat: the notes inside the gap are muted.
+4. **P4 Save and reopen**: save the set with the parameters away from their
+   defaults and the lanes in place, close, reopen. The values and lanes come
+   back; playback matches P3.
+5. **P5 Editor closed**: close the plug-in window and play the lanes. B
+   still follows them (mutes and accent); reopen the window: it shows the
+   current values.
+6. **P6 Offline export**: *Export Audio/Video* (or freeze track A) with the
+   lanes active. The rendered notes match a real-time recording of B over
+   the same bars, including the muted gaps; report **offline** = 1.
+
+## 18. Decisions this pass informs
 
 - **L1**: if zero buses fail in Live and the experiment works, decide
   whether a silent stereo output bus is acceptable (PLAN.md, Open decisions).

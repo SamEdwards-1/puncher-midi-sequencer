@@ -920,8 +920,9 @@ void PuncherDev::SendHostGestures(uint32_t edited)
     const double normalized =
       puncher::ParamNormalized(id, puncher::ControlPlain(mBridge.Controls(), id));
     BeginInformHostOfParamChange(idx);
-    SendParameterValueFromUI(idx, normalized);  // iPlug2's and VST3's value
-    InformHostOfParamChange(idx, normalized);   // performEdit
+    // sets iPlug2's and VST3's value and performs the edit (IPlugAPIBase's
+    // SendParameterValueFromUI calls InformHostOfParamChange): one perform
+    SendParameterValueFromUI(idx, normalized);
     EndInformHostOfParamChange(idx);
     mHostGestures++;
   }

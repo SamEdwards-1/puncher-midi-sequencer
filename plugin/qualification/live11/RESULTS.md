@@ -69,6 +69,12 @@ short note. Rerunning the pass means re-recording the versions.
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |
 | L4 R7 | CC numbers arriving on B vs `ccNumbersSent`; other message types arriving | 16 | awaiting user pass |
 | — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
+| — P1 | Configure list: the ten parameters with their names and ranges, nothing else | 17 | awaiting user pass |
+| — P2 | Automation lanes record from editor gestures; undo removes a move | 17 | awaiting user pass |
+| — P3 | Automation plays back (editor follows, no echo); a mute gap inside a beat | 17 | awaiting user pass |
+| — P4 | Automation and values survive save/reopen | 17 | awaiting user pass |
+| — P5 | Automation plays with the editor closed | 17 | awaiting user pass |
+| L8 P6 | Offline export/freeze follows the automation as real time does | 17 | awaiting user pass |
 
 ## Host report
 

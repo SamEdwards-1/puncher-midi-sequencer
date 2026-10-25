@@ -63,6 +63,12 @@ decided by the Live 11 results.
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |
 | L4 R7 | CC numbers in the log vs `ccNumbersSent`; other message types | 16 | awaiting user pass |
 | — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
+| — P1 | Parameter list (envelope chooser): the ten parameters with their names and ranges, nothing else | 17 | awaiting user pass |
+| — P2 | Envelopes record from editor gestures (Write/Touch/Latch); undo removes a move | 17 | awaiting user pass |
+| — P3 | Envelopes play back (editor follows, no echo); a mute gap inside a beat | 17 | awaiting user pass |
+| — P4 | Envelopes and values survive save/reopen | 17 | awaiting user pass |
+| — P5 | Envelopes play with the editor closed | 17 | awaiting user pass |
+| L8 P6 | Offline render follows the envelopes as real time does | 17 | awaiting user pass |
 
 ## Host report
 

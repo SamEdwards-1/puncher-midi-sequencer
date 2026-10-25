@@ -35,6 +35,11 @@ void RunTransportChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostAppli
 void RunHostMidiChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                        const char* fixture, const char* documents);
 
+/** HostSmokeTest's host parameter checks (#430): enumeration, automation at
+ *  its sample, isolation, gestures without echo, state; ParameterChecks.cpp. */
+void RunParameterChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                        const char* fixture, const char* documents);
+
 /**
  * Runs the bridge checks against two fresh instances from `module`.
  * `fixture` is packages/core/src/wasm/fixtures/native-events-v1.json (real

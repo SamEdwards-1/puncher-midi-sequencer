@@ -287,7 +287,9 @@ describe("host parameters through the bridge (#430)", () => {
     store.init()
 
     expect(store.playbackSettings.accentAmount).toBe(12)
-    expect(bridge.sent.some((message) => message.type === "accentAmount")).toBe(false)
+    expect(bridge.sent.some((message) => message.type === "accentAmount")).toBe(
+      false,
+    )
     expect(bridge.hostGestures).toEqual([])
   })
 
