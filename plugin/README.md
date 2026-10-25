@@ -105,11 +105,22 @@ shows the same fields. The report exists even if the editor is never opened.
 
 ## Editor (L10)
 
-A static HTML page (`resources/web/index.html`), compiled in as a string
-(the pinned iPlug2's release `LoadIndexHtml()` cannot find bundle resources
-on Windows). WebView2 user data goes to `%LOCALAPPDATA%\Puncher\dev\WebView2`,
-not iPlug2's shared `%APPDATA%\iPlug2\WebViewCache` and never beside the
-host exe. The React editor is #426.
+A static HTML page (`resources/web/index.html`), compiled in as a string.
+WebView2 user data goes to `%LOCALAPPDATA%\Puncher\dev\WebView2`, not
+iPlug2's shared `%APPDATA%\iPlug2\WebViewCache` and never beside the host
+exe. The React editor is #426.
+
+Loading files from the bundle (for #426): only the helper is broken. The
+pinned iPlug2's Release `LoadIndexHtml()` calls `LoadFile("index.html")`
+with no folder, and the Windows `LoadFile()` ignores the bundle ID
+(`IPlugWebViewEditorDelegate.h`, `IPlugWebView_win.cpp`). `LoadFile()` with
+an absolute path works: it maps that file's folder to
+`https://iplug.example/` (`SetVirtualHostNameToFolderMapping`), so sibling
+JS, CSS and fonts load too. So #426 copies the built editor into
+`<bundle>\Contents\Resources\web\` (a post-build step; iPlug2's VST3.cmake
+only creates the empty `Resources` folder) and calls
+`BundleResourcePath(path, gHINSTANCE)` + `web\index.html` → `LoadFile()`.
+No iPlug2 source edit is needed.
 
 ## Tests
 

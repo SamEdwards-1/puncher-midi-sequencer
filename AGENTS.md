@@ -114,8 +114,10 @@ Raw #343 captures live in a release asset, see
   the request identity.
 - **No VST3 SDKs in a fresh worktree.** `plugin/.deps/` (iPlug2, VST 3 SDK,
   WIL, WebView2 at the pins in `scripts/vst3/pins.json`) and `plugin/build/`
-  are gitignored; `pnpm vst3:build` fetches them. Never install a build into
-  a DAW folder; that is the user's step (`plugin/README.md`).
+  are gitignored; `pnpm vst3:build` fetches them. Never hand-edit `.deps`:
+  the one iPlug2 change is `SOURCE_EDITS` in `scripts/vst3/fetch.mjs`.
+  Never install a build into a DAW folder unless the user asks; that is
+  their step (`scripts/vst3/install-dev.ps1`, `plugin/README.md`).
 - **No raw captures in `performance/`.** `pnpm check` fails on any file over
   1 MB there (`scripts/check-evidence-size.mjs`); publish captures as a release asset.
 
