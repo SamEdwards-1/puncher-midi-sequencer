@@ -330,14 +330,15 @@ export const describePatch = (patch: PatchJSON, accentAmount: number) => {
  */
 export const soundStatus = (
   midiDeviceStore: Pick<MIDIDeviceStore, "outputNames">,
-  synthStore: Pick<SynthStore, "state" | "error" | "waiting">,
+  // null where there is no built-in synth (the plugin)
+  synthStore: Pick<SynthStore, "state" | "error" | "waiting"> | null,
 ): string | null => {
   const { all, voices } = midiDeviceStore.outputNames
   const chosen = [...all, ...voices]
   if (chosen.every((name) => name === null)) {
     return "Nothing is routed: an output has to be ticked in Settings → MIDI to hear anything"
   }
-  if (!chosen.includes(BUILTIN_OUTPUT)) {
+  if (synthStore === null || !chosen.includes(BUILTIN_OUTPUT)) {
     return null
   }
   switch (synthStore.state) {

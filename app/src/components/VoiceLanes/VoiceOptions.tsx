@@ -1,5 +1,4 @@
 import {
-  GM_PROGRAMS,
   MAX_PATTERN_LENGTH,
   VOICE_RULES,
   VoiceIndex,
@@ -12,22 +11,15 @@ import {
   Suspense,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { voiceStyle } from "../../design-system/SequencerPrimitives"
-import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatchSelector } from "../../hooks/usePatch"
-import {
-  useLinkedInstruments,
-  usePresetsPanel,
-} from "../../hooks/useSequencerView"
-import { useStores } from "../../hooks/useStores"
-import { instrumentName } from "../../localize/instrument"
+import { usePresetsPanel } from "../../hooks/useSequencerView"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import { BUILTIN_OUTPUT } from "../../stores/MIDIDeviceStore"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { FitSelect } from "../Scale/ScalePicker"
 import {
   COMPACT,
@@ -41,15 +33,8 @@ import {
   StripRow,
   useStripFolds,
 } from "../Strip/Strip"
-import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
-import {
-  LinkVariantIcon,
-  LinkVariantOffIcon,
-  VolumeHighIcon,
-  VolumeOffIcon,
-} from "../ui/mdi"
 import { paceOptions } from "../ui/PaceIcon"
 import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
@@ -62,13 +47,6 @@ const PresetsPanel = lazy(() =>
     default: PresetsPanel,
   })),
 )
-
-// the 128 General MIDI programs, named in the language shown
-const instrumentOptions = (localized: Parameters<typeof instrumentName>[0]) =>
-  GM_PROGRAMS.map((_, value) => ({
-    value,
-    label: instrumentName(localized, value),
-  }))
 
 // a control as tall as the strip's others, what it holds in its middle
 const ROW_HEIGHT = "flex h-[var(--midiseq-control-height,1.7rem)] items-center"
@@ -547,9 +525,8 @@ export const PatternLength: FC<{ voiceIndex: VoiceIndex; sheet?: boolean }> = ({
 }
 
 /**
- * The voice's instrument, one field with the link that gives every voice
- * this one's instrument, and beside it the button that mutes the built-in
- * synth. Then its channel. In the strip each is under its name; in the ⋯ panel and
+ * The voice's instrument — the platform's InstrumentField, where it has one
+ * (InstrumentField.tsx in the browser) — then its channel. In the strip each is under its name; in the ⋯ panel and
  * a phone's sheet, each is a row, its name beside it, the sheet's controls
  * big enough for a finger. `part` is the one of them it draws, as each
  * folds behind ⋯ on its own.
@@ -561,143 +538,21 @@ const ChannelInstrument: FC<{
 }> = ({ voiceIndex, layout, part }) => {
   const voices = usePatchSelector((patch) => patch.voices)
   const voice = voices[voiceIndex]
-  const { editVoice, editVoicesProgram, editVoicesPrograms } = usePatchEditor()
+  const { editVoice } = usePatchEditor()
   const localized = useLocalization()
-  const options = useMemo(() => instrumentOptions(localized), [localized])
-  // linked, a voice's instrument is every voice's; each voice's own from
-  // before is kept, to give back when they are unlinked
-  const [linkedFrom, setLinkedFrom] = useLinkedInstruments()
-  const syncInstruments = linkedFrom !== null
-  const setProgram = (program: number) =>
-    syncInstruments
-      ? editVoicesProgram(program)
-      : editVoice(voiceIndex, { program })
-  // An instrument only means something to the built-in synth: the voice
-  // reaches it when it is one of the outputs, or the voice's own. Otherwise
-  // it is shown but can't be changed.
-  const { midiDeviceStore } = useStores()
-  const outputNames = useMobxGetter(midiDeviceStore, "outputNames")
-  // the built-in synth's tick among the outputs in MIDI settings
-  const builtInOn = outputNames.all.includes(BUILTIN_OUTPUT)
-  const playsBuiltIn =
-    builtInOn || outputNames.voices[voiceIndex] === BUILTIN_OUTPUT
+  const { InstrumentField } = usePlatformUI()
   const target = (setting: VoiceSetting) =>
     ({ kind: "voice", voice: voiceIndex, setting }) as const
   const rows = layout !== "strip"
   const sheet = layout === "sheet"
-  // in a sheet the bar is as tall as the controls, each button as wide
-  const button = sheet ? "w-11!" : undefined
-  const icon = sheet ? 18 : 16
 
   return (
     <>
-      {part === "instrument" && (
-        <StripRow label={localized["sequencer-voice-instrument"]} sheet={rows}>
-          <div
-            className={cn(
-              "flex min-w-0 items-center",
-              sheet ? "gap-group" : "gap-bar",
-            )}
-          >
-            {/* the instrument, the link that gives it to every voice and the
-              built-in synth's mute, one filled field as the others are (a
-              ds-field-button, components.css): square where they meet */}
-            <div
-              className={cn(
-                "flex min-w-0 items-stretch",
-                sheet && "flex-1",
-                // on the ⋯ panel's ground, which is the buttons' own, the
-                // buttons take the field's, so the group still reads as one
-                layout === "panel" &&
-                  "[--midiseq-button-bg:var(--midiseq-field-bg,var(--midiseq-background))]",
-              )}
-              data-instrument-group
-            >
-              <StripPart
-                target={target("program")}
-                className={sheet ? "min-w-0 flex-1" : "w-[9.5rem]"}
-              >
-                {(shown) => (
-                  <ComboBox
-                    aria-label={localized["sequencer-voice-instrument"]}
-                    className={cn(COMPACT, "rounded-e-none")}
-                    value={shown(voice.program)}
-                    options={options}
-                    // muted, it has nothing to play the instrument
-                    disabled={!playsBuiltIn}
-                    onChange={setProgram}
-                  />
-                )}
-              </StripPart>
-              {/* a broken link while each voice has its own, as they do to
-                begin with */}
-              <IconButton
-                aria-label={localized["sequencer-voice-sync-instruments"]}
-                aria-pressed={syncInstruments}
-                title={localized["sequencer-voice-sync-instruments"]}
-                active={syncInstruments}
-                disabled={!playsBuiltIn}
-                data-instrument-link
-                className={cn("ds-field-button h-auto rounded-none", button)}
-                onClick={() => {
-                  if (linkedFrom === null) {
-                    // linked, the voices take this one's instrument, keeping
-                    // their own
-                    const own = voices.map((each) => each.program)
-                    if (own.some((program) => program !== voice.program)) {
-                      editVoicesProgram(voice.program)
-                    }
-                    setLinkedFrom(own)
-                  } else {
-                    // unlinked, each still on the shared instrument has its own
-                    // back; one added while linked has none to go back to, and
-                    // one that left it since (an undo, another file) keeps
-                    // what it has
-                    const back = voices.map((each, index) =>
-                      each.program === voice.program &&
-                      linkedFrom[index] !== undefined
-                        ? linkedFrom[index]
-                        : each.program,
-                    )
-                    if (
-                      back.some(
-                        (program, index) => program !== voices[index].program,
-                      )
-                    ) {
-                      editVoicesPrograms(back)
-                    }
-                    setLinkedFrom(null)
-                  }
-                }}
-              >
-                {syncInstruments ? (
-                  <LinkVariantIcon size={icon} />
-                ) : (
-                  <LinkVariantOffIcon size={icon} />
-                )}
-              </IconButton>
-              {/* the built-in synth muted, the group's last part */}
-              <IconButton
-                aria-label={localized["sequencer-synth-mute"]}
-                aria-pressed={!builtInOn}
-                title={localized["sequencer-synth-mute-hint"]}
-                active={!builtInOn}
-                className={cn("ds-field-button h-auto rounded-s-none", button)}
-                onClick={() =>
-                  midiDeviceStore.toggleOutput(BUILTIN_OUTPUT, !builtInOn)
-                }
-              >
-                {builtInOn ? (
-                  <VolumeHighIcon size={icon} />
-                ) : (
-                  <VolumeOffIcon size={icon} />
-                )}
-              </IconButton>
-            </div>
-          </div>
-        </StripRow>
+      {/* only where a synth plays instruments: the browser's slot, none in
+        the plugin (platform/PlatformUI.tsx) */}
+      {part === "instrument" && InstrumentField !== null && (
+        <InstrumentField voiceIndex={voiceIndex} layout={layout} />
       )}
-
       {part === "channel" && (
         <StripControl
           label={localized["sequencer-voice-channel"]}

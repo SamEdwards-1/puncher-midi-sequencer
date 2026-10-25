@@ -23,6 +23,9 @@ site/.env.local
 # MuseScore_General SoundFont, fetched at build time rather than kept in git
 app/public/soundfonts/
 
+# the VST3 editor's build (pnpm --dir app build:plugin), copied into the plugin by #426
+app/dist-plugin/
+
 # Agent tool state (Claude Code, Codex): local settings, hooks, worktrees.
 # Only each tool's launch.json is shared: AGENTS.md starts the preview from it.
 # Both spellings, since Codex's folder is .Codex on this checkout.

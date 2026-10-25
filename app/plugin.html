@@ -1,0 +1,20 @@
+<!doctype html>
+<!--
+  The VST3 plugin editor's page (src/plugin/main.tsx), built by
+  vite.plugin.config.ts into dist-plugin/ with relative URLs: no icons,
+  manifest, analytics or remote assets, since the installed editor runs from
+  local files with no server or internet (plugin/PLAN.md).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- no icon file to ship; this stops the webview asking for favicon.ico -->
+    <link rel="icon" href="data:," />
+    <title>Puncher</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/plugin/main.tsx"></script>
+  </body>
+</html>

@@ -32,8 +32,8 @@ export const MIDISettings: FC = () => {
   const localized = useLocalization()
   const format = useFormat()
   const { synthStore } = useStores()
-  const synthState = useMobxGetter(synthStore, "state")
-  const synthError = useMobxGetter(synthStore, "error")
+  const synthState = useMobxGetter(synthStore ?? undefined, "state")
+  const synthError = useMobxGetter(synthStore ?? undefined, "error")
   const {
     isSupported,
     hasAccess,

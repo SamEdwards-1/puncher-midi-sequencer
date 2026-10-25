@@ -3,7 +3,7 @@ import {
   MIN_ACCENT_AMOUNT,
   sequenceCCs,
 } from "@midiseq/core"
-import { FC, useMemo } from "react"
+import { FC, Suspense, useMemo } from "react"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
@@ -20,8 +20,8 @@ import {
   useCurrentLanguage,
   useLocalization,
 } from "../../localize/useLocalization"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { IMPORT_SNAPS } from "../../stores/ImportSettingsStore"
-import { SETTINGS_TABS } from "../../stores/SettingsTabStore"
 import { THEME_MODES, ThemeKind, themesOfKind } from "../../theme/Theme"
 import { ExportOptions } from "../FileMenu/ExportOptions"
 import { Button } from "../ui/Button"
@@ -31,7 +31,6 @@ import { Dialog } from "../ui/Dialog"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { MIDISettings } from "./MIDISettings"
-import { SoundFontSettings } from "./SoundFontSettings"
 
 // The licences of what the editor is built from, put together when it is
 // built (scripts/generate-notices.mjs) and served beside it.
@@ -277,7 +276,11 @@ const AboutSettings: FC = () => (
 export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   // General the first time, then the group that was open last
   const { settingsTab } = useStores()
-  const tab = useMobxGetter(settingsTab, "tab")
+  const saved = useMobxGetter(settingsTab, "tab")
+  // the platform's tabs: the plugin has no SoundFont or Web MIDI ones, so a
+  // tab saved by the browser that it lacks opens on the first
+  const { settingsTabs, SoundFontSettings } = usePlatformUI()
+  const tab = settingsTabs.includes(saved) ? saved : settingsTabs[0]
   const setTab = settingsTab.set
   const localized = useLocalization()
 
@@ -293,7 +296,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
           focus rings'; on a phone a row over the page, scrolled sideways,
           which leaves the page the dialog's whole width (1.4.10) */}
       <nav className="-m-1.5 flex flex-none gap-1 overflow-x-auto p-1.5 sm:w-28 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto">
-        {SETTINGS_TABS.map((name) => (
+        {settingsTabs.map((name) => (
           <button
             key={name}
             type="button"
@@ -317,8 +320,11 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
           <ThemeSettings />
         ) : tab === "midi" ? (
           <MIDISettings />
-        ) : tab === "soundfont" ? (
-          <SoundFontSettings />
+        ) : tab === "soundfont" && SoundFontSettings !== null ? (
+          // the browser's slot loads with its first showing
+          <Suspense fallback={null}>
+            <SoundFontSettings />
+          </Suspense>
         ) : tab === "export" ? (
           <ExportSettings />
         ) : tab === "import" ? (

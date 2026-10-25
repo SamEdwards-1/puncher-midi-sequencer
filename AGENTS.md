@@ -108,6 +108,15 @@ Raw #343 captures live in a release asset, see
   itself stays as drawn); the two built-in ones in `styles.css` are
   hand-set. `theme/themes.test.ts` fails on any theme below. A new text or
   edge colour pair goes in that table.
+- **Plugin editor composition.** The VST3 editor (`app/plugin.html`,
+  `app/src/plugin/`) composes `AppStore` over the native bridge with no
+  synth, SoundFont, audio export or browser player. Shared code
+  (`AppStore`, `platform/Platform.ts`, components) may import those only as
+  types; browser-only UI goes through the `platform/PlatformUI.tsx` slots.
+  `pnpm --dir app build:plugin` (to `app/dist-plugin/`) fails on any audio
+  module or asset that gets in (`app/scripts/pluginBundleCheck.ts`).
+  `pnpm --dir app dev:plugin` serves it with the fake native bridge
+  (`?bridge=none` shows the missing-bridge error).
 - **Batch replies.** Batch senders commit resident-patch identity on send; the
   only recovery from a worker-side rejection is terminating the worker, so
   never reply to a batch request without results or an error packet carrying
