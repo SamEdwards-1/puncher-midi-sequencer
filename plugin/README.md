@@ -150,6 +150,18 @@ as PatchJSON (the document native keeps) and as the engine's MSQB message
 it, so the document and the engine can't disagree. The Rust library links
 statically with `+crt-static` (iPlug2 builds `/MT`).
 
+**Cost per edit.** That check runs on the main thread (Live's UI thread)
+for every patch the editor sends, and the editor sends one per change,
+drags included. It is linear in the patch: measured for
+`midiseq_document_prepare` alone in a release build (#429 review), about
+2 ms for the demo patch (16 KB), 7 ms at 50 KB, 40 ms at 400 KB, 110 ms at
+1.1 MB and 0.9 to 1.4 s at the 11.6 MB maximum (300,000 envelope points),
+on top of the editor message's own check and publishing the saved state.
+Patches people draw are tens of KB, so edits stay well inside a frame; a
+patch past about 1 MB would make the host's UI hitch on each edit. If such
+patches turn up, prepare off the main thread and ack when done, or coalesce
+the editor's sends during a drag (`BridgePlayer.setPatch`).
+
 ### Saved state (#429)
 
 `StateChunk.{h,cpp}` (format and invariants in the header): a versioned,

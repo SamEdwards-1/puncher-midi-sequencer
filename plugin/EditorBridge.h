@@ -17,7 +17,9 @@
 // - A patch is validated in full (#429): its document through the browser's
 //   own file checks, shared with state restore (StateChunk.h), and the
 //   engine plays the patch derived from that document, so what native keeps
-//   and saves is what plays.
+//   and saves is what plays. It runs here, on the main thread, linear in
+//   the patch: ~2 ms for a drawn patch, ~1 s at the 11.6 MB maximum (the
+//   measurements and the way out are in plugin/README.md, "Cost per edit").
 // - An ack is built only once the request is in effect: for a patch, after
 //   the engine holds it (midiseq_engine_create / _swap_patch on this side;
 //   the process thread does not touch the engine until #424/#427 add the
