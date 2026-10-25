@@ -81,11 +81,18 @@
 //   allocates, so it can't run on the process thread, and must not overlap a
 //   process call on the same engine. On request, the process thread lends
 //   the engine at the end of a real-time block that left it stopped (no
-//   note held, nothing pending), and touches it no more until
-//   TakeRuntimeExport returns it. A host start during that window (a few
-//   microseconds for a normal patch) waits a block and is counted
-//   (loanDelayedBlocks). Offline blocks never lend. So the export is always
-//   the last stopped state; while the host plays, nothing new is exported.
+//   note held, nothing pending). The loan is a state machine on mLoan:
+//   none -> requested (control) -> lent (process) -> exporting (control,
+//   TakeRuntimeExport) -> none (control). Until the control side moves it to
+//   exporting, a block that needs the engine (offline, or the host playing)
+//   takes it back (lent -> requested), so a start never waits for OnIdle and
+//   keeps its downbeat. Once exporting, the process thread touches the
+//   engine no more until it is returned: an offline block waits for that
+//   (a few microseconds), a real-time start waits a block and is counted
+//   (loanDelayedBlocks). Offline blocks never lend. A loan of an engine a
+//   restore has replaced is returned unexported. So the export is always
+//   the last stopped state of the current project; while the host plays,
+//   nothing new is exported.
 #pragma once
 
 #include "HostTransport.h"
@@ -265,7 +272,9 @@ public:
    * If the engine is lent: exports its stopped runtime (an MSQB restore
    * message, midiseq_engine_snapshot_export) into `out`, sets `generation`
    * to RuntimeGeneration() as it was when lent, returns the engine. False
-   * when not lent (or the export failed; the loan ends either way).
+   * when not lent (never lent, or taken back by the process thread), when
+   * the lent engine is one a restore has replaced, or when the export
+   * failed; the loan ends in every case it was lent.
    */
   bool TakeRuntimeExport(std::vector<uint8_t>& out, uint64_t& generation);
   /** +1 whenever the process thread changes what an export would hold
@@ -395,7 +404,7 @@ private:
   Ring<InputEvent, kInputRing> mInputRing;
 
   // the runtime-export loan: control requests, process lends, control returns
-  static constexpr uint32_t kLoanNone = 0, kLoanRequested = 1, kLoanLent = 2;
+  static constexpr uint32_t kLoanNone = 0, kLoanRequested = 1, kLoanLent = 2, kLoanExporting = 3;
   std::atomic<uint32_t> mLoan{kLoanNone};
   std::atomic<MidiseqEngine*> mLoanEngine{nullptr};
   std::atomic<uint64_t> mLoanGeneration{0};
@@ -404,6 +413,7 @@ private:
   // control side only
   bool mCreated = false;
   uint32_t mSeed = kSeed;
+  MidiseqEngine* mLatestEngine = nullptr;  // the engine last handed over: active, or pending
   RunnerControls mControls;
 
   // process thread only

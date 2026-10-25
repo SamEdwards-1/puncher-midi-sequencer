@@ -891,7 +891,7 @@ void the_process_thread_never_allocates_or_frees()
   host.Run(*runner, 4096, {512});
   {
     // a runtime export (#429): lent at a stopped block end, exported and
-    // returned on the control side, a start delayed while lent
+    // returned on the control side, a start that takes the loan back
     runner->RequestRuntimeExport();
     host.Block(*runner, 512);
     host.playing = true;
@@ -1102,10 +1102,24 @@ void audition_input_and_transport_still_work_after_a_restore()
   Host host;
   host.playing = false;
   host.Block(*runner, 512);
+  // an audition sounding when the restore lands, and host input arriving
+  // with the block that adopts it
+  const std::vector<MidiseqEvent> held = {Note(0., true, 0, 62), Note(4., false, 0, 62)};
+  runner->SubmitAudition(held.data(), 2, 4.);
+  host.Block(*runner, 512);
   MidiseqPatch* patch = Prepared(gRandom);
   MidiseqSnapshot* snapshot = Snapshot(PlayedRuntime(gRandom, 2.));
   runner->SubmitRestore(patch, snapshot, EngineRunner::kSeed);
+  runner->QueueInput(10, 0x90, 65, 98);
+  const int64_t restoreAt = host.samples;
   host.Block(*runner, 512);
+  const std::vector<Ev> cut = {{0, 0x80, 62, 0}};
+  Check(Window(host.events, restoreAt, host.samples) == cut && !runner->Stats().auditioning.load() &&
+          runner->Stats().forcedNoteOffs.load() == 0 && runner->Stats().restoresAdopted.load() == 1,
+        "a restore ends a sounding audition with its own note-off at the block start");
+  puncher::InputEvent first{};
+  Check(runner->PopInput(first) && first.status == 0x90 && first.data1 == 65,
+        "input arriving with the restore's block is still handed on");
   runner->Service();  // frees the replaced engine
   // audition (#428)
   const std::vector<MidiseqEvent> audition = {Note(0., true, 0, 60), Note(0.5, false, 0, 60)};
@@ -1173,8 +1187,13 @@ void the_saved_runtime_is_the_last_stopped_state_and_round_trips_through_a_resto
         "save, restore, save through the runner: the same runtime comes back");
 }
 
-void a_host_start_while_the_engine_is_lent_waits_a_block_and_leaves_nothing_stuck()
+void a_host_start_while_the_engine_is_lent_takes_it_back_and_keeps_the_downbeat()
 {
+  // The lend lasts until the next OnIdle (tens of ms). A start in that window
+  // used to leave the engine alone for a block and then start it from the
+  // host's position, so the first block's notes (the downbeat) never played.
+  // The process thread now takes back a loan the control side hasn't begun
+  // exporting.
   auto runner = NewRunner(gDemo);
   Host host;
   host.playing = false;
@@ -1184,20 +1203,85 @@ void a_host_start_while_the_engine_is_lent_waits_a_block_and_leaves_nothing_stuc
   host.playing = true;
   host.ppq = 0.;
   const int64_t at = host.samples;
-  host.Block(*runner, 512);
-  Check(Window(host.events, at, host.samples).empty() && runner->Stats().starts.load() == 0 &&
-          runner->Stats().loanDelayedBlocks.load() == 1,
-        "a host start while the engine is lent leaves the engine alone for that block, counted");
+  host.Run(*runner, 24000, {512});
+  const auto want = Oracle(gDemo, 0., 24000, 48000., 120.);
+  const std::vector<Ev> got = Window(host.events, at, host.samples);
+  if (!(got == want)) Diff(got, want);
+  Check(got == want && runner->Stats().starts.load() == 1 &&
+          runner->Stats().loanDelayedBlocks.load() == 0,
+        "a host start while the engine is lent takes it back: every note on time, the downbeat too");
   std::vector<uint8_t> bytes;
   uint64_t generation = 0;
-  Check(runner->TakeRuntimeExport(bytes, generation) && !bytes.empty(), "the export completes");
-  host.Run(*runner, 24000, {512});
-  Check(runner->Stats().starts.load() == 1 && Count(host.events, IsOn) > 0,
-        "the next block starts the engine from the host's position");
+  Check(!runner->TakeRuntimeExport(bytes, generation) && bytes.empty(),
+        "and the control side finds no loan to export from");
   host.playing = false;
-  host.Block(*runner, 512);
+  host.Block(*runner, 512);  // stopped: lent again (the request stands)
+  Check(runner->TakeRuntimeExport(bytes, generation) && !bytes.empty(),
+        "the next stopped block lends it again");
   Check(Stuck(host.events) == 0 && runner->Stats().engineErrors.load() == 0,
         "nothing stuck, no engine error");
+}
+
+void an_offline_render_never_waits_for_a_loan_the_idle_timer_hasnt_returned()
+{
+  // A loan made by a stopped real-time block is returned only by OnIdle. An
+  // offline render that starts before then (or with the main thread busy
+  // driving the render) must still play every note from its first block.
+  auto runner = NewRunner(gRandom);
+  Host host;
+  host.playing = false;
+  host.Block(*runner, 512);
+  runner->RequestRuntimeExport();
+  host.Block(*runner, 512);  // lent; no OnIdle runs from here on
+  host.offline = true;
+  host.playing = true;
+  host.ppq = 0.;
+  const int64_t at = host.samples;
+  host.Run(*runner, 2 * 24000, {4096});
+  const auto want = Oracle(gRandom, 0., 2 * 24000, 48000., 120.);
+  const std::vector<Ev> got = Window(host.events, at, host.samples);
+  if (!(got == want)) Diff(got, want);
+  Check(got == want && runner->Stats().loanDelayedBlocks.load() == 0,
+        "an offline render during a loan plays what it plays with none, from its first block");
+}
+
+void a_loan_from_the_engine_a_restore_replaced_is_never_exported()
+{
+  // OnIdle adopts a host restore before servicing the runtime. A loan the
+  // process thread made from the old engine just before must not become the
+  // restored project's RUNT (the old project's runtime beside the new
+  // document, kept until the next stop).
+  auto runner = NewRunner(gRandom);
+  Host host;
+  host.playing = false;
+  host.Block(*runner, 512);
+  runner->RequestRuntimeExport();
+  host.Block(*runner, 512);  // the old engine (seed 1) is lent
+  MidiseqPatch* patch = Prepared(gRandom);
+  MidiseqSnapshot* snapshot = nullptr;
+  runner->SubmitRestore(patch, snapshot, 7);
+  std::vector<uint8_t> bytes;
+  uint64_t generation = 0;
+  Check(!runner->TakeRuntimeExport(bytes, generation) && bytes.empty(),
+        "the old engine's loan is returned without an export");
+  host.Block(*runner, 512);  // the restored engine is adopted
+  Check(runner->Stats().restoresAdopted.load() == 1, "and the restore is adopted");
+  // the restored engine's own runtime, as a fresh engine at seed 7 exports it
+  MidiseqPatch* fresh = Prepared(gRandom);
+  MidiseqEngineConfig config{sizeof(MidiseqEngineConfig), MIDISEQ_ABI_VERSION, 7u,
+                             EngineRunner::kEngineEvents, 20.};
+  MidiseqEngine* engine = nullptr;
+  midiseq_engine_create(&config, &fresh, &engine);
+  MidiseqBytes* exported = nullptr;
+  midiseq_engine_snapshot_export(engine, &exported, nullptr);
+  const uint8_t* data = nullptr;
+  size_t size = 0;
+  midiseq_bytes_data(exported, &data, &size);
+  const std::vector<uint8_t> want(data, data + size);
+  midiseq_bytes_destroy(exported);
+  midiseq_engine_destroy(engine);
+  Check(ExportRuntime(*runner, host) == want && !want.empty(),
+        "the next export is the restored engine's runtime");
 }
 
 // --- #428: note ownership, panic, audition, host MIDI input -----------------
@@ -1513,7 +1597,9 @@ int main(int argc, char** argv)
   a_restore_while_playing_releases_held_notes_then_plays_the_restored_patch();
   audition_input_and_transport_still_work_after_a_restore();
   the_saved_runtime_is_the_last_stopped_state_and_round_trips_through_a_restore();
-  a_host_start_while_the_engine_is_lent_waits_a_block_and_leaves_nothing_stuck();
+  a_host_start_while_the_engine_is_lent_takes_it_back_and_keeps_the_downbeat();
+  an_offline_render_never_waits_for_a_loan_the_idle_timer_hasnt_returned();
+  a_loan_from_the_engine_a_restore_replaced_is_never_exported();
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
   a_held_key_started_again_sends_its_note_off_first();
   an_audition_releases_its_notes_at_its_length();
