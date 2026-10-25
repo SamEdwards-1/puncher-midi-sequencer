@@ -3,7 +3,7 @@ import {
   MIN_ACCENT_AMOUNT,
   sequenceCCs,
 } from "@midiseq/core"
-import { FC, Suspense, useMemo } from "react"
+import { FC, useMemo } from "react"
 import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
@@ -321,10 +321,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
         ) : tab === "midi" ? (
           <MIDISettings />
         ) : tab === "soundfont" && SoundFontSettings !== null ? (
-          // the browser's slot loads with its first showing
-          <Suspense fallback={null}>
-            <SoundFontSettings />
-          </Suspense>
+          <SoundFontSettings />
         ) : tab === "export" ? (
           <ExportSettings />
         ) : tab === "import" ? (

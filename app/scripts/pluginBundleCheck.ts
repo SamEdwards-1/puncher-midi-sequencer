@@ -62,6 +62,9 @@ export const FORBIDDEN_MODULES: readonly { rule: string; test: RegExp }[] = [
     "platform/browser",
     "platform/browserUI",
     "components/App/App",
+    // dev only (plugin/main.tsx's import.meta.env.DEV gate): a production
+    // editor holding it could talk to the fake instead of the plugin
+    "plugin/fakeNativeBridge",
   ].map((path) => ({ rule: `module src/${path}`, test: appModule(path) })),
 ]
 

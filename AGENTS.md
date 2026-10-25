@@ -114,7 +114,8 @@ Raw #343 captures live in a release asset, see
   (`AppStore`, `platform/Platform.ts`, components) may import those only as
   types; browser-only UI goes through the `platform/PlatformUI.tsx` slots.
   `pnpm --dir app build:plugin` (to `app/dist-plugin/`) fails on any audio
-  module or asset that gets in (`app/scripts/pluginBundleCheck.ts`).
+  module or asset, or the fake bridge, that gets in
+  (`app/scripts/pluginBundleCheck.ts`).
   `pnpm --dir app dev:plugin` serves it with the fake native bridge
   (`?bridge=none` shows the missing-bridge error).
 - **Batch replies.** Batch senders commit resident-patch identity on send; the

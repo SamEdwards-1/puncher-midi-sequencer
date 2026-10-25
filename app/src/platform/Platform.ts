@@ -7,7 +7,7 @@
  * - the browser app (`stores/RootStore.ts`, `platform/browser.ts`): the
  *   SequencerPlayer, Web MIDI, browser autosave, the built-in synth and its
  *   SoundFonts;
- * - the VST3 plugin editor (`plugin/`, `platform/plugin.ts`): playback and
+ * - the VST3 plugin editor (`plugin/createPluginStore.ts`): playback and
  *   MIDI go through the native bridge; no synth, SoundFont, audio export,
  *   Web MIDI permission or browser autosave recovery is ever built.
  *

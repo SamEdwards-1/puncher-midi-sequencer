@@ -97,6 +97,22 @@ describe("the plugin editor's composition", () => {
     expect(store.player.acknowledged).toBe(1)
   })
 
+  it("sends an undo back to native's own patch, which native no longer has", () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(bridge, { storage: null })
+    store.init()
+    const adopted = store.sequencerStore.patch
+
+    store.history.push()
+    store.sequencerStore.patch = { ...adopted, tempo: 97 }
+    store.history.undo()
+
+    // undo restores the very object native sent; native is at 97 and must
+    // hear about it, or the editor and the plugin disagree
+    expect(store.sequencerStore.patch).toBe(adopted)
+    expect(bridge.patch).toBe(adopted)
+  })
+
   it("shows the transport only as native reports it", () => {
     const bridge = new FakeNativeBridge({ deliver: () => {} })
     store = new PluginStore(bridge, { storage: null })

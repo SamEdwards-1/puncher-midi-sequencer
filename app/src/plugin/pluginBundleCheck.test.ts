@@ -63,6 +63,12 @@ describe("the plugin bundle check", () => {
     ])
   })
 
+  it("rejects the fake native bridge, which a production editor would talk to instead of the plugin", () => {
+    expect(rules([chunk([`${APP}/plugin/fakeNativeBridge.ts`])])).toEqual([
+      "module src/plugin/fakeNativeBridge",
+    ])
+  })
+
   it("rejects SoundFont files, audio workers and absolute or remote URLs", () => {
     expect(
       rules([

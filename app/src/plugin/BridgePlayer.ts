@@ -39,7 +39,8 @@ export class BridgePlayer implements Player {
   // the editor's patch revision, which native acknowledges
   private revision = 0
   private acked = 0
-  // the patch native last sent, not echoed back when the store adopts it
+  // the patch native just sent, not echoed back when the store adopts it;
+  // cleared by the next setPatch, whichever patch that is
   private fromNative: PatchJSON | null = null
   private beat = 0
   private readonly unsubscribe: () => void
@@ -96,7 +97,13 @@ export class BridgePlayer implements Player {
 
   // === Settings: patch, actions, outputs, step ===
   setPatch = (patch: PatchJSON) => {
-    if (patch === this.fromNative) return
+    // Skips only the one echo of adopting it. Undo can later restore that
+    // same object after an edit native already has, and that must be sent.
+    if (patch === this.fromNative) {
+      this.fromNative = null
+      return
+    }
+    this.fromNative = null
     this.revision += 1
     this.bridge.send({ type: "patch", revision: this.revision, patch })
   }
