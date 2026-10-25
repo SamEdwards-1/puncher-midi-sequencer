@@ -608,8 +608,9 @@ void PuncherDev::OnIdle()
     const std::string js = "window.puncherStatus && window.puncherStatus(" + StatusJson() + ")";
     EvaluateJavaScript(js.c_str());
   }
-  // host MIDI input: to the editor's recorder, or dropped with no editor.
-  // A probe-driven bridge (connected, no webview) drains it itself.
+  // host MIDI input: to the editor's recorder; with no editor, held while
+  // the recorder is armed, else dropped (TakeInputMessages). A probe-driven
+  // bridge (connected, no webview) drains it itself.
   if (mEditorView == EditorView::Bundle || !mBridge.Connected())
   {
     SyncBridgeEpoch();
@@ -727,6 +728,13 @@ std::string PuncherDev::TransportSnapshot() const
 std::vector<std::string> PuncherDev::TakeInputMessages()
 {
   std::vector<std::string> messages;
+  // Armed with no editor connected (closed, or still loading): the take
+  // waits in EngineRunner's input ring for the next editor, which re-arms
+  // from ready.recording before this input reaches it. The ring is fixed
+  // (kInputRing); once full, the process thread counts inputOverflow and
+  // drops, never blocking. Nothing reaches the saved state until an editor
+  // records it (README "Host MIDI": a project saved first loses the take).
+  if (!mBridge.Connected() && mBridge.Recording().armed) return messages;
   puncher::InputEvent batch[puncher::EditorBridge::kMaxInputBatch];
   size_t count = 0;
   puncher::InputEvent event;

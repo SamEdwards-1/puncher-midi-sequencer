@@ -285,6 +285,33 @@ describe("host MIDI through the bridge (#428)", () => {
     ])
   })
 
+  it("keeps a take armed across the editor closing: notes played while closed land once it reopens", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    store.recorder.setTarget(2)
+    store.recorder.setRecording(true)
+    expect(bridge.recording).toEqual({ armed: true, target: 2 })
+
+    // the editor closes mid-take: its page and stores are gone
+    bridge.close()
+    store.dispose()
+    store = null
+    bridge.input([[0x90, 67, 100]])
+    expect(bridge.recording.armed).toBe(true)
+
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(store.recorder.isRecording).toBe(true)
+    expect(store.sequencerStore.patch.steps[2].notes).toEqual([67])
+    const last = sentPatches(bridge).at(-1)
+    expect(last?.type === "patch" ? last.patch.steps[2].notes : null).toEqual([
+      67,
+    ])
+  })
+
   it("records a knob on the step native was playing at the knob's sample, not the record target", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), { storage: null })

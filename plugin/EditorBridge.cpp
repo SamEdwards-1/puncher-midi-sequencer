@@ -18,7 +18,8 @@ constexpr uint64_t kMaxSafeInteger = 9007199254740991ull;  // 2^53 - 1, JS's lim
 const char* const kCapabilities[] = {
   "patch", "actions", "listening", "panic", "transportSnapshots", "diagnostics",
   // #428: previewStep/stopPreview through the host's MIDI out, and host
-  // MIDI input forwarded as `input` messages
+  // MIDI input forwarded as `input` messages (with `recording`, the arm
+  // state kept for a take that outlives the editor)
   "audition", "input",
 };
 
@@ -302,6 +303,8 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   ready["epoch"] = mEpoch;
   ready["patch"] = mPatch;  // null for a fresh instance
   ready["controls"] = ControlsJson();
+  // #428: the editor re-arms its recorder from this before any held input
+  ready["recording"] = {{"armed", mRecording.armed}, {"target", mRecording.target}};
   out.push_back(Dump(ready));
 }
 
@@ -535,6 +538,20 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       mCounters.accepted++;
       out.push_back(Ack(requestId));
     }
+  }
+  else if (type == "recording")
+  {
+    // #428: the recorder's arm state and target (RecordState)
+    const Json* armed = field("armed");
+    const Json* target = field("target");
+    if (!armed || !armed->is_boolean() || !target || !IsIndex(*target, kMaxSteps))
+    {
+      Reject(requestId, "malformed", "armed must be a boolean and target 0 to 63", out);
+      return;
+    }
+    mRecording = {armed->get<bool>(), static_cast<int>(Count(*target))};
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
   }
   else if (type == "stopPreview")
   {

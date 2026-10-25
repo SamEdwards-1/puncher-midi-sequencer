@@ -81,6 +81,19 @@ struct TransportDisplay
   bool auditioning = false;
 };
 
+/**
+ * The editor's MIDIRecorder arm state and record target (#428), as the
+ * editor last sent it (`recording`). Kept natively, across editor closes,
+ * so a take survives one: while armed with no editor connected, PuncherDev
+ * holds stamped host input in EngineRunner's input ring, and the next
+ * editor re-arms from `ready.recording` before that input reaches it.
+ */
+struct RecordState
+{
+  bool armed = false;
+  int target = 0;  // 0..63
+};
+
 /** Counters for diagnostics and tests; they only grow. */
 struct BridgeCounters
 {
@@ -149,6 +162,7 @@ public:
   uint64_t Revision() const { return mRevision; }
   bool HasEngine() const { return mRunner && mRunner->HasEngine(); }
   const BridgeControls& Controls() const { return mControls; }
+  const RecordState& Recording() const { return mRecording; }
   const BridgeCounters& Counters() const { return mCounters; }
   const Json& Patch() const { return mPatch; }
 
@@ -172,6 +186,7 @@ private:
   uint64_t mEpoch = 0;
   int64_t mResyncedAt = -1;  // the revision a resync was last sent at
   bool mPanicPending = false;
+  RecordState mRecording;  // survives Disconnect and hello: a closed editor's take
   Json mPatch;  // null until the first accepted patch
   BridgeControls mControls;
   BridgeCounters mCounters;

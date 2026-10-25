@@ -284,6 +284,14 @@ each step (section 9).
    aftertouch). Do the CCs arrive with their values and channels unchanged?
    The CC fallback, if Live drops some, is a decision (PLAN.md, Open
    decisions), not a fix in the plug-in.
+8. **R8 Recording with the editor closed**: press Record in the editor,
+   close the plug-in window, play track A's clip from R3 with the
+   transport running, then reopen the window. The editor is still
+   recording and the clip's notes and CC sweep land as in R3 (the plug-in
+   holds up to 2048 messages while closed; more are counted as
+   **inputOverflow**). Then repeat, but save the set *before* reopening
+   and reload it: the take is expected to be missing (it only reaches the
+   saved patch once an editor records it; README "Host MIDI"). Record both.
 
 ## 17. Decisions this pass informs
 

@@ -64,6 +64,7 @@ short note. Rerunning the pass means re-recording the versions.
 | L6 R5 | Audition while stopped: plays the step, cut by another step and by start | 16 | awaiting user pass |
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |
 | L4 R7 | CC numbers arriving on B vs `ccNumbersSent`; other message types arriving | 16 | awaiting user pass |
+| — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
 
 ## Host report
 

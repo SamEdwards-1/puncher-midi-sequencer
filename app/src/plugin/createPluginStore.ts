@@ -10,6 +10,7 @@
  * plugin bundle check enforces it.
  */
 import { PatchJSON, withPatchName } from "@midiseq/core"
+import { reaction } from "mobx"
 import type { AppPlatform } from "../platform/Platform"
 import { FileService } from "../services/FileService"
 import { AppStore, AppStoreOptions } from "../stores/AppStore"
@@ -45,14 +46,31 @@ export const createPluginPlatform = (
 export class PluginStore extends AppStore {
   declare readonly player: BridgePlayer
   private readonly stopListening: () => void
+  private readonly stopRecordingSync: () => void
 
   constructor(
     private readonly connection: BridgeConnection,
     options: PluginStoreOptions = {},
   ) {
     super(createPluginPlatform(connection, options), options)
-    const { patch, revision } = connection.ready
+    const { patch, revision, recording } = connection.ready
     if (patch !== null) this.adopt(patch, revision)
+    // A take the last editor left armed (#428): re-armed before the input
+    // native held for it arrives (connect resolves on `ready`, and this
+    // store subscribes in the same task, before native's next message).
+    if (recording?.armed === true) {
+      this.recorder.setTarget(recording.target)
+      this.recorder.setRecording(true)
+    }
+    // native keeps the arm state, so a closed editor's take can wait for
+    // the next one; created after the re-arm, which native already knows
+    this.stopRecordingSync = connection.has("input")
+      ? reaction(
+          () => [this.recorder.isRecording, this.recorder.target] as const,
+          ([armed, target]) =>
+            connection.send({ type: "recording", armed, target }),
+        )
+      : () => {}
     this.stopListening = connection.subscribe((message) => {
       if (message.type === "patch") this.adopt(message.patch, message.revision)
       // host MIDI input (#428): what Web MIDI input drives in the browser,
@@ -82,6 +100,8 @@ export class PluginStore extends AppStore {
   }
 
   override dispose() {
+    // first: the recorder's teardown must not tell native the take ended
+    this.stopRecordingSync()
     this.stopListening()
     super.dispose()
     this.connection.dispose()

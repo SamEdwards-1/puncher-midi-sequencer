@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 384694e8fa3c
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: db2a68b14134
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -381,6 +381,8 @@ ok   host MIDI: the snapshot says an audition is playing
 ok   host MIDI: an audition's shared key: one note-on, one note-off when the last voice lets go
 ok   host MIDI: stopPreview releases the audition at the next block
 ok   host MIDI: an audition asked while the host plays is refused
+ok   host MIDI: armed, input while the editor is closed waits, and the next editor re-arms then gets it
+ok   host MIDI: not armed, input while the editor is closed is dropped
 ok   host MIDI: no note stuck, offsets in block, no forced note-off
 host MIDI: input notes 2, CCs 1, ignored 0; auditions 2 (refused 1); deduped 1, retriggers 0, orphan note-offs 0
 --- editor bridge (#426) ---

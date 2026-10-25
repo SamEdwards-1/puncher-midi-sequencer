@@ -58,6 +58,7 @@ decided by the Live 11 results.
 | L6 R5 | Audition while stopped: plays the step, cut by another step and by play | 16 | awaiting user pass |
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |
 | L4 R7 | CC numbers in the log vs `ccNumbersSent`; other message types | 16 | awaiting user pass |
+| — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
 
 ## Host report
 

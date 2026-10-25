@@ -198,3 +198,7 @@ after each step.
    channel in the log; silent until play, seek or loop.
 7. **R7 CC numbers and message types (L4)**: which CC numbers the log
    shows vs the report's **ccNumbersSent**; any other message types.
+8. **R8 Recording with the editor closed**: press Record, close the FX
+   window, play R3's item, reopen: still recording, and the take landed.
+   Repeat, saving the project before reopening and reloading it: the take
+   is expected to be missing (README "Host MIDI").

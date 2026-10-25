@@ -177,8 +177,20 @@ editor hands them to its `MIDIInput` (its filter applies) and `MIDIRecorder`,
 which records against the stamp (`BridgePlayer.stepProgress`), so a take is
 timed by the host transport and lands as normal patch edits (one undo
 entry, native revisions). No thru: input is never echoed to the output, so
-routing track B back to A can't loop. The recorder lives in the editor: with
-the editor closed, input is dropped (`inputUndelivered`) and nothing records.
+routing track B back to A can't loop.
+
+**Recording with the editor closed.** The recorder lives in the editor, so
+the editor sends its arm state and record target (`recording`) and native
+keeps it (`EditorBridge::Recording`). While armed with no editor open, the
+stamped input stays in `EngineRunner`'s input ring (2048 messages; past that
+it is dropped and counted as `inputOverflow`, never blocking the process
+thread). The next editor re-arms from `ready.recording`, then receives the
+held input and records it against its stamps. Not armed, input with no
+editor is dropped (`inputUndelivered`). Limits: the take reaches the patch,
+and so the saved state, only once an editor records it, so a project saved
+(or closed) before the editor reopens loses it; a reopened take starts
+fresh on the record target. A native recorder writing the patch itself is
+the follow-up that lifts both (qualification row R8).
 
 **Audition** (`previewStep`). The editor sends the step's events (the core's
 `stepEvents`, as the browser player's fallback) and its length; native plays
@@ -258,9 +270,9 @@ Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
 | `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
-| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping, ordering, filtering and bypass discard |
+| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
-| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): a note event and an `IMidiMapping` CC reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing |
+| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): a note event and an `IMidiMapping` CC reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed |
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~15.8 MB patch round trips, stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 

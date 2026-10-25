@@ -32,7 +32,10 @@
  * - Host MIDI (#428): native forwards the plug-in's host MIDI input as
  *   `input` messages, each stamped on the process thread with the step and
  *   beats into it at its sample; the editor hands them to its MIDIInput, so
- *   its MIDIRecorder records against the host's timeline. Audition
+ *   its MIDIRecorder records against the host's timeline. The editor sends
+ *   the recorder's arm state (`recording`); while armed with no editor
+ *   open, native holds the input, and `ready.recording` re-arms the next
+ *   editor before that input arrives, so a take survives closing. Audition
  *   (`previewStep`) carries the step's events, worked out here with the
  *   core's stepEvents as the browser's player does; native plays them out
  *   of the host's MIDI out while the host is stopped.
@@ -81,7 +84,7 @@ export type BridgeCapability =
   | "transportCommands"
   /** previewStep / stopPreview through the plugin's MIDI out (#428) */
   | "audition"
-  /** host MIDI input forwarded as `input` messages (#428) */
+  /** host MIDI input forwarded as `input` messages, and `recording` kept (#428) */
   | "input"
 
 export type ErrorCode =
@@ -123,6 +126,8 @@ export type EditorMessage =
       events: AuditionWireEvent[]
     }
   | { type: "stopPreview" }
+  /** the MIDIRecorder's arm state and target, kept natively (RecordState) */
+  | { type: "recording"; armed: boolean; target: number }
   | { type: "actions"; actions: Partial<EngineActions> }
   | { type: "selectedVoice"; voice: VoiceIndex }
   /** listening controls, never written into the patch */
@@ -185,6 +190,12 @@ export interface ReadyMessage {
   /** null for a fresh instance: native starts from the editor's patch */
   patch: PatchJSON | null
   controls: NativeControls
+  /**
+   * The recorder's arm state as the last editor sent it (#428; absent from
+   * a native without "input"). Armed, the editor re-arms at `target` before
+   * the input native held while no editor was open reaches it.
+   */
+  recording?: { armed: boolean; target: number }
 }
 
 export type NativeMessage =
@@ -311,7 +322,12 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
         isActions(m.controls.actions) &&
         (m.controls.solo === null || isVoice(m.controls.solo)) &&
         Array.isArray(m.controls.muted) &&
-        m.controls.muted.every(isVoice)
+        m.controls.muted.every(isVoice) &&
+        (m.recording === undefined ||
+          (isObject(m.recording) &&
+            typeof m.recording.armed === "boolean" &&
+            isCount(m.recording.target) &&
+            m.recording.target <= 63))
         ? (m as unknown as ReadyMessage)
         : null
     case "ack":

@@ -7,7 +7,8 @@
  * one step a beat. It records every wire message it was sent, for tests.
  * Host MIDI (#428): it checks auditions as native does (sounding nothing)
  * and `input` stands in for the host's MIDI input, stamped as native
- * stamps it.
+ * stamps it; after `close` it is held while the recorder is armed, for the
+ * next editor, as native holds it.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -57,6 +58,9 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "audition",
   "input",
 ]
+
+/** EngineRunner::kInputRing: the input native holds while no editor is open. */
+export const FAKE_INPUT_RING = 2048
 
 const isInteger = (value: unknown, from: number, to: number) =>
   Number.isInteger(value) &&
@@ -151,7 +155,24 @@ export class FakeNativeBridge implements NativeBridge {
       epoch: this.epoch,
     }))
     if (this.session !== "") this.push({ type: "input", events })
+    // as native: with no editor, held while armed (its input ring, full at
+    // FAKE_INPUT_RING, counted), else dropped
+    else if (this.recording.armed)
+      for (const event of events)
+        if (this.held.length < FAKE_INPUT_RING) this.held.push(event)
+        else this.inputOverflow += 1
   }
+
+  /** the editor closed (native's CloseWindow): its session ends */
+  close() {
+    this.session = ""
+  }
+
+  /** the recorder's arm state, as the editor last sent it */
+  recording = { armed: false, target: 0 }
+  /** input dropped because the held input filled up */
+  inputOverflow = 0
+  private held: InputWireEvent[] = []
 
   /** the auditions native was asked to play, in order */
   readonly auditions: { step: number; lengthBeats: number; events: number }[] =
@@ -182,7 +203,15 @@ export class FakeNativeBridge implements NativeBridge {
         epoch: this.epoch,
         patch: this.patch,
         controls: this.controls,
+        recording: { ...this.recording },
       })
+      // what native held while no editor was open: at its next idle tick,
+      // a task after `ready` (the editor's store subscribes before then)
+      if (accepted && this.held.length > 0) {
+        const events = this.held
+        this.held = []
+        setTimeout(() => this.push({ type: "input", events }), 0)
+      }
       return
     }
     if (this.session === "" || message.session !== this.session) {
@@ -275,6 +304,18 @@ export class FakeNativeBridge implements NativeBridge {
         return
       case "stopPreview":
         if (!this.capabilities.includes("audition")) break
+        ack()
+        return
+      case "recording":
+        if (!this.capabilities.includes("input")) break
+        if (
+          typeof message.armed !== "boolean" ||
+          !isInteger(message.target, 0, 63)
+        ) {
+          this.error(message.requestId, "malformed", "Bad recording state")
+          return
+        }
+        this.recording = { armed: message.armed, target: message.target }
         ack()
         return
       case "panic":

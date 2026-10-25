@@ -409,7 +409,8 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
 // IMidiMapping) reaches the editor's side stamped and is never echoed;
 // panic sends note-offs then All Notes Off per used channel; an audition
 // plays while stopped with exact note ownership, ends at its length and at
-// stopPreview, and is refused while playing. Recording itself (MIDIRecorder
+// stopPreview, and is refused while playing; input while the editor is
+// closed waits for the next editor only while armed. Recording itself (MIDIRecorder
 // in the editor) is app/src/plugin/pluginStore.test.ts.
 
 void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath)
@@ -565,6 +566,41 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
   Block(sim);
   const auto end = ProbeStatus(host, *sim.connection);
   Check(end.at("auditionsRefused") == 1, "host MIDI: an audition asked while the host plays is refused");
+
+  // --- the editor closes mid-take: input waits for the next editor ---------
+  // (a hello in another protocol ends the session, as CloseWindow does)
+  const auto hello = [&](int protocol) {
+    const auto r = ProbePost(host, *sim.connection,
+                             Json({{"msg", "PNCH"}, {"body", {{"type", "hello"}, {"protocol", protocol}}}}).dump());
+    return r.empty() ? Json() : Json::parse(r[0], nullptr, false);
+  };
+  replies = post({{"type", "recording"}, {"armed", true}, {"target", 3}});
+  const bool armedAcked =
+    replies.size() == 1 && Json::parse(replies[0], nullptr, false).value("type", "") == "ack";
+  hello(0);
+  sim.in.addEvent(noteOn(20, 67, 0.8f));
+  Block(sim);
+  sim.in.clear();
+  drain(input, transport);
+  const bool heldWhileClosed = input.is_null();
+  Json ready = hello(1);
+  session = ready.value("session", "");
+  drain(input, transport);
+  Check(armedAcked && heldWhileClosed &&
+          ready.value("recording", Json()) == Json({{"armed", true}, {"target", 3}}) && input.is_array() &&
+          input.size() == 1 && input[0]["data"][1] == 67,
+        "host MIDI: armed, input while the editor is closed waits, and the next editor re-arms then gets it");
+  post({{"type", "recording"}, {"armed", false}, {"target", 3}});
+  hello(0);
+  sim.in.addEvent(noteOn(20, 68, 0.8f));
+  Block(sim);
+  sim.in.clear();
+  drain(input, transport);
+  ready = hello(1);
+  session = ready.value("session", "");
+  drain(input, transport);
+  Check(input.is_null() && ready.value("recording", Json()).value("armed", true) == false,
+        "host MIDI: not armed, input while the editor is closed is dropped");
   Check(Stuck(sim.events) == 0 && sim.badOffsets == 0 && end.at("forcedNoteOffs") == 0,
         "host MIDI: no note stuck, offsets in block, no forced note-off");
   std::printf("host MIDI: input notes %lld, CCs %lld, ignored %lld; auditions %lld (refused %lld); deduped "
