@@ -24,9 +24,10 @@
 //   a note is held, because each would forget it without a note-off; only
 //   stop and panic release held notes. The browser's engine differs here
 //   (its start restarts over held notes); keep the refusal native-only.
-// - Real-time safety (#424): create, reserve_events, reset and the prepare
-//   functions allocate (control side). Adoption, controls, queue, start,
-//   render, stop, panic, status and capacity allocate and free nothing:
+// - Real-time safety (#424): create, reserve_events, the prepare functions
+//   and export_snapshot allocate (control side). Adoption, controls, queue,
+//   reset (#429), start, render, stop, panic, status and capacity allocate
+//   and free nothing:
 //   every process-side store is reserved at creation or preparation to the
 //   bounds in model.rs (MAX_STEP_ENVELOPES is enforced here, by
 //   prepare_patch). native/tests/abi.rs and the max-patch stress test
@@ -437,16 +438,14 @@ impl Instance {
     /// Returns the transport to a new instance's state (stopped, RNG at the
     /// creation seed). Actions, selected voice and accent are kept: they are
     /// control settings the host re-sends, not playback state. Refused
-    /// (State) while a note is held. Allocates; control side.
+    /// (State) while a note is held. In place, allocating and freeing
+    /// nothing (#429): the host transport (#441) resets on the process
+    /// thread, so every play from the top renders the same notes.
     pub fn reset(&mut self) -> Result<(), InstanceError> {
         if self.held_notes() > 0 {
             return Err(InstanceError::State);
         }
-        let mut fresh = Engine::initial(&self.engine.index.patch, self.seed);
-        fresh.actions = self.engine.state.actions.clone();
-        fresh.selected_voice = self.engine.state.selected_voice;
-        self.engine.state = fresh;
-        self.engine.reserve();
+        self.engine.reset_in_place(self.seed);
         Ok(())
     }
     /// Applies performance controls, with the binary `controls` record's

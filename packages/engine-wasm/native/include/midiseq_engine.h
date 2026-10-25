@@ -21,10 +21,11 @@
  *   control/process handoff is #424's job).
  * - Control side vs process thread. Functions marked [control] allocate or
  *   free and belong off the audio callback: prepare, destroy, create,
- *   reserve_events, reset. Functions marked [process] allocate and free
- *   nothing, engine included (#424): swap_patch and swap_snapshot are O(1)
- *   swaps that hand the previous patch/state back for destruction on the
- *   control side, and start, render, stop and panic run on storage that
+ *   reserve_events, the document functions and snapshot export. Functions
+ *   marked [process] allocate and free nothing, engine included (#424):
+ *   swap_patch and swap_snapshot are O(1) swaps that hand the previous
+ *   patch/state back for destruction on the control side, and reset (since
+ *   ABI 2), start, render, stop and panic run on storage that
  *   create and prepare reserved to fixed bounds (4 voices, 64 steps, 16
  *   notes, MIDISEQ_MAX_STEP_ENVELOPES). They take no locks and do no I/O.
  * - Patches and snapshots arrive as MSQB v1 command messages (the browser's
@@ -214,6 +215,10 @@ MidiseqResult midiseq_engine_reserve_events(MidiseqEngine* engine,
  * Return the transport to a new engine's state: stopped, RNG at the creation
  * seed. Actions, selected voice and accent are kept. MIDISEQ_ERR_STATE while
  * a note is held: stop or panic first.
+ * [process] since ABI 2 (#429): in place, allocating and freeing nothing,
+ * so the host transport can reset at every play from the top and render
+ * the same notes each time — also after a restored snapshot, whose RNG a
+ * reset replaces with the creation seed (see midiseq_engine_snapshot_export).
  */
 MidiseqResult midiseq_engine_reset(MidiseqEngine* engine);
 

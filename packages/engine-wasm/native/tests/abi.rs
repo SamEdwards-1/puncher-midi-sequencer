@@ -561,6 +561,39 @@ fn adoption_controls_and_status_allocate_and_free_nothing() {
         midiseq_engine_destroy(engine);
     }
 }
+#[test]
+fn reset_allocates_nothing_and_replays_what_a_new_engine_plays_even_after_a_restore() {
+    // The host transport (#441) resets on the process thread at every play
+    // from the top; a reset that allocated would break #424's contract, and
+    // one that missed any state would make two plays differ.
+    for case in &cases() {
+        let name = case["name"].as_str().unwrap();
+        let fresh = engine_for(case, None, 4096);
+        start(fresh, 0.0);
+        let expected = render_through(fresh, 12.0, 4096);
+
+        let engine = engine_for(case, None, 4096);
+        // played, stopped, then a mid-play snapshot restored over it
+        start(engine, 0.0);
+        render_through(engine, 5.0, 4096);
+        stop(engine, 5.0);
+        adopt(engine, &base64(case["snapshotMessage"].as_str().unwrap()));
+        let mut buffer = vec![MidiseqEvent::default(); 4096];
+        let mut written = 0;
+        unsafe { midiseq_engine_stop(engine, 6.0, buffer.as_mut_ptr(), 4, &mut written) };
+        let count = allocations(|| unsafe {
+            assert_eq!(midiseq_engine_reset(engine), MIDISEQ_OK);
+        });
+        assert_eq!(count, 0, "{name}: reset allocations");
+        assert_eq!(status(engine), (0.0, 0, 0), "{name}");
+        start(engine, 0.0);
+        assert_eq!(render_through(engine, 12.0, 4096), expected, "{name}");
+        unsafe {
+            midiseq_engine_destroy(fresh);
+            midiseq_engine_destroy(engine);
+        }
+    }
+}
 /// Renders to `to` until done into `buffer`, inside an allocation count.
 fn render_quietly(engine: *mut MidiseqEngine, to: f64, buffer: &mut [MidiseqEvent]) -> usize {
     let mut written = 0;
