@@ -118,8 +118,10 @@ Read these in the editor (or the host report) and paste them into RESULTS.md:
 ## 9. Editor open, closed, never opened (#422)
 
 1. **Never opened**: delete the plug-in from track A, drag it on again, do
-   not open its editor. Play: does track B get notes? (The host report file
-   keeps updating without the editor.)
+   not open its editor. Play: does track B get notes? (The host report keeps
+   updating without the editor. Live may keep the deleted device alive for
+   Undo, so the new one can write `host-report-2.txt`; read the newest:
+   `Get-ChildItem $env:LOCALAPPDATA\Puncher\dev\host-report*.txt | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content`)
 2. **Open**: open the editor, play: notes on B?
 3. **Closed**: close the editor, play: notes on B?
 

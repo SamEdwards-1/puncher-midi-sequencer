@@ -62,7 +62,9 @@ installed it to) so it is never mistaken for the shipping layout.
 - **Host report**: `%LOCALAPPDATA%\Puncher\dev\host-report.txt`, rewritten
   every second while the plug-in is loaded, editor open or not. Paste it into
   the results when a row asks for it:
-  `Get-Content $env:LOCALAPPDATA\Puncher\dev\host-report.txt`
+  `Get-Content $env:LOCALAPPDATA\Puncher\dev\host-report.txt`. Each live
+  instance gets the lowest free number (`host-report-2.txt` for a second
+  one; the editor's **Host report file** row names it).
 - **The MIDI pattern**: channels 1–4 in turn, one eighth note each at the
   host tempo; before each note CC 1, CC 11, CC 74, CC 20 (undefined), pitch
   bend and channel aftertouch on that channel. Notes C4 E4 G4 C5 (60 64 67 72)

@@ -20,7 +20,32 @@ static_assert(std::atomic<uint64_t>::is_always_lock_free, "HostStats must be loc
 
 namespace {
 
-std::atomic<int> gInstanceCounter{0};
+// Host-report instance numbers: bit n-1 set = number n is held by a live
+// instance in this DLL. The lowest free number, not a running count, so two
+// live instances never write the same report file (a count that is
+// decremented on destruction hands out a number still in use once instances
+// die out of order), and the first live instance is always 1
+// (host-report.txt), even after a host's scan instance came and went.
+std::atomic<uint64_t> gReportSlots{0};
+
+int ClaimReportNumber()
+{
+  uint64_t used = gReportSlots.load();
+  for (;;)
+  {
+    if (~used == 0) return 65;  // all 64 taken: overflow instances share 65
+    int slot = 0;
+    while (used & (uint64_t{1} << slot)) slot++;
+    if (gReportSlots.compare_exchange_weak(used, used | (uint64_t{1} << slot)))
+      return slot + 1;
+  }
+}
+
+void ReleaseReportNumber(int number)
+{
+  if (number >= 1 && number <= 64)
+    gReportSlots.fetch_and(~(uint64_t{1} << (number - 1)));
+}
 
 uint64_t NowMs()
 {
@@ -107,9 +132,9 @@ END_IPLUG_NAMESPACE
 PuncherDev::PuncherDev(const InstanceInfo& info)
 : Plugin(info, MakeConfig(kNumParams, kNumPresets))
 {
-  mInstanceNumber = ++gInstanceCounter;
+  mInstanceNumber = ClaimReportNumber();
   // One report per live instance number; the first is host-report.txt. The
-  // experiment is its own DLL with its own counter, so it needs its own stem.
+  // experiment is its own DLL with its own numbers, so it needs its own stem.
 #ifdef PUNCHER_EXPERIMENT_SILENT_STEREO_OUT
   const std::string stem = "\\host-report-silent-out";
 #else
@@ -122,7 +147,8 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
   mEditorInitFunc = [&]() {
     // Inline HTML, not files: the pinned iPlug2's release LoadIndexHtml()
     // does not resolve bundle resources on Windows ("TODO: make this work
-    // for windows"), and the status page needs no assets.
+    // for windows"), and the status page needs no assets. LoadFile() with an
+    // absolute bundle path does work; plugin/README.md "Editor" has the #426 route.
     LoadHTML(kEditorHtml);
     EnableScroll(false);
   };
@@ -131,7 +157,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 
 PuncherDev::~PuncherDev()
 {
-  --gInstanceCounter;
+  ReleaseReportNumber(mInstanceNumber);
 }
 
 // === Process thread =========================================================
@@ -198,7 +224,10 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   if (nFrames > mStats.maxBlockSize.load(std::memory_order_relaxed))
     mStats.maxBlockSize.store(nFrames, std::memory_order_relaxed);
 
-  // fixed capacity, on the stack: no allocation on this thread
+  // Fixed capacity, on the stack: no allocation on this thread. It must also
+  // stay under the pinned iPlug2's MIDI output queue (IMidiQueue, preallocated
+  // for 512+ messages, drained every process()): SendMidiMsg past that
+  // reallocs on this thread.
   constexpr int kCapacity = 256;
   puncher::GenEvent events[kCapacity];
   int count = 0;
