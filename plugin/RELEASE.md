@@ -17,8 +17,9 @@ From the repo root, Windows, no admin:
 | `node scripts/vst3/package-check.mjs [--package <staged dir>]` | The release gates alone, on the build or a staged package |
 
 CI does all of it on `windows-2022` (`.github/workflows/vst3-windows.yml`,
-called from `ci.yml` for pushes and PRs into `feature/vst3-plugin`), and also
-builds and fully validates the dev config.
+called from `ci.yml` for pushes to the branches `ci.yml` builds on push, and
+PRs into or out of `feature/vst3-plugin`), and also builds and fully
+validates the dev config.
 
 ## What the gates prove (`scripts/vst3/package-check.mjs`)
 
@@ -30,7 +31,9 @@ builds and fully validates the dev config.
   moduleinfotool, so there is no `moduleinfo.json` (parsed when present).
 - **Release config.** No `PuncherBridgeProbe`/`PuncherBridgeStatus` in the
   DLL; the version resource equals `config.h`'s `PLUG_VERSION_STR` and
-  CMake's `project(VERSION)`; the PDB exists outside the bundle.
+  CMake's `project(VERSION)` (the `ProductVersion` and `FileVersion`
+  values); the PDB exists outside the bundle, and the DLL names it as
+  `PuncherDev.pdb`, with no build path.
 - **No payload.** Every bundle file and every sourcemapped module passes
   `app/scripts/pluginBundleCheck.ts` (SoundFonts, synth, audio workers,
   browser player, analytics, remote assets) plus audio-file extensions; the
@@ -40,9 +43,20 @@ builds and fully validates the dev config.
   generator (`TestGenerator` in the PDB) are still compiled in, because
   `PuncherDev.cpp` builds them unconditionally. The fix belongs to the lane
   that owns `PuncherDev.cpp`: wrap both in `#ifndef PUNCHER_RELEASE_BUILD`
-  (CMake defines it for `--release`). The check then says CLEARED; move the
-  markers to `ENFORCED`. Until then `build-info.json` lists them and the
-  package is not releasable.
+  (CMake defines it for `--release`). Until then `build-info.json` lists
+  them, the CI summary says "Not releasable", and the package is not
+  releasable.
+
+  **Switching them to enforced**, once those guards are merged:
+  1. `pnpm vst3:build --release` prints `ok CLEARED: ...` for all three
+     markers (and no `BLOCK` line). If `window.puncherStatus` still shows,
+     the status page string is still referenced: `kEditorHtml` is generated
+     into `PuncherBuildInfo.generated.h` for every config.
+  2. In `scripts/vst3/package-check.mjs`, move the three entries unchanged
+     from `KNOWN_BLOCKERS` to `ENFORCED` (which scans the DLL and the PDB
+     for every entry) and leave `KNOWN_BLOCKERS` empty.
+  3. Rebuild: the check passes with no blockers, `build-info.json` has
+     `"releaseBlockers": []`, and any later return of that code fails CI.
 
 ## The package
 
@@ -62,15 +76,17 @@ elevated PowerShell) is the proposed default; `-Scope User`
 `-Destination` are the alternatives. Upgrade swaps by renames and keeps
 `PuncherDev.vst3.previous` for `-Rollback`; `-Uninstall` removes only the
 bundle and its rollback copy. It refuses to run with a known DAW open, to
-replace a folder that is not a Puncher bundle, or to install a DLL whose
+replace or remove a folder that is not a Puncher bundle (a junction or
+symlink never counts as one), or to install a DLL whose
 sha256 differs from `build-info.json`. It never touches patches (they live in
 the host's projects and user-saved files) or `%LOCALAPPDATA%\Puncher`.
 
 **WebView2.** Not bundled. The installer reads the Evergreen runtime's
 `pv` registry value (HKLM WOW6432Node, HKLM, HKCU) and, when missing,
-warns and installs anyway: the plug-in loads, plays and saves, and the
-editor stays empty until the runtime is installed (the Evergreen
-Standalone Installer works offline). Confirmed by the user's pass (P6).
+warns and installs anyway. The intended behaviour is that the plug-in
+still loads, plays and saves, and the editor stays empty until the runtime
+is installed (the Evergreen Standalone Installer works offline). Not yet
+proven: that is the user's pass (P6).
 
 **Minimum Windows**: Windows 10 1909 (build 18363), x64, Live 11's own
 minimum. The installer enforces it (`-Force` skips). Not yet proven on that
@@ -84,6 +100,12 @@ its secrets are absent. It signs and RFC 3161-timestamps the DLL
 (`scripts/vst3/package-sign.ps1`, `signtool /fd sha256 /tr /td sha256`),
 verifies with `signtool verify /pa`, then re-zips and re-hashes
 (`package.mjs --repack --signed`).
+
+GitHub creates a missing environment, unprotected, the first time a job
+names it. Create `release-signing` by hand before adding its secrets, with
+required reviewers and a deployment-branch rule (only `main` or release
+tags), so a dispatch from any other branch can never reach the
+certificate.
 
 ## Licence findings (at the current pins)
 
