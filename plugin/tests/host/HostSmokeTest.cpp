@@ -262,8 +262,9 @@ int main(int argc, char** argv)
   SetEnvironmentVariableA("PUNCHER_TEST_GENERATOR", nullptr);
   if (argc >= 5)
   {
-    RunTransportChecks(*module, host, argv[3]);
-    RunHostMidiChecks(*module, host, argv[3]);
+    const char* documents = argc >= 6 ? argv[5] : nullptr;
+    RunTransportChecks(*module, host, argv[3], documents);
+    RunHostMidiChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }
   if (argc >= 7) RunStateChecks(*module, host, argv[5], argv[6]);

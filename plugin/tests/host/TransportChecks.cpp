@@ -193,13 +193,27 @@ std::string ReadFile(const char* path)
   return ss.str();
 }
 
+/** The "demo" case's patch document from native-engine-patches-v1.json
+ *  (null when unreadable: the patch is then refused, and the check says so). */
+Json DemoDocument(const char* documentsPath)
+{
+  if (!documentsPath) return Json();
+  const Json documents = Json::parse(ReadFile(documentsPath), nullptr, false);
+  if (documents.is_object() && documents.contains("cases"))
+    for (const auto& c : documents["cases"])
+      if (c.value("name", "") == "demo") return c["patch"];
+  return Json();
+}
+
 /**
  * A fresh, active instance at 48 kHz, 120 BPM, stopped, with the editor's
- * first patch (the fixture's engine message) acked through the probe;
- * `session` is the probe's bridge session. `label` prefixes the checks.
+ * first patch (the demo document and the fixture's engine message for it)
+ * acked through the probe; `session` is the probe's bridge session. `label`
+ * prefixes the checks.
  */
 bool StartInstance(VST3::Hosting::Module& module, HostApplication& host, Sim& sim,
-                   const std::string& engine, const char* label, std::string* session = nullptr)
+                   const std::string& engine, const Json& document, const char* label,
+                   std::string* session = nullptr)
 {
   char what[160];
   for (auto& info : module.getFactory().classInfos())
@@ -230,16 +244,15 @@ bool StartInstance(VST3::Hosting::Module& module, HostApplication& host, Sim& si
   sim.ctx.timeSigNumerator = 4;
   sim.ctx.timeSigDenominator = 4;
 
-  // the editor's first patch, through the probe (the engine's MSQB message)
+  // the editor's first patch, through the probe: the demo document and its
+  // engine message (since #429 every patch passes the browser's file checks
+  // and what plays is derived from the document)
   auto replies = ProbePost(host, *sim.connection, R"({"msg":"PNCH","body":{"type":"hello","protocol":1}})");
   const Json ready = replies.empty() ? Json() : Json::parse(replies[0], nullptr, false);
   if (session) *session = ready.value("session", "");
   const Json patch = {{"type", "patch"}, {"session", ready.value("session", "")}, {"requestId", 1},
                       {"baseRevision", 0},
-                      {"patch", {{"name", ""}, {"tempo", 120},
-                                 {"voices", {Json::object(), Json::object(), Json::object(), Json::object()}},
-                                 {"steps", Json::array({Json::object()})}}},
-                      {"engine", engine}};
+                      {"patch", document}, {"engine", engine}};
   replies = ProbePost(host, *sim.connection, Json({{"msg", "PNCH"}, {"body", patch}}).dump());
   snprintf(what, sizeof(what), "%s: the demo patch is acked", label);
   const bool acked =
@@ -259,7 +272,8 @@ void StopInstance(Sim& sim)
 
 }  // namespace
 
-void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath)
+void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
+                        const char* documentsPath)
 {
   std::printf("--- host transport (#427) ---\n");
   const Json fixture = Json::parse(ReadFile(fixturePath), nullptr, false);
@@ -271,7 +285,7 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   const std::string engine = fixture["cases"][0].value("message", "");
 
   Sim sim;
-  if (!StartInstance(module, host, sim, engine, "transport")) return;
+  if (!StartInstance(module, host, sim, engine, DemoDocument(documentsPath), "transport")) return;
   Blocks(sim, 2);  // stopped: adopts the engine, plays nothing
   Check(sim.events.empty(), "transport: nothing is sequenced while the host is stopped");
 
@@ -392,7 +406,8 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
 // closed waits for the next editor only while armed. Recording itself (MIDIRecorder
 // in the editor) is app/src/plugin/pluginStore.test.ts.
 
-void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath)
+void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
+                       const char* documentsPath)
 {
   std::printf("--- host MIDI (#428) ---\n");
   const Json fixture = Json::parse(ReadFile(fixturePath), nullptr, false);
@@ -403,7 +418,8 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
   }
   Sim sim;
   std::string session;
-  if (!StartInstance(module, host, sim, fixture["cases"][0].value("message", ""), "host MIDI", &session))
+  if (!StartInstance(module, host, sim, fixture["cases"][0].value("message", ""),
+                     DemoDocument(documentsPath), "host MIDI", &session))
     return;
   int request = 2;
   const auto post = [&](Json body) {

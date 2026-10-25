@@ -26,13 +26,14 @@ std::vector<std::string> ProbeDrain(Steinberg::Vst::HostApplication& host,
 std::map<std::string, Steinberg::int64> ProbeStatus(Steinberg::Vst::HostApplication& host,
                                                     Steinberg::Vst::IConnectionPoint& connection);
 
-/** HostSmokeTest's host-transport checks (#427); see TransportChecks.cpp. */
+/** HostSmokeTest's host-transport checks (#427); see TransportChecks.cpp.
+ *  `documents`: native-engine-patches-v1.json (the demo patch document). */
 void RunTransportChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
-                        const char* fixture);
+                        const char* fixture, const char* documents);
 /** HostSmokeTest's host MIDI checks (#428): input, audition, ownership,
  *  panic; in TransportChecks.cpp, which owns the simulated host. */
 void RunHostMidiChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
-                       const char* fixture);
+                       const char* fixture, const char* documents);
 
 /**
  * Runs the bridge checks against two fresh instances from `module`.
