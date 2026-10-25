@@ -50,3 +50,9 @@ jobs:
         env:
           VITE_BATCH_ENGINE: wasm
           VITE_PLAYBACK_ENGINE: wasm
+  # The VST3 plug-in's Windows build, tests and package (#432). Windows
+  # minutes cost double on this private repo, so it runs for pushes, PRs into
+  # the plug-in branch and that branch's PR into main, not every browser PR.
+  vst3-windows:
+    if: github.event_name == 'push' || github.base_ref == 'feature/vst3-plugin' || github.head_ref == 'feature/vst3-plugin'
+    uses: ./.github/workflows/vst3-windows.yml

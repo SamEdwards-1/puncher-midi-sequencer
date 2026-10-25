@@ -16,6 +16,11 @@
 //   node scripts/vst3/validate.mjs --experiment-silent-stereo-out
 //   node scripts/vst3/validate.mjs --no-save            # don't write evidence
 //   node scripts/vst3/validate.mjs --editor-cycles 5    # fewer editor cycles
+//   node scripts/vst3/validate.mjs --release            # release bundle (#432)
+//
+// --release runs the validator and HostSmokeTest's host checks only: the
+// bridge and saved-state checks drive the dev-only probe, which the release
+// DLL must not contain (package-check.mjs proves it).
 //
 // Exit code: 0 only when both tools pass.
 import { spawnSync } from "node:child_process"
@@ -36,7 +41,7 @@ import {
   variantFromArgs,
 } from "./lib.mjs"
 
-const { variant, experiment } = variantFromArgs()
+const { variant, experiment, release } = variantFromArgs()
 const cmakePath = (p) => p.replaceAll("\\", "/")
 
 function buildHostTools(tc) {
@@ -94,7 +99,7 @@ function main() {
   const tools = buildHostTools(tc)
   const results = [
     runTool("Steinberg validator", tools.validator, [bundle]),
-    runTool("HostSmokeTest", tools.smoke, [
+    runTool("HostSmokeTest", tools.smoke, release ? [bundle, "0"] : [
       bundle,
       experiment ? "2" : "0",
       // real engine messages for the bridge's patch checks (#423's fixture)
