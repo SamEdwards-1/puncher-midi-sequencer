@@ -39,9 +39,12 @@ const cmakePath = (p) => p.replaceAll("\\", "/")
 function buildCommit() {
   try {
     const sha = capture("git", ["rev-parse", "--short=12", "HEAD"], { cwd: repoRoot })
-    const dirty = capture("git", ["status", "--porcelain", "--", "plugin", "scripts/vst3"], {
-      cwd: repoRoot,
-    })
+    // evidence files under plugin/qualification don't change the binary
+    const dirty = capture(
+      "git",
+      ["status", "--porcelain", "--", "plugin", "scripts/vst3", ":(exclude)plugin/qualification"],
+      { cwd: repoRoot },
+    )
     return dirty ? `${sha}-dirty` : sha
   } catch {
     return "unknown"
