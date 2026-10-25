@@ -18,6 +18,10 @@ void Check(bool ok, const char* what);
 std::vector<std::string> ProbePost(Steinberg::Vst::HostApplication& host,
                                    Steinberg::Vst::IConnectionPoint& connection,
                                    const std::string& envelope);
+/** What the plug-in's OnIdle would send the editor now (#428): its `input`
+ *  messages (host MIDI input, stamped), then a transport snapshot. */
+std::vector<std::string> ProbeDrain(Steinberg::Vst::HostApplication& host,
+                                    Steinberg::Vst::IConnectionPoint& connection);
 /** The probe's status attributes (bridge, webview, EngineRunner counters); -1 if absent. */
 std::map<std::string, Steinberg::int64> ProbeStatus(Steinberg::Vst::HostApplication& host,
                                                     Steinberg::Vst::IConnectionPoint& connection);
@@ -25,6 +29,10 @@ std::map<std::string, Steinberg::int64> ProbeStatus(Steinberg::Vst::HostApplicat
 /** HostSmokeTest's host-transport checks (#427); see TransportChecks.cpp. */
 void RunTransportChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                         const char* fixture);
+/** HostSmokeTest's host MIDI checks (#428): input, audition, ownership,
+ *  panic; in TransportChecks.cpp, which owns the simulated host. */
+void RunHostMidiChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                       const char* fixture);
 
 /**
  * Runs the bridge checks against two fresh instances from `module`.

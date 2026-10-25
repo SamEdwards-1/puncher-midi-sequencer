@@ -12,17 +12,74 @@
  * (`base`) without waiting for acks; when native resyncs with its own patch
  * (`adoptNative`), the prediction restarts from native's revision.
  *
- * What the browser's SequencerPlayer works out for display (the dots each
- * voice is on, the round's notes, the modulated settings, CC recording
- * against the step) is null here until native carries it (#427/#428); the
+ * Host MIDI (#428): the dots each voice is on come with native's transport
+ * snapshots. Host MIDI input arrives stamped with the step and beats into it
+ * at its sample (`deliverInput`): while one is handed to the editor's
+ * MIDIInput, `stepProgress` answers with that stamp, so the MIDIRecorder
+ * records a knob against the host's timeline as the browser's records it
+ * against its own player. Audition sends the step's events, worked out here
+ * with the core's stepEvents as SequencerPlayer.previewStep does, and native
+ * plays them through the host's MIDI out.
+ *
+ * Still null here: the round's notes and the modulated settings (the
+ * browser's previewer works them out; native has no such picture). The
  * editor already treats null as "stopped". Clock and transport sync are the
  * host's, so those calls do nothing.
  */
-import { EngineActions, PatchJSON, StepIndex, VoiceIndex } from "@midiseq/core"
+import {
+  EngineActions,
+  EngineEvent,
+  PatchJSON,
+  paceBeats,
+  StepIndex,
+  stepEvents,
+  stepPace,
+  VoiceIndex,
+} from "@midiseq/core"
 import { action, makeObservable, observable } from "mobx"
 import type { Player } from "../platform/Platform"
 import { enginePatchMessage } from "./enginePatchMessage"
-import type { BridgeConnection, NativeMessage } from "./nativeBridge"
+import {
+  AUDITION_MAX_EVENTS,
+  type AuditionWireEvent,
+  type BridgeConnection,
+  type InputWireEvent,
+  type NativeMessage,
+} from "./nativeBridge"
+
+/** A step's events as previewStep's wire events: notes and CCs only. */
+export const auditionEvents = (events: EngineEvent[]): AuditionWireEvent[] => {
+  const out: AuditionWireEvent[] = []
+  for (const event of events) {
+    if (event.type === "noteOn" || event.type === "noteOff")
+      out.push({
+        beat: event.beat,
+        type: event.type,
+        voice: event.voice,
+        channel: event.channel,
+        number: event.note,
+        value: event.type === "noteOn" ? Math.max(1, event.velocity) : 0,
+      })
+    else if (event.type === "cc")
+      out.push({
+        beat: event.beat,
+        type: "cc",
+        channel: event.channel,
+        number: event.cc,
+        value: event.value,
+        source: event.source,
+      })
+    // programs: never sent (no synth); step and dot events: display only
+  }
+  return out
+}
+
+const sameList = <T>(a: readonly T[] | null, b: readonly T[] | null) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.length === b.length &&
+    a.every((each, index) => each === b[index]))
 
 export class BridgePlayer implements Player {
   isPlaying = false
@@ -49,6 +106,14 @@ export class BridgePlayer implements Player {
   // cleared by the next setPatch, whichever patch that is
   private fromNative: PatchJSON | null = null
   private beat = 0
+  // the patch the editor last set or adopted, for auditions
+  private patch: PatchJSON | null = null
+  private accentAmount = 20
+  // the host's tempo from the last snapshot (an audition's playhead)
+  private tempo = 120
+  private sawAuditioning = false
+  // the stamp of the host MIDI input message being delivered
+  private delivering: InputWireEvent | null = null
   // patch requests native hasn't answered yet: request ID -> its base
   private readonly patchBases = new Map<number, number>()
   private readonly unsubscribe: () => void
@@ -65,6 +130,9 @@ export class BridgePlayer implements Player {
       isPlaying: observable,
       isPaused: observable,
       step: observable,
+      preview: observable.ref,
+      voiceDots: observable.ref,
+      playingDots: observable.ref,
       actions: observable.ref,
       soloVoice: observable,
       mutedVoices: observable.ref,
@@ -87,6 +155,7 @@ export class BridgePlayer implements Player {
    * doesn't send it straight back, and later edits build on it.
    */
   adoptNative(patch: PatchJSON, revision: number) {
+    this.patch = patch
     this.fromNative = patch
     this.base = revision
     this.acked = Math.max(this.acked, revision)
@@ -100,6 +169,21 @@ export class BridgePlayer implements Player {
         this.step = message.step
         this.beat = message.beat
         this.epoch = message.epoch
+        this.showDots(message.voiceDots ?? null, message.playingDots ?? null)
+        if (message.tempo !== undefined && message.tempo > 0)
+          this.tempo = message.tempo
+        // an audition native ended (ran out, cut by the transport, panic)
+        if (message.auditioning === true) this.sawAuditioning = true
+        else if (
+          message.playing ||
+          (message.auditioning === false && this.sawAuditioning)
+        ) {
+          this.sawAuditioning = false
+          this.preview = null
+        }
+        break
+      case "input":
+        // handed out by PluginStore (deliverInput), which owns the MIDIInput
         break
       case "ack":
         this.patchBases.delete(message.requestId)
@@ -139,6 +223,7 @@ export class BridgePlayer implements Player {
 
   // === Settings: patch, actions, outputs, step ===
   setPatch = (patch: PatchJSON) => {
+    this.patch = patch
     // Skips only the one echo of adopting it. Undo can later restore that
     // same object after an edit native already has, and that must be sent.
     if (patch === this.fromNative) {
@@ -199,13 +284,46 @@ export class BridgePlayer implements Player {
       this.connection.send({ type: "queueStep", step, epoch: this.epoch })
   }
 
-  previewStep = (step: number) =>
-    this.connection.send({ type: "previewStep", step })
+  /**
+   * Sounds one step through the host's MIDI out (native plays it while the
+   * host is stopped, if the host calls process then: plugin/PLAN.md L6).
+   * The events are the core's stepEvents, the browser player's fallback
+   * when it has no worker; programs, steps and dots aren't sent.
+   */
+  previewStep = (step: number) => {
+    const patch = this.patch
+    if (patch === null || patch.steps[step] === undefined || this.isPlaying)
+      return
+    const lengthBeats = paceBeats(stepPace(patch, step as StepIndex))
+    const events = auditionEvents(
+      stepEvents(patch, step as StepIndex, { accentAmount: this.accentAmount }),
+    ).slice(0, AUDITION_MAX_EVENTS)
+    this.connection.send({
+      type: "previewStep",
+      step,
+      lengthBeats: Math.min(64, lengthBeats),
+      events,
+    })
+    const msPerBeat = 60000 / this.tempo
+    const time = globalThis.performance?.now() ?? Date.now()
+    this.preview = {
+      step: step as StepIndex,
+      time,
+      msPerBeat,
+      lengthBeats,
+      end: time + lengthBeats * msPerBeat,
+    }
+  }
 
-  stopPreview = () => this.connection.send({ type: "stopPreview" })
+  stopPreview = () => {
+    this.preview = null
+    this.connection.send({ type: "stopPreview" })
+  }
 
-  setAccentAmount = (amount: number) =>
+  setAccentAmount = (amount: number) => {
+    this.accentAmount = amount
     this.connection.send({ type: "accentAmount", amount })
+  }
 
   setSendModulationCCs = (send: boolean) =>
     this.connection.send({ type: "sendModulationCCs", send })
@@ -218,8 +336,43 @@ export class BridgePlayer implements Player {
   syncClock: Player["syncClock"] = () => {}
   transportBeat = () => this.beat
 
-  // recording CCs against the step needs the native timeline (#428)
-  stepProgress: Player["stepProgress"] = () => null
+  /**
+   * Hands host MIDI input to `deliver` (the editor's MIDIInput) one message
+   * at a time; while each is delivered, stepProgress is its stamp.
+   */
+  deliverInput(
+    events: readonly InputWireEvent[],
+    deliver: (data: number[]) => void,
+  ) {
+    for (const event of events) {
+      this.delivering = event
+      try {
+        deliver([...event.data])
+      } finally {
+        this.delivering = null
+      }
+    }
+  }
+
+  /**
+   * Where the host MIDI input being delivered fell: its step, how far
+   * through it (clamped to the step, as SequencerPlayer.stepProgress clamps
+   * a step Hold keeps round after round) and the step's length. Null outside
+   * a delivery or while the engine wasn't sequencing: the recorder then
+   * records into its target, as the browser's does while stopped.
+   */
+  stepProgress: Player["stepProgress"] = () => {
+    const event = this.delivering
+    const patch = this.patch
+    if (event === null || event.step === null || patch === null) return null
+    if (patch.steps[event.step] === undefined) return null
+    const lengthBeats = paceBeats(stepPace(patch, event.step))
+    return {
+      step: event.step,
+      time: Math.min(1, Math.max(0, event.beatInStep / lengthBeats)),
+      lengthBeats,
+    }
+  }
   playhead: Player["playhead"] = () => null
   sounding = () => this.isPlaying && !this.isPaused
 
@@ -237,5 +390,15 @@ export class BridgePlayer implements Player {
 
   dispose = () => {
     this.unsubscribe()
+  }
+
+  // a new array only when a dot moved, so observers of unchanged dots
+  // aren't woken by every snapshot
+  private showDots(
+    voiceDots: number[] | null,
+    playingDots: (number | null)[] | null,
+  ) {
+    if (!sameList(voiceDots, this.voiceDots)) this.voiceDots = voiceDots
+    if (!sameList(playingDots, this.playingDots)) this.playingDots = playingDots
   }
 }

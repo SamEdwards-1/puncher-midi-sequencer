@@ -55,6 +55,12 @@ export class PluginStore extends AppStore {
     if (patch !== null) this.adopt(patch, revision)
     this.stopListening = connection.subscribe((message) => {
       if (message.type === "patch") this.adopt(message.patch, message.revision)
+      // host MIDI input (#428): what Web MIDI input drives in the browser,
+      // through the same MIDIInput (its filter) to the MIDIRecorder
+      else if (message.type === "input")
+        this.player.deliverInput(message.events, (data) =>
+          this.midiInput.handleMessage(data),
+        )
     })
   }
 

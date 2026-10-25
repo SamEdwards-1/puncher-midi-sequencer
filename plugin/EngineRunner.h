@@ -11,6 +11,8 @@
 //   Service: reset      ◀─retired engine── the engine replaced at a restart
 //   Service: publish    ──spare engine───▶ taken at the next restart
 //   SetControls/Listening/QueueStep/RequestPanic/RequestReset: atomics
+//   SubmitAudition: one shared slot ───────▶ copied at the next block (#428)
+//   PopInput       ◀──input ring────────── host MIDI in, stamped (#428)
 // Invariants:
 // - The process thread (Process, ReleaseForBypass) allocates, frees, locks,
 //   logs and does I/O never: only [process] ABI calls, fixed arrays and
@@ -21,10 +23,36 @@
 // - No note is left stuck. Notes are released (stop, at the sample the
 //   discontinuity falls on) before every restart, stop, seek, loop wrap,
 //   panic, snapshot adoption, reset and bypass; `midiseq_engine_start` is
-//   refused while a note is held (#439), so a restart can't forget one. A
-//   per-(channel, note) count of what was actually sent filters note-offs for
-//   notes never sent (muted, or deferred and dropped) and force-releases
-//   anything the engine no longer tracks (counted; zero in every test).
+//   refused while a note is held (#439), so a restart can't forget one.
+// - Note ownership (#428) is the browser's shared-output rule
+//   (app/src/services/AllOutDedupe.ts), because the host's one event output
+//   is the browser's "All" port: per (channel, key) the set of owners holding
+//   it (bits 0-3 the engine's voices, 4-7 the same voices auditioning) and
+//   the sample its last note-on went out. A second owner starting the key on
+//   the same sample adds itself and sends nothing; a retrigger at any other
+//   sample (or by an owner already holding it) sends note-off then note-on;
+//   the note-off goes out only when the last owner lets go. A note-off from
+//   an owner that doesn't hold the key (muted, deferred and dropped) is not
+//   sent. Every release force-releases what is still owned (counted; zero in
+//   every test), so every note-on has its note-off on the same channel/key.
+// - No program changes go out: the browser sends them only to its built-in
+//   synth (OutputRouter, MIDISink.takesPrograms), and the plug-in has no
+//   synth and sets up no instrument (issue #428 acceptance). The engine's
+//   PROGRAM events are filtered (counted).
+// - Panic also sends All Notes Off (CC 123) on every channel used since the
+//   last panic, after the note-offs.
+// - Host MIDI input (#428) is never echoed to the output (no thru: no
+//   feedback loop through track B). QueueInput keeps up to kMaxBlockInputs
+//   per block; Process stamps each with the engine's step, the beats into
+//   that step and the transport epoch at its sample, and hands it to the
+//   control side through the input ring. Notes and CCs only; the rest is
+//   counted as ignored (README "Host MIDI").
+// - Audition (#428) plays events the editor computed for one step, only
+//   while the engine isn't sequencing, at the host's tempo (else 120), cut
+//   at its length (at most kMaxAuditionBeats): every audition note is
+//   released at its end, at stopPreview, panic, reset, bypass and when the
+//   transport starts. Audition needs the host to call process while stopped
+//   (L6).
 // - Deterministic: every start comes from the creation seed. The engine that
 //   played is retired at a restart and replaced by a spare the control side
 //   already reset (midiseq_engine_reset is control-only), with the current
@@ -42,8 +70,7 @@
 //   others' random choices and where the voice resumes. Here a mute changes
 //   nothing but what is heard (the prepared engine patch can't be edited
 //   natively without a new ABI). Note-offs of notes already sounding still
-//   go out, CCs aren't per voice (same as the browser), and a muted voice's
-//   program change is owed until its first audible note.
+//   go out, and CCs aren't per voice (same as the browser).
 // - Bounded per block: at most kMaxBlockEvents messages out (iPlug2's VST3
 //   MIDI queue holds 512 without growing), kRealtimeUnitBudget work units in
 //   real time (offline: no budget; the host waits), and kPendingEvents
@@ -69,6 +96,25 @@ struct MidiOut
   uint8_t status;  // channel in the low nibble
   uint8_t data1;
   uint8_t data2;
+};
+
+/**
+ * One host MIDI input message, stamped on the process thread at its sample
+ * (#428). What the browser's MIDIRecorder reads from its player at the
+ * moment a message arrives (SequencerPlayer.stepProgress) is fixed here
+ * instead, so the editor records it against the host's timeline however
+ * late the message reaches the webview.
+ */
+struct InputEvent
+{
+  uint8_t status;     // 0x80/0x90/0xB0 with the channel in the low nibble
+  uint8_t data1;
+  uint8_t data2;
+  bool sequencing;    // the engine was playing a step at that sample
+  int8_t step;        // that step, -1 when not sequencing
+  double beatInStep;  // host beats since that step began (past its length while Hold keeps it)
+  double beat;        // the host's beat (PPQ) at that sample; 0 when stopped
+  uint64_t epoch;     // the transport epoch at that sample
 };
 
 /** Performance controls as the editor sets them (EditorBridge's BridgeControls). */
@@ -99,7 +145,25 @@ struct RunnerStats
   std::atomic<uint64_t> lateEvents{0};        // placed after their beat (overload, small jumps)
   std::atomic<uint64_t> deferredEvents{0};    // carried into a later block
   std::atomic<uint64_t> droppedEvents{0};     // deferred, then made stale by a discontinuity
-  std::atomic<uint64_t> filteredEvents{0};    // muted voices, modulation CCs turned off
+  std::atomic<uint64_t> filteredEvents{0};    // muted voices, modulation CCs off, programs
+  std::atomic<uint64_t> dedupedNoteOns{0};    // a second owner on the same key and sample
+  std::atomic<uint64_t> retriggers{0};        // a held key started again: note-off, note-on
+  std::atomic<uint64_t> allNotesOffSent{0};   // CC 123 at a panic, one per used channel
+  std::atomic<uint64_t> inputNotes{0};        // host MIDI in, handed to the editor
+  std::atomic<uint64_t> inputCCs{0};
+  std::atomic<uint64_t> inputIgnored{0};      // pitch bend, aftertouch, program, other
+  std::atomic<uint64_t> inputOverflow{0};     // over kMaxBlockInputs, or the ring full
+  std::atomic<uint64_t> inputDiscarded{0};    // arrived in a bypassed block
+  std::atomic<uint64_t> auditionsStarted{0};
+  std::atomic<uint64_t> auditionsRefused{0};  // asked while the engine was sequencing
+  std::atomic<uint64_t> auditionsEnded{0};    // ran out, stopped, or cut by the transport
+  std::atomic<uint32_t> ccNumbersSent[4] = {}; // bit n = CC n went out at least once
+  // the editor's dots (SequencerPlayer.voiceDots/playingDots): byte v = voice
+  // v's dot, 0xFF none; valid only while sequencing
+  std::atomic<uint32_t> voiceDots{0xFFFFFFFFu};
+  std::atomic<uint32_t> playingDots{0xFFFFFFFFu};
+  std::atomic<bool> dotsValid{false};
+  std::atomic<bool> auditioning{false};
   std::atomic<uint64_t> orphanNoteOffs{0};    // note-offs for notes never sent: not sent
   std::atomic<uint64_t> forcedNoteOffs{0};    // sent for notes the engine had lost track of
   std::atomic<uint64_t> patchesAdopted{0};
@@ -109,7 +173,7 @@ struct RunnerStats
   std::atomic<uint64_t> queuedStale{0};
   std::atomic<uint64_t> engineErrors{0};      // an ABI call failed; should stay 0
   std::atomic<uint64_t> epoch{0};             // +1 on every transport discontinuity
-  std::atomic<uint32_t> sounding{0};          // notes sent and not yet released
+  std::atomic<uint32_t> sounding{0};          // keys owned: sent and not yet released
   std::atomic<int32_t> step{-1};              // the engine's step, -1 while not sequencing
   std::atomic<bool> sequencing{false};
 };
@@ -123,6 +187,11 @@ public:
   static constexpr int kReleaseReserve = 64;       // out slots kept for note-offs
   static constexpr uint32_t kRealtimeUnitBudget = 4096;
   static constexpr uint32_t kSeed = 1;             // the browser's default seed
+  static constexpr int kMaxBlockInputs = 256;      // host MIDI in kept per block
+  static constexpr int kInputRing = 2048;          // stamped input waiting for the control side
+  static constexpr int kMaxAuditionEvents = 512;   // one step's events (EditorBridge caps the wire)
+  static constexpr double kMaxAuditionBeats = 64.; // the longest audition, whatever the step says
+  static constexpr uint8_t kAuditionOwners = 0xF0; // owner bits 4-7: voices 0-3 auditioning
 
   EngineRunner();
   /** Control side, with the process thread stopped (host teardown). */
@@ -155,6 +224,18 @@ public:
   /** Main-thread housekeeping (OnIdle): frees retired patches and snapshots,
    *  resets the retired engine and publishes it as the spare. */
   void Service();
+  /**
+   * Auditions one step: `events` (NOTE_ON, NOTE_OFF or CC MidiseqEvents,
+   * `beat` from the step's start, any order) played from the process
+   * thread's next block for `lengthBeats` (capped at kMaxAuditionBeats), only
+   * if the engine isn't sequencing then. Replaces an audition still playing.
+   * False (nothing changes) when `count` is over kMaxAuditionEvents.
+   */
+  bool SubmitAudition(const MidiseqEvent* events, int count, double lengthBeats);
+  /** Ends the audition at the next block, every audition note released. */
+  void StopAudition();
+  /** The next stamped host MIDI input message, oldest first. */
+  bool PopInput(InputEvent& event) { return mInputRing.Pop(event); }
   bool HasEngine() const { return mCreated; }
   bool SpareReady() const { return mSpare.load(std::memory_order_acquire) != nullptr; }
 
@@ -163,6 +244,13 @@ public:
   uint64_t Epoch() const { return mStats.epoch.load(std::memory_order_acquire); }
 
   // === Process thread =======================================================
+
+  /**
+   * One host MIDI input message at `offset` in the block about to be
+   * processed (iPlug2 calls ProcessMidiMsg before ProcessBlock). Kept until
+   * the next Process with frames > 0, which stamps and forwards it.
+   */
+  void QueueInput(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2);
 
   /**
    * One block of `frames` samples. Writes at most min(capacity,
@@ -222,8 +310,14 @@ private:
   void FlushPending(const TransportSegment& segment, double beatsPerSample);
   void RenderSegment(const TransportSegment& segment, double beatsPerSample, uint32_t& budget);
   void Place(const MidiseqEvent& event, const TransportSegment& segment, double beatsPerSample);
-  bool Emit(const MidiseqEvent& event, int32_t offset);
+  /** `owner` 0 = the engine's own bit for the event's voice. */
+  bool Emit(const MidiseqEvent& event, int32_t offset, uint8_t owner = 0);
   void Push(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2);
+  void SendAllNotesOff(int32_t offset);
+  void TakeAudition(bool sequencing);
+  void RenderAudition(int frames, double beatsPerSample);
+  void EndAudition(int32_t offset);
+  void StampInputs(const TransportPlan& plan);
   bool Defer(const MidiseqEvent& event, bool immediate);
   int OutFree() const { return mOutCapacity - mOutCount; }
   void Finish();
@@ -253,6 +347,19 @@ private:
   std::atomic<bool> mResetRequested{false};
   std::atomic<double> mSampleRate{44100.};
 
+  // the audition handoff: one slot. State 0 empty, 1 ready, 2 the control
+  // side writing, 3 the process thread copying. The process thread never
+  // waits (it takes only a ready slot); the control side waits out a copy,
+  // a bounded memcpy.
+  std::atomic<uint32_t> mAuditionSlot{0};
+  std::atomic<bool> mAuditionStop{false};
+  MidiseqEvent mAuditionShared[kMaxAuditionEvents] = {};
+  int mAuditionSharedCount = 0;
+  double mAuditionSharedLength = 0.;
+
+  // process -> control: stamped host MIDI input
+  Ring<InputEvent, kInputRing> mInputRing;
+
   // control side only
   bool mCreated = false;
   RunnerControls mControls;
@@ -265,13 +372,6 @@ private:
   bool mSuspended = false;         // panicked: wait for the next restart
   bool mReleaseOwed = false;       // a release that didn't fit, or one requested
   bool mOffline = false;           // this block is kOffline (the host waits)
-  struct OwedProgram
-  {
-    bool valid;
-    uint8_t channel;  // 0..15
-    uint8_t program;
-  };
-  OwedProgram mOwedPrograms[4] = {};  // per voice: sent while silenced, not yet heard
   uint32_t mAppliedControls = 0xFFFFFFFFu;
   HostTransport mTransport;
   MidiOut* mOut = nullptr;
@@ -280,8 +380,37 @@ private:
   int32_t mStep = -1;
   uint8_t mSilenced = 0;
   bool mSendMod = false;
-  uint32_t mSoundingTotal = 0;
-  uint8_t mSounding[16][128] = {};
+  // note ownership (the AllOutDedupe port, see the invariants)
+  uint32_t mSoundingTotal = 0;          // keys with an owner
+  uint8_t mOwners[16][128] = {};        // owner bits per (channel, key)
+  uint64_t mOnSample[16][128] = {};     // where its last note-on went, on mClock
+  uint64_t mClock = 0;                  // samples processed: this block's offset 0
+  uint16_t mUsedChannels = 0;           // channels sent on since the last panic
+  uint16_t mAllNotesOffOwed = 0;        // channels whose panic CC 123 didn't fit yet
+  uint32_t mVoiceDots = 0xFFFFFFFFu;
+  uint32_t mPlayingDots = 0xFFFFFFFFu;
+  bool mDotsValid = false;
+  // audition (process thread's copy)
+  MidiseqEvent mAudition[kMaxAuditionEvents] = {};
+  int mAuditionCount = 0;
+  int mAuditionNext = 0;
+  double mAuditionBeat = 0.;            // beats played so far
+  double mAuditionLength = 0.;
+  bool mAuditioning = false;
+  bool mAuditionReleaseOwed = false;    // its note-offs didn't all fit
+  // host MIDI input this block, and the step marks to stamp it with
+  MidiOut mInput[kMaxBlockInputs] = {};
+  int mInputCount = 0;
+  struct StepMark
+  {
+    int32_t offset;
+    int32_t step;   // -1: none (not sequencing)
+    double beat;
+  };
+  static constexpr int kMaxMarks = 64;
+  StepMark mMarks[kMaxMarks] = {};
+  int mMarkCount = 0;
+  StepMark mCarriedMark = {0, -1, 0.};  // the last mark of earlier blocks
   Pending mPending[kPendingEvents];
   int mPendingCount = 0;
   MidiseqEvent mScratch[kEngineEvents];

@@ -17,6 +17,9 @@ constexpr uint64_t kMaxSafeInteger = 9007199254740991ull;  // 2^53 - 1, JS's lim
 
 const char* const kCapabilities[] = {
   "patch", "actions", "listening", "panic", "transportSnapshots", "diagnostics",
+  // #428: previewStep/stopPreview through the host's MIDI out, and host
+  // MIDI input forwarded as `input` messages
+  "audition", "input",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -36,6 +39,79 @@ bool IsIndex(const Json& v, uint64_t below) { return IsCount(v) && Count(v) < be
 bool IsFiniteNumber(const Json& v)
 {
   return v.is_number() && std::isfinite(v.get<double>());
+}
+
+/**
+ * previewStep's `events` (nativeBridge.ts AuditionWireEvent) as engine
+ * events: {beat 0..64, type noteOn|noteOff|cc, voice 0..3 (notes; a cc may
+ * omit it), channel 1..16, number 0..127 (note or CC), value 0..127
+ * (velocity 1..127 for a noteOn, or the CC value), source (cc only:
+ * step|modulation|mod, default step)}. At most kMaxAuditionEvents (the caller
+ * checks). False with `why` on the first bad event; nothing is kept then.
+ */
+bool ParseAuditionEvents(const Json* events, std::vector<MidiseqEvent>& out, std::string& why)
+{
+  if (!events || !events->is_array())
+  {
+    why = "events must be an array";
+    return false;
+  }
+  out.clear();
+  out.reserve(events->size());
+  for (const Json& e : *events)
+  {
+    why = "each event needs beat 0..64, type noteOn/noteOff/cc, voice 0..3, channel 1..16, "
+          "number and value 0..127";
+    if (!e.is_object()) return false;
+    const auto get = [&](const char* key) -> const Json* {
+      const auto it = e.find(key);
+      return it == e.end() ? nullptr : &*it;
+    };
+    const Json* beat = get("beat");
+    const Json* type = get("type");
+    const Json* voice = get("voice");
+    const Json* channel = get("channel");
+    const Json* number = get("number");
+    const Json* value = get("value");
+    if (!beat || !IsFiniteNumber(*beat) || beat->get<double>() < 0. ||
+        beat->get<double>() > EngineRunner::kMaxAuditionBeats)
+      return false;
+    if (!type || !type->is_string()) return false;
+    const std::string& kind = type->get_ref<const std::string&>();
+    const bool cc = kind == "cc";
+    if (!cc && kind != "noteOn" && kind != "noteOff") return false;
+    if (cc ? (voice && !IsIndex(*voice, kVoiceCount)) : (!voice || !IsIndex(*voice, kVoiceCount)))
+      return false;
+    if (!channel || !IsCount(*channel) || Count(*channel) < 1 || Count(*channel) > 16) return false;
+    if (!number || !IsIndex(*number, 128) || !value || !IsIndex(*value, 128)) return false;
+    if (kind == "noteOn" && Count(*value) == 0) return false;
+    MidiseqEvent m{};
+    m.beat = beat->get<double>();
+    m.channel = static_cast<uint8_t>(Count(*channel));
+    m.voice = voice ? static_cast<uint8_t>(Count(*voice)) : static_cast<uint8_t>(MIDISEQ_NO_VOICE);
+    if (cc)
+    {
+      const Json* source = get("source");
+      if (source && !(source->is_string() &&
+                      (*source == "step" || *source == "modulation" || *source == "mod")))
+        return false;
+      m.kind = MIDISEQ_EVENT_CC;
+      m.number = static_cast<uint8_t>(Count(*number));
+      m.value = static_cast<double>(Count(*value));
+      m.detail = !source || *source == "step"         ? MIDISEQ_CC_SOURCE_STEP
+                 : *source == "modulation"            ? MIDISEQ_CC_SOURCE_MODULATION
+                                                      : MIDISEQ_CC_SOURCE_MOD_OUT;
+    }
+    else
+    {
+      m.kind = kind == "noteOn" ? MIDISEQ_EVENT_NOTE_ON : MIDISEQ_EVENT_NOTE_OFF;
+      m.value = static_cast<double>(Count(*number));
+      m.velocity = kind == "noteOn" ? static_cast<double>(Count(*value)) : 0.;
+    }
+    out.push_back(m);
+  }
+  why.clear();
+  return true;
 }
 
 // Every number in `v` finite. Parsed text can't hold a non-finite number (an
@@ -431,15 +507,40 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
   }
   else if (type == "previewStep")
   {
+    // The events are the editor's own stepEvents(patch, step) (core), as
+    // the browser's SequencerPlayer.previewStep plays them: the engine ABI
+    // has no one-step render. Native bounds and plays them (EngineRunner).
     const Json* step = field("step");
+    const Json* length = field("lengthBeats");
+    const Json* events = field("events");
+    std::vector<MidiseqEvent> parsed;
+    std::string why;
     if (!step || !IsIndex(*step, kMaxSteps))
       Reject(requestId, "malformed", "step must be 0 to 63", out);
+    else if (!length || !IsFiniteNumber(*length) || length->get<double>() <= 0. ||
+             length->get<double>() > EngineRunner::kMaxAuditionBeats)
+      Reject(requestId, "malformed", "lengthBeats must be over 0 and at most 64", out);
+    else if (events && events->is_array() &&
+             events->size() > static_cast<size_t>(EngineRunner::kMaxAuditionEvents))
+      Reject(requestId, "limit", "An audition holds at most 512 events", out);
+    else if (!ParseAuditionEvents(events, parsed, why))
+      Reject(requestId, "malformed", why, out);
+    else if (!mRunner)
+      Reject(requestId, "unsupported", "No MIDI output to audition on", out);
     else
-      Reject(requestId, "unsupported", "Audition comes with host MIDI routing (#428)", out);
+    {
+      // played from the next block, only while the host transport is
+      // stopped (and only if the host calls process then: L6)
+      mRunner->SubmitAudition(parsed.data(), static_cast<int>(parsed.size()), length->get<double>());
+      mCounters.accepted++;
+      out.push_back(Ack(requestId));
+    }
   }
   else if (type == "stopPreview")
   {
-    Reject(requestId, "unsupported", "Audition comes with host MIDI routing (#428)", out);
+    if (mRunner) mRunner->StopAudition();
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
   }
   else
   {
@@ -627,7 +728,8 @@ std::string EditorBridge::PatchMessage() const
   return Dump(p);
 }
 
-std::string EditorBridge::TransportMessage(bool playing, int step, double beat) const
+std::string EditorBridge::TransportMessage(bool playing, int step, double beat,
+                                           const TransportDisplay& display) const
 {
   Json t = Json::object();
   t["type"] = "transport";
@@ -636,7 +738,52 @@ std::string EditorBridge::TransportMessage(bool playing, int step, double beat) 
   t["paused"] = false;  // a host transport is playing or stopped, never paused
   t["step"] = step >= 0 && step < static_cast<int>(kMaxSteps) ? Json(step) : Json();
   t["beat"] = std::isfinite(beat) ? beat : 0.;
+  // #428: the engine's dots as the browser's player shows them (voiceDots:
+  // each voice's dot at the step; playingDots: the dot each voice reached),
+  // null while not sequencing; the tempo the audition plays at
+  if (display.dots)
+  {
+    Json voice = Json::array(), reached = Json::array();
+    for (int v = 0; v < 4; v++)
+    {
+      voice.push_back(display.voiceDots[v] == 0xFF ? 0 : display.voiceDots[v]);
+      reached.push_back(display.playingDots[v] == 0xFF ? Json() : Json(display.playingDots[v]));
+    }
+    t["voiceDots"] = std::move(voice);
+    t["playingDots"] = std::move(reached);
+  }
+  else
+  {
+    t["voiceDots"] = Json();
+    t["playingDots"] = Json();
+  }
+  t["tempo"] = std::isfinite(display.tempo) && display.tempo > 0. ? display.tempo : 0.;
+  t["auditioning"] = display.auditioning;
   return Dump(t);
+}
+
+std::string EditorBridge::InputMessage(const InputEvent* events, size_t count) const
+{
+  // {"type":"input","events":[{"data":[status,data1,data2],"step":n|null,
+  //  "beatInStep":x,"beat":x,"epoch":n}]}: step null when the engine wasn't
+  // sequencing at the message's sample (the recorder then records into its
+  // target, as the browser's does while stopped)
+  Json list = Json::array();
+  for (size_t i = 0; i < count && i < kMaxInputBatch; i++)
+  {
+    const InputEvent& e = events[i];
+    Json item = Json::object();
+    item["data"] = {e.status, e.data1, e.data2};
+    item["step"] = e.sequencing && e.step >= 0 ? Json(static_cast<int>(e.step)) : Json();
+    item["beatInStep"] = std::isfinite(e.beatInStep) ? e.beatInStep : 0.;
+    item["beat"] = std::isfinite(e.beat) ? e.beat : 0.;
+    item["epoch"] = e.epoch;
+    list.push_back(std::move(item));
+  }
+  Json m = Json::object();
+  m["type"] = "input";
+  m["events"] = std::move(list);
+  return Dump(m);
 }
 
 std::string EditorBridge::DiagnosticsMessage(

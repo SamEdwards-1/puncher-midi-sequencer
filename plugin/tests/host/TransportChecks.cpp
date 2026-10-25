@@ -1,4 +1,5 @@
-// HostSmokeTest's host-transport checks (#427), against the built bundle.
+// HostSmokeTest's host-transport checks (#427) and host MIDI checks (#428,
+// section "Host MIDI" at the end), against the built bundle.
 //
 // One fresh instance gets the fixture's demo patch through the bridge probe,
 // then a simulated host drives process() with a ProcessContext the way a DAW
@@ -19,6 +20,7 @@
 
 #include "json.hpp"
 #include "public.sdk/source/vst/hosting/eventlist.h"
+#include "public.sdk/source/vst/hosting/parameterchanges.h"
 #include "public.sdk/source/vst/hosting/processdata.h"
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include "pluginterfaces/vst/ivstcomponent.h"
@@ -203,6 +205,70 @@ std::string ReadFile(const char* path)
   return ss.str();
 }
 
+/**
+ * A fresh, active instance at 48 kHz, 120 BPM, stopped, with the editor's
+ * first patch (the fixture's engine message) acked through the probe;
+ * `session` is the probe's bridge session. `label` prefixes the checks.
+ */
+bool StartInstance(VST3::Hosting::Module& module, HostApplication& host, Sim& sim,
+                   const std::string& engine, const char* label, std::string* session = nullptr)
+{
+  char what[160];
+  for (auto& info : module.getFactory().classInfos())
+  {
+    if (info.category() != kVstAudioEffectClass) continue;
+    sim.component = module.getFactory().createInstance<IComponent>(info.ID());
+    break;
+  }
+  if (!sim.component || sim.component->initialize(&host) != kResultOk)
+  {
+    snprintf(what, sizeof(what), "%s: create an instance", label);
+    Check(false, what);
+    return false;
+  }
+  sim.processor = FUnknownPtr<IAudioProcessor>(sim.component);
+  sim.connection = FUnknownPtr<IConnectionPoint>(sim.component);
+  sim.component->activateBus(kEvent, kInput, 0, true);
+  sim.component->activateBus(kEvent, kOutput, 0, true);
+  snprintf(what, sizeof(what), "%s: setupProcessing 48 kHz, active", label);
+  Check(Setup(sim, 48000., kRealtime), what);
+  sim.data.prepare(*sim.component, sim.block, kSample32);
+  sim.data.inputEvents = &sim.in;
+  sim.data.outputEvents = &sim.out;
+  sim.data.processContext = &sim.ctx;
+  sim.ctx.state = ProcessContext::kTempoValid | ProcessContext::kTimeSigValid |
+                  ProcessContext::kProjectTimeMusicValid;
+  sim.ctx.tempo = 120.;
+  sim.ctx.timeSigNumerator = 4;
+  sim.ctx.timeSigDenominator = 4;
+
+  // the editor's first patch, through the probe (the engine's MSQB message)
+  auto replies = ProbePost(host, *sim.connection, R"({"msg":"PNCH","body":{"type":"hello","protocol":1}})");
+  const Json ready = replies.empty() ? Json() : Json::parse(replies[0], nullptr, false);
+  if (session) *session = ready.value("session", "");
+  const Json patch = {{"type", "patch"}, {"session", ready.value("session", "")}, {"requestId", 1},
+                      {"baseRevision", 0},
+                      {"patch", {{"name", ""}, {"tempo", 120},
+                                 {"voices", {Json::object(), Json::object(), Json::object(), Json::object()}},
+                                 {"steps", Json::array({Json::object()})}}},
+                      {"engine", engine}};
+  replies = ProbePost(host, *sim.connection, Json({{"msg", "PNCH"}, {"body", patch}}).dump());
+  snprintf(what, sizeof(what), "%s: the demo patch is acked", label);
+  const bool acked =
+    replies.size() == 1 && Json::parse(replies[0], nullptr, false).value("type", "") == "ack";
+  Check(acked, what);
+  return acked;
+}
+
+void StopInstance(Sim& sim)
+{
+  Deactivate(sim);
+  sim.data.unprepare();
+  sim.connection = nullptr;
+  sim.processor = nullptr;
+  sim.component->terminate();
+}
+
 }  // namespace
 
 void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath)
@@ -217,44 +283,7 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   const std::string engine = fixture["cases"][0].value("message", "");
 
   Sim sim;
-  for (auto& info : module.getFactory().classInfos())
-  {
-    if (info.category() != kVstAudioEffectClass) continue;
-    sim.component = module.getFactory().createInstance<IComponent>(info.ID());
-    break;
-  }
-  if (!sim.component || sim.component->initialize(&host) != kResultOk)
-  {
-    Check(false, "transport: create an instance");
-    return;
-  }
-  sim.processor = FUnknownPtr<IAudioProcessor>(sim.component);
-  sim.connection = FUnknownPtr<IConnectionPoint>(sim.component);
-  sim.component->activateBus(kEvent, kInput, 0, true);
-  sim.component->activateBus(kEvent, kOutput, 0, true);
-  Check(Setup(sim, 48000., kRealtime), "transport: setupProcessing 48 kHz, active");
-  sim.data.prepare(*sim.component, sim.block, kSample32);
-  sim.data.inputEvents = &sim.in;
-  sim.data.outputEvents = &sim.out;
-  sim.data.processContext = &sim.ctx;
-  sim.ctx.state = ProcessContext::kTempoValid | ProcessContext::kTimeSigValid |
-                  ProcessContext::kProjectTimeMusicValid;
-  sim.ctx.tempo = 120.;
-  sim.ctx.timeSigNumerator = 4;
-  sim.ctx.timeSigDenominator = 4;
-
-  // the editor's first patch, through the probe (the engine's MSQB message)
-  auto replies = ProbePost(host, *sim.connection, R"({"msg":"PNCH","body":{"type":"hello","protocol":1}})");
-  const Json ready = replies.empty() ? Json() : Json::parse(replies[0], nullptr, false);
-  const Json patch = {{"type", "patch"}, {"session", ready.value("session", "")}, {"requestId", 1},
-                      {"baseRevision", 0},
-                      {"patch", {{"name", ""}, {"tempo", 120},
-                                 {"voices", {Json::object(), Json::object(), Json::object(), Json::object()}},
-                                 {"steps", Json::array({Json::object()})}}},
-                      {"engine", engine}};
-  replies = ProbePost(host, *sim.connection, Json({{"msg", "PNCH"}, {"body", patch}}).dump());
-  Check(replies.size() == 1 && Json::parse(replies[0], nullptr, false).value("type", "") == "ack",
-        "transport: the demo patch is acked");
+  if (!StartInstance(module, host, sim, engine, "transport")) return;
   Blocks(sim, 2);  // stopped: adopts the engine, plays nothing
   Check(sim.events.empty(), "transport: nothing is sequenced while the host is stopped");
 
@@ -372,9 +401,177 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
               static_cast<long long>(end.at("forcedNoteOffs")), static_cast<long long>(end.at("engineErrors")),
               static_cast<long long>(end.at("lateEvents")), static_cast<long long>(end.at("overloadBlocks")));
 
-  Deactivate(sim);
-  sim.data.unprepare();
-  sim.connection = nullptr;
-  sim.processor = nullptr;
-  sim.component->terminate();
+  StopInstance(sim);
+}
+
+// === Host MIDI (#428) =======================================================
+// Input from the plug-in's own track (a note event and a CC through
+// IMidiMapping) reaches the editor's side stamped and is never echoed;
+// panic sends note-offs then All Notes Off per used channel; an audition
+// plays while stopped with exact note ownership, ends at its length and at
+// stopPreview, and is refused while playing. Recording itself (MIDIRecorder
+// in the editor) is app/src/plugin/pluginStore.test.ts.
+
+void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath)
+{
+  std::printf("--- host MIDI (#428) ---\n");
+  const Json fixture = Json::parse(ReadFile(fixturePath), nullptr, false);
+  if (!fixture.is_object() || !fixture.contains("cases"))
+  {
+    Check(false, "host MIDI: engine fixture read");
+    return;
+  }
+  Sim sim;
+  std::string session;
+  if (!StartInstance(module, host, sim, fixture["cases"][0].value("message", ""), "host MIDI", &session))
+    return;
+  int request = 2;
+  const auto post = [&](Json body) {
+    body["session"] = session;
+    body["requestId"] = request++;
+    return ProbePost(host, *sim.connection, Json({{"msg", "PNCH"}, {"body", body}}).dump());
+  };
+  const auto noteOn = [](int32 offset, int16 pitch, float velocity) {
+    Event e{};
+    e.type = Event::kNoteOnEvent;
+    e.sampleOffset = offset;
+    e.noteOn.channel = 0;
+    e.noteOn.pitch = pitch;
+    e.noteOn.velocity = velocity;
+    e.noteOn.noteId = -1;
+    return e;
+  };
+  // the first input message's events, and the transport snapshot, of a drain
+  const auto drain = [&](Json& input, Json& transport) {
+    input = Json();
+    transport = Json();
+    for (const auto& line : ProbeDrain(host, *sim.connection))
+    {
+      const Json m = Json::parse(line, nullptr, false);
+      if (m.value("type", "") == "input" && input.is_null()) input = m["events"];
+      if (m.value("type", "") == "transport") transport = m;
+    }
+  };
+  Blocks(sim, 2);  // adopts the engine
+  Json input, transport;
+  drain(input, transport);
+
+  // --- input while stopped: a CC (IMidiMapping) and a note, in sample order --
+  Event first = noteOn(100, 64, 100.f / 127.f);
+  sim.in.addEvent(first);
+  ParameterChanges params(4);
+  int32 index = 0;
+  // kMIDICCParamStartIdx (65538) + channel 0 * 130 + CC 74 (IPlugVST3.cpp)
+  if (IParamValueQueue* queue = params.addParameterData(65538 + 74, index))
+    queue->addPoint(50, 64.5 / 127., index);  // iPlug2 truncates value * 127
+  sim.data.inputParameterChanges = &params;
+  const size_t before = sim.events.size();
+  Block(sim);
+  sim.in.clear();
+  sim.data.inputParameterChanges = nullptr;
+  Check(sim.events.size() == before, "host MIDI: input is never echoed to the output");
+  drain(input, transport);
+  const bool stoppedOk = input.is_array() && input.size() == 2 &&
+                         input[0]["data"] == Json::array({0xB0, 74, 64}) && input[0]["step"].is_null() &&
+                         input[1]["data"][0] == 0x90 && input[1]["data"][1] == 64 &&
+                         input[1]["step"].is_null();
+  if (input.is_array() && input.size() == 2)
+    std::printf("host MIDI: a host velocity of 100/127 arrives as %d\n", input[1]["data"][2].get<int>());
+  Check(stoppedOk, "host MIDI: stopped, a CC and a note reach the editor in sample order, on no step");
+
+  // --- input while playing: stamped with the engine's step and the epoch ----
+  SetPlaying(sim, true);
+  sim.ctx.projectTimeMusic = 0.;
+  Blocks(sim, 30);
+  Event second = noteOn(10, 65, 0.5f);
+  sim.in.addEvent(second);
+  Block(sim);
+  sim.in.clear();
+  drain(input, transport);
+  const auto status = ProbeStatus(host, *sim.connection);
+  Check(input.is_array() && input.size() == 1 && input[0]["step"].is_number_integer() &&
+          input[0]["epoch"] == status.at("epoch") && input[0]["beat"].get<double>() > 0.,
+        "host MIDI: playing, input is stamped with the step, beat and epoch at its sample");
+  Check(transport.value("voiceDots", Json()).is_array() && transport.value("tempo", 0.) == 120.,
+        "host MIDI: the transport snapshot carries the voice dots and the host tempo");
+
+  // --- panic: note-offs, then All Notes Off on every used channel ----------
+  Blocks(sim, 40);
+  int used = 0;
+  for (const Ev& e : sim.events) used |= 1 << (e.channel & 15);
+  const int64 sounding = ProbeStatus(host, *sim.connection)["sounding"];
+  post({{"type", "panic"}});
+  const int64 panicAt = sim.timeline;
+  Block(sim);
+  const auto panicSlice = Slice(sim.events, panicAt, sim.timeline);
+  int cleared = 0;
+  const int leading = LeadingOffs(panicSlice);
+  bool offsFirst = leading == static_cast<int>(sounding);
+  for (size_t i = static_cast<size_t>(leading); i < panicSlice.size(); i++)
+  {
+    const Ev& e = panicSlice[i];
+    if (e.type == Event::kLegacyMIDICCOutEvent && e.data1 == 123 && e.sample == 0) cleared |= 1 << e.channel;
+    else offsFirst = false;
+  }
+  std::printf("host MIDI: panic released %lld notes; channels used %04X, All Notes Off on %04X\n",
+              static_cast<long long>(sounding), used, cleared);
+  Check(sounding > 0 && offsFirst && cleared == used && Stuck(sim.events) == 0,
+        "host MIDI: panic sends every note-off, then CC 123 on each used channel");
+
+  // --- audition while stopped: two voices on one key, exact ownership -------
+  SetPlaying(sim, false);
+  Block(sim);
+  const Json shared = {{"beat", 0}, {"type", "noteOn"}, {"channel", 2}, {"number", 72}, {"value", 90}};
+  Json events = Json::array();
+  for (int v = 0; v < 2; v++)
+  {
+    Json on = shared;
+    on["voice"] = v;
+    events.push_back(on);
+  }
+  events.push_back({{"beat", 0.5}, {"type", "noteOff"}, {"voice", 0}, {"channel", 2}, {"number", 72}, {"value", 0}});
+  events.push_back({{"beat", 1}, {"type", "noteOff"}, {"voice", 1}, {"channel", 2}, {"number", 72}, {"value", 0}});
+  auto replies = post({{"type", "previewStep"}, {"step", 0}, {"lengthBeats", 2}, {"events", events}});
+  Check(replies.size() == 1 && Json::parse(replies[0], nullptr, false).value("type", "") == "ack",
+        "host MIDI: the audition is acked");
+  const int64 auditionAt = sim.timeline;
+  Blocks(sim, 20);
+  drain(input, transport);
+  Check(transport.value("auditioning", false), "host MIDI: the snapshot says an audition is playing");
+  Blocks(sim, 80);  // past its 2 beats (48,000 samples)
+  const auto audition = Slice(sim.events, auditionAt, sim.timeline);
+  const std::vector<Ev> wantAudition = {{0, Event::kNoteOnEvent, 1, 72, 90},
+                                        {24000, Event::kNoteOffEvent, 1, 72, 0}};
+  Check(audition == wantAudition,
+        "host MIDI: an audition's shared key: one note-on, one note-off when the last voice lets go");
+
+  // --- stopPreview cuts an audition; none starts while playing --------------
+  Json held = shared;
+  held["voice"] = 3;
+  post({{"type", "previewStep"}, {"step", 0}, {"lengthBeats", 8}, {"events", Json::array({held})}});
+  Blocks(sim, 4);
+  post({{"type", "stopPreview"}});
+  const int64 stopAt = sim.timeline;
+  Block(sim);
+  const auto stopped = Slice(sim.events, stopAt, sim.timeline);
+  Check(stopped.size() == 1 && stopped[0].type == Event::kNoteOffEvent && stopped[0].sample == 0,
+        "host MIDI: stopPreview releases the audition at the next block");
+  SetPlaying(sim, true);
+  sim.ctx.projectTimeMusic = 0.;
+  Blocks(sim, 4);
+  post({{"type", "previewStep"}, {"step", 0}, {"lengthBeats", 8}, {"events", Json::array({held})}});
+  Blocks(sim, 4);
+  SetPlaying(sim, false);
+  Block(sim);
+  const auto end = ProbeStatus(host, *sim.connection);
+  Check(end.at("auditionsRefused") == 1, "host MIDI: an audition asked while the host plays is refused");
+  Check(Stuck(sim.events) == 0 && sim.badOffsets == 0 && end.at("forcedNoteOffs") == 0,
+        "host MIDI: no note stuck, offsets in block, no forced note-off");
+  std::printf("host MIDI: input notes %lld, CCs %lld, ignored %lld; auditions %lld (refused %lld); deduped "
+              "%lld, retriggers %lld, orphan note-offs %lld\n",
+              static_cast<long long>(end.at("inputNotes")), static_cast<long long>(end.at("inputCCs")),
+              static_cast<long long>(end.at("inputIgnored")), static_cast<long long>(end.at("auditionsStarted")),
+              static_cast<long long>(end.at("auditionsRefused")), static_cast<long long>(end.at("dedupedNoteOns")),
+              static_cast<long long>(end.at("retriggers")), static_cast<long long>(end.at("orphanNoteOffs")));
+  StopInstance(sim);
 }

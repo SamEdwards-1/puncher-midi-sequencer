@@ -352,6 +352,21 @@ std::vector<std::string> ProbePost(HostApplication& host, IConnectionPoint& conn
   return replies;
 }
 
+std::vector<std::string> ProbeDrain(HostApplication& host, IConnectionPoint& connection)
+{
+  std::vector<std::string> replies;
+  auto message = NewMessage(host, "PuncherBridgeDrain");
+  if (!message || connection.notify(message) != kResultOk) return replies;
+  const void* data = nullptr;
+  uint32 size = 0;
+  if (message->getAttributes()->getBinary("replies", data, size) != kResultOk) return replies;
+  std::stringstream lines(std::string(static_cast<const char*>(data), size));
+  std::string line;
+  while (std::getline(lines, line))
+    if (!line.empty()) replies.push_back(line);
+  return replies;
+}
+
 std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint& connection)
 {
   std::map<std::string, int64> status;
@@ -363,7 +378,12 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           // EngineRunner (#427)
                           "sounding", "spareReady", "starts", "restartsUnseeded", "seeks",
                           "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",
-                          "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing"})
+                          "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing",
+                          // host MIDI (#428)
+                          "inputNotes", "inputCCs", "inputIgnored", "inputDiscarded",
+                          "auditionsStarted", "auditionsRefused", "auditionsEnded",
+                          "allNotesOffSent", "dedupedNoteOns", "retriggers", "orphanNoteOffs",
+                          "auditioning"})
   {
     int64 value = -1;
     message->getAttributes()->getInt(key, value);

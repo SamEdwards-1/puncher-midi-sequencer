@@ -137,6 +137,12 @@ private:
   std::string EditorIndexPath() const;
   void SyncBridgeEpoch();
   void NewScriptGeneration();  // a new page: in-flight count starts over
+  /** Drains EngineRunner's stamped host MIDI input into `input` messages
+   *  (#428). With no editor connected the input is dropped (counted): the
+   *  recorder lives in the editor, so a closed editor records nothing. */
+  std::vector<std::string> TakeInputMessages();
+  /** The transport snapshot the editor gets (OnIdle; the probe). */
+  std::string TransportSnapshot() const;
 
   std::string StatusJson() const;
   std::string ReportText() const;
@@ -179,6 +185,7 @@ private:
   uint64_t mLastTransportMs = 0;
   uint64_t mLastDiagnosticsMs = 0;
   std::string mLastTransport;
+  uint64_t mInputUndelivered = 0;  // host MIDI input drained with no editor connected
   // the host may save or restore state off the main thread
   mutable std::atomic<int> mStateSaves{0};
   std::atomic<int> mStateRestores{0};

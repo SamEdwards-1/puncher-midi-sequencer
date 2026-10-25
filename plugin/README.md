@@ -104,7 +104,7 @@ so nothing drifts across block sizes, sample rates or long sessions.
 | Situation | What the plug-in does |
 | --- | --- |
 | Host starts playing | Starts the engine at the host's position from the seed (deterministic: the same start gives the same notes) |
-| Host stops | Note-off for every sounding note at sample 0 of the first stopped block; nothing is sequenced while stopped (L6: audition while stopped is #428's) |
+| Host stops | Note-off for every sounding note at sample 0 of the first stopped block; nothing is sequenced while stopped (audition still plays, "Host MIDI") |
 | No `ProcessContext` | Treated as stopped |
 | Seek while playing (position jumps > 16 samples from where the last block ended) | Note-offs at sample 0, then a seeded start at the new position |
 | Loop brace, host reports the cycle (`kCycleValid` + `kCycleActive`) | The block is split at the cycle end's sample: note-offs there, then a seeded start at the cycle start. Every pass plays the same |
@@ -134,13 +134,63 @@ block (counted late), never dropped; 64 slots are always kept for note-offs.
 
 Mute and solo filter note-ons; the engine still runs the muted voice, so a
 mute never changes the other voices' random choices (the browser disables
-the voice instead, a documented deviation in `EngineRunner.h`). A muted
-voice's program change goes out before its first note after the unmute.
+the voice instead, a documented deviation in `EngineRunner.h`).
 
 Events go out sorted by offset; a note-off for a note never sent (a muted
 voice, or a note dropped at a discontinuity) is not sent; anything the engine
 lost track of is force-released at a discontinuity (counted; zero in every
 test).
+
+## Host MIDI (#428)
+
+One event input bus and one event output bus; the four voices keep their
+MIDI channels. Instruments are the DAW's: no program or bank change is ever
+sent (the engine's program events are filtered; the browser sends them only
+to its built-in synth).
+
+**Output** (`EngineRunner::Emit`). The host's one output is the browser's
+"All" port, so note ownership is `AllOutDedupe`'s: per (channel, key) the
+voices holding it. Two voices starting a key on the same sample send one
+note-on; a held key started again sends note-off then note-on; the note-off
+goes out when the last holder lets go. Every note-on gets its note-off on
+the same channel and key. CCs go out as `LegacyMIDICCOutEvent` (the pinned
+iPlug2's `ProcessMidiOut`: value2 0); note velocity as a float /127. The
+host report lists `ccNumbersSent` for the L4 rows. Panic: note-offs, then
+All Notes Off (CC 123) on each channel used since the last panic.
+
+**Input** (`PuncherDev::ProcessMidiMsg` → `EngineRunner::QueueInput`). What
+reaches the plug-in from its own track (clips, keyboard):
+
+| Message | Path in the pinned iPlug2 | Plug-in |
+| --- | --- | --- |
+| Note on/off | event bus (`ProcessMidiIn`); velocity float × 127, truncated | stamped, to the editor |
+| CC 0–127 | `IMidiMapping` → parameter → CC; **channel 1 only** (`VST3_NUM_CC_CHANS` 1), value × 127 truncated | stamped, to the editor |
+| Pitch bend, channel aftertouch | `IMidiMapping`, channel 1 | counted (`inputIgnored`) |
+| Poly aftertouch | event bus | counted |
+| Program change | mapped to "CC 130" by the wrapper | counted |
+| SysEx, MIDI clock, MPE, other ports | not handled | deferred (out of scope) |
+
+Each forwarded message is stamped on the process thread at its sample: the
+engine's step then (or none while not sequencing), the beats into that step,
+the host beat and the epoch. `OnIdle` sends them as `input` messages; the
+editor hands them to its `MIDIInput` (its filter applies) and `MIDIRecorder`,
+which records against the stamp (`BridgePlayer.stepProgress`), so a take is
+timed by the host transport and lands as normal patch edits (one undo
+entry, native revisions). No thru: input is never echoed to the output, so
+routing track B back to A can't loop. The recorder lives in the editor: with
+the editor closed, input is dropped (`inputUndelivered`) and nothing records.
+
+**Audition** (`previewStep`). The editor sends the step's events (the core's
+`stepEvents`, as the browser player's fallback) and its length; native plays
+them through the output only while not sequencing, at the host tempo, with
+the same ownership, and releases every audition note at the step's end (at
+most 64 beats), at `stopPreview`, panic, reset, bypass and when the
+transport starts. It needs the host to call `process` while stopped (L6);
+where it doesn't, audition is silent. Queued steps apply only while playing,
+as in the browser.
+
+Routing recipes and per-host limits are the qualification rows (section 16
+of `qualification/live11/` and `reaper/`); nothing here is a host claim.
 
 ## Test generator and host report
 
@@ -208,9 +258,9 @@ Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
 | `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
-| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound |
+| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping, ordering, filtering and bypass discard |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
-| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block |
+| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): a note event and an `IMidiMapping` CC reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing |
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~15.8 MB patch round trips, stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
@@ -218,6 +268,16 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
 [qualification/](qualification/).
 
 ## Landmines
+
+- **Host CC input is channel 1 only** (`VST3_NUM_CC_CHANS` defaults to 1 in
+  the pinned iPlug2). Raising it adds 130 host-visible parameters per
+  channel (IDs from 65538), which changes what the DAW lists and automates:
+  a product decision, not a fix (#428 open item).
+- **Note ownership is shared with audition.** Owner bits 0–3 are the
+  engine's voices, 4–7 the same voices auditioning (`EngineRunner.h`); a
+  release that clears all bits instead of its own leaves the other owner's
+  note-off unsent or doubles it. `EngineRunnerTest`'s oracle applies the
+  same rule; change both together.
 
 - **No SDKs in a fresh worktree.** `plugin/.deps/` is gitignored; run
   `pnpm vst3:fetch` (or any `vst3:` command). Never copy another lane's

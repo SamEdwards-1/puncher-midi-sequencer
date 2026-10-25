@@ -169,3 +169,32 @@ read the host report after each step.
 7. **T7 Freeze**: freeze track 1 (**Track › Freeze tracks**), play: does
    track 2 still get notes? Also try **Apply track FX to items as new take
    (MIDI output)** on track 1 and compare its MIDI with T1.
+
+## 16. Host MIDI with the real sequencer (#428, L3–L6)
+
+Run without `PUNCHER_TEST_GENERATOR`. Same steps as the Live checklist's
+section 16 (voices on channels 1–4, CC envelopes on CC 1, 74 and 20), with
+REAPER's routing: track 2 gets track 1's MIDI through a send (**Route ›
+Add new send**, audio none, MIDI all channels), and **ReaControlMIDI** on
+track 2 with **Show log** open is the MIDI monitor. Read the host report
+after each step.
+
+1. **R1 Two-track routing**: play 4 bars; the log shows the sequencer's
+   notes on channels 1–4 and ReaSynth plays them.
+2. **R2 One channel per track (L5)**: add tracks 3 and 4, each with a send
+   from track 1 whose MIDI is set to one source channel (1 and 2). Each
+   gets only its voice?
+3. **R3 Recording track 1's item into a pattern**: a MIDI item on track 1
+   with notes and a CC 74 sweep; press Record in the editor and play it,
+   transport running, then again stopped with a keyboard into track 1.
+   Notes land in the record target, the sweep in the step it played over;
+   undo removes the take. Only channel-1 CCs reach the plug-in.
+4. **R4 Recording the plug-in's output**: track 1's **Record: output
+   (MIDI)** (section 4) for 4 bars: the take matches R1, no hanging notes.
+5. **R5 Audition while stopped (L6)**: audition a step while stopped: it
+   plays once; another step cuts it; play cuts it. Nothing while stopped
+   means REAPER isn't processing the track while stopped: record it.
+6. **R6 Panic**: panic while playing: note-offs, then CC 123 on each used
+   channel in the log; silent until play, seek or loop.
+7. **R7 CC numbers and message types (L4)**: which CC numbers the log
+   shows vs the report's **ccNumbersSent**; any other message types.

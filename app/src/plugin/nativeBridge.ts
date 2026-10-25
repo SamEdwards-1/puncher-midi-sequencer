@@ -26,9 +26,16 @@
  * - The editor is never in the timing path: native plays, synced to the
  *   host. Transport and diagnostics are throttled snapshots.
  * - Capabilities say which optional messages native acts on; it answers the
- *   rest with an `unsupported` error. Native in #426 has no transport
- *   commands or audition (#427/#428 add them); the fake has them, so the
+ *   rest with an `unsupported` error. Native follows the host transport
+ *   (#427) and so has no transport commands; the fake has them, so the
  *   browser loop can show a playing editor.
+ * - Host MIDI (#428): native forwards the plug-in's host MIDI input as
+ *   `input` messages, each stamped on the process thread with the step and
+ *   beats into it at its sample; the editor hands them to its MIDIInput, so
+ *   its MIDIRecorder records against the host's timeline. Audition
+ *   (`previewStep`) carries the step's events, worked out here with the
+ *   core's stepEvents as the browser's player does; native plays them out
+ *   of the host's MIDI out while the host is stopped.
  * - Instruments: a patch's `voice.program` is opaque data kept for
  *   round-trips with the browser app. The plugin emits no program or bank
  *   changes for it and instantiates no instrument (issue #425).
@@ -74,6 +81,8 @@ export type BridgeCapability =
   | "transportCommands"
   /** previewStep / stopPreview through the plugin's MIDI out (#428) */
   | "audition"
+  /** host MIDI input forwarded as `input` messages (#428) */
+  | "input"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -105,7 +114,14 @@ export type EditorMessage =
       from: StepIndex | null
     }
   | { type: "queueStep"; step: number; epoch: number }
-  | { type: "previewStep"; step: number }
+  | {
+      type: "previewStep"
+      step: number
+      /** the step's length in beats; native cuts the audition there (max 64) */
+      lengthBeats: number
+      /** at most AUDITION_MAX_EVENTS */
+      events: AuditionWireEvent[]
+    }
   | { type: "stopPreview" }
   | { type: "actions"; actions: Partial<EngineActions> }
   | { type: "selectedVoice"; voice: VoiceIndex }
@@ -114,6 +130,38 @@ export type EditorMessage =
   | { type: "accentAmount"; amount: number }
   | { type: "sendModulationCCs"; send: boolean }
   | { type: "panic" }
+
+/** The most events one previewStep carries (EngineRunner::kMaxAuditionEvents). */
+export const AUDITION_MAX_EVENTS = 512
+
+/**
+ * One event of an audition, `beat` from the step's start (0 to 64). `number`
+ * is the note or CC number; `value` the note-on velocity (1 to 127), or the
+ * CC value. A cc may omit `voice` and names its `source` (the browser's
+ * player drops "modulation" CCs unless they're sent; native does too).
+ */
+export interface AuditionWireEvent {
+  beat: number
+  type: "noteOn" | "noteOff" | "cc"
+  voice?: VoiceIndex
+  channel: number
+  number: number
+  value: number
+  source?: "step" | "modulation" | "mod"
+}
+
+/**
+ * One host MIDI input message as native stamped it at its sample: `step` is
+ * the step the engine was playing (null while not sequencing) and
+ * `beatInStep` the host beats since that step began.
+ */
+export interface InputWireEvent {
+  data: [number, number, number]
+  step: StepIndex | null
+  beatInStep: number
+  beat: number
+  epoch: number
+}
 
 /** An editor message as it crosses the transport. */
 export type EditorWire =
@@ -152,7 +200,17 @@ export type NativeMessage =
       step: StepIndex | null
       /** the beat the transport is on, in the host's timeline */
       beat: number
+      /** each voice's dot at the step (SequencerPlayer.voiceDots); null
+       * while not sequencing or from a native without it */
+      voiceDots?: number[] | null
+      /** the dot each voice last reached (SequencerPlayer.playingDots) */
+      playingDots?: (number | null)[] | null
+      /** the host's tempo, BPM; 0 unknown */
+      tempo?: number
+      /** native is playing an audition */
+      auditioning?: boolean
     }
+  | { type: "input"; events: InputWireEvent[] }
   | {
       type: "error"
       requestId: number | null
@@ -215,6 +273,23 @@ const isActions = (value: unknown): value is EngineActions =>
     (key) => typeof value[key] === "boolean",
   )
 
+const isDots = (value: unknown, nullable: boolean) =>
+  Array.isArray(value) &&
+  value.length === 4 &&
+  value.every((each) => isCount(each) || (nullable && each === null))
+const isByte = (value: unknown) => isCount(value) && value <= 255
+const isInputEvent = (value: unknown) =>
+  isObject(value) &&
+  Array.isArray(value.data) &&
+  value.data.length === 3 &&
+  value.data.every(isByte) &&
+  (value.step === null || isCount(value.step)) &&
+  typeof value.beatInStep === "number" &&
+  Number.isFinite(value.beatInStep) &&
+  typeof value.beat === "number" &&
+  Number.isFinite(value.beat) &&
+  isCount(value.epoch)
+
 /**
  * `message` as a NativeMessage, or null when it isn't one. Native is
  * trusted code, but a malformed message must not reach the stores: one
@@ -253,7 +328,22 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
         typeof m.paused === "boolean" &&
         (m.step === null || isCount(m.step)) &&
         typeof m.beat === "number" &&
-        Number.isFinite(m.beat)
+        Number.isFinite(m.beat) &&
+        (m.voiceDots === undefined ||
+          m.voiceDots === null ||
+          isDots(m.voiceDots, false)) &&
+        (m.playingDots === undefined ||
+          m.playingDots === null ||
+          isDots(m.playingDots, true)) &&
+        (m.tempo === undefined ||
+          (typeof m.tempo === "number" &&
+            Number.isFinite(m.tempo) &&
+            m.tempo >= 0)) &&
+        (m.auditioning === undefined || typeof m.auditioning === "boolean")
+        ? (m as unknown as NativeMessage)
+        : null
+    case "input":
+      return Array.isArray(m.events) && m.events.every(isInputEvent)
         ? (m as unknown as NativeMessage)
         : null
     case "error":

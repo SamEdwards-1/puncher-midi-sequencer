@@ -121,10 +121,71 @@ describe("the bridge handshake", () => {
       },
       { type: "patch", revision: -1, patch: {} },
       { type: "nonsense" },
+      // #428: host input that isn't MIDI bytes, dots that aren't four
+      {
+        type: "input",
+        events: [
+          {
+            data: [0x90, 300, 1],
+            step: null,
+            beatInStep: 0,
+            beat: 0,
+            epoch: 0,
+          },
+        ],
+      },
+      {
+        type: "transport",
+        epoch: 0,
+        playing: true,
+        paused: false,
+        step: 1,
+        beat: 1,
+        voiceDots: [0, 1],
+      },
     ])
       bridge.push(bad as never)
     expect(seen).toEqual([])
-    expect(result.connection.dropped).toBe(6)
+    expect(result.connection.dropped).toBe(8)
+  })
+
+  it("refuses an audition native would refuse, and plays one it accepts", async () => {
+    const bridge = synchronous()
+    const result = await connect(bridge)
+    if (!result.ok) throw new Error("no handshake")
+    const replies: unknown[] = []
+    result.connection.subscribe((message) => replies.push(message))
+    const note = {
+      beat: 0,
+      type: "noteOn" as const,
+      voice: 0 as const,
+      channel: 1,
+      number: 60,
+    }
+    result.connection.send({
+      type: "previewStep",
+      step: 0,
+      lengthBeats: 1,
+      events: [{ ...note, value: 0 }], // velocity 0 would be a note-off
+    })
+    result.connection.send({
+      type: "previewStep",
+      step: 0,
+      lengthBeats: 1,
+      events: [{ ...note, channel: 17, value: 90 }],
+    })
+    result.connection.send({
+      type: "previewStep",
+      step: 0,
+      lengthBeats: 1,
+      events: [{ ...note, value: 90 }],
+    })
+    expect(replies).toMatchObject([
+      { type: "error", code: "malformed" },
+      { type: "error", code: "malformed" },
+      { type: "ack", requestId: 3 },
+    ])
+    expect(bridge.auditions).toEqual([{ step: 0, lengthBeats: 1, events: 1 }])
   })
 
   it("acks a resync on a fresh instance, as native does, instead of leaving it unanswered", async () => {

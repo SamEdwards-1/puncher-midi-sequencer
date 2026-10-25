@@ -1,10 +1,14 @@
-// The engine on the process thread (#427); the contract is in EngineRunner.h.
+// The engine on the process thread (#427, #428); the contract is in
+// EngineRunner.h.
 //
 // Sections: === Control side === · === Process thread: block === ·
 // === Process thread: start and release === · === Process thread: events ===
+// · === Process thread: audition and input ===
 #include "EngineRunner.h"
 
+#include <algorithm>
 #include <cmath>
+#include <thread>
 
 namespace puncher {
 
@@ -155,6 +159,44 @@ void EngineRunner::RequestReset(double sampleRate)
   mResetRequested.store(true, std::memory_order_release);
 }
 
+bool EngineRunner::SubmitAudition(const MidiseqEvent* events, int count, double lengthBeats)
+{
+  if (count < 0 || count > kMaxAuditionEvents || (count > 0 && !events)) return false;
+  // a stop asked before this audition is about the one it replaces
+  mAuditionStop.store(false, std::memory_order_relaxed);
+  // claim the slot: empty or ready (an untaken audition is replaced); wait
+  // out the process thread's copy (state 3), a bounded memcpy
+  for (;;)
+  {
+    uint32_t state = mAuditionSlot.load(std::memory_order_acquire);
+    if (state == 3)
+    {
+      std::this_thread::yield();
+      continue;
+    }
+    if (mAuditionSlot.compare_exchange_weak(state, 2, std::memory_order_acq_rel)) break;
+  }
+  for (int i = 0; i < count; i++) mAuditionShared[i] = events[i];
+  // by beat, stable: the order the process thread plays them in (a note-off
+  // given before a retrigger on the same beat stays before it)
+  std::stable_sort(mAuditionShared, mAuditionShared + count,
+                   [](const MidiseqEvent& a, const MidiseqEvent& b) { return a.beat < b.beat; });
+  mAuditionSharedCount = count;
+  mAuditionSharedLength = lengthBeats > 0. && std::isfinite(lengthBeats)
+                            ? (lengthBeats < kMaxAuditionBeats ? lengthBeats : kMaxAuditionBeats)
+                            : 0.;
+  mAuditionSlot.store(1, std::memory_order_release);
+  return true;
+}
+
+void EngineRunner::StopAudition()
+{
+  // an audition not taken yet never starts; one playing ends at the next block
+  uint32_t ready = 1;
+  mAuditionSlot.compare_exchange_strong(ready, 0, std::memory_order_acq_rel);
+  mAuditionStop.store(true, std::memory_order_release);
+}
+
 void EngineRunner::Service()
 {
   MidiseqPatch* patch = nullptr;
@@ -214,6 +256,7 @@ void EngineRunner::AdoptPending()
     {
       // swap_snapshot refuses while a note is held: release first, at the
       // block start. The restored state is the new origin (not the seed).
+      if (mAuditioning || mAuditionReleaseOwed) EndAudition(0);
       ReleaseAt(0, false);
       if (midiseq_engine_swap_snapshot(mActive, &snapshot) == MIDISEQ_OK)
       {
@@ -260,8 +303,11 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
   mSilenced = mSilencedVoices.load(std::memory_order_relaxed);
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
+  mMarkCount = 0;
 
-  if (mResetRequested.exchange(false, std::memory_order_acquire))
+  const bool reset = mResetRequested.load(std::memory_order_relaxed) && frames > 0 &&
+                     mResetRequested.exchange(false, std::memory_order_acquire);
+  if (reset)
   {
     mTransport.SetSampleRate(mSampleRate.load(std::memory_order_relaxed));
     mTransport.Reset();
@@ -271,8 +317,9 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   if (frames <= 0)
   {
     // VST3 hosts send 0-sample blocks to flush parameters. Nowhere to put
-    // events: owed releases, the panic and adoptions (a snapshot's release
-    // writes note-offs) wait for a real block. HostTransport plans nothing.
+    // events: owed releases, the panic, the reset and adoptions (a
+    // snapshot's release writes note-offs) wait for a real block, and so
+    // does the host MIDI input queued for it. HostTransport plans nothing.
     if (panic) mPanicRequested.store(true, std::memory_order_release);
     Finish();
     return 0;
@@ -294,14 +341,33 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   count(kTransportNoContext, mStats.noContextBlocks);
   if (ev & kEpochEvents) mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
 
+  // Audition first: it ends before anything the transport does releases, so
+  // its notes are its own note-offs, never counted as forced. It only plays
+  // while the engine isn't sequencing (the browser starts none while playing).
+  const bool transportRunning = plan.segmentCount > 0;
+  const bool stopAudition = mAuditionStop.exchange(false, std::memory_order_acquire);
+  if ((mAuditioning && (stopAudition || reset || panic || transportRunning)) || mAuditionReleaseOwed)
+    EndAudition(0);
+  if (panic)
+  {
+    // a panic also drops an audition that hasn't started
+    uint32_t ready = 1;
+    mAuditionSlot.compare_exchange_strong(ready, 0, std::memory_order_acq_rel);
+  }
+  TakeAudition(transportRunning);
+
   if (panic)
   {
     // the editor's panic: every note off now, and silence until the host
-    // transport restarts (start, seek or loop), as the browser's panic stops
+    // transport restarts (start, seek or loop), as the browser's panic stops.
+    // Then All Notes Off on every channel used since the last panic.
     ReleaseAt(0, true);
     mSuspended = true;
     mQueued.store(0, std::memory_order_relaxed);
+    mAllNotesOffOwed |= mUsedChannels;
+    mUsedChannels = 0;
   }
+  if (mAllNotesOffOwed) SendAllNotesOff(0);
   // A restart in the first segment is a discontinuity at the block start,
   // even when pre-roll moved the segment's first sample later.
   const bool releaseFirst = plan.release || mReleaseOwed ||
@@ -338,7 +404,10 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     }
     RenderSegment(segment, plan.beatsPerSample, budget);
   }
+  if (mAuditioning) RenderAudition(frames, plan.beatsPerSample);
+  StampInputs(plan);
   Finish();
+  mClock += static_cast<uint64_t>(frames);
   return mOutCount;
 }
 
@@ -350,6 +419,11 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mStats.bypassedBlocks.fetch_add(1, std::memory_order_relaxed);
   if (mTransport.Playing()) mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
   mTransport.Reset();
+  // bypassed, the plug-in is off: input that came with the block isn't
+  // recorded, and an audition ends with the sequence's notes
+  mStats.inputDiscarded.fetch_add(static_cast<uint64_t>(mInputCount), std::memory_order_relaxed);
+  mInputCount = 0;
+  if (mAuditioning || mAuditionReleaseOwed) EndAudition(0);
   ReleaseAt(0, false);
   mSuspended = false;
   Finish();
@@ -373,6 +447,11 @@ void EngineRunner::Finish()
   mStats.sounding.store(mSoundingTotal, std::memory_order_relaxed);
   mStats.sequencing.store(mStarted, std::memory_order_relaxed);
   mStats.step.store(mStarted ? mStep : -1, std::memory_order_relaxed);
+  const bool dots = mStarted && mDotsValid;
+  mStats.voiceDots.store(dots ? mVoiceDots : 0xFFFFFFFFu, std::memory_order_relaxed);
+  mStats.playingDots.store(dots ? mPlayingDots : 0xFFFFFFFFu, std::memory_order_relaxed);
+  mStats.dotsValid.store(dots, std::memory_order_relaxed);
+  mStats.auditioning.store(mAuditioning, std::memory_order_relaxed);
 }
 
 // === Process thread: start and release ======================================
@@ -460,20 +539,22 @@ void EngineRunner::ReleaseAt(int32_t offset, bool panic)
       if (!Emit(mScratch[i], offset)) Defer(mScratch[i], true);
   }
   mStarted = false;
-  // 3. anything still sounding that the engine no longer tracks
+  // the step and dots end with the run; input after this isn't on a step
+  mCarriedMark.step = -1;
+  mDotsValid = false;
+  mPlayingDots = 0xFFFFFFFFu;
+  // 3. anything still owned that the engine no longer tracks
   bool fitted = true;
   for (int channel = 0; channel < 16 && mSoundingTotal > 0; channel++)
   {
     for (int note = 0; note < 128; note++)
     {
-      while (mSounding[channel][note] > 0)
-      {
-        if (OutFree() <= 0) { fitted = false; break; }
-        mStats.forcedNoteOffs.fetch_add(1, std::memory_order_relaxed);
-        mSounding[channel][note]--;
-        mSoundingTotal--;
-        Push(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0);
-      }
+      if (mOwners[channel][note] == 0) continue;
+      if (OutFree() <= 0) { fitted = false; break; }
+      mStats.forcedNoteOffs.fetch_add(1, std::memory_order_relaxed);
+      mOwners[channel][note] = 0;
+      mSoundingTotal--;
+      Push(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0);
     }
   }
   mReleaseOwed = !fitted || mPendingCount > 0;
@@ -572,10 +653,11 @@ bool EngineRunner::Defer(const MidiseqEvent& event, bool immediate)
   return true;
 }
 
-bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset)
+bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
 {
   const uint8_t channel = static_cast<uint8_t>((e.channel >= 1 && e.channel <= 16 ? e.channel : 1) - 1);
   const bool silenced = e.voice < 4 && (mSilenced & (1u << e.voice)) != 0;
+  if (owner == 0) owner = static_cast<uint8_t>(1u << (e.voice < 4 ? e.voice : 0));
   switch (e.kind)
   {
     case MIDISEQ_EVENT_NOTE_ON:
@@ -585,76 +667,283 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset)
         mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
         return true;
       }
-      OwedProgram* owed = e.voice < 4 && mOwedPrograms[e.voice].valid ? &mOwedPrograms[e.voice] : nullptr;
-      if (OutFree() < (owed ? 2 : 1)) return false;
-      if (owed)
-      {
-        // the program the engine sent while this voice was silenced, just
-        // before its first note, where the browser's enabled voice sends it
-        Push(offset, static_cast<uint8_t>(0xC0 | owed->channel), owed->program, 0);
-        owed->valid = false;
-      }
       const uint8_t note = Clamp7(e.value);
       uint8_t velocity = Clamp7(e.velocity);
       if (velocity == 0) velocity = 1;  // velocity 0 would be a note-off
-      if (mSounding[channel][note] < 255)
+      uint8_t& owners = mOwners[channel][note];
+      const uint64_t at = mClock + static_cast<uint64_t>(offset);
+      // AllOutDedupe.noteOn, owner for voice, sample for time
+      if (owners == 0)
       {
-        mSounding[channel][note]++;
+        if (OutFree() < 1) return false;
+        owners = owner;
+        mOnSample[channel][note] = at;
         mSoundingTotal++;
+        Push(offset, static_cast<uint8_t>(0x90 | channel), note, velocity);
       }
-      Push(offset, static_cast<uint8_t>(0x90 | channel), note, velocity);
+      else if (mOnSample[channel][note] == at && (owners & owner) == 0)
+      {
+        // two owners starting the key together: one note-on
+        owners |= owner;
+        mStats.dedupedNoteOns.fetch_add(1, std::memory_order_relaxed);
+      }
+      else
+      {
+        // a held key started again: note-off first, so the instrument sees
+        // a new note and the key's one note-off later still matches
+        if (OutFree() < 2) return false;
+        owners |= owner;
+        mOnSample[channel][note] = at;
+        mStats.retriggers.fetch_add(1, std::memory_order_relaxed);
+        Push(offset, static_cast<uint8_t>(0x80 | channel), note, 0);
+        Push(offset, static_cast<uint8_t>(0x90 | channel), note, velocity);
+      }
       return true;
     }
     case MIDISEQ_EVENT_NOTE_OFF:
     {
       const uint8_t note = Clamp7(e.value);
-      if (mSounding[channel][note] == 0)
+      uint8_t& owners = mOwners[channel][note];
+      // AllOutDedupe.noteOff: only the last owner's note-off goes out
+      if ((owners & owner) == 0)
       {
         mStats.orphanNoteOffs.fetch_add(1, std::memory_order_relaxed);
         return true;
       }
+      if (owners != owner)
+      {
+        owners = static_cast<uint8_t>(owners & ~owner);
+        return true;
+      }
       if (OutFree() <= 0) return false;
-      mSounding[channel][note]--;
+      owners = 0;
       mSoundingTotal--;
       Push(offset, static_cast<uint8_t>(0x80 | channel), note, 0);
       return true;
     }
     case MIDISEQ_EVENT_PROGRAM:
-      if (silenced)
-      {
-        // The engine sends a voice's program once, before the first note
-        // that needs it, and then believes it sent. Dropped for good, the
-        // instrument would play the voice's notes after the unmute with the
-        // wrong program; owed, it goes out before that first note.
-        mOwedPrograms[e.voice] = {true, channel, static_cast<uint8_t>(e.number & 0x7F)};
-        mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
-        return true;
-      }
-      if (OutFree() <= 0) return false;
-      if (e.voice < 4) mOwedPrograms[e.voice].valid = false;
-      Push(offset, static_cast<uint8_t>(0xC0 | channel), static_cast<uint8_t>(e.number & 0x7F), 0);
+      // never sent: no synth, no instrument set-up (EngineRunner.h)
+      mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
       return true;
     case MIDISEQ_EVENT_CC:
+    {
       if (e.detail == MIDISEQ_CC_SOURCE_MODULATION && !mSendMod)
       {
         mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
         return true;
       }
       if (OutFree() <= 0) return false;
-      Push(offset, static_cast<uint8_t>(0xB0 | channel), static_cast<uint8_t>(e.number & 0x7F),
-           Clamp7(e.value));
+      const uint8_t number = static_cast<uint8_t>(e.number & 0x7F);
+      // which CC numbers went out, for the L4 qualification rows (a lock-free
+      // OR; the report lists them)
+      mStats.ccNumbersSent[number >> 5].fetch_or(1u << (number & 31), std::memory_order_relaxed);
+      Push(offset, static_cast<uint8_t>(0xB0 | channel), number, Clamp7(e.value));
       return true;
+    }
     case MIDISEQ_EVENT_STEP:
+    {
       mStep = e.number;
+      // voice_dots[v]: the dot voice v is on at this step (header: STEP)
+      mVoiceDots = static_cast<uint32_t>(e.voice_dots[0]) | static_cast<uint32_t>(e.voice_dots[1]) << 8 |
+                   static_cast<uint32_t>(e.voice_dots[2]) << 16 |
+                   static_cast<uint32_t>(e.voice_dots[3]) << 24;
+      mDotsValid = true;
+      // the step mark input is stamped against (StampInputs)
+      const StepMark mark = {offset, static_cast<int32_t>(e.number), e.beat};
+      if (mMarkCount < kMaxMarks) mMarks[mMarkCount++] = mark;
+      else mMarks[kMaxMarks - 1] = mark;
       return true;
-    default:  // DOT: editor display only
+    }
+    case MIDISEQ_EVENT_DOT:
+      if (e.voice < 4)
+      {
+        const uint32_t shift = 8u * e.voice;
+        mPlayingDots = (mPlayingDots & ~(0xFFu << shift)) | static_cast<uint32_t>(e.number) << shift;
+      }
+      return true;
+    default:
       return true;
   }
 }
 
 void EngineRunner::Push(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2)
 {
+  mUsedChannels = static_cast<uint16_t>(mUsedChannels | (1u << (status & 0x0F)));
   mOut[mOutCount++] = {offset, status, data1, data2};
+}
+
+void EngineRunner::SendAllNotesOff(int32_t offset)
+{
+  for (int channel = 0; channel < 16 && mAllNotesOffOwed; channel++)
+  {
+    if (!(mAllNotesOffOwed & (1u << channel))) continue;
+    if (OutFree() <= 0) return;  // the rest at the next block's start
+    // straight to the list: not a use of the channel
+    mOut[mOutCount++] = {offset, static_cast<uint8_t>(0xB0 | channel), 123, 0};
+    mAllNotesOffOwed = static_cast<uint16_t>(mAllNotesOffOwed & ~(1u << channel));
+    mStats.allNotesOffSent.fetch_add(1, std::memory_order_relaxed);
+  }
+}
+
+// === Process thread: audition and input =====================================
+
+void EngineRunner::TakeAudition(bool sequencing)
+{
+  uint32_t ready = 1;
+  if (!mAuditionSlot.compare_exchange_strong(ready, 3, std::memory_order_acq_rel)) return;
+  if (sequencing)
+  {
+    mStats.auditionsRefused.fetch_add(1, std::memory_order_relaxed);
+    mAuditionSlot.store(0, std::memory_order_release);
+    return;
+  }
+  if (mAuditioning) EndAudition(0);  // the new one replaces it
+  const int count = mAuditionSharedCount;
+  for (int i = 0; i < count; i++) mAudition[i] = mAuditionShared[i];
+  mAuditionCount = count;
+  mAuditionLength = mAuditionSharedLength;
+  mAuditionSlot.store(0, std::memory_order_release);
+  mAuditionNext = 0;
+  mAuditionBeat = 0.;
+  mAuditioning = true;
+  mStats.auditionsStarted.fetch_add(1, std::memory_order_relaxed);
+}
+
+void EngineRunner::RenderAudition(int frames, double beatsPerSample)
+{
+  const double end = mAuditionBeat + frames * beatsPerSample;
+  while (mAuditionNext < mAuditionCount)
+  {
+    const MidiseqEvent& e = mAudition[mAuditionNext];
+    // anything at or past the length is cut: EndAudition releases its notes
+    if (e.beat >= end || e.beat >= mAuditionLength) break;
+    const double sample = std::floor((e.beat - mAuditionBeat) / beatsPerSample + kBoundaryEpsilon);
+    int32_t offset = sample > 0. ? static_cast<int32_t>(sample) : 0;
+    if (offset >= frames) offset = frames - 1;
+    const int needed = e.kind == MIDISEQ_EVENT_NOTE_OFF ? 1 : kReleaseReserve + 1;
+    const uint8_t owner = static_cast<uint8_t>(0x10u << (e.voice < 4 ? e.voice : 0));
+    if (OutFree() < needed || !Emit(e, offset, owner))
+    {
+      mStats.lateEvents.fetch_add(1, std::memory_order_relaxed);
+      break;  // the rest from the next block's start
+    }
+    mAuditionNext++;
+  }
+  if (mAuditionLength < end)
+  {
+    const double sample = std::floor((mAuditionLength - mAuditionBeat) / beatsPerSample + kBoundaryEpsilon);
+    int32_t offset = sample > 0. ? static_cast<int32_t>(sample) : 0;
+    if (offset >= frames) offset = frames - 1;
+    EndAudition(offset);
+  }
+  else
+  {
+    mAuditionBeat = end;
+  }
+}
+
+void EngineRunner::EndAudition(int32_t offset)
+{
+  if (mAuditioning) mStats.auditionsEnded.fetch_add(1, std::memory_order_relaxed);
+  mAuditioning = false;
+  mAuditionCount = 0;
+  mAuditionNext = 0;
+  // every key an audition owner holds: its note-off once no engine voice
+  // holds it too (a note-off owed when out of room, retried next block)
+  bool fitted = true;
+  for (int channel = 0; channel < 16 && mSoundingTotal > 0; channel++)
+  {
+    for (int note = 0; note < 128; note++)
+    {
+      uint8_t& owners = mOwners[channel][note];
+      if ((owners & kAuditionOwners) == 0) continue;
+      if ((owners & ~kAuditionOwners) != 0)
+      {
+        owners = static_cast<uint8_t>(owners & ~kAuditionOwners);
+        continue;
+      }
+      if (OutFree() <= 0)
+      {
+        fitted = false;
+        continue;
+      }
+      owners = 0;
+      mSoundingTotal--;
+      Push(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0);
+    }
+  }
+  mAuditionReleaseOwed = !fitted;
+}
+
+void EngineRunner::QueueInput(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2)
+{
+  // Notes and CCs: what the browser's MIDIInput hands its listeners (sync
+  // messages aside, which the host owns). Pitch bend, aftertouch, program
+  // and the pinned iPlug2's out-of-range CC numbers (it maps the VST3
+  // program-change controller, 130, to a CC) are counted, not forwarded.
+  const uint8_t kind = status & 0xF0;
+  const bool known = kind == 0x80 || kind == 0x90 || kind == 0xB0;
+  if (!known || data1 > 127 || data2 > 127)
+  {
+    mStats.inputIgnored.fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  if (mInputCount >= kMaxBlockInputs)
+  {
+    mStats.inputOverflow.fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  mInput[mInputCount++] = {offset > 0 ? offset : 0, status, data1, data2};
+}
+
+void EngineRunner::StampInputs(const TransportPlan& plan)
+{
+  // iPlug2 delivers the host's CCs (parameter changes, IMidiMapping) before
+  // its note events, whatever their offsets: put them back in time order
+  for (int i = 1; i < mInputCount; i++)
+  {
+    const MidiOut item = mInput[i];
+    int j = i - 1;
+    while (j >= 0 && mInput[j].offset > item.offset)
+    {
+      mInput[j + 1] = mInput[j];
+      j--;
+    }
+    mInput[j + 1] = item;
+  }
+  const uint64_t epoch = mStats.epoch.load(std::memory_order_relaxed);
+  for (int i = 0; i < mInputCount; i++)
+  {
+    const MidiOut& m = mInput[i];
+    int segment = -1;
+    for (int s = 0; s < plan.segmentCount; s++)
+      if (m.offset >= plan.segments[s].from && m.offset < plan.segments[s].to) segment = s;
+    // the step sounding at the message's sample: the last mark at or before it
+    StepMark mark = mCarriedMark;
+    for (int k = 0; k < mMarkCount; k++)
+      if (mMarks[k].offset <= m.offset) mark = mMarks[k];
+    InputEvent event{};
+    event.status = m.status;
+    event.data1 = m.data1;
+    event.data2 = m.data2;
+    event.epoch = epoch;
+    if (segment >= 0)
+    {
+      const TransportSegment& seg = plan.segments[segment];
+      event.beat = seg.beat + (m.offset - seg.from) * plan.beatsPerSample;
+    }
+    event.sequencing = segment >= 0 && mark.step >= 0;
+    event.step = static_cast<int8_t>(event.sequencing ? mark.step : -1);
+    event.beatInStep = event.sequencing && event.beat > mark.beat ? event.beat - mark.beat : 0.;
+    const bool note = (m.status & 0xF0) != 0xB0;
+    if (!mInputRing.Push(event))
+      mStats.inputOverflow.fetch_add(1, std::memory_order_relaxed);
+    else
+      (note ? mStats.inputNotes : mStats.inputCCs).fetch_add(1, std::memory_order_relaxed);
+  }
+  mInputCount = 0;
+  if (!mStarted) mCarriedMark.step = -1;
+  else if (mMarkCount > 0) mCarriedMark = mMarks[mMarkCount - 1];
 }
 
 }  // namespace puncher

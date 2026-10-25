@@ -257,6 +257,7 @@ int main(int argc, char** argv)
   if (argc >= 5)
   {
     RunTransportChecks(*module, host, argv[3]);
+    RunHostMidiChecks(*module, host, argv[3]);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]));
   }
 

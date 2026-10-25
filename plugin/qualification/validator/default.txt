@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: ad00f54b3707
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 384694e8fa3c
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -366,6 +366,23 @@ ok   transport: no note stuck over the whole run
 ok   transport: every offset inside its block
 ok   transport: no forced note-off, engine error or unseeded restart
 transport: 290 events, starts 8, unseeded 0, forced note-offs 0, engine errors 0, late events 0, overload blocks 0
+--- host MIDI (#428) ---
+ok   host MIDI: setupProcessing 48 kHz, active
+ok   host MIDI: the demo patch is acked
+ok   host MIDI: input is never echoed to the output
+host MIDI: a host velocity of 100/127 arrives as 100
+ok   host MIDI: stopped, a CC and a note reach the editor in sample order, on no step
+ok   host MIDI: playing, input is stamped with the step, beat and epoch at its sample
+ok   host MIDI: the transport snapshot carries the voice dots and the host tempo
+host MIDI: panic released 3 notes; channels used 0007, All Notes Off on 0007
+ok   host MIDI: panic sends every note-off, then CC 123 on each used channel
+ok   host MIDI: the audition is acked
+ok   host MIDI: the snapshot says an audition is playing
+ok   host MIDI: an audition's shared key: one note-on, one note-off when the last voice lets go
+ok   host MIDI: stopPreview releases the audition at the next block
+ok   host MIDI: an audition asked while the host plays is refused
+ok   host MIDI: no note stuck, offsets in block, no forced note-off
+host MIDI: input notes 2, CCs 1, ignored 0; auditions 2 (refused 1); deduped 1, retriggers 0, orphan note-offs 0
 --- editor bridge (#426) ---
 ok   engine fixture read (native-events-v1.json)
 ok   the bundle carries Contents/Resources/web/index.html

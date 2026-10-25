@@ -9,7 +9,8 @@
 //   (iPlug2's main/UI thread: WebView2 events, OnIdle, IConnectionPoint
 //   notify). Nothing here may be called from process(); the process thread
 //   sees only what reaches it through EngineRunner's lock-free slots
-//   (patches, controls, queued steps, panic), and hands back the epoch.
+//   (patches, controls, queued steps, panic, auditions), and hands back the
+//   epoch and the stamped host MIDI input (#428).
 // - Native state is authoritative. A patch edit is accepted only when its
 //   baseRevision equals the current revision; each acceptance adds exactly
 //   1, so the editor can predict bases. A stale or invalid edit gets an
@@ -70,6 +71,16 @@ struct BridgeControls
   bool sendModulationCCs = false;
 };
 
+/** What a transport snapshot shows besides the position (#428). */
+struct TransportDisplay
+{
+  double tempo = 0.;             // the host's tempo (BPM); 0 unknown
+  bool dots = false;             // voiceDots/playingDots are valid
+  uint8_t voiceDots[4] = {};     // per voice; 0xFF none
+  uint8_t playingDots[4] = {};   // per voice; 0xFF none
+  bool auditioning = false;
+};
+
 /** Counters for diagnostics and tests; they only grow. */
 struct BridgeCounters
 {
@@ -119,7 +130,15 @@ public:
 
   /** Throttled snapshots, built on demand by PuncherDev::OnIdle. `step` is
    *  the engine's step, or -1 while it isn't sequencing. */
-  std::string TransportMessage(bool playing, int step, double beat) const;
+  std::string TransportMessage(bool playing, int step, double beat,
+                               const TransportDisplay& display = {}) const;
+  /**
+   * Host MIDI input for the editor's MIDIInput/MIDIRecorder (#428), at most
+   * kMaxInputBatch events, oldest first. A state message (it queues, never
+   * skipped), so a take isn't lost while the webview is behind.
+   */
+  std::string InputMessage(const InputEvent* events, size_t count) const;
+  static constexpr size_t kMaxInputBatch = 256;
   std::string DiagnosticsMessage(const std::vector<std::pair<const char*, double>>& values) const;
   /** Native's whole patch at its revision; empty when there is none yet. */
   std::string PatchMessage() const;

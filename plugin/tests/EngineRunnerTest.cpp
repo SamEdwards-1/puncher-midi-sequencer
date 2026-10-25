@@ -276,6 +276,19 @@ std::unique_ptr<EngineRunner> NewRunner(const std::vector<uint8_t>& patch)
   return runner;
 }
 
+/** An audition note event (#428), `beat` from the audition's start. */
+MidiseqEvent Note(double beat, bool on, uint8_t voice, uint8_t note, uint8_t channel = 1)
+{
+  MidiseqEvent e{};
+  e.beat = beat;
+  e.kind = on ? MIDISEQ_EVENT_NOTE_ON : MIDISEQ_EVENT_NOTE_OFF;
+  e.voice = voice;
+  e.channel = channel;
+  e.value = note;
+  e.velocity = on ? 100. : 0.;
+  return e;
+}
+
 /** Note-ons minus note-offs per (channel, note); 0 everywhere = nothing stuck. */
 int Stuck(const std::vector<Ev>& events)
 {
@@ -328,7 +341,10 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
   const double spb = rate * 60. / tempo;
   const double end = beat + samples / spb;
   std::vector<MidiseqEvent> buf(EngineRunner::kEngineEvents);
-  int held[16][128] = {};
+  // AllOutDedupe's rule (EngineRunner.h "Note ownership"): voices holding
+  // each key and the sample of its last note-on
+  int owners[16][128] = {};
+  int64_t onAt[16][128] = {};
   for (;;)
   {
     MidiseqRender r{};
@@ -341,19 +357,26 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
       if (s >= samples) continue;
       const uint8_t ch = static_cast<uint8_t>(e.channel - 1);
       const uint8_t v = static_cast<uint8_t>(std::lround(e.value));
+      const int bit = 1 << (e.voice & 3);
       if (e.kind == MIDISEQ_EVENT_NOTE_ON)
       {
-        held[ch][v]++;
         uint8_t vel = static_cast<uint8_t>(std::lround(e.velocity));
-        out.push_back({s, static_cast<uint8_t>(0x90 | ch), v, vel ? vel : uint8_t{1}});
+        vel = vel ? vel : uint8_t{1};
+        if (owners[ch][v] == 0)
+          out.push_back({s, static_cast<uint8_t>(0x90 | ch), v, vel});
+        else if (onAt[ch][v] != s || (owners[ch][v] & bit))
+        {
+          out.push_back({s, static_cast<uint8_t>(0x80 | ch), v, 0});
+          out.push_back({s, static_cast<uint8_t>(0x90 | ch), v, vel});
+        }
+        if (owners[ch][v] == 0 || onAt[ch][v] != s || (owners[ch][v] & bit)) onAt[ch][v] = s;
+        owners[ch][v] |= bit;
       }
-      else if (e.kind == MIDISEQ_EVENT_NOTE_OFF && held[ch][v] > 0)
+      else if (e.kind == MIDISEQ_EVENT_NOTE_OFF && (owners[ch][v] & bit))
       {
-        held[ch][v]--;
-        out.push_back({s, static_cast<uint8_t>(0x80 | ch), v, 0});
+        owners[ch][v] &= ~bit;
+        if (owners[ch][v] == 0) out.push_back({s, static_cast<uint8_t>(0x80 | ch), v, 0});
       }
-      else if (e.kind == MIDISEQ_EVENT_PROGRAM)
-        out.push_back({s, static_cast<uint8_t>(0xC0 | ch), e.number, 0});
       else if (e.kind == MIDISEQ_EVENT_CC && e.detail != MIDISEQ_CC_SOURCE_MODULATION)
         out.push_back({s, static_cast<uint8_t>(0xB0 | ch), e.number,
                        static_cast<uint8_t>(std::min(127L, std::max(0L, std::lround(e.value))))});
@@ -770,10 +793,31 @@ void the_process_thread_never_allocates_or_frees()
   host.Block(*runner, 0);  // a parameter-flush call
   host.playing = false;
   host.Run(*runner, 4096, {512});
-  char what[160];
+  // #428: host MIDI input while playing and stopped (QueueInput is the
+  // process thread's, from ProcessMidiMsg), and an audition while stopped
+  const auto input = [&](int n) {
+    gCounting = true;
+    for (int i = 0; i < n; i++)
+      runner->QueueInput(i % 512, static_cast<uint8_t>(i % 2 ? 0xB0 : 0x90), 60, 100);
+    gCounting = false;
+  };
+  input(300);  // past kMaxBlockInputs: the overflow is counted, not grown
+  host.Block(*runner, 512);
+  std::vector<MidiseqEvent> audition;  // control side: allowed
+  for (int i = 0; i < 64; i++) audition.push_back(Note(i / 16., i % 2 == 0, i % 4, 60 + i % 8));
+  runner->SubmitAudition(audition.data(), static_cast<int>(audition.size()), 4.);
+  input(40);
+  host.Run(*runner, 4 * 24000, {512});
+  host.playing = true;
+  input(40);
+  host.Run(*runner, 24000, {512});
+  runner->RequestPanic();
+  input(10);
+  host.Run(*runner, 2048, {512});
+  char what[200];
   snprintf(what, sizeof(what),
-           "play, seek, loop wraps, patch adoption, tempo change, panic, bypass, stop: %ld heap calls "
-           "on the process thread",
+           "play, seek, loop wraps, patch adoption, tempo change, panic, bypass, stop, host input, "
+           "audition: %ld heap calls on the process thread",
            gHeapCalls);
   Check(gHeapCalls == 0 && before == 0, what);
 }
@@ -877,6 +921,229 @@ void a_step_queued_in_an_old_epoch_is_dropped()
   Check(runner->Stats().queuedStale.load() == 1, "one queued before a seek is dropped as stale");
 }
 
+// --- #428: note ownership, panic, audition, host MIDI input -----------------
+
+/** A runner with no patch, the host stopped: only an audition can sound. */
+std::vector<Ev> Audition(const std::vector<MidiseqEvent>& events, double length, int64_t samples)
+{
+  auto owned = std::make_unique<EngineRunner>();  // too big for the stack
+  EngineRunner& runner = *owned;
+  runner.RequestReset(48000.);
+  Host host;
+  host.playing = false;
+  host.Block(runner, 512);
+  host.events.clear();
+  const int64_t start = host.samples;
+  runner.SubmitAudition(events.data(), static_cast<int>(events.size()), length);
+  host.Run(runner, samples, {512});
+  return Window(host.events, start, host.samples);
+}
+
+void two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off()
+{
+  // AllOutDedupe: voice 0 and 1 start C4 on channel 1 together; the key's
+  // note-off goes out only when voice 1, the last holder, lets go
+  const auto got = Audition({Note(0., true, 0, 60), Note(0., true, 1, 60), Note(1., false, 0, 60),
+                             Note(2., false, 1, 60)},
+                            4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x90, 60, 100}, {48000, 0x80, 60, 0}};
+  Check(got == want, "shared key: one note-on, one note-off when the last voice releases");
+  if (!(got == want)) Diff(got, want);
+}
+
+void a_held_key_started_again_sends_its_note_off_first()
+{
+  // a retrigger by another voice (later sample), or by the same voice: the
+  // instrument gets a note-off before the new note-on, and the key's last
+  // note-off still comes only once every holder has let go
+  const auto got = Audition({Note(0., true, 0, 62), Note(0.5, true, 1, 62), Note(1., true, 1, 62),
+                             Note(1.5, false, 1, 62), Note(2., false, 0, 62), Note(2.5, false, 1, 62)},
+                            4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x90, 62, 100},     {12000, 0x80, 62, 0}, {12000, 0x90, 62, 100},
+                                {24000, 0x80, 62, 0},   {24000, 0x90, 62, 100},
+                                {48000, 0x80, 62, 0}};
+  Check(got == want && Stuck(got) == 0,
+        "retriggers: note-off then note-on on the same sample; one final note-off");
+  if (!(got == want)) Diff(got, want);
+}
+
+void an_audition_releases_its_notes_at_its_length()
+{
+  // a note with no note-off in the step (a tie past it) must not hang
+  const auto got = Audition({Note(0.25, true, 2, 64, 3)}, 1., 2 * 24000);
+  const std::vector<Ev> want = {{6000, 0x92, 64, 100}, {24000, 0x82, 64, 0}};
+  Check(got == want, "audition: a note still held at its length is released there");
+  if (!(got == want)) Diff(got, want);
+}
+
+void an_audition_ends_when_the_host_starts_playing()
+{
+  auto owned = std::make_unique<EngineRunner>();  // too big for the stack
+  EngineRunner& runner = *owned;
+  runner.RequestReset(48000.);
+  Host host;
+  host.playing = false;
+  host.Block(runner, 512);
+  const std::vector<MidiseqEvent> events = {Note(0., true, 0, 65)};
+  runner.SubmitAudition(events.data(), 1, 8.);
+  host.Run(runner, 4096, {512});
+  host.playing = true;
+  const int64_t start = host.samples;
+  host.Block(runner, 512);
+  const auto after = Window(host.events, start, host.samples);
+  Check(after.size() == 1 && after[0].sample == 0 && IsOff(after[0]) && Stuck(host.events) == 0 &&
+          runner.Stats().auditionsEnded.load() == 1,
+        "audition: cut, note released at the start of the first playing block");
+  runner.SubmitAudition(events.data(), 1, 8.);
+  host.Run(runner, 4096, {512});
+  Check(runner.Stats().auditionsRefused.load() == 1 && Stuck(host.events) == 0,
+        "and none starts while the host plays");
+}
+
+void stop_preview_releases_the_audition_at_the_next_block()
+{
+  auto owned = std::make_unique<EngineRunner>();  // too big for the stack
+  EngineRunner& runner = *owned;
+  runner.RequestReset(48000.);
+  Host host;
+  host.playing = false;
+  const std::vector<MidiseqEvent> events = {Note(0., true, 0, 67), Note(4., false, 0, 67)};
+  runner.SubmitAudition(events.data(), 2, 8.);
+  host.Run(runner, 2048, {512});
+  runner.StopAudition();
+  host.Block(runner, 512);
+  Check(Count(host.events, IsOn) == 1 && Count(host.events, IsOff) == 1 && Stuck(host.events) == 0 &&
+          host.events.back().sample == 2048,
+        "stopPreview: the audition's note released at the next block's start");
+}
+
+void a_panic_sends_all_notes_off_on_every_used_channel_after_the_note_offs()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.Run(*runner, 24000 + 6100, {512});
+  uint16_t used = 0;
+  for (const Ev& e : host.events) used = static_cast<uint16_t>(used | (1u << (e.status & 15)));
+  runner->RequestPanic();
+  const int64_t start = host.samples;
+  host.Block(*runner, 512);
+  const auto block = Window(host.events, start, host.samples);
+  uint16_t cleared = 0;
+  bool offsFirst = true, seenCC = false;
+  for (const Ev& e : block)
+  {
+    if ((e.status & 0xF0) == 0xB0 && e.data1 == 123 && e.data2 == 0 && e.sample == 0)
+    {
+      cleared = static_cast<uint16_t>(cleared | (1u << (e.status & 15)));
+      seenCC = true;
+    }
+    else if (IsOff(e) && seenCC)
+      offsFirst = false;
+  }
+  char what[160];
+  snprintf(what, sizeof(what), "panic: CC 123 on exactly the used channels (used %04X, sent %04X), after the note-offs",
+           used, cleared);
+  Check(used != 0 && cleared == used && offsFirst && Stuck(host.events) == 0, what);
+  runner->RequestPanic();
+  const int64_t again = host.samples;
+  host.Block(*runner, 512);
+  Check(Window(host.events, again, host.samples).empty(),
+        "a second panic with nothing used since sends nothing");
+}
+
+/** The engine alone, from beat 0: every STEP event's (beat, step). */
+std::vector<std::pair<double, int>> StepMarks(const std::vector<uint8_t>& bytes, double toBeat)
+{
+  std::vector<std::pair<double, int>> marks;
+  MidiseqPatch* patch = nullptr;
+  midiseq_patch_prepare(bytes.data(), bytes.size(), &patch, nullptr);
+  MidiseqEngineConfig config{sizeof(MidiseqEngineConfig), MIDISEQ_ABI_VERSION, EngineRunner::kSeed,
+                             EngineRunner::kEngineEvents, 20.};
+  MidiseqEngine* engine = nullptr;
+  midiseq_engine_create(&config, &patch, &engine);
+  MidiseqControls c{sizeof(MidiseqControls), 0x0F, 0, 0, 1, 20.};
+  midiseq_engine_set_controls(engine, &c);
+  midiseq_engine_start(engine, 0., MIDISEQ_NONE);
+  std::vector<MidiseqEvent> buf(EngineRunner::kEngineEvents);
+  for (;;)
+  {
+    MidiseqRender r{};
+    const MidiseqResult res = midiseq_engine_render(engine, toBeat, 1u << 30, buf.data(),
+                                                    static_cast<uint32_t>(buf.size()), &r);
+    for (uint32_t i = 0; i < r.written; i++)
+      if (buf[i].kind == MIDISEQ_EVENT_STEP) marks.push_back({buf[i].beat, buf[i].number});
+    if (res != MIDISEQ_PARTIAL) break;
+  }
+  midiseq_engine_destroy(engine);
+  return marks;
+}
+
+void host_input_is_stamped_with_the_step_sounding_at_its_sample()
+{
+  // the block holds a step's start at offset 100: the message at 50 is on
+  // the step before (a mark from an earlier block), the one at 300 on the
+  // new one (a mark in this block)
+  const auto marks = StepMarks(gDemo, 8.);
+  int64_t stepSample = 0;
+  for (const auto& m : marks)
+  {
+    const int64_t s = static_cast<int64_t>(std::floor(m.first * 24000. + 1e-6));
+    if (s > 24000)
+    {
+      stepSample = s;
+      break;
+    }
+  }
+  Check(stepSample > 0, "the demo patch starts a step after beat 1 (oracle)");
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.Run(*runner, stepSample - 100, {512});  // 120 BPM, 48 kHz
+  const int64_t blockStart = host.samples;
+  // out of order, as iPlug2 delivers CCs (parameters) before notes
+  runner->QueueInput(300, 0x90, 60, 100);
+  runner->QueueInput(50, 0xB1, 74, 64);
+  runner->QueueInput(10, 0xE0, 0, 64);    // pitch bend: not forwarded
+  runner->QueueInput(20, 0xB0, 130, 1);   // iPlug2's program-change "CC": not forwarded
+  host.Block(*runner, 512);
+  bool ok = true;
+  std::vector<puncher::InputEvent> got;
+  puncher::InputEvent event;
+  while (runner->PopInput(event)) got.push_back(event);
+  const int offsets[] = {50, 300};
+  ok = got.size() == 2 && got[0].status == 0xB1 && got[1].status == 0x90;
+  for (size_t i = 0; ok && i < got.size(); i++)
+  {
+    const int64_t sample = blockStart + offsets[i];
+    const double beat = sample / 24000.;
+    // the step whose first sample is at or before the message's
+    std::pair<double, int> mark = {0., -1};
+    for (const auto& m : marks)
+      if (static_cast<int64_t>(std::floor(m.first * 24000. + 1e-6)) <= sample) mark = m;
+    ok = got[i].sequencing && got[i].step == mark.second && mark.second >= 0 &&
+         std::fabs(got[i].beat - beat) < 1e-9 && std::fabs(got[i].beatInStep - (beat - mark.first)) < 1e-9 &&
+         got[i].epoch == runner->Epoch();
+    if (!ok)
+      std::printf("  #%zu: step %d (want %d), beat %.6f (want %.6f), in step %.6f (want %.6f)\n", i,
+                  got[i].step, mark.second, got[i].beat, beat, got[i].beatInStep, beat - mark.first);
+  }
+  Check(ok && got[0].step != got[1].step && runner->Stats().inputIgnored.load() == 2,
+        "input: notes and CCs in sample order, stamped with the step and beats into it");
+  host.playing = false;
+  host.Block(*runner, 512);
+  runner->QueueInput(0, 0x80, 60, 0);
+  host.Block(*runner, 512);
+  Check(runner->PopInput(event) && !event.sequencing && event.step == -1,
+        "input while the host is stopped is not on a step (the recorder's target takes it)");
+  runner->QueueInput(0, 0x90, 61, 90);
+  MidiOut out[64];
+  runner->ReleaseForBypass(out, 64);
+  host.Block(*runner, 512);
+  Check(!runner->PopInput(event) && runner->Stats().inputDiscarded.load() == 1,
+        "input in a bypassed block is discarded");
+  Check(Count(host.events, [](const Ev& e) { return (e.status & 0xF0) == 0xE0; }) == 0,
+        "input is never echoed to the output");
+}
+
 std::string ReadFile(const char* path)
 {
   std::ifstream f(path, std::ios::binary);
@@ -926,6 +1193,13 @@ int main(int argc, char** argv)
   a_panic_releases_everything_and_waits_for_the_next_host_start();
   bypass_releases_held_notes();
   a_step_queued_in_an_old_epoch_is_dropped();
+  two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
+  a_held_key_started_again_sends_its_note_off_first();
+  an_audition_releases_its_notes_at_its_length();
+  an_audition_ends_when_the_host_starts_playing();
+  stop_preview_releases_the_audition_at_the_next_block();
+  a_panic_sends_all_notes_off_on_every_used_channel_after_the_note_offs();
+  host_input_is_stamped_with_the_step_sounding_at_its_sample();
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

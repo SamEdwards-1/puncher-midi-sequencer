@@ -5,6 +5,9 @@
  * additionally runs a transport (capability "transportCommands", which
  * native gains in #427) that steps through the patch's steps at its tempo,
  * one step a beat. It records every wire message it was sent, for tests.
+ * Host MIDI (#428): it checks auditions as native does (sounding nothing)
+ * and `input` stands in for the host's MIDI input, stamped as native
+ * stamps it.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -13,10 +16,13 @@
  */
 import { createActions, PatchJSON, StepIndex } from "@midiseq/core"
 import {
+  AUDITION_MAX_EVENTS,
+  AuditionWireEvent,
   BRIDGE_PROTOCOL,
   BridgeCapability,
   EditorWire,
   ErrorCode,
+  InputWireEvent,
   NativeBridge,
   NativeControls,
   NativeMessage,
@@ -48,7 +54,32 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "panic",
   "transportSnapshots",
   "transportCommands",
+  "audition",
+  "input",
 ]
+
+const isInteger = (value: unknown, from: number, to: number) =>
+  Number.isInteger(value) &&
+  (value as number) >= from &&
+  (value as number) <= to
+
+/** EditorBridge.cpp's ParseAuditionEvents, as a check. */
+const auditionEventOk = (event: AuditionWireEvent) =>
+  Number.isFinite(event.beat) &&
+  event.beat >= 0 &&
+  event.beat <= 64 &&
+  (event.type === "cc"
+    ? event.voice === undefined || isInteger(event.voice, 0, 3)
+    : (event.type === "noteOn" || event.type === "noteOff") &&
+      isInteger(event.voice, 0, 3)) &&
+  isInteger(event.channel, 1, 16) &&
+  isInteger(event.number, 0, 127) &&
+  isInteger(event.value, event.type === "noteOn" ? 1 : 0, 127) &&
+  (event.type === "cc" || event.source === undefined) &&
+  (event.source === undefined ||
+    event.source === "step" ||
+    event.source === "modulation" ||
+    event.source === "mod")
 
 export class FakeNativeBridge implements NativeBridge {
   readonly protocol = BRIDGE_PROTOCOL
@@ -106,6 +137,25 @@ export class FakeNativeBridge implements NativeBridge {
       for (const listener of [...this.listeners]) listener(message)
     })
   }
+
+  /**
+   * Host MIDI input reaching the plug-in: `data` as native stamps it, on the
+   * fake transport's step while it plays (`beatInStep` given), else on none.
+   */
+  input(data: [number, number, number][], beatInStep = 0) {
+    const events: InputWireEvent[] = data.map((bytes) => ({
+      data: bytes,
+      step: this.playing ? this.step : null,
+      beatInStep: this.playing ? beatInStep : 0,
+      beat: this.beat,
+      epoch: this.epoch,
+    }))
+    if (this.session !== "") this.push({ type: "input", events })
+  }
+
+  /** the auditions native was asked to play, in order */
+  readonly auditions: { step: number; lengthBeats: number; events: number }[] =
+    []
 
   /** native's patch changed natively (a restored state, a preset) */
   restore(patch: PatchJSON) {
@@ -197,6 +247,32 @@ export class FakeNativeBridge implements NativeBridge {
         ack()
         return
       case "previewStep":
+        if (!this.capabilities.includes("audition")) break
+        if (
+          !isInteger(message.step, 0, 63) ||
+          !Number.isFinite(message.lengthBeats) ||
+          message.lengthBeats <= 0 ||
+          message.lengthBeats > 64 ||
+          !Array.isArray(message.events)
+        ) {
+          this.error(message.requestId, "malformed", "Bad audition")
+          return
+        }
+        if (message.events.length > AUDITION_MAX_EVENTS) {
+          this.error(message.requestId, "limit", "Too many audition events")
+          return
+        }
+        if (!message.events.every(auditionEventOk)) {
+          this.error(message.requestId, "malformed", "Bad audition event")
+          return
+        }
+        this.auditions.push({
+          step: message.step,
+          lengthBeats: message.lengthBeats,
+          events: message.events.length,
+        })
+        ack()
+        return
       case "stopPreview":
         if (!this.capabilities.includes("audition")) break
         ack()
@@ -276,6 +352,10 @@ export class FakeNativeBridge implements NativeBridge {
       paused: this.paused,
       step: this.step,
       beat: this.beat,
+      voiceDots: null,
+      playingDots: null,
+      tempo: this.patch?.tempo ?? 120,
+      auditioning: false,
     })
   }
 

@@ -235,7 +235,57 @@ Arm track B and record each step, so the notes can be compared.
 7. **T7 Freeze**: freeze track A and play; then arm B and record from the
    frozen A. Record whether B still gets notes, and whether they match T1.
 
-## 16. Decisions this pass informs
+## 16. Host MIDI with the real sequencer (#428, L3–L6)
+
+Run without `PUNCHER_TEST_GENERATOR`: these steps use the sequencer, not
+the test generator. Set up the two-track set from section 2. In the editor,
+make a pattern where each voice has its own MIDI channel (voices 1–4 on
+channels 1–4) and at least two voices play notes; give one step a CC
+envelope on CC 1, one on CC 74 and one on CC 20. Put a MIDI monitor on
+track B in front of the instrument (a Max for Live MIDI monitor, or any
+MIDI monitor VST) so you can read what arrives. Read the host report after
+each step (section 9).
+
+1. **R1 Two-track routing**: play 4 bars. Track B's monitor shows the
+   sequencer's notes on channels 1–4, and B's instrument plays them; the
+   report's **notesOn** rises. Arm B and record: the clip holds the
+   pattern's notes.
+2. **R2 One channel per track (L5)**: add tracks C and D, each with
+   *MIDI From* track A › Puncher. Can a track's lower chooser pick one
+   channel (e.g. "Ch. 2")? If yes, set C to channel 1 and D to channel 2 and
+   check each gets only its voice. If not, record what Live offers and fall
+   back to one multitimbral instrument or a channel filter on B.
+3. **R3 Recording A's clip into a pattern**: put a MIDI clip with a few
+   notes and a CC 74 sweep on track A. In the editor press Record, then play
+   the clip with the transport running. The notes land in the record target
+   steps and the CC sweep in the step it played over, as in the browser app;
+   undo removes the take in one go. Repeat with the transport stopped and
+   the computer keyboard (or a MIDI keyboard) into track A: the notes fill
+   the record target. Report: **inputNotes**/**inputCCs** rise. Note: only
+   CCs on **channel 1** reach the plug-in (the wrapper maps one channel;
+   README "Host MIDI").
+4. **R4 Recording the plug-in's output onto B**: arm B, record 4 bars while
+   playing. The recorded clip matches what R1 played: same notes, channels
+   and CC lanes; no hanging notes at the clip end.
+5. **R5 Audition while stopped (L6)**: with the transport stopped, click a
+   step's audition in the editor. B plays the step's notes once and stops
+   at the step's end. Click another step quickly: the first is cut. Start
+   the transport mid-audition: it stops at once. If nothing sounds while
+   stopped, Live doesn't call `process` while stopped (L6): record that.
+   Report: **auditionsStarted** / **auditionsEnded**.
+6. **R6 Panic**: while playing (and with a long note sounding), press the
+   editor's panic. Every note on B stops; the monitor shows note-offs, then
+   All Notes Off (CC 123) on each channel the pattern used; the sequence
+   stays silent until you start, seek or loop. Report: **allNotesOffSent**.
+7. **R7 CC numbers and message types (L4)**: play the step with the CC 1,
+   74 and 20 envelopes. List which CC numbers B's monitor shows, and compare
+   with the report's **ccNumbersSent**; also list any message types that
+   arrive besides notes and CCs (none are sent: no program, pitch bend or
+   aftertouch). Do the CCs arrive with their values and channels unchanged?
+   The CC fallback, if Live drops some, is a decision (PLAN.md, Open
+   decisions), not a fix in the plug-in.
+
+## 17. Decisions this pass informs
 
 - **L1**: if zero buses fail in Live and the experiment works, decide
   whether a silent stereo output bus is acceptable (PLAN.md, Open decisions).

@@ -360,10 +360,14 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 
 void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
 {
-  // L2: proves clip / keyboard MIDI reaches the plug-in. Not echoed: the
-  // engine's output is the only thing track B should receive (#428 adds
-  // host MIDI input).
+  // Host MIDI input (#428), called by iPlug2 before ProcessBlock: notes from
+  // the event bus, and CCs on channel 1 through IMidiMapping (the pinned
+  // iPlug2 maps only VST3_NUM_CC_CHANS = 1 channel; README "Host MIDI").
+  // Stamped and handed to the editor's recorder by EngineRunner. Never
+  // echoed: the engine's output is the only thing track B receives, so no
+  // feedback loop. L2 still counts it as proof clip MIDI arrives.
   mStats.midiIn.fetch_add(1, std::memory_order_relaxed);
+  mRunner.QueueInput(msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
 }
 
 void PuncherDev::OnReset()
@@ -531,6 +535,27 @@ std::string PuncherDev::StatusJson() const
     r(e.derivedPositionBlocks), r(e.overloadBlocks), r(e.lateEvents), r(e.forcedNoteOffs),
     r(e.engineErrors));
   out.pop_back();  // the first part's closing brace
+  out += buf;
+  // Host MIDI (#428). ccNumbersSent lists every CC number the plug-in sent,
+  // so the L4 rows can compare it with what reaches track B's monitor;
+  // the message types sent are notesOn/notesOff/ccs/pitchBends/aftertouches.
+  std::string ccs;
+  for (int n = 0; n < 128; n++)
+  {
+    if (!(e.ccNumbersSent[n >> 5].load(std::memory_order_relaxed) & (1u << (n & 31)))) continue;
+    if (!ccs.empty()) ccs += ' ';
+    ccs += std::to_string(n);
+  }
+  snprintf(buf, sizeof(buf),
+    ",\"ccNumbersSent\":\"%s\",\"allNotesOffSent\":%llu,\"dedupedNoteOns\":%llu,\"retriggers\":%llu,"
+    "\"orphanNoteOffs\":%llu,\"filteredEvents\":%llu,\"inputNotes\":%llu,\"inputCCs\":%llu,"
+    "\"inputIgnored\":%llu,\"inputOverflow\":%llu,\"inputDiscarded\":%llu,\"inputUndelivered\":%llu,"
+    "\"auditionsStarted\":%llu,\"auditionsRefused\":%llu,\"auditionsEnded\":%llu}",
+    ccs.c_str(), r(e.allNotesOffSent), r(e.dedupedNoteOns), r(e.retriggers), r(e.orphanNoteOffs),
+    r(e.filteredEvents), r(e.inputNotes), r(e.inputCCs), r(e.inputIgnored), r(e.inputOverflow),
+    r(e.inputDiscarded), static_cast<unsigned long long>(mInputUndelivered), r(e.auditionsStarted),
+    r(e.auditionsRefused), r(e.auditionsEnded));
+  out.pop_back();
   return out + buf;
 }
 
@@ -583,6 +608,13 @@ void PuncherDev::OnIdle()
     const std::string js = "window.puncherStatus && window.puncherStatus(" + StatusJson() + ")";
     EvaluateJavaScript(js.c_str());
   }
+  // host MIDI input: to the editor's recorder, or dropped with no editor.
+  // A probe-driven bridge (connected, no webview) drains it itself.
+  if (mEditorView == EditorView::Bundle || !mBridge.Connected())
+  {
+    SyncBridgeEpoch();
+    for (auto& message : TakeInputMessages()) SendToEditor(std::move(message));
+  }
   if (mEditorView == EditorView::Bundle && mBridge.Connected())
   {
     SyncBridgeEpoch();
@@ -593,10 +625,7 @@ void PuncherDev::OnIdle()
     if (caughtUp && now - mLastTransportMs >= 33)  // at most ~30 a second
     {
       mLastTransportMs = now;
-      std::string transport = mBridge.TransportMessage(
-        mStats.playing.load(std::memory_order_relaxed),
-        mRunner.Stats().step.load(std::memory_order_relaxed),
-        mStats.ppqPosition.load(std::memory_order_relaxed));
+      std::string transport = TransportSnapshot();
       if (transport != mLastTransport)  // only on change
       {
         mLastTransport = transport;
@@ -674,6 +703,49 @@ std::string PuncherDev::EditorIndexPath() const
 void PuncherDev::SyncBridgeEpoch()
 {
   mBridge.SetEpoch(mRunner.Epoch());
+}
+
+std::string PuncherDev::TransportSnapshot() const
+{
+  const auto& e = mRunner.Stats();
+  puncher::TransportDisplay display;
+  display.tempo = mStats.tempo.load(std::memory_order_relaxed);
+  display.dots = e.dotsValid.load(std::memory_order_relaxed);
+  const uint32_t voice = e.voiceDots.load(std::memory_order_relaxed);
+  const uint32_t reached = e.playingDots.load(std::memory_order_relaxed);
+  for (int v = 0; v < 4; v++)
+  {
+    display.voiceDots[v] = static_cast<uint8_t>(voice >> (8 * v));
+    display.playingDots[v] = static_cast<uint8_t>(reached >> (8 * v));
+  }
+  display.auditioning = e.auditioning.load(std::memory_order_relaxed);
+  return mBridge.TransportMessage(mStats.playing.load(std::memory_order_relaxed),
+                                  e.step.load(std::memory_order_relaxed),
+                                  mStats.ppqPosition.load(std::memory_order_relaxed), display);
+}
+
+std::vector<std::string> PuncherDev::TakeInputMessages()
+{
+  std::vector<std::string> messages;
+  puncher::InputEvent batch[puncher::EditorBridge::kMaxInputBatch];
+  size_t count = 0;
+  puncher::InputEvent event;
+  while (mRunner.PopInput(event))
+  {
+    if (!mBridge.Connected())
+    {
+      mInputUndelivered++;
+      continue;
+    }
+    batch[count++] = event;
+    if (count == puncher::EditorBridge::kMaxInputBatch)
+    {
+      messages.push_back(mBridge.InputMessage(batch, count));
+      count = 0;
+    }
+  }
+  if (count > 0) messages.push_back(mBridge.InputMessage(batch, count));
+  return messages;
 }
 
 void PuncherDev::OnMessageFromWebView(const char* json)
@@ -849,6 +921,21 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     attrs->setBinary("replies", joined.data(), static_cast<uint32>(joined.size()));
     return kResultOk;
   }
+  if (strcmp(message->getMessageID(), "PuncherBridgeDrain") == 0)
+  {
+    // #428: what OnIdle would send the webview now: the host MIDI input
+    // messages, then the transport snapshot, one per line
+    SyncBridgeEpoch();
+    std::string joined;
+    for (const auto& reply : TakeInputMessages())
+    {
+      joined += reply;
+      joined += '\n';
+    }
+    joined += TransportSnapshot();
+    attrs->setBinary("replies", joined.data(), static_cast<uint32>(joined.size()));
+    return kResultOk;
+  }
   if (strcmp(message->getMessageID(), "PuncherBridgeStatus") == 0)
   {
     const auto& c = mBridge.Counters();
@@ -884,6 +971,19 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     count("patchesAdopted", e.patchesAdopted);
     count("lateEvents", e.lateEvents);
     count("overloadBlocks", e.overloadBlocks);
+    // #428
+    count("inputNotes", e.inputNotes);
+    count("inputCCs", e.inputCCs);
+    count("inputIgnored", e.inputIgnored);
+    count("inputDiscarded", e.inputDiscarded);
+    count("auditionsStarted", e.auditionsStarted);
+    count("auditionsRefused", e.auditionsRefused);
+    count("auditionsEnded", e.auditionsEnded);
+    count("allNotesOffSent", e.allNotesOffSent);
+    count("dedupedNoteOns", e.dedupedNoteOns);
+    count("retriggers", e.retriggers);
+    count("orphanNoteOffs", e.orphanNoteOffs);
+    attrs->setInt("auditioning", e.auditioning.load(std::memory_order_relaxed) ? 1 : 0);
     return kResultOk;
   }
   return Plugin::notify(message);

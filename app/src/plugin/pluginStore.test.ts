@@ -1,4 +1,4 @@
-import { createDefaultPatch } from "@midiseq/core"
+import { createDefaultPatch, paceBeats, stepPace } from "@midiseq/core"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import { BridgePlayer } from "./BridgePlayer"
@@ -266,5 +266,92 @@ describe("finding the native bridge", () => {
       reason: "protocol",
       found: 99,
     })
+  })
+})
+
+describe("host MIDI through the bridge (#428)", () => {
+  it("records a note from the plug-in's track into the record target and sends the take to native", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    store.recorder.setRecording(true)
+
+    bridge.input([[0x90, 67, 100]])
+
+    expect(store.sequencerStore.patch.steps[0].notes).toEqual([67])
+    const last = sentPatches(bridge).at(-1)
+    expect(last?.type === "patch" ? last.patch.steps[0].notes : null).toEqual([
+      67,
+    ])
+  })
+
+  it("records a knob on the step native was playing at the knob's sample, not the record target", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    store.recorder.setRecording(true)
+
+    bridge.push({
+      type: "input",
+      events: [
+        {
+          data: [0xb0, 74, 64],
+          step: 1,
+          beatInStep: 0.25,
+          beat: 1.25,
+          epoch: 0,
+        },
+      ],
+    })
+
+    expect(store.recorder.recordedLane).toMatchObject({ step: 1, cc: 74 })
+    // outside a delivery there is no progress to record against
+    expect(store.player.stepProgress()).toBeNull()
+  })
+
+  it("auditions a step by sending native its notes and length, without programs", async () => {
+    const patch = createDefaultPatch()
+    patch.steps[0] = { ...patch.steps[0], notes: [60, 64] }
+    const bridge = synchronous(patch)
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+
+    store.player.previewStep(0)
+
+    const sent = bridge.sent.find((message) => message.type === "previewStep")
+    expect(sent).toMatchObject({
+      step: 0,
+      lengthBeats: paceBeats(stepPace(patch, 0)),
+    })
+    const events = sent?.type === "previewStep" ? sent.events : []
+    expect(events.some((event) => event.type === "noteOn")).toBe(true)
+    expect(
+      events.every((event) => ["noteOn", "noteOff", "cc"].includes(event.type)),
+    ).toBe(true)
+    expect(bridge.auditions).toHaveLength(1)
+    expect(store.player.bridgeError).toBeNull()
+    expect(store.player.preview?.step).toBe(0)
+  })
+
+  it("shows the dots native's transport snapshot reports", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+
+    bridge.push({
+      type: "transport",
+      epoch: 1,
+      playing: true,
+      paused: false,
+      step: 2,
+      beat: 2,
+      voiceDots: [0, 1, 2, 3],
+      playingDots: [1, null, 0, null],
+      tempo: 120,
+      auditioning: false,
+    })
+
+    expect(store.player.voiceDots).toEqual([0, 1, 2, 3])
+    expect(store.player.playingDots).toEqual([1, null, 0, null])
   })
 })
