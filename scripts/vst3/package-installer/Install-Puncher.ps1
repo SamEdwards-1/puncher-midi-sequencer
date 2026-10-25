@@ -21,8 +21,13 @@
     projects and in files the user saved; the plug-in's own data folder
     (%LOCALAPPDATA%\Puncher: reports, editor WebView2 profile) is left alone,
     uninstall included.
-  - Refuses to replace a folder that is not a Puncher bundle, and refuses to
-    run while a known DAW is open (it holds the DLL open).
+  - Refuses to replace or remove a folder that is not a Puncher bundle (a
+    junction or symlink never is one, so nothing outside the destination is
+    reached), and refuses to run while a known DAW is open (it holds the
+    DLL open).
+  - The DLL checksum guards against a corrupt or partial copy, not against
+    tampering: build-info.json travels in the same zip. Authenticity comes
+    from the Authenticode signature (release builds) and SHA256SUMS.txt.
   - An upgrade copies the new bundle beside the old one, verifies its DLL
     against build-info.json, then swaps by renames; a failed swap restores
     the previous bundle.
@@ -64,7 +69,10 @@ $WebView2ClientId = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
 $DawProcesses = @('Ableton Live*', 'reaper', 'Cubase*', 'Nuendo*', 'FL64', 'Bitwig*', 'Studio One*')
 
 function Get-TargetFolder {
-  if ($Destination) { return [IO.Path]::GetFullPath($Destination) }
+  # Resolved against PowerShell's location, not [IO.Path]::GetFullPath's
+  # process directory: in an elevated console that is C:\Windows\System32,
+  # whatever folder the user cd'd to.
+  if ($Destination) { return $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Destination) }
   if ($Scope -eq 'User') { return Join-Path $env:LOCALAPPDATA 'Programs\Common\VST3' }
   # 64-bit Common Files even from a 32-bit PowerShell
   $common = $env:CommonProgramW6432
@@ -78,7 +86,16 @@ function Test-Admin {
     [Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+function Test-ReparsePoint([string]$Path) {
+  $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+  return [bool]($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint))
+}
+
+# A junction or symlink is never ours, even when it points at a bundle: this
+# script runs elevated, and removing or replacing one must not reach a
+# folder outside the destination.
 function Test-PuncherBundle([string]$Path) {
+  if (Test-ReparsePoint $Path) { return $false }
   return Test-Path -LiteralPath (Join-Path $Path "Contents\x86_64-win\$dllName") -PathType Leaf
 }
 
@@ -124,8 +141,15 @@ function Install-Bundle([string]$Folder) {
   }
   if (-not $PSCmdlet.ShouldProcess($target, "Install $($info.plugin) $($info.version)")) { return }
 
+  if ((Test-Path -LiteralPath $previous) -and -not (Test-PuncherBundle $previous)) {
+    throw "$previous exists and is not a Puncher bundle; refusing to remove it."
+  }
   New-Item -ItemType Directory -Force -Path $Folder | Out-Null
-  if (Test-Path -LiteralPath $incoming) { Remove-Item -LiteralPath $incoming -Recurse -Force }
+  if (Test-Path -LiteralPath $incoming) {
+    # left by an interrupted run; removed only when it is a real folder
+    if (Test-ReparsePoint $incoming) { throw "$incoming is a link; refusing to remove it. Delete it by hand." }
+    Remove-Item -LiteralPath $incoming -Recurse -Force
+  }
   Copy-Item -LiteralPath $source -Destination $incoming -Recurse
   $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $incoming "Contents\x86_64-win\$dllName")).Hash
   if ($hash -ne $info.dllSha256.ToUpperInvariant()) {
@@ -135,10 +159,7 @@ function Install-Bundle([string]$Folder) {
 
   $upgraded = Test-Path -LiteralPath $target
   if ($upgraded) {
-    if (Test-Path -LiteralPath $previous) {
-      if (-not (Test-PuncherBundle $previous)) { throw "$previous is not a Puncher bundle; refusing to remove it." }
-      Remove-Item -LiteralPath $previous -Recurse -Force
-    }
+    if (Test-Path -LiteralPath $previous) { Remove-Item -LiteralPath $previous -Recurse -Force }
     Rename-Item -LiteralPath $target -NewName (Split-Path -Leaf $previous)
   }
   try {
@@ -159,10 +180,18 @@ function Undo-Upgrade([string]$Folder) {
   $previous = "$target.previous"
   $swap = "$target.swap"
   if (-not (Test-PuncherBundle $previous)) { throw "No previous version at $previous to roll back to." }
+  $hasTarget = Test-Path -LiteralPath $target
+  if ($hasTarget -and -not (Test-PuncherBundle $target)) { throw "$target is not a Puncher bundle; refusing to move it." }
+  if (Test-Path -LiteralPath $swap) { throw "$swap exists (an interrupted rollback?); move it away by hand first." }
   if (-not $PSCmdlet.ShouldProcess($target, 'Swap with the previous version')) { return }
-  if (Test-Path -LiteralPath $target) { Rename-Item -LiteralPath $target -NewName (Split-Path -Leaf $swap) }
-  Rename-Item -LiteralPath $previous -NewName $bundleName
-  if (Test-Path -LiteralPath $swap) { Rename-Item -LiteralPath $swap -NewName (Split-Path -Leaf $previous) }
+  if ($hasTarget) { Rename-Item -LiteralPath $target -NewName (Split-Path -Leaf $swap) }
+  try {
+    Rename-Item -LiteralPath $previous -NewName $bundleName
+  } catch {
+    if ($hasTarget) { Rename-Item -LiteralPath $swap -NewName $bundleName }
+    throw
+  }
+  if ($hasTarget) { Rename-Item -LiteralPath $swap -NewName (Split-Path -Leaf $previous) }
   Write-Host "Rolled back $target. Run -Rollback again to return to the newer version."
 }
 
