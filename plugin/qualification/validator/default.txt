@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: d003d6d1b01b
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 3b62342d4ce8
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 # Absence check: exit 0
@@ -457,7 +457,7 @@ ok   a key name longer than 4 bytes is forwarded safely
 ok   a message over 16 MiB -> limit
 ok   1 MiB of nesting -> limit, no stack overflow
 ok   a reopened editor gets native's solo, mutes and actions
-editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 232->234 (cycle 2 -> 20)
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 230->232 (cycle 2 -> 20)
 ok   20 editor open/close cycles each load and shake hands
 ok   every close leaves no webview, session or child window
 ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
@@ -501,7 +501,7 @@ ok   every refused chunk left the instance as it was, and was counted
 --- stress (#431) ---
 ok   stress: both instances take the demo patch
 ok   stress: the real editor opens on A and says hello
-ok   stress: the editor's WebView2 processes are suspended (6 processes, 118 threads)
+ok   stress: the editor's WebView2 processes are suspended (6 processes, 117 threads)
 stalled editor: 546 blocks with 8 host notes each; scripts in flight 16, outbox queued 1, dropped 1
 ok   stress: the stalled page stopped reading (scripts in flight at the cap)
 ok   stress: what waits behind it is bounded: the outbox dropped and owes one resync
@@ -512,7 +512,7 @@ ok   stress: A plays exactly as B while its editor is stalled, flooded with inpu
 bypass: 2 notes held when processing stopped
 ok   stress: a host bypass (process not called) leaves no note stuck when processing resumes
 --- unload and reload (#431) ---
-reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 230 -> 230
+reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 228 -> 228
 ok   reload: the bundle loads, restores the saved chunk and plays the same notes 5 times over
 ok   reload: releasing the module unloads the DLL each time
 ok   reload: handles do not grow across reloads
