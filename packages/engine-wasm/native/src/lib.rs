@@ -27,13 +27,15 @@
     clippy::missing_safety_doc,
     reason = "the safety contract of every function is in midiseq_engine.h"
 )]
+use midiseq_engine::document::{self, FileError, FileErrorKind};
 use midiseq_engine::instance::{
     self, Controls, EventRecord, Instance, InstanceError, PrepareError, PreparedPatch,
     PreparedSnapshot,
 };
 use std::{mem::MaybeUninit, ptr};
 
-pub const MIDISEQ_ABI_VERSION: u32 = 1;
+// 2 (#429): documents, snapshot export, bytes, MIDISEQ_ERR_VERSION.
+pub const MIDISEQ_ABI_VERSION: u32 = 2;
 
 // === Result codes ===
 pub type MidiseqResult = i32;
@@ -565,4 +567,169 @@ pub unsafe extern "C" fn midiseq_engine_capacity(
         reserved: 0,
     };
     MIDISEQ_OK
+}
+
+// === Saved state (control side, #429) ===
+// Documents: a midiseq file (any version up to MIDISEQ_FILE_VERSION) read,
+// migrated and derived by `midiseq_engine::document`, which is held to the
+// browser's own parseFile/enginePatch by generated fixtures. Bytes: an
+// owned buffer handed out by an export.
+pub const MIDISEQ_ERR_VERSION: MidiseqResult = -9;
+pub const MIDISEQ_FILE_VERSION: u32 = document::FILE_VERSION;
+pub const MIDISEQ_MAX_FILE_BYTES: usize = document::MAX_FILE_BYTES;
+
+/// Opaque prepared-document handle (`MidiseqDocument*`): the migrated patch
+/// as canonical JSON, and the engine's patch until it is taken.
+pub struct MidiseqDocument {
+    saved_version: u32,
+    patch_json: Vec<u8>,
+    patch: Option<PreparedPatch>,
+}
+/// Opaque owned byte buffer (`MidiseqBytes*`).
+pub struct MidiseqBytes(Vec<u8>);
+const _: () = {
+    const fn send<T: Send>() {}
+    send::<MidiseqDocument>();
+    send::<MidiseqBytes>();
+};
+
+unsafe fn write_file_error(out: *mut MidiseqError, error: &FileError) -> MidiseqResult {
+    let (code, wire) = match error.kind {
+        FileErrorKind::Limit => (MIDISEQ_ERR_LIMIT, 2),
+        FileErrorKind::Newer => (MIDISEQ_ERR_VERSION, 0),
+        FileErrorKind::NotJson | FileErrorKind::Invalid => (MIDISEQ_ERR_MALFORMED, 0),
+    };
+    write_error(
+        out,
+        &PrepareError {
+            code: wire,
+            message: error.message.clone(),
+        },
+    );
+    code
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_document_prepare(
+    bytes: *const u8,
+    len: usize,
+    out_document: *mut *mut MidiseqDocument,
+    out_error: *mut MidiseqError,
+) -> MidiseqResult {
+    let Some(out_document) = out_document.as_mut() else {
+        return MIDISEQ_ERR_NULL;
+    };
+    *out_document = ptr::null_mut();
+    if len > 0 && bytes.is_null() {
+        return MIDISEQ_ERR_NULL;
+    }
+    // Bounded before a slice is formed over the caller's bytes.
+    if len > MIDISEQ_MAX_FILE_BYTES {
+        let error = FileError {
+            kind: FileErrorKind::Limit,
+            message: "The file is over 16 MiB".into(),
+        };
+        return write_file_error(out_error, &error);
+    }
+    let text: &[u8] = if len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(bytes, len)
+    };
+    match document::prepare(text) {
+        Ok(prepared) => {
+            *out_document = Box::into_raw(Box::new(MidiseqDocument {
+                saved_version: prepared.saved_version,
+                patch_json: prepared.patch_json.into_bytes(),
+                patch: Some(prepared.patch),
+            }));
+            MIDISEQ_OK
+        }
+        Err(error) => write_file_error(out_error, &error),
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_document_saved_version(document: *const MidiseqDocument) -> u32 {
+    document.as_ref().map_or(0, |d| d.saved_version)
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_document_patch_json(
+    document: *const MidiseqDocument,
+    out_bytes: *mut *const u8,
+    out_len: *mut usize,
+) -> MidiseqResult {
+    let (Some(document), Some(out_bytes), Some(out_len)) =
+        (document.as_ref(), out_bytes.as_mut(), out_len.as_mut())
+    else {
+        return MIDISEQ_ERR_NULL;
+    };
+    *out_bytes = document.patch_json.as_ptr();
+    *out_len = document.patch_json.len();
+    MIDISEQ_OK
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_document_take_patch(
+    document: *mut MidiseqDocument,
+    out_patch: *mut *mut MidiseqPatch,
+) -> MidiseqResult {
+    let (Some(document), Some(out_patch)) = (document.as_mut(), out_patch.as_mut()) else {
+        return MIDISEQ_ERR_NULL;
+    };
+    *out_patch = ptr::null_mut();
+    match document.patch.take() {
+        Some(patch) => {
+            *out_patch = Box::into_raw(Box::new(MidiseqPatch(patch)));
+            MIDISEQ_OK
+        }
+        None => MIDISEQ_ERR_STATE,
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_document_destroy(document: *mut MidiseqDocument) {
+    if !document.is_null() {
+        drop(Box::from_raw(document));
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_engine_snapshot_export(
+    engine: *const MidiseqEngine,
+    out_bytes: *mut *mut MidiseqBytes,
+    out_error: *mut MidiseqError,
+) -> MidiseqResult {
+    let (Some(engine), Some(out_bytes)) = (engine.as_ref(), out_bytes.as_mut()) else {
+        return MIDISEQ_ERR_NULL;
+    };
+    *out_bytes = ptr::null_mut();
+    match engine.0.export_snapshot() {
+        Ok(bytes) => {
+            *out_bytes = Box::into_raw(Box::new(MidiseqBytes(bytes)));
+            MIDISEQ_OK
+        }
+        Err(error) => {
+            write_error(out_error, &error);
+            prepare_code(&error)
+        }
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_bytes_data(
+    bytes: *const MidiseqBytes,
+    out_data: *mut *const u8,
+    out_len: *mut usize,
+) -> MidiseqResult {
+    let (Some(bytes), Some(out_data), Some(out_len)) =
+        (bytes.as_ref(), out_data.as_mut(), out_len.as_mut())
+    else {
+        return MIDISEQ_ERR_NULL;
+    };
+    *out_data = bytes.0.as_ptr();
+    *out_len = bytes.0.len();
+    MIDISEQ_OK
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_bytes_destroy(bytes: *mut MidiseqBytes) {
+    if !bytes.is_null() {
+        drop(Box::from_raw(bytes));
+    }
 }

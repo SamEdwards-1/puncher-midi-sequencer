@@ -175,6 +175,35 @@ without it for section 14.
 2. The plug-in loads without an error; in the editor **State saves /
    restores / failures** shows restores ≥ 1 and failures 0.
 
+Since #429 the chunk carries the patch, the controls and the engine's
+stopped runtime, and restores with no editor (format: `plugin/StateChunk.h`).
+The host report (`%LOCALAPPDATA%\Puncher\dev\host-report*.txt`) shows
+`stateRestores`, `stateRestoreFailures` and `stateError` without opening
+anything. Until #427 drives track B from the engine, the notes on B are the
+test figure, so "plays the same" in S1 can only be judged once #427 is in
+the build you test; record which build you used.
+
+3. **S1 Reopen with the editor never opened**: open the editor, change the
+   tempo, three steps and a voice's rhythm (Presets), turn on Flip, close
+   the editor. Play and note what track B plays. Save, close Live, reopen
+   the set and **don't open the editor**. Check the host report: restores
+   ≥ 1, failures 0, `stateError` empty. Play: track B plays what it did
+   before saving. Then open the editor: the edits are there.
+4. **S2 Live device preset**: on the Puncher device, save a preset (the
+   save icon in the device title bar). Insert it on a new MIDI track (from
+   the browser, User Library). Open its editor: the same patch. Load another
+   Puncher preset onto that device **while playing**: no stuck notes on its
+   track B.
+5. **S3 Duplicated track**: duplicate the Puncher track (Ctrl+D). Both
+   play the same; an edit in one editor stays out of the other.
+6. **S4 Corrupt chunk**: save a copy of the set as `corrupt.als`. It is a
+   gzip of XML: unzip it (7-Zip, rename to `.gz`), find the Puncher
+   device's `<ProcessorState>` hex string, change two hex digits in the
+   middle, zip it back as `corrupt.als`. Open it: Live does not crash, the
+   Puncher loads with a fresh state (the editor's default patch), and the
+   host report shows a failure with a `stateError` (e.g. "checksum
+   mismatch"). Skip this row if the hex is not found, and say so.
+
 ## 14. The React editor in Live (#426, L9/L10)
 
 Run without `PUNCHER_STATUS_PAGE`. Turn the network off first (E1).

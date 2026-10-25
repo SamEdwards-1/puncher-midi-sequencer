@@ -105,6 +105,8 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
     EngineRunner.h
     HostTransport.cpp
     HostTransport.h
+    StateChunk.cpp
+    StateChunk.h
     TestGenerator.h
     config.h
   UI WEBVIEW
@@ -138,7 +140,7 @@ add_test(NAME TestGeneratorTest COMMAND TestGeneratorTest)
 # The bridge's parsing bounds and outbox overflow, without a host (#426);
 # the protocol itself is driven through the built bundle by HostSmokeTest.
 add_executable(EditorBridgeTest tests/EditorBridgeTest.cpp EditorBridge.cpp EngineRunner.cpp
-  HostTransport.cpp)
+  HostTransport.cpp StateChunk.cpp)
 target_compile_features(EditorBridgeTest PRIVATE cxx_std_17)
 target_include_directories(EditorBridgeTest PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
@@ -158,3 +160,18 @@ target_include_directories(EngineRunnerTest PRIVATE
 target_link_libraries(EngineRunnerTest PRIVATE ${_engine_libs})
 add_test(NAME EngineRunnerTest COMMAND EngineRunnerTest
   "${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-events-v1.json")
+# The saved-state chunk (#429): round trip, legacy, corrupt, truncated,
+# oversized and future chunks, and a simulated upgrade, without a host. The
+# documents come from packages/core's generated fixtures (path below).
+add_executable(StateChunkTest tests/StateChunkTest.cpp StateChunk.cpp EditorBridge.cpp
+  EngineRunner.cpp HostTransport.cpp)
+target_compile_features(StateChunkTest PRIVATE cxx_std_17)
+target_include_directories(StateChunkTest PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
+  "${IPLUG2_DIR}/Dependencies/Extras/nlohmann")
+target_compile_definitions(StateChunkTest PRIVATE
+  PUNCHER_DOCUMENTS_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-engine-patches-v1.json"
+  PUNCHER_FILES_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/file/fixtures/native-files-v1.json"
+  PUNCHER_STATE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/state-chunk-v2.b64")
+target_link_libraries(StateChunkTest PRIVATE ${_engine_libs})
+add_test(NAME StateChunkTest COMMAND StateChunkTest)

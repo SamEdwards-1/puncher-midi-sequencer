@@ -1,0 +1,128 @@
+// The plug-in's saved state (#429): what a DAW project, a duplicated track
+// or a device preset holds of an instance, and how it comes back with no
+// editor ever opened.
+//
+// Format, chunk version 2 (all integers little-endian), written by
+// PuncherDev::SerializeState inside iPlug2's IByteChunk (iPlug2 appends its
+// own int32 bypass word after it):
+//   0   "PNCH"        magic: a foreign or corrupt chunk is refused, not misread
+//   4   u32 version   2; 1 was the #422 stub (no payload, read as "nothing
+//                     saved"); a newer one is refused as from a newer Puncher
+//   8   u32 size      payload bytes that follow, at most kMaxPayloadBytes
+//   12  u32 crc32     IEEE CRC-32 of the payload: corruption fails here
+//   16  payload       sections: u32 tag, u32 length, `length` bytes
+//     'HEAD' (required, 12 bytes): u32 patch file version (MIDISEQ_FILE_VERSION
+//            when a document is present, else 0), u32 engine seed, u32 flags
+//            (0; unknown flags are ignored)
+//     'DOC ' (optional): the patch as a midiseq file, UTF-8 JSON exactly as
+//            the browser saves one ({"format":"midiseq","version":N,"patch":
+//            ...}), so it runs through the browser's own file checks and
+//            migrations (midiseq_document_prepare). Absent: nothing edited yet.
+//     'CTRL' (required, 16 bytes): u8 hold, sync, flip, transpose (0/1),
+//            i8 solo (-1..3), u8 muted mask (bits 0..3), u8 selected voice
+//            (0..3), u8 send modulation CCs (0/1), f64 accent (0..64)
+//     'PARM' (required): u32 count, then count x (u32 id, f64 value) host
+//            parameters; 0 today (kNumParams), unknown ids ignored (#430)
+//     'RUNT' (optional): the engine's stopped runtime, an MSQB restore
+//            message (midiseq_engine_snapshot_export): RNG, actions,
+//            navigation direction, selected voice. Never held notes or a
+//            transport position.
+//   Unknown tags are skipped (a later minor addition reads in this build);
+//   a duplicate tag, a section running past the payload or a field out of
+//   range refuses the whole chunk. Bump kStateChunkVersion for anything an
+//   older build must not read.
+//
+// Invariants:
+// - Decoding is pure and bounded: it never reads past `size`, allocates at
+//   most the payload, and refuses rather than repairs. A refused chunk
+//   changes nothing (PuncherDev keeps the state it had and reports why).
+// - PrepareRestore does all the parsing, migration and engine preparation
+//   on the calling (control) thread and touches no engine or bridge; the
+//   bridge adopts the result in one step (EditorBridge::Restore).
+// - Transient playback state is never saved: no held notes, no transport.
+//   After a restore, a transport reset returns to the HEAD seed (the host
+//   transport resets at every play from the top, so renders repeat).
+#pragma once
+
+#include "EditorBridge.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace puncher {
+
+constexpr uint32_t kStateChunkVersion = 2;
+// A document is at most the editor bridge's largest message; the runtime is
+// a few KiB in practice (4 voices, 64 steps, the bounded CC dedupe store).
+constexpr size_t kMaxDocumentBytes = MIDISEQ_MAX_FILE_BYTES;
+constexpr size_t kMaxRuntimeBytes = 4u * 1024u * 1024u;
+constexpr size_t kMaxPayloadBytes = kMaxDocumentBytes + kMaxRuntimeBytes + 64u * 1024u;
+constexpr size_t kChunkHeaderBytes = 16;
+
+/** What a chunk carries, decoded but not yet prepared. */
+struct SavedState
+{
+  uint32_t patchVersion = 0;  // the DOC's file version; 0 without a DOC
+  uint32_t seed = 1;          // the engine's creation seed (the browser's default)
+  std::string document;       // midiseq file JSON; empty: nothing edited yet
+  BridgeControls controls;
+  std::vector<std::pair<uint32_t, double>> parameters;
+  std::vector<uint8_t> runtime;  // MSQB restore message; empty: none
+};
+
+/** The chunk bytes for `state` (header and payload). */
+std::vector<uint8_t> EncodeStateChunk(const SavedState& state);
+
+/**
+ * Reads a chunk from `data`. On success fills `out` and `consumed` (bytes
+ * the chunk took, so a caller can read what follows) and returns true; on
+ * failure returns false with `error` saying why. `newestVersion` is the
+ * newest chunk version this build reads: kStateChunkVersion, or another in
+ * the simulated-upgrade test.
+ */
+bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t& consumed,
+                      std::string& error, uint32_t newestVersion = kStateChunkVersion);
+
+/** `patch` as a current midiseq file, the DOC section's text (UTF-8). */
+std::string DocumentText(const Json& patch);
+
+/**
+ * Runs the browser's file checks and migrations on `document` and derives
+ * the engine's patch (midiseq_document_prepare). On success `patch` owns a
+ * prepared engine patch and `canonical` holds the migrated patch object.
+ * Shared by state restore and every editor patch (EditorBridge).
+ */
+bool PrepareDocument(const std::string& document, MidiseqPatch*& patch, Json& canonical,
+                     uint32_t& savedVersion, std::string& error);
+
+/** A decoded chunk, prepared for the engine; owns its handles. */
+struct PreparedRestore
+{
+  PreparedRestore() = default;
+  PreparedRestore(const PreparedRestore&) = delete;
+  PreparedRestore& operator=(const PreparedRestore&) = delete;
+  ~PreparedRestore();
+
+  bool hasDocument = false;
+  uint32_t savedVersion = 0;  // the document's version before migration
+  uint32_t seed = 1;
+  Json document;  // the patch native keeps; null without a document
+  BridgeControls controls;
+  MidiseqPatch* patch = nullptr;        // null without a document
+  MidiseqSnapshot* snapshot = nullptr;  // null without a runtime section
+};
+
+/**
+ * Prepares `state` for adoption: the document through PrepareDocument, the
+ * runtime through midiseq_snapshot_prepare. All or nothing: on failure
+ * returns false with `error`, and `out` holds no handle.
+ */
+bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& error);
+
+/** IEEE CRC-32 (the zlib/PNG polynomial), as the header stores it. */
+uint32_t Crc32(const uint8_t* data, size_t size);
+
+}  // namespace puncher

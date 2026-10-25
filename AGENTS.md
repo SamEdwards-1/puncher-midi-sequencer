@@ -117,6 +117,15 @@ and runs the C++ link test.
   `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
   `RHYTHM_PRESETS`, and the test fails when they differ. Don't hand-edit it:
   after changing a preset, rerun that test with `UPDATE_PRESETS_TABLE=1`.
+- **The plugin ports the file format (#429).** `packages/engine-wasm/src/document`
+  is a Rust port of `parseFile`, its migrations and `enginePatch`, held to the
+  TypeScript by generated files: `packages/core/src/file/fixtures/native-files-v1.json`
+  (every file `file.test.ts` opens), `src/wasm/fixtures/native-engine-patches-v1.json`
+  and `document/tables.rs`. Never hand-edit them. After changing a migration,
+  the patch schema or a preset, rerun `file.test.ts` with `UPDATE_NATIVE_FILES=1`
+  and `nativeDocuments.test.ts` with `UPDATE_NATIVE_DOCUMENTS=1`, then fix the
+  port until `cargo test` passes; bumping `FILE_VERSION` fails the TS test
+  until the Rust constant follows.
 - **Contrast floors on every theme.** `app/src/theme/contrast.ts` lists the
   colour pairs held to WCAG 4.5:1 (text) and 3:1 (field edges, the accent).
   `pnpm theme --all` lifts the VS Code ones to them, and the build lifts each

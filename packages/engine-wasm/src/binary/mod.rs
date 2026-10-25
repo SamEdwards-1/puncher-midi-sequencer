@@ -208,7 +208,6 @@ impl Writer {
             n.to_le_bytes()
         })
     }
-    #[cfg(test)]
     fn string(&mut self, s: &[u16]) -> Result<()> {
         if s.len() > MAX_STRING_UNITS {
             return Err(err(code::LIMIT, "String limit"));
@@ -428,7 +427,24 @@ fn read_value_at(r: &mut Reader, b: &mut Budget, depth: usize, path: Path) -> Re
         _ => return Err(err(code::MALFORMED, "Unknown value tag")),
     })
 }
-#[cfg(test)]
+/// One group-1 (commands) message whose single record is cold `tag` with
+/// `value`, framed as the TypeScript encoder frames it: what
+/// `instance::prepare_patch` / `prepare_snapshot` read back. Used by the
+/// native document restore and snapshot export (#429); header fields are
+/// zero, job and engine null (both ignored by `state`).
+pub(crate) fn command_message(tag: u16, value: Value) -> Result<Vec<u8>> {
+    let mut w = Writer::new();
+    let header = Header {
+        group: group::COMMANDS,
+        ..Header::default()
+    };
+    w.header(&header, group::COMMANDS)?;
+    let start = w.begin_record(tag)?;
+    write_value(&mut w, &value, &mut Budget(1), 0)?;
+    w.end_record(start)?;
+    w.finish(1)?;
+    Ok(w.bytes)
+}
 fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Result<()> {
     if depth > MAX_DEPTH {
         return Err(err(code::LIMIT, "Nesting limit"));
@@ -459,7 +475,11 @@ fn write_value(w: &mut Writer, v: &Value, b: &mut Budget, depth: usize) -> Resul
             w.u32(bytes.len() as u32)?;
             w.raw(bytes)
         }
+        #[cfg(test)]
         Value::Points(points) => newpoints::write(w, points, b, depth),
+        // to_value never makes Points; only the session's compact read does
+        #[cfg(not(test))]
+        Value::Points(_) => Err(err(code::INTERNAL, "Points are an in-memory shape")),
         Value::Array(a) => {
             w.u8(value_tag::ARRAY)?;
             #[allow(

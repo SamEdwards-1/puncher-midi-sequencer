@@ -169,6 +169,7 @@ function main() {
     "TestGeneratorTest",
     "EditorBridgeTest",
     "EngineRunnerTest",
+    "StateChunkTest",
   ])
   run(tc.ctest, ["--test-dir", build, "-C", "Release", "--output-on-failure"])
 

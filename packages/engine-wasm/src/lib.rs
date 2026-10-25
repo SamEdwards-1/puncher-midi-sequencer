@@ -6,10 +6,14 @@
 //   MSQB codec in `binary`, and `Session` (the binary command session).
 // - `instance`: the portable per-instance API the native C ABI wraps. It
 //   owns all its state per value; nothing in it is thread-local or global.
+// - `document`: the browser's patch-file parsing, migrations and rhythm
+//   derivation, ported for native state restore (#429); held to the
+//   TypeScript by generated fixtures (see its header).
 // - `wasm_abi`: the browser's exports over thread-local state, compiled only
 //   for wasm32 (and host unit tests). See its header for why.
 // - `json_debug` (feature `json-debug`): comparison tooling only.
 mod binary;
+pub mod document;
 mod engine;
 pub mod instance;
 mod model;

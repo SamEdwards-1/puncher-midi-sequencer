@@ -21,17 +21,19 @@
  *   control/process handoff is #424's job).
  * - Control side vs process thread. Functions marked [control] allocate or
  *   free and belong off the audio callback: prepare, destroy, create,
- *   reserve_events, reset. Functions marked [process] allocate and free
- *   nothing, engine included (#424): swap_patch and swap_snapshot are O(1)
- *   swaps that hand the previous patch/state back for destruction on the
- *   control side, and start, render, stop and panic run on storage that
+ *   reserve_events, the document functions and snapshot export. Functions
+ *   marked [process] allocate and free nothing, engine included (#424):
+ *   swap_patch and swap_snapshot are O(1) swaps that hand the previous
+ *   patch/state back for destruction on the control side, and reset (since
+ *   ABI 2), start, render, stop and panic run on storage that
  *   create and prepare reserved to fixed bounds (4 voices, 64 steps, 16
  *   notes, MIDISEQ_MAX_STEP_ENVELOPES). They take no locks and do no I/O.
  * - Patches and snapshots arrive as MSQB v1 command messages (the browser's
  *   binary protocol, packages/core/src/binary/PROTOCOL.md) with exactly one
  *   `patch` (tag 2), `runtimePatch` (20) or `restore` (12) record, checked
  *   by the same validators as the browser's WASM receiver. Header sequence,
- *   revision, run, job and engine are ignored. No JSON anywhere.
+ *   revision, run, job and engine are ignored. The only JSON is a saved
+ *   document (midiseq_document_prepare, #429), read on the control side.
  * - Events go to caller-provided arrays of MidiseqEvent (8-byte aligned),
  *   which may be uninitialised: slots are only written, never read.
  *   Nothing is dropped or split: a render runs only as many work units as
@@ -53,7 +55,8 @@
 extern "C" {
 #endif
 
-#define MIDISEQ_ABI_VERSION 1u
+/* 2 (#429): documents, snapshot export, MidiseqBytes, MIDISEQ_ERR_VERSION. */
+#define MIDISEQ_ABI_VERSION 2u
 
 /* ---- Result codes (int32_t) ------------------------------------------ */
 typedef int32_t MidiseqResult;
@@ -68,6 +71,7 @@ typedef int32_t MidiseqResult;
 #define MIDISEQ_ERR_CAPACITY (-6)    /* event buffer or reservation too small; nothing changed */
 #define MIDISEQ_ERR_STATE (-7)       /* refused now: it would drop a held note */
 #define MIDISEQ_ERR_ALLOCATION (-8)  /* event reservation refused by the allocator */
+#define MIDISEQ_ERR_VERSION (-9)     /* a document saved by a newer version (#429) */
 
 /* ---- Handles ---------------------------------------------------------- */
 typedef struct MidiseqEngine MidiseqEngine;
@@ -211,6 +215,10 @@ MidiseqResult midiseq_engine_reserve_events(MidiseqEngine* engine,
  * Return the transport to a new engine's state: stopped, RNG at the creation
  * seed. Actions, selected voice and accent are kept. MIDISEQ_ERR_STATE while
  * a note is held: stop or panic first.
+ * [process] since ABI 2 (#429): in place, allocating and freeing nothing,
+ * so the host transport can reset at every play from the top and render
+ * the same notes each time — also after a restored snapshot, whose RNG a
+ * reset replaces with the creation seed (see midiseq_engine_snapshot_export).
  */
 MidiseqResult midiseq_engine_reset(MidiseqEngine* engine);
 
@@ -276,6 +284,72 @@ MidiseqResult midiseq_engine_status(const MidiseqEngine* engine,
                                     MidiseqEngineStatus* out_status);
 MidiseqResult midiseq_engine_capacity(const MidiseqEngine* engine,
                                       MidiseqCapacity* out_capacity);
+
+/* ---- Saved state [control] (#429) -------------------------------------- */
+/*
+ * Documents. A document is a midiseq patch file, exactly as the browser app
+ * saves one: UTF-8 JSON {"format":"midiseq","version":N,"patch":{...}}, any
+ * N from 1 to MIDISEQ_FILE_VERSION (extra fields such as app, savedAt, ui
+ * are ignored). Preparing one does on the control side what the browser
+ * does on open and the editor does on every edit, with no editor:
+ *   1. parseFile: the pre-check renames, the full patch schema (with its
+ *      normalisations) and every version migration up to the current one;
+ *   2. enginePatch: the Preset/Euclidean rhythms the engine plays;
+ *   3. midiseq_patch_prepare's decoder and validators on the result.
+ * The Rust port (packages/engine-wasm/src/document) is held to the
+ * TypeScript by fixtures the TypeScript tests generate, error text included.
+ * Browser instrument metadata is not part of a patch and is dropped (#425).
+ *
+ * Results: OK; MALFORMED (not JSON, not a midiseq file, a field out of
+ * range; out_error says where, e.g. "patch.tempo: Too big: expected at most
+ * 400"); VERSION (saved by a newer version: keep what you have); LIMIT (over
+ * MIDISEQ_MAX_FILE_BYTES or an engine bound). `len` 0 is MALFORMED.
+ * On error *out_document is NULL and out_error (optional) is filled.
+ */
+#define MIDISEQ_FILE_VERSION 11u
+#define MIDISEQ_MAX_FILE_BYTES (16u * 1024u * 1024u)
+typedef struct MidiseqDocument MidiseqDocument;
+MidiseqResult midiseq_document_prepare(const uint8_t* bytes, size_t len,
+                                       MidiseqDocument** out_document,
+                                       MidiseqError* out_error);
+/* The version the document was saved at (before migration); 0 for NULL. */
+uint32_t midiseq_document_saved_version(const MidiseqDocument* document);
+/*
+ * The migrated patch as compact UTF-8 JSON (object keys sorted): the patch
+ * object alone, what native keeps as its document and the editor adopts.
+ * Valid until the document is destroyed.
+ */
+MidiseqResult midiseq_document_patch_json(const MidiseqDocument* document,
+                                          const uint8_t** out_bytes, size_t* out_len);
+/*
+ * Moves the prepared engine patch out into *out_patch, a handle owned by the
+ * caller as from midiseq_patch_prepare (create an engine from it or swap it
+ * in). Once only: a second call is MIDISEQ_ERR_STATE with *out_patch NULL.
+ */
+MidiseqResult midiseq_document_take_patch(MidiseqDocument* document,
+                                          MidiseqPatch** out_patch);
+void midiseq_document_destroy(MidiseqDocument* document);
+
+/* Owned bytes from an export; data stays valid until destroyed. */
+typedef struct MidiseqBytes MidiseqBytes;
+MidiseqResult midiseq_bytes_data(const MidiseqBytes* bytes, const uint8_t** out_data,
+                                 size_t* out_len);
+void midiseq_bytes_destroy(MidiseqBytes* bytes);
+
+/*
+ * The engine's state for a saved project, as an MSQB message with one
+ * `restore` record: midiseq_snapshot_prepare reads it back, and
+ * midiseq_engine_swap_snapshot adopts it. Saved-state policy: the transport
+ * is stopped and reset as start would reset it (no held notes, no queued
+ * step, no transport beats); the RNG, actions, navigation direction and
+ * selected voice are kept, so a restored project plays on as the saved one
+ * would have. [control]: allocates, and must not overlap a process call on
+ * the same engine — export from whichever thread owns the engine at that
+ * moment (until #427, the control side holds it).
+ */
+MidiseqResult midiseq_engine_snapshot_export(const MidiseqEngine* engine,
+                                             MidiseqBytes** out_bytes,
+                                             MidiseqError* out_error);
 
 #ifdef __cplusplus
 } /* extern "C" */

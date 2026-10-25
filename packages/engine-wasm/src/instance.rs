@@ -24,9 +24,10 @@
 //   a note is held, because each would forget it without a note-off; only
 //   stop and panic release held notes. The browser's engine differs here
 //   (its start restarts over held notes); keep the refusal native-only.
-// - Real-time safety (#424): create, reserve_events, reset and the prepare
-//   functions allocate (control side). Adoption, controls, queue, start,
-//   render, stop, panic, status and capacity allocate and free nothing:
+// - Real-time safety (#424): create, reserve_events, the prepare functions
+//   and export_snapshot allocate (control side). Adoption, controls, queue,
+//   reset (#429), start, render, stop, panic, status and capacity allocate
+//   and free nothing:
 //   every process-side store is reserved at creation or preparation to the
 //   bounds in model.rs (MAX_STEP_ENVELOPES is enforced here, by
 //   prepare_patch). native/tests/abi.rs and the max-patch stress test
@@ -437,16 +438,14 @@ impl Instance {
     /// Returns the transport to a new instance's state (stopped, RNG at the
     /// creation seed). Actions, selected voice and accent are kept: they are
     /// control settings the host re-sends, not playback state. Refused
-    /// (State) while a note is held. Allocates; control side.
+    /// (State) while a note is held. In place, allocating and freeing
+    /// nothing (#429): the host transport (#441) resets on the process
+    /// thread, so every play from the top renders the same notes.
     pub fn reset(&mut self) -> Result<(), InstanceError> {
         if self.held_notes() > 0 {
             return Err(InstanceError::State);
         }
-        let mut fresh = Engine::initial(&self.engine.index.patch, self.seed);
-        fresh.actions = self.engine.state.actions.clone();
-        fresh.selected_voice = self.engine.state.selected_voice;
-        self.engine.state = fresh;
-        self.engine.reserve();
+        self.engine.reset_in_place(self.seed);
         Ok(())
     }
     /// Applies performance controls, with the binary `controls` record's
@@ -592,6 +591,27 @@ impl Instance {
             is_started: r.started,
             next_step_beat: r.next_seq_beat,
         }
+    }
+    /// The engine state for a saved project (#429): an MSQB command message
+    /// whose one record is `restore`, which `prepare_snapshot` reads back.
+    ///
+    /// Saved-state policy: the transport is stopped and reset in place, as
+    /// `start` would reset it — no held notes, no queued step, no transport
+    /// beats (a DAW restores wall-clock position itself, and a saved held
+    /// note could only ever be a stuck one). What a later `start` keeps is
+    /// kept: the RNG, the actions, the navigation direction and the selected
+    /// voice, so a restored project plays on as the saved one would have.
+    /// Allocates; control side, never overlapping a process call on this
+    /// instance (the caller serializes, as for every handle).
+    pub fn export_snapshot(&self) -> Result<Vec<u8>, PrepareError> {
+        let mut state = self.engine.state.clone();
+        let _envelope = state.runtime.restart(&self.engine.index.patch);
+        let snapshot = binary::value::to_value(&state).map_err(prepare_error)?;
+        binary::command_message(
+            binary::tag::RESTORE,
+            binary::value::Value::object([("snapshot", snapshot)]),
+        )
+        .map_err(prepare_error)
     }
     /// Copies the staged events to the front of `out` (callers checked they
     /// fit) and empties the staging vector without freeing it. `out` may be

@@ -1,10 +1,59 @@
+import { readFileSync, writeFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { saveCustomPreset, setStepNotes } from "../commands/patchCommands"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
 import { PatchJSON, StepJSON, VoiceJSON } from "../entities/types"
-import { createFile, FILE_VERSION, parseFile, serializeFile } from "./file"
+import {
+  createFile,
+  FILE_VERSION,
+  parseFile as parseFileOnce,
+  serializeFile,
+} from "./file"
+
+// === The native file corpus (#429) ===
+// Every file this suite opens, with what parseFile made of it, is the corpus
+// the VST3 plugin's Rust port of these migrations must reproduce: the last
+// test below writes fixtures/native-files-v1.json, and
+// packages/engine-wasm/src/document/tests.rs reads it with include_str!. So a
+// new migration test here joins the native corpus, and the Rust tests fail
+// until the port follows. savedAt is dropped first (it changes every run and
+// parseFile ignores it). Rewrite after an intended change with
+//   UPDATE_NATIVE_FILES=1 pnpm --dir packages/core exec vitest run src/file/file.test.ts
+// It needs the whole file run: a filtered run (-t) leaves the corpus short.
+const corpus = new Map<string, ReturnType<typeof parseFileOnce>>()
+const withoutSavedAt = (text: string): string => {
+  try {
+    const json = JSON.parse(text)
+    if (typeof json === "object" && json !== null && "savedAt" in json) {
+      delete json.savedAt
+      return JSON.stringify(json)
+    }
+  } catch {
+    // not JSON: kept as it is, a case of its own
+  }
+  return text
+}
+// key order doesn't make two patches different
+const sorted = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(sorted)
+    : typeof value === "object" && value !== null
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((key) => [
+              key,
+              sorted((value as Record<string, unknown>)[key]),
+            ]),
+        )
+      : value
+const parseFile = (text: string) => {
+  const kept = withoutSavedAt(text)
+  corpus.set(kept, parseFileOnce(kept))
+  return parseFileOnce(text)
+}
 
 // Every sequencer and voice setting moved off its default, each voice
 // differently, with every dot option in use somewhere.
@@ -935,5 +984,61 @@ describe("the file format", () => {
     if (!result.ok) {
       expect(result.error).toMatch(/patch.tempo/)
     }
+  })
+
+  // Last, so it sees every file the tests above opened (see the corpus note
+  // at the top). One case per line: generated, never hand-edited.
+  it("hands every file it opened, and what it made of each, to the native port", () => {
+    const fixture = new URL("./fixtures/native-files-v1.json", import.meta.url)
+    // What parseFile made of a file is written as what it changed in the
+    // file's patch, not a second copy of it: `changes`, [path, value] pairs
+    // (a path is object keys and array indexes), then `removed`, the paths
+    // it dropped. A copy made two thirds of the file (1.2 MB). tests.rs
+    // applies both to the file's patch to get parseFile's.
+    type Path = (string | number)[]
+    const diff = (
+      from: unknown,
+      to: unknown,
+      path: Path,
+      out: { changes: [Path, unknown][]; removed: Path[] },
+    ) => {
+      if (JSON.stringify(sorted(from)) === JSON.stringify(sorted(to))) return
+      const isObject = (v: unknown): v is Record<string, unknown> =>
+        typeof v === "object" && v !== null && !Array.isArray(v)
+      if (
+        Array.isArray(from) &&
+        Array.isArray(to) &&
+        from.length === to.length
+      ) {
+        from.forEach((item, index) =>
+          diff(item, to[index], [...path, index], out),
+        )
+      } else if (isObject(from) && isObject(to)) {
+        for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+          // a key holding undefined is one JSON doesn't write
+          if (!Object.hasOwn(to, key) || to[key] === undefined)
+            out.removed.push([...path, key])
+          else diff(from[key], to[key], [...path, key], out)
+        }
+      } else {
+        out.changes.push([path, to])
+      }
+    }
+    const cases = [...corpus].map(([text, result]) => {
+      if (!result.ok)
+        return JSON.stringify({ text, ok: false, error: result.error })
+      const saved = JSON.parse(text)
+      const out = { changes: [] as [Path, unknown][], removed: [] as Path[] }
+      diff(saved.patch, result.patch, [], out)
+      return JSON.stringify({
+        text,
+        ok: true,
+        savedVersion: saved.version,
+        ...out,
+      })
+    })
+    const json = `{"version":1,"fileVersion":${FILE_VERSION},"cases":[\n${cases.join(",\n")}\n]}\n`
+    if (process.env.UPDATE_NATIVE_FILES) writeFileSync(fixture, json)
+    expect(readFileSync(fixture, "utf8")).toBe(json)
   })
 })

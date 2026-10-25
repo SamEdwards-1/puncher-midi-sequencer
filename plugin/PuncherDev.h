@@ -3,10 +3,10 @@
 // from the host transport (#427, EngineRunner.h / HostTransport.h).
 //
 // MIDI-only: zero audio buses (config.h), one event input and output bus and
-// a state chunk stub. The #422 MIDI test generator (TestGenerator.h) is a
-// dev switch for the host-qualification pass only: it plays when the host
-// was started with PUNCHER_TEST_GENERATOR=1 and no patch has reached the
-// engine yet. No synthesis code, by scope.
+// the saved state (StateChunk.h, #429). The #422 MIDI test generator
+// (TestGenerator.h) is a dev switch for the host-qualification pass only: it
+// plays when the host was started with PUNCHER_TEST_GENERATOR=1 and no patch
+// has reached the engine yet. No synthesis code, by scope.
 //
 // Editor: the bundle's Contents/Resources/web/index.html (app/dist-plugin,
 // copied by the post-build step in CMakeLists.txt) loaded through
@@ -33,12 +33,15 @@
 #include "EditorBridge.h"
 #include "EngineRunner.h"
 #include "HostTransport.h"
+#include "StateChunk.h"
 #include "TestGenerator.h"
 
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace iplug;
@@ -192,6 +195,27 @@ private:
   std::atomic<int> mStateRestores{0};
   std::atomic<int> mStateRestoreFailures{0};
   bool mLastRestoreFailed = false;  // set by UnserializeState, read by setState
+
+  // === Saved state (#429), see "State chunk" in PuncherDev.cpp ===
+  // EditorBridge lives on the main thread; the host may call getState and
+  // setState on another. So the main thread publishes the chunk bytes after
+  // every change and SerializeState copies them; a restore is prepared on
+  // the calling thread and adopted by the bridge on the main thread (at
+  // once when that is the caller). mSavedMutex guards the three below and is
+  // never taken on the process thread.
+  void PublishSavedState();
+  void ApplyPendingRestore();
+  bool OnMainThread() const { return std::this_thread::get_id() == mMainThread; }
+  std::thread::id mMainThread = std::this_thread::get_id();
+  mutable std::mutex mSavedMutex;
+  std::vector<uint8_t> mSavedChunk;                         // guarded
+  std::unique_ptr<puncher::PreparedRestore> mPendingRestore;  // guarded
+  std::string mLastStateError;                              // guarded
+  // main thread: what the published chunk was built from
+  uint64_t mPublishedRevision = 0;
+  uint64_t mPublishedAccepted = 0;
+  uint64_t mPublishedRestores = 0;
+  bool mPublishedOnce = false;
   int mInstanceNumber = 0;
   uint64_t mLastPushMs = 0;
   uint64_t mLastReportMs = 0;

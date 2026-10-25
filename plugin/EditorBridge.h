@@ -16,6 +16,12 @@
 //   1, so the editor can predict bases. A stale or invalid edit gets an
 //   error and, once per revision, a resync (`patch` push). Accepted edits
 //   are never echoed.
+// - A patch is validated in full (#429): its document through the browser's
+//   own file checks, shared with state restore (StateChunk.h), and the
+//   engine plays the patch derived from that document, so what native keeps
+//   and saves is what plays. It runs here, on the main thread, linear in
+//   the patch: ~2 ms for a drawn patch, ~1 s at the 11.6 MB maximum (the
+//   measurements and the way out are in plugin/README.md, "Cost per edit").
 // - An ack is built only once the request is in effect: for a patch, after
 //   the engine prepared it and EngineRunner took it, which hands it to the
 //   process thread to adopt at the start of its next block (#427); panic,
@@ -101,7 +107,11 @@ struct BridgeCounters
   uint64_t accepted = 0;
   uint64_t rejected = 0;
   uint64_t resyncs = 0;
+  uint64_t restores = 0;
 };
+
+struct SavedState;       // StateChunk.h (#429)
+struct PreparedRestore;  // StateChunk.h
 
 class EditorBridge
 {
@@ -159,6 +169,18 @@ public:
   /** True once per panic request; PuncherDev hands it to the process thread. */
   bool TakePanic();
 
+  /** What SerializeState saves (#429): document, controls, seed and the
+   *  engine's stopped runtime. Control side. */
+  SavedState Save() const;
+  /**
+   * Adopts a prepared restore in one step (#429): a fresh engine at the
+   * restored seed with its patch and runtime, the document and the
+   * controls; the revision moves on and a connected editor gets the patch.
+   * A restore without a document keeps the patch and engine and sets the
+   * controls. Takes the handles it uses. False changes nothing.
+   */
+  bool Restore(PreparedRestore& restore, std::vector<std::string>& out);
+
   uint64_t Revision() const { return mRevision; }
   bool HasEngine() const { return mRunner && mRunner->HasEngine(); }
   const BridgeControls& Controls() const { return mControls; }
@@ -190,7 +212,7 @@ private:
   Json mPatch;  // null until the first accepted patch
   BridgeControls mControls;
   BridgeCounters mCounters;
-  EngineRunner* mRunner = nullptr;
+  EngineRunner* mRunner = nullptr;  // owns the engine and its seed (#427)
   bool mAbiMatches = false;
 };
 

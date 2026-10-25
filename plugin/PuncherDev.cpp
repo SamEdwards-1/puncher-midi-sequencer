@@ -198,6 +198,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
     EnableScroll(false);
   };
 #endif
+  PublishSavedState();  // a getState before any edit saves the empty state (#429)
 }
 
 PuncherDev::~PuncherDev()
@@ -395,46 +396,92 @@ void PuncherDev::OnActivate(bool active)
 #endif
 
 // === State chunk ============================================================
-// Stub format, version 1 (little-endian, iPlug2 IByteChunk):
-//   bytes 0..3  "PNCH"   magic, so foreign or corrupt chunks are rejected
-//   uint32      version  1; a newer version is rejected, not misread
-//   uint32      size     payload bytes that follow (0 in the stub)
-// #429 replaces the payload with the versioned patch state. iPlug2 appends
-// its own int32 bypass word after this chunk (IPlugVST3State).
-
-namespace {
-constexpr char kChunkMagic[4] = {'P', 'N', 'C', 'H'};
-constexpr uint32_t kChunkVersion = 1;
-}
+// The format and its invariants: StateChunk.h (#429). iPlug2 appends its own
+// int32 bypass word after this chunk (IPlugVST3State). The threading rule is
+// in PuncherDev.h ("Saved state"): SerializeState copies bytes the main
+// thread published; UnserializeState prepares on the caller's thread (never
+// the process thread: VST3 calls setState from the UI or a worker thread)
+// and the bridge adopts on the main thread. Nothing waits for the webview.
 
 bool PuncherDev::SerializeState(IByteChunk& chunk) const
 {
-  chunk.PutBytes(kChunkMagic, 4);
-  chunk.Put(&kChunkVersion);
-  const uint32_t payloadSize = 0;
-  chunk.Put(&payloadSize);
+  {
+    std::lock_guard<std::mutex> lock(mSavedMutex);
+    chunk.PutBytes(mSavedChunk.data(), static_cast<int>(mSavedChunk.size()));
+  }
   mStateSaves.fetch_add(1, std::memory_order_relaxed);
   return true;
 }
 
 int PuncherDev::UnserializeState(const IByteChunk& chunk, int startPos)
 {
-  char magic[4] = {};
-  uint32_t version = 0;
-  uint32_t payloadSize = 0;
-  int pos = chunk.GetBytes(magic, 4, startPos);
-  if (pos >= 0) pos = chunk.Get(&version, pos);
-  if (pos >= 0) pos = chunk.Get(&payloadSize, pos);
-  if (pos < 0 || memcmp(magic, kChunkMagic, 4) != 0 || version != kChunkVersion ||
-      payloadSize > static_cast<uint32_t>(chunk.Size() - pos))
+  puncher::SavedState state;
+  size_t consumed = 0;
+  std::string error;
+  auto prepared = std::make_unique<puncher::PreparedRestore>();
+  const bool ok =
+    startPos >= 0 && startPos <= chunk.Size() &&
+    puncher::DecodeStateChunk(chunk.GetData() + startPos,
+                              static_cast<size_t>(chunk.Size() - startPos), state, consumed,
+                              error) &&
+    puncher::PrepareRestore(state, *prepared, error);
+  if (!ok)
   {
+    // keep whatever state the instance has (the default for a fresh one)
+    {
+      std::lock_guard<std::mutex> lock(mSavedMutex);
+      mLastStateError = error;
+    }
     mStateRestoreFailures.fetch_add(1, std::memory_order_relaxed);
     mLastRestoreFailed = true;
     return -1;
   }
+  {
+    std::lock_guard<std::mutex> lock(mSavedMutex);
+    mPendingRestore = std::move(prepared);
+    // a getState before the main thread adopts it saves the restored state
+    mSavedChunk = puncher::EncodeStateChunk(state);
+    mLastStateError.clear();
+  }
+  if (OnMainThread()) ApplyPendingRestore();
   mStateRestores.fetch_add(1, std::memory_order_relaxed);
   mLastRestoreFailed = false;
-  return pos + static_cast<int>(payloadSize);
+  return startPos + static_cast<int>(consumed);
+}
+
+void PuncherDev::ApplyPendingRestore()
+{
+  std::unique_ptr<puncher::PreparedRestore> restore;
+  {
+    std::lock_guard<std::mutex> lock(mSavedMutex);
+    restore = std::move(mPendingRestore);
+  }
+  if (!restore) return;
+  std::vector<std::string> replies;
+  if (!mBridge.Restore(*restore, replies))
+  {
+    std::lock_guard<std::mutex> lock(mSavedMutex);
+    mLastStateError = "the engine could not adopt the restored state";
+  }
+  for (auto& reply : replies) SendToEditor(std::move(reply));
+  PublishSavedState();
+}
+
+void PuncherDev::PublishSavedState()
+{
+  // Main thread. Only after a change: building the document text of a big
+  // patch costs a few milliseconds.
+  const auto& c = mBridge.Counters();
+  if (mPublishedOnce && mBridge.Revision() == mPublishedRevision &&
+      c.accepted == mPublishedAccepted && c.restores == mPublishedRestores)
+    return;
+  mPublishedOnce = true;
+  mPublishedRevision = mBridge.Revision();
+  mPublishedAccepted = c.accepted;
+  mPublishedRestores = c.restores;
+  std::vector<uint8_t> bytes = puncher::EncodeStateChunk(mBridge.Save());
+  std::lock_guard<std::mutex> lock(mSavedMutex);
+  if (!mPendingRestore) mSavedChunk = std::move(bytes);
 }
 
 #ifdef VST3_API
@@ -495,6 +542,11 @@ std::string PuncherDev::StatusJson() const
   PuncherWebViewUserDataFolder(dataDir);
   const uint32_t seen = s.contextStateSeen.load(std::memory_order_relaxed);
   const uint32_t latest = s.contextStateLatest.load(std::memory_order_relaxed);
+  std::string stateError;  // the last refused restore (#429), empty after a good one
+  {
+    std::lock_guard<std::mutex> lock(mSavedMutex);
+    stateError = mLastStateError.substr(0, 300);
+  }
 
   char buf[4096];
   snprintf(buf, sizeof(buf),
@@ -508,7 +560,7 @@ std::string PuncherDev::StatusJson() const
     "\"notesOn\":%llu,\"notesOff\":%llu,\"ccs\":%llu,\"pitchBends\":%llu,"
     "\"aftertouches\":%llu,\"midiIn\":%llu,\"skippedSteps\":%llu,"
     "\"editorOpens\":%d,\"stateSaves\":%d,\"stateRestores\":%d,"
-    "\"stateRestoreFailures\":%d,\"webviewUserData\":\"%s\",\"report\":\"%s\"}",
+    "\"stateRestoreFailures\":%d,\"stateError\":\"%s\",\"webviewUserData\":\"%s\",\"report\":\"%s\"}",
     PUNCHER_BUILD_COMMIT, MaxNChannels(ERoute::kOutput), JsonEscape(host.Get()).c_str(),
     GetSampleRate(), s.lastBlockSize.load(), s.maxBlockSize.load(),
     r(s.processCalls), r(s.callsPlaying), r(s.callsStopped), r(s.callsNoContext),
@@ -518,7 +570,7 @@ std::string PuncherDev::StatusJson() const
     static_cast<long long>(s.projectTimeSamples.load()),
     r(s.notesOn), r(s.notesOff), r(s.ccs), r(s.pitchBends), r(s.aftertouches),
     r(s.midiIn), r(s.skippedSteps), mEditorOpenCount, mStateSaves.load(),
-    mStateRestores.load(), mStateRestoreFailures.load(),
+    mStateRestores.load(), mStateRestoreFailures.load(), JsonEscape(stateError.c_str()).c_str(),
     JsonEscape(dataDir.Get()).c_str(), JsonEscape(mReportPath.c_str()).c_str());
   // EngineRunner's transport counters (#427): what the host's transport did,
   // as the plug-in saw it (L7 evidence for loops and jumps; L8 for offline)
@@ -597,6 +649,7 @@ void PuncherDev::WriteReport(const std::string& text)
 
 void PuncherDev::OnIdle()
 {
+  ApplyPendingRestore();  // a restore the host made off the main thread (#429)
   const uint64_t now = NowMs();
   // frees what the process thread retired and readies the spare engine;
   // with the editor closed too, so playback never depends on it
@@ -781,6 +834,7 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
 {
   using puncher::Json;
   SyncBridgeEpoch();
+  ApplyPendingRestore();  // editor messages build on the restored state (#429)
   const Json noRequest;
   Json envelope;
   const char* code = nullptr;
@@ -803,6 +857,7 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       return;
     }
     mBridge.Receive(*body, out);
+    PublishSavedState();  // what a getState saves now (#429)
     // not body->value("type", ""): it throws when type isn't a string
     bool hello = false;
     if (body->is_object())
@@ -955,6 +1010,10 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     attrs->setInt("resyncs", static_cast<int64>(c.resyncs));
     attrs->setInt("connected", mBridge.Connected() ? 1 : 0);
     attrs->setInt("hasEngine", mBridge.HasEngine() ? 1 : 0);
+    // saved state (#429)
+    attrs->setInt("bridgeRestores", static_cast<int64>(c.restores));
+    attrs->setInt("stateRestores", mStateRestores.load());
+    attrs->setInt("stateRestoreFailures", mStateRestoreFailures.load());
     attrs->setInt("webviewsOpen", mWebViewsOpen);
     attrs->setInt("webviewsOpened", mWebViewsOpened);
     attrs->setInt("editorBundle", mEditorView == EditorView::Bundle ? 1 : 0);

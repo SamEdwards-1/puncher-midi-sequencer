@@ -108,17 +108,34 @@ impl Engine {
     pub fn set_patch(&mut self, patch: Patch) {
         self.index = Index::new(patch);
     }
-    pub fn start(&mut self, beat: f64, from: Option<usize>) {
-        let p = &self.index.patch;
-        let flip = self.state.actions.flip;
-        if let Some(old) = self.state.runtime.restart(p) {
-            // Park the store (one-store rule); the smaller one, empty under
-            // the rule, drops without freeing.
+    /// Parks the `sent` store of an envelope runtime the transport dropped
+    /// (one-store rule); the smaller one, empty under the rule, drops
+    /// without freeing.
+    fn park(&mut self, old: Option<EnvelopeRuntime>) {
+        if let Some(old) = old {
             let mut sent = old.sent;
             if sent.capacity() > self.scratch.sent.capacity() {
                 std::mem::swap(&mut sent, &mut self.scratch.sent);
             }
         }
+    }
+    /// The state `initial(patch, seed)` builds, set in place with no
+    /// allocation or free (#429, for the host transport #441): stopped at
+    /// the first step, RNG at `seed`. Actions and the selected voice are
+    /// kept (instance::reset's contract). Callers check no note is held.
+    pub fn reset_in_place(&mut self, seed: u32) {
+        let old = self.state.runtime.restart(&self.index.patch);
+        self.park(old);
+        self.state.rng = seed;
+        if let Some(d) = Direction::of(&self.index.patch.direction) {
+            self.state.navigation_direction = d;
+        }
+    }
+    pub fn start(&mut self, beat: f64, from: Option<usize>) {
+        let old = self.state.runtime.restart(&self.index.patch);
+        self.park(old);
+        let p = &self.index.patch;
+        let flip = self.state.actions.flip;
         // A validated direction is always one of DIRECTIONS.
         if let Some(d) = Direction::of(&p.direction) {
             self.state.navigation_direction = d;

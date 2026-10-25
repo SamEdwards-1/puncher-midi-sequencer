@@ -438,11 +438,29 @@ ok   the real editor sent no refused message
 ok   USER/GDI objects do not grow with editor cycles
 ok   handles do not grow with editor cycles
 ok   hello for the maximum-size patch
-maximum-size envelope: 15794531 bytes
-ok   a patch message just under 16 MiB is accepted
+maximum-size envelope: 11626509 bytes
+ok   a valid patch message of over 10 MB is accepted
 ok   and comes back whole in ready
 ok   and B takes the same engine patch
 ok   panic acked
 lockstep: 135 blocks, 31 with MIDI, 0 diverged
 ok   instance A plays exactly as B throughout: editor opens/closes and bridge traffic never change playback
+--- saved state (#429) ---
+ok   state fixtures read (native-engine-patches-v1.json, native-files-v1.json)
+ok   A takes a Euclidean-rhythm patch
+ok   getState saves the patch
+ok   setState restores the chunk into a fresh instance
+ok   the engine holds the restored patch with no editor ever opened
+ok   the restored instance saves the same chunk again
+ok   an editor opened afterwards adopts the restored patch and controls
+ok   a duplicate instance restores the same chunk
+ok   an edit on the duplicate leaves the original's state alone
+ok   a chunk holding an older browser file (Length, not Gate) restores
+ok   the migrated patch reads as the current version (Length is the Gate)
+ok   a corrupt chunk (a flipped bit) is refused
+ok   a truncated chunk is refused
+ok   a chunk from a newer Puncher is refused
+ok   a well-formed chunk holding an invalid patch is refused
+ok   a chunk holding a patch from a newer file version is refused
+ok   every refused chunk left the instance as it was, and was counted
 PASSED: 0 failure(s)

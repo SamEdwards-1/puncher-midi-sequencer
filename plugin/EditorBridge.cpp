@@ -4,6 +4,7 @@
 // Sections: === Parsing === · === Session and dispatch === · === Patches ===
 // === Replies ===
 #include "EditorBridge.h"
+#include "StateChunk.h"
 
 #include <cmath>
 #include <cstring>
@@ -168,9 +169,9 @@ bool DecodeBase64(const std::string& in, std::vector<uint8_t>& out)
   return true;
 }
 
-// The patch document's outline: what the editor and the browser app need to
-// read it back. The musical content is validated by the engine (the MSQB
-// message beside it); this keeps the JSON from being something else.
+// The patch document's outline, checked first and cheaply so the error
+// names the outline; the full check (every field, as the browser opens a
+// file) follows in HandlePatch through PrepareDocument (#429).
 bool PatchShapeOk(const Json& patch, std::string& why)
 {
   if (!patch.is_object()) { why = "patch is not an object"; return false; }
@@ -629,32 +630,55 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
     RefusedOnBase(out);
     return;
   }
+  // The editor's engine message is still checked (protocol 1 carries it),
+  // but what plays is the engine patch derived from the document below.
+  MidiseqPatch* prepared = nullptr;
   MidiseqError error{};
-  MidiseqResult prepare;
-  if (mRunner)
-  {
-    // prepared here (control side) and adopted by the process thread at its
-    // next block start; the first patch also creates the engine, which then
-    // takes the controls already pushed (RunnerControls' defaults match
-    // BridgeControls')
-    prepare = mRunner->SubmitPatch(bytes.data(), bytes.size(), &error);
-  }
-  else
-  {
-    MidiseqPatch* prepared = nullptr;
-    prepare = midiseq_patch_prepare(bytes.data(), bytes.size(), &prepared, &error);
-    midiseq_patch_destroy(prepared);
-  }
+  const MidiseqResult prepare = midiseq_patch_prepare(bytes.data(), bytes.size(), &prepared, &error);
+  midiseq_patch_destroy(prepared);
+  prepared = nullptr;
   if (prepare != MIDISEQ_OK)
   {
     const std::string detail = error.message_len ? std::string(error.message, error.message_len)
                                                  : "result " + std::to_string(prepare);
     Reject(requestId, prepare == MIDISEQ_ERR_LIMIT ? "limit" : "invalid",
-           prepare == MIDISEQ_ERR_ALLOCATION ? "The engine could not be created"
-                                             : "The engine refused the patch: " + detail,
-           out);
+           "The engine refused the patch: " + detail, out);
     RefusedOnBase(out);
     return;
+  }
+  // Full validation, shared with state restore (#429): the document goes
+  // through the browser's own file checks (PrepareDocument), and what plays
+  // is the engine patch derived from it, not the editor's message. So the
+  // document native keeps, saves and hands back is exactly what plays, and
+  // a project restores to the same notes with no editor.
+  {
+    Json canonical;
+    uint32_t savedVersion = 0;
+    std::string reason;
+    if (!PrepareDocument(DocumentText(*patch), prepared, canonical, savedVersion, reason))
+    {
+      Reject(requestId, "invalid", "The patch is not a valid patch: " + reason, out);
+      RefusedOnBase(out);
+      return;
+    }
+  }
+  if (mRunner)
+  {
+    // handed to the process thread, adopted at its next block start (#427);
+    // the first patch also creates the engine, which then takes the controls
+    // already pushed (RunnerControls' defaults match BridgeControls'). The
+    // editor's message seeds the spare engine's placeholder patches.
+    if (mRunner->SubmitPrepared(prepared, bytes.data(), bytes.size()) != MIDISEQ_OK)
+    {
+      midiseq_patch_destroy(prepared);
+      Reject(requestId, "invalid", "The engine could not be created", out);
+      RefusedOnBase(out);
+      return;
+    }
+  }
+  else
+  {
+    midiseq_patch_destroy(prepared);
   }
   mPatch = *patch;
   mRevision++;
@@ -812,6 +836,47 @@ std::string EditorBridge::DiagnosticsMessage(
   for (const auto& [key, value] : values) v[key] = std::isfinite(value) ? value : 0.;
   d["values"] = std::move(v);
   return Dump(d);
+}
+
+// === Saved state (#429) =====================================================
+
+SavedState EditorBridge::Save() const
+{
+  SavedState state;
+  state.seed = mRunner ? mRunner->Seed() : EngineRunner::kSeed;
+  state.controls = mControls;
+  if (!mPatch.is_null())
+  {
+    state.document = DocumentText(mPatch);
+    state.patchVersion = MIDISEQ_FILE_VERSION;
+  }
+  // The engine belongs to EngineRunner on the process thread (#427): no
+  // runtime section until the runner exports one.
+  return state;
+}
+
+bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& out)
+{
+  if (!mAbiMatches) return false;
+  if (restore.hasDocument)
+  {
+    if (mRunner && mRunner->SubmitPrepared(restore.patch, nullptr, 0) != MIDISEQ_OK) return false;
+    midiseq_patch_destroy(restore.patch);
+    restore.patch = nullptr;
+    midiseq_snapshot_destroy(restore.snapshot);
+    restore.snapshot = nullptr;
+    mPatch = std::move(restore.document);
+    mRevision++;  // the editor's next edit builds on the restored patch
+    mResyncedAt = -1;
+  }
+  mControls = restore.controls;
+  PushControls();
+  if (mRunner) mRunner->SetListening(mControls.mutedMask, mControls.solo);
+  if (mRunner) mRunner->SetSendModulationCCs(mControls.sendModulationCCs);
+  mCounters.restores++;
+  // An open editor adopts it (and clears its undo history): createPluginStore
+  if (mConnected && restore.hasDocument) out.push_back(PatchMessage());
+  return true;
 }
 
 }  // namespace puncher

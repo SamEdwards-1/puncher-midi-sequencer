@@ -75,10 +75,20 @@ MidiseqResult EngineRunner::SubmitPatch(const uint8_t* bytes, size_t length, Mid
   MidiseqPatch* patch = nullptr;
   const MidiseqResult prepared = midiseq_patch_prepare(bytes, length, &patch, error);
   if (prepared != MIDISEQ_OK) return prepared;
+  const MidiseqResult submitted = SubmitPrepared(patch, bytes, length);
+  midiseq_patch_destroy(patch);  // NULL once taken
+  return submitted;
+}
+
+MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch, const uint8_t* spareBytes,
+                                           size_t spareLength)
+{
+  if (!patch) return MIDISEQ_ERR_NULL;
   if (mCreated)
   {
     // A patch the process thread never took is replaced, and freed here.
     midiseq_patch_destroy(mPendingPatch.exchange(patch, std::memory_order_acq_rel));
+    patch = nullptr;
     return MIDISEQ_OK;
   }
   // First patch: the engine, its spare and the dummy handle the process
@@ -86,18 +96,20 @@ MidiseqResult EngineRunner::SubmitPatch(const uint8_t* bytes, size_t length, Mid
   // bytes prepared again can't fail where the first prepare passed.
   MidiseqPatch* sparePatch = nullptr;
   MidiseqPatch* dummy = nullptr;
-  midiseq_patch_prepare(bytes, length, &sparePatch, nullptr);
-  midiseq_patch_prepare(bytes, length, &dummy, nullptr);
+  if (spareBytes)
+  {
+    midiseq_patch_prepare(spareBytes, spareLength, &sparePatch, nullptr);
+    midiseq_patch_prepare(spareBytes, spareLength, &dummy, nullptr);
+  }
   MidiseqEngine* active = CreateEngine(&patch);
   MidiseqEngine* spare = sparePatch ? CreateEngine(&sparePatch) : nullptr;
-  if (!active || !spare || !dummy)
+  if (!active || (spareBytes && (!spare || !dummy)))
   {
     midiseq_engine_destroy(active);
     midiseq_engine_destroy(spare);
-    midiseq_patch_destroy(patch);  // NULL once an engine took it
     midiseq_patch_destroy(sparePatch);
     midiseq_patch_destroy(dummy);
-    return MIDISEQ_ERR_ALLOCATION;
+    return MIDISEQ_ERR_ALLOCATION;  // `patch` is still the caller's unless an engine took it
   }
   mDummy = dummy;
   mSpare.store(spare, std::memory_order_release);

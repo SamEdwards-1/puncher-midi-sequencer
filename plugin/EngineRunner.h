@@ -207,6 +207,11 @@ public:
    * on an error nothing changes and `error` (optional) says why.
    */
   MidiseqResult SubmitPatch(const uint8_t* bytes, size_t length, MidiseqError* error);
+  /** As SubmitPatch for an engine patch already prepared (#429: the patch
+   *  derived from a document). Takes `patch` (set to NULL) on MIDISEQ_OK. */
+  MidiseqResult SubmitPrepared(MidiseqPatch*& patch, const uint8_t* spareBytes, size_t spareLength);
+  /** The engine's creation seed, the state a restart returns to. */
+  uint32_t Seed() const { return kSeed; }
   /** As SubmitPatch for a `restore` message (#429's state chunks). Needs an
    *  engine; MIDISEQ_ERR_STATE before the first patch. */
   MidiseqResult SubmitSnapshot(const uint8_t* bytes, size_t length, MidiseqError* error);
