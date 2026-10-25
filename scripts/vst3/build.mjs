@@ -26,7 +26,7 @@
 //
 // Invariants: never installs or copies the bundle anywhere (IPLUG_DEPLOY_PLUGINS
 // is OFF); never downloads during configure (see plugin/CMakeLists.txt).
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import {
   buildDir,
@@ -43,7 +43,8 @@ import {
   run,
   variantFromArgs,
 } from "./lib.mjs"
-import { checkReleaseBuild } from "./package-check.mjs"
+import { checkReleaseBuild, pluginVersion } from "./package-check.mjs"
+import { pluginNotices } from "./package-notices.mjs"
 
 const { variant, name, experiment, release } = variantFromArgs()
 
@@ -148,6 +149,19 @@ async function main() {
     cpSync(paths.webview2(), webview2, { recursive: true })
   }
 
+  // The bundle ships the plug-in's own notices, not the browser app's that
+  // app/dist-plugin stages (they name the synth and SoundFont the plug-in
+  // never carries; absence.mjs fails on them). CMake copies this file over
+  // Contents/Resources/web/THIRD-PARTY-NOTICES.txt, the copy the editor's
+  // Settings dialog links, so every build is complete without package.mjs.
+  const noticesFile = join(build, "THIRD-PARTY-NOTICES.txt")
+  mkdirSync(build, { recursive: true })
+  const { text: notices } = pluginNotices({
+    distDir: editorDir,
+    plugin: { name: "Puncher (dev)", bundle: `${name}.vst3`, version: pluginVersion().fromConfig, commit: buildCommit() },
+  })
+  writeFileSync(noticesFile, notices)
+
   const t = pins.toolchain
   run(tc.cmake, [
     "-S",
@@ -173,6 +187,7 @@ async function main() {
     `-DMIDISEQ_NATIVE_LIB=${cmakePath(engineLib)}`,
     `-DMIDISEQ_NATIVE_INCLUDE=${cmakePath(join(repoRoot, "packages", "engine-wasm", "native", "include"))}`,
     `-DPUNCHER_EDITOR_DIR=${cmakePath(editorDir)}`,
+    `-DPUNCHER_NOTICES_FILE=${cmakePath(noticesFile)}`,
   ])
   run(tc.cmake, [
     "--build",

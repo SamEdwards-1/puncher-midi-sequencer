@@ -177,12 +177,19 @@ endif()
 # --- the editor, copied into the bundle ---------------------------------------
 # Contents/Resources/web/ is what PuncherDev loads with LoadFile(); the Vite
 # entry plugin.html becomes index.html there. Replaced whole on every build so
-# no stale chunk survives from an older editor.
+# no stale chunk survives from an older editor. PUNCHER_NOTICES_FILE (written
+# by scripts/vst3/build.mjs from package-notices.mjs) then replaces the
+# browser app's THIRD-PARTY-NOTICES.txt that app/dist-plugin stages: that copy
+# names the synth and SoundFont, and scripts/vst3/absence.mjs fails on it.
+if(NOT PUNCHER_NOTICES_FILE OR NOT EXISTS "${PUNCHER_NOTICES_FILE}")
+  message(FATAL_ERROR "PUNCHER_NOTICES_FILE (the plug-in's notices) is required; build with scripts/vst3/build.mjs")
+endif()
 set(_web_dir "${CMAKE_BINARY_DIR}/out/${PUNCHER_PLUGIN_NAME}.vst3/Contents/Resources/web")
 add_custom_command(TARGET ${PUNCHER_PLUGIN_NAME}-vst3 POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E rm -rf "${_web_dir}"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PUNCHER_EDITOR_DIR}" "${_web_dir}"
   COMMAND ${CMAKE_COMMAND} -E rename "${_web_dir}/plugin.html" "${_web_dir}/index.html"
+  COMMAND ${CMAKE_COMMAND} -E copy "${PUNCHER_NOTICES_FILE}" "${_web_dir}/THIRD-PARTY-NOTICES.txt"
   COMMENT "Copying the editor (app/dist-plugin) into the bundle"
   VERBATIM)
 

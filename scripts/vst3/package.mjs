@@ -201,10 +201,16 @@ async function main() {
 
   const plugin = { name: "Puncher (dev)", bundle: `${name}.vst3`, version, commit }
   const { text, inventory } = pluginNotices({ distDir: join(repoRoot, "app", "dist-plugin"), plugin })
-  writeFileSync(join(stage, "THIRD-PARTY-NOTICES.txt"), text)
-  // the editor's Settings dialog links web/THIRD-PARTY-NOTICES.txt; the
-  // browser app's copy there lists the synth and SoundFont (#437)
-  writeFileSync(join(stagedBundle, "Contents", "Resources", "web", "THIRD-PARTY-NOTICES.txt"), text)
+  // build.mjs already put the plug-in's notices in the bundle (the copy the
+  // editor's Settings dialog links); the package root carries the same file.
+  // `text` is a cross-check only: lines 1-3 name the commit, and the bundle's
+  // copy names the build's (build.mjs), which can differ from this one's.
+  const bundled = readFileSync(join(stagedBundle, "Contents", "Resources", "web", "THIRD-PARTY-NOTICES.txt"), "utf8")
+  const body = (t) => t.split("\n").slice(3).join("\n")
+  if (body(bundled) !== body(text)) {
+    throw new Error("the bundle's THIRD-PARTY-NOTICES.txt is not the plug-in's notices; rebuild with build.mjs --release")
+  }
+  writeFileSync(join(stage, "THIRD-PARTY-NOTICES.txt"), bundled)
   writeFileSync(join(stage, "dependency-inventory.json"), `${JSON.stringify(inventory, null, 2)}\n`)
   for (const file of ["Install-Puncher.ps1", "INSTALL.txt"]) copyFileSync(join(INSTALLER, file), join(stage, file))
 

@@ -30,14 +30,13 @@ const NATIVE_TEXT = /soundfont|spessasynth|lamejs|fluidsynth|renderaudio|audio e
 const EDITOR_CODE =
   /spessasynth|lamejs|fluidsynth|SoundFontSynth|AudioContext|AudioWorkletNode|audioWorklet|decodeAudioData|createOscillator|\.sf[23]\b/
 const NOTICES_TEXT = /spessasynth|lamejs|fluidsynth|soundfont|\.sf[23]\b/i
+// The plug-in's notices (scripts/vst3/package-notices.mjs, put in the bundle
+// by build.mjs) say "It contains no SoundFont, synthesizer or audio
+// encoder": a denial, not a component. Only that exact phrase is dropped
+// before NOTICES_TEXT runs, so a listed SoundFont still fails.
+const NOTICES_DENIAL = /\bcontains no SoundFont\b/g
 
-const KNOWN_OPEN = [
-  {
-    file: "Contents/Resources/web/THIRD-PARTY-NOTICES.txt",
-    rule: "notices name no synth or SoundFont",
-    why: "the editor stages the browser app's notices (app/vite.plugin.config.ts STAGED); plug-in notices belong to #432's packaging",
-  },
-]
+const KNOWN_OPEN = []
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -80,7 +79,7 @@ for (const { path, rel } of files) {
     if (match) violations.push({ file: rel, rule: `the editor has no audio or synth engine: ${match[0]}` })
   }
   if (/NOTICES/i.test(name)) {
-    const match = readFileSync(path, "utf8").match(NOTICES_TEXT)
+    const match = readFileSync(path, "utf8").replace(NOTICES_DENIAL, "").match(NOTICES_TEXT)
     if (match) violations.push({ file: rel, rule: "notices name no synth or SoundFont", match: match[0] })
   }
 }
