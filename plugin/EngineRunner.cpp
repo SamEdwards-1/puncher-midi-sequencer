@@ -290,6 +290,11 @@ void EngineRunner::AdoptPending()
       return;
     }
     MidiseqEngine* next = mPendingEngine.exchange(nullptr, std::memory_order_acq_rel);
+    // Empty after all: SubmitPrepared reclaimed the pending engine between
+    // the load above and this exchange, to give it an edit, and hands it
+    // back shortly. Keep the active engine (retiring it here would leave
+    // nothing playing) and look again next block.
+    if (!next) return;
     if (mActive)
     {
       // A restore releases every held note, audition included, at the block

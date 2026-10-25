@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: eda8182f5b62
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 1491956816b9
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -429,7 +429,7 @@ ok   a key name longer than 4 bytes is forwarded safely
 ok   a message over 16 MiB -> limit
 ok   1 MiB of nesting -> limit, no stack overflow
 ok   a reopened editor gets native's solo, mutes and actions
-editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 233->235 (cycle 2 -> 20)
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 230->232 (cycle 2 -> 20)
 ok   20 editor open/close cycles each load and shake hands
 ok   every close leaves no webview, session or child window
 ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
