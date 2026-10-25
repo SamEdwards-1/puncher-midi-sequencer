@@ -8,6 +8,13 @@
 //   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (0 or 2)>
 //                 [<native-events-v1.json> <editor open/close cycles>
 //                  [<native-engine-patches-v1.json> <native-files-v1.json>]]
+//   HostSmokeTest <path to the release PuncherDev.vst3> 0 --release
+//
+// --release (validate.mjs --release): the release DLL has no #422 test
+// generator (PuncherDev.cpp, #ifndef PUNCHER_RELEASE_BUILD) and no bridge
+// probe, so the L3/L4/L6 measurements below, which play the generator, are
+// replaced by checks that PUNCHER_TEST_GENERATOR=1 makes it emit nothing.
+// The bus, category and state checks run the same; the dev run measures L3-L7.
 //
 // With the last two it also runs the saved-state checks (BridgeChecks.cpp
 // "Saved state", #429): getState/setState round trip with the editor never
@@ -126,6 +133,7 @@ int main(int argc, char** argv)
   // bridge and transport checks create theirs with it off.
   SetEnvironmentVariableA("PUNCHER_TEST_GENERATOR", "1");
   const int expectedAudioOuts = std::atoi(argv[2]);
+  const bool release = argc == 4 && std::string(argv[3]) == "--release";
   std::string error;
   auto module = VST3::Hosting::Module::create(argv[1], error);
   if (!module)
@@ -211,38 +219,54 @@ int main(int argc, char** argv)
   std::printf("playing: %d note-on, %d note-off, pitches %d..%d, max channel %d\n",
               playing.noteOns, playing.noteOffs, playing.minPitch, playing.maxPitch,
               playing.maxChannel + 1);
-  Check(playing.noteOns >= 15, "notes while playing (L3, plug-in side)");
-  Check(playing.noteOns - playing.noteOffs <= 1 && playing.noteOffs <= playing.noteOns,
-        "every note-on has its note-off");
-  Check(playing.minPitch >= 60, "playing notes in the playing octave");
-  Check(playing.maxChannel == 3, "channels 1-4 used");
-  Check(playing.offsetsInBlock, "event offsets inside the block");
-  const struct { int cc; const char* what; } wanted[] = {
-    {1, "CC 1 sent as LegacyMIDICCOutEvent"},
-    {11, "CC 11 sent as LegacyMIDICCOutEvent"},
-    {74, "CC 74 sent as LegacyMIDICCOutEvent"},
-    {20, "CC 20 (undefined) sent as LegacyMIDICCOutEvent"},
-    {ControllerNumbers::kPitchBend, "pitch bend sent as LegacyMIDICCOutEvent kPitchBend"},
-    {ControllerNumbers::kAfterTouch, "channel aftertouch sent as LegacyMIDICCOutEvent kAfterTouch"},
-  };
-  for (auto& w : wanted)
+  if (release)
   {
-    std::printf("  controlNumber %3d: %d events\n", w.cc, playing.ccOut[w.cc]);
-    Check(playing.ccOut[w.cc] >= 15, w.what);
+    // no patch and no generator: a release instance stays silent until the
+    // editor or a restored project gives it a patch
+    ctx.state &= ~ProcessContext::kPlaying;
+    Capture stopped = Run(*processor, data, 94, blockSize, &ctx);
+    Capture noContext = Run(*processor, data, 94, blockSize, nullptr);
+    Check(playing.noteOns == 0 && playing.ccOut.empty(),
+          "release: PUNCHER_TEST_GENERATOR=1 plays nothing (generator compiled out)");
+    Check(stopped.noteOns == 0 && noContext.noteOns == 0 && stopped.ccOut.empty() &&
+              noContext.ccOut.empty(),
+          "release: nothing while stopped or with no ProcessContext either");
   }
+  else
+  {
+    Check(playing.noteOns >= 15, "notes while playing (L3, plug-in side)");
+    Check(playing.noteOns - playing.noteOffs <= 1 && playing.noteOffs <= playing.noteOns,
+          "every note-on has its note-off");
+    Check(playing.minPitch >= 60, "playing notes in the playing octave");
+    Check(playing.maxChannel == 3, "channels 1-4 used");
+    Check(playing.offsetsInBlock, "event offsets inside the block");
+    const struct { int cc; const char* what; } wanted[] = {
+      {1, "CC 1 sent as LegacyMIDICCOutEvent"},
+      {11, "CC 11 sent as LegacyMIDICCOutEvent"},
+      {74, "CC 74 sent as LegacyMIDICCOutEvent"},
+      {20, "CC 20 (undefined) sent as LegacyMIDICCOutEvent"},
+      {ControllerNumbers::kPitchBend, "pitch bend sent as LegacyMIDICCOutEvent kPitchBend"},
+      {ControllerNumbers::kAfterTouch, "channel aftertouch sent as LegacyMIDICCOutEvent kAfterTouch"},
+    };
+    for (auto& w : wanted)
+    {
+      std::printf("  controlNumber %3d: %d events\n", w.cc, playing.ccOut[w.cc]);
+      Check(playing.ccOut[w.cc] >= 15, w.what);
+    }
 
-  // stopped transport: the plug-in keeps generating, an octave lower (L6)
-  ctx.state &= ~ProcessContext::kPlaying;
-  Capture stopped = Run(*processor, data, 94, blockSize, &ctx);
-  std::printf("stopped: %d note-on, pitches %d..%d\n", stopped.noteOns, stopped.minPitch,
-              stopped.maxPitch);
-  Check(stopped.noteOns >= 3, "notes while the transport is stopped");
-  Check(stopped.minPitch == playing.minPitch - 12 && stopped.maxPitch == playing.maxPitch - 12,
-        "stopped notes are an octave lower");
+    // stopped transport: the plug-in keeps generating, an octave lower (L6)
+    ctx.state &= ~ProcessContext::kPlaying;
+    Capture stopped = Run(*processor, data, 94, blockSize, &ctx);
+    std::printf("stopped: %d note-on, pitches %d..%d\n", stopped.noteOns, stopped.minPitch,
+                stopped.maxPitch);
+    Check(stopped.noteOns >= 3, "notes while the transport is stopped");
+    Check(stopped.minPitch == playing.minPitch - 12 && stopped.maxPitch == playing.maxPitch - 12,
+          "stopped notes are an octave lower");
 
-  // no ProcessContext at all: default 120 BPM, treated as stopped
-  Capture noContext = Run(*processor, data, 94, blockSize, nullptr);
-  Check(noContext.noteOns >= 3, "notes with no ProcessContext");
+    // no ProcessContext at all: default 120 BPM, treated as stopped
+    Capture noContext = Run(*processor, data, 94, blockSize, nullptr);
+    Check(noContext.noteOns >= 3, "notes with no ProcessContext");
+  }
 
   processor->setProcessing(false);
   component->setActive(false);

@@ -23,7 +23,9 @@
 //
 // --release runs the validator and HostSmokeTest's host checks only: the
 // bridge and saved-state checks drive the dev-only probe, which the release
-// DLL must not contain (package-check.mjs proves it).
+// DLL must not contain (package-check.mjs proves it), and HostSmokeTest's
+// L3-L7 checks play the dev-only test generator, so with --release it checks
+// instead that the generator stays silent.
 //
 // Exit code: 0 only when every check passes.
 import { spawnSync } from "node:child_process"
@@ -102,7 +104,7 @@ function main() {
   const tools = buildHostTools(tc)
   const results = [
     runTool("Steinberg validator", tools.validator, [bundle]),
-    runTool("HostSmokeTest", tools.smoke, release ? [bundle, "0"] : [
+    runTool("HostSmokeTest", tools.smoke, release ? [bundle, "0", "--release"] : [
       bundle,
       experiment ? "2" : "0",
       // real engine messages for the bridge's patch checks (#423's fixture)
