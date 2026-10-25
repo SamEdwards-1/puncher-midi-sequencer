@@ -10,8 +10,9 @@
 // - The bytes (status, data1, data2) exactly. The fixture holds the bytes the
 //   browser's encoders make (midi/messages.ts), so a rounding difference in a
 //   velocity or CC value is a failure, not a tolerance.
-// - The sample: |native - expected| <= 1 passes; every one-sample difference
-//   is counted and reported (0 in every run when this was written). The
+// - The sample: exact. A message within one sample is matched and counted
+//   as one sample off, so drift reads as drift rather than as a missing and
+//   an extra message, and any such count fails its run. The
 //   expected sample is floor((beat - span beat) / beats-per-sample + 1e-4)
 //   inside the host block the beat falls in, the same anchor
 //   EngineRunner::Place uses (every block on the host's own PPQ, never a
@@ -33,9 +34,10 @@
 //
 // The host matrix (kConfigs): 44.1/48/96 kHz, block sizes 1-2048 fixed and
 // mixed, constant tempos and a per-block tempo ramp (70-180 BPM), real-time
-// and offline blocks, modulation CCs sent or not; each case in three
+// and offline blocks, modulation CCs sent or not; each case in four
 // scenarios: plain (with host automation where the case has it), a host
-// loop (two wraps) and a seek. Mute and solo are not compared: the plug-in
+// loop (two wraps), a seek and a count-in through beat 0. One-sample blocks
+// put every wrap and beat-0 crossing on a block boundary. Mute and solo are not compared: the plug-in
 // filters muted voices' notes where the browser disables the voice
 // (approved deviation, EngineRunner.h), covered by EngineRunnerTest.
 //
@@ -184,6 +186,7 @@ struct Config
   double tempo;             // BPM; 0 = the ramp
   bool offline;
   bool sendModulationCCs;
+  bool discontinuitiesOnly = false;  // only the loop and count-in scenarios
 };
 
 // 70-180 BPM, a new tempo every block (a triangle over 40 blocks): the host
@@ -202,6 +205,10 @@ const Config kConfigs[] = {
    {2048}, 0., false, true},
   {"48 kHz, 1000/1/128-sample blocks, 133.33 BPM, real time", 48000., {1000, 1, 128}, 133.33,
    false, false},
+  // one-sample blocks: every loop wrap and every count-in's beat 0 then falls
+  // on a block boundary, the path the other configurations reach only by
+  // chance (a block per sample is slow, so only those two scenarios)
+  {"44.1 kHz, 1-sample blocks, 180 BPM, real time", 44100., {1}, 180., false, false, true},
 };
 
 enum class Scenario
@@ -525,22 +532,26 @@ Comparison Compare(const std::vector<Ev>& got, const std::vector<Ev>& want)
     bool matched = false;
     if (it != sent.end())
     {
+      // the same sample first, so a neighbour never takes an exact match's place
       auto& list = it->second;
-      auto at = std::lower_bound(list.begin(), list.end(), std::make_pair(w.sample - 1, false),
-                                 [](const auto& a, const auto& b) { return a.first < b.first; });
-      for (; at != list.end() && at->first <= w.sample + 1; ++at)
-        if (!at->second)
+      for (const int64_t delta : {int64_t{0}, int64_t{-1}, int64_t{1}})
+      {
+        const int64_t target = w.sample + delta;
+        auto at = std::lower_bound(list.begin(), list.end(), std::make_pair(target, false),
+                                   [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (; at != list.end() && at->first == target; ++at)
+          if (!at->second) break;
+        if (at == list.end() || at->first != target) continue;
+        at->second = true;
+        matched = true;
+        if (delta != 0 && r.offByOne++ == 0)
         {
-          at->second = true;
-          matched = true;
-          if (at->first != w.sample && r.offByOne++ == 0)
-          {
-            snprintf(line, sizeof(line), "%02X %d %d expected at %lld, sent at %lld", w.status, w.data1,
-                     w.data2, static_cast<long long>(w.sample), static_cast<long long>(at->first));
-            r.firstOff = line;
-          }
-          break;
+          snprintf(line, sizeof(line), "%02X %d %d expected at %lld, sent at %lld", w.status, w.data1,
+                   w.data2, static_cast<long long>(w.sample), static_cast<long long>(target));
+          r.firstOff = line;
         }
+        break;
+      }
     }
     if (!matched)
     {
@@ -595,6 +606,7 @@ int main(int argc, char** argv)
       for (Scenario scenario : {Scenario::kPlain, Scenario::kLoop, Scenario::kSeek, Scenario::kCountIn})
       {
         if (scenario != Scenario::kPlain && !c.hasLoop) continue;
+        if (cfg.discontinuitiesOnly && scenario != Scenario::kLoop && scenario != Scenario::kCountIn) continue;
         const Played p = Play(c, cfg, scenario);
         int unplaced = 0;
         const std::vector<Ev> want = Expected(c, p, cfg.sendModulationCCs, unplaced);
@@ -607,7 +619,9 @@ int main(int argc, char** argv)
         offByOne += r.offByOne;
         caseCompared += r.compared;
         caseOffByOne += r.offByOne;
-        const bool ok = r.missing == 0 && r.extra == 0 && unplaced == 0 && p.forced == 0 &&
+        // an empty expectation would pass vacuously; one sample off is a failure
+        const bool ok = !want.empty() && r.offByOne == 0 && r.missing == 0 && r.extra == 0 &&
+                        unplaced == 0 && p.forced == 0 &&
                         p.unseeded == 0 && p.errors == 0 && p.late == 0 &&
                         p.badOffsets == 0 && p.programs == 0;
         if (!ok)
@@ -615,9 +629,10 @@ int main(int argc, char** argv)
           failedRuns++;
           char line[600];
           snprintf(line, sizeof(line),
-                   "  [%s; %s] %zu missing, %zu extra, unplaced %d, forced %llu, unseeded %llu, "
+                   "  [%s; %s] %zu expected, %zu one sample off (first: %s), %zu missing, %zu extra, unplaced %d, forced %llu, unseeded %llu, "
                    "errors %llu, late %llu, dropped %llu, overload %llu, bad offsets %d, programs %d%s%s\n",
-                   cfg.name, ScenarioName(scenario), r.missing, r.extra, unplaced,
+                   cfg.name, ScenarioName(scenario), want.size(), r.offByOne,
+                   r.offByOne ? r.firstOff.c_str() : "none", r.missing, r.extra, unplaced,
                    static_cast<unsigned long long>(p.forced), static_cast<unsigned long long>(p.unseeded),
                    static_cast<unsigned long long>(p.errors), static_cast<unsigned long long>(p.late),
                    static_cast<unsigned long long>(p.dropped), static_cast<unsigned long long>(p.overload),

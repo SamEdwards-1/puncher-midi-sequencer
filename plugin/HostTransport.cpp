@@ -25,6 +25,15 @@ bool TrimPreroll(TransportSegment& segment, double beatsPerSample)
   return true;
 }
 
+// A segment's lead (TransportSegment::lead) from how far its first sample
+// lies past the musical start: only a sliver under one sample is a start
+// between two samples. A negative one is rounding; one a sample or more
+// means the host really started later, so the engine starts where it says.
+double SampleLead(double overshoot, double beatsPerSample)
+{
+  return overshoot > 0. && overshoot < beatsPerSample ? overshoot : 0.;
+}
+
 }  // namespace
 
 TransportPlan HostTransport::Plan(const HostTime& time, int frames)
@@ -79,6 +88,7 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
                      time.cycleEnd > time.cycleStart;
 
   bool restart = false;
+  double lead = 0.;
   if (!mPlaying)
   {
     plan.events |= kTransportStarted;
@@ -97,12 +107,20 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
       const bool toCycleStart = cycle && std::fabs(beat - time.cycleStart) <= tolerance &&
                                 mExpectedBeat >= time.cycleEnd - tolerance;
       plan.events |= toCycleStart ? kTransportLoopJump : kTransportSeek;
+      // a wrap on the block boundary: this block's first sample is the
+      // cycle start's overshoot, as a wrap inside a block (TransportSegment::lead)
+      if (toCycleStart) lead = SampleLead(beat - time.cycleStart, bps);
+    }
+    else if (mAllPreroll)
+    {
+      // a count-in crossing beat 0 on the block boundary, likewise
+      lead = SampleLead(beat, bps);
     }
   }
 
   TransportSegment segments[2];
   int count = 1;
-  segments[0] = {0, frames, beat, restart};
+  segments[0] = {0, frames, beat, restart, lead};
   double endBeat = beat + frames * bps;
   if (cycle && beat < time.cycleEnd && endBeat > time.cycleEnd)
   {
@@ -118,7 +136,7 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
       segments[0].to = split;
       const double wrapped = time.cycleStart + (beat + split * bps - time.cycleEnd);
       // the engine starts on the cycle start itself (TransportSegment::lead)
-      segments[1] = {split, frames, wrapped, true, wrapped - time.cycleStart};
+      segments[1] = {split, frames, wrapped, true, SampleLead(wrapped - time.cycleStart, bps)};
       count = 2;
       plan.events |= kTransportLoopWrap;
       endBeat = wrapped + (frames - split) * bps;
@@ -143,6 +161,7 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
   }
   if (pendingRestart) plan.release = true;
 
+  mAllPreroll = plan.segmentCount == 0;
   mPlaying = true;
   mHaveExpected = true;
   mExpectedBeat = endBeat;

@@ -88,9 +88,12 @@ struct TransportSegment
   /**
    * How far (in beats, under one sample) the musical start lies before
    * `beat`: the engine starts at `beat - lead`. Non-zero only where the
-   * start falls between two samples: a loop wrap inside a block (the cycle
-   * start; `beat` is the first sample's overshoot past it) and a count-in
-   * crossing beat 0 (beat 0). Events in that sliver land on `from`, on time.
+   * start falls between two samples: a loop wrap (the cycle start; `beat` is
+   * the first sample's overshoot past it) and a count-in crossing beat 0
+   * (beat 0), whether inside a block or on the block boundary (the host's
+   * next block reports the overshoot; HostParityTest's one-sample blocks put
+   * every wrap and crossing there). Events in that sliver land on `from`, on
+   * time.
    * Starting the engine at the overshoot instead shifted every later pass's
    * timeline by up to a sample against the host's grid, so an envelope
    * breakpoint on the grid read the value just before it (#431,
@@ -147,6 +150,7 @@ private:
   int64_t mExpectedSamples = 0;
   double mPreviousTempo = kDefaultTempo;
   double mPreviousSeconds = 0.;   // the previous block's length
+  bool mAllPreroll = false;       // the previous playing block was all pre-roll
 };
 
 }  // namespace puncher
