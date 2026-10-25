@@ -9,6 +9,7 @@
 // keeps the order for this). Only files saved before each version are
 // touched, so the old names are free for settings of their own.
 use super::json::{Entries, J};
+use std::collections::HashSet;
 
 // a file's patch's settings, voices' and actions' old names, now
 const SEQUENCER: &[(&str, &str)] = &[("shiftAmt", "transposeAmt"), ("shiftFit", "transposeFit")];
@@ -184,7 +185,9 @@ fn without_euclid_beside_preset(patch: &mut J) {
     let Some(J::Arr(modulations)) = patch.get("modulations") else {
         return;
     };
-    let presets: Vec<String> = modulations
+    // A set, as renames.ts has it: this runs before the schema bounds the
+    // list, so a Vec here made a crafted 16 MiB chunk take ~30 s (#429).
+    let presets: HashSet<String> = modulations
         .iter()
         .filter_map(voice_target)
         .filter(|t| setting(t) == Some("preset"))

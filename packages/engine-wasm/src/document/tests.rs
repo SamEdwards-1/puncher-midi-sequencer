@@ -191,6 +191,31 @@ fn bytes_that_are_not_utf8_are_refused_as_not_json() {
 }
 
 #[test]
+fn an_old_file_full_of_preset_and_euclid_modulations_is_not_read_in_quadratic_time() {
+    // The version-9 migration runs before the schema bounds the list, on
+    // whatever a chunk holds. Matching each Euclidean modulation's voice
+    // against a list of Preset voices took ~30 s for 16 MiB; a set is linear.
+    let n = 40_000;
+    let presets = (0..n).map(
+        |i| json!({"target": {"kind": "voice", "voice": format!("p{i}"), "setting": "preset"}}),
+    );
+    let euclids = (0..n).map(
+        |i| json!({"target": {"kind": "voice", "voice": format!("e{i}"), "setting": "euclidHits"}}),
+    );
+    let file = json!({
+        "format": "midiseq",
+        "version": 8,
+        "patch": {"modulations": presets.chain(euclids).collect::<Vec<_>>()},
+    });
+    let text = serde_json::to_string(&file).expect("json");
+    let start = std::time::Instant::now();
+    assert!(parse_file(&text).is_err(), "the patch is not a valid one");
+    // about 1 s unoptimised; the list took over a minute
+    let took = start.elapsed();
+    assert!(took.as_secs() < 10, "took {took:?}");
+}
+
+#[test]
 fn a_document_nested_past_the_parser_limit_is_refused_without_overflowing_the_stack() {
     let mut text = "[".repeat(200_000);
     text.push_str(&"]".repeat(200_000));
