@@ -31,6 +31,11 @@ if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { throw 'PFX_BASE64 and PFX
 $timestamp = if ($env:TIMESTAMP_URL) { $env:TIMESTAMP_URL } else { 'http://timestamp.digicert.com' }
 
 $info = Get-Content -Raw (Join-Path $Staged 'build-info.json') | ConvertFrom-Json
+# Never sign dev-only code: the sign job checks this too, before credentials.
+if ($null -eq $info.releaseBlockers) { throw 'build-info.json has no releaseBlockers list; refusing to sign.' }
+if (@($info.releaseBlockers).Count -gt 0) {
+  throw "Refusing to sign: release blockers in build-info.json: $($info.releaseBlockers -join '; ')"
+}
 $dll = Join-Path $Staged "$($info.bundle)\Contents\x86_64-win\$($info.bundle)"
 if (-not (Test-Path -LiteralPath $dll)) { throw "No DLL at $dll" }
 

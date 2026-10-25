@@ -9,7 +9,8 @@
 #   install script end to end into a temp folder -> artifacts.
 # sign: only on a manual run with sign=true, in the protected
 #   `release-signing` environment, and only when its secrets exist; skipped
-#   otherwise. It signs the DLL in the staged package and re-zips it.
+#   otherwise. It signs the DLL in the staged package and re-zips it, and
+#   fails first if the package's build-info.json lists any release blocker.
 #
 # Pinned: the runner image (windows-2022, never -latest), every action by
 # full commit SHA (tag in the comment; bump with a 7-day cooldown after the
@@ -198,6 +199,19 @@ jobs:
         with:
           name: vst3-staged
           path: ${{ runner.temp }}/staged
+
+      # A package that build-info.json says still carries dev-only code (the
+      # #422 status page, the test generator: package-check.mjs's markers) is
+      # never signed, with or without credentials. A missing list counts as a
+      # blocker: package.mjs always writes one.
+      - name: Refuse a package with release blockers
+        run: |
+          $info = Get-Content -Raw (Join-Path $env:RUNNER_TEMP 'staged/build-info.json') | ConvertFrom-Json
+          if ($null -eq $info.releaseBlockers) { throw 'build-info.json has no releaseBlockers list; refusing to sign.' }
+          if (@($info.releaseBlockers).Count -gt 0) {
+            $info.releaseBlockers | ForEach-Object { Write-Host "::error::release blocker: $_" }
+            throw "Refusing to sign: $(@($info.releaseBlockers).Count) release blocker(s) in build-info.json."
+          }
 
       - name: Check for signing credentials
         id: creds
