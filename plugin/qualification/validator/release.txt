@@ -1,7 +1,8 @@
 # Headless checks for <repo>\plugin\build\release\out\PuncherDev.vst3 (variant release)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 2ad76832f751
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 79fb18bdde27
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
+# Absence check: exit 0
 
 ===== Steinberg validator =====
 * Loading module...
@@ -56,7 +57,18 @@ Info:       Out[0]: "MIDI Output" (Main-Default Active)
 
 [Scan Parameters]
 Info:  ===Scan Parameters ====================================
-Info:  This component does not export any parameters!
+Info:  This component exports 10 parameter(s)
+Info:     Parameter 000 (id=0): [title="Hold"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 001 (id=1): [title="Sync"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 002 (id=2): [title="Flip"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 003 (id=3): [title="Transpose"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 004 (id=4): [title="Mute 1"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 005 (id=5): [title="Mute 2"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 006 (id=6): [title="Mute 3"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 007 (id=7): [title="Mute 4"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
+Info:     Parameter 008 (id=8): [title="Solo"] [unit=""] [type = Discrete, default = 0.000000, unit = 0]
+Info:     Parameter 009 (id=9): [title="Accent"] [unit="vel"] [type = Discrete, default = 0.301587, unit = 0]
+Info:  No bypass parameter found. This is an instrument.
 [Succeeded]
 
 [MIDI Mapping]
@@ -216,13 +228,11 @@ Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ==========================
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Block, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Block, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 [Accuracy: Sample, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Sample, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Sample, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 -------------------------------------------------------------
@@ -291,13 +301,11 @@ Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ==========================
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Block, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Block, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 [Accuracy: Sample, 1 Parameters, Change every100 Samples]
-Info:  ===Accuracy: Sample, All Parameters, Change every100 Samples ====================================
-Info:  No Parameters present.
+Info:  ===Accuracy: Sample, 1 Parameters, Change every100 Samples ====================================
 [Succeeded]
 
 -------------------------------------------------------------
@@ -316,29 +324,14 @@ ok   one event input and one event output bus
 ok   event output bus carries 16 channels
 ok   setupProcessing
 ok   setActive(true)
-playing: 16 note-on, 16 note-off, pitches 60..72, max channel 4
-ok   notes while playing (L3, plug-in side)
-ok   every note-on has its note-off
-ok   playing notes in the playing octave
-ok   channels 1-4 used
-ok   event offsets inside the block
-  controlNumber   1: 16 events
-ok   CC 1 sent as LegacyMIDICCOutEvent
-  controlNumber  11: 16 events
-ok   CC 11 sent as LegacyMIDICCOutEvent
-  controlNumber  74: 16 events
-ok   CC 74 sent as LegacyMIDICCOutEvent
-  controlNumber  20: 16 events
-ok   CC 20 (undefined) sent as LegacyMIDICCOutEvent
-  controlNumber 129: 16 events
-ok   pitch bend sent as LegacyMIDICCOutEvent kPitchBend
-  controlNumber 128: 16 events
-ok   channel aftertouch sent as LegacyMIDICCOutEvent kAfterTouch
-stopped: 5 note-on, pitches 48..60
-ok   notes while the transport is stopped
-ok   stopped notes are an octave lower
-ok   notes with no ProcessContext
+playing: 0 note-on, 0 note-off, pitches 128..-1, max channel 0
+ok   release: PUNCHER_TEST_GENERATOR=1 plays nothing (generator compiled out)
+ok   release: nothing while stopped or with no ProcessContext either
 ok   getState
 ok   setState round trip
 ok   foreign state chunk rejected
 PASSED: 0 failure(s)
+
+===== Absence check =====
+absence: 63 files, 1 binary, 31 editor code files
+ok   no SoundFont, synth, instrument or audio export in the bundle, its binary or the editor's code
