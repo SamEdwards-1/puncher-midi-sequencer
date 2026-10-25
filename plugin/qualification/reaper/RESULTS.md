@@ -70,6 +70,17 @@ decided by the Live 11 results.
 | — P5 | Envelopes play with the editor closed | 17 | awaiting user pass |
 | L8 P6 | Offline render follows the envelopes as real time does | 17 | awaiting user pass |
 
+## Bypass and unload (#431)
+
+Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (REAPER).
+
+| # | Check | Result |
+| --- | --- | --- |
+| B1 | FX bypassed mid-note and back: nothing stuck on track 2, resumes in time, forcedNoteOffs 0 | awaiting user pass |
+| B2 | FX removed while playing, then undo: no crash, nothing stuck, same pattern | awaiting user pass |
+| B3 | Project closed and reopened 3 times (say which unload setting): state back, no crash, memory not climbing | awaiting user pass |
+| B4 | Eight instances for 5 minutes: no dropout or stuck note; Performance Meter | awaiting user pass |
+
 ## Host report
 
 ```

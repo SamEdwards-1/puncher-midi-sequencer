@@ -84,6 +84,18 @@ Paste `%LOCALAPPDATA%\Puncher\dev\host-report.txt` from step 8 here.
 awaiting user pass
 ```
 
+## Bypass and unload (#431)
+
+Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) also belongs here until the table above has a line for it.
+
+| # | Check | Result |
+| --- | --- | --- |
+| E8 | Dragging and resizing the editor while playing: B keeps time | awaiting user pass |
+| B1 | Device off mid-note and back on: nothing stuck on B, resumes in time, forcedNoteOffs 0 | awaiting user pass |
+| B2 | Device deleted while playing, then undo: no crash, nothing stuck, same pattern | awaiting user pass |
+| B3 | Set closed and reopened 3 times: state back, no crash, memory not climbing | awaiting user pass |
+| B4 | Eight instances for 5 minutes: no dropout or stuck note; CPU meter | awaiting user pass |
+
 ## Decisions
 
 | Decision | Answer |
