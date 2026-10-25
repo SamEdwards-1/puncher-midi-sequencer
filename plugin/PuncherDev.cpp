@@ -426,8 +426,9 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
 {
   // Host MIDI input (#428), called by iPlug2 before ProcessBlock: notes from
-  // the event bus, and CCs on channel 1 through IMidiMapping (the pinned
-  // iPlug2 maps only VST3_NUM_CC_CHANS = 1 channel; README "Host MIDI").
+  // the event bus. CCs would come through IMidiMapping, but this build sets
+  // VST3_NUM_CC_CHANS=0 (CMakeLists.txt), so iPlug2 assigns a DAW no CC and
+  // none arrives (README "Host MIDI"; HostSmokeTest checks the mapping).
   // Stamped and handed to the editor's recorder by EngineRunner. Never
   // echoed: the engine's output is the only thing track B receives, so no
   // feedback loop. L2 still counts it as proof clip MIDI arrives.

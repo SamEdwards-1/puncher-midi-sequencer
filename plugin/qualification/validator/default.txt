@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: b0ec3adbd2d6
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: e4d4f706f5d3
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -66,7 +66,7 @@ Info:     Parameter 005 (id=5): [title="Mute 2"] [unit=""] [type = Toggle, defau
 Info:     Parameter 006 (id=6): [title="Mute 3"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
 Info:     Parameter 007 (id=7): [title="Mute 4"] [unit=""] [type = Toggle, default = 0.000000, unit = 0]
 Info:     Parameter 008 (id=8): [title="Solo"] [unit=""] [type = Discrete, default = 0.000000, unit = 0]
-Info:     Parameter 009 (id=9): [title="Accent"] [unit="vel"] [type = Discrete, default = 0.312500, unit = 0]
+Info:     Parameter 009 (id=9): [title="Accent"] [unit="vel"] [type = Discrete, default = 0.301587, unit = 0]
 Info:  No bypass parameter found. This is an instrument.
 [Succeeded]
 
@@ -375,9 +375,10 @@ transport: 290 events, starts 8, unseeded 0, forced note-offs 0, engine errors 0
 --- host MIDI (#428) ---
 ok   host MIDI: setupProcessing 48 kHz, active
 ok   host MIDI: the demo patch is acked
+ok   host MIDI: IMidiMapping assigns no CC (VST3_NUM_CC_CHANS 0): a DAW sends this build no CC input
 ok   host MIDI: input is never echoed to the output
 host MIDI: a host velocity of 100/127 arrives as 100
-ok   host MIDI: stopped, a CC and a note reach the editor in sample order, on no step
+ok   host MIDI: stopped, a CC pushed on the wrapper's CC parameter (no DAW path) and a note reach the editor in sample order, on no step
 ok   host MIDI: playing, input is stamped with the step, beat and epoch at its sample
 ok   host MIDI: the transport snapshot carries the voice dots and the host tempo
 host MIDI: panic released 3 notes; channels used 0007, All Notes Off on 0007
@@ -400,8 +401,9 @@ ok   params: the host lists exactly the 10 frozen parameters (IDs, names, steps,
 ok   params: the demo has a note-on inside a block to automate around
 ok   params: a mute lane on for one sample mutes exactly the note on it (each point at its own sample, every point applied, not only the queue's last)
 ok   params: a second instance in the same blocks plays on untouched (isolation)
+ok   params: a second instance plays on untouched while the first holds a mute across the block (isolation)
 ok   params: host automation reaches the editor as one controls message and is never sent back to the host
-params: point changes 9, render splits 2, late 0
+params: point changes 17, render splits 3, late 0
 ok   params: an editor mute goes to the host as one begin/perform/end gesture
 ok   params: the host's echo of an editor gesture reaches neither the editor nor the host (no loop)
 ok   params: an editor change of solo gestures only solo, not the mute it restated
