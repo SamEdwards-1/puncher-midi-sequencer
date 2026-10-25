@@ -239,6 +239,44 @@ describe("patches over the bridge", () => {
       unicodeName(3),
     )
   })
+
+  it("the fake refuses a patch the browser's file checks refuse, as native does (#429)", () => {
+    const valid = createDefaultPatch()
+    const fake = synchronous(valid)
+    const replies: unknown[] = []
+    fake.subscribe((message) => replies.push(message))
+    fake.send({ type: "hello", protocol: 1 })
+    const session = (replies[0] as { session: string }).session
+    replies.length = 0
+    // a gate the patch schema refuses, beside a well-formed engine message
+    const invalid = {
+      ...valid,
+      voices: valid.voices.map((voice, index) =>
+        index === 0 ? { ...voice, gate: 7 } : voice,
+      ),
+    } as PatchJSON
+    fake.send({
+      type: "patch",
+      session,
+      requestId: 1,
+      baseRevision: 0,
+      patch: invalid,
+      engine: enginePatchMessage(valid),
+    })
+    expect(replies[0]).toMatchObject({
+      type: "error",
+      requestId: 1,
+      code: "invalid",
+      revision: 0,
+    })
+    expect((replies[0] as { message: string }).message).toContain(
+      "patch.voices.0.gate",
+    )
+    // refused on its base: native's resync, so the editor's next edit isn't stale
+    expect(replies[1]).toEqual({ type: "patch", revision: 0, patch: valid })
+    expect(fake.revision).toBe(0)
+    expect(fake.patch).toBe(valid)
+  })
 })
 
 describe("the WebView2 transport", () => {

@@ -8,14 +8,23 @@
  * Host MIDI (#428): it checks auditions as native does (sounding nothing)
  * and `input` stands in for the host's MIDI input, stamped as native
  * stamps it; after `close` it is held while the recorder is armed, for the
- * next editor, as native holds it.
+ * next editor, as native holds it. A patch the browser's file checks refuse
+ * is refused ("invalid", then a resync), as native's full validation (#429)
+ * refuses it.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
  * it from plugin/startEditor.tsx; production plugin builds never contain it
  * (import.meta.env.DEV gate, checked by pluginBundleCheck).
  */
-import { createActions, PatchJSON, StepIndex } from "@midiseq/core"
+import {
+  createActions,
+  FILE_FORMAT,
+  FILE_VERSION,
+  PatchJSON,
+  parseFile,
+  StepIndex,
+} from "@midiseq/core"
 import {
   AUDITION_MAX_EVENTS,
   AuditionWireEvent,
@@ -236,6 +245,29 @@ export class FakeNativeBridge implements NativeBridge {
           this.error(message.requestId, "stale", "Built on an old revision")
           if (this.resyncedAt !== this.revision) this.resync()
           return
+        }
+        {
+          // native's full validation (#429): the document through the
+          // browser's own file checks, as EditorBridge::HandlePatch runs it
+          // (PrepareDocument); refused on its base, so a resync follows
+          // (RefusedOnBase), or every later edit would be stale
+          const checked = parseFile(
+            JSON.stringify({
+              format: FILE_FORMAT,
+              version: FILE_VERSION,
+              patch: message.patch,
+            }),
+          )
+          if (!checked.ok) {
+            this.error(
+              message.requestId,
+              "invalid",
+              `The patch is not a valid patch: ${checked.error}`,
+            )
+            this.resyncedAt = -1
+            this.resync()
+            return
+          }
         }
         this.patch = message.patch
         this.revision += 1
