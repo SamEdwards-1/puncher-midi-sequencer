@@ -32,3 +32,8 @@ app/public/soundfonts/
 .Codex/*
 !.codex/launch.json
 !.Codex/launch.json
+
+# VST3 plugin: third-party SDKs fetched by scripts/vst3/fetch.mjs and native
+# build output. Never commit either (#422).
+plugin/.deps/
+plugin/build/

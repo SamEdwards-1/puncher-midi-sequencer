@@ -1,0 +1,239 @@
+// Headless host smoke test for the built "Puncher (dev)" bundle (#422).
+//
+// Loads the .vst3 the way a DAW does (VST 3 SDK hosting classes), drives
+// process() with and without a ProcessContext and captures the MIDI the
+// plug-in emits. It proves the plug-in side of L1/L3/L4/L6/L7 before the
+// user's Live and REAPER passes; it does NOT prove any DAW routes that MIDI.
+//
+//   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (0 or 2)>
+//
+// Built and run by scripts/vst3/validate.mjs; its output is saved beside the
+// validator's in plugin/qualification/validator/. Exit 0 = every check passed.
+#include "public.sdk/source/common/memorystream.h"
+#include "public.sdk/source/vst/hosting/eventlist.h"
+#include "public.sdk/source/vst/hosting/hostclasses.h"
+#include "public.sdk/source/vst/hosting/module.h"
+#include "public.sdk/source/vst/hosting/processdata.h"
+#include "pluginterfaces/vst/ivstaudioprocessor.h"
+#include "pluginterfaces/vst/ivstcomponent.h"
+#include "pluginterfaces/vst/ivstevents.h"
+#include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include "pluginterfaces/vst/ivstprocesscontext.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <string>
+
+using namespace Steinberg;
+using namespace Steinberg::Vst;
+
+static int gFailures = 0;
+
+static void Check(bool ok, const char* what)
+{
+  std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+  if (!ok) gFailures++;
+}
+
+struct Capture
+{
+  int noteOns = 0;
+  int noteOffs = 0;
+  int minPitch = 128;
+  int maxPitch = -1;
+  int maxChannel = -1;
+  bool offsetsInBlock = true;
+  std::map<int, int> ccOut;  // controlNumber -> count (128 aftertouch, 129 bend)
+};
+
+static Capture Run(IAudioProcessor& processor, HostProcessData& data, int blocks,
+                   int blockSize, ProcessContext* ctx)
+{
+  Capture cap;
+  EventList out(1024);
+  EventList in(16);
+  data.numSamples = blockSize;
+  data.inputEvents = &in;
+  data.outputEvents = &out;
+  data.processContext = ctx;
+  for (int b = 0; b < blocks; b++)
+  {
+    out.clear();
+    processor.process(data);
+    for (int32 i = 0; i < out.getEventCount(); i++)
+    {
+      Event e{};
+      out.getEvent(i, e);
+      if (e.sampleOffset < 0 || e.sampleOffset >= blockSize) cap.offsetsInBlock = false;
+      switch (e.type)
+      {
+        case Event::kNoteOnEvent:
+          cap.noteOns++;
+          cap.minPitch = std::min<int>(cap.minPitch, e.noteOn.pitch);
+          cap.maxPitch = std::max<int>(cap.maxPitch, e.noteOn.pitch);
+          cap.maxChannel = std::max<int>(cap.maxChannel, e.noteOn.channel);
+          break;
+        case Event::kNoteOffEvent:
+          cap.noteOffs++;
+          break;
+        case Event::kLegacyMIDICCOutEvent:
+          cap.ccOut[e.midiCCOut.controlNumber]++;
+          cap.maxChannel = std::max<int>(cap.maxChannel, e.midiCCOut.channel);
+          break;
+        default:
+          break;
+      }
+    }
+    if (ctx)
+    {
+      ctx->projectTimeSamples += blockSize;
+      ctx->projectTimeMusic += blockSize * ctx->tempo / 60. / ctx->sampleRate;
+    }
+  }
+  return cap;
+}
+
+int main(int argc, char** argv)
+{
+  if (argc < 3)
+  {
+    std::printf("usage: HostSmokeTest <PuncherDev.vst3> <expected audio outputs>\n");
+    return 2;
+  }
+  const int expectedAudioOuts = std::atoi(argv[2]);
+  std::string error;
+  auto module = VST3::Hosting::Module::create(argv[1], error);
+  if (!module)
+  {
+    std::printf("FAIL load module: %s\n", error.c_str());
+    return 1;
+  }
+  HostApplication host;
+  IPtr<IComponent> component;
+  for (auto& info : module->getFactory().classInfos())
+  {
+    if (info.category() == kVstAudioEffectClass)
+    {
+      std::printf("class \"%s\" subCategories \"%s\"\n", info.name().c_str(),
+                  info.subCategoriesString().c_str());
+      Check(info.name() == (expectedAudioOuts == 0 ? "Puncher (dev)"
+                                                   : "Puncher (dev) EXPERIMENT silent out"),
+            "class name matches the variant");
+      Check(info.subCategoriesString() == "Instrument", "subcategory is Instrument (L2)");
+      component = module->getFactory().createInstance<IComponent>(info.ID());
+      break;
+    }
+  }
+  if (!component || component->initialize(&host) != kResultOk)
+  {
+    std::printf("FAIL create/initialize component\n");
+    return 1;
+  }
+  FUnknownPtr<IAudioProcessor> processor(component);
+  if (!processor)
+  {
+    std::printf("FAIL no IAudioProcessor\n");
+    return 1;
+  }
+
+  // --- buses (L1) ------------------------------------------------------------
+  const int32 audioIn = component->getBusCount(kAudio, kInput);
+  const int32 audioOut = component->getBusCount(kAudio, kOutput);
+  const int32 eventIn = component->getBusCount(kEvent, kInput);
+  const int32 eventOut = component->getBusCount(kEvent, kOutput);
+  std::printf("buses: audio %d in / %d out, event %d in / %d out\n", audioIn, audioOut,
+              eventIn, eventOut);
+  int32 audioOutChannels = 0;
+  for (int32 i = 0; i < audioOut; i++)
+  {
+    BusInfo bus{};
+    component->getBusInfo(kAudio, kOutput, i, bus);
+    audioOutChannels += bus.channelCount;
+  }
+  Check(audioIn == 0, "no audio input bus");
+  Check(audioOutChannels == expectedAudioOuts,
+        expectedAudioOuts == 0 ? "no audio output channels (zero-bus default)"
+                               : "silent stereo output (EXPERIMENT build)");
+  Check(expectedAudioOuts != 0 || audioOut == 0, "no audio output bus at all, not even 0-channel");
+  BusInfo ev{};
+  Check(eventIn == 1 && eventOut == 1, "one event input and one event output bus");
+  component->getBusInfo(kEvent, kOutput, 0, ev);
+  Check(ev.channelCount == 16, "event output bus carries 16 channels");
+  component->activateBus(kEvent, kInput, 0, true);
+  component->activateBus(kEvent, kOutput, 0, true);
+  for (int32 i = 0; i < audioOut; i++) component->activateBus(kAudio, kOutput, i, true);
+
+  // --- processing -------------------------------------------------------------
+  const double sampleRate = 48000.;
+  const int blockSize = 512;
+  ProcessSetup setup{kRealtime, kSample32, blockSize, sampleRate};
+  Check(processor->setupProcessing(setup) == kResultOk, "setupProcessing");
+  Check(component->setActive(true) == kResultOk, "setActive(true)");
+  processor->setProcessing(true);
+  HostProcessData data;
+  data.prepare(*component, blockSize, kSample32);
+
+  ProcessContext ctx{};
+  ctx.state = ProcessContext::kPlaying | ProcessContext::kTempoValid |
+              ProcessContext::kTimeSigValid | ProcessContext::kProjectTimeMusicValid;
+  ctx.sampleRate = sampleRate;
+  ctx.tempo = 120.;
+  ctx.timeSigNumerator = 4;
+  ctx.timeSigDenominator = 4;
+
+  // 4 s playing at 120 BPM: 16 eighth-note steps
+  Capture playing = Run(*processor, data, 375, blockSize, &ctx);
+  std::printf("playing: %d note-on, %d note-off, pitches %d..%d, max channel %d\n",
+              playing.noteOns, playing.noteOffs, playing.minPitch, playing.maxPitch,
+              playing.maxChannel + 1);
+  Check(playing.noteOns >= 15, "notes while playing (L3, plug-in side)");
+  Check(playing.noteOns - playing.noteOffs <= 1 && playing.noteOffs <= playing.noteOns,
+        "every note-on has its note-off");
+  Check(playing.minPitch >= 60, "playing notes in the playing octave");
+  Check(playing.maxChannel == 3, "channels 1-4 used");
+  Check(playing.offsetsInBlock, "event offsets inside the block");
+  const struct { int cc; const char* what; } wanted[] = {
+    {1, "CC 1 sent as LegacyMIDICCOutEvent"},
+    {11, "CC 11 sent as LegacyMIDICCOutEvent"},
+    {74, "CC 74 sent as LegacyMIDICCOutEvent"},
+    {20, "CC 20 (undefined) sent as LegacyMIDICCOutEvent"},
+    {ControllerNumbers::kPitchBend, "pitch bend sent as LegacyMIDICCOutEvent kPitchBend"},
+    {ControllerNumbers::kAfterTouch, "channel aftertouch sent as LegacyMIDICCOutEvent kAfterTouch"},
+  };
+  for (auto& w : wanted)
+  {
+    std::printf("  controlNumber %3d: %d events\n", w.cc, playing.ccOut[w.cc]);
+    Check(playing.ccOut[w.cc] >= 15, w.what);
+  }
+
+  // stopped transport: the plug-in keeps generating, an octave lower (L6)
+  ctx.state &= ~ProcessContext::kPlaying;
+  Capture stopped = Run(*processor, data, 94, blockSize, &ctx);
+  std::printf("stopped: %d note-on, pitches %d..%d\n", stopped.noteOns, stopped.minPitch,
+              stopped.maxPitch);
+  Check(stopped.noteOns >= 3, "notes while the transport is stopped");
+  Check(stopped.minPitch == playing.minPitch - 12 && stopped.maxPitch == playing.maxPitch - 12,
+        "stopped notes are an octave lower");
+
+  // no ProcessContext at all: default 120 BPM, treated as stopped
+  Capture noContext = Run(*processor, data, 94, blockSize, nullptr);
+  Check(noContext.noteOns >= 3, "notes with no ProcessContext");
+
+  processor->setProcessing(false);
+  component->setActive(false);
+
+  // --- state chunk -------------------------------------------------------------
+  MemoryStream saved;
+  Check(component->getState(&saved) == kResultOk, "getState");
+  saved.seek(0, IBStream::kIBSeekSet, nullptr);
+  Check(component->setState(&saved) == kResultOk, "setState round trip");
+  char junk[16] = {'J', 'U', 'N', 'K'};
+  MemoryStream foreign(junk, sizeof(junk));
+  Check(component->setState(&foreign) != kResultOk, "foreign state chunk rejected");
+
+  data.unprepare();
+  component->terminate();
+  std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
+  return gFailures ? 1 : 0;
+}
