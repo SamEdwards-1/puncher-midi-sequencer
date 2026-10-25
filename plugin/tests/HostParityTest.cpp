@@ -10,14 +10,16 @@
 // - The bytes (status, data1, data2) exactly. The fixture holds the bytes the
 //   browser's encoders make (midi/messages.ts), so a rounding difference in a
 //   velocity or CC value is a failure, not a tolerance.
-// - The sample: |native - expected| <= 1. The expected sample is
-//   floor((beat - span beat) / beats-per-sample + 0.01) inside the host block
-//   the beat falls in, the same anchor EngineRunner::Place uses (every block
-//   on the host's own PPQ, never a running sum), so the only slack is
-//   floating-point rounding at a sample edge: the fixture's beats are rounded
-//   to 1e-7 beats (< 0.01 sample here), the engines agree to the last bit
-//   (TS == WASM exactly; native is the same crate), and a beat computed one
-//   ulp apart can floor to the neighbouring sample. One sample is 10-23 us.
+// - The sample: |native - expected| <= 1 passes; every one-sample difference
+//   is counted and reported (0 in every run when this was written). The
+//   expected sample is floor((beat - span beat) / beats-per-sample + 1e-4)
+//   inside the host block the beat falls in, the same anchor
+//   EngineRunner::Place uses (every block on the host's own PPQ, never a
+//   running sum), clamped to the pass's first sample (TransportSegment::
+//   lead). The slack is for floating-point rounding at a sample edge only:
+//   the fixture's beats are rounded to 1e-9 beats (< 1e-4 sample here), and
+//   a beat computed one ulp apart can floor to the neighbouring sample. One
+//   sample is 10-23 us.
 // - The plug-in's documented output rules are applied to the TypeScript
 //   events, not re-derived from native: AllOutDedupe ownership per (channel,
 //   key) (EngineRunner.h "Note ownership"), modulation CCs dropped unless
@@ -25,7 +27,9 @@
 //   each discontinuity (loop wrap, seek, stop) every key still sounding
 //   released at its sample, which is what the engine's stop() reports.
 // - Counters that must stay zero: forced note-offs, unseeded restarts,
-//   engine errors, late and dropped events.
+//   engine errors, late events. Dropped events (deferred to the next block,
+//   then made stale by the discontinuity they fall on or after) are expected
+//   at a stop, and the comparison already proves none was lost.
 //
 // The host matrix (kConfigs): 44.1/48/96 kHz, block sizes 1-2048 fixed and
 // mixed, constant tempos and a per-block tempo ramp (70-180 BPM), real-time
@@ -304,7 +308,10 @@ Played Play(const Case& c, const Config& cfg, Scenario scenario)
         out.passEnds.push_back(samples + wrap);
         pass++;
         out.passRuns.push_back(1);
-        out.spans.push_back({pass, samples + wrap, samples + frames, c.loopStart, bps});
+        // the wrap sample is the first at or past the cycle end: the host's
+        // position there is the cycle start plus that sample's overshoot
+        out.spans.push_back(
+          {pass, samples + wrap, samples + frames, c.loopStart + (ppq + wrap * bps - c.loopEnd), bps});
         ppq = c.loopStart + (ppq + frames * bps - c.loopEnd);
       }
       else
@@ -361,12 +368,13 @@ Played Play(const Case& c, const Config& cfg, Scenario scenario)
  * `unplaced` counts events inside a pass that fall in no span (a harness
  * bug, must stay 0).
  */
-// The fixture rounds beats to 1e-7 (hostParityFixture.test.ts BEAT_DIGITS):
-// up to 0.004 sample at the slowest tempo here. An event exactly on a sample
+// The fixture rounds beats to 1e-9 (hostParityFixture.test.ts BEAT_DIGITS):
+// up to 4e-5 sample at the slowest tempo here. An event exactly on a sample
 // (a triplet at 44.1 kHz, 120 BPM is 7350 samples) would otherwise floor to
-// the sample before; this absorbs the rounding, and nothing finer is lost
-// (the runner itself uses 1e-6, EngineRunner.cpp kBoundaryEpsilon).
-constexpr double kRoundingSamples = 0.01;
+// the sample before; this absorbs the rounding (the runner itself uses 1e-6,
+// EngineRunner.cpp kBoundaryEpsilon). Keep it above the rounding and far
+// below a sample.
+constexpr double kRoundingSamples = 1e-4;
 
 std::vector<Ev> Expected(const Case& c, const Played& p, bool sendModulationCCs, int& unplaced)
 {
@@ -377,6 +385,18 @@ std::vector<Ev> Expected(const Case& c, const Played& p, bool sendModulationCCs,
   {
     const int64_t passEnd = p.passEnds[pass];
     const Run& run = c.runs[static_cast<size_t>(p.passRuns[pass])];
+    // The pass's first sample at or after its musical start (beat run.start):
+    // an event between two samples lands on the one before it, except
+    // before this sample, where the engine hasn't started: a loop pass's
+    // cycle start lies inside its wrap sample, a count-in's beat 0 inside
+    // the sample before the first one past it (TransportSegment::lead).
+    int64_t passStart = -1;
+    for (const Span& s : p.spans)
+      if (s.pass == static_cast<int>(pass) && s.beat + (s.to - s.from) * s.bps > run.start)
+      {
+        passStart = s.from + static_cast<int64_t>(std::max(0., std::ceil((run.start - s.beat) / s.bps - 1e-9)));
+        break;
+      }
     std::vector<std::pair<int64_t, const Run::Event*>> placed;
     for (const Run::Event& e : run.events)
     {
@@ -386,10 +406,12 @@ std::vector<Ev> Expected(const Case& c, const Played& p, bool sendModulationCCs,
       {
         if (s.pass != static_cast<int>(pass)) continue;
         const double position = (e.beat - s.beat) / s.bps;
-        if (position < -kRoundingSamples) continue;
-        const double whole = std::floor(position + kRoundingSamples);
+        // spans are contiguous, so only a pass's first span sees an event up
+        // to a sample before it: the start sliver, placed on passStart below
+        if (position < -1.) continue;
+        const double whole = std::max(0., std::floor(position + kRoundingSamples));
         if (whole >= static_cast<double>(s.to - s.from)) continue;
-        sample = s.from + static_cast<int64_t>(whole);
+        sample = std::max(s.from + static_cast<int64_t>(whole), passStart);
         found = true;
         break;
       }
@@ -463,7 +485,8 @@ struct Comparison
   size_t missing = 0;  // expected, not sent
   size_t extra = 0;    // sent, not expected
   size_t offByOne = 0;
-  std::string first;   // the first difference, described
+  std::string firstOff;  // the first one-sample difference (--verbose)
+  std::string first;  // the first difference, described
   int64_t firstSample = -1;
 };
 
@@ -510,7 +533,12 @@ Comparison Compare(const std::vector<Ev>& got, const std::vector<Ev>& want)
         {
           at->second = true;
           matched = true;
-          if (at->first != w.sample) r.offByOne++;
+          if (at->first != w.sample && r.offByOne++ == 0)
+          {
+            snprintf(line, sizeof(line), "%02X %d %d expected at %lld, sent at %lld", w.status, w.data1,
+                     w.data2, static_cast<long long>(w.sample), static_cast<long long>(at->first));
+            r.firstOff = line;
+          }
           break;
         }
     }
@@ -555,6 +583,8 @@ int main(int argc, char** argv)
     return 2;
   }
   const std::vector<Case> cases = LoadCases(argv[1]);
+  // --verbose: each run's one-sample differences, to see where they come from
+  const bool verbose = argc >= 3 && std::string(argv[2]) == "--verbose";
   Check(cases.size() >= 30, "the fixture holds the inventory's cases (" + std::to_string(cases.size()) + ")");
   size_t runs = 0, compared = 0, offByOne = 0, failedRuns = 0;
   for (const Case& c : cases)
@@ -570,6 +600,9 @@ int main(int argc, char** argv)
         const std::vector<Ev> want = Expected(c, p, cfg.sendModulationCCs, unplaced);
         const Comparison r = Compare(p.events, want);
         runs++;
+        if (verbose && r.offByOne)
+          std::printf("  %s [%s; %s]: %zu one sample off, first %s\n", c.name.c_str(), cfg.name,
+                      ScenarioName(scenario), r.offByOne, r.firstOff.c_str());
         compared += r.compared;
         offByOne += r.offByOne;
         caseCompared += r.compared;

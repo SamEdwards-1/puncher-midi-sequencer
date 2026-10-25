@@ -70,11 +70,12 @@ const DEFAULT_SCENARIOS: Scenarios = {
   loop: [1, 2.5],
   seek: [2.3, 4.7, 6],
 }
-// Beats are stored rounded to this (the file would be several MB with every
-// double's 17 digits). At the slowest tempo HostParityTest plays (70 BPM at
-// 96 kHz, ~82,000 samples a beat) it is under 0.01 sample, well inside the
-// test's one-sample tolerance.
-const BEAT_DIGITS = 7
+// Beats are stored rounded to this many decimals (every double's 17 digits
+// would add ~0.5 MB). At the slowest tempo HostParityTest plays (70 BPM at
+// 96 kHz, ~82,000 samples a beat) 5e-10 beats is under 1e-4 sample, which
+// HostParityTest's kRoundingSamples absorbs. At 7 digits some events within
+// 0.01 sample of a sample edge flipped to the neighbouring sample.
+const BEAT_DIGITS = 9
 // A run renders this far past the last beat any host scenario can reach:
 // a host stops at the first block start at or past the end, and the
 // longest block in HostParityTest's matrix is well under 0.5 beats.
