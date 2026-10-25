@@ -46,11 +46,9 @@ EngineRunner::~EngineRunner()
   // slot, the active engine included.
   midiseq_engine_destroy(mActive);
   midiseq_engine_destroy(mPendingEngine.exchange(nullptr));
-  midiseq_engine_destroy(mSpare.exchange(nullptr));
   midiseq_engine_destroy(mRetiredEngine.exchange(nullptr));
   midiseq_patch_destroy(mPendingPatch.exchange(nullptr));
   midiseq_snapshot_destroy(mPendingSnapshot.exchange(nullptr));
-  midiseq_patch_destroy(mDummy);
   MidiseqPatch* patch = nullptr;
   while (mRetiredPatches.Pop(patch)) midiseq_patch_destroy(patch);
   MidiseqSnapshot* snapshot = nullptr;
@@ -75,13 +73,12 @@ MidiseqResult EngineRunner::SubmitPatch(const uint8_t* bytes, size_t length, Mid
   MidiseqPatch* patch = nullptr;
   const MidiseqResult prepared = midiseq_patch_prepare(bytes, length, &patch, error);
   if (prepared != MIDISEQ_OK) return prepared;
-  const MidiseqResult submitted = SubmitPrepared(patch, bytes, length);
+  const MidiseqResult submitted = SubmitPrepared(patch);
   midiseq_patch_destroy(patch);  // NULL once taken
   return submitted;
 }
 
-MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch, const uint8_t* spareBytes,
-                                           size_t spareLength)
+MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch)
 {
   if (!patch) return MIDISEQ_ERR_NULL;
   if (mCreated)
@@ -91,29 +88,11 @@ MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch, const uint8_t* 
     patch = nullptr;
     return MIDISEQ_OK;
   }
-  // First patch: the engine, its spare and the dummy handle the process
-  // thread uses to move a patch onto the spare (EngineRunner.h). The same
-  // bytes prepared again can't fail where the first prepare passed.
-  MidiseqPatch* sparePatch = nullptr;
-  MidiseqPatch* dummy = nullptr;
-  if (spareBytes)
-  {
-    midiseq_patch_prepare(spareBytes, spareLength, &sparePatch, nullptr);
-    midiseq_patch_prepare(spareBytes, spareLength, &dummy, nullptr);
-  }
-  MidiseqEngine* active = CreateEngine(&patch);
-  MidiseqEngine* spare = sparePatch ? CreateEngine(&sparePatch) : nullptr;
-  if (!active || (spareBytes && (!spare || !dummy)))
-  {
-    midiseq_engine_destroy(active);
-    midiseq_engine_destroy(spare);
-    midiseq_patch_destroy(sparePatch);
-    midiseq_patch_destroy(dummy);
-    return MIDISEQ_ERR_ALLOCATION;  // `patch` is still the caller's unless an engine took it
-  }
-  mDummy = dummy;
-  mSpare.store(spare, std::memory_order_release);
-  mPendingEngine.store(active, std::memory_order_release);  // publishes mDummy too
+  // First patch: the engine, at the seed, handed over whole. On failure
+  // `patch` is still the caller's (create leaves it on error).
+  MidiseqEngine* engine = CreateEngine(&patch);
+  if (!engine) return MIDISEQ_ERR_ALLOCATION;
+  mPendingEngine.store(engine, std::memory_order_release);
   mCreated = true;
   return MIDISEQ_OK;
 }
@@ -215,16 +194,7 @@ void EngineRunner::Service()
   while (mRetiredPatches.Pop(patch)) midiseq_patch_destroy(patch);
   MidiseqSnapshot* snapshot = nullptr;
   while (mRetiredSnapshots.Pop(snapshot)) midiseq_snapshot_destroy(snapshot);
-  // The process thread retires an engine only after taking the spare, so the
-  // spare slot is empty here. It released every note first, so reset can't
-  // refuse; if it ever did, the engine is dropped (restarts then go unseeded).
-  if (MidiseqEngine* engine = mRetiredEngine.exchange(nullptr, std::memory_order_acq_rel))
-  {
-    if (midiseq_engine_reset(engine) == MIDISEQ_OK)
-      mSpare.store(engine, std::memory_order_release);
-    else
-      midiseq_engine_destroy(engine);
-  }
+  midiseq_engine_destroy(mRetiredEngine.exchange(nullptr, std::memory_order_acq_rel));
 }
 
 // === Process thread: block ==================================================
@@ -235,7 +205,6 @@ void EngineRunner::AdoptPending()
   {
     mActive = mPendingEngine.exchange(nullptr, std::memory_order_acq_rel);
     if (!mActive) return;
-    mActiveFresh = true;
     mStarted = false;
     mAppliedControls = 0xFFFFFFFFu;
   }
@@ -267,14 +236,12 @@ void EngineRunner::AdoptPending()
                mPendingSnapshot.exchange(nullptr, std::memory_order_acq_rel))
     {
       // swap_snapshot refuses while a note is held: release first, at the
-      // block start. The restored state is the new origin (not the seed).
+      // block start. The restored state is a stopped one: the next start
+      // still resets to the seed (#429's decision, see Start).
       if (mAuditioning || mAuditionReleaseOwed) EndAudition(0);
       ReleaseAt(0, false);
       if (midiseq_engine_swap_snapshot(mActive, &snapshot) == MIDISEQ_OK)
-      {
         mStats.snapshotsAdopted.fetch_add(1, std::memory_order_relaxed);
-        mActiveFresh = true;
-      }
       else
       {
         mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
@@ -474,44 +441,16 @@ void EngineRunner::Finish()
 void EngineRunner::Start(double beat)
 {
   if (!mActive) return;
-  if (!mActiveFresh)
-  {
-    // Swap in the spare (reset to the seed on the control side). The retired
-    // slot must be free to take the engine that played; the spare takes the
-    // current patch via the dummy handle: spare<->dummy, active<->dummy,
-    // spare<->dummy leaves the spare with the active's patch, the active
-    // with the spare's old one, and the dummy handle as it was.
-    MidiseqEngine* spare = mRetiredEngine.load(std::memory_order_acquire) == nullptr
-                             ? mSpare.exchange(nullptr, std::memory_order_acq_rel)
-                             : nullptr;
-    if (spare)
-    {
-      MidiseqPatch* handle = mDummy;
-      const bool moved = midiseq_engine_swap_patch(spare, &handle) == MIDISEQ_OK &&
-                         midiseq_engine_swap_patch(mActive, &handle) == MIDISEQ_OK &&
-                         midiseq_engine_swap_patch(spare, &handle) == MIDISEQ_OK;
-      if (!moved) mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
-      mRetiredEngine.store(mActive, std::memory_order_release);
-      mActive = spare;
-      mActiveFresh = true;
-      ApplyControls(mActive, true);
-    }
-    else if (mOffline && midiseq_engine_reset(mActive) == MIDISEQ_OK)
-    {
-      // Offline only (Export, Freeze): the host waits for this block, so the
-      // allocation reset makes can't cause a dropout, and the render may run
-      // many restarts (loop passes) between two idle ticks, or with the main
-      // thread busy. Without this every restart after the first would go
-      // unseeded and offline would play other notes than real time (L8).
-      // Reset keeps the patch, actions, voice and accent.
-      mStats.offlineResets.fetch_add(1, std::memory_order_relaxed);
-      mActiveFresh = true;
-    }
-    else
-    {
-      mStats.restartsUnseeded.fetch_add(1, std::memory_order_relaxed);
-    }
-  }
+  // Every start is from the creation seed (EngineRunner.h, "Deterministic"):
+  // reset in place first. Process-safe and allocation-free since ABI 2
+  // (#442), so real time and offline (L8) reset the same way, however many
+  // restarts come between two idle ticks. It keeps the patch, actions,
+  // selected voice and accent, and discards a restored snapshot's runtime
+  // (#429: a restart returns to the seed). Like start, it refuses while a
+  // note is held; every caller released first, so a refusal is a bug,
+  // counted, and the start goes ahead unseeded.
+  if (midiseq_engine_reset(mActive) != MIDISEQ_OK)
+    mStats.restartsUnseeded.fetch_add(1, std::memory_order_relaxed);
   if (midiseq_engine_start(mActive, beat, MIDISEQ_NONE) != MIDISEQ_OK)
   {
     mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
@@ -519,7 +458,6 @@ void EngineRunner::Start(double beat)
   }
   mStats.starts.fetch_add(1, std::memory_order_relaxed);
   mStarted = true;
-  mActiveFresh = false;
   mStep = -1;
 }
 

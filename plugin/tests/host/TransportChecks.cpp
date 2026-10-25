@@ -144,18 +144,6 @@ void PumpFor(int ms)
   }
 }
 
-/** Runs the main thread (iPlug2's idle timer: EngineRunner::Service) until
- *  the spare engine is back, as a host's UI thread would between restarts. */
-bool PumpUntilSpare(HostApplication& host, Sim& sim)
-{
-  for (int i = 0; i < 100; i++)
-  {
-    if (ProbeStatus(host, *sim.connection)["spareReady"] == 1) return true;
-    PumpFor(10);
-  }
-  return false;
-}
-
 int Stuck(const std::vector<Ev>& events)
 {
   int held[16][128] = {};
@@ -311,7 +299,6 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
         "transport: nothing stuck after stop");
 
   // --- play again from beat 0: the same notes on the same samples -----------------
-  Check(PumpUntilSpare(host, sim), "transport: the idle timer readies the spare engine");
   SetPlaying(sim, true);
   sim.ctx.projectTimeMusic = 0.;
   const int64 play2 = sim.timeline;
@@ -320,9 +307,6 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   Check(second == first, "transport: play again from the same beat: identical MIDI (seeded restart)");
 
   // --- seek while playing ----------------------------------------------------------
-  // (4 beats of real time went by: a host's UI thread would have run the idle
-  // timer; without it this restart counts as unseeded)
-  PumpUntilSpare(host, sim);
   const int64 beforeSeek = ProbeStatus(host, *sim.connection)["sounding"];
   sim.ctx.projectTimeMusic = 16.;
   const int64 seekAt = sim.timeline;
@@ -331,7 +315,6 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   Check(beforeSeek > 0 && LeadingOffs(seekSlice) == static_cast<int>(beforeSeek),
         "transport: a seek sends the note-offs first, at the jump's sample");
   Check(ProbeStatus(host, *sim.connection)["seeks"] == 1, "transport: probe counts one seek");
-  PumpUntilSpare(host, sim);
 
   // --- loop brace 16..18 (cycle reported): wraps inside blocks ---------------------
   sim.cycleOn = true;
@@ -340,10 +323,7 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   sim.ctx.cycleEndMusic = 18.;
   for (int pass = 0; pass < 3; pass++)
   {
-    Blocks(sim, 47);  // 2 beats = 48,000 samples ~ 94 blocks; pump half-way
-    PumpUntilSpare(host, sim);
-    Blocks(sim, 47);
-    PumpUntilSpare(host, sim);
+    Blocks(sim, 94);  // 2 beats = 48,000 samples ~ 94 blocks
   }
   const auto status = ProbeStatus(host, *sim.connection);
   std::printf("transport: loop wraps %lld, loop jumps %lld, seeks %lld\n",
@@ -379,7 +359,6 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   Deactivate(sim);
   sim.ctx.tempo = 120.;
   Check(Setup(sim, 48000., kOffline), "transport: setupProcessing kOffline 48 kHz");
-  PumpUntilSpare(host, sim);
   SetPlaying(sim, true);
   sim.ctx.projectTimeMusic = 0.;
   const int64 offlineAt = sim.timeline;

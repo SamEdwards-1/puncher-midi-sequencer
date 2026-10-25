@@ -125,14 +125,13 @@ so nothing drifts across block sizes, sample rates or long sessions.
 | Editor play/stop/pause | Refused (`unsupported`): the plug-in can't start the DAW. Queued steps work, applied at the next block if the transport epoch is unchanged |
 | Editor panic | Every note off at the next block; silent until the host starts, seeks or loops again (as the browser's panic stops) |
 
-Determinism: every start comes from the creation seed. `midiseq_engine_reset`
-allocates, so the process thread swaps in a spare engine the main thread
-reset during idle time, moving the current patch onto it with three O(1)
-`swap_patch` calls. Two restarts inside one idle tick (~20 ms) leave no
-spare. Offline (the host waits, no deadline) the engine is then reset in
-place on the process thread (`offlineResets`), so a looped Export plays
-every pass from the seed; in real time the second restart is unseeded and
-counted (`restartsUnseeded`).
+Determinism: every start comes from the creation seed. The process thread
+resets the one engine in place before each start (`midiseq_engine_reset`,
+process-safe and allocation-free since ABI 2, #442), so real time and
+offline restart the same way however many restarts come between two idle
+ticks, and a looped Export plays every pass from the seed. A restored
+project restarts from its saved seed too (#429). A reset the engine refuses
+(a note still held, a bug) is counted (`restartsUnseeded`).
 
 Overload: at most 512 messages per block (iPlug2's VST3 MIDI queue), 4,096
 engine work units per real-time block. Beyond that events wait for the next
@@ -343,12 +342,12 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   webview. Only `[process]` engine calls; anything that allocates or frees
   goes through `EngineRunner`'s slots to the main thread (`Service()` in
   `OnIdle`). `EngineRunnerTest` counts heap calls and fails on one.
-- **Two engines per instance.** `EngineRunner` keeps a spare engine (and a
-  dummy patch handle) so restarts are seeded without a process-thread reset.
-  Don't "simplify" it to `midiseq_engine_reset` on the process thread: it
-  allocates. The one exception is offline, with no spare ready
-  (`offlineResets`); real-time restarts while `Service()` never runs are
-  unseeded (counted).
+- **One engine per instance, reset in place.** `EngineRunner::Start` calls
+  `midiseq_engine_reset` on the process thread before every start; that is
+  what makes restarts seeded. It is `[process]` only since ABI 2 (#442):
+  keep it allocation-free (the Rust counting-allocator tests and
+  `EngineRunnerTest`'s heap hook both fail otherwise), and don't bring back
+  #441's spare engine.
 - **512 messages per block.** iPlug2's VST3 MIDI queue is preallocated to
   512; `SendMidiMsg` past that reallocs on the process thread.
   `EngineRunner::kMaxBlockEvents` holds the engine (and the dev generator's

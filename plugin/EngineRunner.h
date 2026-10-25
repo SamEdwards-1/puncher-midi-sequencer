@@ -8,18 +8,16 @@
 //   SubmitPatch: prepare ──pending patch──▶ swap_patch at the block start
 //   Service: destroy    ◀─retired ring──── the previous patch
 //   SubmitSnapshot      ──pending snapshot▶ release notes, swap_snapshot
-//   Service: reset      ◀─retired engine── the engine replaced at a restart
-//   Service: publish    ──spare engine───▶ taken at the next restart
 //   SetControls/Listening/QueueStep/RequestPanic/RequestReset: atomics
 //   SubmitAudition: one shared slot ───────▶ copied at the next block (#428)
 //   PopInput       ◀──input ring────────── host MIDI in, stamped (#428)
 // Invariants:
 // - The process thread (Process, ReleaseForBypass) allocates, frees, locks,
 //   logs and does I/O never: only [process] ABI calls, fixed arrays and
-//   atomics (one exception, offline only: the in-place reset below). Everything that allocates or frees (prepare, create, destroy,
-//   reset) runs in the control-side calls, and retired values wait in fixed
-//   slots for Service(). A full slot defers the adoption (counted); it never
-//   frees on the process thread.
+//   atomics. Everything that allocates or frees (prepare, create, destroy)
+//   runs in the control-side calls, and retired values wait in fixed slots
+//   for Service(). A full slot defers the adoption (counted); it never frees
+//   on the process thread.
 // - No note is left stuck. Notes are released (stop, at the sample the
 //   discontinuity falls on) before every restart, stop, seek, loop wrap,
 //   panic, snapshot adoption, reset and bypass; `midiseq_engine_start` is
@@ -53,16 +51,13 @@
 //   released at its end, at stopPreview, panic, reset, bypass and when the
 //   transport starts. Audition needs the host to call process while stopped
 //   (L6).
-// - Deterministic: every start comes from the creation seed. The engine that
-//   played is retired at a restart and replaced by a spare the control side
-//   already reset (midiseq_engine_reset is control-only), with the current
-//   patch moved onto it by three O(1) swap_patch calls through a dummy handle.
-//   Same host transport, same patch and controls => same MIDI, in real time
-//   and offline (L8). If no spare is ready (two restarts inside one idle tick):
-//   offline (the host waits, no deadline) the engine is reset in place on the
-//   process thread, the one allocation this file allows there, counted as
-//   offlineResets; in real time it restarts unseeded, counted as
-//   restartsUnseeded.
+// - Deterministic: every start comes from the creation seed. One engine per
+//   instance, reset in place on the process thread before each start
+//   (midiseq_engine_reset is [process] and allocation-free since ABI 2,
+//   #442; it replaced #441's spare engine swapped in at restarts). Same host
+//   transport, same patch and controls => same MIDI, in real time and
+//   offline (L8), whether or not the main thread ever runs. A reset the
+//   engine refuses (a note still held: a bug) is counted as restartsUnseeded.
 // - Mute and solo (SetListening) filter the output; the engine still runs
 //   every voice. Approved deviation from the browser, which disables the
 //   voice in its patch: there a muted voice draws no random numbers and
@@ -130,8 +125,7 @@ struct RunnerStats
 {
   std::atomic<uint64_t> blocks{0};
   std::atomic<uint64_t> starts{0};
-  std::atomic<uint64_t> restartsUnseeded{0};  // started with no spare ready (not from the seed)
-  std::atomic<uint64_t> offlineResets{0};     // offline, no spare ready: reset in place instead
+  std::atomic<uint64_t> restartsUnseeded{0};  // the in-place reset refused (a bug): not from the seed
   std::atomic<uint64_t> stops{0};
   std::atomic<uint64_t> seeks{0};
   std::atomic<uint64_t> loopWraps{0};         // cycle end inside a block (host reported the cycle)
@@ -203,13 +197,13 @@ public:
 
   /**
    * Prepares an MSQB patch message and hands it to the process thread. The
-   * first one creates the engine (and its spare). Returns the prepare result;
+   * first one creates the engine. Returns the prepare result;
    * on an error nothing changes and `error` (optional) says why.
    */
   MidiseqResult SubmitPatch(const uint8_t* bytes, size_t length, MidiseqError* error);
   /** As SubmitPatch for an engine patch already prepared (#429: the patch
    *  derived from a document). Takes `patch` (set to NULL) on MIDISEQ_OK. */
-  MidiseqResult SubmitPrepared(MidiseqPatch*& patch, const uint8_t* spareBytes, size_t spareLength);
+  MidiseqResult SubmitPrepared(MidiseqPatch*& patch);
   /** The engine's creation seed, the state a restart returns to. */
   uint32_t Seed() const { return kSeed; }
   /** As SubmitPatch for a `restore` message (#429's state chunks). Needs an
@@ -226,8 +220,8 @@ public:
   /** Activation, sample-rate change: release notes at the next block, forget
    *  the transport's history (the next playing block is a fresh start). */
   void RequestReset(double sampleRate);
-  /** Main-thread housekeeping (OnIdle): frees retired patches and snapshots,
-   *  resets the retired engine and publishes it as the spare. */
+  /** Main-thread housekeeping (OnIdle): frees retired patches, snapshots
+   *  and engines. Playback never depends on it running. */
   void Service();
   /**
    * Auditions one step: `events` (NOTE_ON, NOTE_OFF or CC MidiseqEvents,
@@ -242,7 +236,6 @@ public:
   /** The next stamped host MIDI input message, oldest first. */
   bool PopInput(InputEvent& event) { return mInputRing.Pop(event); }
   bool HasEngine() const { return mCreated; }
-  bool SpareReady() const { return mSpare.load(std::memory_order_acquire) != nullptr; }
 
   // === Either side ==========================================================
   const RunnerStats& Stats() const { return mStats; }
@@ -336,7 +329,6 @@ private:
   std::atomic<MidiseqEngine*> mPendingEngine{nullptr};
   std::atomic<MidiseqPatch*> mPendingPatch{nullptr};
   std::atomic<MidiseqSnapshot*> mPendingSnapshot{nullptr};
-  std::atomic<MidiseqEngine*> mSpare{nullptr};
   std::atomic<MidiseqEngine*> mRetiredEngine{nullptr};
   Ring<MidiseqPatch*, 16> mRetiredPatches;
   Ring<MidiseqSnapshot*, 4> mRetiredSnapshots;
@@ -369,10 +361,8 @@ private:
   bool mCreated = false;
   RunnerControls mControls;
 
-  // process thread only (mDummy is set before mPendingEngine is published)
+  // process thread only
   MidiseqEngine* mActive = nullptr;
-  MidiseqPatch* mDummy = nullptr;  // the third handle for moving a patch onto the spare
-  bool mActiveFresh = false;       // at the seed state, never started since
   bool mStarted = false;           // started by us in this transport run
   bool mSuspended = false;         // panicked: wait for the next restart
   bool mReleaseOwed = false;       // a release that didn't fit, or one requested

@@ -486,7 +486,7 @@ void starting_again_from_the_same_place_plays_the_same_notes()
   Check(first == want, "a first start plays the seeded sequence");
   if (!(again == want)) Diff(again, want);
   Check(again == want, "stop and play again from the same beat: the same notes on the same samples");
-  Check(runner->Stats().restartsUnseeded.load() == 0, "no unseeded restart while the spare is serviced");
+  Check(runner->Stats().restartsUnseeded.load() == 0, "no unseeded restart");
 
   // offline (Export, Freeze): same notes, no UI involved
   auto offline = NewRunner(gRandom);
@@ -522,6 +522,45 @@ void a_looped_offline_render_plays_every_pass_from_the_seed()
   if (!(render == live)) Diff(render, live);
   Check(liveUnseeded == 0 && renderUnseeded == 0 && render == live,
         "looped offline render with no idle tick: every pass seeded, the same notes as real time");
+}
+
+void restarts_with_no_idle_tick_reset_in_place_from_the_seed_without_allocating()
+{
+  // #442 made midiseq_engine_reset process-safe: every restart resets the
+  // one engine in place on the process thread. With the main thread never
+  // running Service() (busy, or the editor and OnIdle stalled), each pass
+  // must still be the seeded one, in real time, and allocate nothing.
+  auto runner = NewRunner(gRandom);
+  Host host;
+  host.service = false;
+  host.playing = false;
+  host.Block(*runner, 512);  // adopts the engine, stopped
+  const auto want = Oracle(gRandom, 4., 24000, 48000., 120.);
+  bool same = true;
+  gHeapCalls = 0;
+  for (int pass = 0; pass < 4; pass++)
+  {
+    host.playing = true;
+    host.ppq = 4.;
+    const int64_t from = host.samples;
+    host.Run(*runner, 24000, {512});
+    const std::vector<Ev> got = Window(host.events, from, from + 24000);
+    if (!(got == want))
+    {
+      std::printf("  pass %d:\n", pass);
+      Diff(got, want);
+      same = false;
+    }
+    host.playing = false;
+    host.Run(*runner, 1024, {512});
+  }
+  const long heapCalls = gHeapCalls;
+  Check(same && runner->Stats().restartsUnseeded.load() == 0,
+        "four restarts with no Service() between them: each plays the seeded notes");
+  char what[160];
+  snprintf(what, sizeof(what), "and the in-place resets made %ld heap calls on the process thread",
+           heapCalls);
+  Check(heapCalls == 0 && runner->Stats().starts.load() == 4, what);
 }
 
 void stopping_releases_every_held_note_at_the_stop()
@@ -766,7 +805,7 @@ void the_process_thread_never_allocates_or_frees()
   host.Block(*runner, 512);  // adopts the engine: still no allocation
   gHeapCalls = 0;
   host.Run(*runner, 4 * 24000, {512, 1, 64});
-  host.ppq = 1.;  // seek: restart through the spare
+  host.ppq = 1.;  // seek: a restart, reset in place
   host.Run(*runner, 24000, {512});
   host.cycleOn = true;
   host.cycleStart = 0.;
@@ -1215,6 +1254,7 @@ int main(int argc, char** argv)
   an_event_on_a_block_boundary_is_never_pulled_into_the_previous_block();
   starting_again_from_the_same_place_plays_the_same_notes();
   a_looped_offline_render_plays_every_pass_from_the_seed();
+  restarts_with_no_idle_tick_reset_in_place_from_the_seed_without_allocating();
   stopping_releases_every_held_note_at_the_stop();
   a_seek_while_playing_releases_notes_then_plays_the_new_place();
   a_loop_wrap_restarts_at_the_cycle_start_with_no_stuck_note();

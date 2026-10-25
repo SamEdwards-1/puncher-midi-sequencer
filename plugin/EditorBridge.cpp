@@ -569,7 +569,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
 void EditorBridge::PushControls()
 {
   // The whole set every time: the process thread applies it to whichever
-  // engine is active, including a spare swapped in at a restart.
+  // engine is active, including one a restore handed over.
   if (!mRunner) return;
   RunnerControls c;
   // the ABI's action bits are hold 1, sync 2, flip 4, transpose 8: the same
@@ -666,9 +666,8 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
   {
     // handed to the process thread, adopted at its next block start (#427);
     // the first patch also creates the engine, which then takes the controls
-    // already pushed (RunnerControls' defaults match BridgeControls'). The
-    // editor's message seeds the spare engine's placeholder patches.
-    if (mRunner->SubmitPrepared(prepared, bytes.data(), bytes.size()) != MIDISEQ_OK)
+    // already pushed (RunnerControls' defaults match BridgeControls')
+    if (mRunner->SubmitPrepared(prepared) != MIDISEQ_OK)
     {
       midiseq_patch_destroy(prepared);
       Reject(requestId, "invalid", "The engine could not be created", out);
@@ -860,7 +859,7 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
   if (!mAbiMatches) return false;
   if (restore.hasDocument)
   {
-    if (mRunner && mRunner->SubmitPrepared(restore.patch, nullptr, 0) != MIDISEQ_OK) return false;
+    if (mRunner && mRunner->SubmitPrepared(restore.patch) != MIDISEQ_OK) return false;
     midiseq_patch_destroy(restore.patch);
     restore.patch = nullptr;
     midiseq_snapshot_destroy(restore.snapshot);

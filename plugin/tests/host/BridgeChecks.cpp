@@ -380,7 +380,7 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           // saved state (#429)
                           "bridgeRestores", "stateRestores", "stateRestoreFailures",
                           // EngineRunner (#427)
-                          "sounding", "spareReady", "starts", "restartsUnseeded", "seeks",
+                          "sounding", "starts", "restartsUnseeded", "seeks",
                           "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",
                           "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing",
                           // host MIDI (#428)
@@ -485,8 +485,6 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
         "instance B takes the same engine patch for the lockstep");
   for (Instance* inst : {&a, &b}) inst->ctx.state &= ~ProcessContext::kPlaying;
   lockstep.Run(1);
-  PumpUntil([&] { return Status(host, a)["spareReady"] == 1 && Status(host, b)["spareReady"] == 1; },
-            2000);
   for (Instance* inst : {&a, &b}) inst->ctx.state |= ProcessContext::kPlaying;
   lockstep.comparing = true;
   Check(client.Hello() && client.ready["patch"] == unicode,

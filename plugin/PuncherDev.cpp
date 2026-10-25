@@ -577,12 +577,12 @@ std::string PuncherDev::StatusJson() const
   std::string out = buf;
   const auto& e = mRunner.Stats();
   snprintf(buf, sizeof(buf),
-    ",\"offline\":%d,\"engineStarts\":%llu,\"restartsUnseeded\":%llu,\"offlineResets\":%llu,"
+    ",\"offline\":%d,\"engineStarts\":%llu,\"restartsUnseeded\":%llu,"
     "\"transportStops\":%llu,"
     "\"seeks\":%llu,\"loopWraps\":%llu,\"loopJumps\":%llu,\"prerollBlocks\":%llu,"
     "\"tempoMissingBlocks\":%llu,\"derivedPositionBlocks\":%llu,\"overloadBlocks\":%llu,"
     "\"lateEvents\":%llu,\"forcedNoteOffs\":%llu,\"engineErrors\":%llu}",
-    s.offline.load() ? 1 : 0, r(e.starts), r(e.restartsUnseeded), r(e.offlineResets), r(e.stops), r(e.seeks),
+    s.offline.load() ? 1 : 0, r(e.starts), r(e.restartsUnseeded), r(e.stops), r(e.seeks),
     r(e.loopWraps), r(e.loopJumps), r(e.prerollBlocks), r(e.tempoMissingBlocks),
     r(e.derivedPositionBlocks), r(e.overloadBlocks), r(e.lateEvents), r(e.forcedNoteOffs),
     r(e.engineErrors));
@@ -651,8 +651,8 @@ void PuncherDev::OnIdle()
 {
   ApplyPendingRestore();  // a restore the host made off the main thread (#429)
   const uint64_t now = NowMs();
-  // frees what the process thread retired and readies the spare engine;
-  // with the editor closed too, so playback never depends on it
+  // frees what the process thread retired, with the editor closed too;
+  // playback never depends on it
   mRunner.Service();
 #ifdef WEBVIEW_EDITOR_DELEGATE
   if (mEditorView == EditorView::StatusPage && mEditorOpen && now - mLastPushMs >= 250)
@@ -1025,7 +1025,6 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
       attrs->setInt(key, static_cast<int64>(a.load(std::memory_order_relaxed)));
     };
     attrs->setInt("sounding", e.sounding.load(std::memory_order_relaxed));
-    attrs->setInt("spareReady", mRunner.SpareReady() ? 1 : 0);
     attrs->setInt("sequencing", e.sequencing.load(std::memory_order_relaxed) ? 1 : 0);
     count("starts", e.starts);
     count("restartsUnseeded", e.restartsUnseeded);
