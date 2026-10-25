@@ -396,7 +396,8 @@ MidiseqPatch* Prepared(const std::vector<uint8_t>& bytes)
 }
 
 /** A saved runtime (#429's RUNT): an engine on `bytes` played `beats` from
- *  the seed, stopped and exported, as a project saved after playing. */
+ *  the seed, stopped and exported, as a project saved after playing; 0
+ *  beats: never started. */
 std::vector<uint8_t> PlayedRuntime(const std::vector<uint8_t>& bytes, double beats)
 {
   MidiseqPatch* patch = Prepared(bytes);
@@ -404,15 +405,18 @@ std::vector<uint8_t> PlayedRuntime(const std::vector<uint8_t>& bytes, double bea
                              EngineRunner::kEngineEvents, 20.};
   MidiseqEngine* engine = nullptr;
   midiseq_engine_create(&config, &patch, &engine);
-  midiseq_engine_start(engine, 0., MIDISEQ_NONE);
-  std::vector<MidiseqEvent> buf(EngineRunner::kEngineEvents);
-  MidiseqRender r{};
-  while (midiseq_engine_render(engine, beats, 1u << 30, buf.data(), static_cast<uint32_t>(buf.size()),
-                               &r) == MIDISEQ_PARTIAL)
+  if (beats > 0.)  // 0: never started, the seed's state
   {
+    midiseq_engine_start(engine, 0., MIDISEQ_NONE);
+    std::vector<MidiseqEvent> buf(EngineRunner::kEngineEvents);
+    MidiseqRender r{};
+    while (midiseq_engine_render(engine, beats, 1u << 30, buf.data(),
+                                 static_cast<uint32_t>(buf.size()), &r) == MIDISEQ_PARTIAL)
+    {
+    }
+    uint32_t written = 0;
+    midiseq_engine_stop(engine, beats, buf.data(), static_cast<uint32_t>(buf.size()), &written);
   }
-  uint32_t written = 0;
-  midiseq_engine_stop(engine, beats, buf.data(), static_cast<uint32_t>(buf.size()), &written);
   MidiseqBytes* exported = nullptr;
   std::vector<uint8_t> out;
   if (midiseq_engine_snapshot_export(engine, &exported, nullptr) == MIDISEQ_OK)
@@ -885,6 +889,20 @@ void the_process_thread_never_allocates_or_frees()
   host.Block(*runner, 0);  // a parameter-flush call
   host.playing = false;
   host.Run(*runner, 4096, {512});
+  {
+    // a runtime export (#429): lent at a stopped block end, exported and
+    // returned on the control side, a start delayed while lent
+    runner->RequestRuntimeExport();
+    host.Block(*runner, 512);
+    host.playing = true;
+    host.Block(*runner, 512);
+    std::vector<uint8_t> runtime;
+    uint64_t generation = 0;
+    runner->TakeRuntimeExport(runtime, generation);  // control side: allowed
+    host.Run(*runner, 4096, {512});
+    host.playing = false;
+    host.Run(*runner, 1024, {512});
+  }
   // #428: host MIDI input while playing and stopped (QueueInput is the
   // process thread's, from ProcessMidiMsg), and an audition while stopped
   const auto input = [&](int n) {
@@ -908,8 +926,8 @@ void the_process_thread_never_allocates_or_frees()
   host.Run(*runner, 2048, {512});
   char what[200];
   snprintf(what, sizeof(what),
-           "play, seek, loop wraps, patch adoption, restore, tempo change, panic, bypass, stop, host "
-           "input, audition: %ld heap calls on the process thread",
+           "play, seek, loop wraps, patch adoption, restore, runtime export, tempo change, panic, "
+           "bypass, stop, host input, audition: %ld heap calls on the process thread",
            gHeapCalls);
   Check(gHeapCalls == 0 && before == 0, what);
 }
@@ -1112,6 +1130,74 @@ void audition_input_and_transport_still_work_after_a_restore()
   const std::vector<Ev> played = Window(host.events, playAt, host.samples);
   if (!(played == want)) Diff(played, want);
   Check(played == want, "and the host's play starts the restored patch from the seed");
+}
+
+/** One export round as OnIdle runs it: request, a block, take. */
+std::vector<uint8_t> ExportRuntime(EngineRunner& runner, Host& host)
+{
+  runner.RequestRuntimeExport();
+  host.Block(runner, 512);
+  std::vector<uint8_t> out;
+  uint64_t generation = 0;
+  runner.TakeRuntimeExport(out, generation);
+  return out;
+}
+
+void the_saved_runtime_is_the_last_stopped_state_and_round_trips_through_a_restore()
+{
+  auto runner = NewRunner(gRandom);
+  Host host;
+  host.Run(*runner, 3 * 24000, {512});  // the host plays
+  runner->RequestRuntimeExport();
+  host.Run(*runner, 4096, {512});
+  std::vector<uint8_t> whilePlaying;
+  uint64_t generation = 0;
+  Check(!runner->TakeRuntimeExport(whilePlaying, generation) && whilePlaying.empty(),
+        "while the host plays the engine is never lent: nothing is exported");
+  host.playing = false;
+  host.Block(*runner, 512);  // the stop; the engine is lent at the block's end
+  std::vector<uint8_t> saved;
+  Check(runner->TakeRuntimeExport(saved, generation) && !saved.empty() &&
+          generation == runner->RuntimeGeneration(),
+        "once the host stops the engine is lent and its runtime exported, at the current generation");
+  // a project saved with it, reopened in a new instance, saves it again
+  auto restored = std::make_unique<EngineRunner>();
+  restored->RequestReset(48000.);
+  MidiseqPatch* patch = Prepared(gRandom);
+  MidiseqSnapshot* snapshot = Snapshot(saved);
+  restored->SubmitRestore(patch, snapshot, EngineRunner::kSeed);
+  Host other;
+  other.playing = false;
+  other.Block(*restored, 512);
+  Check(ExportRuntime(*restored, other) == saved,
+        "save, restore, save through the runner: the same runtime comes back");
+}
+
+void a_host_start_while_the_engine_is_lent_waits_a_block_and_leaves_nothing_stuck()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.playing = false;
+  host.Block(*runner, 512);
+  runner->RequestRuntimeExport();
+  host.Block(*runner, 512);  // lent at its end; the control side hasn't taken it yet
+  host.playing = true;
+  host.ppq = 0.;
+  const int64_t at = host.samples;
+  host.Block(*runner, 512);
+  Check(Window(host.events, at, host.samples).empty() && runner->Stats().starts.load() == 0 &&
+          runner->Stats().loanDelayedBlocks.load() == 1,
+        "a host start while the engine is lent leaves the engine alone for that block, counted");
+  std::vector<uint8_t> bytes;
+  uint64_t generation = 0;
+  Check(runner->TakeRuntimeExport(bytes, generation) && !bytes.empty(), "the export completes");
+  host.Run(*runner, 24000, {512});
+  Check(runner->Stats().starts.load() == 1 && Count(host.events, IsOn) > 0,
+        "the next block starts the engine from the host's position");
+  host.playing = false;
+  host.Block(*runner, 512);
+  Check(Stuck(host.events) == 0 && runner->Stats().engineErrors.load() == 0,
+        "nothing stuck, no engine error");
 }
 
 // --- #428: note ownership, panic, audition, host MIDI input -----------------
@@ -1426,6 +1512,8 @@ int main(int argc, char** argv)
   a_restored_project_plays_from_its_seed_not_from_its_saved_runtime();
   a_restore_while_playing_releases_held_notes_then_plays_the_restored_patch();
   audition_input_and_transport_still_work_after_a_restore();
+  the_saved_runtime_is_the_last_stopped_state_and_round_trips_through_a_restore();
+  a_host_start_while_the_engine_is_lent_waits_a_block_and_leaves_nothing_stuck();
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
   a_held_key_started_again_sends_its_note_off_first();
   an_audition_releases_its_notes_at_its_length();

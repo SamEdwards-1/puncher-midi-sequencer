@@ -10,6 +10,8 @@
 //   SubmitRestore: create ──pending engine▶ release notes, replace the engine
 //   Service: destroy    ◀─retired engine── the engine a restore replaced
 //   SetControls/Listening/QueueStep/RequestPanic/RequestReset: atomics
+//   RequestRuntimeExport ─────────────────▶ lends the engine at a stopped
+//   TakeRuntimeExport: export ◀─the engine─ block end, untouched until returned
 //   SubmitAudition: one shared slot ───────▶ copied at the next block (#428)
 //   PopInput       ◀──input ring────────── host MIDI in, stamped (#428)
 // Invariants:
@@ -74,6 +76,16 @@
 //   drops one; kReleaseReserve slots are always left for note-offs.
 // - Ack semantics: a patch handed over here is in effect from the start of
 //   the process thread's next block (as panic is, EditorBridge.h).
+// - The saved runtime (#429's RUNT) is exported by the control side from
+//   the engine the process thread lends it: midiseq_engine_snapshot_export
+//   allocates, so it can't run on the process thread, and must not overlap a
+//   process call on the same engine. On request, the process thread lends
+//   the engine at the end of a real-time block that left it stopped (no
+//   note held, nothing pending), and touches it no more until
+//   TakeRuntimeExport returns it. A host start during that window (a few
+//   microseconds for a normal patch) waits a block and is counted
+//   (loanDelayedBlocks). Offline blocks never lend. So the export is always
+//   the last stopped state; while the host plays, nothing new is exported.
 #pragma once
 
 #include "HostTransport.h"
@@ -82,6 +94,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace puncher {
 
@@ -164,6 +177,8 @@ struct RunnerStats
   std::atomic<uint64_t> patchesAdopted{0};
   std::atomic<uint64_t> adoptionsDeferred{0};
   std::atomic<uint64_t> restoresAdopted{0};   // engines a restore replaced (#429)
+  std::atomic<uint64_t> runtimeExports{0};    // saved runtimes exported from a lent engine
+  std::atomic<uint64_t> loanDelayedBlocks{0}; // the host played while the engine was lent
   std::atomic<uint64_t> queuedApplied{0};
   std::atomic<uint64_t> queuedStale{0};
   std::atomic<uint64_t> engineErrors{0};      // an ABI call failed; should stay 0
@@ -243,6 +258,19 @@ public:
   bool SubmitAudition(const MidiseqEvent* events, int count, double lengthBeats);
   /** Ends the audition at the next block, every audition note released. */
   void StopAudition();
+  /** Asks the process thread to lend the engine at its next stopped
+   *  real-time block end (the invariants above). Idempotent. */
+  void RequestRuntimeExport();
+  /**
+   * If the engine is lent: exports its stopped runtime (an MSQB restore
+   * message, midiseq_engine_snapshot_export) into `out`, sets `generation`
+   * to RuntimeGeneration() as it was when lent, returns the engine. False
+   * when not lent (or the export failed; the loan ends either way).
+   */
+  bool TakeRuntimeExport(std::vector<uint8_t>& out, uint64_t& generation);
+  /** +1 whenever the process thread changes what an export would hold
+   *  (start, patch or engine adoption, controls). */
+  uint64_t RuntimeGeneration() const { return mRuntimeGeneration.load(std::memory_order_relaxed); }
   /** The next stamped host MIDI input message, oldest first. */
   bool PopInput(InputEvent& event) { return mInputRing.Pop(event); }
   bool HasEngine() const { return mCreated; }
@@ -326,6 +354,7 @@ private:
   void RenderAudition(int frames, double beatsPerSample);
   void EndAudition(int32_t offset);
   void StampInputs(const TransportPlan& plan);
+  void Lend();
   bool Defer(const MidiseqEvent& event, bool immediate);
   int OutFree() const { return mOutCapacity - mOutCount; }
   void Finish();
@@ -364,6 +393,13 @@ private:
 
   // process -> control: stamped host MIDI input
   Ring<InputEvent, kInputRing> mInputRing;
+
+  // the runtime-export loan: control requests, process lends, control returns
+  static constexpr uint32_t kLoanNone = 0, kLoanRequested = 1, kLoanLent = 2;
+  std::atomic<uint32_t> mLoan{kLoanNone};
+  std::atomic<MidiseqEngine*> mLoanEngine{nullptr};
+  std::atomic<uint64_t> mLoanGeneration{0};
+  std::atomic<uint64_t> mRuntimeGeneration{0};
 
   // control side only
   bool mCreated = false;

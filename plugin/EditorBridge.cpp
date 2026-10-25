@@ -849,9 +849,27 @@ SavedState EditorBridge::Save() const
     state.document = DocumentText(mPatch);
     state.patchVersion = MIDISEQ_FILE_VERSION;
   }
-  // The engine belongs to EngineRunner on the process thread (#427): no
-  // runtime section until the runner exports one.
+  // The engine belongs to EngineRunner on the process thread (#427): the
+  // runtime is the copy ServiceRuntime last took from a lent, stopped engine.
+  state.runtime = mRuntime;
   return state;
+}
+
+bool EditorBridge::ServiceRuntime()
+{
+  if (!mRunner || !mRunner->HasEngine()) return false;
+  std::vector<uint8_t> bytes;
+  uint64_t generation = 0;
+  if (mRunner->TakeRuntimeExport(bytes, generation))
+  {
+    mRuntimeGeneration = generation;
+    if (bytes.size() > kMaxRuntimeBytes || bytes == mRuntime) return false;
+    mRuntime = std::move(bytes);
+    mRuntimeChanges++;
+    return true;
+  }
+  if (mRunner->RuntimeGeneration() != mRuntimeGeneration) mRunner->RequestRuntimeExport();
+  return false;
 }
 
 bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& out)
@@ -872,6 +890,13 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
     midiseq_snapshot_destroy(restore.snapshot);
     restore.snapshot = nullptr;
     mPatch = std::move(restore.document);
+    // the restored engine's stopped runtime, saved again as it came until
+    // the runner exports a newer one
+    if (restore.runtime != mRuntime)
+    {
+      mRuntime = std::move(restore.runtime);
+      mRuntimeChanges++;
+    }
     mRevision++;  // the editor's next edit builds on the restored patch
     mResyncedAt = -1;
   }

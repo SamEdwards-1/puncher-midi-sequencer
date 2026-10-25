@@ -307,17 +307,27 @@ editor and no earlier patch. Because every start resets to the seed, a
 restored project plays exactly what a fresh instance given the same
 document plays; recording, audition and the transport carry on as before.
 
+The save path never touches the process thread's engine. `SerializeState`
+copies the published bytes; the runtime section in them is the engine's
+last stopped state: in `OnIdle`, `EditorBridge::ServiceRuntime` asks the
+runner for an export whenever its runtime changed, the process thread lends
+the engine at the end of a real-time block that left it stopped, and the
+control side exports it (`midiseq_engine_snapshot_export` allocates) and
+hands it back, then republishes. Saving while the host plays saves the
+current document with the runtime from the last stop (none before the first
+export). A host start during the lend waits one block (`loanDelayedBlocks`).
+
 ## Tests
 
 | Test | Runs in | Proves |
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
 | `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
-| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard. #429: restores play from their seed (also with no patch before), release held notes while playing, keep audition, input and transport working; in-place resets with no idle tick |
+| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard. #429: restores play from their seed (also with no patch before), release held notes while playing, keep audition, input and transport working; in-place resets with no idle tick; the runtime exported only from a stopped, lent engine, save → restore → save giving the same runtime, a host start during the lend |
 | `tests/StateChunkTest.cpp` | `vst3:build` (CTest) | Saved state: round trip, the #422 stub, corrupt/truncated/oversized/future/crafted chunks, older file versions migrated, restore with no editor, a patch the file checks refuse, and the frozen chunk in `tests/fixtures/` restoring in a newer build |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
 | `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): a note event and an `IMidiMapping` CC reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed |
-| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
+| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
 None of these prove a DAW routes the MIDI; that is the user's pass in

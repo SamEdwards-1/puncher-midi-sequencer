@@ -345,7 +345,8 @@ void midiseq_bytes_destroy(MidiseqBytes* bytes);
  * selected voice are kept, so a restored project plays on as the saved one
  * would have. [control]: allocates, and must not overlap a process call on
  * the same engine — export from whichever thread owns the engine at that
- * moment (until #427, the control side holds it).
+ * moment (the plug-in's process thread lends it to the control side while
+ * the host is stopped: plugin/EngineRunner.h).
  */
 MidiseqResult midiseq_engine_snapshot_export(const MidiseqEngine* engine,
                                              MidiseqBytes** out_bytes,

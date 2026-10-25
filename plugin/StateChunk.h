@@ -26,7 +26,10 @@
 //     'RUNT' (optional): the engine's stopped runtime, an MSQB restore
 //            message (midiseq_engine_snapshot_export): RNG, actions,
 //            navigation direction, selected voice. Never held notes or a
-//            transport position.
+//            transport position. It is the runtime at the engine's last
+//            stop (exported from the engine EngineRunner lends while the
+//            host is stopped), so a save while playing carries the last
+//            stopped state; absent before the first export.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -113,6 +116,7 @@ struct PreparedRestore
   BridgeControls controls;
   MidiseqPatch* patch = nullptr;        // null without a document
   MidiseqSnapshot* snapshot = nullptr;  // null without a runtime section
+  std::vector<uint8_t> runtime;         // the RUNT bytes `snapshot` came from
 };
 
 /**

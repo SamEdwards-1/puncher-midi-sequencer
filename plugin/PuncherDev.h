@@ -202,7 +202,10 @@ private:
   // every change and SerializeState copies them; a restore is prepared on
   // the calling thread and adopted by the bridge on the main thread (at
   // once when that is the caller). mSavedMutex guards the three below and is
-  // never taken on the process thread.
+  // never taken on the process thread. The engine's runtime (RUNT) reaches
+  // the chunk only through EditorBridge::ServiceRuntime in OnIdle, from an
+  // engine EngineRunner lends while stopped: SerializeState never touches
+  // the process thread's engine.
   void PublishSavedState();
   void ApplyPendingRestore();
   bool OnMainThread() const { return std::this_thread::get_id() == mMainThread; }
@@ -215,6 +218,7 @@ private:
   uint64_t mPublishedRevision = 0;
   uint64_t mPublishedAccepted = 0;
   uint64_t mPublishedRestores = 0;
+  uint64_t mPublishedRuntime = 0;  // EditorBridge::RuntimeChanges()
   bool mPublishedOnce = false;
   int mInstanceNumber = 0;
   uint64_t mLastPushMs = 0;

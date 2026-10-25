@@ -170,8 +170,20 @@ public:
   bool TakePanic();
 
   /** What SerializeState saves (#429): document, controls, seed and the
-   *  engine's stopped runtime. Control side. */
+   *  engine's last stopped runtime (ServiceRuntime). Never touches the
+   *  engine. Control side. */
   SavedState Save() const;
+  /**
+   * OnIdle (#429): keeps the saved runtime (RUNT) at the engine's last
+   * stopped state. Takes an export from the engine EngineRunner lends while
+   * the host is stopped, and asks for one whenever the runner's runtime
+   * changed since. While the host plays nothing new is exported, so a save
+   * then carries the last stopped state (or none before the first export).
+   * True when what Save returns changed.
+   */
+  bool ServiceRuntime();
+  /** +1 each time the saved runtime changes (PuncherDev republishes). */
+  uint64_t RuntimeChanges() const { return mRuntimeChanges; }
   /**
    * Adopts a prepared restore in one step (#429): the document and the
    * controls here, and a new engine at the restored seed with its patch and
@@ -215,6 +227,9 @@ private:
   BridgeControls mControls;
   BridgeCounters mCounters;
   EngineRunner* mRunner = nullptr;  // owns the engine and its seed (#427)
+  std::vector<uint8_t> mRuntime;    // the last stopped runtime (RUNT); empty: none yet
+  uint64_t mRuntimeGeneration = 0;  // the runner's RuntimeGeneration() mRuntime reflects
+  uint64_t mRuntimeChanges = 0;
   bool mAbiMatches = false;
 };
 

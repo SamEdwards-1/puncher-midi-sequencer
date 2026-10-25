@@ -473,12 +473,14 @@ void PuncherDev::PublishSavedState()
   // patch costs a few milliseconds.
   const auto& c = mBridge.Counters();
   if (mPublishedOnce && mBridge.Revision() == mPublishedRevision &&
-      c.accepted == mPublishedAccepted && c.restores == mPublishedRestores)
+      c.accepted == mPublishedAccepted && c.restores == mPublishedRestores &&
+      mBridge.RuntimeChanges() == mPublishedRuntime)
     return;
   mPublishedOnce = true;
   mPublishedRevision = mBridge.Revision();
   mPublishedAccepted = c.accepted;
   mPublishedRestores = c.restores;
+  mPublishedRuntime = mBridge.RuntimeChanges();
   std::vector<uint8_t> bytes = puncher::EncodeStateChunk(mBridge.Save());
   std::lock_guard<std::mutex> lock(mSavedMutex);
   if (!mPendingRestore) mSavedChunk = std::move(bytes);
@@ -654,6 +656,9 @@ void PuncherDev::OnIdle()
   // frees what the process thread retired, with the editor closed too;
   // playback never depends on it
   mRunner.Service();
+  // the saved runtime: an export from the engine the runner lends while
+  // the host is stopped, then what a getState saves (#429)
+  if (mBridge.ServiceRuntime()) PublishSavedState();
 #ifdef WEBVIEW_EDITOR_DELEGATE
   if (mEditorView == EditorView::StatusPage && mEditorOpen && now - mLastPushMs >= 250)
   {
@@ -1014,6 +1019,10 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     attrs->setInt("bridgeRestores", static_cast<int64>(c.restores));
     attrs->setInt("stateRestores", mStateRestores.load());
     attrs->setInt("stateRestoreFailures", mStateRestoreFailures.load());
+    attrs->setInt("runtimeExports",
+                  static_cast<int64>(mRunner.Stats().runtimeExports.load(std::memory_order_relaxed)));
+    attrs->setInt("restoresAdopted",
+                  static_cast<int64>(mRunner.Stats().restoresAdopted.load(std::memory_order_relaxed)));
     attrs->setInt("webviewsOpen", mWebViewsOpen);
     attrs->setInt("webviewsOpened", mWebViewsOpened);
     attrs->setInt("editorBundle", mEditorView == EditorView::Bundle ? 1 : 0);

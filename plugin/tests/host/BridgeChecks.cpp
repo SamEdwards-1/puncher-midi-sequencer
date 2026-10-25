@@ -379,6 +379,7 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           "editorBundle", "editorIndexExists",
                           // saved state (#429)
                           "bridgeRestores", "stateRestores", "stateRestoreFailures",
+                          "runtimeExports", "restoresAdopted",
                           // EngineRunner (#427)
                           "sounding", "starts", "restartsUnseeded", "seeks",
                           "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",
@@ -756,6 +757,43 @@ std::vector<uint8_t> WriteChunk(uint32_t patchVersion, const std::string& docume
   return out;
 }
 
+/** One section's bytes from a chunk getState saved (StateChunk.h layout:
+ *  16-byte header, then u32 tag, u32 length, bytes); empty if absent. */
+std::vector<uint8_t> ChunkSection(const std::vector<uint8_t>& chunk, const char tag[5])
+{
+  const auto u32 = [&](size_t at) {
+    uint32_t v = 0;
+    for (int i = 0; i < 4; i++) v |= static_cast<uint32_t>(chunk[at + i]) << (8 * i);
+    return v;
+  };
+  if (chunk.size() < 16) return {};
+  const size_t end = 16 + static_cast<size_t>(u32(8));
+  for (size_t at = 16; at + 8 <= end && end <= chunk.size();)
+  {
+    const size_t length = u32(at + 4);
+    if (at + 8 + length > end) break;
+    if (std::memcmp(&chunk[at], tag, 4) == 0)
+      return std::vector<uint8_t>(chunk.begin() + at + 8, chunk.begin() + at + 8 + length);
+    at += 8 + length;
+  }
+  return {};
+}
+
+/** Stopped blocks with the idle timer running between them, until the
+ *  instance's runner has exported its runtime once more (#429). */
+bool ExportOnce(HostApplication& host, Instance& inst)
+{
+  inst.ctx.state &= ~ProcessContext::kPlaying;
+  const int64 before = Status(host, inst)["runtimeExports"];
+  for (int i = 0; i < 50; i++)
+  {
+    Block(inst);
+    PumpUntil([] { return false; }, 30);
+    if (Status(host, inst)["runtimeExports"] > before) return true;
+  }
+  return false;
+}
+
 Json CaseNamed(const Json& documents, const char* name)
 {
   if (documents.is_object())
@@ -859,6 +897,57 @@ void RunStateChecks(VST3::Hosting::Module& module, HostApplication& host, const 
     }
     b.ctx.state &= ~ProcessContext::kPlaying;
     Block(b);
+  }
+
+  // --- the saved runtime through the real runner (#429's save path): the
+  // idle timer asks, a stopped block lends the engine, the next idle tick
+  // exports it and republishes; getState never touches the engine
+  {
+    Check(ExportOnce(host, a), "stopped, A's engine is lent and its runtime exported from the idle timer");
+    const std::vector<uint8_t> stopped = SaveState(a);
+    Check(!ChunkSection(stopped, "RUNT").empty() &&
+            ChunkSection(stopped, "DOC ") == ChunkSection(saved, "DOC "),
+          "getState then carries that runtime beside the same document");
+    Instance g;
+    if (!Create(module, host, g))
+    {
+      Check(false, "create the round-trip instance");
+    }
+    else
+    {
+      g.ctx.state &= ~ProcessContext::kPlaying;
+      Block(g);
+      Check(LoadState(g, stopped), "a fresh instance restores the chunk with the runtime");
+      Block(g);  // the process thread adopts the restored engine
+      Check(ExportOnce(host, g) && SaveState(g) == stopped,
+            "save, restore and save again through the real runner: the same chunk");
+      Destroy(g);
+    }
+    // saving while the host plays: an edit is saved at once; the runtime
+    // stays the one exported at the last stop
+    a.ctx.state |= ProcessContext::kPlaying;
+    for (int i = 0; i < 60; i++)
+    {
+      Block(a);
+      if (i % 10 == 0) PumpUntil([] { return false; }, 20);
+    }
+    auto edit = editor.Send({{"type", "patch"}, {"baseRevision", 1}, {"patch", custom["patch"]},
+                             {"engine", custom["message"]}});
+    for (int i = 0; i < 20; i++)
+    {
+      Block(a);
+      PumpUntil([] { return false; }, 20);
+    }
+    const std::vector<uint8_t> playing = SaveState(a);
+    const std::vector<uint8_t> doc = ChunkSection(playing, "DOC ");
+    const Json file = Json::parse(doc.begin(), doc.end(), nullptr, false);
+    Check(edit.size() == 1 && edit[0].value("type", "") == "ack" && file.is_object() &&
+            file["patch"] == custom["patch"],
+          "saved while the host plays: the document is the edit just made");
+    Check(ChunkSection(playing, "RUNT") == ChunkSection(stopped, "RUNT"),
+          "and the runtime is the last stopped state, not exported while playing");
+    a.ctx.state &= ~ProcessContext::kPlaying;
+    Block(a);
   }
 
   // --- an older file version, migrated on restore

@@ -208,6 +208,35 @@ void EngineRunner::StopAudition()
   mAuditionStop.store(true, std::memory_order_release);
 }
 
+void EngineRunner::RequestRuntimeExport()
+{
+  uint32_t idle = kLoanNone;
+  mLoan.compare_exchange_strong(idle, kLoanRequested, std::memory_order_acq_rel);
+}
+
+bool EngineRunner::TakeRuntimeExport(std::vector<uint8_t>& out, uint64_t& generation)
+{
+  if (mLoan.load(std::memory_order_acquire) != kLoanLent) return false;
+  // The process thread lent this engine stopped and won't touch it until the
+  // loan ends below; snapshot_export is [control] (it allocates).
+  MidiseqBytes* bytes = nullptr;
+  const bool ok =
+    midiseq_engine_snapshot_export(mLoanEngine.load(std::memory_order_relaxed), &bytes, nullptr) ==
+    MIDISEQ_OK;
+  if (ok)
+  {
+    const uint8_t* data = nullptr;
+    size_t size = 0;
+    midiseq_bytes_data(bytes, &data, &size);
+    out.assign(data, data + size);
+  }
+  midiseq_bytes_destroy(bytes);
+  generation = mLoanGeneration.load(std::memory_order_relaxed);
+  mLoan.store(kLoanNone, std::memory_order_release);
+  if (ok) mStats.runtimeExports.fetch_add(1, std::memory_order_relaxed);
+  return ok;
+}
+
 void EngineRunner::Service()
 {
   MidiseqPatch* patch = nullptr;
@@ -246,6 +275,7 @@ void EngineRunner::AdoptPending()
     mActive = next;
     mStarted = false;
     mAppliedControls = 0xFFFFFFFFu;
+    mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);
   }
   if (!mActive) return;
   // A full retired ring defers the adoption: taking the patch now would leave
@@ -259,7 +289,10 @@ void EngineRunner::AdoptPending()
     else if (MidiseqPatch* patch = mPendingPatch.exchange(nullptr, std::memory_order_acq_rel))
     {
       if (midiseq_engine_swap_patch(mActive, &patch) == MIDISEQ_OK)
+      {
         mStats.patchesAdopted.fetch_add(1, std::memory_order_relaxed);
+        mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);
+      }
       else
         mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
       mRetiredPatches.Push(patch);  // the previous patch (or, on error, the refused one)
@@ -288,6 +321,7 @@ void EngineRunner::ApplyControls(MidiseqEngine* engine, bool force)
   if (midiseq_engine_set_controls(engine, &c) != MIDISEQ_OK)
     mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
   mAppliedControls = generation;
+  mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);  // actions, voice: in the runtime
 }
 
 int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOut* out, int capacity)
@@ -301,6 +335,12 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
   mMarkCount = 0;
   mReleaseCount = 0;
+  // While the engine is lent for a runtime export (TakeRuntimeExport, on the
+  // control side) this block doesn't touch it: mActive is hidden, so nothing
+  // adopts, starts, renders or stops. It was lent stopped with no note held.
+  const bool lent = mLoan.load(std::memory_order_acquire) == kLoanLent;
+  MidiseqEngine* const held = mActive;
+  if (lent) mActive = nullptr;
 
   const bool reset = mResetRequested.load(std::memory_order_relaxed) && frames > 0 &&
                      mResetRequested.exchange(false, std::memory_order_acquire);
@@ -319,9 +359,10 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     // does the host MIDI input queued for it. HostTransport plans nothing.
     if (panic) mPanicRequested.store(true, std::memory_order_release);
     Finish();
+    mActive = held;
     return 0;
   }
-  AdoptPending();
+  if (!lent) AdoptPending();
 
   const TransportPlan plan = mTransport.Plan(time, frames);
   const uint32_t ev = plan.events;
@@ -404,12 +445,41 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   if (mAuditioning) RenderAudition(frames, plan.beatsPerSample);
   StampInputs(plan);
   Finish();
+  if (lent)
+  {
+    // the host played while the export ran: the start waits for the engine
+    // (the next block starts it from the host's position), counted
+    if (plan.segmentCount > 0) mStats.loanDelayedBlocks.fetch_add(1, std::memory_order_relaxed);
+    mActive = held;
+  }
+  else
+  {
+    Lend();
+  }
   mClock += static_cast<uint64_t>(frames);
   return mOutCount;
 }
 
+void EngineRunner::Lend()
+{
+  // Only at the end of a real-time block that left the engine stopped (no
+  // note held: every stop released them), with nothing waiting to be
+  // adopted. Offline blocks never lend: a render must not wait for the UI.
+  if (!mActive || mStarted || mOffline || mLoan.load(std::memory_order_relaxed) != kLoanRequested ||
+      mPendingEngine.load(std::memory_order_acquire) || mPendingPatch.load(std::memory_order_acquire))
+    return;
+  mLoanEngine.store(mActive, std::memory_order_relaxed);
+  mLoanGeneration.store(mRuntimeGeneration.load(std::memory_order_relaxed),
+                        std::memory_order_relaxed);
+  mLoan.store(kLoanLent, std::memory_order_release);
+}
+
 int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
 {
+  // as in Process: a lent engine is not touched (it holds no note)
+  const bool lent = mLoan.load(std::memory_order_acquire) == kLoanLent;
+  MidiseqEngine* const held = mActive;
+  if (lent) mActive = nullptr;
   mOut = out;
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
@@ -426,6 +496,7 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mReleaseCount = 0;
   mSuspended = false;
   Finish();
+  mActive = held;
   return mOutCount;
 }
 
@@ -474,6 +545,7 @@ void EngineRunner::Start(double beat)
     return;
   }
   mStats.starts.fetch_add(1, std::memory_order_relaxed);
+  mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);
   mStarted = true;
   mStep = -1;
 }

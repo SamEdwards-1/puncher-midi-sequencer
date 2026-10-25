@@ -388,6 +388,7 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
       error = "the saved runtime is invalid: " + std::string(detail.message, detail.message_len);
       return false;
     }
+    out.runtime = state.runtime;
   }
   return true;
 }
