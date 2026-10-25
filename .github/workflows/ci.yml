@@ -1,7 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main, 'rust-threads*']
+    # feature/vst3-plugin: only so vst3-windows runs on the plug-in branch's
+    # pushes (merged lanes); `check` skips them, as before this was added.
+    branches: [main, 'rust-threads*', feature/vst3-plugin]
   pull_request:
 permissions:
   contents: read
@@ -12,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/feature/vst3-plugin'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

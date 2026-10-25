@@ -17,8 +17,8 @@ From the repo root, Windows, no admin:
 | `node scripts/vst3/package-check.mjs [--package <staged dir>]` | The release gates alone, on the build or a staged package |
 
 CI does all of it on `windows-2022` (`.github/workflows/vst3-windows.yml`,
-called from `ci.yml` for pushes to the branches `ci.yml` builds on push, and
-PRs into or out of `feature/vst3-plugin`), and also builds and fully
+called from `ci.yml` for pushes to `main`, `rust-threads*` and
+`feature/vst3-plugin`, and PRs into or out of `feature/vst3-plugin`), and also builds and fully
 validates the dev config.
 
 ## What the gates prove (`scripts/vst3/package-check.mjs`)
