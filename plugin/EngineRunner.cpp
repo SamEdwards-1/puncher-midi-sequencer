@@ -48,19 +48,16 @@ EngineRunner::~EngineRunner()
   midiseq_engine_destroy(mPendingEngine.exchange(nullptr));
   midiseq_engine_destroy(mRetiredEngine.exchange(nullptr));
   midiseq_patch_destroy(mPendingPatch.exchange(nullptr));
-  midiseq_snapshot_destroy(mPendingSnapshot.exchange(nullptr));
   MidiseqPatch* patch = nullptr;
   while (mRetiredPatches.Pop(patch)) midiseq_patch_destroy(patch);
-  MidiseqSnapshot* snapshot = nullptr;
-  while (mRetiredSnapshots.Pop(snapshot)) midiseq_snapshot_destroy(snapshot);
 }
 
-MidiseqEngine* EngineRunner::CreateEngine(MidiseqPatch** patch)
+MidiseqEngine* EngineRunner::CreateEngine(MidiseqPatch** patch, uint32_t seed)
 {
   MidiseqEngineConfig config{};
   config.struct_size = sizeof(MidiseqEngineConfig);
   config.abi_version = MIDISEQ_ABI_VERSION;
-  config.seed = kSeed;
+  config.seed = seed;
   config.event_capacity = kEngineEvents;
   config.accent_amount = mControls.accentAmount;
   MidiseqEngine* engine = nullptr;
@@ -90,20 +87,43 @@ MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch)
   }
   // First patch: the engine, at the seed, handed over whole. On failure
   // `patch` is still the caller's (create leaves it on error).
-  MidiseqEngine* engine = CreateEngine(&patch);
+  MidiseqEngine* engine = CreateEngine(&patch, mSeed);
   if (!engine) return MIDISEQ_ERR_ALLOCATION;
   mPendingEngine.store(engine, std::memory_order_release);
   mCreated = true;
   return MIDISEQ_OK;
 }
 
-MidiseqResult EngineRunner::SubmitSnapshot(const uint8_t* bytes, size_t length, MidiseqError* error)
+MidiseqResult EngineRunner::SubmitRestore(MidiseqPatch*& patch, MidiseqSnapshot*& snapshot,
+                                          uint32_t seed)
 {
-  if (!mCreated) return MIDISEQ_ERR_STATE;
-  MidiseqSnapshot* snapshot = nullptr;
-  const MidiseqResult prepared = midiseq_snapshot_prepare(bytes, length, &snapshot, error);
-  if (prepared != MIDISEQ_OK) return prepared;
-  midiseq_snapshot_destroy(mPendingSnapshot.exchange(snapshot, std::memory_order_acq_rel));
+  if (!patch) return MIDISEQ_ERR_NULL;
+  // A new engine at the restored seed, not a reseed of the old one: the ABI
+  // has no reseed, and nothing of the previous project's runtime survives.
+  MidiseqEngine* engine = CreateEngine(&patch, seed);
+  if (!engine) return MIDISEQ_ERR_ALLOCATION;
+  if (snapshot)
+  {
+    // Adopted here, before the handoff, while this thread still owns the
+    // engine: one slot carries engine, patch and runtime together, so the
+    // process thread can never apply the snapshot to the engine it replaces.
+    // A new engine holds no note, so the swap can't be refused; the handle
+    // comes back holding the new engine's initial state.
+    if (midiseq_engine_swap_snapshot(engine, &snapshot) != MIDISEQ_OK)
+    {
+      midiseq_engine_destroy(engine);
+      return MIDISEQ_ERR_STATE;
+    }
+    midiseq_snapshot_destroy(snapshot);
+    snapshot = nullptr;
+  }
+  // An edit the process thread hasn't taken belongs to the project being
+  // replaced: dropped. One it took already applied to the old engine.
+  midiseq_patch_destroy(mPendingPatch.exchange(nullptr, std::memory_order_acq_rel));
+  // An engine never taken (the first one, or an earlier restore) is ours again.
+  midiseq_engine_destroy(mPendingEngine.exchange(engine, std::memory_order_acq_rel));
+  mSeed = seed;
+  mCreated = true;
   return MIDISEQ_OK;
 }
 
@@ -192,8 +212,6 @@ void EngineRunner::Service()
 {
   MidiseqPatch* patch = nullptr;
   while (mRetiredPatches.Pop(patch)) midiseq_patch_destroy(patch);
-  MidiseqSnapshot* snapshot = nullptr;
-  while (mRetiredSnapshots.Pop(snapshot)) midiseq_snapshot_destroy(snapshot);
   midiseq_engine_destroy(mRetiredEngine.exchange(nullptr, std::memory_order_acq_rel));
 }
 
@@ -201,13 +219,35 @@ void EngineRunner::Service()
 
 void EngineRunner::AdoptPending()
 {
-  if (!mActive)
+  if (mPendingEngine.load(std::memory_order_relaxed))
   {
-    mActive = mPendingEngine.exchange(nullptr, std::memory_order_acq_rel);
-    if (!mActive) return;
+    // The first engine, or a restored one (#429). The engine it replaces goes
+    // back through the one retired slot; while that is still full the
+    // adoption waits, and so do patches behind it (they belong to the new
+    // engine, not this one).
+    if (mActive && mRetiredEngine.load(std::memory_order_acquire))
+    {
+      mStats.adoptionsDeferred.fetch_add(1, std::memory_order_relaxed);
+      return;
+    }
+    MidiseqEngine* next = mPendingEngine.exchange(nullptr, std::memory_order_acq_rel);
+    if (mActive)
+    {
+      // A restore releases every held note, audition included, at the block
+      // start; the old project's queued step goes with it. Playback carries
+      // on from the host's position (as a patch adopted mid-play does), from
+      // the restored seed.
+      if (mAuditioning || mAuditionReleaseOwed) EndAudition(0);
+      ReleaseAt(0, false);
+      mQueued.store(0, std::memory_order_relaxed);
+      mRetiredEngine.store(mActive, std::memory_order_release);
+      mStats.restoresAdopted.fetch_add(1, std::memory_order_relaxed);
+    }
+    mActive = next;
     mStarted = false;
     mAppliedControls = 0xFFFFFFFFu;
   }
+  if (!mActive) return;
   // A full retired ring defers the adoption: taking the patch now would leave
   // its predecessor with nowhere to go but a free on this thread.
   if (mPendingPatch.load(std::memory_order_relaxed))
@@ -226,29 +266,6 @@ void EngineRunner::AdoptPending()
     }
   }
   ApplyControls(mActive, false);
-  if (mPendingSnapshot.load(std::memory_order_relaxed))
-  {
-    if (mRetiredSnapshots.Full())
-    {
-      mStats.adoptionsDeferred.fetch_add(1, std::memory_order_relaxed);
-    }
-    else if (MidiseqSnapshot* snapshot =
-               mPendingSnapshot.exchange(nullptr, std::memory_order_acq_rel))
-    {
-      // swap_snapshot refuses while a note is held: release first, at the
-      // block start. The restored state is a stopped one: the next start
-      // still resets to the seed (#429's decision, see Start).
-      if (mAuditioning || mAuditionReleaseOwed) EndAudition(0);
-      ReleaseAt(0, false);
-      if (midiseq_engine_swap_snapshot(mActive, &snapshot) == MIDISEQ_OK)
-        mStats.snapshotsAdopted.fetch_add(1, std::memory_order_relaxed);
-      else
-      {
-        mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
-      }
-      mRetiredSnapshots.Push(snapshot);
-    }
-  }
 }
 
 void EngineRunner::ApplyControls(MidiseqEngine* engine, bool force)

@@ -135,8 +135,9 @@ shows state restores ≥ 1 and failures 0.
 Since #429 the chunk carries the patch, the controls and the engine's
 stopped runtime, and restores with no editor (`plugin/StateChunk.h`). The
 host report shows `stateRestores`, `stateRestoreFailures` and `stateError`.
-"Plays the same" (S1) needs #427's engine playback in the build; record
-which build you used.
+Track 2's notes come from the engine (#427) and a restored project starts
+from its saved seed, so S1 can judge "plays the same"; record which build
+you used.
 
 1. **S1 Reopen with the editor never opened**: edit the tempo, three steps
    and a voice's rhythm, turn on Flip, close the editor, note what track 2

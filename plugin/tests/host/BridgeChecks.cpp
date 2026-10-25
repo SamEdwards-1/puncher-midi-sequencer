@@ -819,6 +819,48 @@ void RunStateChecks(VST3::Hosting::Module& module, HostApplication& host, const 
   Check(Status(host, c)["revision"] == 2 && SaveState(b) == saved,
         "an edit on the duplicate leaves the original's state alone");
 
+  // --- the restored instance plays: B's editor never opened, yet from the
+  // host's play it sends exactly what a fresh instance given the same
+  // document and controls through its editor sends (#429 through #427's
+  // runner: the restored engine starts from the saved seed)
+  {
+    Instance fresh;
+    if (!Create(module, host, fresh))
+    {
+      Check(false, "create the fresh comparison instance");
+    }
+    else
+    {
+      Client given{host, fresh};
+      given.Hello();
+      given.Send({{"type", "patch"}, {"baseRevision", 0}, {"patch", euclid["patch"]},
+                  {"engine", euclid["message"]}});
+      given.Send({{"type", "actions"}, {"actions", {{"flip", true}}}});
+      Lockstep play{b, fresh};
+      for (Instance* inst : {&b, &fresh}) inst->ctx.state &= ~ProcessContext::kPlaying;
+      play.Run(2);
+      for (Instance* inst : {&b, &fresh})
+      {
+        inst->ctx.state |= ProcessContext::kPlaying;
+        inst->ctx.projectTimeMusic = 0.;
+        inst->ctx.projectTimeSamples = 0;
+      }
+      play.comparing = true;
+      play.Run(400);  // ~4.3 s at 120 BPM
+      std::printf("restored vs fresh: %d blocks, %d with MIDI, %d diverged\n", play.blocks,
+                  play.events, play.diverged);
+      Check(play.events > 10 && play.diverged == 0 &&
+              Status(host, b)["webviewsOpened"] == 0,
+            "restored with the editor never opened, B plays exactly what a fresh instance given "
+            "the same document plays");
+      fresh.ctx.state &= ~ProcessContext::kPlaying;
+      Block(fresh);
+      Destroy(fresh);
+    }
+    b.ctx.state &= ~ProcessContext::kPlaying;
+    Block(b);
+  }
+
   // --- an older file version, migrated on restore
   // a file from before a voice's Length became its Gate (version 6 and older)
   std::string older;

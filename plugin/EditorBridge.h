@@ -173,11 +173,13 @@ public:
    *  engine's stopped runtime. Control side. */
   SavedState Save() const;
   /**
-   * Adopts a prepared restore in one step (#429): a fresh engine at the
-   * restored seed with its patch and runtime, the document and the
-   * controls; the revision moves on and a connected editor gets the patch.
-   * A restore without a document keeps the patch and engine and sets the
-   * controls. Takes the handles it uses. False changes nothing.
+   * Adopts a prepared restore in one step (#429): the document and the
+   * controls here, and a new engine at the restored seed with its patch and
+   * runtime handed to EngineRunner (SubmitRestore), which the process thread
+   * adopts at its next block, releasing every held note. The revision moves
+   * on and a connected editor gets the patch. A restore without a document
+   * keeps the patch and engine and sets the controls. Takes the handles it
+   * uses. False changes nothing.
    */
   bool Restore(PreparedRestore& restore, std::vector<std::string>& out);
 

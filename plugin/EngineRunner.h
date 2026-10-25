@@ -7,7 +7,8 @@
 //   control side (main thread)            process thread (host callback)
 //   SubmitPatch: prepare ──pending patch──▶ swap_patch at the block start
 //   Service: destroy    ◀─retired ring──── the previous patch
-//   SubmitSnapshot      ──pending snapshot▶ release notes, swap_snapshot
+//   SubmitRestore: create ──pending engine▶ release notes, replace the engine
+//   Service: destroy    ◀─retired engine── the engine a restore replaced
 //   SetControls/Listening/QueueStep/RequestPanic/RequestReset: atomics
 //   SubmitAudition: one shared slot ───────▶ copied at the next block (#428)
 //   PopInput       ◀──input ring────────── host MIDI in, stamped (#428)
@@ -20,7 +21,7 @@
 //   on the process thread.
 // - No note is left stuck. Notes are released (stop, at the sample the
 //   discontinuity falls on) before every restart, stop, seek, loop wrap,
-//   panic, snapshot adoption, reset and bypass; `midiseq_engine_start` is
+//   panic, restore, reset and bypass; `midiseq_engine_start` is
 //   refused while a note is held (#439), so a restart can't forget one.
 // - Note ownership (#428) is the browser's shared-output rule
 //   (app/src/services/AllOutDedupe.ts), because the host's one event output
@@ -162,7 +163,7 @@ struct RunnerStats
   std::atomic<uint64_t> forcedNoteOffs{0};    // sent for notes the engine had lost track of
   std::atomic<uint64_t> patchesAdopted{0};
   std::atomic<uint64_t> adoptionsDeferred{0};
-  std::atomic<uint64_t> snapshotsAdopted{0};
+  std::atomic<uint64_t> restoresAdopted{0};   // engines a restore replaced (#429)
   std::atomic<uint64_t> queuedApplied{0};
   std::atomic<uint64_t> queuedStale{0};
   std::atomic<uint64_t> engineErrors{0};      // an ABI call failed; should stay 0
@@ -204,11 +205,20 @@ public:
   /** As SubmitPatch for an engine patch already prepared (#429: the patch
    *  derived from a document). Takes `patch` (set to NULL) on MIDISEQ_OK. */
   MidiseqResult SubmitPrepared(MidiseqPatch*& patch);
-  /** The engine's creation seed, the state a restart returns to. */
-  uint32_t Seed() const { return kSeed; }
-  /** As SubmitPatch for a `restore` message (#429's state chunks). Needs an
-   *  engine; MIDISEQ_ERR_STATE before the first patch. */
-  MidiseqResult SubmitSnapshot(const uint8_t* bytes, size_t length, MidiseqError* error);
+  /** The engine's creation seed, the state a restart returns to: kSeed, or
+   *  the last restore's. Control side. */
+  uint32_t Seed() const { return mSeed; }
+  /**
+   * A restored project (#429): a new engine at `seed` with `patch` and, if
+   * given, the saved runtime `snapshot` (EditorBridge::Restore). The process
+   * thread adopts it whole at its next block start, after releasing every
+   * held note, and retires the engine it replaces. Whatever the snapshot
+   * holds, the next start resets to `seed` (Start), so a restored project
+   * plays what a fresh instance given the same document plays. Takes both
+   * handles (set to NULL) on MIDISEQ_OK; an edit not yet adopted is
+   * dropped. Works before the first patch (an editor never opened).
+   */
+  MidiseqResult SubmitRestore(MidiseqPatch*& patch, MidiseqSnapshot*& snapshot, uint32_t seed);
   void SetControls(const RunnerControls& controls);
   /** Voices whose note-ons are not sent: the muted ones, and all but `solo`
    *  (-1 none). Not the browser's mechanism; see the invariants above. */
@@ -321,17 +331,15 @@ private:
   void Finish();
 
   // control side
-  MidiseqEngine* CreateEngine(MidiseqPatch** patch);
+  MidiseqEngine* CreateEngine(MidiseqPatch** patch, uint32_t seed);
 
   RunnerStats mStats;
 
   // handoff slots (written by one side, taken by the other with exchange)
   std::atomic<MidiseqEngine*> mPendingEngine{nullptr};
   std::atomic<MidiseqPatch*> mPendingPatch{nullptr};
-  std::atomic<MidiseqSnapshot*> mPendingSnapshot{nullptr};
   std::atomic<MidiseqEngine*> mRetiredEngine{nullptr};
   Ring<MidiseqPatch*, 16> mRetiredPatches;
-  Ring<MidiseqSnapshot*, 4> mRetiredSnapshots;
 
   // control -> process requests and settings
   std::atomic<uint32_t> mControlsGeneration{0};  // seqlock: odd while writing
@@ -359,6 +367,7 @@ private:
 
   // control side only
   bool mCreated = false;
+  uint32_t mSeed = kSeed;
   RunnerControls mControls;
 
   // process thread only

@@ -326,12 +326,12 @@ std::vector<Ev> Window(const std::vector<Ev>& events, int64_t from, int64_t to, 
  * off, note-offs only for notes sent), and only those before `samples`.
  */
 std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t samples,
-                       double rate, double tempo)
+                       double rate, double tempo, uint32_t seed = EngineRunner::kSeed)
 {
   std::vector<Ev> out;
   MidiseqPatch* patch = nullptr;
   midiseq_patch_prepare(bytes.data(), bytes.size(), &patch, nullptr);
-  MidiseqEngineConfig config{sizeof(MidiseqEngineConfig), MIDISEQ_ABI_VERSION, EngineRunner::kSeed,
+  MidiseqEngineConfig config{sizeof(MidiseqEngineConfig), MIDISEQ_ABI_VERSION, seed,
                              EngineRunner::kEngineEvents, 20.};
   MidiseqEngine* engine = nullptr;
   midiseq_engine_create(&config, &patch, &engine);
@@ -386,6 +386,52 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
   midiseq_engine_destroy(engine);
   std::stable_sort(out.begin(), out.end(), [](const Ev& a, const Ev& b) { return a.sample < b.sample; });
   return out;
+}
+
+MidiseqPatch* Prepared(const std::vector<uint8_t>& bytes)
+{
+  MidiseqPatch* patch = nullptr;
+  midiseq_patch_prepare(bytes.data(), bytes.size(), &patch, nullptr);
+  return patch;
+}
+
+/** A saved runtime (#429's RUNT): an engine on `bytes` played `beats` from
+ *  the seed, stopped and exported, as a project saved after playing. */
+std::vector<uint8_t> PlayedRuntime(const std::vector<uint8_t>& bytes, double beats)
+{
+  MidiseqPatch* patch = Prepared(bytes);
+  MidiseqEngineConfig config{sizeof(MidiseqEngineConfig), MIDISEQ_ABI_VERSION, EngineRunner::kSeed,
+                             EngineRunner::kEngineEvents, 20.};
+  MidiseqEngine* engine = nullptr;
+  midiseq_engine_create(&config, &patch, &engine);
+  midiseq_engine_start(engine, 0., MIDISEQ_NONE);
+  std::vector<MidiseqEvent> buf(EngineRunner::kEngineEvents);
+  MidiseqRender r{};
+  while (midiseq_engine_render(engine, beats, 1u << 30, buf.data(), static_cast<uint32_t>(buf.size()),
+                               &r) == MIDISEQ_PARTIAL)
+  {
+  }
+  uint32_t written = 0;
+  midiseq_engine_stop(engine, beats, buf.data(), static_cast<uint32_t>(buf.size()), &written);
+  MidiseqBytes* exported = nullptr;
+  std::vector<uint8_t> out;
+  if (midiseq_engine_snapshot_export(engine, &exported, nullptr) == MIDISEQ_OK)
+  {
+    const uint8_t* data = nullptr;
+    size_t size = 0;
+    midiseq_bytes_data(exported, &data, &size);
+    out.assign(data, data + size);
+  }
+  midiseq_bytes_destroy(exported);
+  midiseq_engine_destroy(engine);
+  return out;
+}
+
+MidiseqSnapshot* Snapshot(const std::vector<uint8_t>& runtime)
+{
+  MidiseqSnapshot* snapshot = nullptr;
+  midiseq_snapshot_prepare(runtime.data(), runtime.size(), &snapshot, nullptr);
+  return snapshot;
 }
 
 void Diff(const std::vector<Ev>& got, const std::vector<Ev>& want)
@@ -815,6 +861,13 @@ void the_process_thread_never_allocates_or_frees()
   runner->SubmitPatch(gDemo.data(), gDemo.size(), nullptr);  // control side: allowed
   const long before = gHeapCalls;
   host.Run(*runner, 24000, {512});  // adopts it on the process thread
+  {
+    // a restore (#429), prepared and created on the control side
+    MidiseqPatch* restored = Prepared(gRandom);
+    MidiseqSnapshot* runtime = Snapshot(PlayedRuntime(gRandom, 2.));
+    runner->SubmitRestore(restored, runtime, 3);
+  }
+  host.Run(*runner, 24000, {512});  // released and adopted on the process thread
   host.tempo = 97.;
   host.Run(*runner, 24000, {512});
   runner->RequestPanic();
@@ -855,8 +908,8 @@ void the_process_thread_never_allocates_or_frees()
   host.Run(*runner, 2048, {512});
   char what[200];
   snprintf(what, sizeof(what),
-           "play, seek, loop wraps, patch adoption, tempo change, panic, bypass, stop, host input, "
-           "audition: %ld heap calls on the process thread",
+           "play, seek, loop wraps, patch adoption, restore, tempo change, panic, bypass, stop, host "
+           "input, audition: %ld heap calls on the process thread",
            gHeapCalls);
   Check(gHeapCalls == 0 && before == 0, what);
 }
@@ -958,6 +1011,107 @@ void a_step_queued_in_an_old_epoch_is_dropped()
   host.ppq = 20.;  // a seek in between
   host.Block(*runner, 512);
   Check(runner->Stats().queuedStale.load() == 1, "one queued before a seek is dropped as stale");
+}
+
+// --- #429: a restored project through the runner ----------------------------
+
+void a_restored_project_plays_from_its_seed_not_from_its_saved_runtime()
+{
+  // An instance whose editor never opened gets only setState: no patch has
+  // reached the runner before the restore. The chunk's runtime was saved
+  // after playing (its RNG moved on); the first play must still be the one a
+  // fresh instance given the same document plays (#429/#441: a restart
+  // returns to the seed).
+  const std::vector<uint8_t> runtime = PlayedRuntime(gRandom, 3.);
+  Check(!runtime.empty(), "a played engine's runtime exports");
+  const auto want = Oracle(gRandom, 4., 4 * 24000, 48000., 120.);
+  for (const uint32_t seed : {EngineRunner::kSeed, 7u})
+  {
+    auto runner = std::make_unique<EngineRunner>();
+    runner->RequestReset(48000.);
+    MidiseqPatch* patch = Prepared(gRandom);
+    MidiseqSnapshot* snapshot = Snapshot(runtime);
+    const MidiseqResult r = runner->SubmitRestore(patch, snapshot, seed);
+    Check(r == MIDISEQ_OK && !patch && !snapshot && runner->HasEngine() && runner->Seed() == seed,
+          "a restore before any patch creates the engine and takes the handles");
+    Host host;
+    host.ppq = 4.;
+    host.Run(*runner, 4 * 24000, {512});
+    const auto seeded = Oracle(gRandom, 4., 4 * 24000, 48000., 120., seed);
+    char what[160];
+    snprintf(what, sizeof(what),
+             "restored at seed %u, editor never opened: plays what a fresh engine at that seed plays",
+             seed);
+    if (!(host.events == seeded)) Diff(host.events, seeded);
+    Check(host.events == seeded && (seed == EngineRunner::kSeed) == (seeded == want), what);
+  }
+}
+
+void a_restore_while_playing_releases_held_notes_then_plays_the_restored_patch()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  int guard = 0;
+  do host.Block(*runner, 512);
+  while (runner->Stats().sounding.load() == 0 && ++guard < 400);
+  const uint32_t sounding = runner->Stats().sounding.load();
+  const double beat = host.ppq;
+  const int64_t from = host.samples;
+  MidiseqPatch* patch = Prepared(gRandom);
+  MidiseqSnapshot* snapshot = nullptr;
+  runner->SubmitRestore(patch, snapshot, EngineRunner::kSeed);
+  host.Run(*runner, 2 * 24000, {512});
+  const std::vector<Ev> slice = Window(host.events, from, host.samples);
+  int leading = 0;
+  while (leading < static_cast<int>(slice.size()) && IsOff(slice[leading]) && slice[leading].sample == 0)
+    leading++;
+  Check(sounding > 0 && leading == static_cast<int>(sounding),
+        "a restore while playing sends one note-off per sounding note, at the block start");
+  const std::vector<Ev> after(slice.begin() + leading, slice.end());
+  const auto want = Oracle(gRandom, beat, 2 * 24000, 48000., 120.);
+  if (!(after == want)) Diff(after, want);
+  Check(after == want && runner->Stats().restoresAdopted.load() == 1,
+        "then the restored patch plays on from the host's position, from the seed");
+  host.playing = false;
+  host.Block(*runner, 512);
+  Check(Stuck(host.events) == 0 && runner->Stats().forcedNoteOffs.load() == 0,
+        "nothing stuck across the restore");
+}
+
+void audition_input_and_transport_still_work_after_a_restore()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.playing = false;
+  host.Block(*runner, 512);
+  MidiseqPatch* patch = Prepared(gRandom);
+  MidiseqSnapshot* snapshot = Snapshot(PlayedRuntime(gRandom, 2.));
+  runner->SubmitRestore(patch, snapshot, EngineRunner::kSeed);
+  host.Block(*runner, 512);
+  runner->Service();  // frees the replaced engine
+  // audition (#428)
+  const std::vector<MidiseqEvent> audition = {Note(0., true, 0, 60), Note(0.5, false, 0, 60)};
+  const int64_t auditionAt = host.samples;
+  runner->SubmitAudition(audition.data(), 2, 1.);
+  host.Run(*runner, 24000, {512});
+  const std::vector<Ev> heard = Window(host.events, auditionAt, host.samples);
+  const std::vector<Ev> wantHeard = {{0, 0x90, 60, 100}, {12000, 0x80, 60, 0}};
+  Check(heard == wantHeard, "after a restore an audition plays and ends");
+  // host MIDI input, for the recorder (#428)
+  runner->QueueInput(10, 0x90, 64, 99);
+  host.Block(*runner, 512);
+  puncher::InputEvent in{};
+  Check(runner->PopInput(in) && in.status == 0x90 && in.data1 == 64 && !in.sequencing,
+        "host input is still stamped and handed on");
+  // the host transport
+  host.playing = true;
+  host.ppq = 0.;
+  const int64_t playAt = host.samples;
+  host.Run(*runner, 2 * 24000, {512});
+  const auto want = Oracle(gRandom, 0., 2 * 24000, 48000., 120.);
+  const std::vector<Ev> played = Window(host.events, playAt, host.samples);
+  if (!(played == want)) Diff(played, want);
+  Check(played == want, "and the host's play starts the restored patch from the seed");
 }
 
 // --- #428: note ownership, panic, audition, host MIDI input -----------------
@@ -1269,6 +1423,9 @@ int main(int argc, char** argv)
   a_panic_releases_everything_and_waits_for_the_next_host_start();
   bypass_releases_held_notes();
   a_step_queued_in_an_old_epoch_is_dropped();
+  a_restored_project_plays_from_its_seed_not_from_its_saved_runtime();
+  a_restore_while_playing_releases_held_notes_then_plays_the_restored_patch();
+  audition_input_and_transport_still_work_after_a_restore();
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
   a_held_key_started_again_sends_its_note_off_first();
   an_audition_releases_its_notes_at_its_length();

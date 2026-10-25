@@ -859,8 +859,15 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
   if (!mAbiMatches) return false;
   if (restore.hasDocument)
   {
-    if (mRunner && mRunner->SubmitPrepared(restore.patch) != MIDISEQ_OK) return false;
-    midiseq_patch_destroy(restore.patch);
+    // The engine is EngineRunner's (#427): the restored patch, runtime and
+    // seed go to it as one new engine, adopted by the process thread at its
+    // next block start with every held note released. It works with the
+    // editor never opened and before any patch, and a restart then returns
+    // to the restored seed (#429/#441's rule, EngineRunner::SubmitRestore).
+    if (mRunner &&
+        mRunner->SubmitRestore(restore.patch, restore.snapshot, restore.seed) != MIDISEQ_OK)
+      return false;
+    midiseq_patch_destroy(restore.patch);  // no runner (tests): validated only
     restore.patch = nullptr;
     midiseq_snapshot_destroy(restore.snapshot);
     restore.snapshot = nullptr;
@@ -873,7 +880,9 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
   if (mRunner) mRunner->SetListening(mControls.mutedMask, mControls.solo);
   if (mRunner) mRunner->SetSendModulationCCs(mControls.sendModulationCCs);
   mCounters.restores++;
-  // An open editor adopts it (and clears its undo history): createPluginStore
+  // Recording (RecordState, the input ring) is not saved state and carries
+  // on. An open editor adopts the patch (and clears its undo history):
+  // createPluginStore.
   if (mConnected && restore.hasDocument) out.push_back(PatchMessage());
   return true;
 }

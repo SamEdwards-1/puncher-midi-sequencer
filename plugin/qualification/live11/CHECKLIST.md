@@ -179,9 +179,9 @@ Since #429 the chunk carries the patch, the controls and the engine's
 stopped runtime, and restores with no editor (format: `plugin/StateChunk.h`).
 The host report (`%LOCALAPPDATA%\Puncher\dev\host-report*.txt`) shows
 `stateRestores`, `stateRestoreFailures` and `stateError` without opening
-anything. Until #427 drives track B from the engine, the notes on B are the
-test figure, so "plays the same" in S1 can only be judged once #427 is in
-the build you test; record which build you used.
+anything. Track B's notes come from the engine (#427), and a restored set
+starts from its saved seed, so in S1 it plays what it played before saving
+from the same position; record which build you used.
 
 3. **S1 Reopen with the editor never opened**: open the editor, change the
    tempo, three steps and a voice's rhythm (Presets), turn on Flip, close

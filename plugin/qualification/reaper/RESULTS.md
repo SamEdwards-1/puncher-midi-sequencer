@@ -37,7 +37,7 @@ decided by the Live 11 results.
 | L9 | Keys reaching the typing box; DPI | 11 | awaiting user pass |
 | L10 | WebView2 data in `%LOCALAPPDATA%\Puncher\dev\WebView2`, nothing beside reaper.exe | 12 | awaiting user pass |
 | — | Project save/reopen: restores ≥ 1, failures 0 | 13 | awaiting user pass |
-| S1 | Reopened with the FX window never opened: report shows the restore; track 2 plays as before (needs #427's engine playback); edits there when opened | 13 | awaiting user pass |
+| S1 | Reopened with the FX window never opened: report shows the restore; track 2 plays as before; edits there when opened | 13 | awaiting user pass |
 | S2 | FX preset on a new track brings the patch; loaded while playing, no stuck notes | 13 | awaiting user pass |
 | S3 | Duplicated track: same patch, edits stay apart | 13 | awaiting user pass |
 | S4 | Corrupt chunk: no crash, fresh state, failure and `stateError` in the report | 13 | awaiting user pass |
