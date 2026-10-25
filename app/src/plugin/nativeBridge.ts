@@ -316,6 +316,11 @@ export class BridgeConnection {
     return this.ready.capabilities.includes(capability)
   }
 
+  /** the request ID the last message sent went with */
+  get lastRequestId() {
+    return this.requestId
+  }
+
   send(message: EditorMessage) {
     this.requestId += 1
     this.bridge.send({

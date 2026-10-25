@@ -4,7 +4,7 @@ import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import { BridgePlayer } from "./BridgePlayer"
 import { PluginStore } from "./createPluginStore"
 import { FakeNativeBridge } from "./fakeNativeBridge"
-import { connect, findNativeBridge } from "./nativeBridge"
+import { connect, EditorWire, findNativeBridge } from "./nativeBridge"
 
 // what a browser session leaves in a shared localStorage: an autosaved patch
 // and the built-in synth chosen as the output
@@ -175,6 +175,39 @@ describe("the plugin editor's composition", () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(sentPatches(bridge)).toHaveLength(3)
     expect(bridge.revision).toBe(6)
+    expect(bridge.patch?.tempo).toBe(99)
+  })
+
+  it("lands the next edit after native refuses the first patch of a fresh instance", async () => {
+    // native's engine refuses the editor's first patch; with no patch of its
+    // own, native has nothing to resync with
+    class RefusesFirstPatch extends FakeNativeBridge {
+      private refused = false
+      override send(message: EditorWire) {
+        if (message.type !== "patch" || this.refused) {
+          super.send(message)
+          return
+        }
+        this.refused = true
+        this.sent.push(message)
+        this.push({
+          type: "error",
+          requestId: message.requestId,
+          code: "invalid",
+          message: "The engine refused the patch",
+          revision: this.revision,
+        })
+      }
+    }
+    const bridge = new RefusesFirstPatch({ deliver: (run) => run() })
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 99 }
+
+    expect(
+      sentPatches(bridge).map((m) => m.type === "patch" && m.baseRevision),
+    ).toEqual([0, 0])
+    expect(bridge.revision).toBe(1)
     expect(bridge.patch?.tempo).toBe(99)
   })
 
