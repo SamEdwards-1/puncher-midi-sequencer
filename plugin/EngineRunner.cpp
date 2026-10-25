@@ -85,6 +85,24 @@ MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch)
   if (!patch) return MIDISEQ_ERR_NULL;
   if (mCreated)
   {
+    // An engine the process thread hasn't adopted yet (the first, or a
+    // restore's) takes the edit here, on this side, before it is handed over
+    // again. Through the patch slot instead, a process thread that read the
+    // engine slot empty just before the restore landed could take the edit
+    // in that same AdoptPending and swap it into the engine being replaced:
+    // the edit lost, the restored patch playing while the bridge acked it.
+    // While the engine is reclaimed here the process thread sees no pending
+    // engine; a loan it makes meanwhile is of the old engine, which
+    // TakeRuntimeExport refuses (mLatestEngine).
+    if (MidiseqEngine* pending = mPendingEngine.exchange(nullptr, std::memory_order_acq_rel))
+    {
+      const MidiseqResult swapped = midiseq_engine_swap_patch(pending, &patch);
+      mPendingEngine.store(pending, std::memory_order_release);
+      if (swapped != MIDISEQ_OK) return swapped;  // `patch` untouched: still the caller's
+      midiseq_patch_destroy(patch);               // the engine's previous patch
+      patch = nullptr;
+      return MIDISEQ_OK;
+    }
     // A patch the process thread never took is replaced, and freed here.
     midiseq_patch_destroy(mPendingPatch.exchange(patch, std::memory_order_acq_rel));
     patch = nullptr;
@@ -95,6 +113,7 @@ MidiseqResult EngineRunner::SubmitPrepared(MidiseqPatch*& patch)
   MidiseqEngine* engine = CreateEngine(&patch, mSeed);
   if (!engine) return MIDISEQ_ERR_ALLOCATION;
   mPendingEngine.store(engine, std::memory_order_release);
+  mLatestEngine = engine;
   mCreated = true;
   return MIDISEQ_OK;
 }
@@ -127,6 +146,7 @@ MidiseqResult EngineRunner::SubmitRestore(MidiseqPatch*& patch, MidiseqSnapshot*
   midiseq_patch_destroy(mPendingPatch.exchange(nullptr, std::memory_order_acq_rel));
   // An engine never taken (the first one, or an earlier restore) is ours again.
   midiseq_engine_destroy(mPendingEngine.exchange(engine, std::memory_order_acq_rel));
+  mLatestEngine = engine;
   mSeed = seed;
   mCreated = true;
   return MIDISEQ_OK;
@@ -262,13 +282,23 @@ void EngineRunner::RequestRuntimeExport()
 
 bool EngineRunner::TakeRuntimeExport(std::vector<uint8_t>& out, uint64_t& generation)
 {
-  if (mLoan.load(std::memory_order_acquire) != kLoanLent) return false;
-  // The process thread lent this engine stopped and won't touch it until the
-  // loan ends below; snapshot_export is [control] (it allocates).
+  // Lent -> exporting: from here the process thread can no longer take the
+  // engine back (Process), so it stays untouched until the loan ends below.
+  uint32_t lent = kLoanLent;
+  if (!mLoan.compare_exchange_strong(lent, kLoanExporting, std::memory_order_acq_rel)) return false;
+  MidiseqEngine* const engine = mLoanEngine.load(std::memory_order_relaxed);
+  if (engine != mLatestEngine)
+  {
+    // Lent before a restore this side has since submitted (OnIdle adopts a
+    // host restore before ServiceRuntime): the old project's runtime must
+    // not be saved beside the restored document. Returned unexported; the
+    // adoption moves the generation, so the next request lends the new one.
+    mLoan.store(kLoanNone, std::memory_order_release);
+    return false;
+  }
+  // snapshot_export is [control] (it allocates).
   MidiseqBytes* bytes = nullptr;
-  const bool ok =
-    midiseq_engine_snapshot_export(mLoanEngine.load(std::memory_order_relaxed), &bytes, nullptr) ==
-    MIDISEQ_OK;
+  const bool ok = midiseq_engine_snapshot_export(engine, &bytes, nullptr) == MIDISEQ_OK;
   if (ok)
   {
     const uint8_t* data = nullptr;
@@ -306,6 +336,11 @@ void EngineRunner::AdoptPending()
       return;
     }
     MidiseqEngine* next = mPendingEngine.exchange(nullptr, std::memory_order_acq_rel);
+    // Empty after all: SubmitPrepared reclaimed the pending engine between
+    // the load above and this exchange, to give it an edit, and hands it
+    // back shortly. Keep the active engine (retiring it here would leave
+    // nothing playing) and look again next block.
+    if (!next) return;
     if (mActive)
     {
       // A restore releases every held note, audition included, at the block
@@ -463,7 +498,8 @@ void EngineRunner::QueueParam(int32_t offset, uint32_t id, double normalized)
 void EngineRunner::FlushParams()
 {
   // as in Process: a lent engine is not touched; its controls wait (dirty)
-  const bool lent = mLoan.load(std::memory_order_acquire) == kLoanLent;
+  const uint32_t loan = mLoan.load(std::memory_order_acquire);
+  const bool lent = loan == kLoanLent || loan == kLoanExporting;
   MidiseqEngine* const held = mActive;
   if (lent) mActive = nullptr;
   TakeControlEdits();
@@ -515,10 +551,26 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
   mMarkCount = 0;
   mReleaseCount = 0;
-  // While the engine is lent for a runtime export (TakeRuntimeExport, on the
-  // control side) this block doesn't touch it: mActive is hidden, so nothing
-  // adopts, starts, renders or stops. It was lent stopped with no note held.
-  const bool lent = mLoan.load(std::memory_order_acquire) == kLoanLent;
+  // The runtime-export loan (EngineRunner.h). A block that needs the engine
+  // (offline, or the host playing) takes back a loan the control side hasn't
+  // begun exporting, so a start never waits for OnIdle; the request stands
+  // and the next stopped block lends again. Offline waits out an export in
+  // progress (a bounded few microseconds on the control side, which runs on
+  // its own; the host waits for an offline render anyway). In real time an
+  // export in progress hides the engine for this block: nothing adopts,
+  // starts, renders or stops (counted as loanDelayedBlocks). It was lent
+  // stopped with no note held.
+  uint32_t loan = mLoan.load(std::memory_order_acquire);
+  if (loan == kLoanLent && (offline || (time.state & HostTime::kPlaying)) &&
+      mLoan.compare_exchange_strong(loan, kLoanRequested, std::memory_order_acq_rel))
+    loan = kLoanRequested;
+  if (offline)
+    while (loan == kLoanExporting)
+    {
+      std::this_thread::yield();
+      loan = mLoan.load(std::memory_order_acquire);
+    }
+  const bool lent = loan == kLoanLent || loan == kLoanExporting;
   MidiseqEngine* const held = mActive;
   if (lent) mActive = nullptr;
 
@@ -633,8 +685,8 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   Finish();
   if (lent)
   {
-    // the host played while the export ran: the start waits for the engine
-    // (the next block starts it from the host's position), counted
+    // the host played while an export was running: the start waits for the
+    // engine (the next block starts it from the host's position), counted
     if (plan.segmentCount > 0) mStats.loanDelayedBlocks.fetch_add(1, std::memory_order_relaxed);
     mActive = held;
   }
@@ -663,7 +715,8 @@ void EngineRunner::Lend()
 int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
 {
   // as in Process: a lent engine is not touched (it holds no note)
-  const bool lent = mLoan.load(std::memory_order_acquire) == kLoanLent;
+  const uint32_t loan = mLoan.load(std::memory_order_acquire);
+  const bool lent = loan == kLoanLent || loan == kLoanExporting;
   MidiseqEngine* const held = mActive;
   if (lent) mActive = nullptr;
   mOut = out;
