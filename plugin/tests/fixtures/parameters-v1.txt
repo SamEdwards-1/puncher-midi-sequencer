@@ -9,4 +9,4 @@
 6	Mute 3	toggle	0	1	0	
 7	Mute 4	toggle	0	1	0	
 8	Solo	list	0	4	0	
-9	Accent	integer	0	64	20	vel
+9	Accent	integer	1	64	20	vel

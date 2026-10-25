@@ -35,6 +35,8 @@
 import {
   EngineActions,
   EngineEvent,
+  MAX_ACCENT_AMOUNT,
+  MIN_ACCENT_AMOUNT,
   PatchJSON,
   paceBeats,
   StepIndex,
@@ -53,6 +55,12 @@ import {
   type NativeControls,
   type NativeMessage,
 } from "./nativeBridge"
+
+// Native accepts an accent of 0 (CTRL, the wire), the editor's settings
+// only 1-64. Held here as the editor shows it, so the settings' clamp
+// can't differ from it and come back as an edit (a host gesture, #430).
+const editorAccent = (amount: number) =>
+  Math.min(MAX_ACCENT_AMOUNT, Math.max(MIN_ACCENT_AMOUNT, Math.round(amount)))
 
 /** A step's events as previewStep's wire events: notes and CCs only. */
 export const auditionEvents = (events: EngineEvent[]): AuditionWireEvent[] => {
@@ -143,7 +151,7 @@ export class BridgePlayer implements Player {
     this.soloVoice = ready.controls.solo
     this.mutedVoices = [...ready.controls.muted]
     if (ready.controls.accentAmount !== undefined) {
-      this.accentAmount = ready.controls.accentAmount
+      this.accentAmount = editorAccent(ready.controls.accentAmount)
       this.skipStartupAccent = true
     }
     makeObservable<BridgePlayer, "receive">(this, {
@@ -258,7 +266,7 @@ export class BridgePlayer implements Player {
     if (!sameList(controls.muted, this.mutedVoices))
       this.mutedVoices = [...controls.muted]
     if (controls.accentAmount !== undefined)
-      this.accentAmount = controls.accentAmount
+      this.accentAmount = editorAccent(controls.accentAmount)
   }
 
   // === Settings: patch, actions, outputs, step ===

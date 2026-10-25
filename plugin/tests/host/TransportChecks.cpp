@@ -18,6 +18,8 @@
 // (plugin/qualification/, the "Host transport" rows).
 #include "HostSim.h"
 
+#include "pluginterfaces/vst/ivsteditcontroller.h"  // IMidiMapping
+
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 using Json = nlohmann::ordered_json;
@@ -150,8 +152,9 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
 }
 
 // === Host MIDI (#428) =======================================================
-// Input from the plug-in's own track (a note event and a CC through
-// IMidiMapping) reaches the editor's side stamped and is never echoed;
+// Input from the plug-in's own track (a note event, and a CC: none reaches
+// this build from a DAW, as IMidiMapping assigns none, so the CC is pushed on
+// the wrapper's parameter) reaches the editor's side stamped and is never echoed;
 // panic sends note-offs then All Notes Off per used channel; an audition
 // plays while stopped with exact note ownership, ends at its length and at
 // stopPreview, and is refused while playing; input while the editor is
@@ -204,13 +207,30 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
   Json input, transport;
   drain(input, transport);
 
-  // --- input while stopped: a CC (IMidiMapping) and a note, in sample order --
+  // --- CC input: what a DAW can send at all ----------------------------------
+  // A DAW turns a track's CC into input only through the parameter that
+  // IMidiMapping assigns it. CMakeLists.txt sets VST3_NUM_CC_CHANS=0, so
+  // iPlug2 assigns none on any channel and no CC reaches the plug-in from a
+  // DAW (README "Host MIDI"). This expectation changes with that define; the
+  // check stops a pushed wrapper parameter (below) passing for DAW CC input.
+  constexpr bool kDawCcInput = false;  // VST3_NUM_CC_CHANS > 0
+  FUnknownPtr<IMidiMapping> mapping(sim.component);
+  ParamID ccTag = 0;
+  const bool mapped = mapping && mapping->getMidiControllerAssignment(0, 0, 74, ccTag) == kResultTrue;
+  Check(mapped == kDawCcInput, kDawCcInput ? "host MIDI: IMidiMapping assigns CC 74 on channel 1 (DAW CC input)"
+                                          : "host MIDI: IMidiMapping assigns no CC (VST3_NUM_CC_CHANS 0): a DAW "
+                                            "sends this build no CC input");
+
+  // --- input while stopped: a CC and a note, in sample order -----------------
   Event first = noteOn(100, 64, 100.f / 127.f);
   sim.in.addEvent(first);
   ParameterChanges params(4);
   int32 index = 0;
-  // kMIDICCParamStartIdx (65538) + channel 0 * 130 + CC 74 (IPlugVST3.cpp)
-  if (IParamValueQueue* queue = params.addParameterData(65538 + 74, index))
+  // the CC's parameter: IMidiMapping's when it assigns one, else the
+  // wrapper's own (kMIDICCParamStartIdx 65538 + channel 0 * 130 + CC 74,
+  // IPlugVST3.cpp), which no DAW sends while it assigns none
+  if (!mapped) ccTag = 65538 + 74;
+  if (IParamValueQueue* queue = params.addParameterData(ccTag, index))
     queue->addPoint(50, 64.5 / 127., index);  // iPlug2 truncates value * 127
   sim.data.inputParameterChanges = &params;
   const size_t before = sim.events.size();
@@ -225,7 +245,9 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
                          input[1]["step"].is_null();
   if (input.is_array() && input.size() == 2)
     std::printf("host MIDI: a host velocity of 100/127 arrives as %d\n", input[1]["data"][2].get<int>());
-  Check(stoppedOk, "host MIDI: stopped, a CC and a note reach the editor in sample order, on no step");
+  Check(stoppedOk, mapped ? "host MIDI: stopped, a CC and a note reach the editor in sample order, on no step"
+                          : "host MIDI: stopped, a CC pushed on the wrapper's CC parameter (no DAW path) and a "
+                            "note reach the editor in sample order, on no step");
 
   // --- input while playing: stamped with the engine's step and the epoch ----
   SetPlaying(sim, true);

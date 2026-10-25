@@ -39,7 +39,7 @@ const Expected kExpected[] = {
   {"Hold", 1, 0., ""},   {"Sync", 1, 0., ""},   {"Flip", 1, 0., ""},
   {"Transpose", 1, 0., ""}, {"Mute 1", 1, 0., ""}, {"Mute 2", 1, 0., ""},
   {"Mute 3", 1, 0., ""}, {"Mute 4", 1, 0., ""}, {"Solo", 4, 0., ""},
-  {"Accent", 64, 20. / 64., "vel"},
+  {"Accent", 63, 19. / 63., "vel"},  // 1-64
 };
 constexpr int kMute1 = 4, kSolo = 8, kAccent = 9;
 
@@ -224,6 +224,31 @@ void RunParameterChecks(VST3::Hosting::Module& module, HostApplication& host, co
         "params: a mute lane on for one sample mutes exactly the note on it (each point at its own sample, "
         "every point applied, not only the queue's last)");
   Check(untouched == reference, "params: a second instance in the same blocks plays on untouched (isolation)");
+  SetPlaying(a, false);
+  SetPlaying(b, false);
+  Block(a);
+  Block(b);
+
+  // --- isolation while A is muted across B's block ---------------------------
+  // Above, A is unmuted again inside its block, so state the instances shared
+  // would be back to normal before B renders. Here A stays muted from the
+  // note's sample until its next block, and B renders the same block between.
+  SetPlaying(a, true);
+  SetPlaying(b, true);
+  a.ctx.projectTimeMusic = b.ctx.projectTimeMusic = 0.;
+  const int64 heldA = a.timeline, heldB = b.timeline;
+  for (int i = 0; i < blocks; i++)
+  {
+    ParameterChanges changes(8);
+    if (i == automatedBlock) MuteAll(changes, k, 1.);
+    if (i == automatedBlock + 1) MuteAll(changes, 0, 0.);
+    if (i == automatedBlock || i == automatedBlock + 1) a.data.inputParameterChanges = &changes;
+    Block(a);
+    a.data.inputParameterChanges = nullptr;
+    Block(b);
+  }
+  Check(Slice(a.events, heldA, a.timeline) != reference && Slice(b.events, heldB, b.timeline) == reference,
+        "params: a second instance plays on untouched while the first holds a mute across the block (isolation)");
   SetPlaying(a, false);
   SetPlaying(b, false);
   Block(a);

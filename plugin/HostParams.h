@@ -35,7 +35,7 @@ enum HostParamId : uint32_t
   kParamTranspose = 3,
   kParamMute1 = 4,  // ..kParamMute1 + 3: Mute 1-4 (voice v = id - kParamMute1)
   kParamSolo = 8,   // 0 off, 1-4 voice 1-4
-  kParamAccent = 9, // 0-64, the accent amount (velocity steps)
+  kParamAccent = 9, // 1-64, the accent amount (velocity steps)
   kHostParamCount = 10,
 };
 
@@ -68,7 +68,10 @@ inline constexpr HostParamInfo kHostParams[kHostParamCount] = {
   {kParamMute1 + 2, "Mute 3", HostParamKind::Toggle, 0, 1, 0, ""},
   {kParamMute1 + 3, "Mute 4", HostParamKind::Toggle, 0, 1, 0, ""},
   {kParamSolo, "Solo", HostParamKind::List, 0, 4, 0, ""},
-  {kParamAccent, "Accent", HostParamKind::Integer, 0, 64, 20, "vel"},
+  // 1-64: the browser's MIN/MAX_ACCENT_AMOUNT (core velocity.ts). A floor
+  // of 0 would let the host automate a value the editor's settings clamp
+  // to 1, so the editor would show one accent while the engine plays another.
+  {kParamAccent, "Accent", HostParamKind::Integer, 1, 64, 20, "vel"},
 };
 
 // The Solo list's state names, plain value order.

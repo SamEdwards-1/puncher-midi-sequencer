@@ -290,9 +290,10 @@ each step (section 9).
    steps and the CC sweep in the step it played over, as in the browser app;
    undo removes the take in one go. Repeat with the transport stopped and
    the computer keyboard (or a MIDI keyboard) into track A: the notes fill
-   the record target. Report: **inputNotes**/**inputCCs** rise. Note: only
-   CCs on **channel 1** reach the plug-in (the wrapper maps one channel;
-   README "Host MIDI").
+   the record target. Report: **inputNotes**/**inputCCs** rise. Note: this
+   build maps no CC input (`VST3_NUM_CC_CHANS=0`, README "Host MIDI"), so
+   expect the CC sweep not to arrive and **inputCCs** to stay 0; record what
+   happens, as it is.
 4. **R4 Recording the plug-in's output onto B**: arm B, record 4 bars while
    playing. The recorded clip matches what R1 played: same notes, channels
    and CC lanes; no hanging notes at the clip end.
@@ -333,7 +334,7 @@ two-track set and the pattern from section 16, without
    each control in the editor (Hold, Sync, Flip, Transpose, the four mutes,
    solo, and the accent in Settings). Each appears in the device with its
    name: Hold, Sync, Flip, Transpose, Mute 1–4 (Off/On), Solo (Off,
-   Voice 1–4) and Accent (0–64 vel, default 20). Nothing else appears,
+   Voice 1–4) and Accent (1–64 vel, default 20). Nothing else appears,
    and the list shows no other parameters (no "Bypass": an instrument has
    none). Record exactly what Live lists.
 2. **P2 Recording automation from the editor**: arm automation (Live's

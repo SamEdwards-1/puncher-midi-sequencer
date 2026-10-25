@@ -358,6 +358,10 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
 {
   out.seed = state.seed;
   out.controls = state.controls;
+  // CTRL accepts an accent of 0 (#429); the Accent parameter's floor is 1,
+  // the browser's. Lifted, so the host, the editor and the engine agree.
+  const int accentFloor = kHostParams[kParamAccent].minValue;
+  if (out.controls.accentAmount < accentFloor) out.controls.accentAmount = accentFloor;
   // Host parameters (#430): PARM wins over CTRL for the controls a parameter
   // mirrors, so what the host last automated comes back. An id this build
   // doesn't know (saved by a newer Puncher) is ignored; one the chunk lacks

@@ -1702,6 +1702,49 @@ void every_point_in_a_block_applies_not_only_the_last()
         "params: two points in one block both apply (muted until the second), not only the last");
 }
 
+void an_action_point_on_a_notes_own_sample_reaches_that_note()
+{
+  // The engine renders events AT its target beat too, so a split that
+  // stopped exactly on the point (no kSplitEpsilonBeats) would pick the
+  // note on that sample before the change: Transpose would miss it. Mutes
+  // can't show this (they filter at emit time); an action decided at
+  // render time can.
+  const int64_t length = 4 * 24000;
+  const std::vector<Ev> plain = RunDemo(length);
+  // a note-on inside a block with no event on the two samples before it,
+  // so a change one sample earlier is the same change for every note
+  int64_t at = -1;
+  for (const Ev& e : plain)
+  {
+    if (!IsOn(e) || e.sample < kParamBlock || e.sample % kParamBlock < 4 || e.sample % kParamBlock > 500)
+      continue;
+    const bool clear = std::none_of(plain.begin(), plain.end(), [&](const Ev& o) {
+      return o.sample == e.sample - 1 || o.sample == e.sample - 2;
+    });
+    if (clear)
+    {
+      at = e.sample;
+      break;
+    }
+  }
+  const int64_t blockStart = at - at % kParamBlock;
+  const int32_t k = static_cast<int32_t>(at % kParamBlock);
+  const auto transposeFrom = [&](int32_t offset) {
+    return RunDemo(length, [&, offset](EngineRunner& r, int64_t start, int) {
+      if (start == blockStart) r.QueueParam(offset, puncher::kParamTranspose, 1.);
+    });
+  };
+  const std::vector<Ev> onIt = transposeFrom(k);
+  const std::vector<Ev> before = transposeFrom(k - 1);
+  const auto noteOnAt = [&](const std::vector<Ev>& events) {
+    for (const Ev& e : events)
+      if (IsOn(e) && e.sample == at) return static_cast<int>(e.data1);
+    return -1;
+  };
+  Check(at > 0 && onIt == before && noteOnAt(onIt) != noteOnAt(plain) && Stuck(onIt) == 0,
+        "params: an action point on a note's own sample reaches that note (the split stops short of it)");
+}
+
 void host_automation_and_the_same_editor_change_play_the_same_notes()
 {
   // Automation drives the path the editor does (#430): Transpose and Hold
@@ -1743,7 +1786,7 @@ void an_editor_change_never_overwrites_a_host_value_it_did_not_touch()
   runner->QueueParam(0, puncher::kParamAccent, 0.5);  // publishes the controls as played
   host.Block(*runner, kParamBlock);
   const bool taken = runner->TakeHostChanges(played, fields);
-  Check(taken && played.mutedMask == 0x03 && played.accentAmount == 32.,
+  Check(taken && played.mutedMask == 0x03 && played.accentAmount == 33.,  // 1 + round(0.5 * 63)
         "params: an editor change of one mute keeps the host's other mute (no stale overwrite)");
 }
 
@@ -1772,6 +1815,12 @@ void host_changes_are_published_and_editor_changes_are_not_echoed()
   runner->FlushParams();
   Check(runner->TakeHostChanges(played, fields) && played.accentAmount == 64.,
         "params: points in a 0-sample flush call apply at once");
+  // the lane at its lowest: the editor's settings clamp below 1, so a lower
+  // value would play an accent the editor can't show
+  runner->QueueParam(0, puncher::kParamAccent, 0.);
+  runner->FlushParams();
+  Check(runner->TakeHostChanges(played, fields) && played.accentAmount == 1.,
+        "params: the host's lowest accent is the browser's lowest (1)");
 }
 
 // === main ===================================================================
@@ -1831,6 +1880,7 @@ int main(int argc, char** argv)
   host_input_before_a_loop_wrap_in_its_block_stays_on_the_step_sounding();
   a_mute_point_inside_a_block_takes_effect_at_its_own_sample();
   every_point_in_a_block_applies_not_only_the_last();
+  an_action_point_on_a_notes_own_sample_reaches_that_note();
   host_automation_and_the_same_editor_change_play_the_same_notes();
   an_editor_change_never_overwrites_a_host_value_it_did_not_touch();
   host_changes_are_published_and_editor_changes_are_not_echoed();

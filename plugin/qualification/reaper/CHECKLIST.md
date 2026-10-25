@@ -210,7 +210,9 @@ after each step.
    with notes and a CC 74 sweep; press Record in the editor and play it,
    transport running, then again stopped with a keyboard into track 1.
    Notes land in the record target, the sweep in the step it played over;
-   undo removes the take. Only channel-1 CCs reach the plug-in.
+   undo removes the take. This build maps no CC input
+   (`VST3_NUM_CC_CHANS=0`, README "Host MIDI"), so expect the sweep not to
+   arrive (**inputCCs** stays 0); record what happens, as it is.
 4. **R4 Recording the plug-in's output**: track 1's **Record: output
    (MIDI)** (section 4) for 4 bars: the take matches R1, no hanging notes.
 5. **R5 Audition while stopped (L6)**: audition a step while stopped: it
@@ -233,7 +235,7 @@ plug-in's parameters. Read the host report's **paramChanges**,
 **paramSplits** and **hostGestures** after each step.
 
 1. **P1 Parameter list**: the list shows Hold, Sync, Flip, Transpose,
-   Mute 1–4 (Off/On), Solo (Off, Voice 1–4) and Accent (0–64 vel,
+   Mute 1–4 (Off/On), Solo (Off, Voice 1–4) and Accent (1–64 vel,
    default 20), and nothing else. Record exactly what REAPER lists.
 2. **P2 Recording envelopes from the editor**: set the track's automation
    mode to Write (then Touch and Latch), play, toggle Mute 2 and change the
