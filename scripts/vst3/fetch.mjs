@@ -11,8 +11,10 @@
 //   with core.autocrlf=false, then verified with rev-parse. An archive is
 //   verified by sha256 before it is extracted.
 // - SOURCE_EDITS below are the only changes made to a fetched tree. Each one
-//   replaces an exact upstream snippet and fails loudly when the snippet is
-//   gone, so a pin bump that moves the code cannot silently drop an edit.
+//   restores the file from the pinned commit, then replaces an exact upstream
+//   snippet that must occur exactly once, failing loudly otherwise, so a pin
+//   bump that moves the code cannot silently drop an edit, and rerunning with
+//   a changed edit never stacks it on the old one.
 // - A stamp file records the pins a deps folder was fetched for; a matching
 //   stamp makes the script a no-op.
 import { createHash } from "node:crypto"
@@ -100,15 +102,19 @@ function fetchGit(dir, repo, commit) {
 function applySourceEdits(root) {
   for (const edit of SOURCE_EDITS) {
     const file = join(root, edit.file)
+    // Start from the pinned upstream bytes every time. A matching HEAD skips
+    // the refetch, so the file may still carry an older version of this edit,
+    // and every `replace` contains its own `find`: editing in place would nest
+    // the new edit inside the old one.
+    git(["checkout", "--", edit.file], root)
     const text = readFileSync(file, "utf8")
     // some upstream files are committed with CRLF; keep each file's own EOL
     const eol = text.includes("\r\n") ? "\r\n" : "\n"
     const find = edit.find.replaceAll("\n", eol)
     const replace = edit.replace.replaceAll("\n", eol)
-    if (text.includes(replace)) continue
-    if (!text.includes(find)) {
+    if (text.split(find).length !== 2) {
       throw new Error(
-        `Source edit for ${edit.file} no longer matches the pinned iPlug2. ` +
+        `Source edit for ${edit.file} no longer matches the pinned iPlug2 exactly once. ` +
           "Re-derive it in scripts/vst3/fetch.mjs before changing the pin.",
       )
     }
@@ -168,8 +174,10 @@ async function main() {
   const submodules = gitCapture(["submodule", "status"], paths.vst3sdk())
   for (const name of vst3sdk.submodules) {
     const line = submodules.split(/\r?\n/).find((l) => l.endsWith(` ${name}`) || l.includes(` ${name} `))
-    if (!line || line.startsWith("-")) {
-      throw new Error(`VST3 SDK submodule ${name} is not checked out`)
+    // "-" not checked out, "+" not at the commit the pinned SDK records,
+    // "U" conflicted. (trim() above eats the first line's leading space.)
+    if (!line || /^[-+U]/.test(line)) {
+      throw new Error(`VST3 SDK submodule ${name} is not checked out at the pinned commit`)
     }
   }
 
