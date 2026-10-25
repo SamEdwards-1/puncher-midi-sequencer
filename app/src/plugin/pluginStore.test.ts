@@ -293,6 +293,24 @@ describe("host parameters through the bridge (#430)", () => {
     expect(bridge.hostGestures).toEqual([])
   })
 
+  it("never answers a native accent below the editor's floor with its clamped value", async () => {
+    // The playback settings clamp an accent to 1-64; native's CTRL accepts
+    // 0. Adopting 0 must not come back as an edit of 1 (a host gesture the
+    // DAW would record over its own automation), at start or later.
+    const bridge = synchronous(createDefaultPatch())
+    bridge.controls = { ...bridge.controls, accentAmount: 0 }
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    bridge.automate({ accentAmount: 30 })
+    bridge.automate({ accentAmount: 0 })
+
+    expect(store.playbackSettings.accentAmount).toBe(1)
+    expect(bridge.sent.some((message) => message.type === "accentAmount")).toBe(
+      false,
+    )
+    expect(bridge.hostGestures).toEqual([])
+  })
+
   it("an editor change becomes one host gesture for the control it changed", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), { storage: null })
