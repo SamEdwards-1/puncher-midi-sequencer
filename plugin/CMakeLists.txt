@@ -135,8 +135,11 @@ if(PUNCHER_RELEASE)
   # to prove the dev-only types were compiled out.
   target_compile_options(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE $<$<CONFIG:Release>:/Zi>)
   target_link_options(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE
-    # /PDBALTPATH: the DLL names its PDB by file name, not the build path
-    $<$<CONFIG:Release>:/DEBUG:FULL /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%>)
+    # /PDBALTPATH: the DLL names its PDB by file name, not the build path.
+    # Spelled out, not link.exe's %_PDB%: the VS generator escapes each % so
+    # the DLL recorded "%%%PuncherDev.pdb%%%" and debuggers could not match
+    # the symbols. package-check.mjs fails on any other recorded name.
+    $<$<CONFIG:Release>:/DEBUG:FULL /OPT:REF /OPT:ICF /PDBALTPATH:${PUNCHER_PLUGIN_NAME}.pdb>)
   set_target_properties(${PUNCHER_PLUGIN_NAME}-vst3 PROPERTIES
     # _RELEASE: the plain property gets a Release/ subfolder appended (VS generator)
     PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/symbols"

@@ -24,7 +24,9 @@
 // reported as release blockers, recorded in build-info.json, and do not fail
 // CI. When the integration lane wraps them in `#ifndef PUNCHER_RELEASE_BUILD`
 // (CMakeLists.txt defines it for --release), this check reports them as
-// cleared: then move them to ENFORCED so they can never come back.
+// CLEARED: then move the entries unchanged to ENFORCED (which scans the DLL
+// and the PDB for every entry) so they can never come back. The steps are in
+// plugin/RELEASE.md, "Switching them to enforced".
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -90,6 +92,34 @@ function peMachine(dll) {
   if (machine !== 0x8664) return `machine 0x${machine.toString(16)}, not x64 (0x8664)`
   if (!(characteristics & 0x2000)) return "an executable, not a DLL"
   return null
+}
+
+/**
+ * The value of a StringFileInfo entry in the DLL's version resource, or null.
+ * VS_VERSIONINFO String layout (learn.microsoft.com, "String structure"):
+ * UTF-16LE key, NUL, zero padding to a 32-bit boundary, UTF-16LE value, NUL.
+ * Searching the key with its NUL keeps "FileVersion" from matching inside
+ * "ProductVersion"'s neighbours or code that merely mentions the word.
+ */
+function versionValue(bin, key) {
+  const at = bin.indexOf(Buffer.from(`${key}\0`, "utf16le"))
+  if (at < 0) return null
+  let i = at + (key.length + 1) * 2
+  while (i % 4 !== 0 && bin[i] === 0) i++
+  let end = i
+  while (end + 1 < bin.length && bin.readUInt16LE(end) !== 0) end += 2
+  return bin.subarray(i, end).toString("utf16le")
+}
+
+/**
+ * The PDB file name the DLL's CodeView debug record (RSDS) names, or null.
+ * Layout: "RSDS", GUID (16 bytes), age (4 bytes), NUL-terminated path.
+ */
+function codeViewPdb(bin) {
+  const at = bin.indexOf("RSDS")
+  if (at < 0) return null
+  const start = at + 24
+  return bin.subarray(start, bin.indexOf(0, start)).toString("utf8")
 }
 
 /** The version string in config.h and in project(VERSION ...); throws if they differ. */
@@ -233,9 +263,19 @@ export async function checkReleaseBuild({ outDir, bundle, name, symbolsDir }) {
     const { fromConfig, fromCmake } = pluginVersion()
     if (!fromConfig || fromConfig !== fromCmake)
       fails.push(`config.h PLUG_VERSION_STR ${fromConfig} != CMake project VERSION ${fromCmake}`)
-    else if (!contains(readFileSync(dll), "ProductVersion") || !contains(readFileSync(dll), fromConfig))
-      fails.push(`no version resource for ${fromConfig} in the DLL`)
-    else notes.push(`version resource ${fromConfig}`)
+    else {
+      const bin = readFileSync(dll)
+      const product = versionValue(bin, "ProductVersion")
+      const file = versionValue(bin, "FileVersion")
+      if (product !== fromConfig || file !== fromConfig)
+        fails.push(`version resource ProductVersion ${product} / FileVersion ${file}, config.h ${fromConfig}`)
+      else notes.push(`version resource ${fromConfig}`)
+      // the build path must not leak into the DLL, and debuggers find the
+      // symbols by this exact name (CMakeLists.txt /PDBALTPATH)
+      const recorded = codeViewPdb(bin)
+      if (recorded !== `${name}.pdb`) fails.push(`the DLL names its PDB "${recorded}", not "${name}.pdb"`)
+      else notes.push(`DLL names its PDB ${recorded}`)
+    }
   }
   return report(fails, blockers, notes)
 }
