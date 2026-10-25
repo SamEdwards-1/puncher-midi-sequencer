@@ -49,6 +49,8 @@ export class BridgePlayer implements Player {
   // cleared by the next setPatch, whichever patch that is
   private fromNative: PatchJSON | null = null
   private beat = 0
+  // patch requests native hasn't answered yet: request ID -> its base
+  private readonly patchBases = new Map<number, number>()
   private readonly unsubscribe: () => void
 
   constructor(private readonly connection: BridgeConnection) {
@@ -100,13 +102,31 @@ export class BridgePlayer implements Player {
         this.epoch = message.epoch
         break
       case "ack":
+        this.patchBases.delete(message.requestId)
         this.acked = Math.max(this.acked, message.revision)
         this.epoch = message.epoch
         break
-      case "error":
+      case "error": {
+        const base =
+          message.requestId === null
+            ? undefined
+            : this.patchBases.get(message.requestId)
+        if (message.requestId !== null)
+          this.patchBases.delete(message.requestId)
+        // A patch refused on native's current revision (not stale) didn't
+        // move native on, so the edits predicted past it are stale: build
+        // the next on native's revision again. Native also resyncs when it
+        // has a patch, but a fresh instance has none to send.
+        if (
+          base !== undefined &&
+          message.code !== "stale" &&
+          base === message.revision
+        )
+          this.base = message.revision
         // a stale edit is followed by native's resync; not worth showing
         if (message.code !== "stale") this.bridgeError = message.message
         break
+      }
       case "diagnostics":
         this.diagnostics = message.values
         break
@@ -128,6 +148,8 @@ export class BridgePlayer implements Player {
     this.fromNative = null
     const baseRevision = this.base
     this.base += 1
+    // recorded first: a synchronous bridge answers inside send
+    this.patchBases.set(this.connection.lastRequestId + 1, baseRevision)
     this.connection.send({
       type: "patch",
       baseRevision,

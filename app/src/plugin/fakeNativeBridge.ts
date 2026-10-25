@@ -163,7 +163,9 @@ export class FakeNativeBridge implements NativeBridge {
         ack()
         return
       case "resync":
-        this.resync()
+        // as native: its patch when it has one, else an ack
+        if (this.patch === null) ack()
+        else this.resync()
         return
       case "actions":
         this.controls = {

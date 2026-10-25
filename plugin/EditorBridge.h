@@ -131,6 +131,7 @@ private:
   void Reject(const Json& requestId, const char* code, const std::string& message,
               std::vector<std::string>& out);
   void ResyncOnce(std::vector<std::string>& out);
+  void RefusedOnBase(std::vector<std::string>& out);  // a resync even if one went at this revision
   std::string Ack(const Json& requestId) const;
   Json ControlsJson() const;
   static std::string Dump(const Json& value);

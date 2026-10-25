@@ -109,7 +109,8 @@ bool PatchShapeOk(const Json& patch, std::string& why)
   for (const auto& s : *steps)
     if (!s.is_object()) { why = "patch.steps holds a non-object"; return false; }
   const auto name = patch.find("name");
-  if (name != patch.end() && !name->is_string()) { why = "patch.name is not a string"; return false; }
+  // required: the editor's withPatchName reads it, on every ready and resync
+  if (name == patch.end() || !name->is_string()) { why = "patch.name is not a string"; return false; }
   const auto tempo = patch.find("tempo");
   if (tempo == patch.end() || !IsFiniteNumber(*tempo)) { why = "patch.tempo is not a number"; return false; }
   if (!AllFinite(patch)) { why = "patch holds a non-finite number"; return false; }
@@ -476,7 +477,7 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
   if (!PatchShapeOk(*patch, why))
   {
     Reject(requestId, "malformed", why, out);
-    ResyncOnce(out);
+    RefusedOnBase(out);
     return;
   }
   std::vector<uint8_t> bytes;
@@ -484,19 +485,19 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
   if (text.size() / 4 * 3 > kMaxEngineBytes)
   {
     Reject(requestId, "limit", "The engine message is over 12 MiB", out);
-    ResyncOnce(out);
+    RefusedOnBase(out);
     return;
   }
   if (!DecodeBase64(text, bytes))
   {
     Reject(requestId, "malformed", "engine is not base64", out);
-    ResyncOnce(out);
+    RefusedOnBase(out);
     return;
   }
   if (!mAbiMatches)
   {
     Reject(requestId, "invalid", "The linked engine speaks another ABI version", out);
-    ResyncOnce(out);
+    RefusedOnBase(out);
     return;
   }
   MidiseqPatch* prepared = nullptr;
@@ -508,7 +509,7 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
                                                  : "result " + std::to_string(prepare);
     Reject(requestId, prepare == MIDISEQ_ERR_LIMIT ? "limit" : "invalid",
            "The engine refused the patch: " + detail, out);
-    ResyncOnce(out);
+    RefusedOnBase(out);
     return;
   }
   if (!mEngine)
@@ -523,7 +524,7 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
     {
       midiseq_patch_destroy(prepared);
       Reject(requestId, "invalid", "The engine could not be created", out);
-      ResyncOnce(out);
+      RefusedOnBase(out);
       return;
     }
     const uint8_t values = (mControls.hold ? 1 : 0) | (mControls.sync ? 2 : 0) |
@@ -538,7 +539,7 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
     {
       midiseq_patch_destroy(prepared);
       Reject(requestId, "invalid", "The engine could not adopt the patch", out);
-      ResyncOnce(out);
+      RefusedOnBase(out);
       return;
     }
     midiseq_patch_destroy(prepared);
@@ -547,6 +548,17 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
   mRevision++;
   mCounters.accepted++;
   out.push_back(Ack(requestId));
+}
+
+void EditorBridge::RefusedOnBase(std::vector<std::string>& out)
+{
+  // An edit built on the current revision was refused (not stale). The
+  // editor built it on what it last adopted, possibly a resync already sent
+  // at this revision, and now predicts one past it: it needs another
+  // resync, or every later edit is stale with none coming. No storm: the
+  // editor builds only one edit on each revision it adopts.
+  mResyncedAt = -1;
+  ResyncOnce(out);
 }
 
 void EditorBridge::ResyncOnce(std::vector<std::string>& out)

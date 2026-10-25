@@ -84,7 +84,7 @@ static void a_non_finite_tempo_never_becomes_native_state()
   const Json ready = Json::parse(out.at(0), nullptr, false);
   Json patch = {{"type", "patch"}, {"requestId", 1}, {"baseRevision", 0}, {"engine", ""},
                 {"session", ready["session"]},
-                {"patch", {{"tempo", 120}, {"voices", {Json::object(), Json::object(),
+                {"patch", {{"name", "NaN"}, {"tempo", 120}, {"voices", {Json::object(), Json::object(),
                                                        Json::object(), Json::object()}},
                            {"steps", Json::array({Json{{"x", std::nan("")}}})}}}};
   out.clear();
@@ -92,6 +92,25 @@ static void a_non_finite_tempo_never_becomes_native_state()
   const Json reply = Json::parse(out.at(0), nullptr, false);
   Check(reply["type"] == "error" && reply["code"] == "malformed", "a NaN in the patch refused");
   Check(bridge.Revision() == 0 && bridge.Patch().is_null(), "native state unchanged");
+}
+
+static void a_nameless_patch_never_becomes_what_a_reopened_editor_reads()
+{
+  // the editor's withPatchName reads patch.name on every ready and resync
+  EditorBridge bridge;
+  std::vector<std::string> out;
+  bridge.Receive(Json{{"type", "hello"}, {"protocol", 1}}, out);
+  const Json ready = Json::parse(out.at(0), nullptr, false);
+  Json patch = {{"type", "patch"}, {"requestId", 1}, {"baseRevision", 0}, {"engine", ""},
+                {"session", ready["session"]},
+                {"patch", {{"tempo", 120}, {"voices", {Json::object(), Json::object(),
+                                                       Json::object(), Json::object()}},
+                           {"steps", Json::array({Json::object()})}}}};
+  out.clear();
+  bridge.Receive(patch, out);
+  const Json reply = Json::parse(out.at(0), nullptr, false);
+  Check(reply["code"] == "malformed" && reply["message"] == "patch.name is not a string",
+        "a patch with no name refused by its outline");
 }
 
 static void a_stalled_editor_cannot_grow_the_outbox_without_bound()
@@ -117,6 +136,7 @@ int main()
   invalid_utf8_is_malformed_not_accepted();
   an_overflowing_number_is_malformed_without_throwing();
   a_non_finite_tempo_never_becomes_native_state();
+  a_nameless_patch_never_becomes_what_a_reopened_editor_reads();
   a_stalled_editor_cannot_grow_the_outbox_without_bound();
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
