@@ -3,12 +3,12 @@
 One ordered pass over every host row that is not yet passed: Ableton Live 11
 Suite, REAPER, and the clean-machine package. It only reorders and condenses
 the steps in [live11/CHECKLIST.md](live11/CHECKLIST.md),
-[reaper/CHECKLIST.md](reaper/CHECKLIST.md) and `packaging/CHECKLIST.md` on
-`vst3/432-ci-packaging` (#432, not merged yet). Agents never launch or drive
+[reaper/CHECKLIST.md](reaper/CHECKLIST.md) and
+[packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). Agents never launch or drive
 a DAW: every result comes from the user's pass. This matrix makes no host
 claims, and every row's status is **awaiting user pass**. Results still go in
 [live11/RESULTS.md](live11/RESULTS.md), [reaper/RESULTS.md](reaper/RESULTS.md)
-and `packaging/RESULTS.md` once #432 lands; row IDs below are the ones those
+and [packaging/RESULTS.md](packaging/RESULTS.md); row IDs below are the ones those
 files use, so notes copy straight back. Agent-measured parity and budgets,
 for context only: [budgets.md](budgets.md).
 
@@ -417,7 +417,7 @@ Get-ChildItem "E:\Program Files\REAPER (x64)" -Filter *WebView2*
 
 ## Part 4. Packaging (clean machine)
 
-Source: `packaging/CHECKLIST.md` on `vst3/432-ci-packaging` (#432, commit b77b9ef). IDs PKG1-PKG7 are this matrix's labels for the source's steps 1-7; use the names `packaging/RESULTS.md` gives them when it lands. A separate machine: Windows 10 1909 (build 18363) or later, x64, a fresh VM or Windows Sandbox, with no Node, Rust, Visual Studio or SDK, no repo, no developer PATH, no SoundFont, no Vite server; Live 11 installed; no internet after copying the package. Package: `Puncher-<version>-<commit>-win64.zip` from the `vst3-package` CI artifact (or `node scripts/vst3/package.mjs`). Check its SHA-256 against `SHA256SUMS.txt` (`Get-FileHash .\Puncher-*-win64.zip`), unzip, open PowerShell in the folder. Each: awaiting user pass.
+Source: [packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). IDs PKG1-PKG7 are this matrix's labels for the source's steps 1-7; use the names [packaging/RESULTS.md](packaging/RESULTS.md) gives them. A separate machine: Windows 10 1909 (build 18363) or later, x64, a fresh VM or Windows Sandbox, with no Node, Rust, Visual Studio or SDK, no repo, no developer PATH, no SoundFont, no Vite server; Live 11 installed; no internet after copying the package. Package: `Puncher-<version>-<commit>-win64.zip` from the `vst3-package` CI artifact (or `node scripts/vst3/package.mjs`). Check its SHA-256 against `SHA256SUMS.txt` (`Get-FileHash .\Puncher-*-win64.zip`), unzip, open PowerShell in the folder. Each: awaiting user pass.
 
 - **PKG1 Install, per-machine.** Close Live. Elevated: `powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1`. Expect `C:\Program Files\Common Files\VST3\PuncherDev.vst3` and the WebView2 line. Live: Preferences > Plug-Ins > Rescan; Puncher (dev) under Plug-Ins > VST3; load on a MIDI track; the React editor shows (not blank or status page). Save as `pkg-test.als` with an edited pattern.
 - **PKG2 Upgrade.** Close Live; run the installer from a newer (or the same) package. Expect "Upgraded ..." and `PuncherDev.vst3.previous` beside it; `pkg-test.als` loads with your pattern.

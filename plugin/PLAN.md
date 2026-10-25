@@ -1,6 +1,7 @@
 # VST3 plugin implementation plan
 
-Updated 2026-10-24 against main `a612ac668278a4e51936cd00390c03bcaea1efcf`.
+Updated 2026-10-24 against main `a612ac668278a4e51936cd00390c03bcaea1efcf`;
+status and open decisions updated 2026-10-25 for the release candidate.
 
 | | |
 | --- | --- |
@@ -9,7 +10,7 @@ Updated 2026-10-24 against main `a612ac668278a4e51936cd00390c03bcaea1efcf`.
 | Primary host | **Ableton Live 11** on Windows 11 x64 |
 | Reference host | REAPER (diagnostics and second qualified host) |
 | First release | Windows x64 VST3, MIDI only, no audio |
-| Status | Planning. No plugin binary exists and no DAW compatibility is established. |
+| Status | **Release candidate, awaiting the user's DAW pass and merges.** All of #422–#432 are implemented in approved, unmerged PRs (stacks #447 and #444, joined with this plan in the release-candidate PR). No DAW compatibility is established until the user's pass: next step [qualification/HOST-MATRIX.md](qualification/HOST-MATRIX.md). #433 (beta, release) has not started. |
 
 **How to read this.** This file is the design and the working agreement for
 the plugin. The GitHub issues are the execution spec: each child issue owns
@@ -336,6 +337,17 @@ scope, dependencies and acceptance evidence.
 | 11 | [Automate reproducible builds and distributable Windows packages (#432)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/432) | #422, #423, #425, #429 | Install location Live scans; clean-machine rescan |
 | 12 | [Complete beta validation, documentation and public release (#433)](https://github.com/SamEdwards-1/puncher-midi-sequencer/issues/433) | #431, #432 | The routing guide above, with screenshots |
 
+**Where it stands (2026-10-25).** #422–#432 are implemented: PR stack A
+(#436–#443, #445, #446, #447) and stack B (#444, packaging and CI), joined
+with this plan in `vst3/release-candidate`. None is merged into
+`feature/vst3-plugin` yet. Merge order if not superseded: #435, then #436 …
+#447, then #444, then the release candidate. Agent-runnable evidence is in
+`qualification/` (validator, parity, budgets, absence); every host row is
+**awaiting user pass**. The user's next step is
+[qualification/HOST-MATRIX.md](qualification/HOST-MATRIX.md), gates first
+(L1–L4), with the release-candidate package and the dev bundle. The answers
+to "Open decisions" below gate #433.
+
 Dependency-ready issues can run in parallel lanes. With the dependencies
 above, the waves are:
 
@@ -389,12 +401,20 @@ Owned by the user; record each answer here and in the issue that needs it.
 
 | Decision | Needed by | Options |
 | --- | --- | --- |
-| Silent audio output if Live 11 rejects zero buses (L1) | #422 | Approve a silent stereo output bus, or drop Live 11 as primary host |
+| Silent audio output if Live 11 rejects zero buses (L1) | #422 | Approve a silent stereo output bus (the `--experiment-silent-stereo-out` bundle exists for the comparison; CMake refuses it in a release), or drop Live 11 as primary host |
 | CC fallback if Live 11 drops VST3 CC output (L4) | #428 | Restrict envelopes to CC numbers Live passes; offer pitch bend/aftertouch alternatives; document the limitation |
 | Splitting voices to separate instruments (L5) | #428 | Per-channel input filter on track B if Live offers one; else one multitimbral instrument or a channel-filter device |
-| Dev build identity | #422 | Same class ID as release with a "(dev)" name, or a separate dev class ID |
+| CC input channel count | #428, #430 | Today `VST3_NUM_CC_CHANS`=0: the host sends no CC, pitch bend or aftertouch (notes only). Each channel enabled adds 130 host-visible parameters (1 → 140 in all, 16 → 2,090) |
+| Native mute/solo deviation | #430, #431 | Keep the approved deviation (a muted voice keeps running, only its output is filtered, so on unmute it resumes from a different step than the browser, which disables the voice), or match the browser |
+| Native recorder | #428, #429 | The recorder lives in the editor; native only holds input for an armed recorder while the editor is closed. A native recorder writing the patch would let a take survive a save with the editor closed |
+| Accent drags in host undo | #430 | A drag of the accent control is many host undo steps today; one step needs begin/end gesture messages in the bridge protocol |
+| Dev class ID | #422 | Dev builds use their own class ID (`CB49EE76-…`, plugin/README.md); keep it separate from the reserved release ID, or reuse the release ID with a "(dev)" name |
 | Dev install location | #422 | VST3 system folder (needs admin, Live's default) or the Live 11.1+ VST3 custom folder |
-| Release install location | #432 | Per-user or system-wide installer |
+| Release install location | #432 | Per-machine `C:\Program Files\Common Files\VST3` (the installer's proposed default), per-user, or a custom folder (all three are implemented) |
+| Distribution licence | #432, #433 | The licence the plug-in ships under (notices list only third-party terms today) |
+| Branding and release identity | #432, #433 | Release name (`Puncher`), the reserved release class ID and vendor; packages use the dev identity until decided |
+| VST trademark use | #433 | Whether and how the VST compatible logo/wording is used, per Steinberg's licensing terms |
+| Bundling the WebView2 installer | #432 | Rely on the installed Evergreen Runtime (installer warns when missing), or bundle Microsoft's Evergreen Standalone Installer under its redistribution terms |
 | Second qualified host | #431 | REAPER (default), or another Windows DAW the user also uses |
 
 After #422 settles the host wording, update the host lines in #421, #422 and
