@@ -593,6 +593,27 @@ impl Instance {
             next_step_beat: r.next_seq_beat,
         }
     }
+    /// The engine state for a saved project (#429): an MSQB command message
+    /// whose one record is `restore`, which `prepare_snapshot` reads back.
+    ///
+    /// Saved-state policy: the transport is stopped and reset in place, as
+    /// `start` would reset it — no held notes, no queued step, no transport
+    /// beats (a DAW restores wall-clock position itself, and a saved held
+    /// note could only ever be a stuck one). What a later `start` keeps is
+    /// kept: the RNG, the actions, the navigation direction and the selected
+    /// voice, so a restored project plays on as the saved one would have.
+    /// Allocates; control side, never overlapping a process call on this
+    /// instance (the caller serializes, as for every handle).
+    pub fn export_snapshot(&self) -> Result<Vec<u8>, PrepareError> {
+        let mut state = self.engine.state.clone();
+        let _envelope = state.runtime.restart(&self.engine.index.patch);
+        let snapshot = binary::value::to_value(&state).map_err(prepare_error)?;
+        binary::command_message(
+            binary::tag::RESTORE,
+            binary::value::Value::object([("snapshot", snapshot)]),
+        )
+        .map_err(prepare_error)
+    }
     /// Copies the staged events to the front of `out` (callers checked they
     /// fit) and empties the staging vector without freeing it. `out` may be
     /// uninitialised caller memory, so it is only written, never read.

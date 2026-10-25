@@ -74,7 +74,6 @@ impl Value {
             Err(err(code::MALFORMED, "Expected array"))
         }
     }
-    #[cfg(test)]
     pub fn object(fields: impl IntoIterator<Item = (&'static str, Value)>) -> Self {
         Self::Object(
             fields
@@ -87,12 +86,8 @@ impl Value {
 pub fn from_value<T: serde::de::DeserializeOwned>(value: Value) -> Result<T> {
     T::deserialize(value)
 }
-// The tree writer serves json_debug and tests only; a production build
-// (`--no-default-features`, the native crate) compiles it but never calls it.
-#[cfg_attr(
-    not(any(feature = "json-debug", test)),
-    allow(dead_code, reason = "json_debug and test oracle only")
-)]
+// The tree writer serves json_debug, the test oracle and native restore
+// (crate::document, instance snapshot export, #429).
 pub fn to_value<T: Serialize + ?Sized>(value: &T) -> Result<Value> {
     value.serialize(Serializer)
 }
