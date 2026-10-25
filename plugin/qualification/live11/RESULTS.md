@@ -43,6 +43,10 @@ short note. Rerunning the pass means re-recording the versions.
 | L9 | 150 % DPI with and without Auto-Scale Plug-In Window | 11 | awaiting user pass |
 | L10 | WebView2 data in `%LOCALAPPDATA%\Puncher\dev\WebView2`, nothing beside Live's exe | 12 | awaiting user pass |
 | — | Set save/reopen: restores ≥ 1, failures 0 | 13 | awaiting user pass |
+| S1 | Reopened with the editor never opened: report shows the restore; B plays as before saving (needs #427's engine playback); edits there when the editor opens | 13 | awaiting user pass |
+| S2 | Live device preset: inserted on a new track it brings the patch; loaded while playing, no stuck notes | 13 | awaiting user pass |
+| S3 | Duplicated track: same patch, edits stay apart | 13 | awaiting user pass |
+| S4 | Corrupt chunk: no crash, fresh state, failure and `stateError` in the report | 13 | awaiting user pass |
 | L9 E1 | React editor loads from the bundle with the network off | 14 | awaiting user pass |
 | L9 E2 | Focus: Tab moves a visible focus ring; focus returns after clicking the host | 14 | awaiting user pass |
 | L9 E3 | Keys the host takes from the editor (name field, Space, Delete, arrows, undo) | 14 | awaiting user pass |

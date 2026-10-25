@@ -1,9 +1,9 @@
 # plugin/ — Puncher VST3 (Windows x64, MIDI only)
 
 The native plug-in, "Puncher (dev)": an iPlug2 VST3 with no audio buses,
-one MIDI event bus each way, a state chunk stub and a built-in MIDI test
-generator (the #422 host shell), now with the React editor embedded and the
-versioned native bridge to it (#426). The test generator still makes the
+one MIDI event bus each way and a built-in MIDI test generator (the #422
+host shell), now with the React editor embedded, the versioned native bridge
+to it (#426) and saved state that restores with no editor (#429). The test generator still makes the
 MIDI until #427 drives sequencing from the Rust engine. No synthesis code,
 by scope.
 
@@ -62,6 +62,12 @@ one orphans every saved set that used it.
 | Controller class ID | `680A95C2-B114D2F2-CA2AD691-9C3A86FD` (unused while iPlug2 builds a single-component VST3) |
 | Reserved for release | `9F375516-8E7CD1D4-2F394866-90ADAF1D` — not used by any build yet |
 | iPlug2 four-char codes | `PnDv` (plug-in), `Pnch` (manufacturer); not used for the VST3 IDs |
+
+Frozen-for-release candidates: the reserved release class ID above, and the
+parameter IDs #430 adds. Saved state keys host parameters by ID (the chunk's
+`PARM` section), so a parameter ID, once released, is never renumbered or
+reused; the chunk names no class ID, so a version bump of the plug-in alone
+never orphans a saved project (`StateChunkTest`'s frozen chunk).
 
 Dev builds have their own class ID (the "Dev build identity" open decision,
 taken this way pending the user's say): a set saved with the dev build never
@@ -138,8 +144,25 @@ or invalid edits get an error and one resync per revision; no echoes either
 way. Everything runs on the main thread; the process thread sees only the
 panic flag and bumps the transport epoch. The editor sends each patch twice:
 as PatchJSON (the document native keeps) and as the engine's MSQB message
-(`enginePatchMessage.ts`), which `midiseq_patch_prepare` validates. The
-Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
+(`enginePatchMessage.ts`), which `midiseq_patch_prepare` validates. Since
+#429 the document also passes the browser's full file checks
+(`midiseq_document_prepare`) and what plays is the engine patch derived from
+it, so the document and the engine can't disagree. The Rust library links
+statically with `+crt-static` (iPlug2 builds `/MT`).
+
+### Saved state (#429)
+
+`StateChunk.{h,cpp}` (format and invariants in the header): a versioned,
+CRC-checked, bounded chunk with the patch as a browser-format midiseq file,
+the seed, the controls, host parameters and the engine's stopped runtime.
+On restore the file runs through the browser's own parseFile and migrations
+(ported to Rust in `packages/engine-wasm/src/document`, held to the
+TypeScript by generated fixtures) before any editor exists; a refused chunk
+keeps the state the instance had and is counted in the host report with its
+reason (`stateError`). `SerializeState` copies bytes the main thread
+publishes after every change, so a host's getState on any thread never
+touches the bridge. Policy: no held notes and no transport position are
+saved; a transport reset returns to the saved seed.
 
 ## Tests
 
@@ -147,8 +170,9 @@ Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
 | `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
+| `tests/StateChunkTest.cpp` | `vst3:build` (CTest) | Saved state: round trip, the #422 stub, corrupt/truncated/oversized/future/crafted chunks, older file versions migrated, restore with no editor, a patch the file checks refuse, and the frozen chunk in `tests/fixtures/` restoring in a newer build |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, MIDI out while playing / stopped / without context, CC encodings, state round trip, foreign chunk rejected |
-| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~15.8 MB patch round trips, stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
+| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened, older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
 None of these prove a DAW routes the MIDI; that is the user's pass in
@@ -161,9 +185,12 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   `.deps` by hand; share with `PUNCHER_VST3_DEPS` instead.
 - **Live and REAPER lock the loaded DLL.** Close the DAW before rebuilding a
   bundle it has loaded or reinstalling, then rescan.
-- **The state chunk is a stub** (`PNCH`, version 1, empty payload; format at
-  `PuncherDev.cpp`). #429 replaces the payload; keep the magic and bump the
-  version. iPlug2 appends its own bypass word after it.
+- **The state chunk is a saved-project format** (`StateChunk.h`, version 2).
+  Change it only additively (a new section tag) or bump `kStateChunkVersion`
+  and keep reading every older version; `tests/fixtures/state-chunk-v2.b64`
+  is a chunk this build saved and must keep restoring (regenerate it only
+  with a version bump, keeping the old one as a legacy case). iPlug2 appends
+  its own bypass word after it.
 - **Process-thread code** (`process`, `ProcessBlock`, `ProcessMidiMsg`) must
   not allocate, lock, log or touch files or the webview; it only writes
   `HostStats` atomics.

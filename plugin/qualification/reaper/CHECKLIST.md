@@ -127,6 +127,27 @@ without it for section 14.
 Save the project, close REAPER, reopen it: the plug-in loads; the editor
 shows state restores ≥ 1 and failures 0.
 
+Since #429 the chunk carries the patch, the controls and the engine's
+stopped runtime, and restores with no editor (`plugin/StateChunk.h`). The
+host report shows `stateRestores`, `stateRestoreFailures` and `stateError`.
+"Plays the same" (S1) needs #427's engine playback in the build; record
+which build you used.
+
+1. **S1 Reopen with the editor never opened**: edit the tempo, three steps
+   and a voice's rhythm, turn on Flip, close the editor, note what track 2
+   plays. Save, close REAPER, reopen **without opening the FX window**.
+   Host report: restores ≥ 1, failures 0, `stateError` empty. Track 2 plays
+   as before. Then open the editor: the edits are there.
+2. **S2 FX preset**: in the FX window, Presets › Save preset; add a second
+   Puncher on a new track and load that preset: the same patch. Load another
+   preset while playing: no stuck notes.
+3. **S3 Duplicated track**: duplicate the track; edits stay apart.
+4. **S4 Corrupt chunk**: save a copy as `corrupt.rpp`, open it in a text
+   editor, find the Puncher's `<VST3 ...>` block and change one character
+   in the middle of its base64 state lines (keep the line length). Open the
+   project: REAPER does not crash, the Puncher loads with a fresh state, and
+   the host report shows a failure with a `stateError`.
+
 ## 14. The React editor in REAPER (#426, L9/L10)
 
 Run without `PUNCHER_STATUS_PAGE`, network off for E1. Same steps as the
