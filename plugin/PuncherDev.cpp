@@ -521,11 +521,12 @@ std::string PuncherDev::StatusJson() const
   std::string out = buf;
   const auto& e = mRunner.Stats();
   snprintf(buf, sizeof(buf),
-    ",\"offline\":%d,\"engineStarts\":%llu,\"restartsUnseeded\":%llu,\"transportStops\":%llu,"
+    ",\"offline\":%d,\"engineStarts\":%llu,\"restartsUnseeded\":%llu,\"offlineResets\":%llu,"
+    "\"transportStops\":%llu,"
     "\"seeks\":%llu,\"loopWraps\":%llu,\"loopJumps\":%llu,\"prerollBlocks\":%llu,"
     "\"tempoMissingBlocks\":%llu,\"derivedPositionBlocks\":%llu,\"overloadBlocks\":%llu,"
     "\"lateEvents\":%llu,\"forcedNoteOffs\":%llu,\"engineErrors\":%llu}",
-    s.offline.load() ? 1 : 0, r(e.starts), r(e.restartsUnseeded), r(e.stops), r(e.seeks),
+    s.offline.load() ? 1 : 0, r(e.starts), r(e.restartsUnseeded), r(e.offlineResets), r(e.stops), r(e.seeks),
     r(e.loopWraps), r(e.loopJumps), r(e.prerollBlocks), r(e.tempoMissingBlocks),
     r(e.derivedPositionBlocks), r(e.overloadBlocks), r(e.lateEvents), r(e.forcedNoteOffs),
     r(e.engineErrors));

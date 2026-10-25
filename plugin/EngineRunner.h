@@ -14,7 +14,7 @@
 // Invariants:
 // - The process thread (Process, ReleaseForBypass) allocates, frees, locks,
 //   logs and does I/O never: only [process] ABI calls, fixed arrays and
-//   atomics. Everything that allocates or frees (prepare, create, destroy,
+//   atomics (one exception, offline only: the in-place reset below). Everything that allocates or frees (prepare, create, destroy,
 //   reset) runs in the control-side calls, and retired values wait in fixed
 //   slots for Service(). A full slot defers the adoption (counted); it never
 //   frees on the process thread.
@@ -30,8 +30,20 @@
 //   already reset (midiseq_engine_reset is control-only), with the current
 //   patch moved onto it by three O(1) swap_patch calls through a dummy handle.
 //   Same host transport, same patch and controls => same MIDI, in real time
-//   and offline (L8). If no spare is ready (two restarts inside one idle tick)
-//   the engine restarts unseeded, counted as restartsUnseeded.
+//   and offline (L8). If no spare is ready (two restarts inside one idle tick):
+//   offline (the host waits, no deadline) the engine is reset in place on the
+//   process thread, the one allocation this file allows there, counted as
+//   offlineResets; in real time it restarts unseeded, counted as
+//   restartsUnseeded.
+// - Mute and solo (SetListening) filter the output; the engine still runs
+//   every voice. Approved deviation from the browser, which disables the
+//   voice in its patch: there a muted voice draws no random numbers and
+//   doesn't advance its note cursor, so muting one voice can change the
+//   others' random choices and where the voice resumes. Here a mute changes
+//   nothing but what is heard (the prepared engine patch can't be edited
+//   natively without a new ABI). Note-offs of notes already sounding still
+//   go out, CCs aren't per voice (same as the browser), and a muted voice's
+//   program change is owed until its first audible note.
 // - Bounded per block: at most kMaxBlockEvents messages out (iPlug2's VST3
 //   MIDI queue holds 512 without growing), kRealtimeUnitBudget work units in
 //   real time (offline: no budget; the host waits), and kPendingEvents
@@ -73,6 +85,7 @@ struct RunnerStats
   std::atomic<uint64_t> blocks{0};
   std::atomic<uint64_t> starts{0};
   std::atomic<uint64_t> restartsUnseeded{0};  // started with no spare ready (not from the seed)
+  std::atomic<uint64_t> offlineResets{0};     // offline, no spare ready: reset in place instead
   std::atomic<uint64_t> stops{0};
   std::atomic<uint64_t> seeks{0};
   std::atomic<uint64_t> loopWraps{0};         // cycle end inside a block (host reported the cycle)
@@ -129,7 +142,8 @@ public:
    *  engine; MIDISEQ_ERR_STATE before the first patch. */
   MidiseqResult SubmitSnapshot(const uint8_t* bytes, size_t length, MidiseqError* error);
   void SetControls(const RunnerControls& controls);
-  /** Voices whose note-ons are not sent: the muted ones, and all but `solo` (-1 none). */
+  /** Voices whose note-ons are not sent: the muted ones, and all but `solo`
+   *  (-1 none). Not the browser's mechanism; see the invariants above. */
   void SetListening(uint8_t mutedMask, int solo);
   void SetSendModulationCCs(bool send);
   /** Queues `step` if the transport is still at `epoch` at the next block. */
@@ -250,6 +264,14 @@ private:
   bool mStarted = false;           // started by us in this transport run
   bool mSuspended = false;         // panicked: wait for the next restart
   bool mReleaseOwed = false;       // a release that didn't fit, or one requested
+  bool mOffline = false;           // this block is kOffline (the host waits)
+  struct OwedProgram
+  {
+    bool valid;
+    uint8_t channel;  // 0..15
+    uint8_t program;
+  };
+  OwedProgram mOwedPrograms[4] = {};  // per voice: sent while silenced, not yet heard
   uint32_t mAppliedControls = 0xFFFFFFFFu;
   HostTransport mTransport;
   MidiOut* mOut = nullptr;

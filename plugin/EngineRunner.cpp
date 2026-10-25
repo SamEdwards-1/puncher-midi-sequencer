@@ -256,6 +256,7 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mOut = out;
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
+  mOffline = offline;
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
   mSilenced = mSilencedVoices.load(std::memory_order_relaxed);
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
@@ -267,6 +268,15 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     mReleaseOwed = true;
   }
   const bool panic = mPanicRequested.exchange(false, std::memory_order_acquire);
+  if (frames <= 0)
+  {
+    // VST3 hosts send 0-sample blocks to flush parameters. Nowhere to put
+    // events: owed releases, the panic and adoptions (a snapshot's release
+    // writes note-offs) wait for a real block. HostTransport plans nothing.
+    if (panic) mPanicRequested.store(true, std::memory_order_release);
+    Finish();
+    return 0;
+  }
   AdoptPending();
 
   const TransportPlan plan = mTransport.Plan(time, frames);
@@ -283,13 +293,6 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   count(kTransportPositionDerived, mStats.derivedPositionBlocks);
   count(kTransportNoContext, mStats.noContextBlocks);
   if (ev & kEpochEvents) mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
-  if (frames <= 0)
-  {
-    // nowhere to put events: owed releases and the panic wait for a real block
-    if (panic) mPanicRequested.store(true, std::memory_order_release);
-    Finish();
-    return 0;
-  }
 
   if (panic)
   {
@@ -398,6 +401,17 @@ void EngineRunner::Start(double beat)
       mActive = spare;
       mActiveFresh = true;
       ApplyControls(mActive, true);
+    }
+    else if (mOffline && midiseq_engine_reset(mActive) == MIDISEQ_OK)
+    {
+      // Offline only (Export, Freeze): the host waits for this block, so the
+      // allocation reset makes can't cause a dropout, and the render may run
+      // many restarts (loop passes) between two idle ticks, or with the main
+      // thread busy. Without this every restart after the first would go
+      // unseeded and offline would play other notes than real time (L8).
+      // Reset keeps the patch, actions, voice and accent.
+      mStats.offlineResets.fetch_add(1, std::memory_order_relaxed);
+      mActiveFresh = true;
     }
     else
     {
@@ -571,7 +585,15 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset)
         mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
         return true;
       }
-      if (OutFree() <= 0) return false;
+      OwedProgram* owed = e.voice < 4 && mOwedPrograms[e.voice].valid ? &mOwedPrograms[e.voice] : nullptr;
+      if (OutFree() < (owed ? 2 : 1)) return false;
+      if (owed)
+      {
+        // the program the engine sent while this voice was silenced, just
+        // before its first note, where the browser's enabled voice sends it
+        Push(offset, static_cast<uint8_t>(0xC0 | owed->channel), owed->program, 0);
+        owed->valid = false;
+      }
       const uint8_t note = Clamp7(e.value);
       uint8_t velocity = Clamp7(e.velocity);
       if (velocity == 0) velocity = 1;  // velocity 0 would be a note-off
@@ -600,10 +622,16 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset)
     case MIDISEQ_EVENT_PROGRAM:
       if (silenced)
       {
+        // The engine sends a voice's program once, before the first note
+        // that needs it, and then believes it sent. Dropped for good, the
+        // instrument would play the voice's notes after the unmute with the
+        // wrong program; owed, it goes out before that first note.
+        mOwedPrograms[e.voice] = {true, channel, static_cast<uint8_t>(e.number & 0x7F)};
         mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
         return true;
       }
       if (OutFree() <= 0) return false;
+      if (e.voice < 4) mOwedPrograms[e.voice].valid = false;
       Push(offset, static_cast<uint8_t>(0xC0 | channel), static_cast<uint8_t>(e.number & 0x7F), 0);
       return true;
     case MIDISEQ_EVENT_CC:

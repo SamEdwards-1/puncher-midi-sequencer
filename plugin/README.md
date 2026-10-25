@@ -123,11 +123,19 @@ Determinism: every start comes from the creation seed. `midiseq_engine_reset`
 allocates, so the process thread swaps in a spare engine the main thread
 reset during idle time, moving the current patch onto it with three O(1)
 `swap_patch` calls. Two restarts inside one idle tick (~20 ms) leave no
-spare; the second is unseeded and counted (`restartsUnseeded`).
+spare. Offline (the host waits, no deadline) the engine is then reset in
+place on the process thread (`offlineResets`), so a looped Export plays
+every pass from the seed; in real time the second restart is unseeded and
+counted (`restartsUnseeded`).
 
 Overload: at most 512 messages per block (iPlug2's VST3 MIDI queue), 4,096
 engine work units per real-time block. Beyond that events wait for the next
 block (counted late), never dropped; 64 slots are always kept for note-offs.
+
+Mute and solo filter note-ons; the engine still runs the muted voice, so a
+mute never changes the other voices' random choices (the browser disables
+the voice instead, a documented deviation in `EngineRunner.h`). A muted
+voice's program change goes out before its first note after the unmute.
 
 Events go out sorted by offset; a note-off for a note never sent (a muted
 voice, or a note dropped at a discontinuity) is not sent; anything the engine
@@ -227,7 +235,9 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
 - **Two engines per instance.** `EngineRunner` keeps a spare engine (and a
   dummy patch handle) so restarts are seeded without a process-thread reset.
   Don't "simplify" it to `midiseq_engine_reset` on the process thread: it
-  allocates. Restarts while `Service()` never runs are unseeded (counted).
+  allocates. The one exception is offline, with no spare ready
+  (`offlineResets`); real-time restarts while `Service()` never runs are
+  unseeded (counted).
 - **512 messages per block.** iPlug2's VST3 MIDI queue is preallocated to
   512; `SendMidiMsg` past that reallocs on the process thread.
   `EngineRunner::kMaxBlockEvents` holds the engine (and the dev generator's

@@ -475,6 +475,32 @@ void starting_again_from_the_same_place_plays_the_same_notes()
   Check(render.events == want, "offline blocks render the same notes as real time");
 }
 
+void a_looped_offline_render_plays_every_pass_from_the_seed()
+{
+  // An Export over a loop brace: many restarts and no idle tick between
+  // them (the main thread may be busy for the whole render). Each pass must
+  // be the seeded one, as in real time with Service() between blocks.
+  const auto run = [](bool offline) {
+    auto runner = NewRunner(gRandom);
+    Host host;
+    host.offline = offline;
+    host.service = !offline;
+    host.ppq = 1.;
+    host.cycleOn = true;
+    host.cycleStart = 1.;
+    host.cycleEnd = 2.;  // 1 beat = 24000 samples a pass
+    host.Run(*runner, 4 * 24000 + 300, {offline ? 4096 : 512});
+    host.playing = false;
+    host.Block(*runner, 512);
+    return std::make_pair(host.events, runner->Stats().restartsUnseeded.load());
+  };
+  const auto [live, liveUnseeded] = run(false);
+  const auto [render, renderUnseeded] = run(true);
+  if (!(render == live)) Diff(render, live);
+  Check(liveUnseeded == 0 && renderUnseeded == 0 && render == live,
+        "looped offline render with no idle tick: every pass seeded, the same notes as real time");
+}
+
 void stopping_releases_every_held_note_at_the_stop()
 {
   auto runner = NewRunner(gDemo);
@@ -731,11 +757,22 @@ void the_process_thread_never_allocates_or_frees()
   host.Run(*runner, 24000, {512});
   runner->RequestPanic();
   host.Run(*runner, 4096, {512});
+  host.playing = true;
+  host.ppq = 8.;
+  host.Run(*runner, 24000, {512});
+  {
+    MidiOut out[64];
+    gCounting = true;
+    runner->ReleaseForBypass(out, 64);
+    runner->ReleaseForBypass(out, 64);
+    gCounting = false;
+  }
+  host.Block(*runner, 0);  // a parameter-flush call
   host.playing = false;
   host.Run(*runner, 4096, {512});
   char what[160];
   snprintf(what, sizeof(what),
-           "play, seek, loop wraps, patch adoption, tempo change, panic, stop: %ld heap calls "
+           "play, seek, loop wraps, patch adoption, tempo change, panic, bypass, stop: %ld heap calls "
            "on the process thread",
            gHeapCalls);
   Check(gHeapCalls == 0 && before == 0, what);
@@ -874,6 +911,7 @@ int main(int argc, char** argv)
   events_follow_the_sample_rate_without_drift();
   an_event_on_a_block_boundary_is_never_pulled_into_the_previous_block();
   starting_again_from_the_same_place_plays_the_same_notes();
+  a_looped_offline_render_plays_every_pass_from_the_seed();
   stopping_releases_every_held_note_at_the_stop();
   a_seek_while_playing_releases_notes_then_plays_the_new_place();
   a_loop_wrap_restarts_at_the_cycle_start_with_no_stuck_note();

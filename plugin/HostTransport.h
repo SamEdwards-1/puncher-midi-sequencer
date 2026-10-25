@@ -5,7 +5,7 @@
 // Invariants:
 // - Process thread only, and pure: no allocation, locks, I/O or engine
 //   calls. Free of iPlug2 and the VST3 SDK so a plain CTest drives it
-//   (tests/HostTransportTest.cpp); PuncherDev.cpp static_asserts that the
+//   (tests/EngineRunnerTest.cpp); PuncherDev.cpp static_asserts that the
 //   HostTime flag bits below equal ProcessContext::StatesAndFlags.
 // - The engine's beat IS the host's PPQ position (quarter notes; the engine
 //   counts beats as quarter notes, 24 MIDI clocks each). Every block is
