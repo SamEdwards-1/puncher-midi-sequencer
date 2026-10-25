@@ -459,10 +459,17 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
         "an infinite accent amount -> malformed");
   Check(IsError(client.Send({{"type", "actions"}, {"actions", {{"hold", 1}}}}), "malformed"),
         "a non-boolean action -> malformed");
-  Check(IsError(client.Send({{"type", "patch"}, {"baseRevision", now}, {"patch", unicode},
-                             {"engine", "AAAA"}}),
-                "invalid"),
-        "a patch the engine's validators refuse -> invalid");
+  {
+    // Native already resynced at `now` (stale1). The editor adopted that and
+    // built this edit on it, so its next base is now + 1: without a second
+    // resync here, every later edit is stale and none ever resyncs.
+    auto refused = client.Send({{"type", "patch"}, {"baseRevision", now}, {"patch", unicode},
+                                {"engine", "AAAA"}});
+    Check(IsError(refused, "invalid"), "a patch the engine's validators refuse -> invalid");
+    Check(refused.size() == 2 && refused[1].value("type", "") == "patch" &&
+            refused[1].value("revision", 0ull) == now,
+          "a refused edit on the current revision resyncs even after an earlier resync there");
+  }
   Check(IsError(client.Send({{"type", "patch"}, {"baseRevision", now}, {"patch", unicode},
                              {"engine", "not base64!"}}),
                 "malformed"),
@@ -475,6 +482,17 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
   auto s = Status(host, a);
   Check(s["revision"] == static_cast<int64>(now) && s["rejected"] > rejectedBefore,
         "malformed messages change nothing");
+
+  // --- iPlug2's key forwarding: a long utf8 must not reach its char[5] ----------
+  // The injected script posts e.key ("ArrowLeft", "Shift"); iPlug2 strcpy's it
+  // into IKeyPress::utf8[5]. Unfixed, the long one smashes the stack and this
+  // process dies here.
+  for (const std::string& key : {std::string("ArrowLeft"), std::string(65536, 'k')})
+  {
+    const Json press = {{"msg", "SKPFUI"}, {"keyCode", 37}, {"utf8", key}, {"S", false},
+                        {"C", false},      {"A", false},   {"isUp", false}};
+    Check(PostRaw(host, a, press.dump()).empty(), "a key name longer than 4 bytes is forwarded safely");
+  }
 
   // --- oversized and deeply nested: refused before parsing -----------------------
   {

@@ -638,7 +638,21 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
         has("S", &Json::is_boolean) && has("C", &Json::is_boolean) &&
         has("A", &Json::is_boolean) && has("isUp", &Json::is_boolean) &&
         envelope["keyCode"].get<uint64_t>() <= 0xFFFFFFFFull)
-      Plugin::OnMessageFromWebView(std::string(text, length).c_str());
+    {
+      // The base handler strcpy's utf8 into IKeyPress::utf8, a char[5]
+      // (IPlugStructs.h). The injected script sends e.key, so every Shift,
+      // Enter or ArrowLeft press would overflow that stack buffer, and a
+      // page could post any length. Longer than 4 bytes (one code point) is
+      // a key name: forward the key code with an empty utf8 instead.
+      if (envelope["utf8"].get_ref<const std::string&>().size() > 4)
+      {
+        envelope["utf8"] = "";
+        Plugin::OnMessageFromWebView(
+          envelope.dump(-1, ' ', false, Json::error_handler_t::replace).c_str());
+      }
+      else
+        Plugin::OnMessageFromWebView(std::string(text, length).c_str());
+    }
     return;
   }
   // SPVFUI/BPCFUI/EPCFUI (host parameter gestures) arrive here once #430
