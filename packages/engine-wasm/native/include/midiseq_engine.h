@@ -238,8 +238,10 @@ MidiseqResult midiseq_engine_set_controls(MidiseqEngine* engine,
 MidiseqResult midiseq_engine_queue(MidiseqEngine* engine, uint8_t step);
 /*
  * Start at `beat` (finite) from step 0..63, or MIDISEQ_NONE for the first
- * playable step. Resets the transport state in place. Notes still held are
- * forgotten without a note-off, as in the browser: stop or panic first.
+ * playable step. Resets the transport state in place. MIDISEQ_ERR_STATE,
+ * changing nothing, while a note is held (capacity's held_notes > 0): a
+ * restart would forget the note without its note-off and leave it stuck in
+ * the instrument. Call stop or panic first; they emit the note-offs.
  */
 MidiseqResult midiseq_engine_start(MidiseqEngine* engine, double beat,
                                    uint8_t from_step);

@@ -132,6 +132,15 @@ int main(int argc, char** argv) {
   MidiseqEngineStatus status{};
   CHECK(midiseq_engine_status(a, &status) == MIDISEQ_OK && status.is_started == 0);
 
+  // A restart over held notes is refused (it would leave them stuck); a
+  // panic releases them first.
+  CHECK(midiseq_engine_capacity(b, &cap) == MIDISEQ_OK);
+  if (cap.held_notes > 0) {
+    CHECK(midiseq_engine_start(b, 0.0, MIDISEQ_NONE) == MIDISEQ_ERR_STATE);
+  }
+  CHECK(midiseq_engine_panic(b, 4.0, offs, 4, &written) == MIDISEQ_OK);
+  CHECK(written == cap.held_notes);
+
   // A render that cannot fit one work unit is refused.
   CHECK(midiseq_engine_start(b, 0.0, MIDISEQ_NONE) == MIDISEQ_OK);
   MidiseqRender r{};

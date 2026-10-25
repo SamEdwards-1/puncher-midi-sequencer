@@ -20,6 +20,10 @@
 // - Same behaviour as the browser: patches pass the binary receiver's
 //   validators (`binary::state`) and rendering is `Engine::render_into`.
 //   native/tests/abi.rs compares both against the TypeScript fixture.
+// - No stuck notes: start, reset and swap_snapshot are refused (State) while
+//   a note is held, because each would forget it without a note-off; only
+//   stop and panic release held notes. The browser's engine differs here
+//   (its start restarts over held notes); keep the refusal native-only.
 // - Real-time safety (#424): create, reserve_events, reset and the prepare
 //   functions allocate (control side). Adoption, controls, queue, start,
 //   render, stop, panic, status and capacity allocate and free nothing:
@@ -491,12 +495,18 @@ impl Instance {
     }
     /// Starts the transport at `beat` (finite), from `from_step` (0..=63) or
     /// the first playable step (`NONE`). Resets the runtime in place;
-    /// allocates and frees nothing. Notes still held are forgotten without
-    /// a note-off, as in the browser: callers stop or panic first.
+    /// allocates and frees nothing. Refused (State) while a note is held,
+    /// changing nothing: a restart would forget the note without its
+    /// note-off and leave it stuck in the host's instrument, so callers stop
+    /// or panic first (those emit the note-offs). The browser's engine
+    /// restarts over held notes; only the native instance refuses.
     pub fn start(&mut self, beat: f64, from_step: u8) -> Result<(), InstanceError> {
         let from = step_arg(from_step)?;
         if !beat.is_finite() {
             return Err(InstanceError::InvalidArgument);
+        }
+        if self.held_notes() > 0 {
+            return Err(InstanceError::State);
         }
         self.engine.start(beat, from);
         Ok(())
@@ -829,6 +839,45 @@ mod stress {
         let refused = prepare_patch(&message(&max_patch(&[5], MAX_STEP_ENVELOPES + 1)));
         assert!(refused.is_err_and(|e| e.is_limit()));
         assert!(prepare_patch(&message(&max_patch(&[5], MAX_STEP_ENVELOPES))).is_ok());
+    }
+    /// A mid-step patch swap leaves the dedupe store full of the old patch's
+    /// envelope IDs. The store must not grow on the process thread, and no
+    /// CC may be dropped: each goes out again at every sample instead.
+    #[test]
+    fn full_dedupe_store_resends_ccs_instead_of_growing_or_dropping_them() {
+        // Step 0 at the bound, with constant envelopes keyed from `base`;
+        // one long step so the swap lands mid-step.
+        let constant = |base: usize| {
+            let mut patch = max_patch(&[0], MAX_STEP_ENVELOPES);
+            patch["pace"] = json!("1bar");
+            patch["direction"] = json!("fwd");
+            patch["modulations"] = json!([]);
+            let envelopes = patch["steps"][0]["envelopes"].as_array_mut().unwrap();
+            for (k, e) in envelopes.iter_mut().enumerate() {
+                e["id"] = json!(base + k);
+                e["points"] = json!([{ "time": 0, "value": 64 }]);
+            }
+            patch
+        };
+        let capacity = binary::unit_records(MAX_STEP_ENVELOPES) * 4;
+        let mut i = instance(&constant(0), capacity);
+        let mut other = prepare_patch(&message(&constant(1_000_000))).unwrap();
+        let mut out = vec![MaybeUninit::uninit(); capacity];
+        let (mut before, mut after) = ([0; 2], [0; 2]);
+        let allocations = measured(|| {
+            i.start(0.0, 0).unwrap();
+            render(&mut i, 0.5, &mut out, &mut before);
+            i.swap_patch(&mut other);
+            // Ten more envelope samples (1/48 beat apart), still on step 0.
+            render(&mut i, 0.5 + 10.0 / 48.0, &mut out, &mut after);
+        });
+        assert_eq!(allocations, (0, 0, 0), "allocations, reallocations, frees");
+        // Before the swap each CC went out once and was then deduplicated.
+        assert!(
+            (MAX_STEP_ENVELOPES..2 * MAX_STEP_ENVELOPES).contains(&before[1]),
+            "{before:?}"
+        );
+        assert!(after[1] >= 10 * MAX_STEP_ENVELOPES, "{after:?}");
     }
     /// Worst-case callback cost, recorded for #424. Run in release:
     /// `cargo test --release --lib max_patch_block_timing -- --ignored --nocapture`.

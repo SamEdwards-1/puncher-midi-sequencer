@@ -469,6 +469,26 @@ fn reset_and_restore_are_refused_while_a_note_is_held() {
     }
 }
 
+#[test]
+fn start_while_a_note_is_held_is_refused_so_no_note_is_left_stuck() {
+    let case = &cases()[1];
+    let engine = engine_for(case, None, 4096);
+    let held = hold_notes(engine);
+    let before = status(engine);
+    assert_eq!(
+        unsafe { midiseq_engine_start(engine, 0.0, 255) },
+        MIDISEQ_ERR_STATE
+    );
+    assert_eq!(status(engine), before, "a refused start changes nothing");
+    assert_eq!(capacity(engine).held_notes, held);
+    // Stop emits every note-off; then a restart is allowed.
+    let offs = stop(engine, 9.0);
+    assert_eq!(offs.len(), held as usize);
+    assert!(offs.iter().all(|e| e.kind == 2));
+    start(engine, 0.0);
+    unsafe { midiseq_engine_destroy(engine) };
+}
+
 // === Ownership ===
 #[test]
 fn swap_patch_hands_back_the_previous_patch_for_the_caller_to_destroy() {
