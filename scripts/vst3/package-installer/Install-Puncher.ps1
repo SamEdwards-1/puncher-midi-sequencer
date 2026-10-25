@@ -105,7 +105,11 @@ function Get-WebView2Version {
     "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$WebView2ClientId",
     "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$WebView2ClientId")
   foreach ($key in $keys) {
-    $pv = (Get-ItemProperty -LiteralPath $key -Name pv -ErrorAction SilentlyContinue).pv
+    # StrictMode throws on .pv of a missing key ($null), which would abort
+    # the install on exactly the machines this check is for
+    $props = Get-ItemProperty -LiteralPath $key -Name pv -ErrorAction SilentlyContinue
+    if (-not $props) { continue }
+    $pv = $props.pv
     if ($pv -and $pv -ne '0.0.0.0') { return $pv }
   }
   return $null
@@ -146,8 +150,9 @@ function Install-Bundle([string]$Folder) {
   }
   New-Item -ItemType Directory -Force -Path $Folder | Out-Null
   if (Test-Path -LiteralPath $incoming) {
-    # left by an interrupted run; removed only when it is a real folder
-    if (Test-ReparsePoint $incoming) { throw "$incoming is a link; refusing to remove it. Delete it by hand." }
+    # left by an interrupted run; removed only when it is a Puncher bundle
+    # (a run interrupted mid-copy may leave one that is not: delete it by hand)
+    if (-not (Test-PuncherBundle $incoming)) { throw "$incoming exists and is not a Puncher bundle; refusing to remove it. Delete it by hand." }
     Remove-Item -LiteralPath $incoming -Recurse -Force
   }
   Copy-Item -LiteralPath $source -Destination $incoming -Recurse
