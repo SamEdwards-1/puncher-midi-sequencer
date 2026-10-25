@@ -105,8 +105,9 @@ and runs the C++ link test.
 - **Generated native event fixture.**
   `packages/core/src/wasm/fixtures/native-events-v1.json` is written by
   `nativeFixture.test.ts` from the TypeScript engine and replayed through the
-  C ABI by `native/tests/abi.rs`. After an intended engine change, rerun that
-  test with `UPDATE_NATIVE_FIXTURE=1`; never hand-edit it.
+  C ABI by `native/tests/abi.rs`. After an intended engine change, rewrite it
+  with `UPDATE_NATIVE_FIXTURE=1 pnpm test:wasm` (rebuilds `engine.wasm`
+  first, which the test also checks); never hand-edit it.
 - **Engine features unify across the Cargo workspace.** Building both members
   together turns the engine's `json-debug` on for the plugin library too.
   Build the library alone (`cargo build --release -p midiseq-native`), as
