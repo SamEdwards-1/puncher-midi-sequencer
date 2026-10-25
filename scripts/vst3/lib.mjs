@@ -33,15 +33,28 @@ export function buildDir(variant = "default") {
 // Build variants: the default zero-audio-bus shell, and the L1 experiment,
 // which is a separate plug-in (own bundle name and class ID, config.h) so
 // both can be loaded in one Live set. Names match plugin/CMakeLists.txt.
+// The release variant (#432) is the default plug-in built with
+// -DPUNCHER_RELEASE=ON in its own folder: no dev bridge probe, version
+// resource and PDB (outside the bundle), checked by package-check.mjs.
 export const VARIANTS = {
-  default: { name: "PuncherDev", experiment: false },
-  "experiment-silent-stereo-out": { name: "PuncherDevSilentOut", experiment: true },
+  default: { name: "PuncherDev", experiment: false, release: false },
+  "experiment-silent-stereo-out": {
+    name: "PuncherDevSilentOut",
+    experiment: true,
+    release: false,
+  },
+  release: { name: "PuncherDev", experiment: false, release: true },
 }
 
 export function variantFromArgs() {
+  if (process.argv.includes("--release") && process.argv.includes("--experiment-silent-stereo-out")) {
+    throw new Error("--release and --experiment-silent-stereo-out exclude each other")
+  }
   const variant = process.argv.includes("--experiment-silent-stereo-out")
     ? "experiment-silent-stereo-out"
-    : "default"
+    : process.argv.includes("--release")
+      ? "release"
+      : "default"
   return { variant, ...VARIANTS[variant] }
 }
 
@@ -147,6 +160,8 @@ export function findToolchain() {
   }
 }
 
+export const CMAKE_DRIFT = "CMake is "
+
 /**
  * Compares the installed toolchain with pins.json. Returns a list of
  * human-readable problems (empty when everything matches).
@@ -159,7 +174,8 @@ export function checkToolchain(tc) {
   } else {
     const version = capture(tc.cmake, ["--version"]).split(/\r?\n/)[0]
     if (!version.includes(want.cmake)) {
-      problems.push(`CMake is "${version}", pinned ${want.cmake}`)
+      // the prefix is what build.mjs --allow-cmake-drift matches
+      problems.push(`${CMAKE_DRIFT}"${version}", pinned ${want.cmake}`)
     }
   }
   if (!tc.msvcVersions.some((v) => v.startsWith(`${want.msvc}.`))) {

@@ -13,7 +13,9 @@ Agents never install into a DAW folder, launch a DAW or drive one.
 | [live11/RESULTS.md](live11/RESULTS.md) | Live results table (fill in from the pass) |
 | [reaper/CHECKLIST.md](reaper/CHECKLIST.md) | REAPER pass, the same items where they apply |
 | [reaper/RESULTS.md](reaper/RESULTS.md) | REAPER results table |
-| [validator/](validator/) | SDK validator + HostSmokeTest output per build variant |
+| [validator/](validator/) | SDK validator + HostSmokeTest output per build variant (`release.txt`: the release config, host checks only) |
+| [packaging/CHECKLIST.md](packaging/CHECKLIST.md) | Clean-machine install, upgrade, rollback, uninstall, WebView2-missing pass (#432) |
+| [packaging/RESULTS.md](packaging/RESULTS.md) | Package results table |
 
 Keep evidence small: paste the host report text, short notes and at most a
 few compressed screenshots (`pnpm check` fails on files over 1 MB under

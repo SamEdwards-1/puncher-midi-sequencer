@@ -21,6 +21,7 @@ From the repo root, Windows, no admin:
 | `pnpm vst3:validate` | Build the SDK `validator` and `HostSmokeTest`, run both on the bundle (20 real editor open/close cycles; `--editor-cycles N`), save `qualification/validator/default.txt` |
 | `pnpm vst3:build --experiment-silent-stereo-out` | The L1 experiment bundle (below); `vst3:validate` takes the same flag |
 | `scripts\vst3\install-dev.ps1` | **User only.** Copy a build to a folder the DAW scans; see [qualification/](qualification/) |
+| `pnpm vst3:build --release`, `pnpm vst3:package` | Release config, its gates, and the user/symbols zips: [RELEASE.md](RELEASE.md) (#432) |
 
 Output: `plugin/build/default/out/PuncherDev.vst3`. Build output stays in the
 worktree so parallel lanes never overwrite each other's binaries. Nothing is
@@ -481,5 +482,8 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   not the others makes the browser loop lie.
 - **The bridge probe is dev-only.** `PUNCHER_DEV_BRIDGE_PROBE` (and the
   `queryInterface` override that exposes `IConnectionPoint`) is a CMake
-  option, on for dev bundles; a release build (#432) must configure with
-  `-DPUNCHER_DEV_BRIDGE_PROBE=OFF`, which compiles both out.
+  option, on for dev bundles; `vst3:build --release` (#432) configures with
+  `-DPUNCHER_DEV_BRIDGE_PROBE=OFF` and `package-check.mjs` fails the release
+  if the probe's strings are in the DLL. Dev-only code added later belongs
+  behind `PUNCHER_RELEASE_BUILD`, with a marker in that check
+  ([RELEASE.md](RELEASE.md)).

@@ -135,6 +135,15 @@ Do not claim sample-accurate automation until the pinned wrapper's parameter
 queue behavior is verified. Host optional timing, CC input mapping and MIDI
 output support must be qualified, with unsupported cases documented.
 
+Gates 5 and 6 are checked mechanically by `scripts/vst3/package-check.mjs`
+and CI (`vst3-windows.yml`); [RELEASE.md](RELEASE.md) lists the remaining
+release prerequisites and the #432 user decisions, all **pending user
+decision**: release install location (proposed: per-machine
+`C:\Program Files\Common Files\VST3`, with per-user and custom folder
+documented), the distribution licence, branding and release identity, VST
+trademark use, and bundling the WebView2 installer. When the "Open
+decisions" table (#435) lands, these rows go there.
+
 ## References checked for this update
 
 - [iPlug2 webviews](https://github.com/iPlug2/iPlug2/wiki/Using-WebViews)

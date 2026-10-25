@@ -7,6 +7,8 @@
 //   node scripts/vst3/build.mjs --experiment-silent-stereo-out   # L1 comparison only
 //   node scripts/vst3/build.mjs --allow-toolchain-drift          # report, don't fail
 //   node scripts/vst3/build.mjs --skip-editor   # reuse app/dist-plugin; fails if it is stale
+//   node scripts/vst3/build.mjs --release       # release config, then package-check.mjs
+//   node scripts/vst3/build.mjs --allow-cmake-drift   # CI: only CMake's version may differ
 //
 // Before CMake it builds the two prebuilt inputs the shell links or bundles
 // (#426): the editor (`pnpm --dir app build:plugin` -> app/dist-plugin) and
@@ -16,7 +18,9 @@
 // with other flags.
 //
 // Output: plugin/build/default/out/PuncherDev.vst3, or for the experiment
-// plugin/build/experiment-silent-stereo-out/out/PuncherDevSilentOut.vst3.
+// plugin/build/experiment-silent-stereo-out/out/PuncherDevSilentOut.vst3,
+// or for --release plugin/build/release/out/PuncherDev.vst3 with its PDB in
+// plugin/build/release/symbols/ (#432; scripts/vst3/package.mjs packages it).
 // Each variant has its own build folder, bundle name and class ID, so the
 // experiment can never overwrite or impersonate the default bundle.
 //
@@ -27,6 +31,7 @@ import { join } from "node:path"
 import {
   buildDir,
   bundlePath,
+  CMAKE_DRIFT,
   capture,
   checkToolchain,
   findToolchain,
@@ -38,8 +43,9 @@ import {
   run,
   variantFromArgs,
 } from "./lib.mjs"
+import { checkReleaseBuild } from "./package-check.mjs"
 
-const { variant, name, experiment } = variantFromArgs()
+const { variant, name, experiment, release } = variantFromArgs()
 
 // CMake reads backslashes in -D values as escapes ("\U..."): pass forward slashes
 const cmakePath = (p) => p.replaceAll("\\", "/")
@@ -85,9 +91,17 @@ function buildCommit() {
   }
 }
 
-function main() {
+async function main() {
   const tc = findToolchain()
-  const problems = checkToolchain(tc)
+  let problems = checkToolchain(tc)
+  if (hasFlag("--allow-cmake-drift")) {
+    // GitHub's windows-2022 image bundles a newer CMake with Visual Studio.
+    // MSVC and the Windows SDK, which decide the binary, stay enforced.
+    for (const p of problems.filter((p) => p.startsWith(CMAKE_DRIFT))) {
+      console.warn(`WARNING (--allow-cmake-drift): ${p}`)
+    }
+    problems = problems.filter((p) => !p.startsWith(CMAKE_DRIFT))
+  }
   if (problems.length) {
     const message = `Toolchain differs from scripts/vst3/pins.json:\n  ${problems.join("\n  ")}`
     if (!hasFlag("--allow-toolchain-drift")) throw new Error(message)
@@ -154,6 +168,8 @@ function main() {
     "-DIPLUG2_DISABLE_DEPRECATION_WARNINGS=ON",
     `-DPUNCHER_BUILD_COMMIT=${buildCommit()}`,
     `-DPUNCHER_EXPERIMENT_SILENT_STEREO_OUT=${experiment ? "ON" : "OFF"}`,
+    `-DPUNCHER_RELEASE=${release ? "ON" : "OFF"}`,
+    `-DPUNCHER_DEV_BRIDGE_PROBE=${release ? "OFF" : "ON"}`,
     `-DMIDISEQ_NATIVE_LIB=${cmakePath(engineLib)}`,
     `-DMIDISEQ_NATIVE_INCLUDE=${cmakePath(join(repoRoot, "packages", "engine-wasm", "native", "include"))}`,
     `-DPUNCHER_EDITOR_DIR=${cmakePath(editorDir)}`,
@@ -182,6 +198,16 @@ function main() {
   if (!existsSync(join(bundle, "Contents", "Resources", "web", "index.html"))) {
     throw new Error(`Editor missing from the bundle: ${bundle}`)
   }
+  if (release) {
+    const report = await checkReleaseBuild({
+      outDir: join(build, "out"),
+      bundle,
+      name,
+      symbolsDir: join(build, "symbols"),
+    })
+    for (const line of report.lines) console.log(line)
+    if (!report.ok) throw new Error("Release checks failed (package-check.mjs, above).")
+  }
   console.log(`\nBuilt ${variant}: ${bundle}`)
   if (experiment) {
     console.log("EXPERIMENT build: one silent stereo output bus. Not for release.")
@@ -189,7 +215,7 @@ function main() {
 }
 
 try {
-  main()
+  await main()
 } catch (error) {
   console.error(error.message)
   process.exit(1)
