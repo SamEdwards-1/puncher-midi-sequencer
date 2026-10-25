@@ -4,7 +4,7 @@
 // (blocks back to back, no waiting) but processed as real-time blocks, so
 // the real-time work budget and its overload counters are what a DAW gets.
 //
-//   BudgetBench <native-host-parity-v1.json> [--seconds S] [--quick]
+//   BudgetBench <native-host-parity-v1.json> [--seconds S] [--quick] [--baseline]
 //
 // Full run (plugin/qualification/budgets.md, S = 600: ten minutes of audio
 // per configuration): every patch x sample rate (44.1/48/96 kHz) x block
@@ -18,6 +18,11 @@
 // overloaded or placed an event late, or if private memory grew by more
 // than 1 MiB over the run. Means and counters, never the worst block, gate
 // it: the worst block on a shared CI machine measures the OS scheduler.
+//
+// --baseline first prints a "no-op" row per single-instance configuration:
+// the same loop and timer around an empty interval instead of Process. Its
+// worst block is what the OS and the timer alone cost on this machine, the
+// reference for reading the plug-in rows' worst column.
 //
 // Tempo is 180 BPM throughout: more events a second than any slower tempo.
 // Timing is QueryPerformanceCounter around each Process call; memory is the
@@ -112,6 +117,7 @@ struct Result
 /**
  * `instances` runners on `message`, each block processed by every runner in
  * turn (the times summed per block, as one audio thread spends them).
+ * 0 instances: the no-op baseline, an empty interval timed once a block.
  */
 Result Measure(const std::vector<uint8_t>& message, double rate, int frames, int instances, double seconds)
 {
@@ -146,6 +152,11 @@ Result Measure(const std::vector<uint8_t>& message, double rate, int frames, int
     t.ppq = b * frames * bps;
     t.projectTimeSamples = b * frames;
     double spent = 0.;
+    if (instances == 0)
+    {
+      const double start = Now();
+      spent = Now() - start;
+    }
     for (auto& runner : runners)
     {
       const double start = Now();
@@ -189,7 +200,8 @@ Result Measure(const std::vector<uint8_t>& message, double rate, int frames, int
     r.forced += s.forcedNoteOffs.load();
     r.errors += s.engineErrors.load();
   }
-  r.perInstanceKiB = (static_cast<double>(afterFirst) - static_cast<double>(before)) / 1024. / instances;
+  r.perInstanceKiB =
+    instances ? (static_cast<double>(afterFirst) - static_cast<double>(before)) / 1024. / instances : 0.;
   r.growthKiB = (static_cast<double>(after) - static_cast<double>(afterFirst)) / 1024.;
   return r;
 }
@@ -198,7 +210,8 @@ void Row(const char* patch, double rate, int frames, int instances, double secon
 {
   std::printf("| %s | %.1f | %d | %d | %.0f | %.2f | %.2f | %.1f | %.1f (%.1f%%) at block %lld | %llu | %.1f | %.3f%% | %.0f | "
               "%+.0f | %llu | %llu |\n",
-              patch, rate / 1000., frames, instances, static_cast<double>(r.events) / seconds / instances,
+              patch, rate / 1000., frames, instances,
+              instances ? static_cast<double>(r.events) / seconds / instances : 0.,
               r.periodUs / 1000., r.meanUs, r.p99Us, r.worstUs, 100. * r.worstUs / r.periodUs,
               static_cast<long long>(r.worstBlock), static_cast<unsigned long long>(r.overHalf), r.firstUs, 100. * r.meanUs / r.periodUs, r.perInstanceKiB,
               r.growthKiB, static_cast<unsigned long long>(r.overload), static_cast<unsigned long long>(r.late));
@@ -214,12 +227,13 @@ int main(int argc, char** argv)
     std::printf("usage: BudgetBench <native-host-parity-v1.json> [--seconds S] [--quick]\n");
     return 2;
   }
-  bool quick = false;
+  bool quick = false, baseline = false;
   double seconds = 600.;
   for (int i = 2; i < argc; i++)
   {
     const std::string a = argv[i];
     if (a == "--quick") quick = true;
+    else if (a == "--baseline") baseline = true;
     else if (a == "--seconds" && i + 1 < argc) seconds = std::atof(argv[++i]);
   }
   if (quick) seconds = std::min(seconds, 20.);
@@ -273,6 +287,9 @@ int main(int argc, char** argv)
     for (double rate : {44100., 96000.})
       for (int frames : {32, 2048}) runs.push_back({rate, frames, 8});
   }
+  if (baseline)
+    for (const Run& run : runs)
+      if (run.instances == 1) Row("no-op", run.rate, run.frames, 0, seconds, Measure({}, run.rate, run.frames, 0, seconds));
   for (const Patch& p : patches)
     for (const Run& run : runs)
     {
