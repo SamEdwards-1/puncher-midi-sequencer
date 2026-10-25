@@ -168,6 +168,7 @@ function main() {
     `${name}-vst3`,
     "TestGeneratorTest",
     "EditorBridgeTest",
+    "StateChunkTest",
   ])
   run(tc.ctest, ["--test-dir", build, "-C", "Release", "--output-on-failure"])
 

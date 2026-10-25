@@ -4,6 +4,7 @@
 // Sections: === Parsing === · === Session and dispatch === · === Patches ===
 // === Replies ===
 #include "EditorBridge.h"
+#include "StateChunk.h"
 
 #include <cmath>
 #include <cstring>
@@ -92,9 +93,9 @@ bool DecodeBase64(const std::string& in, std::vector<uint8_t>& out)
   return true;
 }
 
-// The patch document's outline: what the editor and the browser app need to
-// read it back. The musical content is validated by the engine (the MSQB
-// message beside it); this keeps the JSON from being something else.
+// The patch document's outline, checked first and cheaply so the error
+// names the outline; the full check (every field, as the browser opens a
+// file) follows in HandlePatch through PrepareDocument (#429).
 bool PatchShapeOk(const Json& patch, std::string& why)
 {
   if (!patch.is_object()) { why = "patch is not an object"; return false; }
@@ -512,12 +513,31 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
     RefusedOnBase(out);
     return;
   }
+  // Full validation, shared with state restore (#429): the document goes
+  // through the browser's own file checks (PrepareDocument), and what plays
+  // is the engine patch derived from it, not the editor's message. So the
+  // document native keeps, saves and hands back is exactly what plays, and
+  // a project restores to the same notes with no editor. The editor's
+  // message is still checked above (protocol 1 carries it).
+  midiseq_patch_destroy(prepared);
+  prepared = nullptr;
+  {
+    Json canonical;
+    uint32_t savedVersion = 0;
+    std::string reason;
+    if (!PrepareDocument(DocumentText(*patch), prepared, canonical, savedVersion, reason))
+    {
+      Reject(requestId, "invalid", "The patch is not a valid patch: " + reason, out);
+      RefusedOnBase(out);
+      return;
+    }
+  }
   if (!mEngine)
   {
     MidiseqEngineConfig config{};
     config.struct_size = sizeof(MidiseqEngineConfig);
     config.abi_version = MIDISEQ_ABI_VERSION;
-    config.seed = 1;
+    config.seed = mSeed;
     config.event_capacity = kEventCapacity;
     config.accent_amount = mControls.accentAmount;
     if (midiseq_engine_create(&config, &prepared, &mEngine) != MIDISEQ_OK)
@@ -654,6 +674,75 @@ std::string EditorBridge::DiagnosticsMessage(
   for (const auto& [key, value] : values) v[key] = std::isfinite(value) ? value : 0.;
   d["values"] = std::move(v);
   return Dump(d);
+}
+
+// === Saved state (#429) =====================================================
+
+SavedState EditorBridge::Save() const
+{
+  SavedState state;
+  state.seed = mSeed;
+  state.controls = mControls;
+  if (!mPatch.is_null())
+  {
+    state.document = DocumentText(mPatch);
+    state.patchVersion = MIDISEQ_FILE_VERSION;
+  }
+  if (mEngine)
+  {
+    // The engine is on this side until #427's handoff; with it, the export
+    // runs wherever the engine is held between blocks (StateChunk.h).
+    MidiseqBytes* bytes = nullptr;
+    if (midiseq_engine_snapshot_export(mEngine, &bytes, nullptr) == MIDISEQ_OK)
+    {
+      const uint8_t* data = nullptr;
+      size_t size = 0;
+      midiseq_bytes_data(bytes, &data, &size);
+      if (size <= kMaxRuntimeBytes) state.runtime.assign(data, data + size);
+    }
+    midiseq_bytes_destroy(bytes);
+  }
+  return state;
+}
+
+bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& out)
+{
+  if (!mAbiMatches) return false;
+  if (restore.hasDocument)
+  {
+    // A fresh engine, not a swap: the restored seed is the one a reset
+    // returns to, and nothing of the previous project's runtime survives.
+    MidiseqEngineConfig config{};
+    config.struct_size = sizeof(MidiseqEngineConfig);
+    config.abi_version = MIDISEQ_ABI_VERSION;
+    config.seed = restore.seed;
+    config.event_capacity = kEventCapacity;
+    config.accent_amount = restore.controls.accentAmount;
+    MidiseqEngine* engine = nullptr;
+    if (midiseq_engine_create(&config, &restore.patch, &engine) != MIDISEQ_OK) return false;
+    if (restore.snapshot)
+    {
+      // A new engine holds no note, so the swap can't be refused; the
+      // handle comes back holding the engine's initial state, dropped here.
+      midiseq_engine_swap_snapshot(engine, &restore.snapshot);
+      midiseq_snapshot_destroy(restore.snapshot);
+      restore.snapshot = nullptr;
+    }
+    midiseq_engine_destroy(mEngine);
+    mEngine = engine;
+    mSeed = restore.seed;
+    mPatch = std::move(restore.document);
+    mRevision++;  // the editor's next edit builds on the restored patch
+    mResyncedAt = -1;
+  }
+  mControls = restore.controls;
+  const uint8_t values = (mControls.hold ? 1 : 0) | (mControls.sync ? 2 : 0) |
+                         (mControls.flip ? 4 : 0) | (mControls.transpose ? 8 : 0);
+  ApplyControls(0x0F, values, mControls.selectedVoice, true);
+  mCounters.restores++;
+  // An open editor adopts it (and clears its undo history): createPluginStore
+  if (mConnected && restore.hasDocument) out.push_back(PatchMessage());
+  return true;
 }
 
 }  // namespace puncher

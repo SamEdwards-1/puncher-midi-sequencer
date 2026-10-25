@@ -1,0 +1,456 @@
+// CTest for the saved-state chunk (#429), without a host: what a DAW
+// project, a duplicated track or a device preset brings back, and every way
+// a chunk can be wrong. The documents come from packages/core's generated
+// fixtures; the frozen chunk in tests/fixtures/ is what this build saved,
+// which every later build must still restore (the simulated upgrade).
+// The same paths through the built bundle (getState/setState, editor never
+// opened) run in plugin/tests/host/HostSmokeTest.
+// Each test is named for the failure it prevents; exit 0 = all passed.
+//
+// Rewrite the frozen chunk only when the format changes on purpose (and
+// then bump kStateChunkVersion, keeping the old file as a legacy case):
+//   set PUNCHER_UPDATE_STATE_FIXTURE=1 and run StateChunkTest
+#include "StateChunk.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace puncher;
+
+static int gFailures = 0;
+
+static void Check(bool ok, const char* what)
+{
+  std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+  if (!ok) gFailures++;
+}
+
+// === Fixtures ===============================================================
+
+static std::string ReadFile(const char* path)
+{
+  std::ifstream in(path, std::ios::binary);
+  std::stringstream text;
+  text << in.rdbuf();
+  return text.str();
+}
+
+static Json Documents()
+{
+  return Json::parse(ReadFile(PUNCHER_DOCUMENTS_FIXTURE), nullptr, false);
+}
+
+/** A bridge case from native-engine-patches-v1.json: patch + engine message. */
+static const Json& Case(const Json& documents, const char* name)
+{
+  static const Json none;
+  for (const auto& c : documents["cases"])
+    if (c.value("name", "") == name) return c;
+  return none;
+}
+
+static const char kBase64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+static std::string Base64(const std::vector<uint8_t>& bytes)
+{
+  std::string out;
+  for (size_t i = 0; i < bytes.size(); i += 3)
+  {
+    uint32_t n = bytes[i] << 16;
+    if (i + 1 < bytes.size()) n |= bytes[i + 1] << 8;
+    if (i + 2 < bytes.size()) n |= bytes[i + 2];
+    for (size_t k = 0; k < 4; k++)
+      out += k <= bytes.size() - i ? kBase64[(n >> (18 - 6 * k)) & 63] : '=';
+  }
+  return out;
+}
+
+static std::vector<uint8_t> Unbase64(const std::string& text)
+{
+  std::vector<uint8_t> out;
+  uint32_t n = 0;
+  int bits = 0;
+  for (char c : text)
+  {
+    const char* at = std::strchr(kBase64, c);
+    if (!at || !*at) continue;
+    n = (n << 6) | static_cast<uint32_t>(at - kBase64);
+    bits += 6;
+    if (bits >= 8)
+    {
+      bits -= 8;
+      out.push_back(static_cast<uint8_t>(n >> bits));
+    }
+  }
+  return out;
+}
+
+static SavedState Sample(const Json& patch)
+{
+  SavedState s;
+  s.patchVersion = MIDISEQ_FILE_VERSION;
+  s.seed = 0xC0FFEEu;
+  s.document = DocumentText(patch);
+  s.controls.hold = true;
+  s.controls.transpose = true;
+  s.controls.solo = 2;
+  s.controls.mutedMask = 0b1001;
+  s.controls.selectedVoice = 3;
+  s.controls.accentAmount = 33.5;
+  s.controls.sendModulationCCs = true;
+  s.parameters = {{7, 0.25}, {9, -1.}};
+  s.runtime = {1, 2, 3};  // opaque here; PrepareRestore checks it
+  return s;
+}
+
+static bool Same(const SavedState& a, const SavedState& b)
+{
+  const auto& x = a.controls;
+  const auto& y = b.controls;
+  return a.patchVersion == b.patchVersion && a.seed == b.seed && a.document == b.document &&
+         a.parameters == b.parameters && a.runtime == b.runtime && x.hold == y.hold &&
+         x.sync == y.sync && x.flip == y.flip && x.transpose == y.transpose && x.solo == y.solo &&
+         x.mutedMask == y.mutedMask && x.selectedVoice == y.selectedVoice &&
+         x.accentAmount == y.accentAmount && x.sendModulationCCs == y.sendModulationCCs;
+}
+
+static bool Decodes(const std::vector<uint8_t>& bytes, SavedState& out, std::string& error,
+                    uint32_t newest = kStateChunkVersion)
+{
+  size_t consumed = 0;
+  return DecodeStateChunk(bytes.data(), bytes.size(), out, consumed, error, newest);
+}
+
+// A chunk whose payload is rewritten by `edit`, with a fixed-up checksum:
+// what a crafted chunk (not random corruption) looks like.
+template <typename Edit>
+static std::vector<uint8_t> Crafted(std::vector<uint8_t> bytes, Edit edit)
+{
+  std::vector<uint8_t> payload(bytes.begin() + kChunkHeaderBytes, bytes.end());
+  edit(payload);
+  bytes.resize(kChunkHeaderBytes);
+  const uint32_t size = static_cast<uint32_t>(payload.size());
+  const uint32_t crc = Crc32(payload.data(), payload.size());
+  for (int i = 0; i < 4; i++)
+  {
+    bytes[8 + i] = static_cast<uint8_t>(size >> (8 * i));
+    bytes[12 + i] = static_cast<uint8_t>(crc >> (8 * i));
+  }
+  bytes.insert(bytes.end(), payload.begin(), payload.end());
+  return bytes;
+}
+
+static void PutU32At(std::vector<uint8_t>& b, size_t at, uint32_t v)
+{
+  for (int i = 0; i < 4; i++) b[at + i] = static_cast<uint8_t>(v >> (8 * i));
+}
+
+// === Format =================================================================
+
+static void a_saved_state_comes_back_with_every_section_intact(const Json& documents)
+{
+  const SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  const std::vector<uint8_t> bytes = EncodeStateChunk(saved);
+  SavedState back;
+  std::string error;
+  Check(Decodes(bytes, back, error) && Same(saved, back),
+        "round trip: document, seed, controls, parameters and runtime");
+
+  // iPlug2 appends its bypass word after the chunk: `consumed` must stop at ours
+  std::vector<uint8_t> followed = bytes;
+  followed.insert(followed.end(), {0xAA, 0xBB, 0xCC, 0xDD});
+  size_t consumed = 0;
+  Check(DecodeStateChunk(followed.data(), followed.size(), back, consumed, error) &&
+          consumed == bytes.size(),
+        "bytes after the chunk are left for iPlug2");
+
+  SavedState empty;
+  Check(Decodes(EncodeStateChunk(empty), back, error) && back.document.empty() &&
+          back.patchVersion == 0 && back.runtime.empty(),
+        "a fresh instance's state (nothing edited) round-trips as nothing");
+}
+
+static void a_chunk_from_the_422_stub_restores_as_nothing_saved()
+{
+  const std::vector<uint8_t> stub = {'P', 'N', 'C', 'H', 1, 0, 0, 0, 0, 0, 0, 0};
+  SavedState back;
+  std::string error;
+  Check(Decodes(stub, back, error) && back.document.empty(),
+        "a version-1 stub chunk (dev builds before #429) restores as nothing saved");
+  std::vector<uint8_t> padded = stub;
+  padded[8] = 4;
+  padded.insert(padded.end(), {0, 0, 0, 0});
+  Check(!Decodes(padded, back, error), "a version-1 chunk with a payload (never written) is refused");
+}
+
+static void a_corrupted_byte_anywhere_is_refused_by_the_checksum(const Json& documents)
+{
+  const std::vector<uint8_t> bytes = EncodeStateChunk(Sample(Case(documents, "demo")["patch"]));
+  int accepted = 0;
+  for (size_t at = kChunkHeaderBytes; at < bytes.size(); at += 97)
+  {
+    std::vector<uint8_t> corrupt = bytes;
+    corrupt[at] ^= 0x10;
+    SavedState back;
+    std::string error;
+    if (Decodes(corrupt, back, error)) accepted++;
+  }
+  Check(accepted == 0, "a flipped bit anywhere in the payload is refused (checksum)");
+}
+
+static void a_truncated_chunk_is_refused_at_every_length(const Json& documents)
+{
+  SavedState small = Sample(Case(documents, "demo")["patch"]);
+  small.document = DocumentText(Json::object());  // short, so every length is tried
+  const std::vector<uint8_t> bytes = EncodeStateChunk(small);
+  int accepted = 0;
+  for (size_t length = 0; length < bytes.size(); length++)
+  {
+    SavedState back;
+    std::string error;
+    size_t consumed = 0;
+    if (DecodeStateChunk(bytes.data(), length, back, consumed, error)) accepted++;
+  }
+  Check(accepted == 0, "every truncation of a chunk is refused, none crashes");
+}
+
+static void an_oversized_or_future_chunk_is_refused_before_it_is_read(const Json& documents)
+{
+  std::vector<uint8_t> bytes = EncodeStateChunk(Sample(Case(documents, "demo")["patch"]));
+  SavedState back;
+  std::string error;
+  std::vector<uint8_t> huge = bytes;
+  PutU32At(huge, 8, static_cast<uint32_t>(kMaxPayloadBytes + 1));
+  Check(!Decodes(huge, back, error) && error.find("size") != std::string::npos,
+        "a payload size over the bound is refused, not allocated");
+  std::vector<uint8_t> future = bytes;
+  PutU32At(future, 4, kStateChunkVersion + 1);
+  Check(!Decodes(future, back, error) && error.find("newer") != std::string::npos,
+        "a chunk from a newer Puncher is refused, not misread");
+  std::vector<uint8_t> foreign = bytes;
+  foreign[0] = 'J';
+  Check(!Decodes(foreign, back, error), "a foreign chunk (wrong magic) is refused");
+}
+
+static void a_crafted_chunk_with_a_valid_checksum_is_still_checked(const Json& documents)
+{
+  const std::vector<uint8_t> bytes = EncodeStateChunk(Sample(Case(documents, "demo")["patch"]));
+  SavedState back;
+  std::string error;
+  // payload layout: HEAD (8+12) first
+  auto duplicateHead = Crafted(bytes, [](std::vector<uint8_t>& p) {
+    p.insert(p.end(), p.begin(), p.begin() + 20);
+  });
+  Check(!Decodes(duplicateHead, back, error), "a section that appears twice is refused");
+  auto unknown = Crafted(bytes, [](std::vector<uint8_t>& p) {
+    const uint8_t extra[] = {'N', 'E', 'X', 'T', 2, 0, 0, 0, 9, 9};
+    p.insert(p.end(), extra, extra + sizeof extra);
+  });
+  Check(Decodes(unknown, back, error), "an unknown section (a later minor addition) is skipped");
+  auto pastEnd = Crafted(bytes, [](std::vector<uint8_t>& p) { PutU32At(p, 4, 0xFFFFFFF0u); });
+  Check(!Decodes(pastEnd, back, error), "a section running past the chunk is refused");
+  auto noHead = Crafted(bytes, [](std::vector<uint8_t>& p) { p.erase(p.begin(), p.begin() + 20); });
+  Check(!Decodes(noHead, back, error), "a chunk without its header section is refused");
+  auto newerPatch = Crafted(bytes, [](std::vector<uint8_t>& p) {
+    PutU32At(p, 8, MIDISEQ_FILE_VERSION + 1);
+  });
+  Check(!Decodes(newerPatch, back, error) && error.find("newer") != std::string::npos,
+        "a patch from a newer file version is refused before it is parsed");
+
+  SavedState badSolo = Sample(Case(documents, "demo")["patch"]);
+  badSolo.controls.solo = 4;
+  Check(!Decodes(EncodeStateChunk(badSolo), back, error), "a solo voice out of range is refused");
+  SavedState nanAccent = Sample(Case(documents, "demo")["patch"]);
+  nanAccent.controls.accentAmount = std::nan("");
+  Check(!Decodes(EncodeStateChunk(nanAccent), back, error), "a non-finite accent is refused");
+}
+
+// === Prepare ================================================================
+
+static void a_corrupt_document_or_runtime_fails_the_restore_without_a_handle(const Json& documents)
+{
+  PreparedRestore out;
+  std::string error;
+  SavedState notJson = Sample(Case(documents, "demo")["patch"]);
+  notJson.document = "{\"format\":\"midiseq\",";
+  notJson.runtime.clear();
+  Check(!PrepareRestore(notJson, out, error) && !out.patch,
+        "a document that isn't JSON fails the restore");
+  SavedState invalid = notJson;
+  Json patch = Case(documents, "demo")["patch"];
+  patch["tempo"] = 5000;
+  invalid.document = DocumentText(patch);
+  Check(!PrepareRestore(invalid, out, error) && error.find("patch.tempo") != std::string::npos,
+        "an out-of-range field fails the restore, and says where");
+  SavedState newer = notJson;
+  Json file = Json::parse(DocumentText(Case(documents, "demo")["patch"]));
+  file["version"] = MIDISEQ_FILE_VERSION + 1;
+  newer.document = file.dump();
+  Check(!PrepareRestore(newer, out, error) && error.find("newer") != std::string::npos,
+        "a document from a newer file version is refused");
+  SavedState runtime = Sample(Case(documents, "demo")["patch"]);  // runtime {1,2,3}
+  PreparedRestore partial;
+  Check(!PrepareRestore(runtime, partial, error) && !partial.patch && !partial.snapshot,
+        "an invalid runtime fails the whole restore, all or nothing");
+}
+
+static void every_older_file_version_restores_through_the_browsers_migrations()
+{
+  const Json files = Json::parse(ReadFile(PUNCHER_FILES_FIXTURE), nullptr, false);
+  int older = 0, failed = 0;
+  for (const auto& c : files["cases"])
+  {
+    if (!c.value("ok", false) || c.value("savedVersion", 0u) >= MIDISEQ_FILE_VERSION) continue;
+    SavedState s;
+    s.patchVersion = c.value("savedVersion", 0u);
+    s.document = c.value("text", "");
+    PreparedRestore out;
+    std::string error;
+    const bool ok = PrepareRestore(s, out, error) && out.patch && out.hasDocument &&
+                    out.savedVersion == s.patchVersion && out.document.is_object();
+    older++;
+    failed += ok ? 0 : 1;
+  }
+  Check(older >= 8 && failed == 0, "every older file in the browser's corpus restores (v1..v10)");
+}
+
+// === Bridge =================================================================
+
+static Json Hello(EditorBridge& bridge)
+{
+  std::vector<std::string> out;
+  bridge.Receive({{"type", "hello"}, {"protocol", 1}}, out);
+  return out.empty() ? Json() : Json::parse(out[0], nullptr, false);
+}
+
+static void a_project_restores_and_plays_with_the_editor_never_opened(const Json& documents)
+{
+  const Json& demo = Case(documents, "euclid hits, length and rotate with a modulated pattern length and pace");
+  // what an earlier session saved, through its bridge
+  EditorBridge editing;
+  Json ready = Hello(editing);
+  std::vector<std::string> out;
+  editing.Receive({{"type", "patch"}, {"session", ready["session"]}, {"requestId", 1},
+                   {"baseRevision", 0}, {"patch", demo["patch"]}, {"engine", demo["message"]}},
+                  out);
+  editing.Receive({{"type", "actions"}, {"session", ready["session"]}, {"requestId", 2},
+                   {"actions", {{"flip", true}}}},
+                  out);
+  const std::vector<uint8_t> bytes = EncodeStateChunk(editing.Save());
+
+  // a new instance, never connected to an editor
+  EditorBridge restored;
+  SavedState state;
+  std::string error;
+  PreparedRestore prepared;
+  out.clear();
+  const bool ok = Decodes(bytes, state, error) && PrepareRestore(state, prepared, error) &&
+                  restored.Restore(prepared, out);
+  Check(ok && restored.HasEngine() && !restored.Connected() && out.empty(),
+        "a chunk restores into an engine with no editor and sends nothing");
+  Check(restored.Patch() == demo["patch"] && restored.Revision() == 1,
+        "the restored document is the one the editor sent, at a new revision");
+  Check(restored.Controls().flip, "the saved controls come back");
+  Check(!prepared.patch && !prepared.snapshot, "the bridge took the prepared handles");
+  // the editor opens later: ready carries the restored patch
+  Json later = Hello(restored);
+  Check(later["patch"] == demo["patch"] && later["controls"]["actions"]["flip"] == true,
+        "an editor opened after the restore adopts it from ready");
+
+  // a duplicate instance saves exactly what it restored
+  Check(EncodeStateChunk(restored.Save()) == bytes, "a restored instance saves the same chunk");
+}
+
+static void an_open_editor_adopts_a_restore_at_the_next_revision(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  EditorBridge bridge;
+  Hello(bridge);
+  SavedState state = Sample(demo["patch"]);
+  state.runtime.clear();
+  PreparedRestore prepared;
+  std::string error;
+  std::vector<std::string> out;
+  Check(PrepareRestore(state, prepared, error) && bridge.Restore(prepared, out) && out.size() == 1,
+        "a restore while the editor is open sends it one patch");
+  const Json push = out.empty() ? Json() : Json::parse(out[0], nullptr, false);
+  Check(push.value("type", "") == "patch" && push.value("revision", 0u) == 1u &&
+          push["patch"] == demo["patch"],
+        "the push carries the restored patch and revision (the editor clears its history)");
+}
+
+static void an_editor_patch_with_a_valid_engine_message_but_an_invalid_document_is_refused(
+  const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  EditorBridge bridge;
+  Json ready = Hello(bridge);
+  Json patch = demo["patch"];
+  patch["voices"][0]["gate"] = 7;  // the engine message beside it is still the demo's
+  std::vector<std::string> out;
+  bridge.Receive({{"type", "patch"}, {"session", ready["session"]}, {"requestId", 1},
+                  {"baseRevision", 0}, {"patch", patch}, {"engine", demo["message"]}},
+                 out);
+  const Json reply = out.empty() ? Json() : Json::parse(out[0], nullptr, false);
+  Check(reply.value("code", "") == "invalid" &&
+          reply.value("message", "").find("patch.voices.0.gate") != std::string::npos &&
+          bridge.Revision() == 0 && !bridge.HasEngine(),
+        "a document the file checks refuse is refused, whatever the engine message");
+}
+
+static void a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bumped(
+  const Json& documents)
+{
+  const char* path = PUNCHER_STATE_FIXTURE;
+  SavedState saved = Sample(Case(documents, "preset range over unheld custom slots")["patch"]);
+  saved.runtime.clear();
+  char* update = nullptr;
+  size_t updateLength = 0;
+  _dupenv_s(&update, &updateLength, "PUNCHER_UPDATE_STATE_FIXTURE");
+  const bool rewrite = update != nullptr;
+  std::free(update);
+  if (rewrite)
+  {
+    std::ofstream(path, std::ios::binary) << Base64(EncodeStateChunk(saved)) << "\n";
+    std::printf("wrote %s\n", path);
+  }
+  const std::vector<uint8_t> frozen = Unbase64(ReadFile(path));
+  SavedState back;
+  std::string error;
+  PreparedRestore prepared;
+  Check(Decodes(frozen, back, error, kStateChunkVersion + 1) && Same(saved, back) &&
+          PrepareRestore(back, prepared, error) && prepared.patch,
+        "the frozen chunk from this build restores in a build one chunk version newer");
+}
+
+int main()
+{
+  const Json documents = Documents();
+  Check(documents.is_object() && Case(documents, "demo").is_object(),
+        "fixture read (native-engine-patches-v1.json)");
+  if (midiseq_abi_version() != MIDISEQ_ABI_VERSION)
+  {
+    std::printf("FAIL linked engine ABI %u, header %u\n", midiseq_abi_version(), MIDISEQ_ABI_VERSION);
+    return 1;
+  }
+  a_saved_state_comes_back_with_every_section_intact(documents);
+  a_chunk_from_the_422_stub_restores_as_nothing_saved();
+  a_corrupted_byte_anywhere_is_refused_by_the_checksum(documents);
+  a_truncated_chunk_is_refused_at_every_length(documents);
+  an_oversized_or_future_chunk_is_refused_before_it_is_read(documents);
+  a_crafted_chunk_with_a_valid_checksum_is_still_checked(documents);
+  a_corrupt_document_or_runtime_fails_the_restore_without_a_handle(documents);
+  every_older_file_version_restores_through_the_browsers_migrations();
+  a_project_restores_and_plays_with_the_editor_never_opened(documents);
+  an_open_editor_adopts_a_restore_at_the_next_revision(documents);
+  an_editor_patch_with_a_valid_engine_message_but_an_invalid_document_is_refused(documents);
+  a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bumped(documents);
+  std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
+  return gFailures ? 1 : 0;
+}

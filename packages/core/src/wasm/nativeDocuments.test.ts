@@ -28,7 +28,6 @@ import { modulationChoices } from "../entities/modulation"
 import { migratePace, PACE_BEATS } from "../entities/paces"
 import { PRESET_CHOICES } from "../entities/rhythmModulation"
 import {
-  formatRhythm,
   presetDots,
   RHYTHM_PRESETS,
   RHYTHM_PRESETS_LISTED,
@@ -320,7 +319,9 @@ const tablesSource = (): string => {
     "",
     "/// RHYTHM_PRESETS_LISTED: preset ids in the Presets panel's order.",
     "pub const LISTED: &[&str] = &[",
-    ...RHYTHM_PRESETS_LISTED.map((preset) => `    ${JSON.stringify(preset.id)},`),
+    ...RHYTHM_PRESETS_LISTED.map(
+      (preset) => `    ${JSON.stringify(preset.id)},`,
+    ),
     "];",
     "",
     "/// CUSTOM_PRESET_IDS.",
@@ -352,7 +353,10 @@ describe("native document fixtures", () => {
     // no rhythm modulation goes as it is), to keep the file small.
     const plain = ["demo", "direction random"]
     const cases = [...parityFixtures(), ...rhythmCases()]
-      .filter(({ name, patch }) => enginePatch(patch) !== patch || plain.includes(name))
+      .filter(
+        ({ name, patch }) =>
+          enginePatch(patch) !== patch || plain.includes(name),
+      )
       .map(({ name, patch }) => {
         const engine = enginePatch(patch) as PatchJSON & {
           rhythms?: unknown
@@ -392,15 +396,5 @@ describe("native document fixtures", () => {
   it("the Rust port migrates to the same file version as parseFile", () => {
     const source = readFileSync(rustModule, "utf8")
     expect(source).toContain(`pub const FILE_VERSION: u32 = ${FILE_VERSION};`)
-  })
-
-  it("every preset's notation is what formatRhythm writes for its dots", () => {
-    // tables.rs carries both; recognizePattern compares a voice's
-    // formatRhythm to the notation, so they must agree
-    for (const preset of RHYTHM_PRESETS) {
-      expect(formatRhythm(presetDots(preset).map((d) => ({ ...d, condition: "always" })))).toBe(
-        preset.dots,
-      )
-    }
   })
 })

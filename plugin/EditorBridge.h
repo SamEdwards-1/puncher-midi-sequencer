@@ -14,6 +14,10 @@
 //   1, so the editor can predict bases. A stale or invalid edit gets an
 //   error and, once per revision, a resync (`patch` push). Accepted edits
 //   are never echoed.
+// - A patch is validated in full (#429): its document through the browser's
+//   own file checks, shared with state restore (StateChunk.h), and the
+//   engine plays the patch derived from that document, so what native keeps
+//   and saves is what plays.
 // - An ack is built only once the request is in effect: for a patch, after
 //   the engine holds it (midiseq_engine_create / _swap_patch on this side;
 //   the process thread does not touch the engine until #424/#427 add the
@@ -74,7 +78,11 @@ struct BridgeCounters
   uint64_t accepted = 0;
   uint64_t rejected = 0;
   uint64_t resyncs = 0;
+  uint64_t restores = 0;
 };
+
+struct SavedState;       // StateChunk.h (#429)
+struct PreparedRestore;  // StateChunk.h
 
 class EditorBridge
 {
@@ -118,6 +126,18 @@ public:
   /** True once per panic request; PuncherDev hands it to the process thread. */
   bool TakePanic();
 
+  /** What SerializeState saves (#429): document, controls, seed and the
+   *  engine's stopped runtime. Control side. */
+  SavedState Save() const;
+  /**
+   * Adopts a prepared restore in one step (#429): a fresh engine at the
+   * restored seed with its patch and runtime, the document and the
+   * controls; the revision moves on and a connected editor gets the patch.
+   * A restore without a document keeps the patch and engine and sets the
+   * controls. Takes the handles it uses. False changes nothing.
+   */
+  bool Restore(PreparedRestore& restore, std::vector<std::string>& out);
+
   uint64_t Revision() const { return mRevision; }
   bool HasEngine() const { return mEngine != nullptr; }
   const BridgeControls& Controls() const { return mControls; }
@@ -148,6 +168,7 @@ private:
   BridgeControls mControls;
   BridgeCounters mCounters;
   MidiseqEngine* mEngine = nullptr;
+  uint32_t mSeed = 1;  // the engine's creation seed (browser default 1); a chunk restores it
   bool mAbiMatches = false;
 };
 

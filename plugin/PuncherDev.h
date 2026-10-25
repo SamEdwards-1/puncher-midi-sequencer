@@ -1,8 +1,8 @@
 // "Puncher (dev)": the iPlug2 VST3 shell (#422) with the React editor
 // embedded and the native editor bridge (#426).
 //
-// MIDI-only: zero audio buses (config.h), one event input and output bus, a
-// state chunk stub and a built-in MIDI test generator (TestGenerator.h)
+// MIDI-only: zero audio buses (config.h), one event input and output bus,
+// the saved state (StateChunk.h, #429) and a built-in MIDI test generator (TestGenerator.h)
 // that stays until #427 drives sequencing from the engine. No synthesis
 // code, by scope.
 //
@@ -26,12 +26,15 @@
 
 #include "IPlug_include_in_plug_hdr.h"
 #include "EditorBridge.h"
+#include "StateChunk.h"
 #include "TestGenerator.h"
 
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace iplug;
@@ -168,6 +171,27 @@ private:
   std::atomic<int> mStateRestores{0};
   std::atomic<int> mStateRestoreFailures{0};
   bool mLastRestoreFailed = false;  // set by UnserializeState, read by setState
+
+  // === Saved state (#429), see "State chunk" in PuncherDev.cpp ===
+  // EditorBridge lives on the main thread; the host may call getState and
+  // setState on another. So the main thread publishes the chunk bytes after
+  // every change and SerializeState copies them; a restore is prepared on
+  // the calling thread and adopted by the bridge on the main thread (at
+  // once when that is the caller). mSavedMutex guards the three below and is
+  // never taken on the process thread.
+  void PublishSavedState();
+  void ApplyPendingRestore();
+  bool OnMainThread() const { return std::this_thread::get_id() == mMainThread; }
+  std::thread::id mMainThread = std::this_thread::get_id();
+  mutable std::mutex mSavedMutex;
+  std::vector<uint8_t> mSavedChunk;                         // guarded
+  std::unique_ptr<puncher::PreparedRestore> mPendingRestore;  // guarded
+  std::string mLastStateError;                              // guarded
+  // main thread: what the published chunk was built from
+  uint64_t mPublishedRevision = 0;
+  uint64_t mPublishedAccepted = 0;
+  uint64_t mPublishedRestores = 0;
+  bool mPublishedOnce = false;
   int mInstanceNumber = 0;
   uint64_t mLastPushMs = 0;
   uint64_t mLastReportMs = 0;

@@ -6,7 +6,8 @@
 //      checks (#426): the protocol through the dev-build probe, playback
 //      unchanged by the editor, and real WebView2 editor open/close cycles
 //      (20 by default; --editor-cycles 0 skips the webview, e.g. on a
-//      machine without the WebView2 runtime).
+//      machine without the WebView2 runtime); then the saved-state checks
+//      (#429): restore with no editor, older files, refused chunks.
 // Full output goes to plugin/build/<variant>/; a copy with repo paths made
 // relative goes to plugin/qualification/validator/<variant>.txt (a few KB;
 // commit it as evidence).
@@ -99,6 +100,10 @@ function main() {
       // real engine messages for the bridge's patch checks (#423's fixture)
       join(repoRoot, "packages", "core", "src", "wasm", "fixtures", "native-events-v1.json"),
       flagValue("--editor-cycles") ?? "20",
+      // documents with their engine messages, and the browser's older files,
+      // for the saved-state checks (#429)
+      join(repoRoot, "packages", "core", "src", "wasm", "fixtures", "native-engine-patches-v1.json"),
+      join(repoRoot, "packages", "core", "src", "file", "fixtures", "native-files-v1.json"),
     ]),
   ]
 

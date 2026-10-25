@@ -21,6 +21,7 @@
 #include "BridgeChecks.h"
 
 #include "json.hpp"
+#include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/eventlist.h"
 #include "public.sdk/source/vst/hosting/processdata.h"
 #include "pluginterfaces/gui/iplugview.h"
@@ -35,6 +36,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -210,7 +212,8 @@ std::map<std::string, int64> Status(HostApplication& host, Instance& inst)
   if (!message || inst.connection->notify(message) != kResultOk) return status;
   for (const char* key : {"revision", "epoch", "hellos", "accepted", "rejected", "resyncs",
                           "connected", "hasEngine", "webviewsOpen", "webviewsOpened",
-                          "editorBundle", "editorIndexExists"})
+                          "editorBundle", "editorIndexExists", "bridgeRestores",
+                          "stateRestores", "stateRestoreFailures"})
   {
     int64 value = -1;
     message->getAttributes()->getInt(key, value);
@@ -349,7 +352,7 @@ std::string ReadFile(const char* path)
 // === Checks =================================================================
 
 void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
-                     int editorCycles)
+                     int editorCycles, const char* documentsPath)
 {
   std::printf("--- editor bridge (#426) ---\n");
   Instance a, b;
@@ -374,6 +377,15 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
   HWND parent = nullptr;
   Json documentPatch = {{"name", ""}, {"tempo", 120}, {"voices", {Json::object(), Json::object(), Json::object(), Json::object()}},
                         {"steps", Json::array({Json::object()})}};
+  // Without the editor, a whole valid patch (#429: native checks every
+  // patch as the browser opens a file, so an outline alone is refused).
+  if (documentsPath)
+  {
+    const Json documents = Json::parse(ReadFile(documentsPath), nullptr, false);
+    if (documents.is_object())
+      for (const auto& c : documents["cases"])
+        if (c.value("name", "") == "demo") documentPatch = c["patch"];
+  }
   if (editorCycles > 0)
   {
     parent = CreateParent();
@@ -559,26 +571,34 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
     Check(handlesAfter <= handles + 100, "handles do not grow with editor cycles");
   }
 
-  // --- the largest message under the cap round-trips ----------------------------
+  // --- the largest valid patch round-trips -------------------------------------
+  // Since #429 every patch passes the full file checks and the engine's own
+  // bounds (a name is at most the engine's 1 MiB string, a message at most
+  // 2^20 values), so the largest one is a patch of envelope points: 300,000
+  // of them, about 12 MB of JSON, under the 16 MiB message cap.
   {
     Check(client.Hello(), "hello for the maximum-size patch");
     Json huge = documentPatch;
-    // pads the name until the whole envelope is just under 16 MiB
-    const std::string emoji = "🎛️";
-    std::string name;
-    while (name.size() + 4096 < 15u * 1024u * 1024u) name += emoji;
-    huge["name"] = name;
+    constexpr int kPoints = 300000;
+    const int perStep = kPoints / 64;
+    for (int s = 0; s < 64; s++)
+    {
+      Json points = Json::array();
+      for (int k = 0; k < perStep; k++)
+        points.push_back({{"time", 64. * k / perStep + s * 1e-9}, {"value", (k + s) % 128}});
+      huge["steps"][s]["envelopes"] =
+        Json::array({{{"id", 1}, {"cc", 20}, {"channel", 1}, {"points", std::move(points)}}});
+    }
     const uint64_t at = client.ready.value("revision", 0ull);
     Json body = {{"type", "patch"}, {"baseRevision", at}, {"patch", huge}, {"engine", engine2},
                  {"session", client.session}, {"requestId", ++client.requestId}};
     const std::string envelope = Json({{"msg", "PNCH"}, {"body", body}}).dump();
     std::printf("maximum-size envelope: %zu bytes\n", envelope.size());
     auto ack = PostRaw(host, a, envelope);
-    Check(envelope.size() < 16u * 1024u * 1024u && ack.size() == 1 &&
-            ack[0].value("type", "") == "ack",
-          "a patch message just under 16 MiB is accepted");
-    Check(client.Hello() && client.ready["patch"]["name"] == name,
-          "and comes back whole in ready");
+    Check(envelope.size() > 10u * 1024u * 1024u && envelope.size() < 16u * 1024u * 1024u &&
+            ack.size() == 1 && ack[0].value("type", "") == "ack",
+          "a valid patch message of over 10 MB is accepted");
+    Check(client.Hello() && client.ready["patch"] == huge, "and comes back whole in ready");
   }
 
   // --- panic is handed to the process thread --------------------------------------
@@ -594,4 +614,191 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
   if (parent) DestroyWindow(parent);
   Destroy(a);
   Destroy(b);
+}
+
+// === Saved state (#429) =====================================================
+// Through the bundle, as a host saves and reopens a project: getState on one
+// instance, setState on fresh ones that never open an editor. The chunk
+// format (plugin/StateChunk.h) is written here independently for the cases
+// a build never writes itself (an older file version, a crafted patch), so
+// the documented layout is checked too.
+
+namespace {
+
+std::vector<uint8_t> SaveState(Instance& inst)
+{
+  MemoryStream stream;
+  if (inst.component->getState(&stream) != kResultOk) return {};
+  const auto* data = reinterpret_cast<const uint8_t*>(stream.getData());
+  return std::vector<uint8_t>(data, data + stream.getSize());
+}
+
+bool LoadState(Instance& inst, std::vector<uint8_t> bytes)
+{
+  MemoryStream stream(bytes.data(), static_cast<TSize>(bytes.size()));
+  return inst.component->setState(&stream) == kResultOk;
+}
+
+uint32_t Crc(const uint8_t* p, size_t n)
+{
+  uint32_t crc = 0xFFFFFFFFu;
+  for (size_t i = 0; i < n; i++)
+  {
+    crc ^= p[i];
+    for (int k = 0; k < 8; k++) crc = (crc & 1) ? 0xEDB88320u ^ (crc >> 1) : crc >> 1;
+  }
+  return crc ^ 0xFFFFFFFFu;
+}
+
+void U32(std::vector<uint8_t>& out, uint32_t v)
+{
+  for (int i = 0; i < 4; i++) out.push_back(static_cast<uint8_t>(v >> (8 * i)));
+}
+
+void Section(std::vector<uint8_t>& out, const char tag[5], const std::vector<uint8_t>& body)
+{
+  out.insert(out.end(), tag, tag + 4);
+  U32(out, static_cast<uint32_t>(body.size()));
+  out.insert(out.end(), body.begin(), body.end());
+}
+
+// A chunk version 2 as StateChunk.h lays it out, with iPlug2's bypass word.
+std::vector<uint8_t> WriteChunk(uint32_t patchVersion, const std::string& document)
+{
+  std::vector<uint8_t> payload, head, ctrl(8, 0), parm;
+  U32(head, patchVersion);
+  U32(head, 1);  // seed
+  U32(head, 0);
+  Section(payload, "HEAD", head);
+  Section(payload, "DOC ", std::vector<uint8_t>(document.begin(), document.end()));
+  ctrl[4] = 0xFF;  // solo -1
+  const double accent = 20.;
+  uint64_t bits = 0;
+  std::memcpy(&bits, &accent, 8);
+  for (int i = 0; i < 8; i++) ctrl.push_back(static_cast<uint8_t>(bits >> (8 * i)));
+  Section(payload, "CTRL", ctrl);
+  U32(parm, 0);
+  Section(payload, "PARM", parm);
+  std::vector<uint8_t> out = {'P', 'N', 'C', 'H'};
+  U32(out, 2);
+  U32(out, static_cast<uint32_t>(payload.size()));
+  U32(out, Crc(payload.data(), payload.size()));
+  out.insert(out.end(), payload.begin(), payload.end());
+  U32(out, 0);  // bypass
+  return out;
+}
+
+Json CaseNamed(const Json& documents, const char* name)
+{
+  if (documents.is_object())
+    for (const auto& c : documents["cases"])
+      if (c.value("name", "") == name) return c;
+  return Json();
+}
+
+}  // namespace
+
+void RunStateChecks(VST3::Hosting::Module& module, HostApplication& host, const char* documentsPath,
+                    const char* filesPath)
+{
+  std::printf("--- saved state (#429) ---\n");
+  const Json documents = Json::parse(ReadFile(documentsPath), nullptr, false);
+  const Json files = Json::parse(ReadFile(filesPath), nullptr, false);
+  const Json euclid =
+    CaseNamed(documents, "euclid hits, length and rotate with a modulated pattern length and pace");
+  const Json custom = CaseNamed(documents, "preset range over unheld custom slots");
+  Check(euclid.is_object() && custom.is_object() && files.is_object(),
+        "state fixtures read (native-engine-patches-v1.json, native-files-v1.json)");
+  Instance a, b, c, d;
+  if (!Create(module, host, a) || !Create(module, host, b) || !Create(module, host, c) ||
+      !Create(module, host, d))
+  {
+    Check(false, "create four state test instances");
+    return;
+  }
+
+  // --- the saving session: a patch and a control through the editor's entry
+  Client editor{host, a};
+  editor.Hello();
+  auto ack = editor.Send({{"type", "patch"}, {"baseRevision", 0}, {"patch", euclid["patch"]},
+                          {"engine", euclid["message"]}});
+  Check(ack.size() == 1 && ack[0].value("type", "") == "ack", "A takes a Euclidean-rhythm patch");
+  editor.Send({{"type", "actions"}, {"actions", {{"flip", true}}}});
+  Block(a);
+  const std::vector<uint8_t> saved = SaveState(a);
+  Check(saved.size() > 1000, "getState saves the patch");
+
+  // --- reopen with the editor never opened, while processing
+  Block(b);
+  Check(LoadState(b, saved), "setState restores the chunk into a fresh instance");
+  Block(b);
+  auto sb = Status(host, b);
+  Check(sb["hasEngine"] == 1 && sb["revision"] == 1 && sb["bridgeRestores"] == 1 &&
+          sb["webviewsOpened"] == 0 && sb["connected"] == 0,
+        "the engine holds the restored patch with no editor ever opened");
+  Check(SaveState(b) == saved, "the restored instance saves the same chunk again");
+  Client later{host, b};
+  Check(later.Hello() && later.ready["patch"] == euclid["patch"] &&
+          later.ready["controls"]["actions"]["flip"] == true,
+        "an editor opened afterwards adopts the restored patch and controls");
+
+  // --- duplicated instances stay apart
+  Check(LoadState(c, saved), "a duplicate instance restores the same chunk");
+  Client other{host, c};
+  other.Hello();
+  other.Send({{"type", "patch"}, {"baseRevision", 1}, {"patch", custom["patch"]},
+              {"engine", custom["message"]}});
+  Check(Status(host, c)["revision"] == 2 && SaveState(b) == saved,
+        "an edit on the duplicate leaves the original's state alone");
+
+  // --- an older file version, migrated on restore
+  // a file from before a voice's Length became its Gate (version 6 and older)
+  std::string older;
+  uint32_t olderVersion = 0;
+  for (const auto& f : files["cases"])
+  {
+    const std::string text = f.value("text", "");
+    if (f.value("ok", false) && f.value("savedVersion", 99u) <= 6u &&
+        text.find("\"length\":") != std::string::npos)
+    {
+      older = text;
+      olderVersion = f.value("savedVersion", 0u);
+      break;
+    }
+  }
+  Check(olderVersion > 0 && LoadState(d, WriteChunk(olderVersion, older)),
+        "a chunk holding an older browser file (Length, not Gate) restores");
+  Client migrated{host, d};
+  Check(migrated.Hello() && migrated.ready["patch"].is_object() &&
+          migrated.ready["patch"]["voices"][0].contains("gate") &&
+          !migrated.ready["patch"]["voices"][0].contains("length"),
+        "the migrated patch reads as the current version (Length is the Gate)");
+
+  // --- refused chunks keep the state that was there
+  const auto before = SaveState(b);
+  const int64 failures = Status(host, b)["stateRestoreFailures"];
+  std::vector<uint8_t> corrupt = saved;
+  corrupt[saved.size() / 2] ^= 0x40;
+  Check(!LoadState(b, corrupt), "a corrupt chunk (a flipped bit) is refused");
+  Check(!LoadState(b, std::vector<uint8_t>(saved.begin(), saved.begin() + saved.size() / 3)),
+        "a truncated chunk is refused");
+  std::vector<uint8_t> future = saved;
+  future[4] = 3;
+  Check(!LoadState(b, future), "a chunk from a newer Puncher is refused");
+  Json bad = euclid["patch"];
+  bad["tempo"] = 5000;
+  Json badFile = {{"format", "midiseq"}, {"version", 11}, {"patch", bad}};
+  Check(!LoadState(b, WriteChunk(11, badFile.dump())),
+        "a well-formed chunk holding an invalid patch is refused");
+  Json newerFile = {{"format", "midiseq"}, {"version", 12}, {"patch", euclid["patch"]}};
+  Check(!LoadState(b, WriteChunk(11, newerFile.dump())),
+        "a chunk holding a patch from a newer file version is refused");
+  Check(SaveState(b) == before && Status(host, b)["revision"] == 1 &&
+          Status(host, b)["stateRestoreFailures"] == failures + 5,
+        "every refused chunk left the instance as it was, and was counted");
+
+  Destroy(a);
+  Destroy(b);
+  Destroy(c);
+  Destroy(d);
 }

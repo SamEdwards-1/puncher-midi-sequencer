@@ -6,7 +6,13 @@
 // user's Live and REAPER passes; it does NOT prove any DAW routes that MIDI.
 //
 //   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (0 or 2)>
-//                 [<native-events-v1.json> <editor open/close cycles>]
+//                 [<native-events-v1.json> <editor open/close cycles>
+//                  [<native-engine-patches-v1.json> <native-files-v1.json>]]
+//
+// With the last two it also runs the saved-state checks (BridgeChecks.cpp
+// "Saved state", #429): getState/setState round trip with the editor never
+// opened, an older file version, corrupt, truncated and future chunks, and
+// duplicated instances.
 //
 // With the last two arguments it also runs the editor-bridge checks
 // (BridgeChecks.cpp, #426): handshake, malformed, oversized and stale
@@ -247,7 +253,9 @@ int main(int argc, char** argv)
   data.unprepare();
   component->terminate();
 
-  if (argc >= 5) RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]));
+  if (argc >= 5)
+    RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
+  if (argc >= 7) RunStateChecks(*module, host, argv[5], argv[6]);
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

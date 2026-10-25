@@ -43,7 +43,10 @@ const sorted = (value: unknown): unknown =>
       ? Object.fromEntries(
           Object.keys(value)
             .sort()
-            .map((key) => [key, sorted((value as Record<string, unknown>)[key])]),
+            .map((key) => [
+              key,
+              sorted((value as Record<string, unknown>)[key]),
+            ]),
         )
       : value
 const parseFile = (text: string) => {
@@ -990,10 +993,12 @@ describe("the file format", () => {
     // A patch parseFile gave back as the file held it is written as
     // `"patch":"unchanged"`, keeping the file to about half the size.
     const cases = [...corpus].map(([text, result]) => {
-      if (!result.ok) return JSON.stringify({ text, ok: false, error: result.error })
+      if (!result.ok)
+        return JSON.stringify({ text, ok: false, error: result.error })
       const saved = JSON.parse(text)
       const unchanged =
-        JSON.stringify(sorted(saved.patch)) === JSON.stringify(sorted(result.patch))
+        JSON.stringify(sorted(saved.patch)) ===
+        JSON.stringify(sorted(result.patch))
       return JSON.stringify({
         text,
         ok: true,
