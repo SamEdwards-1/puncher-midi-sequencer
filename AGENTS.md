@@ -133,7 +133,9 @@ and runs the C++ link test.
   module or asset, or the fake bridge, that gets in
   (`app/scripts/pluginBundleCheck.ts`).
   `pnpm --dir app dev:plugin` serves it with the fake native bridge
-  (`?bridge=none` shows the missing-bridge error).
+  (`?bridge=none` shows the missing-bridge error). The bridge protocol has
+  three ends that change together: `app/src/plugin/nativeBridge.ts`,
+  `fakeNativeBridge.ts` and `plugin/EditorBridge.cpp`.
 - **Batch replies.** Batch senders commit resident-patch identity on send; the
   only recovery from a worker-side rejection is terminating the worker, so
   never reply to a batch request without results or an error packet carrying

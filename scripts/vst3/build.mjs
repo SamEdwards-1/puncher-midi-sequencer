@@ -6,6 +6,14 @@
 //   node scripts/vst3/build.mjs
 //   node scripts/vst3/build.mjs --experiment-silent-stereo-out   # L1 comparison only
 //   node scripts/vst3/build.mjs --allow-toolchain-drift          # report, don't fail
+//   node scripts/vst3/build.mjs --skip-editor   # reuse app/dist-plugin as it is
+//
+// Before CMake it builds the two prebuilt inputs the shell links or bundles
+// (#426): the editor (`pnpm --dir app build:plugin` -> app/dist-plugin) and
+// the Rust engine's static library, built alone (so the workspace doesn't
+// turn json-debug on, see AGENTS.md) with +crt-static to match iPlug2's /MT,
+// into plugin/build/rust so the browser's cargo target dir is never rebuilt
+// with other flags.
 //
 // Output: plugin/build/default/out/PuncherDev.vst3, or for the experiment
 // plugin/build/experiment-silent-stereo-out/out/PuncherDevSilentOut.vst3.
@@ -62,6 +70,26 @@ function main() {
 
   run(process.execPath, [join(repoRoot, "scripts", "vst3", "fetch.mjs")])
 
+  const editorDir = join(repoRoot, "app", "dist-plugin")
+  if (!hasFlag("--skip-editor") || !existsSync(join(editorDir, "plugin.html"))) {
+    run("pnpm", ["--dir", "app", "build:plugin"], { cwd: repoRoot, shell: true })
+  }
+  const rustTarget = pins.toolchain.rustTarget
+  const rustDir = join(pluginDir, "build", "rust")
+  run(
+    "cargo",
+    [
+      "rustc", "--locked", "--release", "-p", "midiseq-native", "--lib",
+      "--crate-type", "staticlib", "--target", rustTarget, "--target-dir", rustDir,
+    ],
+    {
+      cwd: join(repoRoot, "packages", "engine-wasm"),
+      env: { ...process.env, RUSTFLAGS: "-C target-feature=+crt-static" },
+    },
+  )
+  const engineLib = join(rustDir, rustTarget, "release", "midiseq_native.lib")
+  if (!existsSync(engineLib)) throw new Error(`Engine library missing: ${engineLib}`)
+
   const build = buildDir(variant)
   // iPlug2's WebView.cmake skips its own download when this header exists
   const webview2 = join(build, "_deps", "webview2")
@@ -90,6 +118,9 @@ function main() {
     "-DIPLUG2_DISABLE_DEPRECATION_WARNINGS=ON",
     `-DPUNCHER_BUILD_COMMIT=${buildCommit()}`,
     `-DPUNCHER_EXPERIMENT_SILENT_STEREO_OUT=${experiment ? "ON" : "OFF"}`,
+    `-DMIDISEQ_NATIVE_LIB=${cmakePath(engineLib)}`,
+    `-DMIDISEQ_NATIVE_INCLUDE=${cmakePath(join(repoRoot, "packages", "engine-wasm", "native", "include"))}`,
+    `-DPUNCHER_EDITOR_DIR=${cmakePath(editorDir)}`,
   ])
   run(tc.cmake, [
     "--build",
@@ -100,12 +131,16 @@ function main() {
     "--target",
     `${name}-vst3`,
     "TestGeneratorTest",
+    "EditorBridgeTest",
   ])
   run(tc.ctest, ["--test-dir", build, "-C", "Release", "--output-on-failure"])
 
   const bundle = bundlePath(variant)
   if (!existsSync(join(bundle, "Contents", "x86_64-win", `${name}.vst3`))) {
     throw new Error(`Bundle missing: ${bundle}`)
+  }
+  if (!existsSync(join(bundle, "Contents", "Resources", "web", "index.html"))) {
+    throw new Error(`Editor missing from the bundle: ${bundle}`)
   }
   console.log(`\nBuilt ${variant}: ${bundle}`)
   if (experiment) {

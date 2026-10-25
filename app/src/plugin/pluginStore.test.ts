@@ -4,7 +4,7 @@ import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import { BridgePlayer } from "./BridgePlayer"
 import { PluginStore } from "./createPluginStore"
 import { FakeNativeBridge } from "./fakeNativeBridge"
-import { findNativeBridge } from "./nativeBridge"
+import { connect, findNativeBridge } from "./nativeBridge"
 
 // what a browser session leaves in a shared localStorage: an autosaved patch
 // and the built-in synth chosen as the output
@@ -34,6 +34,17 @@ const synchronous = (
   patch: ReturnType<typeof createDefaultPatch> | null = null,
 ) => new FakeNativeBridge({ patch, deliver: (run) => run() })
 
+// the connection a started editor has, over a fake whose replies are
+// synchronous
+const connected = async (bridge: FakeNativeBridge) => {
+  const result = await connect(bridge)
+  if (!result.ok) throw new Error(`no handshake: ${result.reason}`)
+  return result.connection
+}
+
+const sentPatches = (bridge: FakeNativeBridge) =>
+  bridge.sent.filter((message) => message.type === "patch")
+
 let store: PluginStore | null = null
 afterEach(() => {
   store?.dispose()
@@ -42,7 +53,7 @@ afterEach(() => {
 })
 
 describe("the plugin editor's composition", () => {
-  it("builds no browser player, synth, SoundFonts or autosave, and never asks for Web MIDI", () => {
+  it("builds no browser player, synth, SoundFonts or autosave, and never asks for Web MIDI", async () => {
     const requestMIDIAccess = vi.fn()
     const query = vi.fn()
     Object.defineProperty(navigator, "requestMIDIAccess", {
@@ -54,7 +65,9 @@ describe("the plugin editor's composition", () => {
       configurable: true,
     })
 
-    store = new PluginStore(synchronous(), { storage: browserLeftovers() })
+    store = new PluginStore(await connected(synchronous()), {
+      storage: browserLeftovers(),
+    })
     store.init()
 
     expect(store.player).toBeInstanceOf(BridgePlayer)
@@ -66,8 +79,10 @@ describe("the plugin editor's composition", () => {
     expect(query).not.toHaveBeenCalled()
   })
 
-  it("drops a built-in synth output a browser session saved, as it has no synth", () => {
-    store = new PluginStore(synchronous(), { storage: browserLeftovers() })
+  it("drops a built-in synth output a browser session saved, as it has no synth", async () => {
+    store = new PluginStore(await connected(synchronous()), {
+      storage: browserLeftovers(),
+    })
 
     expect(store.midiDeviceStore.outputNames.all).toEqual(["Port A"])
     expect(store.midiDeviceStore.outputNames.voices[0]).toBeNull()
@@ -76,30 +91,37 @@ describe("the plugin editor's composition", () => {
     )
   })
 
-  it("adopts native's patch with its instruments kept as data, and doesn't echo it back", () => {
+  it("adopts native's patch with its instruments kept as data, and doesn't echo it back", async () => {
     const saved = createDefaultPatch()
     saved.voices[0] = { ...saved.voices[0], program: 33 }
     const bridge = synchronous(saved)
-    store = new PluginStore(bridge, { storage: null })
+    store = new PluginStore(await connected(bridge), { storage: null })
     store.init()
 
     expect(store.sequencerStore.patch.voices[0].program).toBe(33)
     expect(store.sequencerStore.isSaved).toBe(true)
-    expect(bridge.sent.filter((message) => message.type === "patch")).toEqual(
-      [],
-    )
+    expect(sentPatches(bridge)).toEqual([])
 
-    // an edit goes to native as a new revision, the program untouched
+    // an edit goes to native built on its revision, the program untouched,
+    // with the engine's message beside it
     store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 97 }
-    const sent = bridge.sent.filter((message) => message.type === "patch")
+    const sent = sentPatches(bridge)
     expect(sent).toHaveLength(1)
-    expect(sent[0]).toMatchObject({ revision: 1, patch: { tempo: 97 } })
+    expect(sent[0]).toMatchObject({
+      baseRevision: 0,
+      patch: { tempo: 97 },
+      session: "fake-1",
+    })
+    expect(sent[0]).toHaveProperty(
+      "engine",
+      expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
+    )
     expect(store.player.acknowledged).toBe(1)
   })
 
-  it("sends an undo back to native's own patch, which native no longer has", () => {
+  it("sends an undo back to native's own patch, which native no longer has", async () => {
     const bridge = synchronous(createDefaultPatch())
-    store = new PluginStore(bridge, { storage: null })
+    store = new PluginStore(await connected(bridge), { storage: null })
     store.init()
     const adopted = store.sequencerStore.patch
 
@@ -111,20 +133,91 @@ describe("the plugin editor's composition", () => {
     // hear about it, or the editor and the plugin disagree
     expect(store.sequencerStore.patch).toBe(adopted)
     expect(bridge.patch).toBe(adopted)
+    expect(bridge.revision).toBe(2)
   })
 
-  it("shows the transport only as native reports it", () => {
-    const bridge = new FakeNativeBridge({ deliver: () => {} })
-    store = new PluginStore(bridge, { storage: null })
+  it("builds rapid edits on the revisions native will have, so none is refused as stale", async () => {
+    const bridge = new FakeNativeBridge({
+      patch: createDefaultPatch(),
+      deliver: (run) => queueMicrotask(run),
+    })
+    store = new PluginStore(await connected(bridge), { storage: null })
+    // three edits before any ack arrives
+    for (const tempo of [91, 92, 93])
+      store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo }
+    await Promise.resolve()
+
+    expect(
+      sentPatches(bridge).map((m) => m.type === "patch" && m.baseRevision),
+    ).toEqual([0, 1, 2])
+    expect(bridge.revision).toBe(3)
+    expect(bridge.patch?.tempo).toBe(93)
+  })
+
+  it("takes native's patch after stale edits, resynced once, and builds on it", async () => {
+    const bridge = new FakeNativeBridge({
+      patch: createDefaultPatch(),
+      deliver: (run) => queueMicrotask(run),
+    })
+    store = new PluginStore(await connected(bridge), { storage: null })
+    // native moved on while the editor edited (a preset loaded in the host)
+    bridge.revision = 5
+    store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 91 }
+    store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 92 }
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    // native's patch is shown, not the refused edits; one resync for both
+    expect(store.sequencerStore.patch.tempo).toBe(120)
+    expect(sentPatches(bridge)).toHaveLength(2)
+    expect(bridge.revision).toBe(5)
+    // the next edit builds on native's revision and lands
+    store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 99 }
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(sentPatches(bridge)).toHaveLength(3)
+    expect(bridge.revision).toBe(6)
+    expect(bridge.patch?.tempo).toBe(99)
+  })
+
+  it("shows a patch native restored without sending it back", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    bridge.restore({ ...createDefaultPatch(), name: "Restored", tempo: 77 })
+
+    expect(store.sequencerStore.patch.tempo).toBe(77)
+    expect(sentPatches(bridge)).toEqual([])
+  })
+
+  it("reopens on native's controls, not an editor default", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.player.setSoloVoice(2)
+    store.player.setAction("hold", true)
+    store.dispose()
+
+    // the editor closed and opened again: a new page, a new session
+    store = new PluginStore(await connected(bridge), { storage: null })
+    expect(store.player.soloVoice).toBe(2)
+    expect(store.player.actions.hold).toBe(true)
+  })
+
+  it("shows the transport only as native reports it", async () => {
+    const bridge = new FakeNativeBridge({
+      deliver: (run) => queueMicrotask(run),
+      setInterval: () => null,
+      clearInterval: () => {},
+    })
+    store = new PluginStore(await connected(bridge), { storage: null })
 
     store.player.play()
     // asked, but native hasn't answered: not shown as playing
     expect(store.player.isPlaying).toBe(false)
-    expect(bridge.sent.at(-1)).toEqual({
+    expect(bridge.sent.at(-1)).toMatchObject({
       type: "transport",
       command: "play",
       from: null,
     })
+    await Promise.resolve()
+    expect(store.player.isPlaying).toBe(true)
   })
 })
 

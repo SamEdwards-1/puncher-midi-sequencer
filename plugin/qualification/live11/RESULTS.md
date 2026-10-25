@@ -43,6 +43,13 @@ short note. Rerunning the pass means re-recording the versions.
 | L9 | 150 % DPI with and without Auto-Scale Plug-In Window | 11 | awaiting user pass |
 | L10 | WebView2 data in `%LOCALAPPDATA%\Puncher\dev\WebView2`, nothing beside Live's exe | 12 | awaiting user pass |
 | — | Set save/reopen: restores ≥ 1, failures 0 | 13 | awaiting user pass |
+| L9 E1 | React editor loads from the bundle with the network off | 14 | awaiting user pass |
+| L9 E2 | Focus: Tab moves a visible focus ring; focus returns after clicking the host | 14 | awaiting user pass |
+| L9 E3 | Keys the host takes from the editor (name field, Space, Delete, arrows, undo) | 14 | awaiting user pass |
+| L9 E4 | Resize: window resizes and the layout reflows | 14 | awaiting user pass |
+| L9 E5 | 150 % DPI: crisp, right size, clicks on target | 14 | awaiting user pass |
+| L9 E6 | Close/reopen keeps edits; 10 quick cycles while playing don't interrupt notes | 14 | awaiting user pass |
+| L9 E7 | Two instances: edits stay in their own editor | 14 | awaiting user pass |
 
 ## Host report
 

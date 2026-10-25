@@ -1,0 +1,576 @@
+// HostSmokeTest's editor-bridge checks (#426), against the built bundle.
+//
+// Two fresh instances, A and B, process identical blocks in lockstep for the
+// whole run; only A has an editor and bridge traffic. Their MIDI must stay
+// identical: opening, closing, stalling or flooding the editor never changes
+// playback (the issue's "destroying or stalling the editor leaves playback
+// unchanged"), and one instance's bridge never touches another's.
+//
+// Bridge messages reach A in two ways:
+// - the probe (PuncherDev.cpp "Bridge probe", dev builds): an IMessage whose
+//   envelope goes through the same entry the webview's posts use, with the
+//   replies handed back synchronously. Handshake, malformed, oversized,
+//   stale, Unicode and maximum-size cases run through it.
+// - the real editor: IPlugView attached to a hidden window, WebView2 loading
+//   Contents/Resources/web/index.html from the bundle, the React editor
+//   saying hello. `editorCycles` open/close cycles, each waiting for the
+//   handshake, then checking no webview or child window leaked.
+//
+// Section map: === Instances and lockstep === · === Probe === ·
+// === Editor === · === Checks ===
+#include "BridgeChecks.h"
+
+#include "json.hpp"
+#include "public.sdk/source/vst/hosting/eventlist.h"
+#include "public.sdk/source/vst/hosting/processdata.h"
+#include "pluginterfaces/gui/iplugview.h"
+#include "pluginterfaces/vst/ivstaudioprocessor.h"
+#include "pluginterfaces/vst/ivstcomponent.h"
+#include "pluginterfaces/vst/ivsteditcontroller.h"
+#include "pluginterfaces/vst/ivstevents.h"
+#include "pluginterfaces/vst/ivstmessage.h"
+#include "pluginterfaces/vst/ivstprocesscontext.h"
+
+#include <windows.h>
+
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace Steinberg;
+using namespace Steinberg::Vst;
+using Json = nlohmann::ordered_json;
+
+namespace {
+
+// === Instances and lockstep =================================================
+
+struct Instance
+{
+  IPtr<IComponent> component;
+  IPtr<IAudioProcessor> processor;
+  IPtr<IConnectionPoint> connection;
+  IPtr<IEditController> controller;
+  HostProcessData data;
+  EventList in{16};
+  EventList out{1024};
+  ProcessContext ctx{};
+};
+
+constexpr int kBlock = 512;
+constexpr double kRate = 48000.;
+
+bool Create(VST3::Hosting::Module& module, HostApplication& host, Instance& inst)
+{
+  for (auto& info : module.getFactory().classInfos())
+  {
+    if (info.category() != kVstAudioEffectClass) continue;
+    inst.component = module.getFactory().createInstance<IComponent>(info.ID());
+    break;
+  }
+  if (!inst.component || inst.component->initialize(&host) != kResultOk) return false;
+  inst.processor = FUnknownPtr<IAudioProcessor>(inst.component);
+  inst.connection = FUnknownPtr<IConnectionPoint>(inst.component);
+  inst.controller = FUnknownPtr<IEditController>(inst.component);
+  if (!inst.processor || !inst.connection || !inst.controller)
+  {
+    std::printf("instance interfaces: processor %d, connection point %d, edit controller %d\n",
+                !!inst.processor, !!inst.connection, !!inst.controller);
+    return false;
+  }
+  inst.component->activateBus(kEvent, kInput, 0, true);
+  inst.component->activateBus(kEvent, kOutput, 0, true);
+  ProcessSetup setup{kRealtime, kSample32, kBlock, kRate};
+  inst.processor->setupProcessing(setup);
+  inst.component->setActive(true);
+  inst.processor->setProcessing(true);
+  inst.data.prepare(*inst.component, kBlock, kSample32);
+  inst.data.numSamples = kBlock;
+  inst.data.inputEvents = &inst.in;
+  inst.data.outputEvents = &inst.out;
+  inst.ctx.state = ProcessContext::kPlaying | ProcessContext::kTempoValid |
+                   ProcessContext::kTimeSigValid | ProcessContext::kProjectTimeMusicValid;
+  inst.ctx.sampleRate = kRate;
+  inst.ctx.tempo = 120.;
+  inst.ctx.timeSigNumerator = 4;
+  inst.ctx.timeSigDenominator = 4;
+  inst.data.processContext = &inst.ctx;
+  return true;
+}
+
+void Destroy(Instance& inst)
+{
+  if (!inst.component) return;
+  inst.processor->setProcessing(false);
+  inst.component->setActive(false);
+  inst.data.unprepare();
+  inst.controller = nullptr;
+  inst.connection = nullptr;
+  inst.processor = nullptr;
+  inst.component->terminate();
+  inst.component = nullptr;
+}
+
+std::string Block(Instance& inst)
+{
+  inst.out.clear();
+  inst.processor->process(inst.data);
+  std::string events;
+  for (int32 i = 0; i < inst.out.getEventCount(); i++)
+  {
+    Event e{};
+    inst.out.getEvent(i, e);
+    char buf[96];
+    if (e.type == Event::kNoteOnEvent)
+      snprintf(buf, sizeof(buf), "on %d %d %d %.4f;", e.sampleOffset, e.noteOn.channel,
+               e.noteOn.pitch, e.noteOn.velocity);
+    else if (e.type == Event::kNoteOffEvent)
+      snprintf(buf, sizeof(buf), "off %d %d %d;", e.sampleOffset, e.noteOff.channel, e.noteOff.pitch);
+    else if (e.type == Event::kLegacyMIDICCOutEvent)
+      snprintf(buf, sizeof(buf), "cc %d %d %d %d;", e.sampleOffset, e.midiCCOut.channel,
+               e.midiCCOut.controlNumber, e.midiCCOut.value);
+    else
+      snprintf(buf, sizeof(buf), "type%d %d;", e.type, e.sampleOffset);
+    events += buf;
+  }
+  inst.ctx.projectTimeSamples += kBlock;
+  inst.ctx.projectTimeMusic += kBlock * inst.ctx.tempo / 60. / kRate;
+  return events;
+}
+
+struct Lockstep
+{
+  Instance& a;
+  Instance& b;
+  int blocks = 0;
+  int diverged = 0;
+  int events = 0;
+
+  // n identical blocks on both; any difference in their MIDI counts
+  void Run(int n)
+  {
+    for (int i = 0; i < n; i++)
+    {
+      const std::string ea = Block(a);
+      const std::string eb = Block(b);
+      if (ea != eb) diverged++;
+      events += ea.empty() ? 0 : 1;
+      blocks++;
+    }
+  }
+};
+
+// === Probe ==================================================================
+
+IPtr<IMessage> NewMessage(HostApplication& host, const char* id)
+{
+  TUID cid;
+  IMessage::iid.toTUID(cid);
+  IMessage* raw = nullptr;
+  host.createInstance(cid, cid, reinterpret_cast<void**>(&raw));
+  IPtr<IMessage> message = owned(raw);
+  if (message) message->setMessageID(id);
+  return message;
+}
+
+/** Posts one envelope through the probe; returns the parsed replies. */
+std::vector<Json> PostRaw(HostApplication& host, Instance& inst, const std::string& envelope)
+{
+  std::vector<Json> replies;
+  auto message = NewMessage(host, "PuncherBridgeProbe");
+  if (!message) return replies;
+  message->getAttributes()->setBinary("request", envelope.data(),
+                                      static_cast<uint32>(envelope.size()));
+  if (inst.connection->notify(message) != kResultOk) return replies;
+  const void* data = nullptr;
+  uint32 size = 0;
+  if (message->getAttributes()->getBinary("replies", data, size) != kResultOk) return replies;
+  std::stringstream lines(std::string(static_cast<const char*>(data), size));
+  std::string line;
+  while (std::getline(lines, line))
+    if (!line.empty()) replies.push_back(Json::parse(line, nullptr, false));
+  return replies;
+}
+
+std::vector<Json> Post(HostApplication& host, Instance& inst, const Json& body)
+{
+  Json envelope = {{"msg", "PNCH"}, {"body", body}};
+  return PostRaw(host, inst, envelope.dump());
+}
+
+std::map<std::string, int64> Status(HostApplication& host, Instance& inst)
+{
+  std::map<std::string, int64> status;
+  auto message = NewMessage(host, "PuncherBridgeStatus");
+  if (!message || inst.connection->notify(message) != kResultOk) return status;
+  for (const char* key : {"revision", "epoch", "hellos", "accepted", "rejected", "resyncs",
+                          "connected", "hasEngine", "webviewsOpen", "webviewsOpened",
+                          "editorBundle", "editorIndexExists"})
+  {
+    int64 value = -1;
+    message->getAttributes()->getInt(key, value);
+    status[key] = value;
+  }
+  return status;
+}
+
+bool IsError(const std::vector<Json>& replies, const char* code)
+{
+  return !replies.empty() && replies[0].value("type", "") == "error" &&
+         replies[0].value("code", "") == code;
+}
+
+// An editor-like client over the probe: a session and rising request IDs.
+struct Client
+{
+  HostApplication& host;
+  Instance& inst;
+  std::string session;
+  uint64_t requestId = 0;
+  Json ready;
+
+  bool Hello()
+  {
+    auto replies = Post(host, inst, {{"type", "hello"}, {"protocol", 1}});
+    if (replies.size() != 1 || replies[0].value("type", "") != "ready") return false;
+    ready = replies[0];
+    session = ready.value("session", "");
+    requestId = 0;
+    return !session.empty();
+  }
+
+  std::vector<Json> Send(Json body)
+  {
+    body["session"] = session;
+    body["requestId"] = ++requestId;
+    return Post(host, inst, body);
+  }
+};
+
+// === Editor =================================================================
+
+LRESULT CALLBACK ParentProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+{
+  return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+HWND CreateParent()
+{
+  WNDCLASSW wc{};
+  wc.lpfnWndProc = ParentProc;
+  wc.hInstance = GetModuleHandleW(nullptr);
+  wc.lpszClassName = L"PuncherHostSmokeTestParent";
+  RegisterClassW(&wc);
+  // never shown: the editor has to load and shake hands without being seen
+  return CreateWindowExW(0, wc.lpszClassName, L"HostSmokeTest editor", WS_OVERLAPPEDWINDOW, 0, 0,
+                         1024, 720, nullptr, nullptr, wc.hInstance, nullptr);
+}
+
+void Pump()
+{
+  MSG msg;
+  while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
+  {
+    TranslateMessage(&msg);
+    DispatchMessageW(&msg);
+  }
+}
+
+bool PumpUntil(const std::function<bool()>& done, int ms)
+{
+  const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+  while (std::chrono::steady_clock::now() < end)
+  {
+    Pump();
+    if (done()) return true;
+    Sleep(10);
+  }
+  return done();
+}
+
+int ChildWindows(HWND parent)
+{
+  int count = 0;
+  EnumChildWindows(
+    parent, [](HWND, LPARAM n) -> BOOL { ++*reinterpret_cast<int*>(n); return TRUE; },
+    reinterpret_cast<LPARAM>(&count));
+  return count;
+}
+
+struct EditorCycle
+{
+  bool handshake = false;
+  bool closedClean = false;
+  int64 revision = -1;
+};
+
+EditorCycle OpenAndClose(HostApplication& host, Instance& inst, HWND parent, int timeoutMs)
+{
+  EditorCycle cycle;
+  const int64 hellosBefore = Status(host, inst)["hellos"];
+  IPlugView* view = inst.controller->createView(ViewType::kEditor);
+  if (!view) return cycle;
+  if (view->isPlatformTypeSupported(kPlatformTypeHWND) == kResultTrue &&
+      view->attached(parent, kPlatformTypeHWND) == kResultOk)
+  {
+    cycle.handshake = PumpUntil(
+      [&] {
+        auto s = Status(host, inst);
+        return s["hellos"] > hellosBefore && s["connected"] == 1 && s["revision"] >= 1;
+      },
+      timeoutMs);
+    // let a fresh editor's first patch, or any stray message, arrive
+    PumpUntil([] { return false; }, 300);
+    cycle.revision = Status(host, inst)["revision"];
+    view->removed();
+  }
+  view->release();
+  PumpUntil([] { return false; }, 150);
+  auto s = Status(host, inst);
+  cycle.closedClean = s["webviewsOpen"] == 0 && s["connected"] == 0 && ChildWindows(parent) == 0;
+  return cycle;
+}
+
+std::string ReadFile(const char* path)
+{
+  std::ifstream f(path, std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  return ss.str();
+}
+
+}  // namespace
+
+// === Checks =================================================================
+
+void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
+                     int editorCycles)
+{
+  std::printf("--- editor bridge (#426) ---\n");
+  Instance a, b;
+  if (!Create(module, host, a) || !Create(module, host, b))
+  {
+    Check(false, "create two bridge test instances");
+    return;
+  }
+  Lockstep lockstep{a, b};
+  lockstep.Run(40);
+
+  const Json fixture = Json::parse(ReadFile(fixturePath), nullptr, false);
+  const bool haveFixture = fixture.is_object() && fixture.contains("cases");
+  Check(haveFixture, "engine fixture read (native-events-v1.json)");
+  const std::string engine = haveFixture ? fixture["cases"][0].value("message", "") : "";
+  const std::string engine2 = haveFixture ? fixture["cases"][1].value("message", "") : "";
+
+  auto status = Status(host, a);
+  Check(status["editorIndexExists"] == 1, "the bundle carries Contents/Resources/web/index.html");
+
+  // --- the real editor, first open: a fresh instance takes the editor's patch
+  HWND parent = nullptr;
+  Json documentPatch = {{"name", ""}, {"tempo", 120}, {"voices", {Json::object(), Json::object(), Json::object(), Json::object()}},
+                        {"steps", Json::array({Json::object()})}};
+  if (editorCycles > 0)
+  {
+    parent = CreateParent();
+    const EditorCycle first = OpenAndClose(host, a, parent, 45000);
+    Check(first.handshake, "editor 1: WebView2 loads the bundled editor and it says hello");
+    Check(first.revision == 1, "editor 1: a fresh instance adopts the editor's first patch (revision 1)");
+    Check(first.closedClean, "editor 1: closing leaves no webview, session or child window");
+  }
+  lockstep.Run(20);
+
+  // --- handshake --------------------------------------------------------------
+  Client client{host, a};
+  Check(client.Hello(), "hello -> ready with a session");
+  const Json& ready = client.ready;
+  Check(ready.value("protocol", 0) == 1, "ready names protocol 1");
+  Check(ready["capabilities"].is_array() && ready["capabilities"].size() >= 4,
+        "ready lists capabilities");
+  Check(ready["controls"].is_object() && ready["controls"]["actions"].is_object(),
+        "ready carries native's controls");
+  if (editorCycles > 0 && ready["patch"].is_object()) documentPatch = ready["patch"];
+  const uint64_t base = ready.value("revision", 0ull);
+  Check(editorCycles == 0 || base == 1, "ready carries native's revision");
+
+  auto mismatched = Post(host, a, {{"type", "hello"}, {"protocol", 2}});
+  Check(mismatched.size() == 1 && mismatched[0].value("session", "x").empty() &&
+          mismatched[0]["capabilities"].empty(),
+        "hello in another protocol: ready with no session and no capabilities");
+  Check(IsError(client.Send({{"type", "panic"}}), "session"),
+        "after a mismatched hello nothing is accepted");
+  Check(client.Hello(), "hello again");
+  const std::string firstSession = client.session;
+  lockstep.Run(10);
+
+  // --- Unicode patch round trip ------------------------------------------------
+  Json unicode = documentPatch;
+  unicode["name"] = "Ünïcødé 🎹🥁 ق 名前 é ﬁ";
+  auto accepted = client.Send({{"type", "patch"}, {"baseRevision", base}, {"patch", unicode},
+                               {"engine", engine}});
+  Check(accepted.size() == 1 && accepted[0].value("type", "") == "ack" &&
+          accepted[0].value("revision", 0ull) == base + 1,
+        "a patch on the current revision is acked at the next revision");
+  Check(Status(host, a)["hasEngine"] == 1, "the ack comes once the engine holds the patch");
+  Check(client.Hello() && client.ready["patch"] == unicode,
+        "a Unicode name round-trips byte for byte (reopened editor's ready)");
+  Check(client.session != firstSession, "every hello starts a new session");
+  lockstep.Run(10);
+
+  // --- stale edits: error, and one resync per revision --------------------------
+  const uint64_t now = base + 1;
+  auto stale1 = client.Send({{"type", "patch"}, {"baseRevision", base}, {"patch", unicode},
+                             {"engine", engine}});
+  auto stale2 = client.Send({{"type", "patch"}, {"baseRevision", base + 5}, {"patch", unicode},
+                             {"engine", engine}});
+  Check(IsError(stale1, "stale") && stale1.size() == 2 && stale1[1].value("type", "") == "patch" &&
+          stale1[1].value("revision", 0ull) == now,
+        "a stale edit: error stale, then native's patch to resync");
+  Check(IsError(stale2, "stale") && stale2.size() == 1, "a second stale edit: no second resync");
+  auto old = Post(host, a, {{"type", "panic"}, {"session", firstSession}, {"requestId", 999}});
+  Check(IsError(old, "session"), "a message from an earlier page's session is refused");
+  Check(Status(host, a)["revision"] == static_cast<int64>(now), "stale edits change nothing");
+
+  // --- malformed: refused, nothing changes --------------------------------------
+  const int64 rejectedBefore = Status(host, a)["rejected"];
+  Check(IsError(PostRaw(host, a, "{\"msg\":\"PNCH\",\"body\":"), "malformed"), "not JSON -> malformed");
+  Check(IsError(Post(host, a, Json::array({1, 2})), "malformed"), "a body that is not an object");
+  Check(IsError(Post(host, a, {{"type", "panic"}}), "session"), "no session -> session");
+  Check(IsError(client.Send({{"type", "nonsense"}}), "malformed"), "unknown type -> malformed");
+  {
+    Json repeat = {{"type", "panic"}, {"session", client.session}, {"requestId", client.requestId}};
+    Check(IsError(Post(host, a, repeat), "order"), "a repeated request ID -> order");
+    Json text = {{"type", "panic"}, {"session", client.session}, {"requestId", "7"}};
+    Check(IsError(Post(host, a, text), "malformed"), "a string request ID -> malformed");
+  }
+  Check(IsError(client.Send({{"type", "selectedVoice"}, {"voice", 4}}), "malformed"),
+        "voice index 4 -> malformed");
+  Check(IsError(client.Send({{"type", "listening"}, {"solo", nullptr}, {"muted", {0, 0}}}), "malformed"),
+        "a voice muted twice -> malformed");
+  Check(IsError(PostRaw(host, a,
+                        "{\"msg\":\"PNCH\",\"body\":{\"type\":\"accentAmount\",\"session\":\"" +
+                          client.session + "\",\"requestId\":" + std::to_string(++client.requestId) +
+                          ",\"amount\":1e999}}"),
+                "malformed"),
+        "an infinite accent amount -> malformed");
+  Check(IsError(client.Send({{"type", "actions"}, {"actions", {{"hold", 1}}}}), "malformed"),
+        "a non-boolean action -> malformed");
+  Check(IsError(client.Send({{"type", "patch"}, {"baseRevision", now}, {"patch", unicode},
+                             {"engine", "AAAA"}}),
+                "invalid"),
+        "a patch the engine's validators refuse -> invalid");
+  Check(IsError(client.Send({{"type", "patch"}, {"baseRevision", now}, {"patch", unicode},
+                             {"engine", "not base64!"}}),
+                "malformed"),
+        "an engine message that is not base64 -> malformed");
+  Check(IsError(client.Send({{"type", "transport"}, {"command", "play"}, {"from", nullptr}}),
+                "unsupported"),
+        "transport commands: unsupported until #427");
+  Check(IsError(client.Send({{"type", "queueStep"}, {"step", 3}, {"epoch", 999999}}), "stale"),
+        "a step queued in an old transport epoch -> stale");
+  auto s = Status(host, a);
+  Check(s["revision"] == static_cast<int64>(now) && s["rejected"] > rejectedBefore,
+        "malformed messages change nothing");
+
+  // --- oversized and deeply nested: refused before parsing -----------------------
+  {
+    std::string big = "{\"msg\":\"PNCH\",\"body\":{\"type\":\"panic\",\"pad\":\"";
+    big.append(16u * 1024u * 1024u, 'x');
+    big += "\"}}";
+    Check(IsError(PostRaw(host, a, big), "limit"), "a message over 16 MiB -> limit");
+    Check(IsError(PostRaw(host, a, std::string(1 << 20, '[')), "limit"),
+          "1 MiB of nesting -> limit, no stack overflow");
+  }
+  lockstep.Run(10);
+
+  // --- controls survive a reopen ------------------------------------------------
+  client.Send({{"type", "listening"}, {"solo", 2}, {"muted", {1}}});
+  client.Send({{"type", "actions"}, {"actions", {{"hold", true}}}});
+  Check(client.Hello() && client.ready["controls"]["solo"] == 2 &&
+          client.ready["controls"]["muted"] == Json::array({1}) &&
+          client.ready["controls"]["actions"]["hold"] == true,
+        "a reopened editor gets native's solo, mutes and actions");
+  client.Send({{"type", "listening"}, {"solo", nullptr}, {"muted", Json::array()}});
+  client.Send({{"type", "actions"}, {"actions", {{"hold", false}}}});
+
+  // --- editor cycles: reopening shows native's state, no echo, no leaks ----------
+  if (editorCycles > 1)
+  {
+    const int64 revisionBefore = Status(host, a)["revision"];
+    const int64 rejected = Status(host, a)["rejected"];
+    int handshakes = 1, clean = 1, echoes = 0;
+    DWORD userObjects = 0, gdiObjects = 0, handles = 0;
+    for (int i = 2; i <= editorCycles; i++)
+    {
+      const EditorCycle cycle = OpenAndClose(host, a, parent, 30000);
+      handshakes += cycle.handshake ? 1 : 0;
+      clean += cycle.closedClean ? 1 : 0;
+      echoes += cycle.revision != revisionBefore ? 1 : 0;
+      lockstep.Run(5);
+      if (i == 2)
+      {
+        userObjects = GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS);
+        gdiObjects = GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS);
+        GetProcessHandleCount(GetCurrentProcess(), &handles);
+      }
+    }
+    DWORD handlesAfter = 0;
+    GetProcessHandleCount(GetCurrentProcess(), &handlesAfter);
+    const DWORD userAfter = GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS);
+    const DWORD gdiAfter = GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS);
+    std::printf("editor cycles: %d handshakes, %d clean closes of %d; USER %lu->%lu, GDI %lu->%lu, "
+                "handles %lu->%lu (cycle 2 -> %d)\n",
+                handshakes, clean, editorCycles, userObjects, userAfter, gdiObjects, gdiAfter,
+                handles, handlesAfter, editorCycles);
+    char what[160];
+    snprintf(what, sizeof(what), "%d editor open/close cycles each load and shake hands", editorCycles);
+    Check(handshakes == editorCycles, what);
+    Check(clean == editorCycles, "every close leaves no webview, session or child window");
+    Check(echoes == 0 && Status(host, a)["revision"] == revisionBefore,
+          "reopened editors adopt native's patch and send nothing back (no feedback loop)");
+    Check(Status(host, a)["rejected"] == rejected, "the real editor sent no refused message");
+    Check(userAfter <= userObjects + 20 && gdiAfter <= gdiObjects + 20,
+          "USER/GDI objects do not grow with editor cycles");
+    Check(handlesAfter <= handles + 100, "handles do not grow with editor cycles");
+  }
+
+  // --- the largest message under the cap round-trips ----------------------------
+  {
+    Check(client.Hello(), "hello for the maximum-size patch");
+    Json huge = documentPatch;
+    // pads the name until the whole envelope is just under 16 MiB
+    const std::string emoji = "🎛️";
+    std::string name;
+    while (name.size() + 4096 < 15u * 1024u * 1024u) name += emoji;
+    huge["name"] = name;
+    const uint64_t at = client.ready.value("revision", 0ull);
+    Json body = {{"type", "patch"}, {"baseRevision", at}, {"patch", huge}, {"engine", engine2},
+                 {"session", client.session}, {"requestId", ++client.requestId}};
+    const std::string envelope = Json({{"msg", "PNCH"}, {"body", body}}).dump();
+    std::printf("maximum-size envelope: %zu bytes\n", envelope.size());
+    auto ack = PostRaw(host, a, envelope);
+    Check(envelope.size() < 16u * 1024u * 1024u && ack.size() == 1 &&
+            ack[0].value("type", "") == "ack",
+          "a patch message just under 16 MiB is accepted");
+    Check(client.Hello() && client.ready["patch"]["name"] == name,
+          "and comes back whole in ready");
+  }
+
+  // --- panic is handed to the process thread --------------------------------------
+  auto panic = client.Send({{"type", "panic"}});
+  Check(panic.size() == 1 && panic[0].value("type", "") == "ack", "panic acked");
+  // the panic releases A's held notes in its next block, so lockstep ends here
+  std::printf("lockstep: %d blocks, %d with MIDI, %d diverged\n", lockstep.blocks, lockstep.events,
+              lockstep.diverged);
+  Check(lockstep.events > 5 && lockstep.diverged == 0,
+        "instance A plays exactly as B throughout: editor opens/closes and bridge traffic never "
+        "change playback");
+
+  if (parent) DestroyWindow(parent);
+  Destroy(a);
+  Destroy(b);
+}

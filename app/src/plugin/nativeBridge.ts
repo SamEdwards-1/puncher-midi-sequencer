@@ -1,17 +1,34 @@
 /**
- * The editor's side of the native bridge: the messages the VST3 plugin's
- * webview editor exchanges with the native control side, and how the editor
- * finds the bridge. #426 implements the native end (plugin/, WebView2) and
- * may extend the messages; the fake (./fakeNativeBridge.ts) must be kept in
- * step with every change here, as it is what the browser loop runs against
- * (plugin/PLAN.md, "Three loops").
+ * The editor's side of the native bridge, protocol 1: the messages the VST3
+ * plugin's webview editor exchanges with the native control side, how the
+ * editor finds a transport for them, and the connection (handshake,
+ * session, request IDs) every message goes through.
+ *
+ * The native end is plugin/EditorBridge.{h,cpp} (#426), carried by the
+ * WebView2 transport in ./webviewBridge.ts; the fake (./fakeNativeBridge.ts)
+ * is what the browser loop and tests run against. All three must change
+ * together (plugin/PLAN.md, "Three loops").
  *
  * Contract (plugin/PLAN.md, "Architecture"):
- * - Native state is authoritative. The editor sends revisioned edits; native
- *   acknowledges them and pushes its own state (`ready`, `patch`) and
- *   throttled transport snapshots. The editor is never in the timing path.
- * - Playback, MIDI out and audition happen natively. The editor never builds
- *   a browser player, synth, SoundFont or Web MIDI access.
+ * - Native state is authoritative. `ready` carries native's patch, revision,
+ *   transport epoch and controls; the editor adopts them. Edits name the
+ *   revision they build on (`baseRevision`); native refuses a stale one and
+ *   resyncs the editor with its own patch, once per revision.
+ * - An `ack` is sent only once the request is in effect natively (the patch
+ *   is held by the native engine), and carries the revision and epoch it
+ *   took effect at.
+ * - Native never echoes an accepted edit, and the editor never sends back a
+ *   patch it adopted from native: no feedback loop.
+ * - Every editor message after `hello` carries the session from `ready` and
+ *   a request ID that rises strictly within the session. A message from an
+ *   older page (a closed editor, a reload) has the wrong session and is
+ *   refused.
+ * - The editor is never in the timing path: native plays, synced to the
+ *   host. Transport and diagnostics are throttled snapshots.
+ * - Capabilities say which optional messages native acts on; it answers the
+ *   rest with an `unsupported` error. Native in #426 has no transport
+ *   commands or audition (#427/#428 add them); the fake has them, so the
+ *   browser loop can show a playing editor.
  * - Instruments: a patch's `voice.program` is opaque data kept for
  *   round-trips with the browser app. The plugin emits no program or bank
  *   changes for it and instantiates no instrument (issue #425).
@@ -27,23 +44,63 @@ import type {
 export const BRIDGE_PROTOCOL = 1
 
 /**
- * Where the native shell installs the bridge on the webview's window before
- * the editor's script runs. The name is the contract with #426's shell.
+ * Where the transport is installed on the editor's window before the
+ * lookup: by ./webviewBridge.ts inside the plugin's WebView2, or by the dev
+ * entry with the fake.
  */
 export const BRIDGE_GLOBAL = "__PUNCHER_NATIVE_BRIDGE__"
 
+/**
+ * The largest editor message native takes, in UTF-8 bytes of its JSON
+ * (plugin/EditorBridge.h kMaxMessageBytes). A patch is one message, never
+ * chunked: the largest valid patch is far below this, so a bigger message
+ * is refused with `limit` rather than split.
+ */
+export const BRIDGE_MAX_MESSAGE_BYTES = 16 * 1024 * 1024
+
+/** What native may advertise in `ready.capabilities`. */
+export type BridgeCapability =
+  | "patch"
+  | "actions"
+  | "listening"
+  | "panic"
+  | "transportSnapshots"
+  | "diagnostics"
+  /** play/pause/stop and queued steps from the editor (#427) */
+  | "transportCommands"
+  /** previewStep / stopPreview through the plugin's MIDI out (#428) */
+  | "audition"
+
+export type ErrorCode =
+  /** not JSON, a wrong type or a value out of range */
+  | "malformed"
+  /** over a size or depth cap */
+  | "limit"
+  /** no session, or another session's */
+  | "session"
+  /** a request ID not above the last one */
+  | "order"
+  /** built on a revision or epoch native has moved past */
+  | "stale"
+  /** the patch failed the native engine's validation */
+  | "invalid"
+  /** a capability native doesn't have */
+  | "unsupported"
+  | "protocol"
+
+/** What the editor sends; the connection adds `session` and `requestId`. */
 export type EditorMessage =
-  | { type: "hello"; protocol: number }
-  /** the whole patch at an editor revision; native acks the revision */
-  | { type: "patch"; revision: number; patch: PatchJSON }
-  /** asks the host-synced transport; native answers with `transport` */
+  /** the whole patch, built on native's `baseRevision`; `engine` is the
+   * same patch as the engine's MSQB `runtimePatch` message, base64 */
+  | { type: "patch"; baseRevision: number; patch: PatchJSON; engine: string }
+  /** asks native to send its patch again */
+  | { type: "resync" }
   | {
       type: "transport"
       command: "play" | "pause" | "stop"
       from: StepIndex | null
     }
-  | { type: "queueStep"; step: number }
-  /** auditions one step through the plugin's MIDI out, while stopped */
+  | { type: "queueStep"; step: number; epoch: number }
   | { type: "previewStep"; step: number }
   | { type: "stopPreview" }
   | { type: "actions"; actions: Partial<EngineActions> }
@@ -54,27 +111,60 @@ export type EditorMessage =
   | { type: "sendModulationCCs"; send: boolean }
   | { type: "panic" }
 
+/** An editor message as it crosses the transport. */
+export type EditorWire =
+  | { type: "hello"; protocol: number }
+  | (EditorMessage & { session: string; requestId: number })
+
+export interface NativeControls {
+  actions: EngineActions
+  solo: VoiceIndex | null
+  muted: VoiceIndex[]
+}
+
+export interface ReadyMessage {
+  type: "ready"
+  protocol: number
+  /** empty when native refused the editor's protocol */
+  session: string
+  capabilities: BridgeCapability[]
+  revision: number
+  epoch: number
+  /** null for a fresh instance: native starts from the editor's patch */
+  patch: PatchJSON | null
+  controls: NativeControls
+}
+
 export type NativeMessage =
-  /** answers `hello`: the plugin's current state, null for a fresh instance */
-  | { type: "ready"; protocol: number; patch: PatchJSON | null }
-  | { type: "ack"; revision: number }
-  /** the patch changed natively (state restored, preset loaded) */
-  | { type: "patch"; patch: PatchJSON }
+  | ReadyMessage
+  | { type: "ack"; requestId: number; revision: number; epoch: number }
+  /** native's patch: changed natively (restored, preset) or a resync */
+  | { type: "patch"; revision: number; patch: PatchJSON }
   | {
       type: "transport"
+      epoch: number
       playing: boolean
       paused: boolean
       step: StepIndex | null
       /** the beat the transport is on, in the host's timeline */
       beat: number
     }
-  | { type: "error"; message: string }
+  | {
+      type: "error"
+      requestId: number | null
+      code: ErrorCode
+      message: string
+      revision: number
+    }
+  | { type: "diagnostics"; values: Record<string, number> }
 
+/** A transport for wire messages: the WebView2 bridge, or the fake. */
 export interface NativeBridge {
   readonly protocol: number
-  send(message: EditorMessage): void
-  /** returns what unsubscribes */
-  subscribe(listener: (message: NativeMessage) => void): () => void
+  send(message: EditorWire): void
+  /** returns what unsubscribes; messages arrive as native sent them,
+   * unchecked */
+  subscribe(listener: (message: unknown) => void): () => void
 }
 
 const isBridge = (value: unknown): value is NativeBridge =>
@@ -86,10 +176,16 @@ const isBridge = (value: unknown): value is NativeBridge =>
 
 export type BridgeLookup =
   | { ok: true; bridge: NativeBridge }
-  | { ok: false; reason: "missing" | "protocol"; found?: number }
+  | {
+      ok: false
+      /** missing: no transport; protocol: another protocol; silent: no
+       * answer to `hello` */
+      reason: "missing" | "protocol" | "silent"
+      found?: number
+    }
 
 /**
- * The bridge the native shell installed, or why there is none. A missing or
+ * The transport installed on `target`, or why there is none. A missing or
  * mismatched bridge is an error the editor shows: it never falls back to
  * browser playback.
  */
@@ -100,3 +196,187 @@ export const findNativeBridge = (target: object): BridgeLookup => {
     return { ok: false, reason: "protocol", found: value.protocol }
   return { ok: true, bridge: value }
 }
+
+// === Checking what native sends ===
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+const isVoice = (value: unknown): value is VoiceIndex =>
+  value === 0 || value === 1 || value === 2 || value === 3
+const isActions = (value: unknown): value is EngineActions =>
+  isObject(value) &&
+  ["hold", "sync", "flip", "transpose"].every(
+    (key) => typeof value[key] === "boolean",
+  )
+
+/**
+ * `message` as a NativeMessage, or null when it isn't one. Native is
+ * trusted code, but a malformed message must not reach the stores: one
+ * that fails here is dropped (and counted on the connection).
+ */
+export const parseNativeMessage = (message: unknown): NativeMessage | null => {
+  if (!isObject(message) || typeof message.type !== "string") return null
+  const m = message
+  switch (m.type) {
+    case "ready":
+      return isCount(m.protocol) &&
+        typeof m.session === "string" &&
+        Array.isArray(m.capabilities) &&
+        m.capabilities.every((each) => typeof each === "string") &&
+        isCount(m.revision) &&
+        isCount(m.epoch) &&
+        (m.patch === null || isObject(m.patch)) &&
+        isObject(m.controls) &&
+        isActions(m.controls.actions) &&
+        (m.controls.solo === null || isVoice(m.controls.solo)) &&
+        Array.isArray(m.controls.muted) &&
+        m.controls.muted.every(isVoice)
+        ? (m as unknown as ReadyMessage)
+        : null
+    case "ack":
+      return isCount(m.requestId) && isCount(m.revision) && isCount(m.epoch)
+        ? (m as unknown as NativeMessage)
+        : null
+    case "patch":
+      return isCount(m.revision) && isObject(m.patch)
+        ? (m as unknown as NativeMessage)
+        : null
+    case "transport":
+      return isCount(m.epoch) &&
+        typeof m.playing === "boolean" &&
+        typeof m.paused === "boolean" &&
+        (m.step === null || isCount(m.step)) &&
+        typeof m.beat === "number" &&
+        Number.isFinite(m.beat)
+        ? (m as unknown as NativeMessage)
+        : null
+    case "error":
+      return (m.requestId === null || isCount(m.requestId)) &&
+        typeof m.code === "string" &&
+        typeof m.message === "string" &&
+        isCount(m.revision)
+        ? (m as unknown as NativeMessage)
+        : null
+    case "diagnostics":
+      return isObject(m.values) &&
+        Object.values(m.values).every(
+          (each) => typeof each === "number" && Number.isFinite(each),
+        )
+        ? (m as unknown as NativeMessage)
+        : null
+    default:
+      return null
+  }
+}
+
+// === The connection ===
+
+export type HandshakeResult =
+  | { ok: true; connection: BridgeConnection }
+  | { ok: false; reason: "protocol"; found: number }
+  | { ok: false; reason: "silent" }
+
+/**
+ * One editor page's session with native. Created by `connect`, which sends
+ * `hello` and resolves once native's `ready` arrives and speaks this
+ * protocol. Stamps every message with the session and a rising request ID,
+ * and passes on only well-formed native messages.
+ */
+export class BridgeConnection {
+  readonly session: string
+  readonly ready: ReadyMessage
+  /** native messages dropped as malformed */
+  dropped = 0
+  private requestId = 0
+  private readonly listeners = new Set<(message: NativeMessage) => void>()
+  private readonly unsubscribe: () => void
+
+  constructor(
+    private readonly bridge: NativeBridge,
+    ready: ReadyMessage,
+  ) {
+    this.ready = ready
+    this.session = ready.session
+    this.unsubscribe = bridge.subscribe((raw) => {
+      const message = parseNativeMessage(raw)
+      if (message === null) {
+        this.dropped += 1
+        return
+      }
+      // a later `ready` answers another page's hello in this webview (a
+      // reload): this page's session is over
+      if (message.type === "ready") return
+      for (const listener of [...this.listeners]) listener(message)
+    })
+  }
+
+  has(capability: BridgeCapability) {
+    return this.ready.capabilities.includes(capability)
+  }
+
+  send(message: EditorMessage) {
+    this.requestId += 1
+    this.bridge.send({
+      ...message,
+      session: this.session,
+      requestId: this.requestId,
+    })
+  }
+
+  /** returns what unsubscribes */
+  subscribe(listener: (message: NativeMessage) => void) {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  dispose() {
+    this.unsubscribe()
+    this.listeners.clear()
+  }
+}
+
+/**
+ * Says `hello` and waits up to `timeoutMs` for native's `ready`. A `ready`
+ * in another protocol, or none at all, fails: the editor then shows
+ * BridgeMissing and never plays on its own.
+ */
+export const connect = (
+  bridge: NativeBridge,
+  timeoutMs = 5000,
+  timers: {
+    setTimeout: (run: () => void, ms: number) => unknown
+    clearTimeout: (handle: unknown) => void
+  } = {
+    setTimeout: (run, ms) => globalThis.setTimeout(run, ms),
+    clearTimeout: (handle) =>
+      globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
+  },
+): Promise<HandshakeResult> =>
+  new Promise((resolve) => {
+    let settled = false
+    const finish = (result: HandshakeResult) => {
+      if (settled) return
+      settled = true
+      timers.clearTimeout(timer)
+      unsubscribe()
+      resolve(result)
+    }
+    const unsubscribe = bridge.subscribe((raw) => {
+      const message = parseNativeMessage(raw)
+      if (message?.type !== "ready") return
+      if (message.protocol !== BRIDGE_PROTOCOL || message.session === "") {
+        finish({ ok: false, reason: "protocol", found: message.protocol })
+        return
+      }
+      finish({ ok: true, connection: new BridgeConnection(bridge, message) })
+    })
+    const timer = timers.setTimeout(
+      () => finish({ ok: false, reason: "silent" }),
+      timeoutMs,
+    )
+    bridge.send({ type: "hello", protocol: BRIDGE_PROTOCOL })
+  })

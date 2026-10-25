@@ -6,9 +6,16 @@
 // user's Live and REAPER passes; it does NOT prove any DAW routes that MIDI.
 //
 //   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (0 or 2)>
+//                 [<native-events-v1.json> <editor open/close cycles>]
+//
+// With the last two arguments it also runs the editor-bridge checks
+// (BridgeChecks.cpp, #426): handshake, malformed, oversized and stale
+// messages through the bridge probe, playback unchanged by the editor, and
+// real WebView2 editor open/close cycles (0 cycles skips the webview).
 //
 // Built and run by scripts/vst3/validate.mjs; its output is saved beside the
 // validator's in plugin/qualification/validator/. Exit 0 = every check passed.
+#include "BridgeChecks.h"
 #include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/eventlist.h"
 #include "public.sdk/source/vst/hosting/hostclasses.h"
@@ -20,6 +27,8 @@
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 
+#include <windows.h>
+
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -30,7 +39,7 @@ using namespace Steinberg::Vst;
 
 static int gFailures = 0;
 
-static void Check(bool ok, const char* what)
+void Check(bool ok, const char* what)
 {
   std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
   if (!ok) gFailures++;
@@ -101,6 +110,9 @@ int main(int argc, char** argv)
     std::printf("usage: HostSmokeTest <PuncherDev.vst3> <expected audio outputs>\n");
     return 2;
   }
+  setvbuf(stdout, nullptr, _IONBF, 0);
+  // WebView2 (the editor cycles) needs an STA thread with a message pump
+  CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
   const int expectedAudioOuts = std::atoi(argv[2]);
   std::string error;
   auto module = VST3::Hosting::Module::create(argv[1], error);
@@ -234,6 +246,9 @@ int main(int argc, char** argv)
 
   data.unprepare();
   component->terminate();
+
+  if (argc >= 5) RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]));
+
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }

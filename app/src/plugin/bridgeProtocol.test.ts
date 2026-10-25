@@ -1,0 +1,194 @@
+import {
+  createDefaultPatch,
+  MAX_CUSTOM_PRESETS,
+  MAX_NOTES_PER_STEP,
+  MAX_PATTERN_LENGTH,
+  MAX_PRESET_NAME_LENGTH,
+  PatchJSON,
+} from "@midiseq/core"
+import { describe, expect, it } from "vitest"
+import { enginePatchMessage } from "./enginePatchMessage"
+import { FakeNativeBridge } from "./fakeNativeBridge"
+import {
+  BRIDGE_MAX_MESSAGE_BYTES,
+  connect,
+  EditorWire,
+  NativeBridge,
+} from "./nativeBridge"
+import { installWebViewBridge, NATIVE_RECEIVE_GLOBAL } from "./webviewBridge"
+
+const synchronous = (patch: PatchJSON | null = null) =>
+  new FakeNativeBridge({ patch, deliver: (run) => run() })
+
+/** Every message through JSON both ways, as the webview carries them. */
+const overJSON = (inner: NativeBridge): NativeBridge => ({
+  protocol: inner.protocol,
+  send: (message) => inner.send(JSON.parse(JSON.stringify(message))),
+  subscribe: (listener) =>
+    inner.subscribe((message) => listener(JSON.parse(JSON.stringify(message)))),
+})
+
+// a name of the longest a preset keeps, in scripts with surrogate pairs,
+// combining marks and right-to-left text
+const unicodeName = (index: number) =>
+  `${index} Ünïcødé 🎹🥁 ﬁ ق🎶 名前 é`.padEnd(MAX_PRESET_NAME_LENGTH, "🎵")
+
+/** The largest patch the editor can draw: every list at its cap. */
+const largestPatch = (): PatchJSON => {
+  const patch = createDefaultPatch()
+  const dot = patch.voices[0].pattern[0]
+  return {
+    ...patch,
+    name: `Größte 🎛️ パッチ ${"ж".repeat(200)}`,
+    steps: patch.steps.map((step, index) => ({
+      ...step,
+      notes: Array.from({ length: MAX_NOTES_PER_STEP }, (_, n) => 40 + n),
+      envelopes: Array.from({ length: 8 }, (_, e) => ({
+        id: index * 8 + e + 1,
+        cc: 20 + e,
+        channel: 1 + e,
+        shape: "ramps" as const,
+        points: Array.from({ length: 32 }, (_, p) => ({
+          time: p / 8,
+          value: (p * 4 + e) % 128,
+        })),
+      })),
+    })),
+    voices: patch.voices.map((voice) => ({
+      ...voice,
+      patternLength: MAX_PATTERN_LENGTH,
+      pattern: Array.from({ length: MAX_PATTERN_LENGTH }, () => ({
+        ...dot,
+        on: true,
+      })),
+    })),
+    customPresets: Array.from({ length: MAX_CUSTOM_PRESETS }, (_, index) => ({
+      id: `custom-${index + 1}`,
+      name: unicodeName(index),
+      pace: "8th" as const,
+      dots: Array.from({ length: MAX_PATTERN_LENGTH }, () => ({ ...dot })),
+    })),
+  }
+}
+
+describe("the bridge handshake", () => {
+  it("refuses a native side that answers in another protocol", async () => {
+    const bridge = new FakeNativeBridge({
+      protocol: 2,
+      deliver: (run) => run(),
+    })
+    expect(await connect(bridge)).toEqual({
+      ok: false,
+      reason: "protocol",
+      found: 2,
+    })
+  })
+
+  it("gives up on a native side that never answers hello", async () => {
+    const bridge = new FakeNativeBridge({ silent: true })
+    expect(await connect(bridge, 5)).toEqual({ ok: false, reason: "silent" })
+  })
+
+  it("stamps every message with the session and a rising request ID", async () => {
+    const bridge = synchronous()
+    const result = await connect(bridge)
+    if (!result.ok) throw new Error("no handshake")
+    result.connection.send({ type: "panic" })
+    result.connection.send({ type: "resync" })
+    expect(bridge.sent.slice(1)).toEqual([
+      { type: "panic", session: "fake-1", requestId: 1 },
+      { type: "resync", session: "fake-1", requestId: 2 },
+    ])
+  })
+
+  it("drops malformed native messages instead of passing them to the stores", async () => {
+    const bridge = synchronous()
+    const result = await connect(bridge)
+    if (!result.ok) throw new Error("no handshake")
+    const seen: unknown[] = []
+    result.connection.subscribe((message) => seen.push(message))
+    for (const bad of [
+      null,
+      "ack",
+      { type: "ack", requestId: "1", revision: 1, epoch: 0 },
+      {
+        type: "transport",
+        epoch: 0,
+        playing: true,
+        paused: false,
+        step: null,
+        beat: Number.NaN,
+      },
+      { type: "patch", revision: -1, patch: {} },
+      { type: "nonsense" },
+    ])
+      bridge.push(bad as never)
+    expect(seen).toEqual([])
+    expect(result.connection.dropped).toBe(6)
+  })
+
+  it("refuses a message from an earlier editor page's session", async () => {
+    const bridge = synchronous()
+    const first = await connect(bridge)
+    const second = await connect(bridge)
+    if (!first.ok || !second.ok) throw new Error("no handshake")
+    const errors: unknown[] = []
+    first.connection.subscribe((message) => errors.push(message))
+    first.connection.send({ type: "panic" })
+    expect(errors).toMatchObject([{ type: "error", code: "session" }])
+    expect(bridge.sent.at(-1)).toMatchObject({ session: "fake-1" })
+  })
+})
+
+describe("patches over the bridge", () => {
+  it("round-trips Unicode names and the largest patch unchanged, under the message cap", async () => {
+    const fake = synchronous()
+    const bridge = overJSON(fake)
+    const patch = largestPatch()
+    const first = await connect(bridge)
+    if (!first.ok) throw new Error("no handshake")
+    first.connection.send({
+      type: "patch",
+      baseRevision: 0,
+      patch,
+      engine: enginePatchMessage(patch),
+    })
+    const wire = fake.sent.at(-1) as EditorWire
+    const bytes = new TextEncoder().encode(JSON.stringify(wire)).length
+    expect(bytes).toBeLessThan(BRIDGE_MAX_MESSAGE_BYTES)
+
+    // the editor closes and reopens: native's patch comes back as sent
+    const reopened = await connect(bridge)
+    if (!reopened.ok) throw new Error("no handshake")
+    expect(reopened.connection.ready.revision).toBe(1)
+    expect(reopened.connection.ready.patch).toEqual(patch)
+    expect(reopened.connection.ready.patch?.customPresets?.[3].name).toBe(
+      unicodeName(3),
+    )
+  })
+})
+
+describe("the WebView2 transport", () => {
+  it("posts tagged messages and passes on what native evaluates", () => {
+    const posted: unknown[] = []
+    const target: Record<string, unknown> = {
+      chrome: { webview: { postMessage: (m: unknown) => posted.push(m) } },
+    }
+    expect(installWebViewBridge(target)).toBe(true)
+    const bridge = target.__PUNCHER_NATIVE_BRIDGE__ as NativeBridge
+    const received: unknown[] = []
+    bridge.subscribe((message) => received.push(message))
+    bridge.send({ type: "hello", protocol: 1 })
+    ;(target[NATIVE_RECEIVE_GLOBAL] as (m: unknown) => void)({ type: "x" })
+    expect(posted).toEqual([
+      { msg: "PNCH", body: { type: "hello", protocol: 1 } },
+    ])
+    expect(received).toEqual([{ type: "x" }])
+  })
+
+  it("installs nothing outside a webview, so the editor shows the missing bridge", () => {
+    const target = {}
+    expect(installWebViewBridge(target)).toBe(false)
+    expect(target).toEqual({})
+  })
+})

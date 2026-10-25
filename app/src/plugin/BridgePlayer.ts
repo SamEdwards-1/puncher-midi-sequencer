@@ -1,25 +1,28 @@
 /**
  * The plugin editor's player: the Player contract (platform/Platform.ts)
- * forwarded over the native bridge. It schedules nothing and sounds nothing
- * itself — the native engine plays, synced to the host — and it shows the
- * transport as native reports it, never optimistically: native state is
- * authoritative (plugin/PLAN.md, "Architecture").
+ * forwarded over the native bridge connection. It schedules nothing and
+ * sounds nothing itself — the native engine plays, synced to the host — and
+ * it shows the transport and controls as native reports them, never
+ * optimistically: native state is authoritative (plugin/PLAN.md,
+ * "Architecture"; protocol in ./nativeBridge.ts).
+ *
+ * Revisions: native numbers its patch revisions and accepts an edit only
+ * when it names the revision it builds on. Each accepted edit moves native
+ * on by exactly one, so the editor predicts the base of its next edit
+ * (`base`) without waiting for acks; when native resyncs with its own patch
+ * (`adoptNative`), the prediction restarts from native's revision.
  *
  * What the browser's SequencerPlayer works out for display (the dots each
- * voice is on, the round's notes, the modulated settings) is null here until
- * the bridge carries it (#426); the editor already treats null as "stopped".
- * Clock and transport sync are the host's, so those calls do nothing.
+ * voice is on, the round's notes, the modulated settings, CC recording
+ * against the step) is null here until native carries it (#427/#428); the
+ * editor already treats null as "stopped". Clock and transport sync are the
+ * host's, so those calls do nothing.
  */
-import {
-  createActions,
-  EngineActions,
-  PatchJSON,
-  StepIndex,
-  VoiceIndex,
-} from "@midiseq/core"
+import { EngineActions, PatchJSON, StepIndex, VoiceIndex } from "@midiseq/core"
 import { action, makeObservable, observable } from "mobx"
 import type { Player } from "../platform/Platform"
-import type { NativeBridge, NativeMessage } from "./nativeBridge"
+import { enginePatchMessage } from "./enginePatchMessage"
+import type { BridgeConnection, NativeMessage } from "./nativeBridge"
 
 export class BridgePlayer implements Player {
   isPlaying = false
@@ -30,22 +33,32 @@ export class BridgePlayer implements Player {
   playingDots: (number | null)[] | null = null
   modulated: Player["modulated"] = null
   roundNotes: Player["roundNotes"] = null
-  actions: EngineActions = createActions()
-  soloVoice: VoiceIndex | null = null
-  mutedVoices: readonly VoiceIndex[] = []
+  actions: EngineActions
+  soloVoice: VoiceIndex | null
+  mutedVoices: readonly VoiceIndex[]
   /** the last error native reported, for the editor to show */
   bridgeError: string | null = null
+  /** native's latest diagnostics snapshot, for the console */
+  diagnostics: Record<string, number> = {}
 
-  // the editor's patch revision, which native acknowledges
-  private revision = 0
-  private acked = 0
+  // the native revision the next edit builds on
+  private base: number
+  private acked: number
+  private epoch: number
   // the patch native just sent, not echoed back when the store adopts it;
   // cleared by the next setPatch, whichever patch that is
   private fromNative: PatchJSON | null = null
   private beat = 0
   private readonly unsubscribe: () => void
 
-  constructor(private readonly bridge: NativeBridge) {
+  constructor(private readonly connection: BridgeConnection) {
+    const { ready } = connection
+    this.base = ready.revision
+    this.acked = ready.revision
+    this.epoch = ready.epoch
+    this.actions = { ...ready.controls.actions }
+    this.soloVoice = ready.controls.solo
+    this.mutedVoices = [...ready.controls.muted]
     makeObservable<BridgePlayer, "receive">(this, {
       isPlaying: observable,
       isPaused: observable,
@@ -54,24 +67,27 @@ export class BridgePlayer implements Player {
       soloVoice: observable,
       mutedVoices: observable.ref,
       bridgeError: observable,
+      diagnostics: observable.ref,
       setSoloVoice: action,
       setVoiceMuted: action,
       receive: action,
     })
-    this.unsubscribe = bridge.subscribe(this.receive)
+    this.unsubscribe = connection.subscribe(this.receive)
   }
 
-  /** the newest editor revision native has acknowledged */
+  /** the newest native revision an ack has confirmed in effect */
   get acknowledged() {
     return this.acked
   }
 
   /**
-   * Marks a patch as native's own, so setting it on the store doesn't send
-   * it straight back.
+   * Marks a patch as native's own at `revision`, so setting it on the store
+   * doesn't send it straight back, and later edits build on it.
    */
-  adoptNative(patch: PatchJSON) {
+  adoptNative(patch: PatchJSON, revision: number) {
     this.fromNative = patch
+    this.base = revision
+    this.acked = Math.max(this.acked, revision)
   }
 
   private receive = (message: NativeMessage) => {
@@ -81,12 +97,18 @@ export class BridgePlayer implements Player {
         this.isPaused = message.paused
         this.step = message.step
         this.beat = message.beat
+        this.epoch = message.epoch
         break
       case "ack":
         this.acked = Math.max(this.acked, message.revision)
+        this.epoch = message.epoch
         break
       case "error":
-        this.bridgeError = message.message
+        // a stale edit is followed by native's resync; not worth showing
+        if (message.code !== "stale") this.bridgeError = message.message
+        break
+      case "diagnostics":
+        this.diagnostics = message.values
         break
       case "ready":
       case "patch":
@@ -104,13 +126,19 @@ export class BridgePlayer implements Player {
       return
     }
     this.fromNative = null
-    this.revision += 1
-    this.bridge.send({ type: "patch", revision: this.revision, patch })
+    const baseRevision = this.base
+    this.base += 1
+    this.connection.send({
+      type: "patch",
+      baseRevision,
+      patch,
+      engine: enginePatchMessage(patch),
+    })
   }
 
   setActions = (actions: Partial<EngineActions>) => {
     this.actions = { ...this.actions, ...actions }
-    this.bridge.send({ type: "actions", actions })
+    this.connection.send({ type: "actions", actions })
   }
 
   setAction = (name: keyof EngineActions, held: boolean) =>
@@ -120,7 +148,7 @@ export class BridgePlayer implements Player {
   setOutputs: Player["setOutputs"] = () => {}
 
   setSelectedVoice = (voice: VoiceIndex) =>
-    this.bridge.send({ type: "selectedVoice", voice })
+    this.connection.send({ type: "selectedVoice", voice })
 
   setSoloVoice = (voice: VoiceIndex | null) => {
     if (voice === this.soloVoice) return
@@ -137,7 +165,7 @@ export class BridgePlayer implements Player {
   }
 
   private sendListening() {
-    this.bridge.send({
+    this.connection.send({
       type: "listening",
       solo: this.soloVoice,
       muted: this.mutedVoices,
@@ -145,19 +173,20 @@ export class BridgePlayer implements Player {
   }
 
   queueStep = (step: number) => {
-    if (this.isPlaying) this.bridge.send({ type: "queueStep", step })
+    if (this.isPlaying)
+      this.connection.send({ type: "queueStep", step, epoch: this.epoch })
   }
 
   previewStep = (step: number) =>
-    this.bridge.send({ type: "previewStep", step })
+    this.connection.send({ type: "previewStep", step })
 
-  stopPreview = () => this.bridge.send({ type: "stopPreview" })
+  stopPreview = () => this.connection.send({ type: "stopPreview" })
 
   setAccentAmount = (amount: number) =>
-    this.bridge.send({ type: "accentAmount", amount })
+    this.connection.send({ type: "accentAmount", amount })
 
   setSendModulationCCs = (send: boolean) =>
-    this.bridge.send({ type: "sendModulationCCs", send })
+    this.connection.send({ type: "sendModulationCCs", send })
 
   // === Host-synced: clock and transport sync belong to the host ===
   setSendClock: Player["setSendClock"] = () => {}
@@ -167,22 +196,22 @@ export class BridgePlayer implements Player {
   syncClock: Player["syncClock"] = () => {}
   transportBeat = () => this.beat
 
-  // recording CCs against the step needs the native timeline (#426)
+  // recording CCs against the step needs the native timeline (#428)
   stepProgress: Player["stepProgress"] = () => null
   playhead: Player["playhead"] = () => null
   sounding = () => this.isPlaying && !this.isPaused
 
   // === Transport: asked of native, shown once native reports it ===
   play = (from: StepIndex | null = null) =>
-    this.bridge.send({ type: "transport", command: "play", from })
+    this.connection.send({ type: "transport", command: "play", from })
 
   pause = () =>
-    this.bridge.send({ type: "transport", command: "pause", from: null })
+    this.connection.send({ type: "transport", command: "pause", from: null })
 
   stop = () =>
-    this.bridge.send({ type: "transport", command: "stop", from: null })
+    this.connection.send({ type: "transport", command: "stop", from: null })
 
-  panic = () => this.bridge.send({ type: "panic" })
+  panic = () => this.connection.send({ type: "panic" })
 
   dispose = () => {
     this.unsubscribe()

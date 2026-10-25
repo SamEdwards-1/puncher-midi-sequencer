@@ -135,6 +135,11 @@ Read these in the editor (or the host report) and paste them into RESULTS.md:
 
 ## 11. Editor inside Live (L9)
 
+Since #426 the editor is the React editor; the status page these steps
+read (typing box, state counters) is a diagnostic view. Start the host
+from PowerShell with `$env:PUNCHER_STATUS_PAGE = "1"` set to see it, and
+without it for section 14.
+
 1. Click the **Typing test** box and type letters, numbers and Space. Record
    which keys show up in the box and which Live takes instead (computer MIDI
    keyboard, transport).
@@ -155,11 +160,45 @@ Expected: `True`, and nothing listed beside Live's exe.
 
 ## 13. Save and reopen (state chunk)
 
+Since #426 the editor is the React editor; the status page these steps
+read (typing box, state counters) is a diagnostic view. Start the host
+from PowerShell with `$env:PUNCHER_STATUS_PAGE = "1"` set to see it, and
+without it for section 14.
+
 1. Save the set, close Live, reopen the set.
 2. The plug-in loads without an error; in the editor **State saves /
    restores / failures** shows restores ≥ 1 and failures 0.
 
-## 14. Decisions this pass informs
+## 14. The React editor in Live (#426, L9/L10)
+
+Run without `PUNCHER_STATUS_PAGE`. Turn the network off first (E1).
+
+1. **E1 Offline load**: open the editor with the network off. The Puncher
+   editor appears (step grid, voice lanes), not an error screen. Note how
+   long it takes.
+2. **E2 Focus**: click a step, then press Tab a few times. A focus ring moves
+   through the controls and stays inside the editor. Click Live's arrangement
+   and back into the editor: does the editor get the keys again?
+3. **E3 Keys Live takes**: with Live's computer MIDI keyboard **on**, then
+   **off**, try in the editor: letters and digits in the patch name field,
+   Space, Backspace/Delete, arrow keys, Enter/Escape in a dialog, Ctrl+Z /
+   Ctrl+Shift+Z. Record which reach the editor and which Live takes; each
+   one Live takes needs an on-screen alternative.
+4. **E4 Resize**: drag the plug-in window's edge or corner smaller and
+   larger. The layout reflows (the phone layout below ~640 px wide); nothing
+   is cut off or left blank. Does Live allow resizing at all?
+5. **E5 150 % DPI**: at 150 % Windows scaling, open the editor with and
+   without **Auto-Scale Plug-In Window**. Text crisp, not blurry; window the
+   right size; clicks land where the pointer is.
+6. **E6 Close and reopen**: change the tempo and a step, close the editor,
+   reopen it: the edits are still there. Repeat while playing, and open and
+   close it 10 times quickly: notes on track B never stop or stutter.
+7. **E7 Two instances**: add a second Puncher on another MIDI track and open
+   both editors. An edit in one does not appear in the other.
+8. **E8 Editor never in the timing path**: while playing, drag the editor
+   window around and resize it for 10 seconds: track B's notes keep time.
+
+## 15. Decisions this pass informs
 
 - **L1**: if zero buses fail in Live and the experiment works, decide
   whether a silent stereo output bus is acceptable (PLAN.md, Open decisions).

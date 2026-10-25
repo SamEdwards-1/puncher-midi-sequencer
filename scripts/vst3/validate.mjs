@@ -2,7 +2,11 @@
 //   1. Steinberg's VST 3 SDK `validator` (built once from the pinned SDK);
 //   2. plugin/tests/host/HostSmokeTest, which loads the bundle like a host,
 //      drives process() playing / stopped / without a ProcessContext and
-//      checks the MIDI it emits and the state chunk.
+//      checks the MIDI it emits and the state chunk; then the editor-bridge
+//      checks (#426): the protocol through the dev-build probe, playback
+//      unchanged by the editor, and real WebView2 editor open/close cycles
+//      (20 by default; --editor-cycles 0 skips the webview, e.g. on a
+//      machine without the WebView2 runtime).
 // Full output goes to plugin/build/<variant>/; a copy with repo paths made
 // relative goes to plugin/qualification/validator/<variant>.txt (a few KB;
 // commit it as evidence).
@@ -10,6 +14,7 @@
 //   node scripts/vst3/validate.mjs                      # default bundle
 //   node scripts/vst3/validate.mjs --experiment-silent-stereo-out
 //   node scripts/vst3/validate.mjs --no-save            # don't write evidence
+//   node scripts/vst3/validate.mjs --editor-cycles 5    # fewer editor cycles
 //
 // Exit code: 0 only when both tools pass.
 import { spawnSync } from "node:child_process"
@@ -20,6 +25,7 @@ import {
   bundlePath,
   capture,
   findToolchain,
+  flagValue,
   hasFlag,
   paths,
   pins,
@@ -49,6 +55,7 @@ function buildHostTools(tc) {
     `version=${t.msvc},host=x64`,
     `-DCMAKE_SYSTEM_VERSION=${t.windowsSdk}`,
     `-DVST3_SDK_DIR=${cmakePath(paths.vst3sdk())}`,
+    `-DNLOHMANN_DIR=${cmakePath(join(paths.iplug2(), "Dependencies", "Extras", "nlohmann"))}`,
   ])
   run(tc.cmake, [
     "--build",
@@ -86,7 +93,13 @@ function main() {
   const tools = buildHostTools(tc)
   const results = [
     runTool("Steinberg validator", tools.validator, [bundle]),
-    runTool("HostSmokeTest", tools.smoke, [bundle, experiment ? "2" : "0"]),
+    runTool("HostSmokeTest", tools.smoke, [
+      bundle,
+      experiment ? "2" : "0",
+      // real engine messages for the bridge's patch checks (#423's fixture)
+      join(repoRoot, "packages", "core", "src", "wasm", "fixtures", "native-events-v1.json"),
+      flagValue("--editor-cycles") ?? "20",
+    ]),
   ]
 
   let commit = "unknown"

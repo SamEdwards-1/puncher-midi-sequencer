@@ -1,0 +1,221 @@
+// The native end of the editor bridge, protocol 1 (#426): validates every
+// message the webview editor sends, keeps the authoritative patch, revision,
+// transport epoch and controls, prepares patches with the native engine, and
+// builds the replies. The editor's end and the full message list are in
+// app/src/plugin/nativeBridge.ts; the fake there must follow every rule here.
+//
+// Invariants:
+// - Control side only. Every method runs on the thread that owns the editor
+//   (iPlug2's main/UI thread: WebView2 events, OnIdle, IConnectionPoint
+//   notify). Nothing here may be called from process(); the process thread
+//   sees only what PuncherDev hands it through atomics (panic, epoch).
+// - Native state is authoritative. A patch edit is accepted only when its
+//   baseRevision equals the current revision; each acceptance adds exactly
+//   1, so the editor can predict bases. A stale or invalid edit gets an
+//   error and, once per revision, a resync (`patch` push). Accepted edits
+//   are never echoed.
+// - An ack is built only once the request is in effect: for a patch, after
+//   the engine holds it (midiseq_engine_create / _swap_patch on this side;
+//   the process thread does not touch the engine until #424/#427 add the
+//   real-time handoff, so swapping here is single-threaded).
+// - Bounded: messages over kMaxMessageBytes or nested deeper than
+//   kMaxJsonDepth are refused before parsing; numbers must be finite;
+//   indices are range-checked. A malformed message changes nothing.
+// - Replies are ASCII JSON (non-ASCII \u-escaped) with no newlines, so they
+//   survive any UTF-8/UTF-16 step and can be joined by '\n' (the probe).
+// - No exceptions escape: nlohmann is used in its non-throwing forms only.
+#pragma once
+
+#include "json.hpp"
+#include "midiseq_engine.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace puncher {
+
+using Json = nlohmann::ordered_json;  // ordered: a patch round-trips key order
+
+constexpr int kBridgeProtocol = 1;
+// The largest editor message, UTF-8 bytes of its JSON (whole envelope).
+// Mirrors BRIDGE_MAX_MESSAGE_BYTES in nativeBridge.ts. The largest patch the
+// editor can draw (every list at its cap, bridgeProtocol.test.ts) is well
+// under it, so a patch is never chunked; anything bigger is refused.
+constexpr size_t kMaxMessageBytes = 16u * 1024u * 1024u;
+// The engine message once base64-decoded; under the engine's own 32 MiB cap.
+constexpr size_t kMaxEngineBytes = 12u * 1024u * 1024u;
+// Arrays/objects nested deeper are refused before parsing: nlohmann's parser
+// recurses, and 16 MiB of '[' would overflow the stack.
+constexpr int kMaxJsonDepth = 64;
+// What a patch carries (packages/core entities/types.ts).
+constexpr size_t kVoiceCount = 4;
+constexpr size_t kMaxSteps = 64;
+constexpr double kMaxAccentAmount = 64.;  // MAX_ACCENT_AMOUNT in core
+
+/** The editor-settable controls native keeps, so a reopened editor shows them. */
+struct BridgeControls
+{
+  bool hold = false, sync = false, flip = false, transpose = false;
+  int solo = -1;           // -1 none, else 0..3
+  uint8_t mutedMask = 0;   // bit v = voice v muted
+  int selectedVoice = 0;
+  double accentAmount = 20.;  // the browser default
+  bool sendModulationCCs = false;
+};
+
+/** Counters for diagnostics and tests; they only grow. */
+struct BridgeCounters
+{
+  uint64_t hellos = 0;
+  uint64_t accepted = 0;
+  uint64_t rejected = 0;
+  uint64_t resyncs = 0;
+};
+
+class EditorBridge
+{
+public:
+  EditorBridge();
+  ~EditorBridge();
+  EditorBridge(const EditorBridge&) = delete;
+  EditorBridge& operator=(const EditorBridge&) = delete;
+
+  /**
+   * Parses `text` (one posted message, the whole envelope) within the size
+   * and depth caps. On failure returns false and sets `errorCode` to
+   * "limit" or "malformed"; `out` is untouched.
+   */
+  static bool ParseBounded(std::string_view text, Json& out, const char*& errorCode);
+
+  /** Max nesting of arrays/objects in `text`, ignoring brackets in strings;
+   *  stops counting (returns limit + 1) once over `limit`. */
+  static int Depth(std::string_view text, int limit);
+
+  /** Handles one message body (envelope's `body`). Appends replies to `out`. */
+  void Receive(const Json& body, std::vector<std::string>& out);
+
+  /** An error reply for a message that never reached Receive (size, parse). */
+  std::string Error(const Json& requestId, const char* code, const std::string& message) const;
+
+  /** The editor closed: its session ends; later messages from it are refused. */
+  void Disconnect();
+  bool Connected() const { return mConnected; }
+
+  /** The transport epoch, owned by the process thread's play-state changes. */
+  void SetEpoch(uint64_t epoch) { mEpoch = epoch; }
+  uint64_t Epoch() const { return mEpoch; }
+
+  /** Throttled snapshots, built on demand by PuncherDev::OnIdle. */
+  std::string TransportMessage(bool playing, double beat) const;
+  std::string DiagnosticsMessage(const std::vector<std::pair<const char*, double>>& values) const;
+  /** Native's whole patch at its revision; empty when there is none yet. */
+  std::string PatchMessage() const;
+
+  /** True once per panic request; PuncherDev hands it to the process thread. */
+  bool TakePanic();
+
+  uint64_t Revision() const { return mRevision; }
+  bool HasEngine() const { return mEngine != nullptr; }
+  const BridgeControls& Controls() const { return mControls; }
+  const BridgeCounters& Counters() const { return mCounters; }
+  const Json& Patch() const { return mPatch; }
+
+private:
+  void Hello(const Json& body, std::vector<std::string>& out);
+  void HandlePatch(const Json& body, const Json& requestId, std::vector<std::string>& out);
+  bool ApplyControls(uint8_t present, uint8_t values, int selectedVoice, bool setAccent);
+  void Reject(const Json& requestId, const char* code, const std::string& message,
+              std::vector<std::string>& out);
+  void ResyncOnce(std::vector<std::string>& out);
+  std::string Ack(const Json& requestId) const;
+  Json ControlsJson() const;
+  static std::string Dump(const Json& value);
+
+  std::string mSession;  // empty: no editor connected
+  bool mConnected = false;
+  uint64_t mSessions = 0;
+  uint64_t mLastRequestId = 0;
+  uint64_t mRevision = 0;
+  uint64_t mEpoch = 0;
+  int64_t mResyncedAt = -1;  // the revision a resync was last sent at
+  bool mPanicPending = false;
+  Json mPatch;  // null until the first accepted patch
+  BridgeControls mControls;
+  BridgeCounters mCounters;
+  MidiseqEngine* mEngine = nullptr;
+  bool mAbiMatches = false;
+};
+
+/**
+ * Native → editor messages waiting while the webview is behind (too many
+ * ExecuteScript calls unfinished). Bounded: past maxMessages or maxBytes it
+ * drops everything queued and remembers it overflowed, and PuncherDev then
+ * sends one full resync once it drains. Snapshots never queue (they are
+ * skipped while behind), so only state messages land here. Control side.
+ */
+class BridgeOutbox
+{
+public:
+  BridgeOutbox(size_t maxMessages = 256, size_t maxBytes = 64u * 1024u * 1024u)
+  : mMaxMessages(maxMessages), mMaxBytes(maxBytes) {}
+
+  void Push(std::string message)
+  {
+    if (mQueue.size() + 1 > mMaxMessages || mBytes + message.size() > mMaxBytes)
+    {
+      Clear();
+      mOverflowed = true;
+      mDropped++;
+      return;
+    }
+    mBytes += message.size();
+    mQueue.push_back(std::move(message));
+  }
+
+  bool Pop(std::string& message)
+  {
+    if (mQueue.empty()) return false;
+    message = std::move(mQueue.front());
+    mQueue.pop_front();
+    mBytes -= message.size();
+    return true;
+  }
+
+  void Clear()
+  {
+    mQueue.clear();
+    mBytes = 0;
+  }
+
+  /** True once after an overflow, when the queue has drained. */
+  bool TakeOverflow()
+  {
+    if (!mOverflowed || !mQueue.empty()) return false;
+    mOverflowed = false;
+    return true;
+  }
+
+  void Reset()
+  {
+    Clear();
+    mOverflowed = false;
+  }
+
+  bool Empty() const { return mQueue.empty(); }
+  size_t Size() const { return mQueue.size(); }
+  uint64_t Dropped() const { return mDropped; }
+
+private:
+  std::deque<std::string> mQueue;
+  size_t mBytes = 0;
+  size_t mMaxMessages;
+  size_t mMaxBytes;
+  bool mOverflowed = false;
+  uint64_t mDropped = 0;
+};
+
+}  // namespace puncher

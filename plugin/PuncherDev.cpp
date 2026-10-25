@@ -1,15 +1,22 @@
-// "Puncher (dev)" host shell (#422); see PuncherDev.h for the thread rules
-// and plugin/README.md for identity, bus layout and the qualification flow.
+// "Puncher (dev)" shell (#422, #426); see PuncherDev.h for the thread rules
+// and plugin/README.md for identity, bus layout, the editor and the
+// qualification flow.
 //
 // Sections: === Construction === · === Process thread === ·
-// === State chunk === · === Main thread: editor, status, report ===
+// === State chunk === · === Main thread: editor, status, report === ·
+// === Main thread: editor bridge === · === Bridge probe (dev builds) ===
 #include "PuncherDev.h"
 #include "IPlug_include_in_plug_src.h"
 
 #include "PuncherBuildInfo.generated.h"  // kEditorHtml, PUNCHER_BUILD_COMMIT
+#include "IPlugPaths.h"                   // BundleResourcePath
 
 #include <windows.h>
 #include <shlobj.h>
+
+#ifdef PUNCHER_DEV_BRIDGE_PROBE
+#include "pluginterfaces/vst/ivstmessage.h"
+#endif
 
 #include <chrono>
 #include <cstdio>
@@ -144,12 +151,32 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
 #ifdef WEBVIEW_EDITOR_DELEGATE
-  mEditorInitFunc = [&]() {
-    // Inline HTML, not files: the pinned iPlug2's release LoadIndexHtml()
-    // does not resolve bundle resources on Windows ("TODO: make this work
-    // for windows"), and the status page needs no assets. LoadFile() with an
-    // absolute bundle path does work; plugin/README.md "Editor" has the #426 route.
-    LoadHTML(kEditorHtml);
+  mEditorInitFunc = [this]() {
+    // Not LoadIndexHtml(): in the pinned iPlug2 its release branch passes a
+    // bare "index.html" ("TODO: make this work for windows") and loads
+    // nothing. LoadFile() with an absolute path maps the file's folder to
+    // https://iplug.example/, so the page's sibling chunks, CSS, fonts and
+    // workers load from the bundle with no server, checkout or internet.
+    const std::string index = EditorIndexPath();
+    char forced[8] = {};
+    const bool statusPage =
+      GetEnvironmentVariableA("PUNCHER_STATUS_PAGE", forced, sizeof(forced)) > 0 &&
+      forced[0] == '1';
+    const int size = MultiByteToWideChar(CP_UTF8, 0, index.c_str(), -1, nullptr, 0);
+    std::wstring wide(size > 0 ? size - 1 : 0, L'\0');
+    if (size > 1) MultiByteToWideChar(CP_UTF8, 0, index.c_str(), -1, wide.data(), size);
+    if (!statusPage && GetFileAttributesW(wide.c_str()) != INVALID_FILE_ATTRIBUTES)
+    {
+      mEditorView = EditorView::Bundle;
+      LoadFile(index.c_str(), nullptr);
+    }
+    else
+    {
+      // The #422 status page as a diagnostic view: a bundle built without
+      // the editor (a bare cmake build), or PUNCHER_STATUS_PAGE=1.
+      mEditorView = EditorView::StatusPage;
+      LoadHTML(kEditorHtml);
+    }
     EnableScroll(false);
   };
 #endif
@@ -183,6 +210,7 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     mStats.contextStateLatest.store(state, std::memory_order_relaxed);
     mStats.contextStateSeen.fetch_or(state, std::memory_order_relaxed);
     mPlayingThisBlock = (state & ProcessContext::kPlaying) != 0;
+    mStats.playing.store(mPlayingThisBlock, std::memory_order_relaxed);
     mStats.projectTimeSamples.store(ctx->projectTimeSamples, std::memory_order_relaxed);
     if (state & ProcessContext::kTempoValid)
     {
@@ -206,6 +234,14 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   }
   (mPlayingThisBlock ? mStats.callsPlaying : mStats.callsStopped)
     .fetch_add(1, std::memory_order_relaxed);
+  if (!ctx) mStats.playing.store(false, std::memory_order_relaxed);
+  // A new transport epoch on every play/stop change: editor requests tied
+  // to an older epoch are stale (EditorBridge). #427 adds seeks and loops.
+  if (mPlayingThisBlock != mLastPlaying)
+  {
+    mLastPlaying = mPlayingThisBlock;
+    mStats.transportEpoch.fetch_add(1, std::memory_order_release);
+  }
 
   return Plugin::process(data);
 }
@@ -236,6 +272,10 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
     count = mGenerator.ReleaseAll(events, kCapacity);
     mGenerator.Reset(mSampleRate.load(std::memory_order_relaxed));
   }
+  // the editor's panic (EditorBridge acks it as taking effect here): every
+  // held note gets its note-off in this block
+  if (mPanicPending.exchange(false, std::memory_order_acquire))
+    count += mGenerator.ReleaseAll(events + count, kCapacity - count);
   count += mGenerator.Process(nFrames, mTempoThisBlock, mPlayingThisBlock,
                               events + count, kCapacity - count);
 
@@ -346,6 +386,27 @@ void PuncherDev::OnUIClose()
   Plugin::OnUIClose();
 }
 
+void* PuncherDev::OpenWindow(void* pParent)
+{
+  mWebViewsOpen++;
+  mWebViewsOpened++;
+  mScriptsInFlight->store(0);
+  mOutbox.Reset();
+  return Plugin::OpenWindow(pParent);
+}
+
+void PuncherDev::CloseWindow()
+{
+  // the page is gone: its session ends, and nothing queued for it is sent
+  // to the next one (which starts over with hello/ready)
+  mBridge.Disconnect();
+  mOutbox.Reset();
+  mEditorOpen = false;
+  if (mWebViewsOpen > 0) mWebViewsOpen--;
+  mEditorView = EditorView::None;
+  Plugin::CloseWindow();
+}
+
 std::string PuncherDev::StatusJson() const
 {
   const auto& s = mStats;
@@ -426,11 +487,49 @@ void PuncherDev::OnIdle()
 {
   const uint64_t now = NowMs();
 #ifdef WEBVIEW_EDITOR_DELEGATE
-  if (mEditorOpen && now - mLastPushMs >= 250)
+  if (mEditorView == EditorView::StatusPage && mEditorOpen && now - mLastPushMs >= 250)
   {
     mLastPushMs = now;
     const std::string js = "window.puncherStatus && window.puncherStatus(" + StatusJson() + ")";
     EvaluateJavaScript(js.c_str());
+  }
+  if (mEditorView == EditorView::Bundle && mBridge.Connected())
+  {
+    SyncBridgeEpoch();
+    FlushEditorOutbox();
+    // Snapshots are skipped, never queued, while the webview is behind: a
+    // stalled page must not build a backlog, and the next one is newer.
+    const bool caughtUp = mOutbox.Empty() && mScriptsInFlight->load() == 0;
+    if (caughtUp && now - mLastTransportMs >= 33)  // at most ~30 a second
+    {
+      mLastTransportMs = now;
+      std::string transport = mBridge.TransportMessage(
+        mStats.playing.load(std::memory_order_relaxed),
+        mStats.ppqPosition.load(std::memory_order_relaxed));
+      if (transport != mLastTransport)  // only on change
+      {
+        mLastTransport = transport;
+        SendToEditor(std::move(transport));
+      }
+    }
+    if (caughtUp && now - mLastDiagnosticsMs >= 1000)
+    {
+      mLastDiagnosticsMs = now;
+      const auto r = [](const std::atomic<uint64_t>& a) {
+        return static_cast<double>(a.load(std::memory_order_relaxed));
+      };
+      const auto& c = mBridge.Counters();
+      SendToEditor(mBridge.DiagnosticsMessage({
+        {"processCalls", r(mStats.processCalls)},
+        {"notesOn", r(mStats.notesOn)},
+        {"notesOff", r(mStats.notesOff)},
+        {"midiIn", r(mStats.midiIn)},
+        {"bridgeAccepted", static_cast<double>(c.accepted)},
+        {"bridgeRejected", static_cast<double>(c.rejected)},
+        {"bridgeResyncs", static_cast<double>(c.resyncs)},
+        {"outboxDropped", static_cast<double>(mOutbox.Dropped())},
+      }));
+    }
   }
 #endif
   if (now - mLastReportMs >= 1000)
@@ -444,3 +543,197 @@ void PuncherDev::OnIdle()
     }
   }
 }
+
+// === Main thread: editor bridge =============================================
+// The transport between the webview and EditorBridge. Wire format: see
+// app/src/plugin/webviewBridge.ts. Everything here runs on the main thread
+// (WebView2 delivers messages there); the process thread is never touched.
+
+namespace {
+// Behind = more than this many ExecuteScript calls unfinished; then state
+// messages queue in mOutbox (bounded) and snapshots are skipped.
+constexpr int kMaxScriptsInFlight = 16;
+}  // namespace
+
+std::string PuncherDev::EditorIndexPath() const
+{
+  WDL_String path;
+  BundleResourcePath(path, gHINSTANCE);  // the bundle's Contents/Resources folder
+  path.Append("web\\index.html");
+  return path.Get();
+}
+
+void PuncherDev::SyncBridgeEpoch()
+{
+  mBridge.SetEpoch(mStats.transportEpoch.load(std::memory_order_acquire));
+}
+
+void PuncherDev::OnMessageFromWebView(const char* json)
+{
+  // Never iPlug2's base handler directly: it reads fields with throwing
+  // nlohmann accessors, so a malformed message would throw through a COM
+  // callback into the host. HandleEditorText checks first.
+  if (!json || mEditorView != EditorView::Bundle) return;
+  std::vector<std::string> replies;
+  HandleEditorText(json, strlen(json), replies);
+  for (auto& reply : replies) SendToEditor(std::move(reply));
+}
+
+bool PuncherDev::OnCanNavigateToURL(const char* url)
+{
+  // Native privileges (the bridge) only for bundled content: the editor's
+  // virtual host, or the inline status page. No other page may load.
+  if (!url) return false;
+  if (mEditorView == EditorView::StatusPage)
+    return strncmp(url, "data:", 5) == 0 || strcmp(url, "about:blank") == 0;
+  return strncmp(url, "https://iplug.example/", 22) == 0;
+}
+
+void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<std::string>& out)
+{
+  using puncher::Json;
+  SyncBridgeEpoch();
+  const Json noRequest;
+  Json envelope;
+  const char* code = nullptr;
+  if (!puncher::EditorBridge::ParseBounded(std::string_view(text, length), envelope, code))
+  {
+    out.push_back(mBridge.Error(noRequest, code,
+      strcmp(code, "limit") == 0 ? "The message is over the size or nesting limit"
+                                 : "The message is not JSON"));
+    return;
+  }
+  if (!envelope.is_object()) return;
+  const auto msg = envelope.find("msg");
+  if (msg == envelope.end() || !msg->is_string()) return;
+  if (*msg == "PNCH")
+  {
+    const auto body = envelope.find("body");
+    if (body == envelope.end())
+    {
+      out.push_back(mBridge.Error(noRequest, "malformed", "The message has no body"));
+      return;
+    }
+    mBridge.Receive(*body, out);
+    if (mBridge.Connected() && body->is_object() && body->value("type", "") == "hello")
+    {
+      // a new page: nothing in flight belongs to it
+      mOutbox.Reset();
+      mScriptsInFlight->store(0);
+      mLastTransport.clear();
+      mEditorOpen = true;
+    }
+    if (mBridge.TakePanic()) mPanicPending.store(true, std::memory_order_release);
+    return;
+  }
+  if (*msg == "SKPFUI")
+  {
+    // iPlug2's injected key forwarding (IPlugWebView_win.cpp): pass it on
+    // only when every field has the type the base handler reads.
+    const auto has = [&](const char* key, bool (Json::*is)() const noexcept) {
+      const auto it = envelope.find(key);
+      return it != envelope.end() && ((*it).*is)();
+    };
+    if (has("keyCode", &Json::is_number_unsigned) && has("utf8", &Json::is_string) &&
+        has("S", &Json::is_boolean) && has("C", &Json::is_boolean) &&
+        has("A", &Json::is_boolean) && has("isUp", &Json::is_boolean) &&
+        envelope["keyCode"].get<uint64_t>() <= 0xFFFFFFFFull)
+      Plugin::OnMessageFromWebView(std::string(text, length).c_str());
+    return;
+  }
+  // SPVFUI/BPCFUI/EPCFUI (host parameter gestures) arrive here once #430
+  // adds parameters, kept apart from patch messages; with no parameters,
+  // and for every other msg, there is nothing to do.
+}
+
+void PuncherDev::SendToEditor(std::string message)
+{
+  if (message.empty()) return;
+  if (!mOutbox.Empty() || mScriptsInFlight->load() >= kMaxScriptsInFlight)
+  {
+    mOutbox.Push(std::move(message));
+    return;
+  }
+  // The message is ASCII JSON (EditorBridge.h), so it is a valid JS
+  // expression as is. The completion handler holds only the shared counter.
+  const std::string js = "window.__PUNCHER_NATIVE_RECEIVE__&&window.__PUNCHER_NATIVE_RECEIVE__(" +
+                         message + ")";
+  auto inFlight = mScriptsInFlight;
+  inFlight->fetch_add(1);
+  EvaluateJavaScript(js.c_str(), [inFlight](const char*) {
+    if (inFlight->load() > 0) inFlight->fetch_sub(1);
+  });
+}
+
+void PuncherDev::FlushEditorOutbox()
+{
+  std::string message;
+  while (mScriptsInFlight->load() < kMaxScriptsInFlight && mOutbox.Pop(message))
+  {
+    const std::string js =
+      "window.__PUNCHER_NATIVE_RECEIVE__&&window.__PUNCHER_NATIVE_RECEIVE__(" + message + ")";
+    auto inFlight = mScriptsInFlight;
+    inFlight->fetch_add(1);
+    EvaluateJavaScript(js.c_str(), [inFlight](const char*) {
+      if (inFlight->load() > 0) inFlight->fetch_sub(1);
+    });
+  }
+  // What overflowed is gone; one full patch puts the editor back in step.
+  if (mOutbox.TakeOverflow()) SendToEditor(mBridge.PatchMessage());
+}
+
+// === Bridge probe (dev builds) ==============================================
+// PUNCHER_DEV_BRIDGE_PROBE (CMakeLists.txt, dev builds only). Two
+// IConnectionPoint messages, for plugin/tests/host/HostSmokeTest:
+// - "PuncherBridgeProbe": binary attribute "request" is one posted message
+//   (the whole envelope, as the webview posts it). It goes through
+//   HandleEditorText, the webview's own entry, and the replies come back in
+//   binary attribute "replies", one per line (replies hold no newline).
+// - "PuncherBridgeStatus": integer attributes describing the bridge and the
+//   webview lifecycle, for handshake and leak checks.
+// It grants nothing the editor page doesn't have: same entry, same checks.
+
+#if defined(VST3_API) && defined(PUNCHER_DEV_BRIDGE_PROBE)
+Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* message)
+{
+  using namespace Steinberg;
+  if (!message || !message->getMessageID()) return kInvalidArgument;
+  Vst::IAttributeList* attrs = message->getAttributes();
+  if (!attrs) return kInvalidArgument;
+  if (strcmp(message->getMessageID(), "PuncherBridgeProbe") == 0)
+  {
+    const void* data = nullptr;
+    uint32 size = 0;
+    if (attrs->getBinary("request", data, size) != kResultOk) return kInvalidArgument;
+    std::vector<std::string> replies;
+    HandleEditorText(static_cast<const char*>(data), size, replies);
+    std::string joined;
+    for (const auto& reply : replies)
+    {
+      if (!joined.empty()) joined += '\n';
+      joined += reply;
+    }
+    attrs->setBinary("replies", joined.data(), static_cast<uint32>(joined.size()));
+    return kResultOk;
+  }
+  if (strcmp(message->getMessageID(), "PuncherBridgeStatus") == 0)
+  {
+    const auto& c = mBridge.Counters();
+    attrs->setInt("revision", static_cast<int64>(mBridge.Revision()));
+    attrs->setInt("epoch", static_cast<int64>(mStats.transportEpoch.load()));
+    attrs->setInt("hellos", static_cast<int64>(c.hellos));
+    attrs->setInt("accepted", static_cast<int64>(c.accepted));
+    attrs->setInt("rejected", static_cast<int64>(c.rejected));
+    attrs->setInt("resyncs", static_cast<int64>(c.resyncs));
+    attrs->setInt("connected", mBridge.Connected() ? 1 : 0);
+    attrs->setInt("hasEngine", mBridge.HasEngine() ? 1 : 0);
+    attrs->setInt("webviewsOpen", mWebViewsOpen);
+    attrs->setInt("webviewsOpened", mWebViewsOpened);
+    attrs->setInt("editorBundle", mEditorView == EditorView::Bundle ? 1 : 0);
+    attrs->setInt("editorIndexExists",
+                  GetFileAttributesA(EditorIndexPath().c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0);
+    return kResultOk;
+  }
+  return Plugin::notify(message);
+}
+#endif

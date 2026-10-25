@@ -1,25 +1,36 @@
 /**
- * A fake native bridge for the browser loop and tests: what the VST3 shell
- * does, minus the sound. It answers `hello` with its state, acknowledges
- * every patch revision, and runs a transport that steps through the patch's
- * steps at its tempo, one step a beat, reporting it as the native side
- * would. It records every message it was sent, for tests to read.
+ * A fake native bridge for the browser loop and tests: what the VST3
+ * shell's control side (plugin/EditorBridge.cpp) does, minus the sound. It
+ * keeps the same session, request-order, revision and resync rules, and
+ * additionally runs a transport (capability "transportCommands", which
+ * native gains in #427) that steps through the patch's steps at its tempo,
+ * one step a beat. It records every wire message it was sent, for tests.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
- * it in step with nativeBridge.ts. Dev builds install it from plugin/main.tsx;
- * production plugin builds never contain it (import.meta.env.DEV gate).
+ * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
+ * it from plugin/startEditor.tsx; production plugin builds never contain it
+ * (import.meta.env.DEV gate, checked by pluginBundleCheck).
  */
-import type { PatchJSON, StepIndex } from "@midiseq/core"
+import { createActions, PatchJSON, StepIndex } from "@midiseq/core"
 import {
   BRIDGE_PROTOCOL,
-  EditorMessage,
+  BridgeCapability,
+  EditorWire,
+  ErrorCode,
   NativeBridge,
+  NativeControls,
   NativeMessage,
 } from "./nativeBridge"
 
 export interface FakeNativeBridgeOptions {
   /** the plugin's saved state, as a restored Live set would have it */
   patch?: PatchJSON | null
+  /** what `ready` advertises; native's #426 set plus transport commands */
+  capabilities?: BridgeCapability[]
+  /** the protocol `ready` claims, to test a mismatch */
+  protocol?: number
+  /** never answers `hello`, as a dead native side wouldn't */
+  silent?: boolean
   /**
    * Delivers native's replies; a macrotask by default, as a webview message
    * would arrive. Tests pass a synchronous one.
@@ -30,12 +41,35 @@ export interface FakeNativeBridgeOptions {
   clearInterval?: (handle: unknown) => void
 }
 
+export const FAKE_CAPABILITIES: BridgeCapability[] = [
+  "patch",
+  "actions",
+  "listening",
+  "panic",
+  "transportSnapshots",
+  "transportCommands",
+]
+
 export class FakeNativeBridge implements NativeBridge {
   readonly protocol = BRIDGE_PROTOCOL
   /** every message the editor sent, in order */
-  readonly sent: EditorMessage[] = []
+  readonly sent: EditorWire[] = []
   patch: PatchJSON | null
-  private readonly listeners = new Set<(message: NativeMessage) => void>()
+  revision = 0
+  epoch = 0
+  controls: NativeControls = {
+    actions: createActions(),
+    solo: null,
+    muted: [],
+  }
+  private session = ""
+  private sessions = 0
+  private lastRequest = 0
+  private resyncedAt = -1
+  private readonly capabilities: BridgeCapability[]
+  private readonly claimedProtocol: number
+  private readonly silent: boolean
+  private readonly listeners = new Set<(message: unknown) => void>()
   private readonly deliver: (run: () => void) => void
   private readonly startTimer: (run: () => void, ms: number) => unknown
   private readonly stopTimer: (handle: unknown) => void
@@ -47,6 +81,9 @@ export class FakeNativeBridge implements NativeBridge {
 
   constructor(options: FakeNativeBridgeOptions = {}) {
     this.patch = options.patch ?? null
+    this.capabilities = options.capabilities ?? FAKE_CAPABILITIES
+    this.claimedProtocol = options.protocol ?? BRIDGE_PROTOCOL
+    this.silent = options.silent ?? false
     this.deliver = options.deliver ?? ((run) => setTimeout(run, 0))
     this.startTimer =
       options.setInterval ?? ((run, ms) => globalThis.setInterval(run, ms))
@@ -56,7 +93,7 @@ export class FakeNativeBridge implements NativeBridge {
         globalThis.clearInterval(handle as ReturnType<typeof setInterval>))
   }
 
-  subscribe(listener: (message: NativeMessage) => void) {
+  subscribe(listener: (message: unknown) => void) {
     this.listeners.add(listener)
     return () => {
       this.listeners.delete(listener)
@@ -70,34 +107,124 @@ export class FakeNativeBridge implements NativeBridge {
     })
   }
 
-  send(message: EditorMessage) {
+  /** native's patch changed natively (a restored state, a preset) */
+  restore(patch: PatchJSON) {
+    this.patch = patch
+    this.revision += 1
+    this.push({ type: "patch", revision: this.revision, patch })
+  }
+
+  send(message: EditorWire) {
     this.sent.push(message)
-    switch (message.type) {
-      case "hello":
-        this.push({
-          type: "ready",
-          protocol: BRIDGE_PROTOCOL,
-          patch: this.patch,
-        })
-        break
-      case "patch":
-        this.patch = message.patch
-        this.push({ type: "ack", revision: message.revision })
-        break
-      case "transport":
-        this.transport(message.command, message.from)
-        break
-      case "queueStep":
-        if (this.playing) this.step = message.step as StepIndex
-        break
-      case "panic":
-        this.transport("stop", null)
-        break
-      default:
-        // audition, listening controls and settings: native plays them; the
-        // fake has nothing to sound
-        break
+    if (message.type === "hello") {
+      if (this.silent) return
+      const accepted = message.protocol === this.claimedProtocol
+      this.sessions += 1
+      this.session = accepted ? `fake-${this.sessions}` : ""
+      this.lastRequest = 0
+      this.resyncedAt = -1
+      this.push({
+        type: "ready",
+        protocol: this.claimedProtocol,
+        session: this.session,
+        capabilities: this.capabilities,
+        revision: this.revision,
+        epoch: this.epoch,
+        patch: this.patch,
+        controls: this.controls,
+      })
+      return
     }
+    if (this.session === "" || message.session !== this.session) {
+      this.error(message.requestId, "session", "Not this editor's session")
+      return
+    }
+    if (message.requestId <= this.lastRequest) {
+      this.error(message.requestId, "order", "Request ID not above the last")
+      return
+    }
+    this.lastRequest = message.requestId
+    const ack = () =>
+      this.push({
+        type: "ack",
+        requestId: message.requestId,
+        revision: this.revision,
+        epoch: this.epoch,
+      })
+    switch (message.type) {
+      case "patch":
+        if (message.baseRevision !== this.revision) {
+          this.error(message.requestId, "stale", "Built on an old revision")
+          if (this.resyncedAt !== this.revision) this.resync()
+          return
+        }
+        this.patch = message.patch
+        this.revision += 1
+        ack()
+        return
+      case "resync":
+        this.resync()
+        return
+      case "actions":
+        this.controls = {
+          ...this.controls,
+          actions: { ...this.controls.actions, ...message.actions },
+        }
+        ack()
+        return
+      case "listening":
+        this.controls = {
+          ...this.controls,
+          solo: message.solo,
+          muted: [...message.muted],
+        }
+        ack()
+        return
+      case "transport":
+        if (!this.capabilities.includes("transportCommands")) break
+        this.transport(message.command, message.from)
+        ack()
+        return
+      case "queueStep":
+        if (!this.capabilities.includes("transportCommands")) break
+        if (message.epoch !== this.epoch) {
+          this.error(message.requestId, "stale", "Queued in an old epoch")
+          return
+        }
+        if (this.playing) this.step = message.step as StepIndex
+        ack()
+        return
+      case "previewStep":
+      case "stopPreview":
+        if (!this.capabilities.includes("audition")) break
+        ack()
+        return
+      case "panic":
+        if (this.playing) this.transport("stop", null)
+        ack()
+        return
+      default:
+        // selected voice and settings: native keeps them; nothing to sound
+        ack()
+        return
+    }
+    this.error(message.requestId, "unsupported", `No ${message.type} yet`)
+  }
+
+  private resync() {
+    this.resyncedAt = this.revision
+    if (this.patch !== null)
+      this.push({ type: "patch", revision: this.revision, patch: this.patch })
+  }
+
+  private error(requestId: number, code: ErrorCode, message: string) {
+    this.push({
+      type: "error",
+      requestId,
+      code,
+      message,
+      revision: this.revision,
+    })
   }
 
   private transport(
@@ -109,6 +236,7 @@ export class FakeNativeBridge implements NativeBridge {
       if (!this.paused || from !== null) {
         this.step = from ?? (0 as StepIndex)
         this.beat = 0
+        this.epoch += 1
       }
       this.playing = true
       this.paused = false
@@ -121,6 +249,7 @@ export class FakeNativeBridge implements NativeBridge {
       this.paused = false
       this.step = null
       this.beat = 0
+      this.epoch += 1
     }
     this.report()
   }
@@ -140,6 +269,7 @@ export class FakeNativeBridge implements NativeBridge {
   private report() {
     this.push({
       type: "transport",
+      epoch: this.epoch,
       playing: this.playing,
       paused: this.paused,
       step: this.step,

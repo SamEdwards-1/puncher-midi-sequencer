@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: be4bbae585b4
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: bd6ee84d3f96
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -341,4 +341,58 @@ ok   notes with no ProcessContext
 ok   getState
 ok   setState round trip
 ok   foreign state chunk rejected
+--- editor bridge (#426) ---
+ok   engine fixture read (native-events-v1.json)
+ok   the bundle carries Contents/Resources/web/index.html
+ok   editor 1: WebView2 loads the bundled editor and it says hello
+ok   editor 1: a fresh instance adopts the editor's first patch (revision 1)
+ok   editor 1: closing leaves no webview, session or child window
+ok   hello -> ready with a session
+ok   ready names protocol 1
+ok   ready lists capabilities
+ok   ready carries native's controls
+ok   ready carries native's revision
+ok   hello in another protocol: ready with no session and no capabilities
+ok   after a mismatched hello nothing is accepted
+ok   hello again
+ok   a patch on the current revision is acked at the next revision
+ok   the ack comes once the engine holds the patch
+ok   a Unicode name round-trips byte for byte (reopened editor's ready)
+ok   every hello starts a new session
+ok   a stale edit: error stale, then native's patch to resync
+ok   a second stale edit: no second resync
+ok   a message from an earlier page's session is refused
+ok   stale edits change nothing
+ok   not JSON -> malformed
+ok   a body that is not an object
+ok   no session -> session
+ok   unknown type -> malformed
+ok   a repeated request ID -> order
+ok   a string request ID -> malformed
+ok   voice index 4 -> malformed
+ok   a voice muted twice -> malformed
+ok   an infinite accent amount -> malformed
+ok   a non-boolean action -> malformed
+ok   a patch the engine's validators refuse -> invalid
+ok   an engine message that is not base64 -> malformed
+ok   transport commands: unsupported until #427
+ok   a step queued in an old transport epoch -> stale
+ok   malformed messages change nothing
+ok   a message over 16 MiB -> limit
+ok   1 MiB of nesting -> limit, no stack overflow
+ok   a reopened editor gets native's solo, mutes and actions
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 230->232 (cycle 2 -> 20)
+ok   20 editor open/close cycles each load and shake hands
+ok   every close leaves no webview, session or child window
+ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
+ok   the real editor sent no refused message
+ok   USER/GDI objects do not grow with editor cycles
+ok   handles do not grow with editor cycles
+ok   hello for the maximum-size patch
+maximum-size envelope: 15794531 bytes
+ok   a patch message just under 16 MiB is accepted
+ok   and comes back whole in ready
+ok   panic acked
+lockstep: 185 blocks, 16 with MIDI, 0 diverged
+ok   instance A plays exactly as B throughout: editor opens/closes and bridge traffic never change playback
 PASSED: 0 failure(s)

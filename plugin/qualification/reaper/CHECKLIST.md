@@ -99,6 +99,11 @@ tempo? Repeat with **1x offline** if it does not, and record both.
 
 ## 11. Editor in REAPER's FX window (L9)
 
+Since #426 the editor is the React editor; the status page these steps
+read (typing box, state counters) is a diagnostic view. Start the host
+from PowerShell with `$env:PUNCHER_STATUS_PAGE = "1"` set to see it, and
+without it for section 14.
+
 Click the **Typing test** box and type; record which keys arrive. If REAPER
 takes them, try the FX window's **+** menu › **Send all keyboard input to
 plug-in**. At 150 % Windows scaling, record blurriness, clipping or size.
@@ -114,5 +119,25 @@ Expected: `True`, and nothing beside reaper.exe.
 
 ## 13. Save and reopen
 
+Since #426 the editor is the React editor; the status page these steps
+read (typing box, state counters) is a diagnostic view. Start the host
+from PowerShell with `$env:PUNCHER_STATUS_PAGE = "1"` set to see it, and
+without it for section 14.
+
 Save the project, close REAPER, reopen it: the plug-in loads; the editor
 shows state restores ≥ 1 and failures 0.
+
+## 14. The React editor in REAPER (#426, L9/L10)
+
+Run without `PUNCHER_STATUS_PAGE`, network off for E1. Same steps as the
+Live checklist's section 14, in REAPER's FX window:
+
+1. **E1 Offline load**: the editor appears with the network off.
+2. **E2 Focus**: Tab moves a visible focus ring through the controls.
+3. **E3 Keys**: which keys reach the editor with and without **Send all
+   keyboard input to plug-in** (FX window **+** menu).
+4. **E4 Resize**: drag the FX window; the layout reflows.
+5. **E5 150 % DPI**: crisp text, right size, clicks land under the pointer.
+6. **E6 Close and reopen**: edits survive; 10 quick open/close cycles while
+   playing never interrupt track 2's notes.
+7. **E7 Two instances**: an edit in one editor stays out of the other.

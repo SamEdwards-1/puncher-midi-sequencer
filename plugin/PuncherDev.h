@@ -1,25 +1,38 @@
-// "Puncher (dev)": the minimal iPlug2 VST3 host shell for #422.
+// "Puncher (dev)": the iPlug2 VST3 shell (#422) with the React editor
+// embedded and the native editor bridge (#426).
 //
-// It proves MIDI-only hosting in Ableton Live 11 and REAPER before the real
-// port: zero audio buses (config.h), one event input and output bus, a state
-// chunk stub, a static-HTML WebView status page and a built-in MIDI test
-// generator (TestGenerator.h). No synthesis code, by scope.
+// MIDI-only: zero audio buses (config.h), one event input and output bus, a
+// state chunk stub and a built-in MIDI test generator (TestGenerator.h)
+// that stays until #427 drives sequencing from the engine. No synthesis
+// code, by scope.
+//
+// Editor: the bundle's Contents/Resources/web/index.html (app/dist-plugin,
+// copied by the post-build step in CMakeLists.txt) loaded through
+// LoadFile(), which maps that folder to https://iplug.example/. The #422
+// static-HTML status page is now the diagnostic view, shown only when the
+// bundle has no web/ folder or PUNCHER_STATUS_PAGE=1 is set.
 //
 // Threads:
 // - Process thread (host callback): process() / ProcessBlock() /
 //   ProcessMidiMsg(). Writes HostStats atomics only; no allocation, locks,
-//   logging, file or webview access.
-// - Main thread: OnIdle() reads HostStats, pushes the status page and writes
-//   the host report file (%LOCALAPPDATA%\Puncher\dev\host-report*.txt), so the
-//   evidence exists even when the editor is never opened.
+//   logging, file or webview access. Reads two atomics the control side sets
+//   (panic, reset) and bumps the transport epoch.
+// - Main (control/UI) thread: WebView2 messages, OnIdle() and notify(). It
+//   owns EditorBridge (all bridge validation and state), sends replies and
+//   throttled snapshots to the webview, writes the host report file
+//   (%LOCALAPPDATA%\Puncher\dev\host-report*.txt), so the evidence exists
+//   even when the editor is never opened.
 #pragma once
 
 #include "IPlug_include_in_plug_hdr.h"
+#include "EditorBridge.h"
 #include "TestGenerator.h"
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <vector>
 
 using namespace iplug;
 
@@ -54,6 +67,8 @@ struct HostStats
   std::atomic<uint64_t> aftertouches{0};
   std::atomic<uint64_t> midiIn{0};
   std::atomic<uint64_t> skippedSteps{0};
+  std::atomic<uint64_t> transportEpoch{0};  // +1 on each play/stop change
+  std::atomic<bool> playing{false};
 };
 
 class PuncherDev final : public Plugin
@@ -75,15 +90,45 @@ public:
   // The pinned iPlug2 reports success even when UnserializeState() rejects
   // the chunk (IPlugVST3State::SetState ignores a -1); tell the host instead.
   Steinberg::tresult PLUGIN_API setState(Steinberg::IBStream* pState) override;
+#ifdef PUNCHER_DEV_BRIDGE_PROBE
+  // Dev builds only: lets plugin/tests/host/HostSmokeTest drive the bridge
+  // through the same entry the webview uses (HandleEditorText), and read
+  // its state, with no webview. See the "Bridge probe" section.
+  Steinberg::tresult PLUGIN_API notify(Steinberg::Vst::IMessage* message) override;
+  // iPlug2's single-component class doesn't hand out the IConnectionPoint
+  // it inherits (ComponentBase); the probe needs it.
+  Steinberg::tresult PLUGIN_API queryInterface(const Steinberg::TUID iid, void** obj) override
+  {
+    QUERY_INTERFACE(iid, obj, Steinberg::Vst::IConnectionPoint::iid, Steinberg::Vst::IConnectionPoint)
+    return Plugin::queryInterface(iid, obj);
+  }
+#endif
 #endif
 
   void OnIdle() override;
   void OnUIOpen() override;
   void OnUIClose() override;
+  void* OpenWindow(void* pParent) override;
+  void CloseWindow() override;
+  // WebView2 (main thread): every posted message, untrusted until checked
+  void OnMessageFromWebView(const char* json) override;
+  bool OnCanNavigateToURL(const char* url) override;
   bool SerializeState(IByteChunk& chunk) const override;
   int UnserializeState(const IByteChunk& chunk, int startPos) override;
 
 private:
+  enum class EditorView { None, Bundle, StatusPage };
+
+  /** One posted message (the whole envelope): bridge "PNCH" messages go to
+   *  EditorBridge, iPlug2's key forwarding is checked and passed on, the
+   *  rest are dropped. Replies are appended to `out`. Main thread. */
+  void HandleEditorText(const char* text, size_t length, std::vector<std::string>& out);
+  /** Sends to the webview now, or queues while it is behind. */
+  void SendToEditor(std::string message);
+  void FlushEditorOutbox();
+  std::string EditorIndexPath() const;
+  void SyncBridgeEpoch();
+
   std::string StatusJson() const;
   std::string ReportText() const;
   void WriteReport(const std::string& text);
@@ -95,13 +140,27 @@ private:
   bool mPlayingThisBlock = false;
   double mTempoThisBlock = 0.;
 
+  bool mLastPlaying = false;
+
   // set on the main thread, applied by the process thread at its next block
   std::atomic<bool> mResetPending{true};
+  std::atomic<bool> mPanicPending{false};
   std::atomic<double> mSampleRate{44100.};
 
   // main thread only
   bool mEditorOpen = false;
   int mEditorOpenCount = 0;
+  puncher::EditorBridge mBridge;
+  puncher::BridgeOutbox mOutbox;
+  // ExecuteScript calls not yet completed. Shared with their completion
+  // handlers, which can run after this instance is gone.
+  std::shared_ptr<std::atomic<int>> mScriptsInFlight = std::make_shared<std::atomic<int>>(0);
+  EditorView mEditorView = EditorView::None;
+  int mWebViewsOpen = 0;     // OpenWindow minus CloseWindow; 0 when none leaked
+  int mWebViewsOpened = 0;
+  uint64_t mLastTransportMs = 0;
+  uint64_t mLastDiagnosticsMs = 0;
+  std::string mLastTransport;
   // the host may save or restore state off the main thread
   mutable std::atomic<int> mStateSaves{0};
   std::atomic<int> mStateRestores{0};

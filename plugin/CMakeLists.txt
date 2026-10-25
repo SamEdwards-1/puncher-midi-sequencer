@@ -10,11 +10,24 @@
 #   both by build.mjs; FETCHCONTENT_FULLY_DISCONNECTED stops anything else.
 # - IPLUG_DEPLOY_PLUGINS is forced OFF: iPlug2's default copies the bundle
 #   into C:\Program Files\Common Files\VST3, which lanes must never touch.
+# - The editor (#426) and the Rust engine come in prebuilt by build.mjs:
+#   PUNCHER_EDITOR_DIR (app/dist-plugin) is copied into the bundle's
+#   Contents/Resources/web/ after every build, and MIDISEQ_NATIVE_LIB is the
+#   engine's static library built with +crt-static, because iPlug2 builds
+#   this target with the static CRT (/MT, iPlug2.cmake).
 cmake_minimum_required(VERSION 3.14)
 project(PuncherDev VERSION 0.0.1 LANGUAGES C CXX)
 
 if(NOT DEFINED IPLUG2_DIR)
   message(FATAL_ERROR "IPLUG2_DIR not set; build with node scripts/vst3/build.mjs")
+endif()
+foreach(_required MIDISEQ_NATIVE_LIB MIDISEQ_NATIVE_INCLUDE PUNCHER_EDITOR_DIR)
+  if(NOT DEFINED ${_required})
+    message(FATAL_ERROR "${_required} not set; build with node scripts/vst3/build.mjs")
+  endif()
+endforeach()
+if(NOT EXISTS "${PUNCHER_EDITOR_DIR}/plugin.html")
+  message(FATAL_ERROR "No editor build in ${PUNCHER_EDITOR_DIR}; run pnpm --dir app build:plugin")
 endif()
 
 set(IPLUG_DEPLOY_PLUGINS OFF CACHE BOOL "Never deploy from this build (#422)" FORCE)
@@ -69,6 +82,9 @@ set(_defines
   # and 16 x 130 hidden parameters would clutter Live's Configure list
   VST3_NUM_CC_CHANS=0
   PUNCHER_WEBVIEW_USER_DATA_HOOK
+  # the HostSmokeTest probe (PuncherDev.cpp "Bridge probe"); dev builds only,
+  # a release build (#432) drops it
+  PUNCHER_DEV_BRIDGE_PROBE
 )
 if(PUNCHER_EXPERIMENT_SILENT_STEREO_OUT)
   list(APPEND _defines PUNCHER_EXPERIMENT_SILENT_STEREO_OUT)
@@ -78,17 +94,44 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
   SOURCES
     PuncherDev.cpp
     PuncherDev.h
+    EditorBridge.cpp
+    EditorBridge.h
     TestGenerator.h
     config.h
   UI WEBVIEW
   FORMATS VST3
   DEFINES ${_defines}
 )
-target_include_directories(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE "${_gen_dir}")
-target_link_libraries(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE shell32 ole32)
+target_include_directories(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE "${_gen_dir}" "${MIDISEQ_NATIVE_INCLUDE}")
+# the Rust static library and the system libraries it needs (rustc's
+# native-static-libs for midiseq-native; scripts/test-engine-native.mjs prints them)
+set(_engine_libs "${MIDISEQ_NATIVE_LIB}" kernel32 ntdll userenv ws2_32 dbghelp)
+target_link_libraries(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE shell32 ole32 ${_engine_libs})
+
+# --- the editor, copied into the bundle ---------------------------------------
+# Contents/Resources/web/ is what PuncherDev loads with LoadFile(); the Vite
+# entry plugin.html becomes index.html there. Replaced whole on every build so
+# no stale chunk survives from an older editor.
+set(_web_dir "${CMAKE_BINARY_DIR}/out/${PUNCHER_PLUGIN_NAME}.vst3/Contents/Resources/web")
+add_custom_command(TARGET ${PUNCHER_PLUGIN_NAME}-vst3 POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E rm -rf "${_web_dir}"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${PUNCHER_EDITOR_DIR}" "${_web_dir}"
+  COMMAND ${CMAKE_COMMAND} -E rename "${_web_dir}/plugin.html" "${_web_dir}/index.html"
+  COMMENT "Copying the editor (app/dist-plugin) into the bundle"
+  VERBATIM)
 
 # --- tests (CTest) -----------------------------------------------------------
 enable_testing()
 add_executable(TestGeneratorTest tests/TestGeneratorTest.cpp)
 target_compile_features(TestGeneratorTest PRIVATE cxx_std_17)
 add_test(NAME TestGeneratorTest COMMAND TestGeneratorTest)
+
+# The bridge's parsing bounds and outbox overflow, without a host (#426);
+# the protocol itself is driven through the built bundle by HostSmokeTest.
+add_executable(EditorBridgeTest tests/EditorBridgeTest.cpp EditorBridge.cpp)
+target_compile_features(EditorBridgeTest PRIVATE cxx_std_17)
+target_include_directories(EditorBridgeTest PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
+  "${IPLUG2_DIR}/Dependencies/Extras/nlohmann")
+target_link_libraries(EditorBridgeTest PRIVATE ${_engine_libs})
+add_test(NAME EditorBridgeTest COMMAND EditorBridgeTest)

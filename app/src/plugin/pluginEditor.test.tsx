@@ -4,6 +4,7 @@ import { AppShell } from "../components/App/AppShell"
 import { voiceSettings } from "../test/voices"
 import { PluginStore } from "./createPluginStore"
 import { FakeNativeBridge } from "./fakeNativeBridge"
+import { connect } from "./nativeBridge"
 import { PLUGIN_UI } from "./pluginUI"
 
 let store: PluginStore | null = null
@@ -15,21 +16,23 @@ afterEach(() => {
   bridge = null
 })
 
-const renderEditor = () => {
+const renderEditor = async () => {
   bridge = new FakeNativeBridge({
     deliver: (run) => run(),
     setInterval: () => null,
     clearInterval: () => {},
   })
-  store = new PluginStore(bridge, { storage: null })
+  const handshake = await connect(bridge)
+  if (!handshake.ok) throw new Error("no handshake")
+  store = new PluginStore(handshake.connection, { storage: null })
   store.init()
   render(<AppShell rootStore={store} ui={PLUGIN_UI} />)
   return { store, bridge }
 }
 
 describe("the plugin editor", () => {
-  it("has no voice instrument picker or synth mute", () => {
-    renderEditor()
+  it("has no voice instrument picker or synth mute", async () => {
+    await renderEditor()
     const settings = voiceSettings(1)
     // the voice's musical settings are still there
     expect(settings.getByLabelText("Channel")).toBeInTheDocument()
@@ -39,8 +42,8 @@ describe("the plugin editor", () => {
     ).toBeNull()
   })
 
-  it("names voices by MIDI channel, not by a GM instrument nothing plays", () => {
-    renderEditor()
+  it("names voices by MIDI channel, not by a GM instrument nothing plays", async () => {
+    await renderEditor()
     // the first patch's first voice is a violin in the browser
     expect(screen.queryByText("Violin")).toBeNull()
     expect(
@@ -48,14 +51,14 @@ describe("the plugin editor", () => {
     ).toBeInTheDocument()
   })
 
-  it("doesn't warn that Web MIDI is missing or nothing is routed", () => {
-    renderEditor()
+  it("doesn't warn that Web MIDI is missing or nothing is routed", async () => {
+    await renderEditor()
     expect(screen.queryByText(/support Web MIDI/)).toBeNull()
     expect(screen.queryByText(/Nothing is routed|no output/i)).toBeNull()
   })
 
-  it("has no audio export in the File menu", () => {
-    renderEditor()
+  it("has no audio export in the File menu", async () => {
+    await renderEditor()
     fireEvent.click(screen.getByRole("button", { name: "File" }))
     expect(
       screen.getByRole("menuitem", { name: "Export MIDI…" }),
@@ -63,8 +66,8 @@ describe("the plugin editor", () => {
     expect(screen.queryByRole("menuitem", { name: "Render Audio…" })).toBeNull()
   })
 
-  it("plays through native, not a browser player", () => {
-    const { store, bridge } = renderEditor()
+  it("plays through native, not a browser player", async () => {
+    const { store, bridge } = await renderEditor()
     fireEvent.click(screen.getByRole("button", { name: "Play" }))
     expect(bridge.sent).toContainEqual(
       expect.objectContaining({ type: "transport", command: "play" }),

@@ -1,10 +1,11 @@
 # plugin/ — Puncher VST3 (Windows x64, MIDI only)
 
-The native plug-in. Right now it is the **#422 host shell**, "Puncher (dev)":
-an iPlug2 VST3 with no audio buses, one MIDI event bus each way, a state
-chunk stub, a static-HTML WebView status page and a built-in MIDI test
-generator. It exists to prove Ableton Live 11 and REAPER host a MIDI-only
-VST3 before the real port. No synthesis code, by scope.
+The native plug-in, "Puncher (dev)": an iPlug2 VST3 with no audio buses,
+one MIDI event bus each way, a state chunk stub and a built-in MIDI test
+generator (the #422 host shell), now with the React editor embedded and the
+versioned native bridge to it (#426). The test generator still makes the
+MIDI until #427 drives sequencing from the Rust engine. No synthesis code,
+by scope.
 
 The plan and working agreement is [PLAN.md](PLAN.md); the issues under #421
 are the spec. Repository rules are in the root `AGENTS.md`.
@@ -16,8 +17,8 @@ From the repo root, Windows, no admin:
 | Command | Does |
 | --- | --- |
 | `pnpm vst3:fetch` | Fetch iPlug2, the VST 3 SDK, WIL and WebView2 at the pins into `plugin/.deps/` (gitignored). No-op when current. `PUNCHER_VST3_DEPS=<dir>` uses a shared cache instead |
-| `pnpm vst3:build` | Check the toolchain against the pins, fetch, configure, build Release, run the C++ tests (CTest) |
-| `pnpm vst3:validate` | Build the SDK `validator` and `HostSmokeTest`, run both on the bundle, save `qualification/validator/default.txt` |
+| `pnpm vst3:build` | Check the toolchain against the pins, fetch, build the editor (`pnpm --dir app build:plugin`) and the Rust engine library, configure, build Release, run the C++ tests (CTest). `--skip-editor` reuses `app/dist-plugin` |
+| `pnpm vst3:validate` | Build the SDK `validator` and `HostSmokeTest`, run both on the bundle (20 real editor open/close cycles; `--editor-cycles N`), save `qualification/validator/default.txt` |
 | `pnpm vst3:build --experiment-silent-stereo-out` | The L1 experiment bundle (below); `vst3:validate` takes the same flag |
 | `scripts\vst3\install-dev.ps1` | **User only.** Copy a build to a folder the DAW scans; see [qualification/](qualification/) |
 
@@ -103,31 +104,51 @@ receives, and on the main thread writes them once a second to
 instances; `host-report-silent-out*.txt` for the experiment). The status page
 shows the same fields. The report exists even if the editor is never opened.
 
-## Editor (L10)
+## Editor (L9, L10, #426)
 
-A static HTML page (`resources/web/index.html`), compiled in as a string.
-WebView2 user data goes to `%LOCALAPPDATA%\Puncher\dev\WebView2`, not
-iPlug2's shared `%APPDATA%\iPlug2\WebViewCache` and never beside the host
-exe. The React editor is #426.
+The React editor (`app/plugin.html`, `app/src/plugin/`), built by
+`pnpm --dir app build:plugin` into `app/dist-plugin/` and copied by a
+post-build step (`CMakeLists.txt`) into `<bundle>\Contents\Resources\web\`,
+with `plugin.html` renamed `index.html`. `PuncherDev` loads it with
+`BundleResourcePath(path, gHINSTANCE)` + `web\index.html` → `LoadFile()`,
+which maps the folder to `https://iplug.example/` (WebView2
+`SetVirtualHostNameToFolderMapping`), so chunks, CSS, fonts and workers load
+from the bundle with no server, checkout or internet. Not `LoadIndexHtml()`:
+its Release branch in the pinned iPlug2 passes a bare `index.html` and loads
+nothing on Windows. No iPlug2 source edit.
 
-Loading files from the bundle (for #426): only the helper is broken. The
-pinned iPlug2's Release `LoadIndexHtml()` calls `LoadFile("index.html")`
-with no folder, and the Windows `LoadFile()` ignores the bundle ID
-(`IPlugWebViewEditorDelegate.h`, `IPlugWebView_win.cpp`). `LoadFile()` with
-an absolute path works: it maps that file's folder to
-`https://iplug.example/` (`SetVirtualHostNameToFolderMapping`), so sibling
-JS, CSS and fonts load too. So #426 copies the built editor into
-`<bundle>\Contents\Resources\web\` (a post-build step; iPlug2's VST3.cmake
-only creates the empty `Resources` folder) and calls
-`BundleResourcePath(path, gHINSTANCE)` + `web\index.html` → `LoadFile()`.
-No iPlug2 source edit is needed.
+Navigation is limited to `https://iplug.example/`, so only bundled content
+reaches the bridge; downloads are refused (iPlug2's default). WebView2 user
+data goes to `%LOCALAPPDATA%\Puncher\dev\WebView2` (L10). Default size
+1024×720, host-resizable from 400×480 to 3840×2160 (`config.h`).
+
+The #422 status page (`resources/web/index.html`, compiled in) is now a
+diagnostic view: shown when the bundle has no `web\` folder or the host was
+started with `PUNCHER_STATUS_PAGE=1`.
+
+### Bridge
+
+Protocol 1: the message list and rules are in
+`app/src/plugin/nativeBridge.ts`; the native end is `EditorBridge.{h,cpp}`
+(validation, authoritative patch/revision/epoch/controls, engine
+preparation), carried by `PuncherDev.cpp` ("Main thread: editor bridge").
+In short: `hello` → `ready` (session, capabilities, native state); edits
+name their `baseRevision` and are acked once the engine holds them; stale
+or invalid edits get an error and one resync per revision; no echoes either
+way. Everything runs on the main thread; the process thread sees only the
+panic flag and bumps the transport epoch. The editor sends each patch twice:
+as PatchJSON (the document native keeps) and as the engine's MSQB message
+(`enginePatchMessage.ts`), which `midiseq_patch_prepare` validates. The
+Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
 
 ## Tests
 
 | Test | Runs in | Proves |
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
+| `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, MIDI out while playing / stopped / without context, CC encodings, state round trip, foreign chunk rejected |
+| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~15.8 MB patch round trips, stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
 None of these prove a DAW routes the MIDI; that is the user's pass in
@@ -147,4 +168,10 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   not allocate, lock, log or touch files or the webview; it only writes
   `HostStats` atomics.
 - **`index.html` must stay under 15,000 bytes** (MSVC string-literal limit);
-  CMake fails the configure above that.
+  CMake fails the configure above that. (The status page, not the editor.)
+- **The bridge has three ends that change together**: `nativeBridge.ts`,
+  `fakeNativeBridge.ts` and `EditorBridge.cpp`. A rule changed in one and
+  not the others makes the browser loop lie.
+- **The bridge probe is dev-only.** `PUNCHER_DEV_BRIDGE_PROBE` (and the
+  `queryInterface` override that exposes `IConnectionPoint`) must be off in
+  a release build (#432).

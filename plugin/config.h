@@ -70,12 +70,19 @@
 #define VST3_SUBCATEGORY "Instrument"
 
 // === Editor ==================================================================
+// The React editor (#426) needs room for the step grid and voice lanes; its
+// phone layout takes over below ~640 px wide. Host-resizable within the
+// limits below; checked at 150 % DPI in the L9 user pass.
 #define PLUG_HAS_UI 1
-#define PLUG_WIDTH 640
-#define PLUG_HEIGHT 520
+#define PLUG_WIDTH 1024
+#define PLUG_HEIGHT 720
+#define PLUG_MIN_WIDTH 400
+#define PLUG_MIN_HEIGHT 480
+#define PLUG_MAX_WIDTH 3840
+#define PLUG_MAX_HEIGHT 2160
 #define PLUG_FPS 30
 #define PLUG_SHARED_RESOURCES 0
-#define PLUG_HOST_RESIZE 0
+#define PLUG_HOST_RESIZE 1
 #define SHARED_RESOURCES_SUBPATH "PuncherDev"
 
 // Unused by VST3; iPlug2's headers require them for every target.

@@ -1,5 +1,5 @@
 import { FC } from "react"
-import { BRIDGE_PROTOCOL, BridgeLookup } from "./nativeBridge"
+import { BRIDGE_PROTOCOL } from "./nativeBridge"
 
 /**
  * Shown instead of the editor when the plugin's native bridge is missing or
@@ -9,7 +9,7 @@ import { BRIDGE_PROTOCOL, BridgeLookup } from "./nativeBridge"
  * defaults from styles.css.
  */
 export const BridgeMissing: FC<{
-  lookup: Extract<BridgeLookup, { ok: false }>
+  lookup: { reason: "missing" | "protocol" | "silent"; found?: number }
 }> = ({ lookup }) => (
   <main
     role="alert"
@@ -18,9 +18,11 @@ export const BridgeMissing: FC<{
   >
     <h1 className="m-0 text-title">Puncher can't reach its plugin</h1>
     <p className="m-0 max-w-md text-body text-fg-secondary">
-      {lookup.reason === "missing"
-        ? "The editor opened without the plugin's native bridge, so it can't play, record or save. Close and reopen the plugin window; if this keeps happening, reinstall Puncher."
-        : `The editor speaks bridge protocol ${BRIDGE_PROTOCOL}, but the plugin speaks ${lookup.found}. Reinstall Puncher so the two match.`}
+      {lookup.reason === "protocol"
+        ? `The editor speaks bridge protocol ${BRIDGE_PROTOCOL}, but the plugin speaks ${lookup.found}. Reinstall Puncher so the two match.`
+        : lookup.reason === "silent"
+          ? "The plugin didn't answer the editor, so it can't play, record or save. Close and reopen the plugin window; if this keeps happening, reinstall Puncher."
+          : "The editor opened without the plugin's native bridge, so it can't play, record or save. Close and reopen the plugin window; if this keeps happening, reinstall Puncher."}
     </p>
   </main>
 )

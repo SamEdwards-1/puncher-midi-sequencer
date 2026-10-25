@@ -1,20 +1,21 @@
 /**
- * The plugin editor's composition: AppStore over the native bridge.
+ * The plugin editor's composition: AppStore over a connected native bridge.
  *
  * Builds no SequencerPlayer, SynthStore, SoundFontStore, audio renderer,
  * Web MIDI access or permission query, and no browser autosave: playback and
- * MIDI are native, and native state chunks are authoritative, so the editor
- * adopts the patch native sends rather than recovering one from the browser.
+ * MIDI are native, and native state is authoritative, so the editor starts
+ * from the state native's `ready` carried and adopts every patch native
+ * pushes later, rather than recovering one from the browser.
  * Must import no browser-only implementation (see platform/Platform.ts); the
  * plugin bundle check enforces it.
  */
-import { withPatchName } from "@midiseq/core"
+import { PatchJSON, withPatchName } from "@midiseq/core"
 import type { AppPlatform } from "../platform/Platform"
 import { FileService } from "../services/FileService"
 import { AppStore, AppStoreOptions } from "../stores/AppStore"
 import { RecentFilesStore } from "../stores/RecentFilesStore"
 import { BridgePlayer } from "./BridgePlayer"
-import { BRIDGE_PROTOCOL, NativeBridge } from "./nativeBridge"
+import type { BridgeConnection } from "./nativeBridge"
 
 export interface PluginStoreOptions extends AppStoreOptions {
   storage?: Storage | null
@@ -23,11 +24,11 @@ export interface PluginStoreOptions extends AppStoreOptions {
 }
 
 export const createPluginPlatform = (
-  bridge: NativeBridge,
+  connection: BridgeConnection,
   options: PluginStoreOptions = {},
 ): AppPlatform => ({
   kind: "plugin",
-  createPlayer: () => new BridgePlayer(bridge),
+  createPlayer: () => new BridgePlayer(connection),
   midi: {
     requestAccess: null,
     queryPermission: null,
@@ -46,35 +47,37 @@ export class PluginStore extends AppStore {
   private readonly stopListening: () => void
 
   constructor(
-    private readonly bridge: NativeBridge,
+    private readonly connection: BridgeConnection,
     options: PluginStoreOptions = {},
   ) {
-    super(createPluginPlatform(bridge, options), options)
-    this.stopListening = bridge.subscribe((message) => {
-      if (message.type !== "ready" && message.type !== "patch") return
-      if (message.patch === null) {
-        // a fresh instance: native starts from the editor's patch
-        this.player.setPatch(this.sequencerStore.patch)
-        return
-      }
-      // native's patch, as is: its voices' instruments are kept as data for
-      // the browser app and never set up here
-      const patch = withPatchName(message.patch)
-      this.player.adoptNative(patch)
-      this.sequencerStore.patch = patch
-      this.sequencerStore.isSaved = true
-      this.history.clear()
+    super(createPluginPlatform(connection, options), options)
+    const { patch, revision } = connection.ready
+    if (patch !== null) this.adopt(patch, revision)
+    this.stopListening = connection.subscribe((message) => {
+      if (message.type === "patch") this.adopt(message.patch, message.revision)
     })
   }
 
-  /** asks native for its state; call once the store is wired up */
+  // native's patch, as is: its voices' instruments are kept as data for the
+  // browser app and never set up here
+  private adopt(native: PatchJSON, revision: number) {
+    const patch = withPatchName(native)
+    this.player.adoptNative(patch, revision)
+    this.sequencerStore.patch = patch
+    this.sequencerStore.isSaved = true
+    this.history.clear()
+  }
+
   override init() {
     super.init()
-    this.bridge.send({ type: "hello", protocol: BRIDGE_PROTOCOL })
+    // a fresh instance: native starts from the editor's patch
+    if (this.connection.ready.patch === null)
+      this.player.setPatch(this.sequencerStore.patch)
   }
 
   override dispose() {
     this.stopListening()
     super.dispose()
+    this.connection.dispose()
   }
 }
