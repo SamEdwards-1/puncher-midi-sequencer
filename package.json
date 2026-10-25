@@ -6,6 +6,7 @@
   "scripts": {
     "build:wasm": "node scripts/build-engine-wasm.mjs",
     "test:wasm": "node scripts/build-engine-wasm.mjs && pnpm --dir packages/core test:wasm",
+    "test:native": "node scripts/test-engine-native.mjs",
     "storybook": "pnpm --dir app storybook",
     "build:storybook": "pnpm --dir app build:storybook",
     "start": "pnpm -r --parallel run dev",

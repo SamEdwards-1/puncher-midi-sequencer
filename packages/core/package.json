@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node ../../scripts/build-engine-wasm.mjs",
     "build:wasm": "node ../../scripts/build-engine-wasm.mjs",
-    "test:wasm": "vitest run --config vitest.wasm.config.ts && vitest run src/wasm/WasmEngine.test.ts src/wasm/initialization.test.ts src/wasm/binaryAbi.test.ts src/binary",
+    "test:wasm": "vitest run --config vitest.wasm.config.ts && vitest run src/wasm/WasmEngine.test.ts src/wasm/initialization.test.ts src/wasm/binaryAbi.test.ts src/wasm/nativeFixture.test.ts src/binary",
     "test": "node ../../scripts/build-engine-wasm.mjs && vitest run",
     "test:all": "node ../../scripts/build-engine-wasm.mjs && vitest run",
     "typecheck": "tsc --noEmit"

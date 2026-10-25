@@ -13,6 +13,17 @@ default = ["json-debug"]
 # A production build passes `--no-default-features`.
 json-debug = []
 
+# The native C ABI for the VST3 plugin (#423) is a second member, so the
+# existing `cargo fmt/clippy/test` commands here check both crates. Cargo
+# unifies features across the members it builds together, so a workspace-wide
+# build compiles json-debug into the engine; build the plugin's library alone
+# (`cargo build --release -p midiseq-native`) to keep it out.
+# scripts/build-engine-wasm.mjs passes `-p midiseq-engine` for the same reason.
+[workspace]
+members = [".", "native"]
+default-members = [".", "native"]
+resolver = "2"
+
 [dependencies]
 ryu-js = "1.0.3"
 serde = { version = "1.0.228", features = ["derive"] }

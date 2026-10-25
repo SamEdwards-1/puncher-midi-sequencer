@@ -79,6 +79,12 @@ measurements: `app/src/services/PLAYBACK_INGRESS.md` and
 Raw #343 captures live in a release asset, see
 `performance/boundary/validation-343/EVIDENCE-LOCATION.md`.
 
+The VST3 plugin links the same crate natively: `packages/engine-wasm/native`
+is a second Cargo workspace member with a per-instance C ABI (contract:
+`native/include/midiseq_engine.h`) over `src/instance.rs`. The cargo checks
+above cover it; `pnpm test:native` (Windows, MSVC) builds the static library
+and runs the C++ link test.
+
 ## Landmines
 
 - **`pnpm start` doesn't use turbo.** In an interactive Windows console
@@ -96,6 +102,15 @@ Raw #343 captures live in a release asset, see
   by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
   preview config that skips `predev`) serves none, and the built-in synth
   fails to load.
+- **Generated native event fixture.**
+  `packages/core/src/wasm/fixtures/native-events-v1.json` is written by
+  `nativeFixture.test.ts` from the TypeScript engine and replayed through the
+  C ABI by `native/tests/abi.rs`. After an intended engine change, rerun that
+  test with `UPDATE_NATIVE_FIXTURE=1`; never hand-edit it.
+- **Engine features unify across the Cargo workspace.** Building both members
+  together turns the engine's `json-debug` on for the plugin library too.
+  Build the library alone (`cargo build --release -p midiseq-native`), as
+  `pnpm test:native` does and checks.
 - **Generated presets table.** The built-in presets table in
   `site/content/docs/voices.md` is written by
   `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
