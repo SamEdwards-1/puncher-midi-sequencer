@@ -441,6 +441,9 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
   Check(IsError(Post(host, a, Json::array({1, 2})), "malformed"), "a body that is not an object");
   Check(IsError(Post(host, a, {{"type", "panic"}}), "session"), "no session -> session");
   Check(IsError(client.Send({{"type", "nonsense"}}), "malformed"), "unknown type -> malformed");
+  // after Receive refuses it, the shell must not read `type` as a string
+  // either: nlohmann's value() throws, through the COM callback into the host
+  Check(IsError(Post(host, a, {{"type", 1}}), "malformed"), "a numeric type -> malformed, nothing thrown");
   {
     Json repeat = {{"type", "panic"}, {"session", client.session}, {"requestId", client.requestId}};
     Check(IsError(Post(host, a, repeat), "order"), "a repeated request ID -> order");

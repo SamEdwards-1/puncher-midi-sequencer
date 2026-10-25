@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 1fdd1ffd3586
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: f3a6b8d81913
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -367,6 +367,7 @@ ok   not JSON -> malformed
 ok   a body that is not an object
 ok   no session -> session
 ok   unknown type -> malformed
+ok   a numeric type -> malformed, nothing thrown
 ok   a repeated request ID -> order
 ok   a string request ID -> malformed
 ok   voice index 4 -> malformed

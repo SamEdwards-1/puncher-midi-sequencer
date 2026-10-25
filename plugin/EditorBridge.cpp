@@ -109,7 +109,8 @@ bool PatchShapeOk(const Json& patch, std::string& why)
   for (const auto& s : *steps)
     if (!s.is_object()) { why = "patch.steps holds a non-object"; return false; }
   const auto name = patch.find("name");
-  if (name != patch.end() && !name->is_string()) { why = "patch.name is not a string"; return false; }
+  // required: the editor's withPatchName reads it, on every ready and resync
+  if (name == patch.end() || !name->is_string()) { why = "patch.name is not a string"; return false; }
   const auto tempo = patch.find("tempo");
   if (tempo == patch.end() || !IsFiniteNumber(*tempo)) { why = "patch.tempo is not a number"; return false; }
   if (!AllFinite(patch)) { why = "patch holds a non-finite number"; return false; }

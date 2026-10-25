@@ -390,7 +390,7 @@ void* PuncherDev::OpenWindow(void* pParent)
 {
   mWebViewsOpen++;
   mWebViewsOpened++;
-  mScriptsInFlight->store(0);
+  NewScriptGeneration();
   mOutbox.Reset();
   return Plugin::OpenWindow(pParent);
 }
@@ -555,6 +555,14 @@ namespace {
 constexpr int kMaxScriptsInFlight = 16;
 }  // namespace
 
+void PuncherDev::NewScriptGeneration()
+{
+  // A fresh counter, not a reset of the shared one: completions of the old
+  // page's scripts still hold the old counter, and decrementing this one
+  // would count the new page's scripts as delivered.
+  mScriptsInFlight = std::make_shared<std::atomic<int>>(0);
+}
+
 std::string PuncherDev::EditorIndexPath() const
 {
   WDL_String path;
@@ -615,11 +623,18 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       return;
     }
     mBridge.Receive(*body, out);
-    if (mBridge.Connected() && body->is_object() && body->value("type", "") == "hello")
+    // not body->value("type", ""): it throws when type isn't a string
+    bool hello = false;
+    if (body->is_object())
+    {
+      const auto type = body->find("type");
+      hello = type != body->end() && type->is_string() && *type == "hello";
+    }
+    if (mBridge.Connected() && hello)
     {
       // a new page: nothing in flight belongs to it
       mOutbox.Reset();
-      mScriptsInFlight->store(0);
+      NewScriptGeneration();
       mLastTransport.clear();
       mEditorOpen = true;
     }
