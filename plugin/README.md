@@ -17,7 +17,7 @@ From the repo root, Windows, no admin:
 | Command | Does |
 | --- | --- |
 | `pnpm vst3:fetch` | Fetch iPlug2, the VST 3 SDK, WIL and WebView2 at the pins into `plugin/.deps/` (gitignored). No-op when current. `PUNCHER_VST3_DEPS=<dir>` uses a shared cache instead |
-| `pnpm vst3:build` | Check the toolchain against the pins, fetch, build the editor (`pnpm --dir app build:plugin`) and the Rust engine library, configure, build Release, run the C++ tests (CTest). `--skip-editor` reuses `app/dist-plugin` |
+| `pnpm vst3:build` | Check the toolchain against the pins, fetch, build the editor (`pnpm --dir app build:plugin`) and the Rust engine library, configure, build Release, run the C++ tests (CTest). `--skip-editor` reuses `app/dist-plugin`, and fails when an editor source is newer |
 | `pnpm vst3:validate` | Build the SDK `validator` and `HostSmokeTest`, run both on the bundle (20 real editor open/close cycles; `--editor-cycles N`), save `qualification/validator/default.txt` |
 | `pnpm vst3:build --experiment-silent-stereo-out` | The L1 experiment bundle (below); `vst3:validate` takes the same flag |
 | `scripts\vst3\install-dev.ps1` | **User only.** Copy a build to a folder the DAW scans; see [qualification/](qualification/) |
@@ -173,5 +173,6 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   `fakeNativeBridge.ts` and `EditorBridge.cpp`. A rule changed in one and
   not the others makes the browser loop lie.
 - **The bridge probe is dev-only.** `PUNCHER_DEV_BRIDGE_PROBE` (and the
-  `queryInterface` override that exposes `IConnectionPoint`) must be off in
-  a release build (#432).
+  `queryInterface` override that exposes `IConnectionPoint`) is a CMake
+  option, on for dev bundles; a release build (#432) must configure with
+  `-DPUNCHER_DEV_BRIDGE_PROBE=OFF`, which compiles both out.

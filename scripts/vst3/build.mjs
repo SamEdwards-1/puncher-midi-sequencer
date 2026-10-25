@@ -6,7 +6,7 @@
 //   node scripts/vst3/build.mjs
 //   node scripts/vst3/build.mjs --experiment-silent-stereo-out   # L1 comparison only
 //   node scripts/vst3/build.mjs --allow-toolchain-drift          # report, don't fail
-//   node scripts/vst3/build.mjs --skip-editor   # reuse app/dist-plugin as it is
+//   node scripts/vst3/build.mjs --skip-editor   # reuse app/dist-plugin; fails if it is stale
 //
 // Before CMake it builds the two prebuilt inputs the shell links or bundles
 // (#426): the editor (`pnpm --dir app build:plugin` -> app/dist-plugin) and
@@ -22,7 +22,7 @@
 //
 // Invariants: never installs or copies the bundle anywhere (IPLUG_DEPLOY_PLUGINS
 // is OFF); never downloads during configure (see plugin/CMakeLists.txt).
-import { cpSync, existsSync, mkdirSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 import {
   buildDir,
@@ -43,6 +43,32 @@ const { variant, name, experiment } = variantFromArgs()
 
 // CMake reads backslashes in -D values as escapes ("\U..."): pass forward slashes
 const cmakePath = (p) => p.replaceAll("\\", "/")
+
+// What `pnpm --dir app build:plugin` reads (tests excluded): the --skip-editor
+// staleness check compares these against app/dist-plugin.
+const editorSources = [
+  "app/src",
+  "app/plugin.html",
+  "app/vite.plugin.config.ts",
+  "app/package.json",
+  "packages/core/src",
+  "packages/engine-wasm/src",
+].map((p) => join(repoRoot, p))
+
+/** The first source (file or file under a folder) modified after `mtimeMs`. */
+function newerThan(mtimeMs, sources) {
+  for (const source of sources) {
+    if (!existsSync(source)) continue
+    const files = statSync(source).isDirectory()
+      ? readdirSync(source, { recursive: true, withFileTypes: true })
+          .filter((e) => e.isFile() && !/\.test\.[cm]?[jt]sx?$/.test(e.name))
+          .map((e) => join(e.parentPath, e.name))
+      : [source]
+    const newer = files.find((file) => statSync(file).mtimeMs > mtimeMs)
+    if (newer) return newer
+  }
+  return null
+}
 
 function buildCommit() {
   try {
@@ -71,8 +97,18 @@ function main() {
   run(process.execPath, [join(repoRoot, "scripts", "vst3", "fetch.mjs")])
 
   const editorDir = join(repoRoot, "app", "dist-plugin")
-  if (!hasFlag("--skip-editor") || !existsSync(join(editorDir, "plugin.html"))) {
+  const editorEntry = join(editorDir, "plugin.html")
+  if (!hasFlag("--skip-editor") || !existsSync(editorEntry)) {
     run("pnpm", ["--dir", "app", "build:plugin"], { cwd: repoRoot, shell: true })
+  } else {
+    // --skip-editor never ships a stale editor silently: a source the
+    // editor build reads that is newer than its output fails the build.
+    const stale = newerThan(statSync(editorEntry).mtimeMs, editorSources)
+    if (stale) {
+      throw new Error(
+        `--skip-editor: app/dist-plugin is older than ${stale}. Drop --skip-editor, or run pnpm --dir app build:plugin.`,
+      )
+    }
   }
   const rustTarget = pins.toolchain.rustTarget
   const rustDir = join(pluginDir, "build", "rust")

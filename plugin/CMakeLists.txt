@@ -82,10 +82,15 @@ set(_defines
   # and 16 x 130 hidden parameters would clutter Live's Configure list
   VST3_NUM_CC_CHANS=0
   PUNCHER_WEBVIEW_USER_DATA_HOOK
-  # the HostSmokeTest probe (PuncherDev.cpp "Bridge probe"); dev builds only,
-  # a release build (#432) drops it
-  PUNCHER_DEV_BRIDGE_PROBE
 )
+# The HostSmokeTest probe (PuncherDev.cpp "Bridge probe") and the
+# queryInterface override that hands hosts an IConnectionPoint. Dev bundles
+# only: a release build (#432) configures with -DPUNCHER_DEV_BRIDGE_PROBE=OFF,
+# which compiles both out (vst3:validate's bridge checks then can't run).
+option(PUNCHER_DEV_BRIDGE_PROBE "Compile the dev-only bridge probe (never in a release)" ON)
+if(PUNCHER_DEV_BRIDGE_PROBE)
+  list(APPEND _defines PUNCHER_DEV_BRIDGE_PROBE)
+endif()
 if(PUNCHER_EXPERIMENT_SILENT_STEREO_OUT)
   list(APPEND _defines PUNCHER_EXPERIMENT_SILENT_STEREO_OUT)
 endif()

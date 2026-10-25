@@ -127,6 +127,18 @@ describe("the bridge handshake", () => {
     expect(result.connection.dropped).toBe(6)
   })
 
+  it("acks a resync on a fresh instance, as native does, instead of leaving it unanswered", async () => {
+    const bridge = synchronous()
+    const result = await connect(bridge)
+    if (!result.ok) throw new Error("no handshake")
+    const replies: unknown[] = []
+    result.connection.subscribe((message) => replies.push(message))
+    result.connection.send({ type: "resync" })
+    expect(replies).toEqual([
+      { type: "ack", requestId: 1, revision: 0, epoch: 0 },
+    ])
+  })
+
   it("refuses a message from an earlier editor page's session", async () => {
     const bridge = synchronous()
     const first = await connect(bridge)

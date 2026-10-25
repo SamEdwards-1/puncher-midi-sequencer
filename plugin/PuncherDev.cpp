@@ -390,7 +390,7 @@ void* PuncherDev::OpenWindow(void* pParent)
 {
   mWebViewsOpen++;
   mWebViewsOpened++;
-  mScriptsInFlight->store(0);
+  NewScriptGeneration();
   mOutbox.Reset();
   return Plugin::OpenWindow(pParent);
 }
@@ -555,6 +555,14 @@ namespace {
 constexpr int kMaxScriptsInFlight = 16;
 }  // namespace
 
+void PuncherDev::NewScriptGeneration()
+{
+  // A fresh counter, not a reset of the shared one: completions of the old
+  // page's scripts still hold the old counter, and decrementing this one
+  // would count the new page's scripts as delivered.
+  mScriptsInFlight = std::make_shared<std::atomic<int>>(0);
+}
+
 std::string PuncherDev::EditorIndexPath() const
 {
   WDL_String path;
@@ -615,11 +623,18 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       return;
     }
     mBridge.Receive(*body, out);
-    if (mBridge.Connected() && body->is_object() && body->value("type", "") == "hello")
+    // not body->value("type", ""): it throws when type isn't a string
+    bool hello = false;
+    if (body->is_object())
+    {
+      const auto type = body->find("type");
+      hello = type != body->end() && type->is_string() && *type == "hello";
+    }
+    if (mBridge.Connected() && hello)
     {
       // a new page: nothing in flight belongs to it
       mOutbox.Reset();
-      mScriptsInFlight->store(0);
+      NewScriptGeneration();
       mLastTransport.clear();
       mEditorOpen = true;
     }
@@ -638,7 +653,21 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
         has("S", &Json::is_boolean) && has("C", &Json::is_boolean) &&
         has("A", &Json::is_boolean) && has("isUp", &Json::is_boolean) &&
         envelope["keyCode"].get<uint64_t>() <= 0xFFFFFFFFull)
-      Plugin::OnMessageFromWebView(std::string(text, length).c_str());
+    {
+      // The base handler strcpy's utf8 into IKeyPress::utf8, a char[5]
+      // (IPlugStructs.h). The injected script sends e.key, so every Shift,
+      // Enter or ArrowLeft press would overflow that stack buffer, and a
+      // page could post any length. Longer than 4 bytes (one code point) is
+      // a key name: forward the key code with an empty utf8 instead.
+      if (envelope["utf8"].get_ref<const std::string&>().size() > 4)
+      {
+        envelope["utf8"] = "";
+        Plugin::OnMessageFromWebView(
+          envelope.dump(-1, ' ', false, Json::error_handler_t::replace).c_str());
+      }
+      else
+        Plugin::OnMessageFromWebView(std::string(text, length).c_str());
+    }
     return;
   }
   // SPVFUI/BPCFUI/EPCFUI (host parameter gestures) arrive here once #430

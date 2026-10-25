@@ -128,6 +128,7 @@ private:
   void FlushEditorOutbox();
   std::string EditorIndexPath() const;
   void SyncBridgeEpoch();
+  void NewScriptGeneration();  // a new page: in-flight count starts over
 
   std::string StatusJson() const;
   std::string ReportText() const;
@@ -153,7 +154,8 @@ private:
   puncher::EditorBridge mBridge;
   puncher::BridgeOutbox mOutbox;
   // ExecuteScript calls not yet completed. Shared with their completion
-  // handlers, which can run after this instance is gone.
+  // handlers, which can run after this instance is gone; replaced (never
+  // reset) for each new page, see NewScriptGeneration.
   std::shared_ptr<std::atomic<int>> mScriptsInFlight = std::make_shared<std::atomic<int>>(0);
   EditorView mEditorView = EditorView::None;
   int mWebViewsOpen = 0;     // OpenWindow minus CloseWindow; 0 when none leaked
