@@ -11,7 +11,8 @@
 //
 //   EngineRunnerTest <packages/core/src/wasm/fixtures/native-events-v1.json>
 //
-// Section map: === Harness === · === Oracle === · === Tests === · === main ===
+// Section map: === Harness === · === Oracle === · === Tests === ·
+// === Host parameters (#430) === · === main ===
 #include "EngineRunner.h"
 #include "json.hpp"
 
@@ -23,6 +24,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -209,6 +211,9 @@ struct Host
   double cycleStart = 0., cycleEnd = 0.;
   bool offline = false;
   bool service = true;  // the main thread runs Service() between blocks
+  // #430: called before each block's Process, outside the heap count (the
+  // host's parameter queue arrives with the block: QueueParam)
+  std::function<void(EngineRunner&, int64_t, int)> beforeBlock;
 
   std::vector<Ev> events;
   std::vector<std::pair<int64_t, double>> blocks;  // each block's start sample and PPQ
@@ -230,6 +235,7 @@ struct Host
     t.cycleEnd = cycleEnd;
     t.projectTimeSamples = samples;
     MidiOut out[EngineRunner::kMaxBlockEvents];
+    if (beforeBlock) beforeBlock(runner, samples, frames);
     gCounting = true;
     const int n = runner.Process(t, frames, offline, out, EngineRunner::kMaxBlockEvents);
     gCounting = false;
@@ -924,10 +930,33 @@ void the_process_thread_never_allocates_or_frees()
   runner->RequestPanic();
   input(10);
   host.Run(*runner, 2048, {512});
+  {
+    // #430: host parameter points (more than a block keeps), an editor
+    // field set, a flush call and the published changes
+    host.playing = true;
+    host.Run(*runner, 4096, {512});
+    gCounting = true;
+    for (int i = 0; i < 300; i++)
+      runner->QueueParam(i % 512, static_cast<uint32_t>(i % 10), (i % 3) / 2.);
+    gCounting = false;
+    puncher::LiveControls edit;
+    edit.accentAmount = 33.;
+    runner->SetLive(edit, puncher::kAllLiveFields);  // control side: allowed
+    host.Run(*runner, 24000, {512});
+    gCounting = true;
+    runner->QueueParam(0, puncher::kParamHold, 1.);
+    runner->FlushParams();
+    gCounting = false;
+    puncher::LiveControls played;
+    uint32_t fields = 0;
+    runner->TakeHostChanges(played, fields);  // control side
+    host.playing = false;
+    host.Run(*runner, 1024, {512});
+  }
   char what[200];
   snprintf(what, sizeof(what),
            "play, seek, loop wraps, patch adoption, restore, runtime export, tempo change, panic, "
-           "bypass, stop, host input, audition: %ld heap calls on the process thread",
+           "bypass, stop, host input, audition, host parameters: %ld heap calls on the process thread",
            gHeapCalls);
   Check(gHeapCalls == 0 && before == 0, what);
 }
@@ -972,7 +1001,9 @@ void a_patch_handed_over_mid_play_takes_effect_without_a_restart()
 void a_muted_voice_sends_no_note_and_no_orphan_note_off()
 {
   auto runner = NewRunner(gDemo);
-  runner->SetListening(0x0F, -1);  // all four muted
+  puncher::LiveControls muted;
+  muted.mutedMask = 0x0F;  // all four muted
+  runner->SetLive(muted, 0xF0);
   Host host;
   host.Run(*runner, 4 * 24000, {512});
   host.playing = false;
@@ -1469,6 +1500,196 @@ std::string ReadFile(const char* path)
 
 }  // namespace
 
+// === Host parameters (#430) =================================================
+// The host's parameter queue through QueueParam, as PuncherDev::process
+// hands every point over. Granularity: each point applies at its own sample
+// (the render is split there), every point of a block applies (the pinned
+// iPlug2 alone would apply only the last), and automation drives the same
+// fields the editor does.
+
+constexpr int kParamBlock = 512;
+
+/** Demo, playing from beat 0 for `samples`, 512-sample blocks, with `hook`. */
+std::vector<Ev> RunDemo(int64_t samples, std::function<void(EngineRunner&, int64_t, int)> hook = {})
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.beforeBlock = std::move(hook);
+  host.Run(*runner, samples, {kParamBlock});
+  host.playing = false;
+  host.Block(*runner, kParamBlock);
+  return host.events;
+}
+
+/** `events` without the notes starting at `sample`: their note-ons, and the
+ *  note-off each would have had (a muted note's note-off is never sent). */
+std::vector<Ev> WithoutNotesAt(const std::vector<Ev>& events, int64_t sample)
+{
+  std::vector<Ev> out;
+  bool owed[16][128] = {};
+  for (const Ev& e : events)
+  {
+    if (IsOn(e) && e.sample == sample)
+    {
+      owed[e.status & 15][e.data1] = true;
+      continue;
+    }
+    if (IsOff(e) && owed[e.status & 15][e.data1] && e.sample > sample)
+    {
+      owed[e.status & 15][e.data1] = false;
+      continue;
+    }
+    out.push_back(e);
+  }
+  return out;
+}
+
+void MuteAll(EngineRunner& runner, int32_t offset, bool muted)
+{
+  for (uint32_t v = 0; v < 4; v++) runner.QueueParam(offset, puncher::kParamMute1 + v, muted ? 1. : 0.);
+}
+
+void a_mute_point_inside_a_block_takes_effect_at_its_own_sample()
+{
+  const int64_t length = 4 * 24000;
+  const std::vector<Ev> plain = RunDemo(length);
+  // a note-on inside a block (not at its first samples), with no note-on on
+  // the next two samples
+  int64_t at = -1;
+  for (const Ev& e : plain)
+  {
+    if (!IsOn(e) || e.sample < kParamBlock || e.sample % kParamBlock < 4 || e.sample % kParamBlock > 500)
+      continue;
+    const bool clear = std::none_of(plain.begin(), plain.end(), [&](const Ev& o) {
+      return IsOn(o) && (o.sample == e.sample + 1 || o.sample == e.sample + 2);
+    });
+    if (clear)
+    {
+      at = e.sample;
+      break;
+    }
+  }
+  Check(at > 0, "params: the demo has a note-on inside a block to automate around");
+  const int64_t blockStart = at - at % kParamBlock;
+  const int32_t k = static_cast<int32_t>(at % kParamBlock);
+
+  // muted on the note's sample, unmuted one sample later: only that note goes
+  const std::vector<Ev> onIt = RunDemo(length, [&](EngineRunner& r, int64_t start, int) {
+    if (start != blockStart) return;
+    MuteAll(r, k, true);
+    MuteAll(r, k + 1, false);
+  });
+  Check(onIt == WithoutNotesAt(plain, at),
+        "params: a mute point mutes from its own sample: the note on it, nothing before, nothing after "
+        "its unmute in the same block");
+  // one sample later: the note was already out, nothing changes
+  const std::vector<Ev> after = RunDemo(length, [&](EngineRunner& r, int64_t start, int) {
+    if (start != blockStart) return;
+    MuteAll(r, k + 1, true);
+    MuteAll(r, k + 2, false);
+  });
+  Check(after == plain, "params: a mute point one sample after a note-on doesn't reach back to it");
+}
+
+void every_point_in_a_block_applies_not_only_the_last()
+{
+  // A lane that turns Mute on and off again inside one block: the pinned
+  // iPlug2 hands over only each queue's last point (off), which would play
+  // the block unmuted. Every point applies here.
+  const int64_t length = 4 * 24000;
+  const std::vector<Ev> plain = RunDemo(length);
+  int64_t first = -1;
+  for (const Ev& e : plain)
+    if (IsOn(e) && e.sample >= kParamBlock && e.sample % kParamBlock > 0)
+    {
+      first = e.sample;
+      break;
+    }
+  const int64_t blockStart = first - first % kParamBlock;
+  const auto run = RunDemo(length, [&](EngineRunner& r, int64_t start, int) {
+    if (start != blockStart) return;
+    MuteAll(r, 0, true);
+    MuteAll(r, kParamBlock - 1, false);  // the queue's last point: off
+  });
+  int onsInBlock = 0;
+  for (const Ev& e : run)
+    if (IsOn(e) && e.sample >= blockStart && e.sample < blockStart + kParamBlock - 1) onsInBlock++;
+  Check(first > 0 && onsInBlock == 0 && run.size() < plain.size() && Stuck(run) == 0,
+        "params: two points in one block both apply (muted until the second), not only the last");
+}
+
+void host_automation_and_the_same_editor_change_play_the_same_notes()
+{
+  // Automation drives the path the editor does (#430): Transpose and Hold
+  // switched on at a block start by the host's queue or by the editor play
+  // the same notes, and differently from neither.
+  const int64_t length = 8 * 24000;
+  const int64_t switchAt = 3 * 24000 - (3 * 24000) % kParamBlock;
+  const std::vector<Ev> plain = RunDemo(length);
+  const std::vector<Ev> host = RunDemo(length, [&](EngineRunner& r, int64_t start, int) {
+    if (start != switchAt) return;
+    r.QueueParam(0, puncher::kParamTranspose, 1.);
+    r.QueueParam(0, puncher::kParamHold, 1.);
+  });
+  const std::vector<Ev> editor = RunDemo(length, [&](EngineRunner& r, int64_t start, int) {
+    if (start != switchAt) return;
+    puncher::LiveControls c;
+    c.actions = MIDISEQ_ACTION_TRANSPOSE | MIDISEQ_ACTION_HOLD;
+    r.SetLive(c, (1u << puncher::kParamTranspose) | (1u << puncher::kParamHold));
+  });
+  Check(host == editor && host != plain && Stuck(host) == 0,
+        "params: host automation and the same editor change play the same notes (and they change them)");
+}
+
+void an_editor_change_never_overwrites_a_host_value_it_did_not_touch()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  puncher::LiveControls played;
+  uint32_t fields = 0;
+  runner->QueueParam(10, puncher::kParamMute1, 1.);  // the host mutes voice 1
+  host.Block(*runner, kParamBlock);
+  runner->TakeHostChanges(played, fields);
+  // the editor, not having seen it yet, mutes voice 2 and restates voice 1
+  // as unmuted: only the field it changed may land
+  puncher::LiveControls stale;
+  stale.mutedMask = 0x02;
+  runner->SetLive(stale, 1u << (puncher::kParamMute1 + 1));
+  host.Block(*runner, kParamBlock);
+  runner->QueueParam(0, puncher::kParamAccent, 0.5);  // publishes the controls as played
+  host.Block(*runner, kParamBlock);
+  const bool taken = runner->TakeHostChanges(played, fields);
+  Check(taken && played.mutedMask == 0x03 && played.accentAmount == 32.,
+        "params: an editor change of one mute keeps the host's other mute (no stale overwrite)");
+}
+
+void host_changes_are_published_and_editor_changes_are_not_echoed()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  puncher::LiveControls played;
+  uint32_t fields = 0;
+  puncher::LiveControls edit;
+  edit.mutedMask = 0x04;
+  runner->SetLive(edit, 1u << (puncher::kParamMute1 + 2));
+  host.Block(*runner, kParamBlock);
+  const bool editorEcho = runner->TakeHostChanges(played, fields);
+  runner->QueueParam(100, puncher::kParamHold, 1.);
+  runner->QueueParam(200, puncher::kParamSolo, 0.5);  // Voice 2 (plain 2)
+  host.Block(*runner, kParamBlock);
+  const bool hostTaken = runner->TakeHostChanges(played, fields);
+  const bool again = runner->TakeHostChanges(played, fields);
+  Check(!editorEcho && hostTaken &&
+          fields == ((1u << puncher::kParamHold) | (1u << puncher::kParamSolo)) &&
+          (played.actions & MIDISEQ_ACTION_HOLD) && played.solo == 1 && played.mutedMask == 0x04 && !again,
+        "params: host changes are published once with their fields; an editor change is never echoed");
+  // a 0-sample flush call (VST3 sends parameters that way while stopped)
+  runner->QueueParam(0, puncher::kParamAccent, 1.);
+  runner->FlushParams();
+  Check(runner->TakeHostChanges(played, fields) && played.accentAmount == 64.,
+        "params: points in a 0-sample flush call apply at once");
+}
+
 // === main ===================================================================
 
 int main(int argc, char** argv)
@@ -1522,6 +1743,11 @@ int main(int argc, char** argv)
   a_panic_sends_all_notes_off_on_every_used_channel_after_the_note_offs();
   host_input_is_stamped_with_the_step_sounding_at_its_sample();
   host_input_before_a_loop_wrap_in_its_block_stays_on_the_step_sounding();
+  a_mute_point_inside_a_block_takes_effect_at_its_own_sample();
+  every_point_in_a_block_applies_not_only_the_last();
+  host_automation_and_the_same_editor_change_play_the_same_notes();
+  an_editor_change_never_overwrites_a_host_value_it_did_not_touch();
+  host_changes_are_published_and_editor_changes_are_not_echoed();
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

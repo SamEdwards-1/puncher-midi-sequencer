@@ -175,6 +175,7 @@ target_include_directories(StateChunkTest PRIVATE
 target_compile_definitions(StateChunkTest PRIVATE
   PUNCHER_DOCUMENTS_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-engine-patches-v1.json"
   PUNCHER_FILES_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/file/fixtures/native-files-v1.json"
-  PUNCHER_STATE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/state-chunk-v2.b64")
+  PUNCHER_STATE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/state-chunk-v2.b64"
+  PUNCHER_PARAMETER_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/parameters-v1.txt")
 target_link_libraries(StateChunkTest PRIVATE ${_engine_libs})
 add_test(NAME StateChunkTest COMMAND StateChunkTest)

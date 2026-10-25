@@ -39,6 +39,14 @@
  *   (`previewStep`) carries the step's events, worked out here with the
  *   core's stepEvents as the browser's player does; native plays them out
  *   of the host's MIDI out while the host is stopped.
+ * - Host parameters (#430, plugin/HostParams.h): the actions, the four
+ *   mutes, solo and the accent amount are also the DAW's automatable
+ *   parameters. An editor change of one goes out as before (`actions`,
+ *   `listening`, `accentAmount`) and native turns it into the host gesture
+ *   that records automation. The host's automation of them comes back as a
+ *   `controls` message, which the editor adopts without sending anything
+ *   back (no loop); native sends one only when the value differs from what
+ *   it holds, so the host echoing an editor gesture reaches nobody.
  * - Instruments: a patch's `voice.program` is opaque data kept for
  *   round-trips with the browser app. The plugin emits no program or bank
  *   changes for it and instantiates no instrument (issue #425).
@@ -86,6 +94,8 @@ export type BridgeCapability =
   | "audition"
   /** host MIDI input forwarded as `input` messages, and `recording` kept (#428) */
   | "input"
+  /** the controls are host parameters; their automation arrives as `controls` (#430) */
+  | "hostParameters"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -177,6 +187,8 @@ export interface NativeControls {
   actions: EngineActions
   solo: VoiceIndex | null
   muted: VoiceIndex[]
+  /** 0 to 64; absent from a native before #430 */
+  accentAmount?: number
 }
 
 export interface ReadyMessage {
@@ -222,6 +234,9 @@ export type NativeMessage =
       auditioning?: boolean
     }
   | { type: "input"; events: InputWireEvent[] }
+  /** the controls as native holds them after the host automated one
+   * (#430): adopted, never answered */
+  | { type: "controls"; controls: NativeControls }
   | {
       type: "error"
       requestId: number | null
@@ -288,6 +303,18 @@ const isDots = (value: unknown, nullable: boolean) =>
   Array.isArray(value) &&
   value.length === 4 &&
   value.every((each) => isCount(each) || (nullable && each === null))
+const isControls = (value: unknown): value is NativeControls =>
+  isObject(value) &&
+  isActions(value.actions) &&
+  (value.solo === null || isVoice(value.solo)) &&
+  Array.isArray(value.muted) &&
+  value.muted.every(isVoice) &&
+  (value.accentAmount === undefined ||
+    (typeof value.accentAmount === "number" &&
+      Number.isFinite(value.accentAmount) &&
+      value.accentAmount >= 0 &&
+      value.accentAmount <= 64))
+
 const isByte = (value: unknown) => isCount(value) && value <= 255
 const isInputEvent = (value: unknown) =>
   isObject(value) &&
@@ -318,11 +345,7 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
         isCount(m.revision) &&
         isCount(m.epoch) &&
         (m.patch === null || isObject(m.patch)) &&
-        isObject(m.controls) &&
-        isActions(m.controls.actions) &&
-        (m.controls.solo === null || isVoice(m.controls.solo)) &&
-        Array.isArray(m.controls.muted) &&
-        m.controls.muted.every(isVoice) &&
+        isControls(m.controls) &&
         (m.recording === undefined ||
           (isObject(m.recording) &&
             typeof m.recording.armed === "boolean" &&
@@ -362,6 +385,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
       return Array.isArray(m.events) && m.events.every(isInputEvent)
         ? (m as unknown as NativeMessage)
         : null
+    case "controls":
+      return isControls(m.controls) ? (m as unknown as NativeMessage) : null
     case "error":
       return (m.requestId === null || isCount(m.requestId)) &&
         typeof m.code === "string" &&

@@ -22,7 +22,11 @@
 //            i8 solo (-1..3), u8 muted mask (bits 0..3), u8 selected voice
 //            (0..3), u8 send modulation CCs (0/1), f64 accent (0..64)
 //     'PARM' (required): u32 count, then count x (u32 id, f64 value) host
-//            parameters; 0 today (kNumParams), unknown ids ignored (#430)
+//            parameters (#430, HostParams.h): every parameter by ID, its
+//            plain value. On restore PARM wins over CTRL for the controls a
+//            parameter mirrors; an unknown id (a newer build's) is ignored,
+//            a missing one (an older build's chunk) keeps CTRL's value, so
+//            adding a parameter needs no version bump. IDs are frozen.
 //     'RUNT' (optional): the engine's stopped runtime, an MSQB restore
 //            message (midiseq_engine_snapshot_export): RNG, actions,
 //            navigation direction, selected voice. Never held notes or a

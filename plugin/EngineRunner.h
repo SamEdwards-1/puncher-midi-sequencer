@@ -9,7 +9,8 @@
 //   Service: destroy    ◀─retired ring──── the previous patch
 //   SubmitRestore: create ──pending engine▶ release notes, replace the engine
 //   Service: destroy    ◀─retired engine── the engine a restore replaced
-//   SetControls/Listening/QueueStep/RequestPanic/RequestReset: atomics
+//   SetLive (fields + seqlock)/QueueStep/RequestPanic/RequestReset: atomics
+//   TakeHostChanges ◀─played controls──── host automation applied (#430)
 //   RequestRuntimeExport ─────────────────▶ lends the engine at a stopped
 //   TakeRuntimeExport: export ◀─the engine─ block end, untouched until returned
 //   SubmitAudition: one shared slot ───────▶ copied at the next block (#428)
@@ -61,14 +62,26 @@
 //   transport, same patch and controls => same MIDI, in real time and
 //   offline (L8), whether or not the main thread ever runs. A reset the
 //   engine refuses (a note still held: a bug) is counted as restartsUnseeded.
-// - Mute and solo (SetListening) filter the output; the engine still runs
+// - Mute and solo (SetLive) filter the output; the engine still runs
 //   every voice. Approved deviation from the browser, which disables the
 //   voice in its patch: there a muted voice draws no random numbers and
 //   doesn't advance its note cursor, so muting one voice can change the
 //   others' random choices and where the voice resumes. Here a mute changes
 //   nothing but what is heard (the prepared engine patch can't be edited
 //   natively without a new ABI). Note-offs of notes already sounding still
-//   go out, and CCs aren't per voice (same as the browser).
+//   go out, and CCs aren't per voice (same as the browser). Host automation
+//   drives the very same fields (#430).
+// - Host parameters (#430, HostParams.h): the process thread owns the
+//   controls as played (mLive). Two writers reach it, in arrival order: the
+//   editor's field sets (SetLive, taken at a block start; only the fields
+//   the editor changed) and the host's parameter queue (QueueParam, every
+//   point applied at its own sample: the render is split there, so the
+//   granularity is the sample, bounded by kMaxBlockParams points a block).
+//   What the host changed is published back (TakeHostChanges) for the
+//   editor and the saved state; nothing published goes back to the host,
+//   so automation can't loop. An action/accent change reaches the engine
+//   with midiseq_engine_set_controls between the two renders; an event
+//   exactly at the split sample is rendered after the change.
 // - Bounded per block: at most kMaxBlockEvents messages out (iPlug2's VST3
 //   MIDI queue holds 512 without growing), kRealtimeUnitBudget work units in
 //   real time (offline: no budget; the host waits), and kPendingEvents
@@ -88,10 +101,12 @@
 //   the last stopped state; while the host plays, nothing new is exported.
 #pragma once
 
+#include "HostParams.h"
 #include "HostTransport.h"
 #include "midiseq_engine.h"
 
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -126,13 +141,49 @@ struct InputEvent
   uint64_t epoch;     // the transport epoch at that sample
 };
 
-/** Performance controls as the editor sets them (EditorBridge's BridgeControls). */
-struct RunnerControls
+/**
+ * Performance controls as the process thread plays them (#430): what the
+ * editor sets (EditorBridge's BridgeControls) and the host automates
+ * (HostParams.h). Fields are addressed by a mask: host parameter ID i is bit
+ * i (Hold..Transpose 0-3, Mute 1-4 4-7, Solo 8, Accent 9), the selected
+ * voice, which has no parameter, is kFieldSelectedVoice.
+ */
+struct LiveControls
 {
-  uint8_t actions = 0;        // MIDISEQ_ACTION_* bits that are on
+  uint8_t actions = 0;        // MIDISEQ_ACTION_* bits that are on (bit i = parameter i)
+  uint8_t mutedMask = 0;      // bit v = voice v muted
+  int8_t solo = -1;           // -1 none, else 0..3
   uint8_t selectedVoice = 0;  // 0..3
-  double accentAmount = 20.;
+  double accentAmount = 20.;  // 0..64, whole steps when the host set it
 };
+constexpr uint32_t kFieldSelectedVoice = 1u << 10;
+constexpr uint32_t kParamFields = (1u << kHostParamCount) - 1u;
+constexpr uint32_t kAllLiveFields = kParamFields | kFieldSelectedVoice;
+
+/** Parameter `id`'s plain value in `c` (HostParams.h ranges). */
+inline int LivePlain(const LiveControls& c, uint32_t id)
+{
+  if (id <= kParamTranspose) return (c.actions >> id) & 1;
+  if (id < kParamSolo) return (c.mutedMask >> (id - kParamMute1)) & 1;
+  if (id == kParamSolo) return c.solo + 1;
+  return static_cast<int>(std::lround(c.accentAmount));
+}
+
+/** Sets parameter `id` of `c` to `plain` (already in range). */
+inline void SetLivePlain(LiveControls& c, uint32_t id, int plain)
+{
+  if (id <= kParamTranspose)
+    c.actions = static_cast<uint8_t>(plain ? c.actions | (1u << id) : c.actions & ~(1u << id));
+  else if (id < kParamSolo)
+  {
+    const uint32_t bit = 1u << (id - kParamMute1);
+    c.mutedMask = static_cast<uint8_t>(plain ? c.mutedMask | bit : c.mutedMask & ~bit);
+  }
+  else if (id == kParamSolo)
+    c.solo = static_cast<int8_t>(plain - 1);
+  else
+    c.accentAmount = plain;
+}
 
 /** Written by the process thread, read anywhere (diagnostics, report, probe). */
 struct RunnerStats
@@ -181,6 +232,10 @@ struct RunnerStats
   std::atomic<uint64_t> loanDelayedBlocks{0}; // the host played while the engine was lent
   std::atomic<uint64_t> queuedApplied{0};
   std::atomic<uint64_t> queuedStale{0};
+  std::atomic<uint64_t> paramChanges{0};      // host parameter points applied (#430)
+  std::atomic<uint64_t> paramSplits{0};       // renders split at a point inside a block
+  std::atomic<uint64_t> paramLate{0};         // over kMaxBlockParams: applied at the block end
+  std::atomic<uint64_t> controlEdits{0};      // editor/restore field sets adopted
   std::atomic<uint64_t> engineErrors{0};      // an ABI call failed; should stay 0
   std::atomic<uint64_t> epoch{0};             // +1 on every transport discontinuity
   std::atomic<uint32_t> sounding{0};          // keys owned: sent and not yet released
@@ -234,10 +289,22 @@ public:
    * dropped. Works before the first patch (an editor never opened).
    */
   MidiseqResult SubmitRestore(MidiseqPatch*& patch, MidiseqSnapshot*& snapshot, uint32_t seed);
-  void SetControls(const RunnerControls& controls);
-  /** Voices whose note-ons are not sent: the muted ones, and all but `solo`
-   *  (-1 none). Not the browser's mechanism; see the invariants above. */
-  void SetListening(uint8_t mutedMask, int solo);
+  /**
+   * The editor's (or a restore's) performance controls (#430): only the
+   * `fields` named take effect, at the process thread's next block start, so
+   * a host automation value the control side hasn't seen yet is never
+   * overwritten by a field the editor didn't change. Masks accumulate until
+   * the process thread takes them. Mute and solo silence note-ons (not the
+   * browser's mechanism; see the invariants above).
+   */
+  void SetLive(const LiveControls& values, uint32_t fields);
+  /**
+   * Host parameter changes the process thread applied since the last call
+   * (#430): `fields` gets their mask bits (parameter ID i = bit i) and
+   * `values` the controls as played after the last block. False when none.
+   * Control side (PuncherDev::OnIdle), lock-free.
+   */
+  bool TakeHostChanges(LiveControls& values, uint32_t& fields);
   void SetSendModulationCCs(bool send);
   /** Queues `step` if the transport is still at `epoch` at the next block. */
   void QueueStep(uint8_t step, uint64_t epoch);
@@ -287,6 +354,19 @@ public:
    * the next Process with frames > 0, which stamps and forwards it.
    */
   void QueueInput(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2);
+  /**
+   * One point of the host's parameter queue (#430) for the block about to
+   * be processed: parameter `id` (HostParams.h) takes `normalized` at
+   * `offset`. Every point is kept (up to kMaxBlockParams per block), and the
+   * next Process applies each at its sample: the render is split there, so
+   * events from that sample on see the new value. A 0-sample block (VST3's
+   * parameter flush) or a bypassed block applies them at once. Unknown ids
+   * are ignored. No allocation, no lock.
+   */
+  void QueueParam(int32_t offset, uint32_t id, double normalized);
+  /** A process call with no Process (0 samples, bypass with no event list):
+   *  applies the queued points and editor fields now and publishes them. */
+  void FlushParams();
 
   /**
    * One block of `frames` samples. Writes at most min(capacity,
@@ -305,6 +385,13 @@ private:
   {
     MidiseqEvent event;
     bool immediate;  // a note-off from a release that didn't fit: offset 0 next block
+  };
+  /** One host parameter point this block (QueueParam, #430). */
+  struct ParamPoint
+  {
+    int32_t offset;
+    uint32_t id;
+    int plain;
   };
 
   template <typename T, int N>
@@ -340,11 +427,24 @@ private:
 
   // process thread
   void AdoptPending();
-  void ApplyControls(MidiseqEngine* engine, bool force);
+  /** Takes the editor's field sets into mLive (block start, flush blocks). */
+  void TakeControlEdits();
+  /** One host point into mLive. */
+  void ApplyParam(const ParamPoint& point);
+  /** Every queued point (no render to split: flush, bypass, stopped). */
+  void ApplyAllParams();
+  /** Gives mLive's actions/voice/accent to the engine if they changed. */
+  void ApplyEngineControls();
+  void UpdateSilenced();
+  /** RenderSegment, split at each host point inside the segment (#430). */
+  void RenderWithParams(const TransportSegment& segment, double beatsPerSample, uint32_t& budget);
+  void PublishLive();
   void Start(double beat);
   void ReleaseAt(int32_t offset, bool panic);
   void FlushPending(const TransportSegment& segment, double beatsPerSample);
-  void RenderSegment(const TransportSegment& segment, double beatsPerSample, uint32_t& budget);
+  /** `endBeat` < 0: the segment's end. Else render to that beat (a split). */
+  void RenderSegment(const TransportSegment& segment, double beatsPerSample, uint32_t& budget,
+                     double endBeat = -1.);
   void Place(const MidiseqEvent& event, const TransportSegment& segment, double beatsPerSample);
   /** `owner` 0 = the engine's own bit for the event's voice. */
   bool Emit(const MidiseqEvent& event, int32_t offset, uint8_t owner = 0);
@@ -370,11 +470,18 @@ private:
   std::atomic<MidiseqEngine*> mRetiredEngine{nullptr};
   Ring<MidiseqPatch*, 16> mRetiredPatches;
 
-  // control -> process requests and settings
+  // control -> process: the editor's controls (SetLive). A seqlock over the
+  // values, and the fields to take from them, OR-ed until taken.
   std::atomic<uint32_t> mControlsGeneration{0};  // seqlock: odd while writing
-  std::atomic<uint32_t> mControlsWord{0};        // actions | selectedVoice << 4
+  std::atomic<uint32_t> mControlsWord{0};        // PackLive
   std::atomic<double> mControlsAccent{20.};
-  std::atomic<uint8_t> mSilencedVoices{0};
+  std::atomic<uint32_t> mControlFields{0};
+  // process -> control: the controls as played, and the fields the host
+  // changed since TakeHostChanges (same seqlock shape, one writer each way)
+  std::atomic<uint32_t> mPlayedGeneration{0};
+  std::atomic<uint32_t> mPlayedWord{0};
+  std::atomic<double> mPlayedAccent{20.};
+  std::atomic<uint32_t> mHostFields{0};
   std::atomic<bool> mSendModulationCCs{false};
   std::atomic<uint64_t> mQueued{0};              // 0 none, else (epoch + 1) << 8 | step
   std::atomic<bool> mPanicRequested{false};
@@ -404,7 +511,7 @@ private:
   // control side only
   bool mCreated = false;
   uint32_t mSeed = kSeed;
-  RunnerControls mControls;
+  double mCreateAccent = 20.;  // the last accent SetLive sent: a new engine's config
 
   // process thread only
   MidiseqEngine* mActive = nullptr;
@@ -412,13 +519,22 @@ private:
   bool mSuspended = false;         // panicked: wait for the next restart
   bool mReleaseOwed = false;       // a release that didn't fit, or one requested
   bool mOffline = false;           // this block is kOffline (the host waits)
-  uint32_t mAppliedControls = 0xFFFFFFFFu;
+  LiveControls mLive;                // the controls as played (#430)
+  bool mEngineControlsDirty = true;  // actions/voice/accent not yet given to mActive
+  // this block's host parameter points, sorted by offset (QueueParam)
+  static constexpr int kMaxBlockParams = 256;
+  ParamPoint mParams[kMaxBlockParams] = {};
+  int mParamCount = 0;
+  int mParamNext = 0;
+  int mLateParams[kHostParamCount] = {};  // past kMaxBlockParams: the last value per id
+  uint32_t mLateParamMask = 0;
+  uint32_t mHostChangedFields = 0;   // published at the block end
   HostTransport mTransport;
   MidiOut* mOut = nullptr;
   int mOutCapacity = 0;
   int mOutCount = 0;
   int32_t mStep = -1;
-  uint8_t mSilenced = 0;
+  uint8_t mSilenced = 0;             // from mLive: muted voices, all but the solo
   bool mSendMod = false;
   // note ownership (the AllOutDedupe port, see the invariants)
   uint32_t mSoundingTotal = 0;          // keys with an owner

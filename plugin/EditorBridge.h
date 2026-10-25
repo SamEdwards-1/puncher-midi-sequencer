@@ -77,6 +77,13 @@ struct BridgeControls
   bool sendModulationCCs = false;
 };
 
+/** Host parameter `id`'s plain value in `c` (HostParams.h ranges, #430). */
+int ControlPlain(const BridgeControls& c, uint32_t id);
+/** Sets host parameter `id` of `c` to `plain`, clamped to its range. */
+void SetControlPlain(BridgeControls& c, uint32_t id, int plain);
+/** The fields EngineRunner plays (SetLive). */
+LiveControls ToLive(const BridgeControls& c);
+
 /** What a transport snapshot shows besides the position (#428). */
 struct TransportDisplay
 {
@@ -108,6 +115,7 @@ struct BridgeCounters
   uint64_t rejected = 0;
   uint64_t resyncs = 0;
   uint64_t restores = 0;
+  uint64_t hostChanges = 0;  // host automation adopted into the controls (#430)
 };
 
 struct SavedState;       // StateChunk.h (#429)
@@ -169,6 +177,26 @@ public:
   /** True once per panic request; PuncherDev hands it to the process thread. */
   bool TakePanic();
 
+  /**
+   * Host parameters (#430) the editor changed since the last call: bit i =
+   * parameter i (HostParams.h), set only when an editor message changed the
+   * value. PuncherDev turns each into a host gesture (begin, perform, end),
+   * so the DAW records automation. Host changes never set a bit, so the
+   * host's own automation is never sent back to it.
+   */
+  uint32_t TakeEditedParams();
+  /**
+   * The host changed `fields` (EngineRunner::TakeHostChanges); `played` is
+   * what the process thread plays. Adopts the fields that differ from the
+   * controls here and, when any did and an editor is connected, appends a
+   * `controls` message (the editor adopts it without sending it back).
+   * Never touches the runner (it already plays them) or the host. True when
+   * the controls changed (the saved state is then republished).
+   */
+  bool AdoptHostControls(const LiveControls& played, uint32_t fields, std::vector<std::string>& out);
+  /** The editor's `controls` message: the controls as native holds them. */
+  std::string ControlsMessage() const;
+
   /** What SerializeState saves (#429): document, controls, seed and the
    *  engine's last stopped runtime (ServiceRuntime). Never touches the
    *  engine. Control side. */
@@ -205,7 +233,11 @@ public:
 private:
   void Hello(const Json& body, std::vector<std::string>& out);
   void HandlePatch(const Json& body, const Json& requestId, std::vector<std::string>& out);
-  void PushControls();
+  /** Hands the controls' `fields` to the runner (EngineRunner::SetLive). */
+  void SendLive(uint32_t fields);
+  /** An editor change of `fields`: to the runner, and the parameters among
+   *  them marked for a host gesture. */
+  void EditorChanged(uint32_t fields);
   void Reject(const Json& requestId, const char* code, const std::string& message,
               std::vector<std::string>& out);
   void ResyncOnce(std::vector<std::string>& out);
@@ -222,6 +254,7 @@ private:
   uint64_t mEpoch = 0;
   int64_t mResyncedAt = -1;  // the revision a resync was last sent at
   bool mPanicPending = false;
+  uint32_t mEditedParams = 0;  // TakeEditedParams
   RecordState mRecording;  // survives Disconnect and hello: a closed editor's take
   Json mPatch;  // null until the first accepted patch
   BridgeControls mControls;

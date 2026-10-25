@@ -143,10 +143,20 @@ describe("the bridge handshake", () => {
         beat: 1,
         voiceDots: [0, 1],
       },
+      // #430: host automation with an accent off the parameter's range
+      {
+        type: "controls",
+        controls: {
+          actions: { hold: false, sync: false, flip: false, transpose: false },
+          solo: null,
+          muted: [],
+          accentAmount: 65,
+        },
+      },
     ])
       bridge.push(bad as never)
     expect(seen).toEqual([])
-    expect(result.connection.dropped).toBe(8)
+    expect(result.connection.dropped).toBe(9)
   })
 
   it("refuses an audition native would refuse, and plays one it accepts", async () => {

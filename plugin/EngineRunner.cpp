@@ -1,7 +1,8 @@
 // The engine on the process thread (#427, #428); the contract is in
 // EngineRunner.h.
 //
-// Sections: === Control side === · === Process thread: block === ·
+/// Sections: === Control side === · === Process thread: block === ·
+// === Process thread: controls and host parameters (#430) === ·
 // === Process thread: start and release === · === Process thread: events ===
 // · === Process thread: audition and input ===
 #include "EngineRunner.h"
@@ -26,6 +27,10 @@ constexpr uint8_t kAllActions =
 // beats come through floating-point sums, and an event exactly on a block
 // boundary must land at the next block's offset 0, never at frames - 1.
 constexpr double kBoundaryEpsilon = 1e-6;
+// A render split at a host parameter point (#430) stops this many beats
+// short of the point: midiseq_engine_render includes events at its target
+// beat, and an event on the point's sample must hear the new value.
+constexpr double kSplitEpsilonBeats = 1e-9;
 
 uint8_t Clamp7(double value)
 {
@@ -59,7 +64,7 @@ MidiseqEngine* EngineRunner::CreateEngine(MidiseqPatch** patch, uint32_t seed)
   config.abi_version = MIDISEQ_ABI_VERSION;
   config.seed = seed;
   config.event_capacity = kEngineEvents;
-  config.accent_amount = mControls.accentAmount;
+  config.accent_amount = mCreateAccent;
   MidiseqEngine* engine = nullptr;
   if (midiseq_engine_create(&config, patch, &engine) != MIDISEQ_OK) return nullptr;
   return engine;
@@ -127,25 +132,66 @@ MidiseqResult EngineRunner::SubmitRestore(MidiseqPatch*& patch, MidiseqSnapshot*
   return MIDISEQ_OK;
 }
 
-void EngineRunner::SetControls(const RunnerControls& controls)
+// The seqlock word both ways (#430): actions | muted << 4 | (solo + 1) << 8
+// | selectedVoice << 11; the accent travels beside it as a double.
+static uint32_t PackLive(const LiveControls& c)
 {
-  mControls = controls;
-  const uint32_t word = (controls.actions & kAllActions) |
-                        static_cast<uint32_t>(controls.selectedVoice & 3u) << 4;
-  // seqlock, one writer: odd while the two fields change
+  return (c.actions & kAllActions) | static_cast<uint32_t>(c.mutedMask & 0x0Fu) << 4 |
+         static_cast<uint32_t>((c.solo + 1) & 7) << 8 |
+         static_cast<uint32_t>(c.selectedVoice & 3u) << 11;
+}
+
+static LiveControls UnpackLive(uint32_t word, double accent)
+{
+  LiveControls c;
+  c.actions = static_cast<uint8_t>(word & kAllActions);
+  c.mutedMask = static_cast<uint8_t>((word >> 4) & 0x0Fu);
+  const int solo = static_cast<int>((word >> 8) & 7u) - 1;
+  c.solo = static_cast<int8_t>(solo > 3 ? -1 : solo);
+  c.selectedVoice = static_cast<uint8_t>((word >> 11) & 3u);
+  c.accentAmount = accent;
+  return c;
+}
+
+void EngineRunner::SetLive(const LiveControls& values, uint32_t fields)
+{
+  fields &= kAllLiveFields;
+  if (!fields) return;
+  if (fields & (1u << kParamAccent)) mCreateAccent = values.accentAmount;
+  // seqlock, one writer: odd while the two values change. The fields are
+  // OR-ed in after the values, so the process thread never takes a field
+  // before its value; it may take a newer value for an older field, which
+  // is still the editor's latest word on that field.
   const uint32_t generation = mControlsGeneration.load(std::memory_order_relaxed);
   mControlsGeneration.store(generation + 1, std::memory_order_relaxed);
   std::atomic_thread_fence(std::memory_order_release);
-  mControlsWord.store(word, std::memory_order_relaxed);
-  mControlsAccent.store(controls.accentAmount, std::memory_order_relaxed);
+  mControlsWord.store(PackLive(values), std::memory_order_relaxed);
+  mControlsAccent.store(values.accentAmount, std::memory_order_relaxed);
   mControlsGeneration.store(generation + 2, std::memory_order_release);
+  mControlFields.fetch_or(fields, std::memory_order_release);
 }
 
-void EngineRunner::SetListening(uint8_t mutedMask, int solo)
+bool EngineRunner::TakeHostChanges(LiveControls& values, uint32_t& fields)
 {
-  uint8_t silenced = mutedMask & 0x0F;
-  if (solo >= 0 && solo < 4) silenced |= static_cast<uint8_t>(~(1u << solo) & 0x0Fu);
-  mSilencedVoices.store(silenced, std::memory_order_relaxed);
+  if (!mHostFields.load(std::memory_order_acquire)) return false;
+  // the fields first, then the values: a block publishing in between only
+  // makes the values newer (the latest as played), and its own fields wait
+  // for the next call
+  fields = mHostFields.exchange(0, std::memory_order_acq_rel);
+  for (int attempt = 0; attempt < 1024; attempt++)
+  {
+    const uint32_t generation = mPlayedGeneration.load(std::memory_order_acquire);
+    if (generation & 1u) continue;
+    const uint32_t word = mPlayedWord.load(std::memory_order_relaxed);
+    const double accent = mPlayedAccent.load(std::memory_order_relaxed);
+    std::atomic_thread_fence(std::memory_order_acquire);
+    if (mPlayedGeneration.load(std::memory_order_relaxed) != generation) continue;
+    values = UnpackLive(word, accent);
+    return fields != 0;
+  }
+  // the process thread kept writing: give the fields back for the next tick
+  mHostFields.fetch_or(fields, std::memory_order_relaxed);
+  return false;
 }
 
 void EngineRunner::SetSendModulationCCs(bool send)
@@ -274,7 +320,7 @@ void EngineRunner::AdoptPending()
     }
     mActive = next;
     mStarted = false;
-    mAppliedControls = 0xFFFFFFFFu;
+    mEngineControlsDirty = true;  // the new engine gets the controls as played
     mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);
   }
   if (!mActive) return;
@@ -298,30 +344,164 @@ void EngineRunner::AdoptPending()
       mRetiredPatches.Push(patch);  // the previous patch (or, on error, the refused one)
     }
   }
-  ApplyControls(mActive, false);
+  ApplyEngineControls();
 }
 
-void EngineRunner::ApplyControls(MidiseqEngine* engine, bool force)
+// === Process thread: controls and host parameters (#430) ===================
+
+void EngineRunner::TakeControlEdits()
 {
-  if (!engine) return;
+  const uint32_t fields = mControlFields.exchange(0, std::memory_order_acquire);
+  if (!fields) return;
   const uint32_t generation = mControlsGeneration.load(std::memory_order_acquire);
-  if (generation & 1u) return;  // mid-write: next block
-  if (!force && generation == mAppliedControls) return;
   const uint32_t word = mControlsWord.load(std::memory_order_relaxed);
   const double accent = mControlsAccent.load(std::memory_order_relaxed);
   std::atomic_thread_fence(std::memory_order_acquire);
-  if (mControlsGeneration.load(std::memory_order_relaxed) != generation) return;
+  if ((generation & 1u) || mControlsGeneration.load(std::memory_order_relaxed) != generation)
+  {
+    // mid-write: the fields wait for the next block (this thread never waits)
+    mControlFields.fetch_or(fields, std::memory_order_relaxed);
+    return;
+  }
+  const LiveControls edit = UnpackLive(word, accent);
+  for (uint32_t id = 0; id < kHostParamCount; id++)
+    if (fields & (1u << id)) SetLivePlain(mLive, id, LivePlain(edit, id));
+  // the editor's accent is taken as sent (the browser rounds it already)
+  if (fields & (1u << kParamAccent)) mLive.accentAmount = edit.accentAmount;
+  if (fields & kFieldSelectedVoice) mLive.selectedVoice = edit.selectedVoice;
+  if (fields & ((1u << kParamAccent) | kFieldSelectedVoice | 0x0Fu)) mEngineControlsDirty = true;
+  UpdateSilenced();
+  mStats.controlEdits.fetch_add(1, std::memory_order_relaxed);
+}
+
+void EngineRunner::UpdateSilenced()
+{
+  uint8_t silenced = mLive.mutedMask & 0x0F;
+  if (mLive.solo >= 0 && mLive.solo < 4) silenced |= static_cast<uint8_t>(~(1u << mLive.solo) & 0x0Fu);
+  mSilenced = silenced;
+}
+
+void EngineRunner::ApplyParam(const ParamPoint& point)
+{
+  if (LivePlain(mLive, point.id) != point.plain)
+  {
+    SetLivePlain(mLive, point.id, point.plain);
+    if (point.id <= kParamTranspose || point.id == kParamAccent) mEngineControlsDirty = true;
+    else UpdateSilenced();
+  }
+  // published even when unchanged: the control side compares with its own
+  // view, which may still hold an editor value this point overrode
+  mHostChangedFields |= 1u << point.id;
+  mStats.paramChanges.fetch_add(1, std::memory_order_relaxed);
+}
+
+void EngineRunner::ApplyAllParams()
+{
+  while (mParamNext < mParamCount) ApplyParam(mParams[mParamNext++]);
+  for (uint32_t id = 0; mLateParamMask && id < kHostParamCount; id++)
+  {
+    if (!(mLateParamMask & (1u << id))) continue;
+    mLateParamMask &= ~(1u << id);
+    ApplyParam({0, id, mLateParams[id]});
+  }
+  mParamCount = mParamNext = 0;
+}
+
+void EngineRunner::ApplyEngineControls()
+{
+  if (!mActive || !mEngineControlsDirty) return;
   MidiseqControls c{};
   c.struct_size = sizeof(MidiseqControls);
   c.present = kAllActions;
-  c.values = static_cast<uint8_t>(word & kAllActions);
-  c.selected_voice = static_cast<uint8_t>((word >> 4) & 3u);
+  c.values = static_cast<uint8_t>(mLive.actions & kAllActions);
+  c.selected_voice = mLive.selectedVoice;
   c.has_accent = 1;
-  c.accent_amount = accent;
-  if (midiseq_engine_set_controls(engine, &c) != MIDISEQ_OK)
+  c.accent_amount = mLive.accentAmount;
+  if (midiseq_engine_set_controls(mActive, &c) != MIDISEQ_OK)
     mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
-  mAppliedControls = generation;
+  mEngineControlsDirty = false;
   mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);  // actions, voice: in the runtime
+}
+
+void EngineRunner::PublishLive()
+{
+  if (!mHostChangedFields) return;
+  const uint32_t generation = mPlayedGeneration.load(std::memory_order_relaxed);
+  mPlayedGeneration.store(generation + 1, std::memory_order_relaxed);
+  std::atomic_thread_fence(std::memory_order_release);
+  mPlayedWord.store(PackLive(mLive), std::memory_order_relaxed);
+  mPlayedAccent.store(mLive.accentAmount, std::memory_order_relaxed);
+  mPlayedGeneration.store(generation + 2, std::memory_order_release);
+  mHostFields.fetch_or(mHostChangedFields, std::memory_order_release);
+  mHostChangedFields = 0;
+}
+
+void EngineRunner::QueueParam(int32_t offset, uint32_t id, double normalized)
+{
+  if (id >= kHostParamCount) return;
+  const int plain = ParamPlain(id, normalized);
+  if (mParamCount >= kMaxBlockParams)
+  {
+    // past the bound: the last value per parameter, applied at the block end
+    mLateParams[id] = plain;
+    mLateParamMask |= 1u << id;
+    mStats.paramLate.fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  // insertion by offset, stable: the host gives each parameter's points in
+  // order, one parameter after another
+  int i = mParamCount++;
+  if (offset < 0) offset = 0;
+  while (i > 0 && mParams[i - 1].offset > offset)
+  {
+    mParams[i] = mParams[i - 1];
+    i--;
+  }
+  mParams[i] = {offset, id, plain};
+}
+
+void EngineRunner::FlushParams()
+{
+  // as in Process: a lent engine is not touched; its controls wait (dirty)
+  const bool lent = mLoan.load(std::memory_order_acquire) == kLoanLent;
+  MidiseqEngine* const held = mActive;
+  if (lent) mActive = nullptr;
+  TakeControlEdits();
+  ApplyAllParams();
+  ApplyEngineControls();
+  PublishLive();
+  mActive = held;
+}
+
+void EngineRunner::RenderWithParams(const TransportSegment& segment, double beatsPerSample,
+                                    uint32_t& budget)
+{
+  TransportSegment part = segment;
+  while (mParamNext < mParamCount && mParams[mParamNext].offset < segment.to)
+  {
+    const int32_t at = mParams[mParamNext].offset > part.from ? mParams[mParamNext].offset : part.from;
+    if (at > part.from)
+    {
+      // up to just short of the point's sample: the engine renders events at
+      // its target beat too, and one exactly on the point belongs after it
+      TransportSegment head = part;
+      head.to = at;
+      const double split = part.beat + (at - part.from) * beatsPerSample;
+      RenderSegment(head, beatsPerSample, budget, split - kSplitEpsilonBeats);
+      part.beat = split;
+      part.from = at;
+      part.restart = false;
+      mStats.paramSplits.fetch_add(1, std::memory_order_relaxed);
+    }
+    // every point on this sample, then the engine hears the result once
+    while (mParamNext < mParamCount && mParams[mParamNext].offset <= at)
+      ApplyParam(mParams[mParamNext++]);
+    ApplyEngineControls();
+    // what the head deferred past its end lands in the rest of the segment,
+    // after the change (a muted voice's note-on there is filtered)
+    FlushPending(part, beatsPerSample);
+  }
+  RenderSegment(part, beatsPerSample, budget);
 }
 
 int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOut* out, int capacity)
@@ -331,7 +511,7 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mOutCount = 0;
   mOffline = offline;
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
-  mSilenced = mSilencedVoices.load(std::memory_order_relaxed);
+  TakeControlEdits();  // the editor's, before this block's host points (#430)
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
   mMarkCount = 0;
   mReleaseCount = 0;
@@ -358,6 +538,9 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     // snapshot's release writes note-offs) wait for a real block, and so
     // does the host MIDI input queued for it. HostTransport plans nothing.
     if (panic) mPanicRequested.store(true, std::memory_order_release);
+    // VST3's parameter flush: the points apply now (no render to split)
+    ApplyAllParams();
+    if (!lent) ApplyEngineControls();
     Finish();
     mActive = held;
     return 0;
@@ -440,8 +623,11 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
           mStats.queuedStale.fetch_add(1, std::memory_order_relaxed);
       }
     }
-    RenderSegment(segment, plan.beatsPerSample, budget);
+    RenderWithParams(segment, plan.beatsPerSample, budget);
   }
+  // points after the last segment, or in a stopped block: at the block end
+  ApplyAllParams();
+  ApplyEngineControls();
   if (mAuditioning) RenderAudition(frames, plan.beatsPerSample);
   StampInputs(plan);
   Finish();
@@ -495,6 +681,10 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mCarriedMark.step = -1;  // no StampInputs follows to carry the release
   mReleaseCount = 0;
   mSuspended = false;
+  // bypassed, the host's points still set the controls (#430)
+  TakeControlEdits();
+  ApplyAllParams();
+  ApplyEngineControls();
   Finish();
   mActive = held;
   return mOutCount;
@@ -522,6 +712,7 @@ void EngineRunner::Finish()
   mStats.playingDots.store(dots ? mPlayingDots : 0xFFFFFFFFu, std::memory_order_relaxed);
   mStats.dotsValid.store(dots, std::memory_order_relaxed);
   mStats.auditioning.store(mAuditioning, std::memory_order_relaxed);
+  PublishLive();
 }
 
 // === Process thread: start and release ======================================
@@ -629,10 +820,11 @@ void EngineRunner::FlushPending(const TransportSegment& segment, double beatsPer
 }
 
 void EngineRunner::RenderSegment(const TransportSegment& segment, double beatsPerSample,
-                                 uint32_t& budget)
+                                 uint32_t& budget, double endBeat)
 {
   if (!mActive || !mStarted) return;
-  const double end = segment.beat + (segment.to - segment.from) * beatsPerSample;
+  const double end =
+    endBeat >= 0. ? endBeat : segment.beat + (segment.to - segment.from) * beatsPerSample;
   for (;;)
   {
     MidiseqCapacity capacity{};

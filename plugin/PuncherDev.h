@@ -54,7 +54,9 @@
 
 using namespace iplug;
 
-const int kNumParams = 0;
+// The host parameters (#430): the frozen table in HostParams.h, mirrored by
+// the editor's controls (EditorBridge). README "Host parameters".
+const int kNumParams = static_cast<int>(puncher::kHostParamCount);
 const int kNumPresets = 0;
 
 /** Counters and the last ProcessContext, written on the process thread and
@@ -160,6 +162,13 @@ private:
    *  recorder is armed (EditorBridge::Recording), for the next editor to
    *  record; otherwise dropped (counted, inputUndelivered). */
   std::vector<std::string> TakeInputMessages();
+  /** Host automation the process thread applied (#430) into the bridge's
+   *  controls: `controls` messages for a connected editor in `out`, and the
+   *  saved state republished. OnIdle; the probe's drain. */
+  void ServiceHostParameters(std::vector<std::string>& out);
+  /** The editor changed host parameters (EditorBridge::TakeEditedParams):
+   *  one begin/perform/end gesture each, so the DAW records automation. */
+  void SendHostGestures(uint32_t edited);
   /** The transport snapshot the editor gets (OnIdle; the probe). */
   std::string TransportSnapshot() const;
 
@@ -238,6 +247,8 @@ private:
   uint64_t mPublishedAccepted = 0;
   uint64_t mPublishedRestores = 0;
   uint64_t mPublishedRuntime = 0;  // EditorBridge::RuntimeChanges()
+  uint64_t mPublishedHostChanges = 0;  // BridgeCounters::hostChanges (#430)
+  uint64_t mHostGestures = 0;          // begin/perform/end sent to the host (#430)
   bool mPublishedOnce = false;
   int mInstanceNumber = 0;
   uint64_t mLastPushMs = 0;

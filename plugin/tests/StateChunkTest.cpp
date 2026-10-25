@@ -10,6 +10,9 @@
 // Rewrite the frozen chunk only when the format changes on purpose (and
 // then bump kStateChunkVersion, keeping the old file as a legacy case):
 //   set PUNCHER_UPDATE_STATE_FIXTURE=1 and run StateChunkTest
+// The frozen host parameter table (#430, tests/fixtures/parameters-v1.txt)
+// is only ever extended, when a parameter is appended:
+//   set PUNCHER_UPDATE_PARAMETER_FIXTURE=1 and run StateChunkTest
 #include "StateChunk.h"
 
 #include <algorithm>
@@ -441,8 +444,12 @@ static void an_open_editor_adopts_a_restore_at_the_next_revision(const Json& doc
   PreparedRestore prepared;
   std::string error;
   std::vector<std::string> out;
-  Check(PrepareRestore(state, prepared, error) && bridge.Restore(prepared, out) && out.size() == 1,
-        "a restore while the editor is open sends it one patch");
+  // the patch, then the restored controls (#430: they are host parameters,
+  // so the editor must show them, not keep its own)
+  Check(PrepareRestore(state, prepared, error) && bridge.Restore(prepared, out) && out.size() == 2 &&
+          Json::parse(out[1], nullptr, false).value("type", "") == "controls" &&
+          Json::parse(out[1], nullptr, false)["controls"]["solo"] == 2,
+        "a restore while the editor is open sends it one patch, then the restored controls");
   const Json push = out.empty() ? Json() : Json::parse(out[0], nullptr, false);
   Check(push.value("type", "") == "patch" && push.value("revision", 0u) == 1u &&
           push["patch"] == demo["patch"],
@@ -495,6 +502,140 @@ static void a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bum
         "the frozen chunk from this build restores in a build one chunk version newer");
 }
 
+// === Host parameters (#430) =================================================
+// PARM holds every host parameter by ID. These are the saved-session side of
+// the frozen parameter contract: values win over CTRL, an older chunk without
+// a later parameter keeps CTRL's value, a newer chunk's unknown ID is
+// skipped, and the ID table itself never changes under a saved session.
+
+static std::string ParameterTable()
+{
+  static const char* const kKinds[] = {"toggle", "list", "integer"};
+  std::string out;
+  for (const HostParamInfo& p : kHostParams)
+  {
+    char line[160];
+    snprintf(line, sizeof(line), "%u\t%s\t%s\t%d\t%d\t%d\t%s\n", p.id, p.name,
+             kKinds[static_cast<int>(p.kind)], p.minValue, p.maxValue, p.defaultValue, p.label);
+    out += line;
+  }
+  return out;
+}
+
+static void the_parameter_ids_names_and_ranges_never_change_under_a_saved_session()
+{
+  const char* path = PUNCHER_PARAMETER_FIXTURE;
+  char* update = nullptr;
+  size_t updateLength = 0;
+  _dupenv_s(&update, &updateLength, "PUNCHER_UPDATE_PARAMETER_FIXTURE");
+  const bool rewrite = update != nullptr;
+  std::free(update);
+  const std::string header =
+    "# Puncher host parameters, frozen for release (#430; plugin/HostParams.h). Append only:\n"
+    "# id\tname\tkind\tmin\tmax\tdefault\tunits\n";
+  if (rewrite)
+  {
+    std::ofstream(path, std::ios::binary) << header << ParameterTable();
+    std::printf("wrote %s\n", path);
+  }
+  std::string frozen = ReadFile(path);
+  frozen.erase(std::remove(frozen.begin(), frozen.end(), '\r'), frozen.end());
+  const std::string table = ParameterTable();
+  // every frozen row unchanged and in place; rows appended after it are a
+  // later build's additions (the fixture is then extended, never edited)
+  const bool prefix = frozen.size() > header.size() && frozen.compare(0, header.size(), header) == 0 &&
+                      table.compare(0, frozen.size() - header.size(), frozen, header.size()) == 0;
+  Check(prefix, "the parameter table keeps every frozen ID, name, range and default (tests/fixtures/parameters-v1.txt)");
+}
+
+static SavedState WithParameters(const Json& patch, std::vector<std::pair<uint32_t, double>> parameters)
+{
+  SavedState s = Sample(patch);
+  s.runtime.clear();
+  s.parameters = std::move(parameters);
+  return s;
+}
+
+static bool Restored(const SavedState& state, PreparedRestore& prepared)
+{
+  const std::vector<uint8_t> bytes = EncodeStateChunk(state);
+  SavedState back;
+  std::string error;
+  return Decodes(bytes, back, error) && PrepareRestore(back, prepared, error);
+}
+
+static void saved_parameter_values_win_over_the_controls_section(const Json& documents)
+{
+  // CTRL (Sample): hold on, solo voice 3, mutes 1 and 4, accent 33.5
+  PreparedRestore prepared;
+  const bool ok = Restored(WithParameters(Case(documents, "demo")["patch"],
+                                          {{kParamHold, 0.}, {kParamMute1 + 1, 1.}, {kParamSolo, 0.},
+                                           {kParamAccent, 48.}}),
+                           prepared);
+  const BridgeControls& c = prepared.controls;
+  Check(ok && !c.hold && c.transpose && c.mutedMask == 0b1011 && c.solo == -1 && c.accentAmount == 48.,
+        "restore: PARM values win over CTRL; a control PARM doesn't name keeps CTRL's value");
+}
+
+static void a_session_saved_before_a_parameter_existed_keeps_its_control_value(const Json& documents)
+{
+  // An older build's chunk: parameters 0-8 only (no Accent yet). Accent
+  // keeps CTRL's 33.5, the rest come from PARM.
+  std::vector<std::pair<uint32_t, double>> older;
+  for (uint32_t id = 0; id < kParamAccent; id++) older.emplace_back(id, id == kParamFlip ? 1. : 0.);
+  PreparedRestore prepared;
+  const bool ok = Restored(WithParameters(Case(documents, "demo")["patch"], older), prepared);
+  Check(ok && prepared.controls.accentAmount == 33.5 && prepared.controls.flip && !prepared.controls.hold &&
+          prepared.controls.mutedMask == 0,
+        "restore: a parameter added after the session was saved keeps the saved control (simulated upgrade)");
+}
+
+static void a_parameter_id_from_a_newer_build_is_skipped_not_misread(const Json& documents)
+{
+  // A newer build's chunk: an id this build doesn't have, even a huge value
+  PreparedRestore prepared;
+  const bool ok = Restored(WithParameters(Case(documents, "demo")["patch"],
+                                          {{kHostParamCount, 1.}, {4242, -7.}, {kParamSync, 1.}}),
+                           prepared);
+  Check(ok && prepared.controls.sync && prepared.controls.accentAmount == 33.5 &&
+          prepared.controls.mutedMask == 0b1001,
+        "restore: unknown parameter IDs (a newer build's) are ignored; known ones apply");
+  PreparedRestore clamped;
+  Check(Restored(WithParameters(Case(documents, "demo")["patch"], {{kParamAccent, 1e300}, {kParamSolo, -9.}}),
+                 clamped) &&
+          clamped.controls.accentAmount == 64. && clamped.controls.solo == -1,
+        "restore: out-of-range parameter values are clamped to the parameter's range");
+}
+
+static void a_saved_session_reloads_every_parameter_where_the_editor_left_it(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  EngineRunner runner;
+  EditorBridge editing;
+  editing.AttachRunner(&runner);
+  Json ready = Hello(editing);
+  std::vector<std::string> out;
+  const Json session = ready["session"];
+  editing.Receive({{"type", "actions"}, {"session", session}, {"requestId", 1}, {"actions", {{"sync", true}}}}, out);
+  editing.Receive({{"type", "listening"}, {"session", session}, {"requestId", 2}, {"solo", 1}, {"muted", {0, 3}}}, out);
+  editing.Receive({{"type", "accentAmount"}, {"session", session}, {"requestId", 3}, {"amount", 12}}, out);
+  const uint32_t edited = editing.TakeEditedParams();
+  const SavedState saved = editing.Save();
+  EngineRunner restoredRunner;
+  EditorBridge restored;
+  restored.AttachRunner(&restoredRunner);
+  PreparedRestore prepared;
+  out.clear();
+  const bool ok = Restored(saved, prepared) && restored.Restore(prepared, out);
+  bool same = saved.parameters.size() == kHostParamCount;
+  for (uint32_t id = 0; id < kHostParamCount; id++)
+    same = same && ControlPlain(restored.Controls(), id) == ControlPlain(editing.Controls(), id);
+  Check(ok && same && restored.TakeEditedParams() == 0 &&
+          edited == ((1u << kParamSync) | (1u << kParamMute1) | (1u << (kParamMute1 + 3)) |
+                     (1u << kParamSolo) | (1u << kParamAccent)),
+        "a saved session reloads every parameter, and a restore is no editor gesture");
+}
+
 int main()
 {
   const Json documents = Documents();
@@ -518,6 +659,11 @@ int main()
   an_open_editor_adopts_a_restore_at_the_next_revision(documents);
   an_editor_patch_with_a_valid_engine_message_but_an_invalid_document_is_refused(documents);
   a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bumped(documents);
+  the_parameter_ids_names_and_ranges_never_change_under_a_saved_session();
+  saved_parameter_values_win_over_the_controls_section(documents);
+  a_session_saved_before_a_parameter_existed_keeps_its_control_value(documents);
+  a_parameter_id_from_a_newer_build_is_skipped_not_misread(documents);
+  a_saved_session_reloads_every_parameter_where_the_editor_left_it(documents);
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }

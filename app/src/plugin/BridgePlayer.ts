@@ -21,6 +21,12 @@
  * with the core's stepEvents as SequencerPlayer.previewStep does, and native
  * plays them through the host's MIDI out.
  *
+ * Host parameters (#430): the controls are also the DAW's automatable
+ * parameters. Native pushes the host's automation as `controls`; this
+ * player adopts it (`adoptControls`) and sends nothing back, and its own
+ * setters skip a value that is already native's, so adopting can never
+ * turn into an edit, a host gesture or a loop.
+ *
  * Still null here: the round's notes and the modulated settings (the
  * browser's previewer works them out; native has no such picture). The
  * editor already treats null as "stopped". Clock and transport sync are the
@@ -44,6 +50,7 @@ import {
   type AuditionWireEvent,
   type BridgeConnection,
   type InputWireEvent,
+  type NativeControls,
   type NativeMessage,
 } from "./nativeBridge"
 
@@ -108,7 +115,16 @@ export class BridgePlayer implements Player {
   private beat = 0
   // the patch the editor last set or adopted, for auditions
   private patch: PatchJSON | null = null
-  private accentAmount = 20
+  /** the accent native holds (observable: PluginStore mirrors it into
+   * the playback settings the editor shows) */
+  accentAmount = 20
+  // Guard (#430): AppStore's reactions push the editor's stored accent into
+  // the player once, immediately, while the store is still being built,
+  // before any user input. With native's accent in `ready` that push is a
+  // start-up sync, not an edit: sending it would overwrite the saved or
+  // automated host parameter and record a host gesture. Skipped once;
+  // PluginStore then shows native's accent instead.
+  private skipStartupAccent = false
   // the host's tempo from the last snapshot (an audition's playhead)
   private tempo = 120
   private sawAuditioning = false
@@ -126,6 +142,10 @@ export class BridgePlayer implements Player {
     this.actions = { ...ready.controls.actions }
     this.soloVoice = ready.controls.solo
     this.mutedVoices = [...ready.controls.muted]
+    if (ready.controls.accentAmount !== undefined) {
+      this.accentAmount = ready.controls.accentAmount
+      this.skipStartupAccent = true
+    }
     makeObservable<BridgePlayer, "receive">(this, {
       isPlaying: observable,
       isPaused: observable,
@@ -136,6 +156,7 @@ export class BridgePlayer implements Player {
       actions: observable.ref,
       soloVoice: observable,
       mutedVoices: observable.ref,
+      accentAmount: observable,
       bridgeError: observable,
       diagnostics: observable.ref,
       setSoloVoice: action,
@@ -185,6 +206,9 @@ export class BridgePlayer implements Player {
       case "input":
         // handed out by PluginStore (deliverInput), which owns the MIDIInput
         break
+      case "controls":
+        this.adoptControls(message.controls)
+        break
       case "ack":
         this.patchBases.delete(message.requestId)
         this.acked = Math.max(this.acked, message.revision)
@@ -219,6 +243,22 @@ export class BridgePlayer implements Player {
         // adopted by the store (createPluginStore), which owns the patch
         break
     }
+  }
+
+  /** native's controls after host automation (#430): shown, not sent */
+  private adoptControls(controls: NativeControls) {
+    const { actions } = this
+    if (
+      (Object.keys(controls.actions) as (keyof EngineActions)[]).some(
+        (key) => controls.actions[key] !== actions[key],
+      )
+    )
+      this.actions = { ...controls.actions }
+    this.soloVoice = controls.solo
+    if (!sameList(controls.muted, this.mutedVoices))
+      this.mutedVoices = [...controls.muted]
+    if (controls.accentAmount !== undefined)
+      this.accentAmount = controls.accentAmount
   }
 
   // === Settings: patch, actions, outputs, step ===
@@ -321,6 +361,13 @@ export class BridgePlayer implements Player {
   }
 
   setAccentAmount = (amount: number) => {
+    // already native's (adopted, or the editor's settings catching up with
+    // native's at start): not an edit, so no message and no host gesture
+    if (this.skipStartupAccent) {
+      this.skipStartupAccent = false
+      return
+    }
+    if (amount === this.accentAmount) return
     this.accentAmount = amount
     this.connection.send({ type: "accentAmount", amount })
   }

@@ -254,6 +254,56 @@ describe("the plugin editor's composition", () => {
   })
 })
 
+describe("host parameters through the bridge (#430)", () => {
+  it("shows the host's automation of mutes, solo, actions and accent without sending any of it back", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    const before = bridge.sent.length
+
+    bridge.automate({
+      muted: [1, 3],
+      solo: 2,
+      actions: { hold: false, sync: false, flip: true, transpose: false },
+      accentAmount: 40,
+    })
+
+    expect(store.player.mutedVoices).toEqual([1, 3])
+    expect(store.player.soloVoice).toBe(2)
+    expect(store.player.actions.flip).toBe(true)
+    expect(store.playbackSettings.accentAmount).toBe(40)
+    // adopting is not an edit: no listening/actions/accent message, so
+    // native records no host gesture and the host's value can't loop
+    expect(bridge.sent.slice(before)).toEqual([])
+    expect(bridge.hostGestures).toEqual([])
+  })
+
+  it("opens on native's accent, not the one the editor's settings stored", async () => {
+    const storage = browserLeftovers()
+    storage.setItem("midiseq.accentAmount", "30")
+    const bridge = synchronous(createDefaultPatch())
+    bridge.controls = { ...bridge.controls, accentAmount: 12 }
+    store = new PluginStore(await connected(bridge), { storage })
+    store.init()
+
+    expect(store.playbackSettings.accentAmount).toBe(12)
+    expect(bridge.sent.some((message) => message.type === "accentAmount")).toBe(false)
+    expect(bridge.hostGestures).toEqual([])
+  })
+
+  it("an editor change becomes one host gesture for the control it changed", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+
+    store.player.setVoiceMuted(0, true)
+    store.playbackSettings.setAccentAmount(25)
+
+    expect(bridge.hostGestures).toEqual(["mute1", "accent"])
+    expect(bridge.controls.accentAmount).toBe(25)
+  })
+})
+
 describe("finding the native bridge", () => {
   it("reports a missing bridge instead of falling back to browser playback", () => {
     expect(findNativeBridge({})).toEqual({ ok: false, reason: "missing" })

@@ -1,8 +1,8 @@
 // The native end of the editor bridge (#426); EditorBridge.h has the
 // contract, app/src/plugin/nativeBridge.ts the message list.
 //
-// Sections: === Parsing === · === Session and dispatch === · === Patches ===
-// === Replies ===
+// Sections: === Parsing === · === Session and dispatch === ·
+// === Controls and host parameters (#430) === · === Patches === · === Replies ===
 #include "EditorBridge.h"
 #include "StateChunk.h"
 
@@ -22,6 +22,9 @@ const char* const kCapabilities[] = {
   // MIDI input forwarded as `input` messages (with `recording`, the arm
   // state kept for a take that outlives the editor)
   "audition", "input",
+  // #430: the performance controls are host parameters; native pushes the
+  // host's automation of them as `controls` messages
+  "hostParameters",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -398,9 +401,14 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       return;
     }
     bool* flags[] = {&mControls.hold, &mControls.sync, &mControls.flip, &mControls.transpose};
+    uint32_t changed = 0;  // bit i = action i = host parameter i (HostParams.h)
     for (int i = 0; i < 4; i++)
-      if (present & (1u << i)) *flags[i] = (values >> i) & 1u;
-    PushControls();
+    {
+      if (!(present & (1u << i)) || *flags[i] == (((values >> i) & 1u) != 0)) continue;
+      *flags[i] = (values >> i) & 1u;
+      changed |= 1u << i;
+    }
+    EditorChanged(changed);
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -412,8 +420,10 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       Reject(requestId, "malformed", "voice must be 0 to 3", out);
       return;
     }
-    mControls.selectedVoice = static_cast<int>(Count(*voice));
-    PushControls();
+    const int selected = static_cast<int>(Count(*voice));
+    const bool changed = selected != mControls.selectedVoice;
+    mControls.selectedVoice = selected;
+    if (changed) EditorChanged(kFieldSelectedVoice);
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -437,9 +447,14 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       Reject(requestId, "malformed", "solo must be null or 0 to 3; muted distinct voices", out);
       return;
     }
-    mControls.solo = solo->is_null() ? -1 : static_cast<int>(Count(*solo));
+    const int newSolo = solo->is_null() ? -1 : static_cast<int>(Count(*solo));
+    // only what changed: a field the editor restated must not overwrite a
+    // host automation value it hadn't seen yet (#430)
+    uint32_t changed = static_cast<uint32_t>(mask ^ mControls.mutedMask) << kParamMute1;
+    if (newSolo != mControls.solo) changed |= 1u << kParamSolo;
+    mControls.solo = newSolo;
     mControls.mutedMask = mask;
-    if (mRunner) mRunner->SetListening(mask, mControls.solo);
+    EditorChanged(changed);
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -452,8 +467,9 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       Reject(requestId, "malformed", "amount must be a number from 0 to 64", out);
       return;
     }
+    const bool changed = amount->get<double>() != mControls.accentAmount;
     mControls.accentAmount = amount->get<double>();
-    PushControls();
+    if (changed) EditorChanged(1u << kParamAccent);
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -566,21 +582,88 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
   }
 }
 
-void EditorBridge::PushControls()
+// === Controls and host parameters (#430) ====================================
+
+int ControlPlain(const BridgeControls& c, uint32_t id)
 {
-  // The whole set every time: the process thread applies it to whichever
-  // engine is active, including one a restore handed over.
-  if (!mRunner) return;
-  RunnerControls c;
-  // the ABI's action bits are hold 1, sync 2, flip 4, transpose 8: the same
-  // order as kNames above
-  c.actions = static_cast<uint8_t>((mControls.hold ? MIDISEQ_ACTION_HOLD : 0) |
-                                   (mControls.sync ? MIDISEQ_ACTION_SYNC : 0) |
-                                   (mControls.flip ? MIDISEQ_ACTION_FLIP : 0) |
-                                   (mControls.transpose ? MIDISEQ_ACTION_TRANSPOSE : 0));
-  c.selectedVoice = static_cast<uint8_t>(mControls.selectedVoice);
-  c.accentAmount = mControls.accentAmount;
-  mRunner->SetControls(c);
+  return LivePlain(ToLive(c), id);
+}
+
+void SetControlPlain(BridgeControls& c, uint32_t id, int plain)
+{
+  if (id >= kHostParamCount) return;
+  const HostParamInfo& info = kHostParams[id];
+  plain = plain < info.minValue ? info.minValue : plain > info.maxValue ? info.maxValue : plain;
+  bool* flags[] = {&c.hold, &c.sync, &c.flip, &c.transpose};
+  if (id <= kParamTranspose) *flags[id] = plain != 0;
+  else if (id < kParamSolo)
+  {
+    const uint8_t bit = static_cast<uint8_t>(1u << (id - kParamMute1));
+    c.mutedMask = static_cast<uint8_t>(plain ? c.mutedMask | bit : c.mutedMask & ~bit);
+  }
+  else if (id == kParamSolo) c.solo = plain - 1;
+  else c.accentAmount = plain;
+}
+
+LiveControls ToLive(const BridgeControls& c)
+{
+  LiveControls live;
+  // the ABI's action bits are hold 1, sync 2, flip 4, transpose 8: parameter
+  // IDs 0-3 (HostParams.h) and the order of kNames above
+  live.actions = static_cast<uint8_t>((c.hold ? MIDISEQ_ACTION_HOLD : 0) | (c.sync ? MIDISEQ_ACTION_SYNC : 0) |
+                                      (c.flip ? MIDISEQ_ACTION_FLIP : 0) |
+                                      (c.transpose ? MIDISEQ_ACTION_TRANSPOSE : 0));
+  live.mutedMask = c.mutedMask;
+  live.solo = static_cast<int8_t>(c.solo);
+  live.selectedVoice = static_cast<uint8_t>(c.selectedVoice);
+  live.accentAmount = c.accentAmount;
+  return live;
+}
+
+void EditorBridge::SendLive(uint32_t fields)
+{
+  if (mRunner && fields) mRunner->SetLive(ToLive(mControls), fields);
+}
+
+void EditorBridge::EditorChanged(uint32_t fields)
+{
+  SendLive(fields);
+  mEditedParams |= fields & kParamFields;
+}
+
+uint32_t EditorBridge::TakeEditedParams()
+{
+  const uint32_t edited = mEditedParams;
+  mEditedParams = 0;
+  return edited;
+}
+
+bool EditorBridge::AdoptHostControls(const LiveControls& played, uint32_t fields,
+                                     std::vector<std::string>& out)
+{
+  bool changed = false;
+  for (uint32_t id = 0; id < kHostParamCount; id++)
+  {
+    if (!(fields & (1u << id))) continue;
+    const int plain = LivePlain(played, id);
+    if (ControlPlain(mControls, id) == plain &&
+        (id != kParamAccent || mControls.accentAmount == played.accentAmount))
+      continue;
+    SetControlPlain(mControls, id, plain);
+    changed = true;
+  }
+  if (!changed) return false;
+  mCounters.hostChanges++;
+  if (mConnected) out.push_back(ControlsMessage());
+  return true;
+}
+
+std::string EditorBridge::ControlsMessage() const
+{
+  Json m = Json::object();
+  m["type"] = "controls";
+  m["controls"] = ControlsJson();
+  return Dump(m);
 }
 
 // === Patches ================================================================
@@ -666,7 +749,8 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
   {
     // handed to the process thread, adopted at its next block start (#427);
     // the first patch also creates the engine, which then takes the controls
-    // already pushed (RunnerControls' defaults match BridgeControls')
+    // as played (EngineRunner's mLive; LiveControls' defaults match
+    // BridgeControls')
     if (mRunner->SubmitPrepared(prepared) != MIDISEQ_OK)
     {
       midiseq_patch_destroy(prepared);
@@ -755,6 +839,7 @@ Json EditorBridge::ControlsJson() const
   for (int v = 0; v < static_cast<int>(kVoiceCount); v++)
     if (mControls.mutedMask & (1u << v)) muted.push_back(v);
   c["muted"] = std::move(muted);
+  c["accentAmount"] = mControls.accentAmount;  // #430: a host parameter too
   return c;
 }
 
@@ -844,6 +929,9 @@ SavedState EditorBridge::Save() const
   SavedState state;
   state.seed = mRunner ? mRunner->Seed() : EngineRunner::kSeed;
   state.controls = mControls;
+  // #430: every host parameter by ID (PARM); on restore they win over CTRL
+  for (uint32_t id = 0; id < kHostParamCount; id++)
+    state.parameters.emplace_back(id, static_cast<double>(ControlPlain(mControls, id)));
   if (!mPatch.is_null())
   {
     state.document = DocumentText(mPatch);
@@ -900,15 +988,18 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
     mRevision++;  // the editor's next edit builds on the restored patch
     mResyncedAt = -1;
   }
-  mControls = restore.controls;
-  PushControls();
-  if (mRunner) mRunner->SetListening(mControls.mutedMask, mControls.solo);
+  mControls = restore.controls;  // PARM already applied over CTRL (PrepareRestore)
+  // every field: a restore overrides whatever the host or editor set before
+  // (no host gesture: a restore isn't an edit; PuncherDev sets the host's
+  // parameter values instead)
+  SendLive(kAllLiveFields);
   if (mRunner) mRunner->SetSendModulationCCs(mControls.sendModulationCCs);
   mCounters.restores++;
   // Recording (RecordState, the input ring) is not saved state and carries
   // on. An open editor adopts the patch (and clears its undo history):
-  // createPluginStore.
+  // createPluginStore; then the restored controls (#430: host parameters).
   if (mConnected && restore.hasDocument) out.push_back(PatchMessage());
+  if (mConnected) out.push_back(ControlsMessage());
   return true;
 }
 

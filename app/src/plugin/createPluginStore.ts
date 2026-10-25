@@ -10,7 +10,7 @@
  * plugin bundle check enforces it.
  */
 import { PatchJSON, withPatchName } from "@midiseq/core"
-import { reaction } from "mobx"
+import { reaction, runInAction } from "mobx"
 import type { AppPlatform } from "../platform/Platform"
 import { FileService } from "../services/FileService"
 import { AppStore, AppStoreOptions } from "../stores/AppStore"
@@ -47,6 +47,7 @@ export class PluginStore extends AppStore {
   declare readonly player: BridgePlayer
   private readonly stopListening: () => void
   private readonly stopRecordingSync: () => void
+  private readonly stopAccentSync: () => void
 
   constructor(
     private readonly connection: BridgeConnection,
@@ -55,6 +56,19 @@ export class PluginStore extends AppStore {
     super(createPluginPlatform(connection, options), options)
     const { patch, revision, recording } = connection.ready
     if (patch !== null) this.adopt(patch, revision)
+    // The accent native holds (#430: a host parameter, so possibly saved or
+    // automated in the DAW) is what the editor shows, before the playback
+    // reactions start: the settings' own stored accent must not overwrite
+    // it, which would also record a host automation gesture.
+    const showNativeAccent = () =>
+      runInAction(() =>
+        this.playbackSettings.setAccentAmount(this.player.accentAmount),
+      )
+    if (connection.ready.controls.accentAmount !== undefined) showNativeAccent()
+    this.stopAccentSync = reaction(
+      () => this.player.accentAmount,
+      showNativeAccent,
+    )
     // A take the last editor left armed (#428): re-armed before the input
     // native held for it arrives (connect resolves on `ready`, and this
     // store subscribes in the same task, before native's next message).
@@ -102,6 +116,7 @@ export class PluginStore extends AppStore {
   override dispose() {
     // first: the recorder's teardown must not tell native the take ended
     this.stopRecordingSync()
+    this.stopAccentSync()
     this.stopListening()
     super.dispose()
     this.connection.dispose()

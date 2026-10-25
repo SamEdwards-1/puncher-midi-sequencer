@@ -358,6 +358,15 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
 {
   out.seed = state.seed;
   out.controls = state.controls;
+  // Host parameters (#430): PARM wins over CTRL for the controls a parameter
+  // mirrors, so what the host last automated comes back. An id this build
+  // doesn't know (saved by a newer Puncher) is ignored; one the chunk lacks
+  // (saved before that parameter existed) keeps its CTRL value, or the
+  // default. Values are clamped to the parameter's range.
+  for (const auto& [id, value] : state.parameters)
+    if (id < kHostParamCount)
+      SetControlPlain(out.controls, id,
+                      static_cast<int>(std::lround(value < -1e6 ? -1e6 : value > 1e6 ? 1e6 : value)));
   if (!state.document.empty())
   {
     Json canonical;

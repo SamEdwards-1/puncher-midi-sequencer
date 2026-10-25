@@ -10,7 +10,10 @@
  * stamps it; after `close` it is held while the recorder is armed, for the
  * next editor, as native holds it. A patch the browser's file checks refuse
  * is refused ("invalid", then a resync), as native's full validation (#429)
- * refuses it.
+ * refuses it. Host parameters (#430): `automate` stands in for the DAW's
+ * automation (a `controls` push only when something changed), and
+ * `hostGestures` records the gestures native would send the DAW for the
+ * editor's changes (only values that changed).
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -19,6 +22,7 @@
  */
 import {
   createActions,
+  type EngineActions,
   FILE_FORMAT,
   FILE_VERSION,
   PatchJSON,
@@ -66,6 +70,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "transportCommands",
   "audition",
   "input",
+  "hostParameters",
 ]
 
 /** EngineRunner::kInputRing: the input native holds while no editor is open. */
@@ -105,7 +110,10 @@ export class FakeNativeBridge implements NativeBridge {
     actions: createActions(),
     solo: null,
     muted: [],
+    accentAmount: 20,
   }
+  /** the host gestures native would have sent the DAW (#430), in order */
+  readonly hostGestures: string[] = []
   private session = ""
   private sessions = 0
   private lastRequest = 0
@@ -186,6 +194,22 @@ export class FakeNativeBridge implements NativeBridge {
   /** the auditions native was asked to play, in order */
   readonly auditions: { step: number; lengthBeats: number; events: number }[] =
     []
+
+  /**
+   * The DAW automating host parameters (#430): native adopts what differs
+   * and, as EditorBridge::AdoptHostControls does, pushes `controls` only
+   * when something changed and an editor is connected.
+   */
+  automate(controls: Partial<NativeControls>) {
+    const next: NativeControls = {
+      ...this.controls,
+      ...controls,
+      actions: { ...this.controls.actions, ...controls.actions },
+    }
+    if (JSON.stringify(next) === JSON.stringify(this.controls)) return
+    this.controls = next
+    if (this.session !== "") this.push({ type: "controls", controls: next })
+  }
 
   /** native's patch changed natively (a restored state, a preset) */
   restore(patch: PatchJSON) {
@@ -279,6 +303,9 @@ export class FakeNativeBridge implements NativeBridge {
         else this.resync()
         return
       case "actions":
+        for (const [name, held] of Object.entries(message.actions))
+          if (this.controls.actions[name as keyof EngineActions] !== held)
+            this.hostGestures.push(name)
         this.controls = {
           ...this.controls,
           actions: { ...this.controls.actions, ...message.actions },
@@ -286,11 +313,24 @@ export class FakeNativeBridge implements NativeBridge {
         ack()
         return
       case "listening":
+        for (const voice of [0, 1, 2, 3] as const)
+          if (
+            this.controls.muted.includes(voice) !==
+            message.muted.includes(voice)
+          )
+            this.hostGestures.push(`mute${voice + 1}`)
+        if (this.controls.solo !== message.solo) this.hostGestures.push("solo")
         this.controls = {
           ...this.controls,
           solo: message.solo,
           muted: [...message.muted],
         }
+        ack()
+        return
+      case "accentAmount":
+        if (this.controls.accentAmount !== message.amount)
+          this.hostGestures.push("accent")
+        this.controls = { ...this.controls, accentAmount: message.amount }
         ack()
         return
       case "transport":
