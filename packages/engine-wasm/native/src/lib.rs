@@ -139,8 +139,14 @@ const _: () = {
     send::<MidiseqSnapshot>();
 };
 
-/// Borrows `len` input bytes; `len == 0` needs no pointer.
-unsafe fn input<'a>(bytes: *const u8, len: usize) -> Result<&'a [u8], MidiseqResult> {
+/// Borrows `len` input bytes of a prepare call; `len == 0` needs no pointer.
+/// A LIMIT refusal fills `out_error` like a decoder LIMIT does: the header
+/// promises a diagnostic for every MALFORMED or LIMIT result.
+unsafe fn input<'a>(
+    bytes: *const u8,
+    len: usize,
+    out_error: *mut MidiseqError,
+) -> Result<&'a [u8], MidiseqResult> {
     if len == 0 {
         return Ok(&[]);
     }
@@ -150,6 +156,7 @@ unsafe fn input<'a>(bytes: *const u8, len: usize) -> Result<&'a [u8], MidiseqRes
     // MAX_BYTES (32 MiB) keeps the slice far inside isize::MAX; the decoder
     // would refuse a longer message anyway.
     if len > midiseq_engine::instance::MAX_MESSAGE_BYTES {
+        write_error(out_error, &PrepareError::too_long());
         return Err(MIDISEQ_ERR_LIMIT);
     }
     Ok(std::slice::from_raw_parts(bytes, len))
@@ -214,7 +221,7 @@ pub unsafe extern "C" fn midiseq_patch_prepare(
         return MIDISEQ_ERR_NULL;
     };
     *out_patch = ptr::null_mut();
-    let message = match input(bytes, len) {
+    let message = match input(bytes, len, out_error) {
         Ok(message) => message,
         Err(code) => return code,
     };
@@ -246,7 +253,7 @@ pub unsafe extern "C" fn midiseq_snapshot_prepare(
         return MIDISEQ_ERR_NULL;
     };
     *out_snapshot = ptr::null_mut();
-    let message = match input(bytes, len) {
+    let message = match input(bytes, len, out_error) {
         Ok(message) => message,
         Err(code) => return code,
     };
@@ -292,16 +299,23 @@ pub unsafe extern "C" fn midiseq_engine_create(
     let Ok(capacity) = usize::try_from(config.event_capacity) else {
         return MIDISEQ_ERR_INVALID_ARGUMENT;
     };
-    // Take the patch; hand it back untouched if creation is refused.
-    let patch = Box::from_raw(*patch_inout);
-    match Instance::new(patch.0, config.seed, config.accent_amount, capacity) {
+    // Take the patch; on refusal put it back into the SAME allocation, so the
+    // caller's pointer stays valid and unchanged (a copy of it held elsewhere
+    // must not dangle), and the refusal path allocates nothing. Viewing the
+    // box as MaybeUninit lets the value move out and back in without the box
+    // dropping it; freeing a MaybeUninit box frees memory only.
+    let mut slot = Box::from_raw((*patch_inout).cast::<std::mem::MaybeUninit<MidiseqPatch>>());
+    let MidiseqPatch(patch) = slot.assume_init_read();
+    match Instance::new(patch, config.seed, config.accent_amount, capacity) {
         Ok(engine) => {
+            drop(slot);
             *patch_inout = ptr::null_mut();
             *out_engine = Box::into_raw(Box::new(MidiseqEngine(engine)));
             MIDISEQ_OK
         }
         Err((error, patch)) => {
-            *patch_inout = Box::into_raw(Box::new(MidiseqPatch(patch)));
+            slot.write(MidiseqPatch(patch));
+            *patch_inout = Box::into_raw(slot).cast::<MidiseqPatch>();
             code(error)
         }
     }

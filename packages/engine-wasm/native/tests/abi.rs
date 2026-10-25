@@ -545,6 +545,7 @@ fn adoption_controls_and_status_allocate_and_free_nothing() {
 fn refused_create_leaves_the_patch_with_the_caller() {
     let case = &cases()[0];
     let mut patch = prepare(&base64(case["message"].as_str().unwrap()));
+    let original = patch;
     let mut engine = ptr::null_mut();
     type Refusal = (fn(&mut MidiseqEngineConfig), MidiseqResult);
     let refusals: [Refusal; 4] = [
@@ -564,7 +565,7 @@ fn refused_create_leaves_the_patch_with_the_caller() {
             code
         );
         assert!(engine.is_null());
-        assert!(!patch.is_null(), "the caller still owns the patch");
+        assert_eq!(patch, original, "the caller still owns the same handle");
     }
     // Destroying the handed-back patch must be sound (no double free).
     unsafe { midiseq_patch_destroy(patch) };
@@ -630,17 +631,26 @@ fn malformed_or_wrong_messages_are_refused_without_a_handle() {
         unsafe { midiseq_patch_prepare(ptr::null(), 4, &mut patch, ptr::null_mut()) },
         MIDISEQ_ERR_NULL
     );
+    // Over 32 MiB is refused before the bytes are read, and still says why.
+    let mut error = MidiseqError {
+        wire_code: 99,
+        message_len: 999,
+        message: [1; MIDISEQ_ERROR_MESSAGE_BYTES],
+    };
     assert_eq!(
         unsafe {
             midiseq_patch_prepare(
                 patch_message.as_ptr(),
                 (32 << 20) + 1,
                 &mut patch,
-                ptr::null_mut(),
+                &mut error,
             )
         },
         MIDISEQ_ERR_LIMIT
     );
+    let len = error.message_len as usize;
+    assert!(len > 0 && len < MIDISEQ_ERROR_MESSAGE_BYTES && error.message[len] == 0);
+    assert_eq!(error.wire_code, 2, "MSQB LIMIT");
 }
 #[test]
 fn null_handles_bad_arguments_and_misaligned_buffers_change_nothing() {

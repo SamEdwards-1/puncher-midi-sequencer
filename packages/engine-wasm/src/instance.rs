@@ -207,6 +207,14 @@ impl PrepareError {
     pub fn is_limit(&self) -> bool {
         self.code == binary::code::LIMIT
     }
+    /// The refusal of a message longer than `MAX_MESSAGE_BYTES`, which the
+    /// C ABI checks before it forms a slice over the caller's bytes.
+    pub fn too_long() -> Self {
+        Self {
+            code: binary::code::LIMIT,
+            message: "Message exceeds 32 MiB".into(),
+        }
+    }
 }
 /// Why an instance operation was refused. A refused operation leaves the
 /// instance exactly as it was.

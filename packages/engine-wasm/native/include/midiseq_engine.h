@@ -169,7 +169,8 @@ uint32_t midiseq_abi_version(void);
 /* ---- Preparation [control] -------------------------------------------- */
 /*
  * Decode, validate and index a patch message. On MIDISEQ_OK *out_patch owns a
- * new handle; otherwise it is NULL and `out_error` (optional) says why.
+ * new handle; otherwise it is NULL. `out_error` (optional) is filled on
+ * MALFORMED and LIMIT and left untouched on any other result, including OK.
  * `bytes` may be NULL only when `len` is 0. Returns MALFORMED or LIMIT for
  * bad input; a message with a `restore` record is MALFORMED here.
  */
@@ -188,7 +189,8 @@ void midiseq_snapshot_destroy(MidiseqSnapshot* snapshot);
 /*
  * Create an engine, stopped, from a prepared patch. On MIDISEQ_OK the engine
  * owns the patch and *patch_inout is set to NULL; on any error the caller
- * still owns *patch_inout. Reserves config->event_capacity event slots.
+ * still owns the patch and *patch_inout is unchanged (same pointer).
+ * Reserves config->event_capacity event slots.
  */
 MidiseqResult midiseq_engine_create(const MidiseqEngineConfig* config,
                                     MidiseqPatch** patch_inout,
