@@ -44,6 +44,57 @@ fn difference(a: &Value, b: &Value, at: &str) -> Option<String> {
     }
 }
 
+/// The value at `path` (object keys and array indexes), created as an
+/// object key where a migration added one.
+fn at<'a>(mut value: &'a mut Value, path: &[Value]) -> &'a mut Value {
+    for step in path {
+        value = match step {
+            Value::String(key) => &mut value[key.as_str()],
+            index => &mut value[usize::try_from(index.as_u64().expect("index")).expect("index")],
+        };
+    }
+    value
+}
+
+/// parseFile's patch for a file corpus case: the file's own patch with the
+/// case's `changes` and `removed` applied (file.test.ts writes them so).
+fn with_changes(mut patch: Value, case: &Value) -> Value {
+    for change in case["changes"].as_array().expect("changes") {
+        let path = change[0].as_array().expect("path");
+        *at(&mut patch, path) = change[1].clone();
+    }
+    for path in case["removed"].as_array().expect("removed") {
+        let path = path.as_array().expect("path");
+        let (key, parent) = path.split_last().expect("a key");
+        if let Some(fields) = at(&mut patch, parent).as_object_mut() {
+            fields.remove(key.as_str().expect("an object key"));
+        }
+    }
+    patch
+}
+
+/// enginePatch's `rhythms` for an engine corpus case: each step's index
+/// into the case's `shapes`, or null (nativeDocuments.test.ts writes them so).
+fn rhythms(engine: &Value) -> Value {
+    let shapes = engine["shapes"].as_array().expect("shapes");
+    let voice = |steps: &Value| -> Value {
+        let steps = steps.as_array().expect("steps");
+        steps
+            .iter()
+            .map(|step| match step.as_u64() {
+                Some(i) => shapes[usize::try_from(i).expect("index")].clone(),
+                None => Value::Null,
+            })
+            .collect()
+    };
+    engine["rhythms"]
+        .as_array()
+        .expect("rhythms")
+        .iter()
+        .map(voice)
+        .collect()
+}
+
 #[test]
 fn migrates_to_the_same_file_version_as_the_typescript_it_was_generated_from() {
     assert_eq!(FILE_VERSION, tables::TS_FILE_VERSION);
@@ -64,11 +115,7 @@ fn every_file_the_browser_tests_open_parses_to_what_parse_file_made_of_it() {
         let got = parse_file(text);
         let failure = match (case["ok"].as_bool(), got) {
             (Some(true), Ok(parsed)) => {
-                let expected = if case["patch"] == json!("unchanged") {
-                    corpus(text)["patch"].clone()
-                } else {
-                    case["patch"].clone()
-                };
+                let expected = with_changes(corpus(text)["patch"].clone(), case);
                 if Some(u64::from(parsed.saved_version)) != case["savedVersion"].as_u64() {
                     Some(format!("saved version {}", parsed.saved_version))
                 } else {
@@ -103,9 +150,8 @@ fn engine_patch_draws_every_rhythm_modulation_as_the_typescript_engine_patch_doe
         let patch = &case["patch"];
         let mut expected = patch.clone();
         if case["engine"] != json!("unchanged") {
-            for field in ["rhythms", "presets"] {
-                expected[field] = case["engine"][field].clone();
-            }
+            expected["rhythms"] = rhythms(&case["engine"]);
+            expected["presets"] = case["engine"]["presets"].clone();
         }
         if let Some(d) = difference(&engine_patch(patch), &expected, "engine") {
             failures.push(format!("{}: {d}", case["name"]));

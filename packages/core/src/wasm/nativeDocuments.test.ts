@@ -359,9 +359,26 @@ describe("native document fixtures", () => {
       )
       .map(({ name, patch }) => {
         const engine = enginePatch(patch) as PatchJSON & {
-          rhythms?: unknown
+          rhythms?: unknown[][]
           presets?: unknown
         }
+        // A voice's rhythm on each of the 64 steps is mostly the same one
+        // or two drawn patterns: written once each in `shapes`, and the
+        // steps hold their index (null where the voice plays as drawn).
+        // Written out in full they made 0.5 MB of this file.
+        const shapes: unknown[] = []
+        const shapeAt = new Map<string, number>()
+        const rhythms = engine.rhythms?.map((steps) =>
+          steps.map((rhythm) => {
+            if (rhythm === null) return null
+            const key = JSON.stringify(rhythm)
+            if (!shapeAt.has(key)) {
+              shapeAt.set(key, shapes.length)
+              shapes.push(rhythm)
+            }
+            return shapeAt.get(key)
+          }),
+        )
         return JSON.stringify({
           name,
           patch,
@@ -371,7 +388,7 @@ describe("native document fixtures", () => {
           engine:
             engine === patch
               ? "unchanged"
-              : { rhythms: engine.rhythms, presets: engine.presets },
+              : { shapes, rhythms, presets: engine.presets },
           ...(bridge.includes(name) ? { message: message(patch) } : {}),
         })
       })

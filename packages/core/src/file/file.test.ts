@@ -990,20 +990,51 @@ describe("the file format", () => {
   // at the top). One case per line: generated, never hand-edited.
   it("hands every file it opened, and what it made of each, to the native port", () => {
     const fixture = new URL("./fixtures/native-files-v1.json", import.meta.url)
-    // A patch parseFile gave back as the file held it is written as
-    // `"patch":"unchanged"`, keeping the file to about half the size.
+    // What parseFile made of a file is written as what it changed in the
+    // file's patch, not a second copy of it: `changes`, [path, value] pairs
+    // (a path is object keys and array indexes), then `removed`, the paths
+    // it dropped. A copy made two thirds of the file (1.2 MB). tests.rs
+    // applies both to the file's patch to get parseFile's.
+    type Path = (string | number)[]
+    const diff = (
+      from: unknown,
+      to: unknown,
+      path: Path,
+      out: { changes: [Path, unknown][]; removed: Path[] },
+    ) => {
+      if (JSON.stringify(sorted(from)) === JSON.stringify(sorted(to))) return
+      const isObject = (v: unknown): v is Record<string, unknown> =>
+        typeof v === "object" && v !== null && !Array.isArray(v)
+      if (
+        Array.isArray(from) &&
+        Array.isArray(to) &&
+        from.length === to.length
+      ) {
+        from.forEach((item, index) =>
+          diff(item, to[index], [...path, index], out),
+        )
+      } else if (isObject(from) && isObject(to)) {
+        for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+          // a key holding undefined is one JSON doesn't write
+          if (!Object.hasOwn(to, key) || to[key] === undefined)
+            out.removed.push([...path, key])
+          else diff(from[key], to[key], [...path, key], out)
+        }
+      } else {
+        out.changes.push([path, to])
+      }
+    }
     const cases = [...corpus].map(([text, result]) => {
       if (!result.ok)
         return JSON.stringify({ text, ok: false, error: result.error })
       const saved = JSON.parse(text)
-      const unchanged =
-        JSON.stringify(sorted(saved.patch)) ===
-        JSON.stringify(sorted(result.patch))
+      const out = { changes: [] as [Path, unknown][], removed: [] as Path[] }
+      diff(saved.patch, result.patch, [], out)
       return JSON.stringify({
         text,
         ok: true,
         savedVersion: saved.version,
-        patch: unchanged ? "unchanged" : result.patch,
+        ...out,
       })
     })
     const json = `{"version":1,"fileVersion":${FILE_VERSION},"cases":[\n${cases.join(",\n")}\n]}\n`
