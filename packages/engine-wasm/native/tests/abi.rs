@@ -1218,3 +1218,55 @@ fn a_mid_play_snapshot_from_another_patch_restores_into_a_one_step_patch_without
         unsafe { midiseq_engine_destroy(into) };
     }
 }
+
+#[test]
+fn the_c_header_defines_every_constant_as_the_library_does() {
+    // C callers compile against the header, not the library: a FILE_VERSION
+    // bumped in Rust alone would have the plugin save a migrated patch under
+    // the old version, and the next open migrate it twice.
+    const HEADER: &str = include_str!("../include/midiseq_engine.h");
+    let value = |name: &str| -> i64 {
+        let line = HEADER
+            .lines()
+            .find(|l| l.split_whitespace().take(2).eq(["#define", name]))
+            .unwrap_or_else(|| panic!("{name} is not in the header"));
+        let text = line.split("/*").next().unwrap()["#define ".len() + name.len()..].trim();
+        text.replace(['(', ')', 'u'], "")
+            .split('*')
+            .map(|n| {
+                n.trim()
+                    .parse::<i64>()
+                    .unwrap_or_else(|_| panic!("{name}: {text}"))
+            })
+            .product()
+    };
+    let rust: [(&str, i64); 15] = [
+        ("MIDISEQ_ABI_VERSION", MIDISEQ_ABI_VERSION.into()),
+        ("MIDISEQ_OK", MIDISEQ_OK.into()),
+        ("MIDISEQ_PARTIAL", MIDISEQ_PARTIAL.into()),
+        ("MIDISEQ_ERR_NULL", MIDISEQ_ERR_NULL.into()),
+        ("MIDISEQ_ERR_ABI", MIDISEQ_ERR_ABI.into()),
+        (
+            "MIDISEQ_ERR_INVALID_ARGUMENT",
+            MIDISEQ_ERR_INVALID_ARGUMENT.into(),
+        ),
+        ("MIDISEQ_ERR_MALFORMED", MIDISEQ_ERR_MALFORMED.into()),
+        ("MIDISEQ_ERR_LIMIT", MIDISEQ_ERR_LIMIT.into()),
+        ("MIDISEQ_ERR_CAPACITY", MIDISEQ_ERR_CAPACITY.into()),
+        ("MIDISEQ_ERR_STATE", MIDISEQ_ERR_STATE.into()),
+        ("MIDISEQ_ERR_ALLOCATION", MIDISEQ_ERR_ALLOCATION.into()),
+        ("MIDISEQ_ERR_VERSION", MIDISEQ_ERR_VERSION.into()),
+        ("MIDISEQ_FILE_VERSION", MIDISEQ_FILE_VERSION.into()),
+        (
+            "MIDISEQ_MAX_FILE_BYTES",
+            i64::try_from(MIDISEQ_MAX_FILE_BYTES).unwrap(),
+        ),
+        (
+            "MIDISEQ_ERROR_MESSAGE_BYTES",
+            i64::try_from(MIDISEQ_ERROR_MESSAGE_BYTES).unwrap(),
+        ),
+    ];
+    for (name, expected) in rust {
+        assert_eq!(value(name), expected, "{name}");
+    }
+}
