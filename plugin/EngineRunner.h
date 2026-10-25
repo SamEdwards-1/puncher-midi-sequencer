@@ -161,7 +161,7 @@ struct LiveControls
   uint8_t mutedMask = 0;      // bit v = voice v muted
   int8_t solo = -1;           // -1 none, else 0..3
   uint8_t selectedVoice = 0;  // 0..3
-  double accentAmount = 20.;  // 0..64, whole steps when the host set it
+  double accentAmount = 20.;  // 1..64 (HostParams.h), whole steps when the host set it
 };
 constexpr uint32_t kFieldSelectedVoice = 1u << 10;
 constexpr uint32_t kParamFields = (1u << kHostParamCount) - 1u;

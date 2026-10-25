@@ -1786,7 +1786,7 @@ void an_editor_change_never_overwrites_a_host_value_it_did_not_touch()
   runner->QueueParam(0, puncher::kParamAccent, 0.5);  // publishes the controls as played
   host.Block(*runner, kParamBlock);
   const bool taken = runner->TakeHostChanges(played, fields);
-  Check(taken && played.mutedMask == 0x03 && played.accentAmount == 32.,
+  Check(taken && played.mutedMask == 0x03 && played.accentAmount == 33.,  // 1 + round(0.5 * 63)
         "params: an editor change of one mute keeps the host's other mute (no stale overwrite)");
 }
 
@@ -1815,6 +1815,12 @@ void host_changes_are_published_and_editor_changes_are_not_echoed()
   runner->FlushParams();
   Check(runner->TakeHostChanges(played, fields) && played.accentAmount == 64.,
         "params: points in a 0-sample flush call apply at once");
+  // the lane at its lowest: the editor's settings clamp below 1, so a lower
+  // value would play an accent the editor can't show
+  runner->QueueParam(0, puncher::kParamAccent, 0.);
+  runner->FlushParams();
+  Check(runner->TakeHostChanges(played, fields) && played.accentAmount == 1.,
+        "params: the host's lowest accent is the browser's lowest (1)");
 }
 
 // === main ===================================================================

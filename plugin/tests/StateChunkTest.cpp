@@ -500,6 +500,14 @@ static void a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bum
   Check(Decodes(frozen, back, error, kStateChunkVersion + 1) && Same(saved, back) &&
           PrepareRestore(back, prepared, error) && prepared.patch,
         "the frozen chunk from this build restores in a build one chunk version newer");
+  // #430 on #442's frozen bytes: its PARM holds ids 7 (0.25) and 9 (-1),
+  // written before they were Mute 4 and Accent. PARM wins over CTRL for
+  // those (Mute 4 rounds off; Accent clamps to its floor); the ids it lacks
+  // keep CTRL's Hold, Transpose and Solo.
+  const BridgeControls& c = prepared.controls;
+  Check(c.hold && c.transpose && !c.sync && !c.flip && c.solo == 2 && c.mutedMask == 0b0001 &&
+          c.accentAmount == 1. && c.selectedVoice == 3,
+        "the frozen chunk restores PARM over CTRL, and CTRL where PARM has no id");
 }
 
 // === Host parameters (#430) =================================================
@@ -607,6 +615,13 @@ static void a_parameter_id_from_a_newer_build_is_skipped_not_misread(const Json&
                  clamped) &&
           clamped.controls.accentAmount == 64. && clamped.controls.solo == -1,
         "restore: out-of-range parameter values are clamped to the parameter's range");
+  // CTRL's accent may be 0 (a chunk with no PARM accent); the parameter's
+  // floor is 1, so the host's and the editor's view match the engine's
+  SavedState zero = WithParameters(Case(documents, "demo")["patch"], {});
+  zero.controls.accentAmount = 0.;
+  PreparedRestore lifted;
+  Check(Restored(zero, lifted) && lifted.controls.accentAmount == 1.,
+        "restore: a saved accent of 0 comes back as the Accent parameter's floor (1)");
 }
 
 static void a_saved_session_reloads_every_parameter_where_the_editor_left_it(const Json& documents)

@@ -1,7 +1,7 @@
 // The engine on the process thread (#427, #428); the contract is in
 // EngineRunner.h.
 //
-/// Sections: === Control side === · === Process thread: block === ·
+// Sections: === Control side === · === Process thread: block === ·
 // === Process thread: controls and host parameters (#430) === ·
 // === Process thread: start and release === · === Process thread: events ===
 // · === Process thread: audition and input ===
