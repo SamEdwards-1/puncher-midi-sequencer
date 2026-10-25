@@ -107,7 +107,10 @@ and runs the C++ link test.
   `nativeFixture.test.ts` from the TypeScript engine and replayed through the
   C ABI by `native/tests/abi.rs`. After an intended engine change, rewrite it
   with `UPDATE_NATIVE_FIXTURE=1 pnpm test:wasm` (rebuilds `engine.wasm`
-  first, which the test also checks); never hand-edit it.
+  first, which the test also checks); never hand-edit it. Its plug-in
+  sibling `native-host-parity-v1.json` (HostParityTest's input, #431) is
+  rewritten with `UPDATE_HOST_PARITY_FIXTURE=1 pnpm --dir packages/core exec
+  vitest run src/wasm/hostParityFixture.test.ts`.
 - **Engine features unify across the Cargo workspace.** Building both members
   together turns the engine's `json-debug` on for the plugin library too.
   Build the library alone (`cargo build --release -p midiseq-native`), as

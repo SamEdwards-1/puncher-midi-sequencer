@@ -37,8 +37,8 @@ the host from. Remove it between modes: `Remove-Item Env:PUNCHER_TEST_GENERATOR`
 | Mode | Set before starting the host | Used for |
 | --- | --- | --- |
 | G | `$env:PUNCHER_TEST_GENERATOR = "1"` | gates, L5-L8, editor-state, L8 (built-in test figure) |
-| P | `$env:PUNCHER_STATUS_PAGE = "1"` | L9 keys/DPI, L10, save/reopen (diagnostic status page) |
-| N | neither | S, E, T, R, P rows (real sequencer, React editor) |
+| N | neither | S, E, T, R, P rows, L9, L10, save/reopen (real sequencer, React editor) |
+| P | `$env:PUNCHER_STATUS_PAGE = "1"` | only if E1 fails (the React editor doesn't show): L9 on the diagnostic status page instead |
 
 In mode G the editor's first open hands over from the figure to the engine.
 Where a step needs the editor to read a counter, re-add the plug-in (delete,
@@ -65,8 +65,10 @@ screenshots.
 
 ## Part 1. Gates, Live first
 
-A gate row blocks everything after it. After each gate: if it fails, stop the
-pass, record what you saw, and report.
+L1-L3 are stop gates: if one fails, stop the pass, record what you saw, and
+report. L4 is measured here, before anything relies on CCs, but never stops
+the pass (PLAN.md: L4 measures which CCs survive; the fallback is an open
+decision, not a fix).
 
 ### Live setup (not a row)
 - Source: live11 §0, §1, §2. Start Live in mode G. **Options › Preferences › Plug-Ins**: A, turn on **Use VST3 Plug-in Custom Folder**, **Browse** to `%LOCALAPPDATA%\Programs\Common\VST3`; B, turn on **Use VST3 Plug-in System Folders**. **Rescan** (Alt+click forces a full rescan).
@@ -94,9 +96,9 @@ pass, record what you saw, and report.
 ### L4 (Live) - CC numbers and message types reach track B. Source: live11 §5. Six rows, each: awaiting user pass
 - Rows: L4 CC 1 (1 Modulation) · L4 CC 11 (11 Expression) · L4 CC 74 (74) · L4 CC 20 undefined (20) · L4 Pitch bend (Pitch Bend) · L4 Channel aftertouch (Channel Pressure).
 - Steps: in the clip from L3: Clip View › **Envelopes**, device chooser **MIDI Ctrl**; select each controller above.
-- Expect: a stepped ramp 0 ... 112 repeating every 8 notes, or an empty envelope.
+- Expect: each envelope holds recorded data (CCs: a stepped ramp 0 ... 112 repeating every 8 notes). An empty envelope means that message type did not arrive.
 - Record: present/absent for each of the six; whether the pitch-bend wobble is audible on B live.
-- **STOP: if any of the six is absent, stop, record which, and report. What the product may rely on is a decision (PLAN.md, Open decisions), not a fix to attempt mid-pass.**
+- **No stop.** Carry on whatever is absent. If a CC row (1, 11, 74, 20) is absent, R7 and the envelope rows later fail the same way: record them, and the CC fallback is decided afterwards (PLAN.md, Open decisions). The plug-in itself never sends pitch bend or aftertouch; those two rows only inform that decision.
 
 ## Part 1. Gates, REAPER
 
@@ -125,9 +127,9 @@ pass, record what you saw, and report.
 ### L4 (REAPER) - CC numbers and message types in the capture. Source: reaper §5. Six rows, each: awaiting user pass
 - Rows: L4 CC 1 · CC 11 · CC 74 · CC 20 (undefined) · Pitch bend · Channel aftertouch.
 - Steps: in the captured item add CC lanes (click a lane's name) for **CC1**, **CC11**, **CC74**, **CC20**, **Pitch**, **Channel Pressure**.
-- Expect: each holds a stepped ramp (0 ... 112 every 8 notes; pitch alternates up and down), or is empty.
+- Expect: each holds data (CCs: a stepped ramp 0 ... 112 every 8 notes; pitch alternates up and down). An empty lane means that message type did not arrive.
 - Record: present/absent for each of the six.
-- **STOP: if any of the six is absent, stop, record which, and report (a decision, not a fix).**
+- **No stop**, as in Live L4: record what is absent and carry on.
 
 ---
 
@@ -158,23 +160,17 @@ pass, record what you saw, and report.
 - Steps: (1) right-click A › **Freeze Track**; play: does B still get notes? Arm B, record 2 bars: anything? Unfreeze. (2) **File › Export Audio/Video**, Rendered Track **Keys** (or Master), 4 bars, real-time off; listen.
 - Record: B receives/records when A is frozen; the file contains the figure at the right tempo, yes/no.
 
-### Mode P (Live, `PUNCHER_STATUS_PAGE=1`)
+### L9, L10 and set save/reopen (Live): answered in mode N
 
-#### L9 - keys and DPI (two rows). Source: live11 §11. Each: awaiting user pass
-- Steps: (1) click the **Typing test** box, type letters, numbers and Space. (2) Windows display scaling 150 % (Settings › Display); reopen the editor with and without Live's **Auto-Scale Plug-In Window** (right-click the device title bar).
-- Record: which keys reach the box and which Live takes (computer MIDI keyboard, transport); blurry, clipped or wrong size, with and without Auto-Scale.
-
-#### L10 - WebView2 data folder. Source: live11 §12. Status: awaiting user pass
-- Steps (editor opened once):
-```powershell
-Test-Path $env:LOCALAPPDATA\Puncher\dev\WebView2
-Get-ChildItem "E:\ProgramData\Ableton\Live 11 Suite\Program" -Filter *WebView2*
-```
-- Expect: `True`, and nothing listed beside Live's exe. Record: both outputs.
-
-#### Set save/reopen (ID "-"). Source: live11 §13 steps 1-2. Status: awaiting user pass
-- Steps: save the set, close Live, reopen it. Read the editor's **State saves / restores / failures**.
-- Expect: loads without error; restores ≥ 1, failures 0. Record: the three numbers.
+These three RESULTS.md rows were written for #422's status page; the React
+editor rows answer them, so they need no restart into mode P.
+- **L9 keys** = E3's result; **L9 DPI** = E5's result (copy them across). Only
+  if E1 fails (no React editor), run them on the status page: start Live in
+  mode P, click the **Typing test** box and type letters, numbers and Space;
+  then at 150 % scaling reopen the editor with and without **Auto-Scale
+  Plug-In Window**.
+- **Set save/reopen** = S1's restores/failures (copy them across).
+- **L10** runs after E7 (below).
 
 ### Mode N (Live, neither switch)
 
@@ -304,6 +300,14 @@ Build one pattern in the editor and keep it for T, R, P: voices 1-4 on MIDI chan
 #### E7 - Two instances. Source: live11 §14.7. Status: awaiting user pass
 - Steps: add a second Puncher on another MIDI track, open both editors. Expect: an edit in one does not appear in the other.
 
+#### L10 - WebView2 data folder. Source: live11 §12. Status: awaiting user pass
+- Steps (the editor has been opened by now):
+```powershell
+Test-Path $env:LOCALAPPDATA\Puncher\dev\WebView2
+Get-ChildItem "E:\ProgramData\Ableton\Live 11 Suite\Program" -Filter *WebView2*
+```
+- Expect: `True`, and nothing listed beside Live's exe. Record: both outputs.
+
 #### E8 - Editor never in the timing path (RESULTS.md: "Bypass and unload" section). Source: live11 §14.8. Status: awaiting user pass
 - Steps: while playing, drag the editor window around and resize it for 10 seconds. Expect: B's notes keep time.
 
@@ -338,21 +342,13 @@ Same host report fields as Part 2. REAPER pass is diagnostic; release support is
 #### L8 - Offline render. Source: reaper §10. Status: awaiting user pass
 - Steps: **File › Render**, source **Master mix**, bounds **Time selection** (4 bars), **Full-speed offline**. Listen. If the figure is missing or at the wrong tempo, repeat with **1x offline** and record both.
 
-### Mode P (REAPER, `PUNCHER_STATUS_PAGE=1`)
+### L9, L10 and project save/reopen (REAPER): answered in mode N
 
-#### L9 - keys and DPI (one row). Source: reaper §11. Status: awaiting user pass
-- Steps: click the **Typing test** box and type; record which keys arrive. If REAPER takes them, try the FX window's **+** menu › **Send all keyboard input to plug-in**. At 150 % scaling record blurriness, clipping or size.
-
-#### L10 - WebView2 data folder. Source: reaper §12. Status: awaiting user pass
-- Steps:
-```powershell
-Test-Path $env:LOCALAPPDATA\Puncher\dev\WebView2
-Get-ChildItem "E:\Program Files\REAPER (x64)" -Filter *WebView2*
-```
-- Expect: `True`, nothing beside reaper.exe.
-
-#### Project save/reopen (ID "-"). Source: reaper §13 intro. Status: awaiting user pass
-- Steps: save the project, close REAPER, reopen. Expect: plug-in loads; restores ≥ 1, failures 0.
+As in Live: **L9** = E3 and E5's results (only if E1 fails, run it on the
+status page in mode P: type in the **Typing test** box, try the FX window's
+**+** menu › **Send all keyboard input to plug-in**, and check 150 %
+scaling); **project save/reopen** = S1's restores/failures; **L10** runs
+after E1-E7 (below).
 
 ### Mode N (REAPER, neither switch)
 
@@ -403,6 +399,14 @@ Build the same pattern as the Live Mode N block (voices on channels 1-4, notes o
 - E1: network off; the editor appears. E2: Tab moves a visible focus ring through the controls. E3: which keys reach the editor with and without **Send all keyboard input to plug-in** (FX window **+** menu). E4: drag the FX window; layout reflows. E5: 150 % DPI: crisp text, right size, clicks under the pointer. E6: edits survive close/reopen; 10 quick open/close cycles while playing never interrupt track 2's notes. E7: an edit in one editor stays out of the other.
 - REAPER has no E8 row in its checklist.
 
+#### L10 - WebView2 data folder. Source: reaper §12. Status: awaiting user pass
+- Steps:
+```powershell
+Test-Path $env:LOCALAPPDATA\Puncher\dev\WebView2
+Get-ChildItem "E:\Program Files\REAPER (x64)" -Filter *WebView2*
+```
+- Expect: `True`, nothing beside reaper.exe.
+
 #### B1-B4 - Bypass, unload and many instances (new in #431; RESULTS.md section "Bypass and unload"). Each: awaiting user pass
 - **B1 Bypass while notes sound.** Steps: play; click the FX window's bypass checkbox (or the track's FX bypass) mid-note; wait 2 bars; un-bypass. Expect: no note keeps sounding on track 2; playback resumes in time. Record: what track 2 did, and **forcedNoteOffs** (expect 0).
 - **B2 Remove while playing.** Steps: play; remove Puncher from the FX chain; Edit › Undo. Expect: no crash, nothing stuck, the same pattern after undo.
@@ -432,20 +436,20 @@ Source: `packaging/CHECKLIST.md` on `vst3/432-ci-packaging` (#432, commit b77b9e
 | Gates, Live (L1, L1b, L2, L3, L4 x6) | 10 (4 gates; L1b only if run) |
 | Gates, REAPER (L1, L2, L3, L4 x6) | 9 (4 gates) |
 | Live remaining: mode G (L5, L6, L7 x3, editor state x3, L8 x2) | 10 |
-| Live remaining: mode P (L9 x2, L10, save/reopen) | 4 |
+| Live remaining: L9 x2, L10, save/reopen (in mode N; three copied from E3, E5, S1) | 4 |
 | Live remaining: mode N (T x7, R x8, P x6, S x4, E x7, E8, B x4) | 36 + E8 |
 | REAPER remaining: mode G (L5, L6, L7 x3, editor state, L8) | 7 |
-| REAPER remaining: mode P (L9, L10, save/reopen) | 3 |
+| REAPER remaining: L9, L10, save/reopen (in mode N; two copied from E3/E5, S1) | 3 |
 | REAPER remaining: mode N (T x7, R x8, P x6, S x4, E x7, B x4) | 36 |
 | Packaging (PKG1-PKG7) | 7 |
 | **Total** | **123** (Live 61, REAPER 55, packaging 7) |
 
-Live 61 = 56 rows from live11/RESULTS.md, E8 (in the checklist; its RESULTS.md line is in "Bypass and unload") and B1-B4 (new in #431, in RESULTS.md's "Bypass and unload" section; REAPER the same). Gates: 8 (L1-L4 per host). L4 counts as one gate of six sub-rows.
+Live 61 = 56 rows from live11/RESULTS.md, E8 (in the checklist; its RESULTS.md line is in "Bypass and unload") and B1-B4 (new in #431, in RESULTS.md's "Bypass and unload" section; REAPER the same). Stop gates: 6 (L1-L3 per host). L4 (six sub-rows per host) is measured with the gates but never stops the pass.
 
 ## If a row can't be done
 
 Record **not run**, and why (missing hardware, host feature absent, a gate failed
 above it, ran out of time). Never write "pass" for a row you did not watch. If
 a step's control does not exist in your host version, record what the host
-offers instead. If a gate failed, mark every row below it **not run (gate Lx
+offers instead. If a stop gate (L1-L3) failed, mark every row below it **not run (gate Lx
 failed)** and stop. Do not skip ahead to rows that depend on it.

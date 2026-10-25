@@ -57,7 +57,7 @@ decided by the Live 11 results.
 | L8 T7 | Freeze / apply FX as MIDI take: notes match T1 | 15 | awaiting user pass |
 | L3 R1 | Two-track routing with the real sequencer: track 2 gets the pattern on channels 1–4 | 16 | awaiting user pass |
 | L5 R2 | Per-channel sends: tracks 3/4 get only their voice | 16 | awaiting user pass |
-| — R3 | Recording track 1's item (notes, CC 74) into the pattern; stopped and playing; undo | 16 | awaiting user pass |
+| — R3 | Recording track 1's item (notes only; CC input is not supported in this build) into the pattern; stopped and playing; undo | 16 | awaiting user pass |
 | — R4 | Recording the plug-in's output (Record: output MIDI): matches R1 | 16 | awaiting user pass |
 | L6 R5 | Audition while stopped: plays the step, cut by another step and by play | 16 | awaiting user pass |
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |

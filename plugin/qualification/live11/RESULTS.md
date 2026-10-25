@@ -63,7 +63,7 @@ short note. Rerunning the pass means re-recording the versions.
 | L8 T7 | Freeze: B gets the same notes from the frozen track | 15 | awaiting user pass |
 | L3 R1 | Two-track routing with the real sequencer: B gets the pattern on channels 1–4 | 16 | awaiting user pass |
 | L5 R2 | Per-channel split: can track C/D take one channel of A's output? | 16 | awaiting user pass |
-| — R3 | Recording track A's clip (notes, CC 74) into the pattern; stopped and playing; undo | 16 | awaiting user pass |
+| — R3 | Recording track A's clip (notes only; CC input is not supported in this build) into the pattern; stopped and playing; undo | 16 | awaiting user pass |
 | — R4 | Recording the plug-in's output onto B: matches R1, no hanging notes | 16 | awaiting user pass |
 | L6 R5 | Audition while stopped: plays the step, cut by another step and by start | 16 | awaiting user pass |
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |
