@@ -1,10 +1,12 @@
 // HostSmokeTest's editor-bridge checks (#426), against the built bundle.
 //
 // Two fresh instances, A and B, process identical blocks in lockstep for the
-// whole run; only A has an editor and bridge traffic. Their MIDI must stay
-// identical: opening, closing, stalling or flooding the editor never changes
-// playback (the issue's "destroying or stalling the editor leaves playback
-// unchanged"), and one instance's bridge never touches another's.
+// whole run; only A has an editor and bridge traffic. Once B holds the same
+// engine patches as A and both restarted together (the engine plays each
+// instance's patch since #427), their MIDI must stay identical: opening,
+// closing, stalling or flooding the editor never changes playback (the
+// issue's "destroying or stalling the editor leaves playback unchanged"),
+// and one instance's bridge never touches another's.
 //
 // Bridge messages reach A in two ways:
 // - the probe (PuncherDev.cpp "Bridge probe", dev builds): an IMessage whose
@@ -150,6 +152,10 @@ struct Lockstep
   int blocks = 0;
   int diverged = 0;
   int events = 0;
+  // Since #427 the engine plays each instance's own patch: the two are
+  // compared once B holds A's engine patch and both restarted together,
+  // not while A plays the real editor's first patch and B nothing.
+  bool comparing = false;
 
   // n identical blocks on both; any difference in their MIDI counts
   void Run(int n)
@@ -158,9 +164,9 @@ struct Lockstep
     {
       const std::string ea = Block(a);
       const std::string eb = Block(b);
-      if (ea != eb) diverged++;
-      events += ea.empty() ? 0 : 1;
-      blocks++;
+      if (comparing && ea != eb) diverged++;
+      events += comparing && !ea.empty() ? 1 : 0;
+      blocks += comparing ? 1 : 0;
     }
   }
 };
@@ -182,18 +188,8 @@ IPtr<IMessage> NewMessage(HostApplication& host, const char* id)
 std::vector<Json> PostRaw(HostApplication& host, Instance& inst, const std::string& envelope)
 {
   std::vector<Json> replies;
-  auto message = NewMessage(host, "PuncherBridgeProbe");
-  if (!message) return replies;
-  message->getAttributes()->setBinary("request", envelope.data(),
-                                      static_cast<uint32>(envelope.size()));
-  if (inst.connection->notify(message) != kResultOk) return replies;
-  const void* data = nullptr;
-  uint32 size = 0;
-  if (message->getAttributes()->getBinary("replies", data, size) != kResultOk) return replies;
-  std::stringstream lines(std::string(static_cast<const char*>(data), size));
-  std::string line;
-  while (std::getline(lines, line))
-    if (!line.empty()) replies.push_back(Json::parse(line, nullptr, false));
+  for (const std::string& line : ProbePost(host, *inst.connection, envelope))
+    replies.push_back(Json::parse(line, nullptr, false));
   return replies;
 }
 
@@ -205,18 +201,7 @@ std::vector<Json> Post(HostApplication& host, Instance& inst, const Json& body)
 
 std::map<std::string, int64> Status(HostApplication& host, Instance& inst)
 {
-  std::map<std::string, int64> status;
-  auto message = NewMessage(host, "PuncherBridgeStatus");
-  if (!message || inst.connection->notify(message) != kResultOk) return status;
-  for (const char* key : {"revision", "epoch", "hellos", "accepted", "rejected", "resyncs",
-                          "connected", "hasEngine", "webviewsOpen", "webviewsOpened",
-                          "editorBundle", "editorIndexExists"})
-  {
-    int64 value = -1;
-    message->getAttributes()->getInt(key, value);
-    status[key] = value;
-  }
-  return status;
+  return ProbeStatus(host, *inst.connection);
 }
 
 bool IsError(const std::vector<Json>& replies, const char* code)
@@ -346,6 +331,47 @@ std::string ReadFile(const char* path)
 
 }  // namespace
 
+// === Probe (shared with TransportChecks.cpp) ================================
+
+std::vector<std::string> ProbePost(HostApplication& host, IConnectionPoint& connection,
+                                   const std::string& envelope)
+{
+  std::vector<std::string> replies;
+  auto message = NewMessage(host, "PuncherBridgeProbe");
+  if (!message) return replies;
+  message->getAttributes()->setBinary("request", envelope.data(),
+                                      static_cast<uint32>(envelope.size()));
+  if (connection.notify(message) != kResultOk) return replies;
+  const void* data = nullptr;
+  uint32 size = 0;
+  if (message->getAttributes()->getBinary("replies", data, size) != kResultOk) return replies;
+  std::stringstream lines(std::string(static_cast<const char*>(data), size));
+  std::string line;
+  while (std::getline(lines, line))
+    if (!line.empty()) replies.push_back(line);
+  return replies;
+}
+
+std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint& connection)
+{
+  std::map<std::string, int64> status;
+  auto message = NewMessage(host, "PuncherBridgeStatus");
+  if (!message || connection.notify(message) != kResultOk) return status;
+  for (const char* key : {"revision", "epoch", "hellos", "accepted", "rejected", "resyncs",
+                          "connected", "hasEngine", "webviewsOpen", "webviewsOpened",
+                          "editorBundle", "editorIndexExists",
+                          // EngineRunner (#427)
+                          "sounding", "spareReady", "starts", "restartsUnseeded", "seeks",
+                          "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",
+                          "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing"})
+  {
+    int64 value = -1;
+    message->getAttributes()->getInt(key, value);
+    status[key] = value;
+  }
+  return status;
+}
+
 // === Checks =================================================================
 
 void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
@@ -416,6 +442,20 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
           accepted[0].value("revision", 0ull) == base + 1,
         "a patch on the current revision is acked at the next revision");
   Check(Status(host, a)["hasEngine"] == 1, "the ack comes once the engine holds the patch");
+  // B gets the same engine patch, then both stop for a block and play again
+  // from the same beat: seeded restarts (#427), so from here they must match
+  Client clientB{host, b};
+  const bool bHello = clientB.Hello();
+  auto bAck = clientB.Send({{"type", "patch"}, {"baseRevision", clientB.ready.value("revision", 0ull)},
+                            {"patch", unicode}, {"engine", engine}});
+  Check(bHello && bAck.size() == 1 && bAck[0].value("type", "") == "ack",
+        "instance B takes the same engine patch for the lockstep");
+  for (Instance* inst : {&a, &b}) inst->ctx.state &= ~ProcessContext::kPlaying;
+  lockstep.Run(1);
+  PumpUntil([&] { return Status(host, a)["spareReady"] == 1 && Status(host, b)["spareReady"] == 1; },
+            2000);
+  for (Instance* inst : {&a, &b}) inst->ctx.state |= ProcessContext::kPlaying;
+  lockstep.comparing = true;
   Check(client.Hello() && client.ready["patch"] == unicode,
         "a Unicode name round-trips byte for byte (reopened editor's ready)");
   Check(client.session != firstSession, "every hello starts a new session");
@@ -579,6 +619,13 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
           "a patch message just under 16 MiB is accepted");
     Check(client.Hello() && client.ready["patch"]["name"] == name,
           "and comes back whole in ready");
+    // the same engine patch into B, adopted at the same block (transport kept)
+    auto mirrored = clientB.Send({{"type", "patch"},
+                                  {"baseRevision", clientB.ready.value("revision", 0ull) + 1},
+                                  {"patch", documentPatch}, {"engine", engine2}});
+    Check(mirrored.size() == 1 && mirrored[0].value("type", "") == "ack",
+          "and B takes the same engine patch");
+    lockstep.Run(20);
   }
 
   // --- panic is handed to the process thread --------------------------------------

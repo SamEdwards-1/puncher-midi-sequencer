@@ -1,11 +1,11 @@
 # plugin/ — Puncher VST3 (Windows x64, MIDI only)
 
 The native plug-in, "Puncher (dev)": an iPlug2 VST3 with no audio buses,
-one MIDI event bus each way, a state chunk stub and a built-in MIDI test
-generator (the #422 host shell), now with the React editor embedded and the
-versioned native bridge to it (#426). The test generator still makes the
-MIDI until #427 drives sequencing from the Rust engine. No synthesis code,
-by scope.
+one MIDI event bus each way and a state chunk stub (the #422 host shell),
+with the React editor embedded and the versioned native bridge to it
+(#426). The Rust engine sequences from the host's transport on the process
+thread (#427); the #422 test generator is now a dev switch for the
+qualification pass. No synthesis code, by scope.
 
 The plan and working agreement is [PLAN.md](PLAN.md); the issues under #421
 are the spec. Repository rules are in the root `AGENTS.md`.
@@ -90,12 +90,59 @@ silently binds a release, and both can be installed at once.
   compare with the default in the same Live set. Keeping an audio bus is the
   user's decision (PLAN.md, Open decisions), never a default.
 
+## Host transport (#427)
+
+The host's process callback is the only clock: there is no browser
+scheduler, look-ahead or wall clock, and the webview is never in the timing
+path. `HostTransport.{h,cpp}` turns each block's `ProcessContext` into beat
+segments; `EngineRunner.{h,cpp}` runs the engine on them and writes MIDI at
+sample offsets in the current block. The contracts (threads, bounds, the
+lock-free handoff) are at the top of both headers. The engine's beat is the
+host's PPQ position, and every block is placed from the host's own position,
+so nothing drifts across block sizes, sample rates or long sessions.
+
+| Situation | What the plug-in does |
+| --- | --- |
+| Host starts playing | Starts the engine at the host's position from the seed (deterministic: the same start gives the same notes) |
+| Host stops | Note-off for every sounding note at sample 0 of the first stopped block; nothing is sequenced while stopped (L6: audition while stopped is #428's) |
+| No `ProcessContext` | Treated as stopped |
+| Seek while playing (position jumps > 16 samples from where the last block ended) | Note-offs at sample 0, then a seeded start at the new position |
+| Loop brace, host reports the cycle (`kCycleValid` + `kCycleActive`) | The block is split at the cycle end's sample: note-offs there, then a seeded start at the cycle start. Every pass plays the same |
+| Loop brace, cycle not reported (L7: Live may not) | Seen at the next block as a jump: note-offs at its sample 0, seeded start where the host is. Up to one block late |
+| Tempo change, including tempo automation | Not a discontinuity: the engine is beat-based, the new tempo only changes the beat-to-sample mapping. One tempo per block (all the host gives), so a ramp is followed block by block |
+| Time-signature change | No effect on sequencing (beats are quarter notes) |
+| No tempo / no PPQ | Last valid tempo (else 120 BPM) / position continued from the last block, else `projectTimeSamples` × tempo. Counted in the host report |
+| Pre-roll, count-in (negative PPQ) | Nothing before beat 0; a block crossing 0 starts the engine at beat 0's sample |
+| Bypass | Note-offs at sample 0 of the first bypassed block; the block after the bypass is a fresh start |
+| Deactivation, sample-rate change | VST3 gives no process call to send note-offs from, so held notes get theirs at sample 0 of the first block after reactivation |
+| Offline (Export, Freeze; `kOffline`) | The same code and the same notes; no unit budget (the host waits), never waits for the UI |
+| Editor play/stop/pause | Refused (`unsupported`): the plug-in can't start the DAW. Queued steps work, applied at the next block if the transport epoch is unchanged |
+| Editor panic | Every note off at the next block; silent until the host starts, seeks or loops again (as the browser's panic stops) |
+
+Determinism: every start comes from the creation seed. `midiseq_engine_reset`
+allocates, so the process thread swaps in a spare engine the main thread
+reset during idle time, moving the current patch onto it with three O(1)
+`swap_patch` calls. Two restarts inside one idle tick (~20 ms) leave no
+spare; the second is unseeded and counted (`restartsUnseeded`).
+
+Overload: at most 512 messages per block (iPlug2's VST3 MIDI queue), 4,096
+engine work units per real-time block. Beyond that events wait for the next
+block (counted late), never dropped; 64 slots are always kept for note-offs.
+
+Events go out sorted by offset; a note-off for a note never sent (a muted
+voice, or a note dropped at a discontinuity) is not sent; anything the engine
+lost track of is force-released at a discontinuity (counted; zero in every
+test).
+
 ## Test generator and host report
 
 `TestGenerator.h` (pattern documented there): eighth-note steps at the host
 tempo over channels 1–4, each step sending CC 1, 11, 74, CC 20 (undefined),
 pitch bend, channel aftertouch and a note; notes an octave lower while the
-transport is stopped. It runs whenever `process()` is called.
+transport is stopped. Since #427 it is a dev switch for the qualification
+pass (L3–L6 measure exactly these messages): it plays only when the host was
+started with `PUNCHER_TEST_GENERATOR=1`, and only until the editor's first
+patch reaches the engine.
 
 The plug-in overrides `process()` to record the raw `ProcessContext` flags
 and fields (L6, L7), counts every event it sends and every MIDI message it
@@ -103,6 +150,9 @@ receives, and on the main thread writes them once a second to
 `%LOCALAPPDATA%\Puncher\dev\host-report.txt` (`-2`, `-3`… for more
 instances; `host-report-silent-out*.txt` for the experiment). The status page
 shows the same fields. The report exists even if the editor is never opened.
+Since #427 it also carries the transport counters (`engineStarts`, `seeks`,
+`loopWraps`, `loopJumps`, `offline`, `lateEvents`, …): the qualification's
+evidence for what the host's transport did.
 
 ## Editor (L9, L10, #426)
 
@@ -133,10 +183,13 @@ Protocol 1: the message list and rules are in
 (validation, authoritative patch/revision/epoch/controls, engine
 preparation), carried by `PuncherDev.cpp` ("Main thread: editor bridge").
 In short: `hello` → `ready` (session, capabilities, native state); edits
-name their `baseRevision` and are acked once the engine holds them; stale
-or invalid edits get an error and one resync per revision; no echoes either
-way. Everything runs on the main thread; the process thread sees only the
-panic flag and bumps the transport epoch. The editor sends each patch twice:
+name their `baseRevision` and are acked once prepared and handed to the
+process thread, which adopts them at its next block start; stale or invalid
+edits get an error and one resync per revision; no echoes either way. The
+bridge runs on the main thread; it reaches the process thread only through
+`EngineRunner` (patches, controls, queued steps, panic), and the transport
+epoch (+1 on every start, stop, seek and loop) comes back from it. The
+editor sends each patch twice:
 as PatchJSON (the document native keeps) and as the engine's MSQB message
 (`enginePatchMessage.ts`), which `midiseq_patch_prepare` validates. The
 Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
@@ -147,7 +200,9 @@ Rust library links statically with `+crt-static` (iPlug2 builds `/MT`).
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
 | `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
-| `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, MIDI out while playing / stopped / without context, CC encodings, state round trip, foreign chunk rejected |
+| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound |
+| `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
+| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block |
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~15.8 MB patch round trips, stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
@@ -164,9 +219,19 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
 - **The state chunk is a stub** (`PNCH`, version 1, empty payload; format at
   `PuncherDev.cpp`). #429 replaces the payload; keep the magic and bump the
   version. iPlug2 appends its own bypass word after it.
-- **Process-thread code** (`process`, `ProcessBlock`, `ProcessMidiMsg`) must
-  not allocate, lock, log or touch files or the webview; it only writes
-  `HostStats` atomics.
+- **Process-thread code** (`process`, `ProcessBlock`, `ProcessMidiMsg`,
+  `EngineRunner::Process`) must not allocate, lock, log or touch files or the
+  webview. Only `[process]` engine calls; anything that allocates or frees
+  goes through `EngineRunner`'s slots to the main thread (`Service()` in
+  `OnIdle`). `EngineRunnerTest` counts heap calls and fails on one.
+- **Two engines per instance.** `EngineRunner` keeps a spare engine (and a
+  dummy patch handle) so restarts are seeded without a process-thread reset.
+  Don't "simplify" it to `midiseq_engine_reset` on the process thread: it
+  allocates. Restarts while `Service()` never runs are unseeded (counted).
+- **512 messages per block.** iPlug2's VST3 MIDI queue is preallocated to
+  512; `SendMidiMsg` past that reallocs on the process thread.
+  `EngineRunner::kMaxBlockEvents` holds the engine (and the dev generator's
+  64) under it.
 - **`index.html` must stay under 15,000 bytes** (MSVC string-literal limit);
   CMake fails the configure above that. (The status page, not the editor.)
 - **The bridge has three ends that change together**: `nativeBridge.ts`,

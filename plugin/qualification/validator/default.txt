@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: f3a6b8d81913
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: a4c220e4635a
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 
@@ -341,6 +341,31 @@ ok   notes with no ProcessContext
 ok   getState
 ok   setState round trip
 ok   foreign state chunk rejected
+--- host transport (#427) ---
+ok   transport: setupProcessing 48 kHz, active
+ok   transport: the demo patch is acked
+ok   transport: nothing is sequenced while the host is stopped
+transport: 27 note-ons in the first 4 beats
+ok   transport: the engine plays the patch from the host's play
+ok   transport: probe says sequencing
+ok   transport: stop sends one note-off per sounding note, at offset 0
+ok   transport: nothing stuck after stop
+ok   transport: the idle timer readies the spare engine
+ok   transport: play again from the same beat: identical MIDI (seeded restart)
+ok   transport: a seek sends the note-offs first, at the jump's sample
+ok   transport: probe counts one seek
+transport: loop wraps 3, loop jumps 0, seeks 1
+ok   transport: the loop brace wraps inside blocks, never taken for a seek
+ok   transport: a tempo change plays on, no restart
+ok   transport: setupProcessing 96 kHz
+ok   transport: notes held at deactivation get their note-offs in the first block after
+ok   transport: and it plays on at 96 kHz
+ok   transport: setupProcessing kOffline 48 kHz
+ok   transport: an offline render from beat 0 is identical to real time
+ok   transport: no note stuck over the whole run
+ok   transport: every offset inside its block
+ok   transport: no forced note-off, engine error or unseeded restart
+transport: 290 events, starts 8, unseeded 0, forced note-offs 0, engine errors 0, late events 0, overload blocks 0
 --- editor bridge (#426) ---
 ok   engine fixture read (native-events-v1.json)
 ok   the bundle carries Contents/Resources/web/index.html
@@ -357,6 +382,7 @@ ok   after a mismatched hello nothing is accepted
 ok   hello again
 ok   a patch on the current revision is acked at the next revision
 ok   the ack comes once the engine holds the patch
+ok   instance B takes the same engine patch for the lockstep
 ok   a Unicode name round-trips byte for byte (reopened editor's ready)
 ok   every hello starts a new session
 ok   a stale edit: error stale, then native's patch to resync
@@ -385,7 +411,7 @@ ok   a key name longer than 4 bytes is forwarded safely
 ok   a message over 16 MiB -> limit
 ok   1 MiB of nesting -> limit, no stack overflow
 ok   a reopened editor gets native's solo, mutes and actions
-editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 227->229 (cycle 2 -> 20)
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 230->232 (cycle 2 -> 20)
 ok   20 editor open/close cycles each load and shake hands
 ok   every close leaves no webview, session or child window
 ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
@@ -396,7 +422,8 @@ ok   hello for the maximum-size patch
 maximum-size envelope: 15794531 bytes
 ok   a patch message just under 16 MiB is accepted
 ok   and comes back whole in ready
+ok   and B takes the same engine patch
 ok   panic acked
-lockstep: 185 blocks, 16 with MIDI, 0 diverged
+lockstep: 135 blocks, 31 with MIDI, 0 diverged
 ok   instance A plays exactly as B throughout: editor opens/closes and bridge traffic never change playback
 PASSED: 0 failure(s)

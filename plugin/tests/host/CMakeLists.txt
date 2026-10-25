@@ -23,6 +23,7 @@ add_subdirectory("${VST3_SDK_DIR}" vst3sdk)
 add_executable(HostSmokeTest
   HostSmokeTest.cpp
   BridgeChecks.cpp
+  TransportChecks.cpp
   "${VST3_SDK_DIR}/public.sdk/source/common/memorystream.cpp"
   # sdk_hosting leaves the platform module loader to each host (as validator does)
   "${VST3_SDK_DIR}/public.sdk/source/vst/hosting/module_win32.cpp"

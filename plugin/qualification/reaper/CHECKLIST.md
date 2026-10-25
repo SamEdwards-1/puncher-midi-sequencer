@@ -13,6 +13,11 @@ Host under test: **REAPER (x64)** at `E:\Program Files\REAPER (x64)`
 
 1. Build: `pnpm vst3:build`.
 2. Close REAPER before copying or rebuilding: it locks a loaded plug-in DLL.
+3. Sections 4–10 measure the built-in test generator's figure, a dev switch
+   since #427: start REAPER from PowerShell with
+   `$env:PUNCHER_TEST_GENERATOR = "1"` set. Opening the React editor hands
+   over to the engine, so use a plug-in whose editor was never opened for
+   them. Section 15 runs without the switch.
 
 ## 1. Scan without admin (L1, L2)
 
@@ -141,3 +146,26 @@ Live checklist's section 14, in REAPER's FX window:
 6. **E6 Close and reopen**: edits survive; 10 quick open/close cycles while
    playing never interrupt track 2's notes.
 7. **E7 Two instances**: an edit in one editor stays out of the other.
+
+## 15. Host transport (#427, L6–L8)
+
+Run without `PUNCHER_TEST_GENERATOR`; make a pattern with notes on at least
+two voices in the editor. Same steps as the Live checklist's section 15,
+with REAPER's controls; record track 2 (or capture its MIDI) for each, and
+read the host report after each step.
+
+1. **T1 Start/stop**: play from the start, stop mid-note, three times. Same
+   notes each take, no hanging note on stop, nothing while stopped.
+2. **T2 Loop**: a 2-bar time selection with **Repeat** on, four passes.
+   Every pass the same, no hanging note at the wrap; `loopWraps` (cycle
+   reported) or `seeks` (not) in the report.
+3. **T3 Tempo automation**: a tempo envelope ramp 90 → 140 over 4 bars. The
+   notes follow; none doubled or missing; `seeks` doesn't rise.
+4. **T4 Time-signature change**: a 7/8 marker at bar 3. No restart or gap.
+5. **T5 Playhead jumps**: click in the ruler while playing, jump to markers.
+   No hanging note; it restarts where it lands; `seeks` counts the jumps.
+6. **T6 Render**: **File › Render** bars 1–5, **Full-speed offline**, with
+   track 2's instrument. Same notes as a real-time recording; `offline` = 1.
+7. **T7 Freeze**: freeze track 1 (**Track › Freeze tracks**), play: does
+   track 2 still get notes? Also try **Apply track FX to items as new take
+   (MIDI output)** on track 1 and compare its MIDI with T1.

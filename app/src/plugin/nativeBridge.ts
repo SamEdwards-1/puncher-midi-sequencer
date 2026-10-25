@@ -66,7 +66,11 @@ export type BridgeCapability =
   | "panic"
   | "transportSnapshots"
   | "diagnostics"
-  /** play/pause/stop and queued steps from the editor (#427) */
+  /**
+   * play/pause/stop and queued steps from the editor: the fake's own
+   * transport. Native follows the host (#427) and never advertises it: it
+   * refuses play/pause/stop as unsupported, and accepts queued steps anyway.
+   */
   | "transportCommands"
   /** previewStep / stopPreview through the plugin's MIDI out (#428) */
   | "audition"

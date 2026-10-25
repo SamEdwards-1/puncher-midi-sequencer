@@ -14,7 +14,6 @@ namespace puncher {
 namespace {
 
 constexpr uint64_t kMaxSafeInteger = 9007199254740991ull;  // 2^53 - 1, JS's limit
-constexpr uint32_t kEventCapacity = 1024;  // engine reservation; #427 sizes it per block
 
 const char* const kCapabilities[] = {
   "patch", "actions", "listening", "panic", "transportSnapshots", "diagnostics",
@@ -186,10 +185,7 @@ EditorBridge::EditorBridge()
   mAbiMatches = midiseq_abi_version() == MIDISEQ_ABI_VERSION;
 }
 
-EditorBridge::~EditorBridge()
-{
-  midiseq_engine_destroy(mEngine);
-}
+EditorBridge::~EditorBridge() = default;
 
 void EditorBridge::Disconnect()
 {
@@ -324,7 +320,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     bool* flags[] = {&mControls.hold, &mControls.sync, &mControls.flip, &mControls.transpose};
     for (int i = 0; i < 4; i++)
       if (present & (1u << i)) *flags[i] = (values >> i) & 1u;
-    ApplyControls(present, values, -1, false);
+    PushControls();
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -337,7 +333,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       return;
     }
     mControls.selectedVoice = static_cast<int>(Count(*voice));
-    ApplyControls(0, 0, mControls.selectedVoice, false);
+    PushControls();
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -363,6 +359,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     }
     mControls.solo = solo->is_null() ? -1 : static_cast<int>(Count(*solo));
     mControls.mutedMask = mask;
+    if (mRunner) mRunner->SetListening(mask, mControls.solo);
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -376,7 +373,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       return;
     }
     mControls.accentAmount = amount->get<double>();
-    ApplyControls(0, 0, -1, true);
+    PushControls();
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -389,6 +386,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       return;
     }
     mControls.sendModulationCCs = send->get<bool>();
+    if (mRunner) mRunner->SetSendModulationCCs(mControls.sendModulationCCs);
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -406,8 +404,11 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     const bool ok = command && command->is_string() &&
                     (*command == "play" || *command == "pause" || *command == "stop") && from &&
                     (from->is_null() || IsIndex(*from, kMaxSteps));
+    // Host-follow (#427): the plug-in can't start, stop or locate the DAW,
+    // and runs no clock of its own, so these stay unsupported (and the
+    // "transportCommands" capability unadvertised).
     if (!ok) Reject(requestId, "malformed", "command must be play/pause/stop; from null or 0 to 63", out);
-    else Reject(requestId, "unsupported", "The transport follows the host (#427)", out);
+    else Reject(requestId, "unsupported", "The transport follows the host: play and stop it in the DAW", out);
   }
   else if (type == "queueStep")
   {
@@ -417,8 +418,16 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       Reject(requestId, "malformed", "step must be 0 to 63 and epoch a count", out);
     else if (Count(*epoch) != mEpoch)
       Reject(requestId, "stale", "Queued in an earlier transport epoch", out);
+    else if (!mRunner)
+      Reject(requestId, "unsupported", "No engine to queue the step on", out);
     else
-      Reject(requestId, "unsupported", "Queued steps come with host transport (#427)", out);
+    {
+      // applied at the next block if the transport is still in this epoch;
+      // a start, stop, seek or loop in between makes it stale (EngineRunner)
+      mRunner->QueueStep(static_cast<uint8_t>(Count(*step)), mEpoch);
+      mCounters.accepted++;
+      out.push_back(Ack(requestId));
+    }
   }
   else if (type == "previewStep")
   {
@@ -438,19 +447,21 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
   }
 }
 
-bool EditorBridge::ApplyControls(uint8_t present, uint8_t values, int selectedVoice, bool setAccent)
+void EditorBridge::PushControls()
 {
-  if (!mEngine) return true;  // applied on create
-  MidiseqControls c{};
-  c.struct_size = sizeof(MidiseqControls);
+  // The whole set every time: the process thread applies it to whichever
+  // engine is active, including a spare swapped in at a restart.
+  if (!mRunner) return;
+  RunnerControls c;
   // the ABI's action bits are hold 1, sync 2, flip 4, transpose 8: the same
   // order as kNames above
-  c.present = present;
-  c.values = values;
-  c.selected_voice = selectedVoice < 0 ? MIDISEQ_NONE : static_cast<uint8_t>(selectedVoice);
-  c.has_accent = setAccent ? 1 : 0;
-  c.accent_amount = mControls.accentAmount;
-  return midiseq_engine_set_controls(mEngine, &c) == MIDISEQ_OK;
+  c.actions = static_cast<uint8_t>((mControls.hold ? MIDISEQ_ACTION_HOLD : 0) |
+                                   (mControls.sync ? MIDISEQ_ACTION_SYNC : 0) |
+                                   (mControls.flip ? MIDISEQ_ACTION_FLIP : 0) |
+                                   (mControls.transpose ? MIDISEQ_ACTION_TRANSPOSE : 0));
+  c.selectedVoice = static_cast<uint8_t>(mControls.selectedVoice);
+  c.accentAmount = mControls.accentAmount;
+  mRunner->SetControls(c);
 }
 
 // === Patches ================================================================
@@ -500,49 +511,32 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
     RefusedOnBase(out);
     return;
   }
-  MidiseqPatch* prepared = nullptr;
   MidiseqError error{};
-  const MidiseqResult prepare = midiseq_patch_prepare(bytes.data(), bytes.size(), &prepared, &error);
+  MidiseqResult prepare;
+  if (mRunner)
+  {
+    // prepared here (control side) and adopted by the process thread at its
+    // next block start; the first patch also creates the engine, which then
+    // takes the controls already pushed (RunnerControls' defaults match
+    // BridgeControls')
+    prepare = mRunner->SubmitPatch(bytes.data(), bytes.size(), &error);
+  }
+  else
+  {
+    MidiseqPatch* prepared = nullptr;
+    prepare = midiseq_patch_prepare(bytes.data(), bytes.size(), &prepared, &error);
+    midiseq_patch_destroy(prepared);
+  }
   if (prepare != MIDISEQ_OK)
   {
     const std::string detail = error.message_len ? std::string(error.message, error.message_len)
                                                  : "result " + std::to_string(prepare);
     Reject(requestId, prepare == MIDISEQ_ERR_LIMIT ? "limit" : "invalid",
-           "The engine refused the patch: " + detail, out);
+           prepare == MIDISEQ_ERR_ALLOCATION ? "The engine could not be created"
+                                             : "The engine refused the patch: " + detail,
+           out);
     RefusedOnBase(out);
     return;
-  }
-  if (!mEngine)
-  {
-    MidiseqEngineConfig config{};
-    config.struct_size = sizeof(MidiseqEngineConfig);
-    config.abi_version = MIDISEQ_ABI_VERSION;
-    config.seed = 1;
-    config.event_capacity = kEventCapacity;
-    config.accent_amount = mControls.accentAmount;
-    if (midiseq_engine_create(&config, &prepared, &mEngine) != MIDISEQ_OK)
-    {
-      midiseq_patch_destroy(prepared);
-      Reject(requestId, "invalid", "The engine could not be created", out);
-      RefusedOnBase(out);
-      return;
-    }
-    const uint8_t values = (mControls.hold ? 1 : 0) | (mControls.sync ? 2 : 0) |
-                           (mControls.flip ? 4 : 0) | (mControls.transpose ? 8 : 0);
-    ApplyControls(0x0F, values, mControls.selectedVoice, true);
-  }
-  else
-  {
-    // [process]-marked, but the process thread does not hold this engine in
-    // #426 (EditorBridge.h); the previous patch comes back for destruction
-    if (midiseq_engine_swap_patch(mEngine, &prepared) != MIDISEQ_OK)
-    {
-      midiseq_patch_destroy(prepared);
-      Reject(requestId, "invalid", "The engine could not adopt the patch", out);
-      RefusedOnBase(out);
-      return;
-    }
-    midiseq_patch_destroy(prepared);
   }
   mPatch = *patch;
   mRevision++;
@@ -633,14 +627,14 @@ std::string EditorBridge::PatchMessage() const
   return Dump(p);
 }
 
-std::string EditorBridge::TransportMessage(bool playing, double beat) const
+std::string EditorBridge::TransportMessage(bool playing, int step, double beat) const
 {
   Json t = Json::object();
   t["type"] = "transport";
   t["epoch"] = mEpoch;
   t["playing"] = playing;
-  t["paused"] = false;
-  t["step"] = nullptr;  // the engine's step arrives with host transport (#427)
+  t["paused"] = false;  // a host transport is playing or stopped, never paused
+  t["step"] = step >= 0 && step < static_cast<int>(kMaxSteps) ? Json(step) : Json();
   t["beat"] = std::isfinite(beat) ? beat : 0.;
   return Dump(t);
 }

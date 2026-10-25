@@ -24,6 +24,16 @@
 
 static_assert(std::atomic<double>::is_always_lock_free, "HostStats must be lock-free");
 static_assert(std::atomic<uint64_t>::is_always_lock_free, "HostStats must be lock-free");
+#ifdef VST3_API
+// HostTransport mirrors these bits so it builds without the SDK (its CTest)
+static_assert(puncher::HostTime::kPlaying == Steinberg::Vst::ProcessContext::kPlaying &&
+                puncher::HostTime::kCycleActive == Steinberg::Vst::ProcessContext::kCycleActive &&
+                puncher::HostTime::kProjectTimeMusicValid ==
+                  Steinberg::Vst::ProcessContext::kProjectTimeMusicValid &&
+                puncher::HostTime::kTempoValid == Steinberg::Vst::ProcessContext::kTempoValid &&
+                puncher::HostTime::kCycleValid == Steinberg::Vst::ProcessContext::kCycleValid,
+              "HostTime flags must equal ProcessContext::StatesAndFlags");
+#endif
 
 namespace {
 
@@ -150,6 +160,14 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
   mReportPath = LocalDataDir(nullptr) + stem +
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
+  mBridge.AttachRunner(&mRunner);
+  {
+    char generator[8] = {};
+    mGeneratorEnabled =
+      GetEnvironmentVariableA("PUNCHER_TEST_GENERATOR", generator, sizeof(generator)) > 0 &&
+      generator[0] == '1';
+  }
+
 #ifdef WEBVIEW_EDITOR_DELEGATE
   mEditorInitFunc = [this]() {
     // Not LoadIndexHtml(): in the pinned iPlug2 its release branch passes a
@@ -200,6 +218,9 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   const ProcessContext* ctx = data.processContext;
   mPlayingThisBlock = false;
   mTempoThisBlock = 0.;
+  mHostTime = puncher::HostTime{};
+  mOfflineThisBlock = data.processMode == Steinberg::Vst::kOffline;
+  mStats.offline.store(mOfflineThisBlock, std::memory_order_relaxed);
   if (!ctx)
   {
     mStats.callsNoContext.fetch_add(1, std::memory_order_relaxed);
@@ -207,6 +228,15 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   else
   {
     const uint32_t state = ctx->state;
+    // EngineRunner/HostTransport read the raw fields and flags (#427)
+    mHostTime.hasContext = true;
+    mHostTime.state = state;
+    mHostTime.sampleRate = ctx->sampleRate;
+    mHostTime.tempo = ctx->tempo;
+    mHostTime.ppq = ctx->projectTimeMusic;
+    mHostTime.cycleStart = ctx->cycleStartMusic;
+    mHostTime.cycleEnd = ctx->cycleEndMusic;
+    mHostTime.projectTimeSamples = ctx->projectTimeSamples;
     mStats.contextStateLatest.store(state, std::memory_order_relaxed);
     mStats.contextStateSeen.fetch_or(state, std::memory_order_relaxed);
     mPlayingThisBlock = (state & ProcessContext::kPlaying) != 0;
@@ -235,15 +265,31 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   (mPlayingThisBlock ? mStats.callsPlaying : mStats.callsStopped)
     .fetch_add(1, std::memory_order_relaxed);
   if (!ctx) mStats.playing.store(false, std::memory_order_relaxed);
-  // A new transport epoch on every play/stop change: editor requests tied
-  // to an older epoch are stale (EditorBridge). #427 adds seeks and loops.
-  if (mPlayingThisBlock != mLastPlaying)
-  {
-    mLastPlaying = mPlayingThisBlock;
-    mStats.transportEpoch.fetch_add(1, std::memory_order_release);
-  }
 
-  return Plugin::process(data);
+  mBlockRan = false;
+  const Steinberg::tresult result = Plugin::process(data);
+  // Bypassed, iPlug2 skips ProcessBlock: release held notes here, straight
+  // into the host's event list, and forget the transport (the block after
+  // the bypass is a fresh start).
+  if (!mBlockRan && data.numSamples > 0 && GetBypassed() && data.outputEvents)
+  {
+    puncher::MidiOut out[64];
+    const int count = mRunner.ReleaseForBypass(out, 64);
+    for (int i = 0; i < count; i++)
+    {
+      Steinberg::Vst::Event e{};
+      e.sampleOffset = out[i].offset;
+      e.type = Steinberg::Vst::Event::kNoteOffEvent;
+      e.noteOff.channel = static_cast<Steinberg::int16>(out[i].status & 0x0F);
+      e.noteOff.pitch = out[i].data1;
+      e.noteOff.velocity = 0.f;
+      e.noteOff.noteId = -1;
+      data.outputEvents->addEvent(e);
+      mStats.notesOff.fetch_add(1, std::memory_order_relaxed);
+    }
+  }
+  mStats.transportEpoch.store(mRunner.Epoch(), std::memory_order_release);
+  return result;
 }
 #endif
 
@@ -260,28 +306,44 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   if (nFrames > mStats.maxBlockSize.load(std::memory_order_relaxed))
     mStats.maxBlockSize.store(nFrames, std::memory_order_relaxed);
 
-  // Fixed capacity, on the stack: no allocation on this thread. It must also
-  // stay under the pinned iPlug2's MIDI output queue (IMidiQueue, preallocated
-  // for 512+ messages, drained every process()): SendMidiMsg past that
-  // reallocs on this thread.
-  constexpr int kCapacity = 256;
-  puncher::GenEvent events[kCapacity];
-  int count = 0;
-  if (mResetPending.exchange(false, std::memory_order_acquire))
+  mBlockRan = true;
+  // Fixed capacity, on the stack: no allocation on this thread. The total
+  // must also stay under the pinned iPlug2's MIDI output queue (IMidiQueue,
+  // preallocated for 512+ messages, drained every process()): SendMidiMsg
+  // past that reallocs on this thread. The engine gets 512 less the
+  // generator's share when the dev generator is switched on.
+  constexpr int kGeneratorCapacity = 64;
+  constexpr int kCapacity = puncher::EngineRunner::kMaxBlockEvents;
+  static_assert(kCapacity <= 512, "iPlug2's VST3 MIDI queue holds 512 without growing");
+  puncher::MidiOut events[kCapacity];
+  int count = mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events,
+                              kCapacity - (mGeneratorEnabled ? kGeneratorCapacity : 0));
+
+  // The #422 generator (dev switch): until the engine has a patch. Its own
+  // reset and panic flags, as before #427; the engine's come through mRunner.
+  const bool resetGenerator = mResetPending.exchange(false, std::memory_order_acquire);
+  const bool panicGenerator = mPanicPending.exchange(false, std::memory_order_acquire);
+  if (mGeneratorEnabled && mGeneratorActive)
   {
-    count = mGenerator.ReleaseAll(events, kCapacity);
-    mGenerator.Reset(mSampleRate.load(std::memory_order_relaxed));
+    puncher::GenEvent gen[kGeneratorCapacity];
+    int n = 0;
+    const bool handOver = mRunner.HasActiveEngine();
+    if (resetGenerator || panicGenerator || handOver) n = mGenerator.ReleaseAll(gen, kGeneratorCapacity);
+    if (resetGenerator) mGenerator.Reset(mSampleRate.load(std::memory_order_relaxed));
+    if (handOver)
+      mGeneratorActive = false;  // the engine plays from here on
+    else
+      n += mGenerator.Process(nFrames, mTempoThisBlock, mPlayingThisBlock, gen + n,
+                              kGeneratorCapacity - n);
+    for (int i = 0; i < n; i++)
+      events[count++] = {gen[i].offset, gen[i].status, gen[i].data1, gen[i].data2};
+    mStats.skippedSteps.store(mGenerator.SkippedSteps(), std::memory_order_relaxed);
   }
-  // the editor's panic (EditorBridge acks it as taking effect here): every
-  // held note gets its note-off in this block
-  if (mPanicPending.exchange(false, std::memory_order_acquire))
-    count += mGenerator.ReleaseAll(events + count, kCapacity - count);
-  count += mGenerator.Process(nFrames, mTempoThisBlock, mPlayingThisBlock,
-                              events + count, kCapacity - count);
 
   for (int i = 0; i < count; i++)
   {
     const auto& e = events[i];
+    // IMidiQueue::Add keeps the queue sorted by offset
     IMidiMsg msg(e.offset, e.status, e.data1, e.data2);
     SendMidiMsg(msg);
     switch (e.status & 0xF0)
@@ -294,27 +356,37 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
       default: break;
     }
   }
-  mStats.skippedSteps.store(mGenerator.SkippedSteps(), std::memory_order_relaxed);
 }
 
 void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
 {
   // L2: proves clip / keyboard MIDI reaches the plug-in. Not echoed: the
-  // generator's output is the only thing track B should receive.
+  // engine's output is the only thing track B should receive (#428 adds
+  // host MIDI input).
   mStats.midiIn.fetch_add(1, std::memory_order_relaxed);
 }
 
 void PuncherDev::OnReset()
 {
+  // setupProcessing (sample rate, block size) and setProcessing(false), on
+  // the control side: notes are released and the transport history dropped
+  // at the next block; the engine keeps its patch.
   mSampleRate.store(GetSampleRate(), std::memory_order_relaxed);
   mResetPending.store(true, std::memory_order_release);
+  mRunner.RequestReset(GetSampleRate());
 }
 
 void PuncherDev::OnActivate(bool active)
 {
-  // a note cut off by deactivation gets its note-off in the first block after
+  // VST3 gives no process call after deactivation, so a note cut off by it
+  // gets its note-off in the first block after reactivation (documented in
+  // plugin/README.md "Host transport"); the host's own note tracking covers
+  // a plug-in that is never processed again.
   if (active)
+  {
     mResetPending.store(true, std::memory_order_release);
+    mRunner.RequestReset(GetSampleRate());
+  }
 }
 #endif
 
@@ -444,7 +516,21 @@ std::string PuncherDev::StatusJson() const
     r(s.midiIn), r(s.skippedSteps), mEditorOpenCount, mStateSaves.load(),
     mStateRestores.load(), mStateRestoreFailures.load(),
     JsonEscape(dataDir.Get()).c_str(), JsonEscape(mReportPath.c_str()).c_str());
-  return buf;
+  // EngineRunner's transport counters (#427): what the host's transport did,
+  // as the plug-in saw it (L7 evidence for loops and jumps; L8 for offline)
+  std::string out = buf;
+  const auto& e = mRunner.Stats();
+  snprintf(buf, sizeof(buf),
+    ",\"offline\":%d,\"engineStarts\":%llu,\"restartsUnseeded\":%llu,\"transportStops\":%llu,"
+    "\"seeks\":%llu,\"loopWraps\":%llu,\"loopJumps\":%llu,\"prerollBlocks\":%llu,"
+    "\"tempoMissingBlocks\":%llu,\"derivedPositionBlocks\":%llu,\"overloadBlocks\":%llu,"
+    "\"lateEvents\":%llu,\"forcedNoteOffs\":%llu,\"engineErrors\":%llu}",
+    s.offline.load() ? 1 : 0, r(e.starts), r(e.restartsUnseeded), r(e.stops), r(e.seeks),
+    r(e.loopWraps), r(e.loopJumps), r(e.prerollBlocks), r(e.tempoMissingBlocks),
+    r(e.derivedPositionBlocks), r(e.overloadBlocks), r(e.lateEvents), r(e.forcedNoteOffs),
+    r(e.engineErrors));
+  out.pop_back();  // the first part's closing brace
+  return out + buf;
 }
 
 std::string PuncherDev::ReportText() const
@@ -486,6 +572,9 @@ void PuncherDev::WriteReport(const std::string& text)
 void PuncherDev::OnIdle()
 {
   const uint64_t now = NowMs();
+  // frees what the process thread retired and readies the spare engine;
+  // with the editor closed too, so playback never depends on it
+  mRunner.Service();
 #ifdef WEBVIEW_EDITOR_DELEGATE
   if (mEditorView == EditorView::StatusPage && mEditorOpen && now - mLastPushMs >= 250)
   {
@@ -505,6 +594,7 @@ void PuncherDev::OnIdle()
       mLastTransportMs = now;
       std::string transport = mBridge.TransportMessage(
         mStats.playing.load(std::memory_order_relaxed),
+        mRunner.Stats().step.load(std::memory_order_relaxed),
         mStats.ppqPosition.load(std::memory_order_relaxed));
       if (transport != mLastTransport)  // only on change
       {
@@ -519,11 +609,20 @@ void PuncherDev::OnIdle()
         return static_cast<double>(a.load(std::memory_order_relaxed));
       };
       const auto& c = mBridge.Counters();
+      const auto& e = mRunner.Stats();
+      // counted on the process thread, reported here (EngineRunner.h)
       SendToEditor(mBridge.DiagnosticsMessage({
         {"processCalls", r(mStats.processCalls)},
         {"notesOn", r(mStats.notesOn)},
         {"notesOff", r(mStats.notesOff)},
         {"midiIn", r(mStats.midiIn)},
+        {"engineStarts", r(e.starts)},
+        {"restartsUnseeded", r(e.restartsUnseeded)},
+        {"overloadBlocks", r(e.overloadBlocks)},
+        {"lateEvents", r(e.lateEvents)},
+        {"forcedNoteOffs", r(e.forcedNoteOffs)},
+        {"adoptionsDeferred", r(e.adoptionsDeferred)},
+        {"engineErrors", r(e.engineErrors)},
         {"bridgeAccepted", static_cast<double>(c.accepted)},
         {"bridgeRejected", static_cast<double>(c.rejected)},
         {"bridgeResyncs", static_cast<double>(c.resyncs)},
@@ -573,7 +672,7 @@ std::string PuncherDev::EditorIndexPath() const
 
 void PuncherDev::SyncBridgeEpoch()
 {
-  mBridge.SetEpoch(mStats.transportEpoch.load(std::memory_order_acquire));
+  mBridge.SetEpoch(mRunner.Epoch());
 }
 
 void PuncherDev::OnMessageFromWebView(const char* json)
@@ -638,7 +737,11 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       mLastTransport.clear();
       mEditorOpen = true;
     }
-    if (mBridge.TakePanic()) mPanicPending.store(true, std::memory_order_release);
+    if (mBridge.TakePanic())
+    {
+      mPanicPending.store(true, std::memory_order_release);  // the dev generator's
+      mRunner.RequestPanic();
+    }
     return;
   }
   if (*msg == "SKPFUI")
@@ -761,6 +864,25 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     attrs->setInt("editorBundle", mEditorView == EditorView::Bundle ? 1 : 0);
     attrs->setInt("editorIndexExists",
                   GetFileAttributesA(EditorIndexPath().c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0);
+    // EngineRunner (#427): counted on the process thread, read here
+    const auto& e = mRunner.Stats();
+    const auto count = [&](const char* key, const std::atomic<uint64_t>& a) {
+      attrs->setInt(key, static_cast<int64>(a.load(std::memory_order_relaxed)));
+    };
+    attrs->setInt("sounding", e.sounding.load(std::memory_order_relaxed));
+    attrs->setInt("spareReady", mRunner.SpareReady() ? 1 : 0);
+    attrs->setInt("sequencing", e.sequencing.load(std::memory_order_relaxed) ? 1 : 0);
+    count("starts", e.starts);
+    count("restartsUnseeded", e.restartsUnseeded);
+    count("seeks", e.seeks);
+    count("loopWraps", e.loopWraps);
+    count("loopJumps", e.loopJumps);
+    count("stops", e.stops);
+    count("forcedNoteOffs", e.forcedNoteOffs);
+    count("engineErrors", e.engineErrors);
+    count("patchesAdopted", e.patchesAdopted);
+    count("lateEvents", e.lateEvents);
+    count("overloadBlocks", e.overloadBlocks);
     return kResultOk;
   }
   return Plugin::notify(message);

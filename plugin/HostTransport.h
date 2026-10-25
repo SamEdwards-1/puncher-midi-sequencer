@@ -1,0 +1,140 @@
+// Host transport follower (#427): turns one block's host timing (the VST3
+// ProcessContext) into the beat segments the engine renders, with the
+// discontinuities (start, stop, seek, loop wrap) that need note-offs first.
+//
+// Invariants:
+// - Process thread only, and pure: no allocation, locks, I/O or engine
+//   calls. Free of iPlug2 and the VST3 SDK so a plain CTest drives it
+//   (tests/HostTransportTest.cpp); PuncherDev.cpp static_asserts that the
+//   HostTime flag bits below equal ProcessContext::StatesAndFlags.
+// - The engine's beat IS the host's PPQ position (quarter notes; the engine
+//   counts beats as quarter notes, 24 MIDI clocks each). Every block is
+//   anchored on the host's own position, so nothing accumulates: a block's
+//   events are placed relative to that block's start, never to a running sum.
+// - The webview is never in the timing path, and there is no second clock:
+//   with no ProcessContext, or with the host stopped, nothing is sequenced
+//   (L6: audition while stopped is #428's, not a transport).
+//
+// Behaviour when the host leaves something out (plugin/README.md "Host
+// transport" is the user-facing version of this list):
+// - No tempo (kTempoValid clear, or not finite/positive): the last valid
+//   tempo, else 120 BPM. Counted as kTempoMissing.
+// - No PPQ (kProjectTimeMusicValid clear): continue from the previous block
+//   when projectTimeSamples is contiguous, else projectTimeSamples * tempo.
+//   Counted as kPositionDerived.
+// - No cycle (kCycleValid clear): a loop wrap is then seen one block late, as
+//   a position jump at the next block's start (L7: Live may not report it).
+// - Tempo changes, including a jump between blocks, are not discontinuities:
+//   the engine is beat-based, so a tempo change only changes how beats map to
+//   samples. Precision is the host's: within a block the tempo is constant
+//   (the host gives one tempo per block), so a ramp is followed block by block.
+// - Time-signature changes do not affect sequencing (beats are quarter notes).
+// - Negative PPQ (pre-roll, count-in): nothing is sequenced before beat 0; a
+//   block that crosses 0 starts the engine at the sample where beat 0 falls.
+#pragma once
+
+#include <cstdint>
+
+namespace puncher {
+
+/** One block's host timing, copied from Vst::ProcessContext on the process thread. */
+struct HostTime
+{
+  // ProcessContext::StatesAndFlags bits used here (asserted in PuncherDev.cpp)
+  static constexpr uint32_t kPlaying = 1u << 1;
+  static constexpr uint32_t kCycleActive = 1u << 2;
+  static constexpr uint32_t kProjectTimeMusicValid = 1u << 9;
+  static constexpr uint32_t kTempoValid = 1u << 10;
+  static constexpr uint32_t kCycleValid = 1u << 12;
+
+  bool hasContext = false;  // false: the host passed no ProcessContext
+  uint32_t state = 0;
+  double sampleRate = 0.;   // ProcessContext::sampleRate; <= 0 uses the setup rate
+  double tempo = 0.;        // BPM
+  double ppq = 0.;          // projectTimeMusic, quarter notes
+  double cycleStart = 0.;   // quarter notes
+  double cycleEnd = 0.;
+  int64_t projectTimeSamples = 0;
+};
+
+/** What happened in a block; PuncherDev bumps the transport epoch on kEpochEvents. */
+enum TransportEvent : uint32_t
+{
+  kTransportStarted = 1u << 0,    // stopped (or no context) -> playing
+  kTransportStopped = 1u << 1,    // playing -> stopped
+  kTransportSeek = 1u << 2,       // position jumped while playing
+  kTransportLoopWrap = 1u << 3,   // the reported cycle end falls inside this block
+  kTransportLoopJump = 1u << 4,   // a jump to the reported cycle start at the block start
+  kTransportPreroll = 1u << 5,    // some of the block was before beat 0
+  kTransportTempoMissing = 1u << 6,
+  kTransportPositionDerived = 1u << 7,
+  kTransportNoContext = 1u << 8,
+};
+constexpr uint32_t kEpochEvents = kTransportStarted | kTransportStopped | kTransportSeek |
+                                  kTransportLoopWrap | kTransportLoopJump;
+
+/**
+ * Samples [from, to) of the block play beats from `beat` upward at the
+ * plan's beatsPerSample. `restart`: the engine must release its notes at
+ * `from` and start again at `beat` (play start, seek, loop wrap); otherwise
+ * the segment continues the previous one.
+ */
+struct TransportSegment
+{
+  int32_t from = 0;
+  int32_t to = 0;
+  double beat = 0.;
+  bool restart = false;
+};
+
+struct TransportPlan
+{
+  /** Release every note at sample 0: the host stopped, or a jump landed in
+   *  the pre-roll. Segments (if any) follow it. */
+  bool release = false;
+  /** 0 (stopped, all pre-roll, empty block), 1, or 2 (a loop wrap inside the block). */
+  int segmentCount = 0;
+  TransportSegment segments[2];
+  double beatsPerSample = 0.;
+  double tempo = 0.;
+  uint32_t events = 0;  // TransportEvent bits
+};
+
+class HostTransport
+{
+public:
+  // A position more than this many samples (plus the tempo-change allowance)
+  // from where the previous block ended is a jump. Hosts compute PPQ exactly,
+  // so honest continuity is far closer; smaller nudges are absorbed (events
+  // still land relative to the host's own position, never duplicated).
+  static constexpr double kJumpToleranceSamples = 16.;
+  static constexpr double kDefaultTempo = 120.;
+
+  /** The setup sample rate, used when the context carries none. */
+  void SetSampleRate(double rate) { mSetupRate = rate > 0. ? rate : 44100.; }
+
+  /** Forget history: the next playing block is a fresh start (activation,
+   *  sample-rate change, bypass, panic). Keeps the last known tempo. */
+  void Reset()
+  {
+    mPlaying = false;
+    mHaveExpected = false;
+  }
+
+  /** Plans one block of `frames` samples. frames <= 0 changes nothing. */
+  TransportPlan Plan(const HostTime& time, int frames);
+
+  bool Playing() const { return mPlaying; }
+
+private:
+  double mSetupRate = 44100.;
+  double mTempo = kDefaultTempo;  // last valid tempo
+  bool mPlaying = false;
+  bool mHaveExpected = false;
+  double mExpectedBeat = 0.;      // where the previous block ended
+  int64_t mExpectedSamples = 0;
+  double mPreviousTempo = kDefaultTempo;
+  double mPreviousSeconds = 0.;   // the previous block's length
+};
+
+}  // namespace puncher

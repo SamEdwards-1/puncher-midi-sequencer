@@ -44,6 +44,13 @@ decided by the Live 11 results.
 | L9 E5 | 150 % DPI: crisp, right size, clicks on target | 14 | awaiting user pass |
 | L9 E6 | Close/reopen keeps edits; 10 quick cycles while playing don't interrupt notes | 14 | awaiting user pass |
 | L9 E7 | Two instances: edits stay in their own editor | 14 | awaiting user pass |
+| L6 T1 | Start/stop: same notes each take, no hanging note, nothing while stopped | 15 | awaiting user pass |
+| L7 T2 | Repeat loop: every pass the same, no hanging note; `loopWraps` or `seeks` | 15 | awaiting user pass |
+| L7 T3 | Tempo envelope ramp: notes follow, none doubled or missing, no seeks | 15 | awaiting user pass |
+| L7 T4 | Time-signature change: no restart or gap | 15 | awaiting user pass |
+| L7 T5 | Playhead jumps: no hanging note, restarts where it lands | 15 | awaiting user pass |
+| L8 T6 | Full-speed offline render: same notes as real time; `offline` = 1 | 15 | awaiting user pass |
+| L8 T7 | Freeze / apply FX as MIDI take: notes match T1 | 15 | awaiting user pass |
 
 ## Host report
 

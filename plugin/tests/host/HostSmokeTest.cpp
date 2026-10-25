@@ -8,10 +8,12 @@
 //   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (0 or 2)>
 //                 [<native-events-v1.json> <editor open/close cycles>]
 //
-// With the last two arguments it also runs the editor-bridge checks
-// (BridgeChecks.cpp, #426): handshake, malformed, oversized and stale
-// messages through the bridge probe, playback unchanged by the editor, and
-// real WebView2 editor open/close cycles (0 cycles skips the webview).
+// With the last two arguments it also runs the host-transport checks
+// (TransportChecks.cpp, #427: the engine sequencing from a simulated host's
+// ProcessContext) and the editor-bridge checks (BridgeChecks.cpp, #426):
+// handshake, malformed, oversized and stale messages through the bridge
+// probe, playback unchanged by the editor, and real WebView2 editor
+// open/close cycles (0 cycles skips the webview).
 //
 // Built and run by scripts/vst3/validate.mjs; its output is saved beside the
 // validator's in plugin/qualification/validator/. Exit 0 = every check passed.
@@ -113,6 +115,10 @@ int main(int argc, char** argv)
   setvbuf(stdout, nullptr, _IONBF, 0);
   // WebView2 (the editor cycles) needs an STA thread with a message pump
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+  // The #422 test generator is a dev switch since #427 (PuncherDev.h); the
+  // L1-L7 checks below measure it, so this first instance turns it on. The
+  // bridge and transport checks create theirs with it off.
+  SetEnvironmentVariableA("PUNCHER_TEST_GENERATOR", "1");
   const int expectedAudioOuts = std::atoi(argv[2]);
   std::string error;
   auto module = VST3::Hosting::Module::create(argv[1], error);
@@ -247,7 +253,12 @@ int main(int argc, char** argv)
   data.unprepare();
   component->terminate();
 
-  if (argc >= 5) RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]));
+  SetEnvironmentVariableA("PUNCHER_TEST_GENERATOR", nullptr);
+  if (argc >= 5)
+  {
+    RunTransportChecks(*module, host, argv[3]);
+    RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]));
+  }
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

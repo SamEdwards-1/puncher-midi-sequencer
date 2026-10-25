@@ -17,6 +17,12 @@ Host under test: **Ableton Live 11 Suite**, installed at
 3. Open Live. **Help › About Live**: write the exact build (11.3.x) into
    RESULTS.md. Also note Preferences › Audio: driver type, sample rate and
    buffer size.
+4. Sections 3–10 measure the built-in test generator's pattern. Since #427
+   it is a dev switch: start Live from PowerShell with
+   `$env:PUNCHER_TEST_GENERATOR = "1"` set for them. Opening the editor
+   hands over from the figure to the engine (the editor's first patch), so
+   for sections 4–8 and 10 use a plug-in whose editor was never opened (re-
+   add it after section 9). Section 15 runs without the switch.
 
 ## 1. Scan (L1, L2)
 
@@ -198,7 +204,38 @@ Run without `PUNCHER_STATUS_PAGE`. Turn the network off first (E1).
 8. **E8 Editor never in the timing path**: while playing, drag the editor
    window around and resize it for 10 seconds: track B's notes keep time.
 
-## 15. Decisions this pass informs
+## 15. Host transport (#427, L6–L8)
+
+Run without `PUNCHER_TEST_GENERATOR`. Use the two-track set from section 2;
+in the editor make a pattern with notes on at least two voices. Read the
+host report after each step (the newest `host-report*.txt`, section 9).
+Arm track B and record each step, so the notes can be compared.
+
+1. **T1 Start/stop**: play from bar 1 for 2 bars, stop mid-note; repeat
+   three times. B plays the pattern from bar 1, falls silent at each stop
+   with no hanging note, and the takes are the same notes at the same
+   places. Report: **callsStopped** rising while stopped (L6), nothing
+   sequenced while stopped.
+2. **T2 Loop brace**: loop bars 1–2, play four passes. Every pass the same,
+   no hanging note at the wrap. Report: **loopWraps** rising (Live reports
+   the cycle) or **seeks** rising (it doesn't; then notes at the wrap may be
+   up to one buffer late) — L7.
+3. **T3 Tempo automation**: draw a Song Tempo ramp 90 → 140 BPM over 4 bars
+   (master track envelope). The notes follow the tempo, none doubled or
+   missing; **seeks** does not rise during the ramp.
+4. **T4 Time-signature change**: add a 7/8 marker at bar 3 and play through
+   it. The pattern carries on with no restart or gap (sequencing counts
+   quarter notes; the meter doesn't change it).
+5. **T5 Playhead jumps**: while playing, click elsewhere in the arrangement,
+   jump to a locator, and scrub. Each jump: no hanging note, the pattern
+   restarts where the playhead lands; **seeks** counts the jumps.
+6. **T6 Export**: **File › Export Audio/Video**, bars 1–5, real-time off,
+   rendered track B. Compare with a real-time recording of the same bars:
+   the same notes. Report: **offline** was 1 during the export? (L8)
+7. **T7 Freeze**: freeze track A and play; then arm B and record from the
+   frozen A. Record whether B still gets notes, and whether they match T1.
+
+## 16. Decisions this pass informs
 
 - **L1**: if zero buses fail in Live and the experiment works, decide
   whether a silent stereo output bus is acceptable (PLAN.md, Open decisions).

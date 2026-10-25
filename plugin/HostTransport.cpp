@@ -1,0 +1,152 @@
+// Host transport follower (#427); the contract is in HostTransport.h.
+#include "HostTransport.h"
+
+#include <cmath>
+
+namespace puncher {
+
+namespace {
+
+// Moves a segment's start past the pre-roll (beats < 0). Returns false when
+// the whole segment is pre-roll.
+bool TrimPreroll(TransportSegment& segment, double beatsPerSample)
+{
+  if (segment.beat >= 0.) return true;
+  // the first sample at or after beat 0; the 1e-9 keeps an exact multiple
+  // from rounding up a whole sample
+  const double first = std::ceil(-segment.beat / beatsPerSample - 1e-9);
+  if (first >= static_cast<double>(segment.to - segment.from)) return false;
+  const int32_t skip = static_cast<int32_t>(first);
+  segment.from += skip;
+  segment.beat += skip * beatsPerSample;
+  if (segment.beat < 0.) segment.beat = 0.;
+  return true;
+}
+
+}  // namespace
+
+TransportPlan HostTransport::Plan(const HostTime& time, int frames)
+{
+  TransportPlan plan;
+  if (frames <= 0) return plan;
+
+  const double rate =
+    time.sampleRate > 0. && std::isfinite(time.sampleRate) ? time.sampleRate : mSetupRate;
+  if (!time.hasContext) plan.events |= kTransportNoContext;
+  const bool playing = time.hasContext && (time.state & HostTime::kPlaying) != 0;
+  const bool tempoValid = time.hasContext && (time.state & HostTime::kTempoValid) != 0 &&
+                          std::isfinite(time.tempo) && time.tempo > 0.;
+  if (tempoValid) mTempo = time.tempo;
+  else if (playing) plan.events |= kTransportTempoMissing;
+  const double tempo = mTempo;
+  const double bps = tempo / 60. / rate;
+  const double seconds = frames / rate;
+  plan.beatsPerSample = bps;
+  plan.tempo = tempo;
+
+  if (!playing)
+  {
+    if (mPlaying)
+    {
+      plan.release = true;
+      plan.events |= kTransportStopped;
+    }
+    mPlaying = false;
+    mHaveExpected = false;
+    mPreviousTempo = tempo;
+    mPreviousSeconds = seconds;
+    return plan;
+  }
+
+  double beat;
+  if ((time.state & HostTime::kProjectTimeMusicValid) != 0 && std::isfinite(time.ppq))
+  {
+    beat = time.ppq;
+  }
+  else
+  {
+    plan.events |= kTransportPositionDerived;
+    beat = mPlaying && mHaveExpected && time.projectTimeSamples == mExpectedSamples
+             ? mExpectedBeat
+             : static_cast<double>(time.projectTimeSamples) * bps;
+  }
+
+  const bool cycle = (time.state & HostTime::kCycleValid) != 0 &&
+                     (time.state & HostTime::kCycleActive) != 0 &&
+                     std::isfinite(time.cycleStart) && std::isfinite(time.cycleEnd) &&
+                     time.cycleEnd > time.cycleStart;
+
+  bool restart = false;
+  if (!mPlaying)
+  {
+    plan.events |= kTransportStarted;
+    restart = true;
+  }
+  else if (mHaveExpected)
+  {
+    // A tempo change between blocks moves the host's integrated position by
+    // up to |change| x the previous block's length from our constant-tempo
+    // prediction; that is not a jump.
+    const double tolerance = kJumpToleranceSamples * bps +
+                             std::fabs(tempo - mPreviousTempo) / 60. * mPreviousSeconds;
+    if (std::fabs(beat - mExpectedBeat) > tolerance)
+    {
+      restart = true;
+      const bool toCycleStart = cycle && std::fabs(beat - time.cycleStart) <= tolerance &&
+                                mExpectedBeat >= time.cycleEnd - tolerance;
+      plan.events |= toCycleStart ? kTransportLoopJump : kTransportSeek;
+    }
+  }
+
+  TransportSegment segments[2];
+  int count = 1;
+  segments[0] = {0, frames, beat, restart};
+  double endBeat = beat + frames * bps;
+  if (cycle && beat < time.cycleEnd && endBeat > time.cycleEnd)
+  {
+    // The host wraps at the cycle end inside this block (it reports the next
+    // block from the cycle start). Split at the first sample at or past the
+    // end; that sample plays the cycle start plus its fractional overshoot,
+    // so the next block's position continues it exactly.
+    double at = std::ceil((time.cycleEnd - beat) / bps - 1e-9);
+    if (at < 1.) at = 1.;
+    if (at < frames)
+    {
+      const int32_t split = static_cast<int32_t>(at);
+      segments[0].to = split;
+      const double wrapped = time.cycleStart + (beat + split * bps - time.cycleEnd);
+      segments[1] = {split, frames, wrapped, true};
+      count = 2;
+      plan.events |= kTransportLoopWrap;
+      endBeat = wrapped + (frames - split) * bps;
+    }
+  }
+
+  // Nothing before beat 0 is sequenced. A dropped segment's restart still
+  // has to release notes: it moves to the next segment, or to the block.
+  bool pendingRestart = false;
+  for (int i = 0; i < count; i++)
+  {
+    TransportSegment segment = segments[i];
+    segment.restart = segment.restart || pendingRestart;
+    pendingRestart = false;
+    if (segment.beat < 0.) plan.events |= kTransportPreroll;
+    if (!TrimPreroll(segment, bps))
+    {
+      pendingRestart = segment.restart;
+      continue;
+    }
+    plan.segments[plan.segmentCount++] = segment;
+  }
+  if (pendingRestart) plan.release = true;
+
+  mPlaying = true;
+  mHaveExpected = true;
+  mExpectedBeat = endBeat;
+  mExpectedSamples = time.projectTimeSamples + frames;
+  mPreviousTempo = tempo;
+  mPreviousSeconds = seconds;
+  return plan;
+}
+
+}  // namespace puncher

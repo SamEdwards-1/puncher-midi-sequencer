@@ -8,16 +8,18 @@
 // - Control side only. Every method runs on the thread that owns the editor
 //   (iPlug2's main/UI thread: WebView2 events, OnIdle, IConnectionPoint
 //   notify). Nothing here may be called from process(); the process thread
-//   sees only what PuncherDev hands it through atomics (panic, epoch).
+//   sees only what reaches it through EngineRunner's lock-free slots
+//   (patches, controls, queued steps, panic), and hands back the epoch.
 // - Native state is authoritative. A patch edit is accepted only when its
 //   baseRevision equals the current revision; each acceptance adds exactly
 //   1, so the editor can predict bases. A stale or invalid edit gets an
 //   error and, once per revision, a resync (`patch` push). Accepted edits
 //   are never echoed.
 // - An ack is built only once the request is in effect: for a patch, after
-//   the engine holds it (midiseq_engine_create / _swap_patch on this side;
-//   the process thread does not touch the engine until #424/#427 add the
-//   real-time handoff, so swapping here is single-threaded).
+//   the engine prepared it and EngineRunner took it, which hands it to the
+//   process thread to adopt at the start of its next block (#427); panic,
+//   controls and queued steps take effect at that same block start. The
+//   engine itself belongs to EngineRunner, never to this class.
 // - Bounded: messages over kMaxMessageBytes or nested deeper than
 //   kMaxJsonDepth are refused before parsing; numbers must be finite;
 //   indices are range-checked. A malformed message changes nothing.
@@ -26,6 +28,7 @@
 // - No exceptions escape: nlohmann is used in its non-throwing forms only.
 #pragma once
 
+#include "EngineRunner.h"
 #include "json.hpp"
 #include "midiseq_engine.h"
 
@@ -105,12 +108,18 @@ public:
   void Disconnect();
   bool Connected() const { return mConnected; }
 
-  /** The transport epoch, owned by the process thread's play-state changes. */
+  /** Where accepted patches, controls and queued steps go (PuncherDev's
+   *  EngineRunner). Without one, patches are only validated (tests). */
+  void AttachRunner(EngineRunner* runner) { mRunner = runner; }
+
+  /** The transport epoch, owned by the process thread (EngineRunner): +1 on
+   *  every host start, stop, seek and loop wrap. */
   void SetEpoch(uint64_t epoch) { mEpoch = epoch; }
   uint64_t Epoch() const { return mEpoch; }
 
-  /** Throttled snapshots, built on demand by PuncherDev::OnIdle. */
-  std::string TransportMessage(bool playing, double beat) const;
+  /** Throttled snapshots, built on demand by PuncherDev::OnIdle. `step` is
+   *  the engine's step, or -1 while it isn't sequencing. */
+  std::string TransportMessage(bool playing, int step, double beat) const;
   std::string DiagnosticsMessage(const std::vector<std::pair<const char*, double>>& values) const;
   /** Native's whole patch at its revision; empty when there is none yet. */
   std::string PatchMessage() const;
@@ -119,7 +128,7 @@ public:
   bool TakePanic();
 
   uint64_t Revision() const { return mRevision; }
-  bool HasEngine() const { return mEngine != nullptr; }
+  bool HasEngine() const { return mRunner && mRunner->HasEngine(); }
   const BridgeControls& Controls() const { return mControls; }
   const BridgeCounters& Counters() const { return mCounters; }
   const Json& Patch() const { return mPatch; }
@@ -127,7 +136,7 @@ public:
 private:
   void Hello(const Json& body, std::vector<std::string>& out);
   void HandlePatch(const Json& body, const Json& requestId, std::vector<std::string>& out);
-  bool ApplyControls(uint8_t present, uint8_t values, int selectedVoice, bool setAccent);
+  void PushControls();
   void Reject(const Json& requestId, const char* code, const std::string& message,
               std::vector<std::string>& out);
   void ResyncOnce(std::vector<std::string>& out);
@@ -147,7 +156,7 @@ private:
   Json mPatch;  // null until the first accepted patch
   BridgeControls mControls;
   BridgeCounters mCounters;
-  MidiseqEngine* mEngine = nullptr;
+  EngineRunner* mRunner = nullptr;
   bool mAbiMatches = false;
 };
 

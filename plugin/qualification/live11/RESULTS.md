@@ -50,6 +50,13 @@ short note. Rerunning the pass means re-recording the versions.
 | L9 E5 | 150 % DPI: crisp, right size, clicks on target | 14 | awaiting user pass |
 | L9 E6 | Close/reopen keeps edits; 10 quick cycles while playing don't interrupt notes | 14 | awaiting user pass |
 | L9 E7 | Two instances: edits stay in their own editor | 14 | awaiting user pass |
+| L6 T1 | Start/stop: plays from the host's start, silent and no hanging note on stop, same notes each take; nothing sequenced while stopped | 15 | awaiting user pass |
+| L7 T2 | Loop brace: every pass the same, no hanging note at the wrap; `loopWraps` or `seeks` (does Live report the cycle?) | 15 | awaiting user pass |
+| L7 T3 | Tempo automation: notes follow a 90 → 140 ramp, none doubled or missing, no seeks | 15 | awaiting user pass |
+| L7 T4 | Time-signature change (7/8 at bar 3): pattern carries on, no restart or gap | 15 | awaiting user pass |
+| L7 T5 | Playhead jumps (click, locator, scrub): no hanging note, restarts where it lands | 15 | awaiting user pass |
+| L8 T6 | Export (offline): same notes as a real-time recording; `offline` = 1 | 15 | awaiting user pass |
+| L8 T7 | Freeze: B gets the same notes from the frozen track | 15 | awaiting user pass |
 
 ## Host report
 

@@ -101,6 +101,10 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
     PuncherDev.h
     EditorBridge.cpp
     EditorBridge.h
+    EngineRunner.cpp
+    EngineRunner.h
+    HostTransport.cpp
+    HostTransport.h
     TestGenerator.h
     config.h
   UI WEBVIEW
@@ -133,10 +137,24 @@ add_test(NAME TestGeneratorTest COMMAND TestGeneratorTest)
 
 # The bridge's parsing bounds and outbox overflow, without a host (#426);
 # the protocol itself is driven through the built bundle by HostSmokeTest.
-add_executable(EditorBridgeTest tests/EditorBridgeTest.cpp EditorBridge.cpp)
+add_executable(EditorBridgeTest tests/EditorBridgeTest.cpp EditorBridge.cpp EngineRunner.cpp
+  HostTransport.cpp)
 target_compile_features(EditorBridgeTest PRIVATE cxx_std_17)
 target_include_directories(EditorBridgeTest PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
   "${IPLUG2_DIR}/Dependencies/Extras/nlohmann")
 target_link_libraries(EditorBridgeTest PRIVATE ${_engine_libs})
 add_test(NAME EditorBridgeTest COMMAND EditorBridgeTest)
+
+# Host transport and the engine on the process thread (#427), with the real
+# Rust engine and the fixture patches: sample offsets across block sizes and
+# sample rates, loops, seeks, tempo changes, offline blocks, no stuck notes,
+# no allocation on the process thread. Arguments: the fixture.
+add_executable(EngineRunnerTest tests/EngineRunnerTest.cpp EngineRunner.cpp HostTransport.cpp)
+target_compile_features(EngineRunnerTest PRIVATE cxx_std_17)
+target_include_directories(EngineRunnerTest PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
+  "${IPLUG2_DIR}/Dependencies/Extras/nlohmann")
+target_link_libraries(EngineRunnerTest PRIVATE ${_engine_libs})
+add_test(NAME EngineRunnerTest COMMAND EngineRunnerTest
+  "${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-events-v1.json")

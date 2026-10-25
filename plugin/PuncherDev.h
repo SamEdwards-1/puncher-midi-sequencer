@@ -1,10 +1,12 @@
 // "Puncher (dev)": the iPlug2 VST3 shell (#422) with the React editor
-// embedded and the native editor bridge (#426).
+// embedded, the native editor bridge (#426) and the Rust engine sequencing
+// from the host transport (#427, EngineRunner.h / HostTransport.h).
 //
-// MIDI-only: zero audio buses (config.h), one event input and output bus, a
-// state chunk stub and a built-in MIDI test generator (TestGenerator.h)
-// that stays until #427 drives sequencing from the engine. No synthesis
-// code, by scope.
+// MIDI-only: zero audio buses (config.h), one event input and output bus and
+// a state chunk stub. The #422 MIDI test generator (TestGenerator.h) is a
+// dev switch for the host-qualification pass only: it plays when the host
+// was started with PUNCHER_TEST_GENERATOR=1 and no patch has reached the
+// engine yet. No synthesis code, by scope.
 //
 // Editor: the bundle's Contents/Resources/web/index.html (app/dist-plugin,
 // copied by the post-build step in CMakeLists.txt) loaded through
@@ -14,18 +16,23 @@
 //
 // Threads:
 // - Process thread (host callback): process() / ProcessBlock() /
-//   ProcessMidiMsg(). Writes HostStats atomics only; no allocation, locks,
-//   logging, file or webview access. Reads two atomics the control side sets
-//   (panic, reset) and bumps the transport epoch.
+//   ProcessMidiMsg(). Runs EngineRunner::Process (engine, transport, MIDI
+//   out) and writes HostStats atomics; no allocation, locks, logging, file or
+//   webview access. Everything it gets from the control side comes through
+//   EngineRunner's lock-free slots or atomics (panic, reset).
 // - Main (control/UI) thread: WebView2 messages, OnIdle() and notify(). It
-//   owns EditorBridge (all bridge validation and state), sends replies and
-//   throttled snapshots to the webview, writes the host report file
+//   owns EditorBridge (all bridge validation and state), which prepares
+//   patches into EngineRunner; OnIdle runs EngineRunner::Service (frees what
+//   the process thread retired), sends replies and throttled snapshots to
+//   the webview, writes the host report file
 //   (%LOCALAPPDATA%\Puncher\dev\host-report*.txt), so the evidence exists
 //   even when the editor is never opened.
 #pragma once
 
 #include "IPlug_include_in_plug_hdr.h"
 #include "EditorBridge.h"
+#include "EngineRunner.h"
+#include "HostTransport.h"
 #include "TestGenerator.h"
 
 #include <atomic>
@@ -67,8 +74,9 @@ struct HostStats
   std::atomic<uint64_t> aftertouches{0};
   std::atomic<uint64_t> midiIn{0};
   std::atomic<uint64_t> skippedSteps{0};
-  std::atomic<uint64_t> transportEpoch{0};  // +1 on each play/stop change
+  std::atomic<uint64_t> transportEpoch{0};  // EngineRunner's: +1 on start/stop/seek/loop
   std::atomic<bool> playing{false};
+  std::atomic<bool> offline{false};          // the last block was kOffline (Export, Freeze)
 };
 
 class PuncherDev final : public Plugin
@@ -136,12 +144,20 @@ private:
 
   HostStats mStats;
   puncher::TestGenerator mGenerator;
+  // Declared before mBridge, which holds a pointer to it.
+  puncher::EngineRunner mRunner;
 
   // process thread only
   bool mPlayingThisBlock = false;
   double mTempoThisBlock = 0.;
+  puncher::HostTime mHostTime;      // this block's ProcessContext, from process()
+  bool mOfflineThisBlock = false;
+  bool mBlockRan = false;           // ProcessBlock ran in this process() (not bypassed)
+  bool mGeneratorActive = true;     // until the engine takes over
 
-  bool mLastPlaying = false;
+  // PUNCHER_TEST_GENERATOR=1 at construction: the #422 generator plays until
+  // the engine has a patch (the qualification pass's L3/L4/L6 probe)
+  bool mGeneratorEnabled = false;
 
   // set on the main thread, applied by the process thread at its next block
   std::atomic<bool> mResetPending{true};
