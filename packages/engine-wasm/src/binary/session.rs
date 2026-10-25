@@ -301,7 +301,7 @@ fn event_record(out: &mut Output, event: &Event) -> Result<()> {
             event_number(w, *beat)?;
             w.u8(*position as u8)?;
             w.u8(*step as u8)?;
-            for dot in voice_dots {
+            for dot in voice_dots.iter() {
                 w.u8(*dot as u8)?;
             }
         }
@@ -1508,7 +1508,7 @@ mod tests {
             long_step: true,
             last_index: Some(2),
             last_note: None,
-            order: vec![1, 0],
+            order: crate::model::Order::from(&[1, 0][..]),
         });
         e.state.runtime.voices[2].active_note = Some(ActiveNote {
             note: f64::NAN,

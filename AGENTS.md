@@ -148,6 +148,13 @@ and runs the C++ link test.
   their step (`scripts/vst3/install-dev.ps1`, `plugin/README.md`).
 - **No raw captures in `performance/`.** `pnpm check` fails on any file over
   1 MB there (`scripts/check-evidence-size.mjs`); publish captures as a release asset.
+- **The Rust engine's process side allocates nothing.** `start`/render/stop/
+  panic run on storage reserved at the bounds in `engine-wasm/src/model.rs`
+  (`Engine::reserve`, `Runtime::reserve`). A new runtime collection, an
+  owned String/Vec in a snapshot type, a clone in a render path, or
+  dropping a `SentMap` (move it: the one-store rule in `engine.rs`) breaks
+  the counting-allocator tests (`native/tests/abi.rs`, `instance.rs`
+  `stress`); reserve it on the control side instead.
 
 ## Model and effort
 
