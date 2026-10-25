@@ -18,15 +18,14 @@
 //   node scripts/vst3/package-check.mjs --package <staged package dir>
 // Exit 0 = pass (known release blockers are reported, see below), 1 = fail.
 //
-// KNOWN_BLOCKERS: dev-only code that PuncherDev.cpp still compiles in
-// unconditionally (the #422 test generator and status page). This lane may
-// not edit PuncherDev.cpp (the integration lane owns it), so they are
-// reported as release blockers, recorded in build-info.json, and do not fail
-// CI. When the integration lane wraps them in `#ifndef PUNCHER_RELEASE_BUILD`
-// (CMakeLists.txt defines it for --release), this check reports them as
-// CLEARED: then move the entries unchanged to ENFORCED (which scans the DLL
-// and the PDB for every entry) so they can never come back. The steps are in
-// plugin/RELEASE.md, "Switching them to enforced".
+// ENFORCED: dev-only markers that fail the release if found in the DLL or its
+// PDB: the bridge probe, and the #422 test generator and status page, which
+// PuncherDev.cpp compiles out under `#ifndef PUNCHER_RELEASE_BUILD` (#445;
+// CMakeLists.txt defines it for --release).
+// KNOWN_BLOCKERS (empty now): dev-only code known to be compiled in, reported
+// as release blockers in build-info.json without failing CI; the sign job
+// refuses such a package. An entry the build no longer contains reports
+// CLEARED: move it unchanged to ENFORCED (plugin/RELEASE.md).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
@@ -60,13 +59,16 @@ const AUDIO_PAYLOAD = /\.(wav|mp3|ogg|oga|flac|aiff?|m4a|opus)$/i
 const ENFORCED = [
   { what: "dev bridge probe (PUNCHER_DEV_BRIDGE_PROBE)", text: "PuncherBridgeProbe" },
   { what: "dev bridge probe (PUNCHER_DEV_BRIDGE_PROBE)", text: "PuncherBridgeStatus" },
-]
-
-const KNOWN_BLOCKERS = [
+  // compiled out by PuncherDev.cpp's #ifndef PUNCHER_RELEASE_BUILD (#445)
   { what: "#422 status page (kEditorHtml)", text: "window.puncherStatus" },
   { what: "#422 status page switch", text: "PUNCHER_STATUS_PAGE" },
   { what: "#422 MIDI test generator", text: "TestGenerator", pdb: true },
 ]
+
+// Empty since the release candidate: every dev-only marker is ENFORCED. A
+// new entry here is reported (build-info.json releaseBlockers), not failed,
+// and the CI sign job refuses any package that lists one.
+const KNOWN_BLOCKERS = []
 
 const utf16 = (text) => Buffer.from(text, "utf16le")
 const contains = (buf, text) => buf.includes(text) || buf.includes(utf16(text))

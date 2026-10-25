@@ -29,8 +29,13 @@ validates the dev config.
   and the only file there; `Contents/Resources/` exists; nothing else at the
   root or under `Contents/`. iPlug2's VST3.cmake does not run the SDK's
   moduleinfotool, so there is no `moduleinfo.json` (parsed when present).
-- **Release config.** No `PuncherBridgeProbe`/`PuncherBridgeStatus` in the
-  DLL; the version resource equals `config.h`'s `PLUG_VERSION_STR` and
+- **Release config.** No dev-only code in the DLL or its PDB (`ENFORCED`,
+  failing): the bridge probe (`PuncherBridgeProbe`, `PuncherBridgeStatus`),
+  the #422 status page (`window.puncherStatus`, `PUNCHER_STATUS_PAGE`) and
+  the MIDI test generator (`TestGenerator`, found by name in the PDB).
+  `PuncherDev.cpp` compiles the last two out under
+  `#ifndef PUNCHER_RELEASE_BUILD` (#445), as does the generated
+  `kEditorHtml`. The version resource equals `config.h`'s `PLUG_VERSION_STR` and
   CMake's `project(VERSION)` (the `ProductVersion` and `FileVersion`
   values); the PDB exists outside the bundle, and the DLL names it as
   `PuncherDev.pdb`, with no build path.
@@ -38,32 +43,20 @@ validates the dev config.
   `app/scripts/pluginBundleCheck.ts` (SoundFonts, synth, audio workers,
   browser player, analytics, remote assets) plus audio-file extensions; the
   user package has no `.map`/`.pdb`.
-- **Known release blockers**, reported, not failed: the #422 status page
-  (`window.puncherStatus`, `PUNCHER_STATUS_PAGE`) and the MIDI test
-  generator (`TestGenerator` in the PDB) are still compiled in, because
-  `PuncherDev.cpp` builds them unconditionally. The fix belongs to the lane
-  that owns `PuncherDev.cpp`: wrap both in `#ifndef PUNCHER_RELEASE_BUILD`
-  (CMake defines it for `--release`). Until then `build-info.json` lists
-  them, the CI summary says "Not releasable", and the package is not
-  releasable.
-
-  **Switching them to enforced**, once those guards are merged:
-  1. `pnpm vst3:build --release` prints `ok CLEARED: ...` for all three
-     markers (and no `BLOCK` line). If `window.puncherStatus` still shows,
-     the status page string is still referenced: `kEditorHtml` is generated
-     into `PuncherBuildInfo.generated.h` for every config.
-  2. In `scripts/vst3/package-check.mjs`, move the three entries unchanged
-     from `KNOWN_BLOCKERS` to `ENFORCED` (which scans the DLL and the PDB
-     for every entry) and leave `KNOWN_BLOCKERS` empty.
-  3. Rebuild: the check passes with no blockers, `build-info.json` has
-     `"releaseBlockers": []`, and any later return of that code fails CI.
+- **Known release blockers** (`KNOWN_BLOCKERS`, empty since the release
+  candidate): dev-only code known to be compiled in, reported, not failed.
+  `build-info.json` lists them as `releaseBlockers`, the CI summary says
+  "Not releasable", and the sign job refuses the package. When the build
+  no longer contains one, `vst3:build --release` prints `ok CLEARED: ...`;
+  move that entry unchanged to `ENFORCED` so it can never come back.
 
 ## The package
 
 `Puncher-<version>-<commit>-win64.zip` (about 1.6 MB):
 `PuncherDev.vst3/` (no sourcemaps), `Install-Puncher.ps1`, `INSTALL.txt`,
-`THIRD-PARTY-NOTICES.txt` (also replaces the browser app's copy at
-`Resources/web/THIRD-PARTY-NOTICES.txt`, which the editor's Settings links),
+`THIRD-PARTY-NOTICES.txt` (the same plug-in-only notices that `vst3:build`
+puts in the bundle at `Resources/web/THIRD-PARTY-NOTICES.txt`, in place of
+the browser app's copy; the editor's Settings links it),
 `dependency-inventory.json`, `build-info.json` (version, commit, class ID,
 toolchain and source pins, blockers, DLL sha256). Apart from it:
 `...-symbols.zip` (PDB + editor sourcemaps, never for users) and
@@ -96,7 +89,9 @@ build (P7).
 
 The `sign` job runs only on a manual `workflow_dispatch` with `sign: true`,
 in the `release-signing` environment, and skips itself with a notice when
-its secrets are absent. It signs and RFC 3161-timestamps the DLL
+its secrets are absent. Before that it fails on a staged package whose
+`build-info.json` lists any release blocker (or no list at all), and
+`package-sign.ps1` repeats the check. It signs and RFC 3161-timestamps the DLL
 (`scripts/vst3/package-sign.ps1`, `signtool /fd sha256 /tr /td sha256`),
 verifies with `signtool verify /pa`, then re-zips and re-hashes
 (`package.mjs --repack --signed`).
@@ -136,7 +131,8 @@ generated per build (`scripts/vst3/package-notices.mjs`).
 
 ## Release prerequisites
 
-1. The two known blockers cleared (status page, test generator compiled out).
+1. Done: the status page and test generator are compiled out of release
+   builds and enforced by `package-check.mjs` (no known blockers).
 2. The decisions above.
 3. A code-signing certificate (OV or EV) the maintainer obtains; stored as
    `PUNCHER_SIGNING_PFX_BASE64` and `PUNCHER_SIGNING_PFX_PASSWORD` secrets
