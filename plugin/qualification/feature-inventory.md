@@ -40,7 +40,7 @@ When a feature is added or changed, update its row here in the same PR.
 | Grid size | 1–64 steps | Native | Host path: "ties, …" (7), "inventory jump rules …" (12), "maximum" (64) |
 | Queued step | any step | Native (`QueueStep`, epoch-checked) | `EngineRunnerTest` "a step queued in an old epoch is dropped"; HostSmokeTest bridge checks |
 | Probability and seed | 10, 25, 33, 50, 67, 75, 90, 100; mulberry32 seed | Native (fresh instance seed 1; a restore carries its seed) | Host path: "inventory every condition and probability" (every level); "inventory random+ direction from a restored seed" (seed 0x9E3779B9 through `SubmitRestore`); `EngineRunnerTest` seeded restarts |
-| Pattern conditions | always, 2:2–8:8, 1x–7x, last, notLast (17) | Native | Host path: "inventory every condition and probability" (all 17), "modulation dot.condition" |
+| Pattern conditions | always, 2:2–8:8, 1x–7x, last, notLast (17) | Native | Host path: "inventory every condition and probability" (all 17, five dots at 32nd triplets so every cycle up to 8:8 and 7x comes round in the run), "modulation dot.condition" |
 | Voice rules | 18 (nth … norepeat) | Native | Every value: WasmEngine.test. Host path: "voice rule random", "voice rule shuffle", "voice rule walk", "demo" |
 | Scales and fit | named and custom scales, any tonic; fit up, down, exclude, ignore | Native | Host path: "ties, …" (custom, down), "inventory scale major fit up, per-voice transpose and fit" (all four per-voice fits), "inventory scale exclude with sequencer transpose" |
 | Transpose: per voice, sequencer, Transpose action | ±24; per-voice fit | Native | Host path: the two scale cases, "modulation action.transpose", automation cases (Transpose on/off) |
@@ -57,7 +57,7 @@ When a feature is added or changed, update its row here in the same PR.
 | Modulation (a CC drives a setting) | voice: enabled, pace, gate, rule, transposeAmt, transposeFit, patternLength, channel, program, preset, euclidHits/Length/Rotate; sequencer: pace, maxNotesPerStep, syncVoices; dot: articulation, ratchet, probability, condition | Native | Every value: WasmEngine.test. Host path: 8 "modulation …" cases. C ABI: "modulation voice.preset to a custom preset" |
 | Rhythm presets, Euclid and custom presets as modulation targets | 28 built-in presets, 16 custom slots | Native (the tables are generated from TS, `document/tables.rs`) | Host path: "modulation voice.euclidHits". C ABI: custom preset case. `nativeDocuments.test.ts` (tables) |
 | Action envelopes (Hold, Flip, Transpose, Sync from a CC) | 4 actions | Native | Host path: "modulation action.hold / flip / transpose / sync" |
-| Modulation CCs sent or not | sendModulationCCs | Native (the editor's setting) | Host path: half the matrix configurations send them, half filter them |
+| Modulation CCs sent or not | sendModulationCCs | Native (the editor's setting) | Host path: two of the five matrix configurations send them, three filter them |
 | Mod outputs | seqX, seqY, phase, actionOr, voice1–4Random; min, max, smoothing | Native | Host path: "inventory mod outputs from every source", "maximum". Known gap in both engines: `actionOr` is declared but nothing emits it, so it matches by both emitting nothing |
 
 ## Performance (native, host-automatable)

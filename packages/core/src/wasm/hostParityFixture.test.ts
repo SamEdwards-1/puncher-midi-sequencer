@@ -122,12 +122,17 @@ const inventoryPatches = (): {
   const conditions = denseFixture()
   conditions.size = 8
   const levels: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
+  // Five dots at 32nd triplets: a pattern pass every 5/12 beat, so the run's
+  // 6 beats play 14 passes and every cycle (up to 8:8 and 7x) comes round.
+  // At the dense patch's paces and 16 dots a voice played 2 passes at most,
+  // and the cycle conditions never fired.
   conditions.voices.forEach((v, i) => {
-    v.patternLength = 16
+    v.pace = "32ndT"
+    v.patternLength = 5
     v.pattern.forEach((dot, d) => {
       dot.on = true
       dot.condition =
-        PATTERN_CONDITIONS[(d + i * 4) % PATTERN_CONDITIONS.length]
+        PATTERN_CONDITIONS[(d + i * 5) % PATTERN_CONDITIONS.length]
       dot.probability = levels[(d + i) % levels.length]
       dot.ratchet = 1
       dot.articulation = "none"
