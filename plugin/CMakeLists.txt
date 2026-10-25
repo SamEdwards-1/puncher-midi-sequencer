@@ -174,6 +174,17 @@ target_include_directories(HostParityTest PRIVATE
 target_link_libraries(HostParityTest PRIVATE ${_engine_libs})
 add_test(NAME HostParityTest COMMAND HostParityTest
   "${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-host-parity-v1.json")
+# Callback-time and memory budgets (#431): --quick under CTest gates means and
+# counters; the full ten-minute run behind plugin/qualification/budgets.md is
+# `BudgetBench <fixture>` by hand.
+add_executable(BudgetBench tests/BudgetBench.cpp EngineRunner.cpp HostTransport.cpp)
+target_compile_features(BudgetBench PRIVATE cxx_std_17)
+target_include_directories(BudgetBench PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
+  "${IPLUG2_DIR}/Dependencies/Extras/nlohmann")
+target_link_libraries(BudgetBench PRIVATE ${_engine_libs} psapi advapi32)
+add_test(NAME BudgetBench COMMAND BudgetBench
+  "${CMAKE_CURRENT_SOURCE_DIR}/../packages/core/src/wasm/fixtures/native-host-parity-v1.json" --quick)
 # The saved-state chunk (#429): round trip, legacy, corrupt, truncated,
 # oversized and future chunks, and a simulated upgrade, without a host. The
 # documents come from packages/core's generated fixtures (path below).

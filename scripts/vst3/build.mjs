@@ -170,6 +170,7 @@ function main() {
     "EditorBridgeTest",
     "EngineRunnerTest",
     "HostParityTest",
+    "BudgetBench",
     "StateChunkTest",
   ])
   run(tc.ctest, ["--test-dir", build, "-C", "Release", "--output-on-failure"])
