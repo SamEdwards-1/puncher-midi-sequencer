@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { AppShell } from "../components/App/AppShell"
+import { opened } from "../test/dialogs"
 import { voiceSettings } from "../test/voices"
 import { PluginStore } from "./createPluginStore"
 import { FakeNativeBridge } from "./fakeNativeBridge"
@@ -64,6 +65,47 @@ describe("the plugin editor", () => {
       screen.getByRole("menuitem", { name: "Export MIDI…" }),
     ).toBeInTheDocument()
     expect(screen.queryByRole("menuitem", { name: "Render Audio…" })).toBeNull()
+  })
+
+  // #431's absence check, at the surface a user reads: every menu the top bar
+  // opens and every Settings tab, as text, labels and tooltips. The bundle
+  // still carries the shared i18n catalogs' synth strings (never rendered);
+  // scripts/vst3/absence.mjs checks the files and the DLL.
+  it("shows no SoundFont, synth or audio-render text in any menu or Settings tab", async () => {
+    await renderEditor()
+    const seen: string[] = []
+    const read = () => {
+      seen.push(document.body.textContent ?? "")
+      for (const el of document.querySelectorAll("[aria-label],[title]"))
+        seen.push(
+          `${el.getAttribute("aria-label") ?? ""} ${el.getAttribute("title") ?? ""}`,
+        )
+    }
+    read()
+    const menus = screen
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-haspopup") === "menu")
+    expect(menus.length).toBeGreaterThan(0)
+    for (const menu of menus) {
+      fireEvent.click(menu)
+      read()
+      fireEvent.keyDown(document.body, { key: "Escape" })
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    const dialog = await opened("Settings")
+    const tabs = [...dialog.querySelectorAll("nav button")] as HTMLElement[]
+    expect(tabs.length).toBeGreaterThan(1)
+    for (const tab of tabs) {
+      fireEvent.click(tab)
+      read()
+    }
+    const forbidden =
+      /sound ?font|\bsynth|render(ing)? audio|audio (export|render)|\bwav\b|\bmp3\b|general midi/i
+    expect(
+      seen
+        .filter((text) => forbidden.test(text))
+        .map((t) => t.match(forbidden)?.[0]),
+    ).toEqual([])
   })
 
   it("plays through native, not a browser player", async () => {

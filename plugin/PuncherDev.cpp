@@ -1151,6 +1151,11 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
                   static_cast<int64>(mRunner.Stats().restoresAdopted.load(std::memory_order_relaxed)));
     attrs->setInt("webviewsOpen", mWebViewsOpen);
     attrs->setInt("webviewsOpened", mWebViewsOpened);
+    // a stalled editor (#431 stress): scripts the webview hasn't finished,
+    // what waits behind them, and what the outbox dropped
+    attrs->setInt("scriptsInFlight", mScriptsInFlight->load());
+    attrs->setInt("outboxQueued", static_cast<int64>(mOutbox.Size()));
+    attrs->setInt("outboxDropped", static_cast<int64>(mOutbox.Dropped()));
     attrs->setInt("editorBundle", mEditorView == EditorView::Bundle ? 1 : 0);
     attrs->setInt("editorIndexExists",
                   GetFileAttributesA(EditorIndexPath().c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0);

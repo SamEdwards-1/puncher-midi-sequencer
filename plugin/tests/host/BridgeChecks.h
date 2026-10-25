@@ -57,3 +57,18 @@ void RunBridgeChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplicat
  */
 void RunStateChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                     const char* documents, const char* files);
+
+/**
+ * The stress checks (#431, BridgeChecks.cpp "Stress"): a stalled editor
+ * (its WebView2 suspended, `withEditor` only) and a host bypass, against an
+ * instance nothing happens to. Returns the stress instance's saved chunk for
+ * RunReloadChecks; empty on failure. `documents`: native-engine-patches-v1.json.
+ */
+std::vector<uint8_t> RunStressChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                                     const char* documents, bool withEditor);
+
+/** Unload and reload (#431): the bundle at `bundlePath` loaded, restored
+ *  from `saved`, played and released 5 times. Run after every other module
+ *  handle is released, so each release really unloads the DLL. */
+void RunReloadChecks(Steinberg::Vst::HostApplication& host, const char* bundlePath,
+                     const std::vector<uint8_t>& saved);

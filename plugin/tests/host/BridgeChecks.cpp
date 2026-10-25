@@ -19,7 +19,7 @@
 //   handshake, then checking no webview or child window leaked.
 //
 // Section map: === Instances and lockstep === · === Probe === ·
-// === Editor === · === Checks ===
+// === Editor === · === Checks === · saved state (#429) · === Stress (#431) ===
 #include "BridgeChecks.h"
 
 #include "json.hpp"
@@ -35,7 +35,9 @@
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 
 #include <windows.h>
+#include <tlhelp32.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -392,7 +394,8 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           // host parameters (#430)
                           "paramChanges", "paramSplits", "paramLate", "controlEdits",
                           "hostChanges", "hostGestures", "param0", "param1", "param2", "param3",
-                          "param4", "param5", "param6", "param7", "param8", "param9"})
+                          "param4", "param5", "param6", "param7", "param8", "param9",
+                          "scriptsInFlight", "outboxQueued", "outboxDropped"})
   {
     int64 value = -1;
     message->getAttributes()->getInt(key, value);
@@ -1004,4 +1007,325 @@ void RunStateChecks(VST3::Hosting::Module& module, HostApplication& host, const 
   Destroy(b);
   Destroy(c);
   Destroy(d);
+}
+
+// === Stress (#431) ==========================================================
+// A stalled editor, host bypass, and unloading and reloading the plug-in,
+// each against playback nothing happens to. Here, not in a file of its own,
+// because it drives the same instances, probe and real editor as the checks
+// above (their helpers live in this file's anonymous namespace).
+// - Stalled editor: the real editor open on A, then its WebView2 processes
+//   suspended (the page stops reading: every ExecuteScript waits), while A
+//   and B play in lockstep and both take a flood of host MIDI input (each
+//   message an `input` for A's editor). Native must keep playing exactly as
+//   B, keep its queue bounded (scripts in flight capped, the outbox drops
+//   and owes a resync), and the editor must catch up once it reads again.
+// - Host bypass: an instrument has no bypass parameter, so a host bypasses
+//   it by not calling process (and setProcessing(false)); held notes must
+//   be released when processing resumes, never stuck.
+// - Unload and reload: RunReloadChecks, after main released its module.
+
+namespace {
+
+/** This process's descendants named msedgewebview2.exe (the editor's WebView2). */
+std::vector<DWORD> WebViewProcesses()
+{
+  std::vector<DWORD> found;
+  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snap == INVALID_HANDLE_VALUE) return found;
+  std::vector<PROCESSENTRY32W> all;
+  PROCESSENTRY32W pe{};
+  pe.dwSize = sizeof(pe);
+  for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) all.push_back(pe);
+  CloseHandle(snap);
+  std::vector<DWORD> parents = {GetCurrentProcessId()};
+  for (size_t i = 0; i < parents.size(); i++)
+    for (const auto& p : all)
+      if (p.th32ParentProcessID == parents[i] && p.th32ProcessID != parents[i])
+      {
+        parents.push_back(p.th32ProcessID);
+        if (_wcsicmp(p.szExeFile, L"msedgewebview2.exe") == 0) found.push_back(p.th32ProcessID);
+      }
+  return found;
+}
+
+/** Suspends or resumes every thread of `pids`; returns how many it reached. */
+int SuspendProcesses(const std::vector<DWORD>& pids, bool suspend)
+{
+  int threads = 0;
+  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+  if (snap == INVALID_HANDLE_VALUE) return 0;
+  THREADENTRY32 te{};
+  te.dwSize = sizeof(te);
+  for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te))
+  {
+    if (std::find(pids.begin(), pids.end(), te.th32OwnerProcessID) == pids.end()) continue;
+    if (HANDLE t = OpenThread(THREAD_SUSPEND_RESUME, FALSE, te.th32ThreadID))
+    {
+      if ((suspend ? SuspendThread(t) : ResumeThread(t)) != static_cast<DWORD>(-1)) threads++;
+      CloseHandle(t);
+    }
+  }
+  CloseHandle(snap);
+  return threads;
+}
+
+/** One host MIDI note (on at 0, off at 256) in `inst`'s next block. */
+void QueueNote(Instance& inst, int16 pitch)
+{
+  Event on{};
+  on.type = Event::kNoteOnEvent;
+  on.sampleOffset = 0;
+  on.noteOn.pitch = pitch;
+  on.noteOn.velocity = 100.f / 127.f;
+  on.noteOn.noteId = -1;
+  Event off{};
+  off.type = Event::kNoteOffEvent;
+  off.sampleOffset = 256;
+  off.noteOff.pitch = pitch;
+  off.noteOff.noteId = -1;
+  inst.in.addEvent(on);
+  inst.in.addEvent(off);
+}
+
+/** Adds Block()'s note-ons and subtracts its note-offs per (channel, key). */
+void Held(const std::string& events, int held[16][128])
+{
+  std::stringstream tokens(events);
+  std::string token;
+  while (std::getline(tokens, token, ';'))
+  {
+    int offset = 0, channel = 0, pitch = 0;
+    if (std::sscanf(token.c_str(), "on %d %d %d", &offset, &channel, &pitch) == 3)
+      held[channel & 15][pitch & 127]++;
+    else if (std::sscanf(token.c_str(), "off %d %d %d", &offset, &channel, &pitch) == 3)
+      held[channel & 15][pitch & 127]--;
+  }
+}
+
+int Stuck(int held[16][128])
+{
+  int stuck = 0;
+  for (int c = 0; c < 16; c++)
+    for (int k = 0; k < 128; k++) stuck += held[c][k] < 0 ? -held[c][k] : held[c][k];
+  return stuck;
+}
+
+/** The demo document and the editor's engine message for it. */
+bool DemoPatch(const char* documentsPath, Json& patch, std::string& engine)
+{
+  if (!documentsPath) return false;
+  const Json documents = Json::parse(ReadFile(documentsPath), nullptr, false);
+  if (!documents.is_object()) return false;
+  for (const auto& c : documents["cases"])
+    if (c.value("name", "") == "demo")
+    {
+      patch = c["patch"];
+      engine = c.value("message", "");
+      return !engine.empty();
+    }
+  return false;
+}
+
+bool GivePatch(HostApplication& host, Instance& inst, const Json& patch, const std::string& engine)
+{
+  Client client{host, inst};
+  if (!client.Hello()) return false;
+  auto ack = client.Send({{"type", "patch"}, {"baseRevision", client.ready.value("revision", 0ull)},
+                          {"patch", patch}, {"engine", engine}});
+  return ack.size() == 1 && ack[0].value("type", "") == "ack";
+}
+
+}  // namespace
+
+std::vector<uint8_t> RunStressChecks(VST3::Hosting::Module& module, HostApplication& host,
+                                     const char* documentsPath, bool withEditor)
+{
+  std::printf("--- stress (#431) ---\n");
+  Json patch;
+  std::string engine;
+  if (!DemoPatch(documentsPath, patch, engine))
+  {
+    Check(false, "stress: the demo patch and its engine message (native-engine-patches-v1.json)");
+    return {};
+  }
+  Instance a, b;
+  if (!Create(module, host, a) || !Create(module, host, b))
+  {
+    Check(false, "stress: create two instances");
+    return {};
+  }
+  Check(GivePatch(host, a, patch, engine) && GivePatch(host, b, patch, engine),
+        "stress: both instances take the demo patch");
+  Lockstep lockstep{a, b};
+  for (Instance* inst : {&a, &b}) inst->ctx.state &= ~ProcessContext::kPlaying;
+  lockstep.Run(1);
+  for (Instance* inst : {&a, &b}) inst->ctx.state |= ProcessContext::kPlaying;
+  lockstep.comparing = true;
+  const std::vector<uint8_t> saved = SaveState(a);
+
+  // --- a stalled editor never changes playback ---------------------------------
+  if (withEditor)
+  {
+    HWND parent = CreateParent();
+    const int64 hellos = Status(host, a)["hellos"];
+    IPlugView* view = a.controller->createView(ViewType::kEditor);
+    bool open = view && view->isPlatformTypeSupported(kPlatformTypeHWND) == kResultTrue &&
+                view->attached(parent, kPlatformTypeHWND) == kResultOk;
+    open = open && PumpUntil(
+                     [&] {
+                       auto s = Status(host, a);
+                       return s["hellos"] > hellos && s["connected"] == 1;
+                     },
+                     45000);
+    Check(open, "stress: the real editor opens on A and says hello");
+    for (int i = 0; i < 20; i++)
+    {
+      lockstep.Run(1);
+      Pump();
+    }
+    const std::vector<DWORD> pids = WebViewProcesses();
+    const int threads = SuspendProcesses(pids, true);
+    char what[200];
+    snprintf(what, sizeof(what), "stress: the editor's WebView2 processes are suspended (%zu processes, %d threads)",
+             pids.size(), threads);
+    Check(open && !pids.empty() && threads > 0, what);
+    // OnIdle keeps running on this thread's timers and keeps sending A's
+    // editor input messages it never reads (about one a tick), until the
+    // outbox overflows its 256 messages (or 30 s of wall time)
+    int flood = 0;
+    const auto stallStart = std::chrono::steady_clock::now();
+    const auto stallEnd = stallStart + std::chrono::seconds(30);
+    while (std::chrono::steady_clock::now() < stallEnd &&
+           (std::chrono::steady_clock::now() < stallStart + std::chrono::seconds(4) ||
+            Status(host, a)["outboxDropped"] == 0))
+    {
+      for (int k = 0; k < 8; k++)
+      {
+        QueueNote(a, static_cast<int16>(48 + (flood + k) % 24));
+        QueueNote(b, static_cast<int16>(48 + (flood + k) % 24));
+      }
+      lockstep.Run(1);
+      a.in.clear();
+      b.in.clear();
+      flood++;
+      Pump();
+      Sleep(5);
+    }
+    auto stalled = Status(host, a);
+    std::printf("stalled editor: %d blocks with 8 host notes each; scripts in flight %lld, outbox queued "
+                "%lld, dropped %lld\n",
+                flood, static_cast<long long>(stalled["scriptsInFlight"]),
+                static_cast<long long>(stalled["outboxQueued"]), static_cast<long long>(stalled["outboxDropped"]));
+    Check(stalled["scriptsInFlight"] >= 16, "stress: the stalled page stopped reading (scripts in flight at the cap)");
+    Check(stalled["outboxQueued"] <= 256 && stalled["outboxDropped"] > 0,
+          "stress: what waits behind it is bounded: the outbox dropped and owes one resync");
+    SuspendProcesses(pids, false);
+    const bool caughtUp = PumpUntil(
+      [&] {
+        auto s = Status(host, a);
+        return s["scriptsInFlight"] < 16 && s["outboxQueued"] == 0;
+      },
+      20000);
+    Check(caughtUp && Status(host, a)["connected"] == 1, "stress: resumed, the editor catches up and stays connected");
+    for (int i = 0; i < 20; i++)
+    {
+      lockstep.Run(1);
+      Pump();
+    }
+    if (view)
+    {
+      view->removed();
+      view->release();
+    }
+    PumpUntil([] { return false; }, 300);
+    auto closed = Status(host, a);
+    Check(closed["webviewsOpen"] == 0 && closed["connected"] == 0 && ChildWindows(parent) == 0,
+          "stress: closing the recovered editor leaves no webview, session or child window");
+    DestroyWindow(parent);
+    std::printf("stall lockstep: %d blocks, %d with MIDI, %d diverged\n", lockstep.blocks, lockstep.events,
+                lockstep.diverged);
+    Check(lockstep.events > 20 && lockstep.diverged == 0,
+          "stress: A plays exactly as B while its editor is stalled, flooded with input and recovers");
+  }
+
+  // --- host bypass: process not called, held notes released on return ----------
+  {
+    // from a clean start: a stopped block releases what A held
+    a.ctx.state &= ~ProcessContext::kPlaying;
+    Block(a);
+    a.ctx.state |= ProcessContext::kPlaying;
+    int held[16][128] = {};
+    int heldBefore = 0;
+    // play until a note is sounding, so the bypass cuts one off
+    for (int i = 0; i < 400 && (i < 10 || heldBefore == 0); i++)
+    {
+      Held(Block(a), held);
+      heldBefore = 0;
+      for (auto& c : held)
+        for (int n : c) heldBefore += n;
+    }
+    a.processor->setProcessing(false);
+    // the host skips 50 blocks; its transport moves on
+    a.ctx.projectTimeSamples += 50 * kBlock;
+    a.ctx.projectTimeMusic += 50 * kBlock * a.ctx.tempo / 60. / kRate;
+    a.processor->setProcessing(true);
+    for (int i = 0; i < 40; i++) Held(Block(a), held);
+    a.ctx.state &= ~ProcessContext::kPlaying;
+    Held(Block(a), held);
+    Held(Block(a), held);
+    a.ctx.state |= ProcessContext::kPlaying;
+    std::printf("bypass: %d notes held when processing stopped\n", heldBefore);
+    Check(heldBefore > 0 && Stuck(held) == 0 && Status(host, a)["forcedNoteOffs"] == 0,
+          "stress: a host bypass (process not called) leaves no note stuck when processing resumes");
+  }
+  Destroy(a);
+  Destroy(b);
+  return saved;
+}
+
+void RunReloadChecks(HostApplication& host, const char* bundlePath, const std::vector<uint8_t>& saved)
+{
+  std::printf("--- unload and reload (#431) ---\n");
+  if (saved.empty())
+  {
+    Check(false, "reload: a saved chunk from the stress checks");
+    return;
+  }
+  std::string first;
+  int same = 0, unloaded = 0, loaded = 0;
+  constexpr int kCycles = 5;
+  DWORD handles0 = 0;
+  for (int cycle = 0; cycle < kCycles; cycle++)
+  {
+    std::string error;
+    auto module = VST3::Hosting::Module::create(bundlePath, error);
+    if (!module)
+    {
+      std::printf("reload %d: %s\n", cycle, error.c_str());
+      break;
+    }
+    loaded++;
+    std::string played;
+    {
+      Instance x;
+      if (Create(*module, host, x) && LoadState(x, saved))
+        for (int i = 0; i < 200; i++) played += Block(x);
+      Destroy(x);
+    }
+    if (cycle == 0) first = played;
+    if (!played.empty() && played == first) same++;
+    module.reset();
+    // the DLL is gone once no handle holds it
+    if (!GetModuleHandleW(L"PuncherDev.vst3")) unloaded++;
+    if (cycle == 1) GetProcessHandleCount(GetCurrentProcess(), &handles0);
+  }
+  DWORD handles = 0;
+  GetProcessHandleCount(GetCurrentProcess(), &handles);
+  std::printf("reload: %d loads, %d unloaded after release, %d played as the first; handles %lu -> %lu\n", loaded,
+              unloaded, same, handles0, handles);
+  Check(loaded == kCycles && same == kCycles,
+        "reload: the bundle loads, restores the saved chunk and plays the same notes 5 times over");
+  Check(unloaded == kCycles, "reload: releasing the module unloads the DLL each time");
+  Check(handles <= handles0 + 50, "reload: handles do not grow across reloads");
 }

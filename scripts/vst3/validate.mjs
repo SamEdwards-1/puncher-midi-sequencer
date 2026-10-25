@@ -7,7 +7,10 @@
 //      unchanged by the editor, and real WebView2 editor open/close cycles
 //      (20 by default; --editor-cycles 0 skips the webview, e.g. on a
 //      machine without the WebView2 runtime); then the saved-state checks
-//      (#429): restore with no editor, older files, refused chunks.
+//      (#429): restore with no editor, older files, refused chunks; then the
+//      stress checks (#431): a stalled editor, host bypass, unload/reload;
+//   3. scripts/vst3/absence.mjs (#431): no SoundFont, synth or audio export
+//      in the bundle's files, its binary or the editor's code.
 // Full output goes to plugin/build/<variant>/; a copy with repo paths made
 // relative goes to plugin/qualification/validator/<variant>.txt (a few KB;
 // commit it as evidence).
@@ -17,7 +20,7 @@
 //   node scripts/vst3/validate.mjs --no-save            # don't write evidence
 //   node scripts/vst3/validate.mjs --editor-cycles 5    # fewer editor cycles
 //
-// Exit code: 0 only when both tools pass.
+// Exit code: 0 only when every check passes.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -105,6 +108,8 @@ function main() {
       join(repoRoot, "packages", "core", "src", "wasm", "fixtures", "native-engine-patches-v1.json"),
       join(repoRoot, "packages", "core", "src", "file", "fixtures", "native-files-v1.json"),
     ]),
+    // no SoundFont, synth or audio export in the bundle, binary or editor (#431)
+    runTool("Absence check", process.execPath, [join(repoRoot, "scripts", "vst3", "absence.mjs"), bundle]),
   ]
 
   let commit = "unknown"

@@ -269,6 +269,17 @@ int main(int argc, char** argv)
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }
   if (argc >= 7) RunStateChecks(*module, host, argv[5], argv[6]);
+  if (argc >= 6)
+  {
+    const std::vector<uint8_t> saved = RunStressChecks(*module, host, argv[5], std::atoi(argv[4]) > 0);
+    // last, with this file's module released, so each reload really unloads.
+    // The first instance's interfaces go first: released after the DLL
+    // unloads, they would call into unmapped code.
+    processor = nullptr;
+    component = nullptr;
+    module.reset();
+    RunReloadChecks(host, argv[1], saved);
+  }
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
