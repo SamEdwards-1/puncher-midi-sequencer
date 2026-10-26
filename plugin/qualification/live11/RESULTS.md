@@ -22,19 +22,19 @@ short note. Rerunning the pass means re-recording the versions.
 | L1 | Live lists, loads and calls `process` on the zero-audio-bus build | 1, 3 | **Fail** (2026-10-25). Listed under Plug-Ins › VST3 › Puncher, but the device shows "This VST3 plug-in could not be opened". Live's Log.txt: `VST3: plugin processor successfully loaded`, then `error: VST3: No valid output bus could be found for input bus 0` and `VST3: Failed: Puncher (dev)`. Live 11 won't open an instrument with no audio output. |
 | L1b | Experiment build (silent stereo out) behaves differently | 3b | **Pass** (2026-10-26). Live opens it and plays it when Play is pressed. Built from `vst3/release-candidate` with `pnpm vst3:build --experiment-silent-stereo-out`. Decision: one silent stereo output becomes the standard build. |
 | L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | **Pass** (2026-10-26, silent-out build). Live shows it as an instrument on a MIDI track, not an effect. With a 4-note clip playing on track A, `midiIn` and `inputNotes` went 0 → 142 → 490. Track B's lower MIDI From chooser offers Pre FX, Post FX and the plug-in. |
-| L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | Notes reach track B (2026-10-26, silent-out build), with track B's MIDI From set to the Puncher track and the plug-in's name in the lower chooser. Live gives an instrument track no MIDI To; the receiving track pulls the MIDI. **Pass** with the real pattern in place of the test loop (2026-10-26): track B recorded 157 notes in 4 bars (see R1). The test loop's 60 64 67 72 can't be recorded in Live, because Live opens the editor on load and the loop stops (see "editor never opened"). |
-| L4 | CC 1 reaches track B | 5 | awaiting user pass |
-| L4 | CC 11 reaches track B | 5 | awaiting user pass |
-| L4 | CC 74 reaches track B | 5 | awaiting user pass |
-| L4 | CC 20 (undefined) reaches track B | 5 | awaiting user pass |
-| L4 | Pitch bend reaches track B | 5 | awaiting user pass |
-| L4 | Channel aftertouch reaches track B | 5 | awaiting user pass |
+| L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | **Pass** (2026-10-26). Notes reach track B with B's MIDI From set to the Puncher track and the plug-in's name in the lower chooser (Live gives an instrument track no MIDI To; the receiving track pulls the MIDI). Test-loop instance (2026-10-26): Live started with `PUNCHER_TEST_GENERATOR=1`; the instance whose saved state failed its checksum (S4) has no patch and its editor never opened, so it plays the test loop. Track 4 recorded it for about 4 bars; read from the saved `.als`. The clip holds 39 notes, exactly 60 64 67 72 repeating, one per eighth, each 0.25 beats long (half an eighth). |
+| L4 | CC 1 reaches track B | 5 | **Pass** (2026-10-26). In the L3 clip: a CC 1 envelope stepping 0→112 by 16, repeating every 8 notes. |
+| L4 | CC 11 reaches track B | 5 | **Pass** (2026-10-26). CC 11 envelope, the same 0→112 ramp (plus one 127). |
+| L4 | CC 74 reaches track B | 5 | **Pass** (2026-10-26). CC 74 envelope, the same ramp. |
+| L4 | CC 20 (undefined) reaches track B | 5 | **Pass** (2026-10-26). CC 20 (undefined) envelope, the same ramp. |
+| L4 | Pitch bend reaches track B | 5 | **Pass** (2026-10-26). A Pitch Bend envelope alternating -4097, 0, +4097. Not checked by ear. |
+| L4 | Channel aftertouch reaches track B | 5 | **Pass** (2026-10-26). A Channel Pressure envelope with the same 0→112 ramp. |
 | L5 | Track B can take one channel; B1–B4 split by channel | 6 | awaiting user pass |
-| L6 | `process` called while stopped; B plays the octave-lower figure | 7 | `process` called while stopped: yes (2026-10-26, `callsStopped: 2315664` of 3338304 calls). B playing the octave-lower figure: awaiting user pass. |
+| L6 | `process` called while stopped; B plays the octave-lower figure | 7 | `process` called while stopped: yes (2026-10-26, `callsStopped: 2315664` of 3338304 calls). With the transport stopped, the test-loop instance kept sending (`notesOn` +30 in 3 s, with CCs, pitch bend and aftertouch), so Live does call it while stopped. Whether B's figure is an octave lower was not checked. |
 | L7 | ProcessContext flags and fields (paste host report) | 8 | Partly checked (2026-10-26, report below): Live sets `kPlaying kProjectTimeMusicValid kBarPositionValid kCycleValid kTempoValid kTimeSigValid`; `callsNoContext: 0`, `callsZeroFrames: 0`. Tempo 120, 4/4 and the position agree with each other (130314240 samples at 48 kHz = 5429.76 quarter notes = `ppq`). |
 | L7 | Loop: `kCycleActive` / cycle range reported | 8 | **Pass** (2026-10-26). Live reports the loop range (`cycle: 8.000..24.000`, `kCycleValid`) with the loop off, and adds `kCycleActive` when the loop is on. |
 | L7 | Tempo and time-signature changes followed | 8 | awaiting user pass |
-| — | Notes on B with the editor never opened | 9 | **Can't run as written** (2026-10-26): Live 11 opens the plug-in window by itself when the plug-in is loaded (double-click or drag from the browser), so a new instance always reports `editorOpens: 1`, and the test loop hands over to the engine at once. S1 covers the case that matters: a reopened set plays before the editor is opened. |
+| — | Notes on B with the editor never opened | 9 | **Pass** (2026-10-26), with a caveat. Live opens the plug-in window by itself when the plug-in is loaded, so a new instance always reports `editorOpens: 1`. An instance restored from a set without opening its editor does play: see S1, and the test-loop instance in L3. |
 | — | Notes on B with the editor open | 9 | awaiting user pass |
 | — | Notes on B with the editor closed | 9 | awaiting user pass |
 | L8 | Track A frozen: B still receives / records | 10 | awaiting user pass |

@@ -145,7 +145,11 @@ Source: live11 §0-§2.
 3. **File › New Live Set**. Rename MIDI track 1 to **Puncher** (track A) and
    MIDI track 2 to **Keys** (track B).
 4. From the browser, drag **Puncher (dev)** onto track A. Don't open its
-   editor.
+   editor. Live 11 opens the plug-in window by itself when you load it, and
+   that ends the test loop for that copy. To get a copy that plays the test
+   loop, save a set with Puncher in it, then corrupt that copy's saved state
+   (S4) and reopen the set with the test loop on; the failed restore leaves
+   it with no pattern (how the 2026-10-26 pass ran L3 and L4).
 5. On track B, in the **MIDI From** section: set the upper chooser to
    **1-Puncher** and the lower one to **Puncher (dev)**. Set **Monitor** to
    **In**. Drag Operator or Wavetable onto track B.
