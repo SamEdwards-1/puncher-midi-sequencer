@@ -9,19 +9,20 @@ short note. Rerunning the pass means re-recording the versions.
 | Item | Value |
 | --- | --- |
 | Live edition | Suite (`E:\ProgramData\Ableton\Live 11 Suite\Program`) |
-| Live build (Help › About Live) | awaiting user pass |
+| Live build (Help › About Live) | 11.3.43 (from Live's Log.txt path; confirm in Help › About Live) |
 | Windows | Windows 11 x64, build 26300 |
 | Audio driver / sample rate / buffer | awaiting user pass |
 | Plug-in build (editor › Build) | awaiting user pass |
-| Install location used (A per-user / B system) | awaiting user pass |
+| Install location used (per-user or system folder) | system folder, `C:\Program Files\Common Files\VST3` |
 
 ## Results
 
 | # | Question | Step | Result |
 | --- | --- | --- | --- |
-| L1 | Live lists, loads and calls `process` on the build with one silent stereo output | 1, 3 | awaiting user pass |
-| L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | awaiting user pass |
-| L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | awaiting user pass |
+| L1 | Live lists, loads and calls `process` on the zero-audio-bus build | 1, 3 | **Fail** (2026-10-25). Listed under Plug-Ins › VST3 › Puncher, but the device shows "This VST3 plug-in could not be opened". Live's Log.txt: `VST3: plugin processor successfully loaded`, then `error: VST3: No valid output bus could be found for input bus 0` and `VST3: Failed: Puncher (dev)`. Live 11 won't open an instrument with no audio output. |
+| L1b | Experiment build (silent stereo out) behaves differently | 3b | **Pass** (2026-10-26). Live opens it and plays it when Play is pressed. Built from `vst3/release-candidate` with `pnpm vst3:build --experiment-silent-stereo-out`. Decision: one silent stereo output becomes the standard build. |
+| L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | Partly checked (2026-10-26, silent-out build): Live shows it as an instrument on a MIDI track, not an effect. `midiIn` rising with a clip on track A: awaiting user pass. |
+| L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | Notes reach track B (2026-10-26, silent-out build), with track B's MIDI From set to the Puncher track and the plug-in's name in the lower chooser. Live gives an instrument track no MIDI To; the receiving track pulls the MIDI. Recorded clip contents (60 64 67 72): awaiting user pass. |
 | L4 | CC 1 reaches track B | 5 | awaiting user pass |
 | L4 | CC 11 reaches track B | 5 | awaiting user pass |
 | L4 | CC 74 reaches track B | 5 | awaiting user pass |
@@ -99,6 +100,6 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 
 | Decision | Answer |
 | --- | --- |
-| Silent stereo output (L1) | Decided: every build has one, always silent |
+| Silent stereo output (L1) | Decided: every build has one, always silent (#449). The zero-bus build failed L1 in Live 11.3.43; see L1 and L1b. |
 | Dev install location | awaiting user pass |
 | Dev build identity (own class ID, chosen pending approval) | awaiting user decision |
