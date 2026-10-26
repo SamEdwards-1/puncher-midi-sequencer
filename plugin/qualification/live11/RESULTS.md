@@ -19,8 +19,7 @@ short note. Rerunning the pass means re-recording the versions.
 
 | # | Question | Step | Result |
 | --- | --- | --- | --- |
-| L1 | Live lists, loads and calls `process` on the zero-audio-bus build | 1, 3 | awaiting user pass |
-| L1b | Experiment build (silent stereo out) behaves differently | 3b | awaiting user pass (only if run) |
+| L1 | Live lists, loads and calls `process` on the build with one silent stereo output | 1, 3 | awaiting user pass |
 | L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | awaiting user pass |
 | L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | awaiting user pass |
 | L4 | CC 1 reaches track B | 5 | awaiting user pass |
@@ -100,6 +99,6 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 
 | Decision | Answer |
 | --- | --- |
-| Silent stereo output if zero buses fail (L1) | awaiting user pass |
+| Silent stereo output (L1) | Decided: every build has one, always silent |
 | Dev install location | awaiting user pass |
 | Dev build identity (own class ID, chosen pending approval) | awaiting user decision |

@@ -1,7 +1,8 @@
 # plugin/ — Puncher VST3 (Windows x64, MIDI only)
 
-The native plug-in, "Puncher (dev)": an iPlug2 VST3 with no audio buses,
-one MIDI event bus each way (the #422 host shell), with the React editor
+The native plug-in, "Puncher (dev)": an iPlug2 VST3 with one silent stereo audio
+output (no sound; Live will not open a plug-in without it) and one MIDI event
+bus each way (the #422 host shell), with the React editor
 embedded and the versioned native bridge to it (#426). The Rust engine
 sequences from the host's transport on the process thread (#427), and saved
 state restores with no editor ever opened (#429); the #422 test generator is
