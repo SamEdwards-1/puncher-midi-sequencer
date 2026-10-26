@@ -28,8 +28,8 @@ longer version of a step. Numbers the agents measured without a DAW are in
 | Track A | The MIDI track the Puncher plug-in sits on. It makes MIDI but no sound. |
 | Track B | A second MIDI track with a synth (Operator, Wavetable or ReaSynth). It takes track A's MIDI and makes the sound. REAPER calls these track 1 and track 2. |
 | Editor | The plug-in's window: the Puncher step sequencer (the "React editor"). In Live, open it with the wrench icon on the device's title bar; in REAPER, from the track's FX window. |
-| Status page | A plain diagnostic page that replaces the editor only when you start the host in mode P. |
-| Test figure | A built-in four-note loop (C4 E4 G4 C5, one note per eighth) that plays in mode G until the editor is first opened. It lets the first checks run without building a pattern. |
+| Status page | A plain diagnostic page that replaces the editor only when you start the host with `PUNCHER_STATUS_PAGE` set (see step 2). |
+| Test loop | A built-in four-note loop (C4 E4 G4 C5, one note per eighth) that plays when the host was started with `PUNCHER_TEST_GENERATOR` set (see step 2), until the editor is first opened. It lets the first checks run without building a pattern. |
 | Host report | A text file the plug-in rewrites while the host runs, holding every counter named in **bold code** below (such as `processCalls`). It works with the editor closed. See "Reading the host report". |
 | Gate | Rows L1, L2 and L3. If one fails, everything after it would fail for the same reason, so you stop there. |
 
@@ -57,36 +57,36 @@ pnpm vst3:build
 The build puts the plug-in at `plugin\build\default\out\PuncherDev.vst3`.
 Then copy it where the hosts look for it. Pick **one** way:
 
-| Way | Command | Copies the plug-in to | Admin window? | Live finds it by |
+| Folder | Command | Copies the plug-in to | Admin window? | Live finds it by |
 | --- | --- | --- | --- | --- |
-| **B, system (use this for Live)** | `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Target System` | `C:\Program Files\Common Files\VST3\` | Yes: right-click PowerShell, **Run as administrator**, then `cd` to the repository | default; turn on **Use VST3 Plug-in System Folders** |
-| A, per-user | `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1` | `%LOCALAPPDATA%\Programs\Common\VST3\` | No | only after you point Live's **VST3 Custom Folder** at that folder |
-| C, REAPER only | none | nothing is copied | No | Live can't use it |
+| **System folder (use this for Live)** | `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Target System` | `C:\Program Files\Common Files\VST3\` | Yes: right-click PowerShell, **Run as administrator**, then `cd` to the repository | default; turn on **Use VST3 Plug-in System Folders** |
+| Per-user folder | `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1` | `%LOCALAPPDATA%\Programs\Common\VST3\` | No | only after you point Live's **VST3 Custom Folder** at that folder |
+| Build folder, REAPER only | none | nothing is copied | No | Live can't use it |
 
 `-Target` only chooses the folder the script copies to. Rerun the same
 command after every rebuild; it replaces the old copy.
 
-### 2. Start the host in the right mode
+### 2. Start the host the right way
 
 Two switches change how the plug-in behaves. They're environment variables,
 and the host only sees them if you **start the host from the same PowerShell
 window** where you set them. Starting Live from the Start menu or a desktop
 icon ignores them.
 
-| Mode | What it's for | Commands, in a new PowerShell window |
+| How to start | What it's for | Commands, in a new PowerShell window |
 | --- | --- | --- |
-| **G** (test figure) | Gates L1-L4, then L5-L8 and the editor-state rows | `$env:PUNCHER_TEST_GENERATOR = "1"` then `& "E:\ProgramData\Ableton\Live 11 Suite\Program\Ableton Live 11 Suite.exe"` |
-| **N** (normal) | All T, R, P, S, E and B rows, L9, L10, save/reopen | open a **new** PowerShell window (no variables set) and start Live from the Start menu as usual |
-| **P** (status page) | Only if row E1 fails (the editor doesn't appear): runs L9 on the status page instead | `$env:PUNCHER_STATUS_PAGE = "1"` then start Live with the same command as mode G |
+| **With the test loop on** | Gates L1-L4, then L5-L8 and the editor-state rows | `$env:PUNCHER_TEST_GENERATOR = "1"` then `& "E:\ProgramData\Ableton\Live 11 Suite\Program\Ableton Live 11 Suite.exe"` |
+| **Normally** | All T, R, P, S, E and B rows, L9, L10, save/reopen | open a **new** PowerShell window (no variables set) and start Live from the Start menu as usual |
+| **With the status page on** | Only if row E1 fails (the editor doesn't appear): runs L9 on the status page instead | `$env:PUNCHER_STATUS_PAGE = "1"` then start Live with the same command as the test-loop row |
 
 For REAPER, start it the same way with `& "E:\Program Files\REAPER (x64)\reaper.exe"`.
 
-To change mode, quit the host and use a new PowerShell window. Closing the
+To switch between these, quit the host and use a new PowerShell window. Closing the
 window clears its variables.
 
-**The test figure stops for good the first time that plug-in's editor is
-opened**: the editor sends its own pattern, which replaces the figure. So in
-mode G, read the counters from the host report rather than the editor. When a
+**The test loop stops for good the first time that plug-in's editor is
+opened**: the editor sends its own pattern, which replaces the test loop. So in
+a host started with the test loop on, read the counters from the host report rather than the editor. When a
 row needs a plug-in that has never been opened, delete the device from track
 A and drag a fresh one on (don't open it).
 
@@ -118,7 +118,7 @@ They also go in the Versions table of each RESULTS.md.
 | Plug-in build commit | the `build` field in `report` | |
 | Audio device and driver | Live: **Options › Preferences › Audio** | |
 | Sample rate and buffer size | Live: **Preferences › Audio**; REAPER: **Options › Preferences › Audio › Device** | |
-| Install used | A per-user, B system, or C REAPER build folder | |
+| Install used | system folder, per-user folder, or (REAPER) the build folder | |
 
 Keep evidence small: `report` output, short notes and a few compressed
 screenshots.
@@ -137,9 +137,9 @@ not a fix.
 
 Source: live11 §0-§2.
 
-1. Start Live in **mode G**.
-2. **Options › Preferences › Plug-Ins**. With install B, turn on **Use VST3
-   Plug-in System Folders**. With install A, turn on **Use VST3 Plug-in Custom
+1. Start Live with the test loop on (see "Start the host the right way").
+2. **Options › Preferences › Plug-Ins**. If you installed to the system folder, turn on **Use VST3
+   Plug-in System Folders**. If you installed to the per-user folder, turn on **Use VST3 Plug-in Custom
    Folder** and **Browse** to `%LOCALAPPDATA%\Programs\Common\VST3`. Click
    **Rescan**; Alt+click it to force a full rescan.
 3. **File › New Live Set**. Rename MIDI track 1 to **Puncher** (track A) and
@@ -167,7 +167,7 @@ Source: live11 §0-§2.
   silent stereo output, in case Live needs one.
   1. Quit Live. Run `pnpm vst3:build --experiment-silent-stereo-out`, then
      `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Variant experiment-silent-stereo-out`
-     (add `-Target System` if you used install B). Start Live in mode G and
+     (add `-Target System` if you installed to the system folder). Start Live with the test loop on and
      rescan.
   2. Put **Puncher (dev) EXPERIMENT silent out** on a new MIDI track C, and
      route a new track D from it the way track B is routed from A.
@@ -196,7 +196,7 @@ Source: live11 §0-§2.
 - **Steps:**
   1. Use a plug-in whose editor has never been opened (the one from the
      setup is fine if you haven't opened it).
-  2. Press Play. Track B should play the test figure: C4 E4 G4 C5 repeating,
+  2. Press Play. Track B should play the test loop: C4 E4 G4 C5 repeating,
      one note per eighth.
   3. Arm track B, record 4 bars into a new clip, stop, and double-click the
      clip to open it.
@@ -220,7 +220,7 @@ Source: live11 §0-§2.
   pitch bend wobbling the sound on track B.
 - **Don't stop** whatever is absent. If a CC (1, 11, 74 or 20) is absent, R7
   and the automation rows will fail the same way later: record them anyway.
-  In mode N the plug-in itself never sends pitch bend or aftertouch, so those
+  With a normal start the plug-in itself never sends pitch bend or aftertouch, so those
   two rows only inform the CC decision.
 
 ## Part 1. Gates, REAPER
@@ -229,12 +229,12 @@ Source: live11 §0-§2.
 
 Source: reaper §0-§2.
 
-1. Quit Live. Start REAPER in **mode G**. Note the version from **Help ›
+1. Quit Live. Start REAPER with the test loop on. Note the version from **Help ›
    About REAPER**.
 2. **Options › Preferences › Plug-ins › VST**. Add one folder to **VST
    plug-in paths** (entries are separated by `;`): the install folder you used
    (`C:\Program Files\Common Files\VST3` for B, or
-   `%LOCALAPPDATA%\Programs\Common\VST3` for A), or for install C the build
+   `%LOCALAPPDATA%\Programs\Common\VST3` for the per-user folder), or the build
    folder `<repository>\plugin\build\default\out`. Use the main checkout's
    path, not one under `.claude\worktrees`, since those are deleted on cleanup.
    Click **Re-scan** (after a rebuild, **Clear cache/re-scan**).
@@ -267,7 +267,7 @@ Source: reaper §0-§2.
 ### L3 (REAPER): notes reach track 2, and a recording shows them. Source: reaper §4. Status: awaiting user pass
 - **Steps:**
   1. Use a plug-in whose window has never been opened. Play: ReaSynth on
-     track 2 should play the test figure.
+     track 2 should play the test loop.
   2. Right-click track 1's record-arm button and choose **Record: output ›
      Record: output (MIDI)**. Arm track 1, record 4 bars, stop.
   3. Double-click the new item to open it in the MIDI editor and choose
@@ -292,9 +292,9 @@ Source: reaper §0-§2.
 
 ## Part 2. Live, remaining rows
 
-### Still in mode G (Live)
+### Still with the test loop on (Live)
 
-Restart Live in mode G if you quit it for REAPER, and reopen the set from the
+Restart Live with the test loop on if you quit it for REAPER, and reopen the set from the
 Live setup.
 
 #### L5: one MIDI channel per instrument track. Source: live11 §6. Status: awaiting user pass
@@ -316,9 +316,9 @@ Live setup.
 - **Steps:** stop the transport (press Stop twice to return to the start).
   Leave track B on Monitor **In**. Watch track B's MIDI meter and run `report`
   twice.
-- **Expect:** this is a question, not a requirement. In mode G, while
-  stopped, the test figure plays an octave lower (C3 E3 G3 C4).
-- **Record:** does track B keep playing the lower figure (yes/no)? Are
+- **Expect:** this is a question, not a requirement. With the test loop on, while
+  stopped, the test loop plays an octave lower (C3 E3 G3 C4).
+- **Record:** does track B keep playing the lower test loop (yes/no)? Are
   **`callsStopped`** and **`notesOn`** / **`notesOff`** rising (yes/no each)?
 
 #### L7: the timing information Live sends (three rows: fields, loop, tempo and time signature). Source: live11 §8. Each: awaiting user pass
@@ -342,12 +342,12 @@ Live setup.
   2. Open the editor and play.
   3. Close the editor and play.
 - **Expect:** `report` keeps updating in all three states, editor open or
-  not. In state 2 the editor's own pattern replaces the test figure: that's
+  not. In state 2 the editor's own pattern replaces the test loop: that's
   expected.
 - **Record:** track B gets notes yes/no, for each of the three states.
 
 #### L8: freeze and export (two rows). Source: live11 §10. Each: awaiting user pass
-- Delete the plug-in and drag a fresh one onto track A first: the test figure
+- Delete the plug-in and drag a fresh one onto track A first: the test loop
   stopped when you opened the editor above.
 - **Freeze:** right-click track A › **Freeze Track**. Play: does track B
   still get notes? Arm track B and record 2 bars: does the clip hold
@@ -355,26 +355,26 @@ Live setup.
 - **Export:** **File › Export Audio/Video**, Rendered Track **Keys** (or
   Master), length 4 bars, **real-time** off. Listen to the file.
 - **Record:** freeze: track B plays and records yes/no. Export: the file
-  contains the figure at the right tempo yes/no.
+  contains the test loop at the right tempo yes/no.
 
-### L9, L10 and set save/reopen (Live): answered by mode N rows
+### L9, L10 and set save/reopen (Live): answered by later rows
 
 These three RESULTS.md rows were written for the old status page. The editor
-rows in mode N answer them, so you don't need mode P:
+rows later on answer them, so you don't need the status page:
 - **L9 keys** = E3's result and **L9 DPI** = E5's result: copy them across.
   Only if E1 fails (the editor doesn't appear), run them on the status page
-  instead: start Live in mode P, open the plug-in window, click the **Typing
+  instead: start Live with the status page on, open the plug-in window, click the **Typing
   test** box and type letters, numbers and Space; then set Windows display
   scaling to 150 % and reopen the window with **Auto-Scale Plug-In Window**
   on and off (right-click the device title bar).
 - **Set save/reopen** = S1's restores and failures: copy them across.
 - **L10** runs after E7 (below).
 
-### Mode N (Live, no switches)
+### Normal start (Live)
 
-Quit Live and start it normally (see "Start the host in the right mode").
+Quit Live and start it normally (see "Start the host the right way").
 
-**Set up once, for all mode N rows:** load Puncher on track A and route track
+**Set up once, for all the rows from here on:** load Puncher on track A and route track
 B as in the Live setup. In the editor, build one pattern and keep it:
 voices 1-4 on MIDI channels 1-4; at least two voices playing notes; one step
 with a CC 1 envelope, one with a CC 74 envelope and one with a CC 20
@@ -548,7 +548,7 @@ arrives. Save the set. Run `report` after every row.
   1. In the editor, change the tempo, three steps and one voice's rhythm
      (Presets), and turn on Flip. Close the editor.
   2. Play, and note what track B plays.
-  3. Save the set, quit Live, start Live again in mode N and reopen the set.
+  3. Save the set, quit Live, start Live again normally and reopen the set.
      Don't open the editor.
   4. Run `report`, then play. Then open the editor.
 - **Expect:** **`stateRestores`** is 1 or more, **`stateRestoreFailures`** is
@@ -679,9 +679,9 @@ The automated host test already checks the plug-in's side of these
 The steps match Part 2, and so do the `report` fields. The REAPER pass is for
 diagnosis only: whether a release supports a host is decided by Live.
 
-### Still in mode G (REAPER)
+### Still with the test loop on (REAPER)
 
-Start REAPER in mode G and use the project from the REAPER setup, with a
+Start REAPER with the test loop on and use the project from the REAPER setup, with a
 plug-in whose window hasn't been opened.
 
 #### L5: one MIDI channel per instrument track. Source: reaper §6. Status: awaiting user pass
@@ -691,7 +691,7 @@ plug-in whose window hasn't been opened.
 - **Record:** does each track play only its own note (60, 64, 67)?
 
 #### L6: does REAPER keep calling the plug-in while stopped? Source: reaper §7. Status: awaiting user pass
-- **Steps:** stop playback. Does track 2 keep playing the figure an octave
+- **Steps:** stop playback. Does track 2 keep playing the test loop an octave
   lower? If nothing sounds, turn on record-arm monitoring on track 2, try
   again, and note that you did. Run `report` twice.
 - **Record:** plays while stopped yes/no; **`callsStopped`** and
@@ -712,22 +712,22 @@ plug-in whose window hasn't been opened.
 
 #### L8: offline render. Source: reaper §10. Status: awaiting user pass
 - **Steps:** re-add a fresh plug-in first (opening the window above stopped
-  the figure). **File › Render**: source **Master mix**, bounds **Time
+  the test loop). **File › Render**: source **Master mix**, bounds **Time
   selection** (4 bars), **Full-speed offline**. Listen to the file. If the
   figure is missing or at the wrong tempo, render again with **1x offline**.
 - **Record:** the result of each render you did.
 
-### L9, L10 and project save/reopen (REAPER): answered by mode N rows
+### L9, L10 and project save/reopen (REAPER): answered by later rows
 
 As in Live: **L9** = E3's and E5's results. Only if E1 fails, run L9 on the
-status page in mode P: type in the **Typing test** box, try the FX window's
+status page (start REAPER with the status page on): type in the **Typing test** box, try the FX window's
 **+** menu › **Send all keyboard input to plug-in**, and check 150 % scaling.
 **Project save/reopen** = S1's restores and failures. **L10** runs after
 E1-E7 (below).
 
-### Mode N (REAPER, no switches)
+### Normal start (REAPER)
 
-Quit REAPER and start it normally. Build the same pattern as Live's mode N
+Quit REAPER and start it normally. Build the same pattern as Live's normal-start
 setup (voices 1-4 on channels 1-4, notes on two voices, CC 1, 74 and 20
 envelopes). Track 2 gets track 1's MIDI through the send. Add
 **ReaControlMIDI** to track 2 before ReaSynth and click **Show log**: that's
@@ -810,7 +810,7 @@ the MIDI monitor for these rows.
 #### S1-S4: saved state. Source: reaper §13. Four rows, each: awaiting user pass
 - **S1:** change the tempo, three steps and one voice's rhythm, turn on Flip,
   close the editor, and note what track 2 plays. Save, quit REAPER, start it
-  again in mode N, and reopen the project without opening the FX window.
+  again normally, and reopen the project without opening the FX window.
   Expect **`stateRestores`** 1 or more, **`stateRestoreFailures`** 0,
   **`stateError`** empty; track 2 plays as before; your changes are there
   when you open the editor. Record the `build` value.
@@ -927,12 +927,12 @@ unzipped folder.
 | --- | --- |
 | Gates, Live (L1, L1b, L2, L3, L4 x6) | 10 (4 gates; L1b only if run) |
 | Gates, REAPER (L1, L2, L3, L4 x6) | 9 (4 gates) |
-| Live remaining: mode G (L5, L6, L7 x3, editor state x3, L8 x2) | 10 |
-| Live remaining: L9 x2, L10, save/reopen (in mode N; three copied from E3, E5, S1) | 4 |
-| Live remaining: mode N (T x7, R x8, P x6, S x4, E x7, E8, B x4) | 36 + E8 |
-| REAPER remaining: mode G (L5, L6, L7 x3, editor state, L8) | 7 |
-| REAPER remaining: L9, L10, save/reopen (in mode N; two copied from E3/E5, S1) | 3 |
-| REAPER remaining: mode N (T x7, R x8, P x6, S x4, E x7, B x4) | 36 |
+| Live remaining, test loop on (L5, L6, L7 x3, editor state x3, L8 x2) | 10 |
+| Live remaining: L9 x2, L10, save/reopen (normal start; three copied from E3, E5, S1) | 4 |
+| Live remaining, normal start (T x7, R x8, P x6, S x4, E x7, E8, B x4) | 36 + E8 |
+| REAPER remaining, test loop on (L5, L6, L7 x3, editor state, L8) | 7 |
+| REAPER remaining: L9, L10, save/reopen (normal start; two copied from E3/E5, S1) | 3 |
+| REAPER remaining, normal start (T x7, R x8, P x6, S x4, E x7, B x4) | 36 |
 | Packaging (PKG1-PKG7) | 7 |
 | **Total** | **123** (Live 61, REAPER 55, packaging 7) |
 
