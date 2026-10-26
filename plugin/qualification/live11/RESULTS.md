@@ -9,10 +9,10 @@ short note. Rerunning the pass means re-recording the versions.
 | Item | Value |
 | --- | --- |
 | Live edition | Suite (`E:\ProgramData\Ableton\Live 11 Suite\Program`) |
-| Live build (Help › About Live) | 11.3.43 (from Live's Log.txt path; confirm in Help › About Live) |
+| Live build (Help › About Live) | 11.3.43 (host report `host: Ableton Live 11.3.43`) |
 | Windows | Windows 11 x64, build 26300 |
-| Audio driver / sample rate / buffer | awaiting user pass |
-| Plug-in build (editor › Build) | awaiting user pass |
+| Audio driver / sample rate / buffer | driver awaiting user pass / 48000 Hz / 128 samples (host report) |
+| Plug-in build (editor › Build) | `7b8877608fe1 EXPERIMENT-silent-stereo-out` (host report, 2026-10-26) |
 | Install location used (per-user or system folder) | system folder, `C:\Program Files\Common Files\VST3` |
 
 ## Results
@@ -21,7 +21,7 @@ short note. Rerunning the pass means re-recording the versions.
 | --- | --- | --- | --- |
 | L1 | Live lists, loads and calls `process` on the zero-audio-bus build | 1, 3 | **Fail** (2026-10-25). Listed under Plug-Ins › VST3 › Puncher, but the device shows "This VST3 plug-in could not be opened". Live's Log.txt: `VST3: plugin processor successfully loaded`, then `error: VST3: No valid output bus could be found for input bus 0` and `VST3: Failed: Puncher (dev)`. Live 11 won't open an instrument with no audio output. |
 | L1b | Experiment build (silent stereo out) behaves differently | 3b | **Pass** (2026-10-26). Live opens it and plays it when Play is pressed. Built from `vst3/release-candidate` with `pnpm vst3:build --experiment-silent-stereo-out`. Decision: one silent stereo output becomes the standard build. |
-| L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | Partly checked (2026-10-26, silent-out build): Live shows it as an instrument on a MIDI track, not an effect. `midiIn` rising with a clip on track A: awaiting user pass. |
+| L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | Partly checked (2026-10-26, silent-out build): Live shows it as an instrument on a MIDI track, not an effect. First host report: `midiIn: 0`, `inputNotes: 0`, with no clip playing on track A, so this is not yet tested. `midiIn` rising with a clip on track A: awaiting user pass. |
 | L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | Notes reach track B (2026-10-26, silent-out build), with track B's MIDI From set to the Puncher track and the plug-in's name in the lower chooser. Live gives an instrument track no MIDI To; the receiving track pulls the MIDI. Recorded clip contents (60 64 67 72): awaiting user pass. |
 | L4 | CC 1 reaches track B | 5 | awaiting user pass |
 | L4 | CC 11 reaches track B | 5 | awaiting user pass |
@@ -30,9 +30,9 @@ short note. Rerunning the pass means re-recording the versions.
 | L4 | Pitch bend reaches track B | 5 | awaiting user pass |
 | L4 | Channel aftertouch reaches track B | 5 | awaiting user pass |
 | L5 | Track B can take one channel; B1–B4 split by channel | 6 | awaiting user pass |
-| L6 | `process` called while stopped; B plays the octave-lower figure | 7 | awaiting user pass |
-| L7 | ProcessContext flags and fields (paste host report) | 8 | awaiting user pass |
-| L7 | Loop: `kCycleActive` / cycle range reported | 8 | awaiting user pass |
+| L6 | `process` called while stopped; B plays the octave-lower figure | 7 | `process` called while stopped: yes (2026-10-26, `callsStopped: 2315664` of 3338304 calls). B playing the octave-lower figure: awaiting user pass. |
+| L7 | ProcessContext flags and fields (paste host report) | 8 | Partly checked (2026-10-26, report below): Live sets `kPlaying kProjectTimeMusicValid kBarPositionValid kCycleValid kTempoValid kTimeSigValid`; `callsNoContext: 0`, `callsZeroFrames: 0`. Tempo 120, 4/4 and the position agree with each other (130314240 samples at 48 kHz = 5429.76 quarter notes = `ppq`). |
+| L7 | Loop: `kCycleActive` / cycle range reported | 8 | Partly checked: Live reports the loop range (`cycle: 8.000..24.000`, `kCycleValid`) with the loop off; `kCycleActive` with the loop on: awaiting user pass. |
 | L7 | Tempo and time-signature changes followed | 8 | awaiting user pass |
 | — | Notes on B with the editor never opened | 9 | awaiting user pass |
 | — | Notes on B with the editor open | 9 | awaiting user pass |
@@ -80,8 +80,79 @@ short note. Rerunning the pass means re-recording the versions.
 
 Paste `%LOCALAPPDATA%\Puncher\dev\host-report.txt` from step 8 here.
 
+First reading, 2026-10-26: silent-out experiment build, playing, loop off,
+no clip on the Puncher track, editor opened once. Read the report in a
+PowerShell window you open yourself: a shell started from the Claude
+desktop app sees a private copy of `AppData\Local`, not Live's files.
+
 ```
-awaiting user pass
+Puncher (dev) host report, instance 1 (#422; plugin/qualification/)
+build: 7b8877608fe1 EXPERIMENT-silent-stereo-out
+audioOutputs: 2
+host: Ableton Live 11.3.43
+sampleRate: 48000
+blockSize: 128
+maxBlockSize: 128
+processCalls: 3338304
+callsPlaying: 1022640
+callsStopped: 2315664
+callsNoContext: 0
+callsZeroFrames: 0
+flagsLatest: kPlaying kProjectTimeMusicValid kBarPositionValid kCycleValid kTempoValid kTimeSigValid
+flagsSeen: kPlaying kProjectTimeMusicValid kBarPositionValid kCycleValid kTempoValid kTimeSigValid
+tempo: 120.000
+timeSig: 4/4
+ppq: 5429.760
+bar: 5428.000
+cycle: 8.000..24.000
+projectTimeSamples: 130314240
+notesOn: 45939
+notesOff: 45937
+ccs: 0
+pitchBends: 0
+aftertouches: 0
+midiIn: 0
+skippedSteps: 0
+editorOpens: 1
+stateSaves: 2
+stateRestores: 0
+stateRestoreFailures: 0
+stateError:
+webviewUserData: C:\Users\sedwa\AppData\Local\Puncher\dev\WebView2
+report: C:\Users\sedwa\AppData\Local\Puncher\dev\host-report-silent-out.txt
+offline: 0
+engineStarts: 2
+restartsUnseeded: 0
+transportStops: 1
+seeks: 0
+loopWraps: 0
+loopJumps: 0
+prerollBlocks: 0
+tempoMissingBlocks: 0
+derivedPositionBlocks: 0
+overloadBlocks: 0
+lateEvents: 0
+forcedNoteOffs: 0
+engineErrors: 0
+ccNumbersSent:
+allNotesOffSent: 0
+dedupedNoteOns: 0
+retriggers: 0
+orphanNoteOffs: 0
+filteredEvents: 0
+inputNotes: 0
+inputCCs: 0
+inputIgnored: 0
+inputOverflow: 0
+inputDiscarded: 0
+inputUndelivered: 0
+auditionsStarted: 0
+auditionsRefused: 0
+auditionsEnded: 0
+paramChanges: 0
+paramSplits: 0
+paramLate: 0
+hostGestures: 0
 ```
 
 ## Bypass and unload (#431)
