@@ -17,7 +17,11 @@ import { AppStore, AppStoreOptions } from "../stores/AppStore"
 import { RecentFilesStore } from "../stores/RecentFilesStore"
 import { BridgePlayer } from "./BridgePlayer"
 import { toBase64 } from "./enginePatchMessage"
-import { type BridgeConnection, DRAG_MAX_MIDI_BYTES } from "./nativeBridge"
+import {
+  type BridgeConnection,
+  DRAG_MAX_MIDI_BYTES,
+  dragFileName,
+} from "./nativeBridge"
 
 export interface PluginStoreOptions extends AppStoreOptions {
   storage?: Storage | null
@@ -44,7 +48,11 @@ export const createPluginPlatform = (
   dragFileOut: connection.has("dragFiles")
     ? (name, bytes) => {
         if (bytes.length > DRAG_MAX_MIDI_BYTES) return false
-        connection.send({ type: "dragMidi", name, midi: toBase64(bytes) })
+        connection.send({
+          type: "dragMidi",
+          name: dragFileName(name),
+          midi: toBase64(bytes),
+        })
         return true
       }
     : undefined,

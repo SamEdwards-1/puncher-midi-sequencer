@@ -37,6 +37,7 @@ import {
   EditorWire,
   ErrorCode,
   InputWireEvent,
+  isDragName,
   NativeBridge,
   NativeControls,
   NativeMessage,
@@ -395,6 +396,10 @@ export class FakeNativeBridge implements NativeBridge {
         return
       case "dragMidi":
         if (!this.capabilities.includes("dragFiles")) break
+        if (typeof message.name !== "string" || !isDragName(message.name)) {
+          this.error(message.requestId, "malformed", "Bad drag file name")
+          return
+        }
         // native writes a temp file and starts the system drag; the fake
         // keeps what it would have written
         this.drags.push({

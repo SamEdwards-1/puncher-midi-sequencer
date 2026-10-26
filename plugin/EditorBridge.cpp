@@ -6,6 +6,7 @@
 #include "EditorBridge.h"
 #include "StateChunk.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <random>
@@ -275,6 +276,9 @@ void EditorBridge::Disconnect()
 {
   mConnected = false;
   mSession.clear();
+  // a closed page's drag isn't started after it (OnIdle takes drags)
+  mDragPending = false;
+  mDrag = {};
 }
 
 bool EditorBridge::TakePanic()
@@ -306,6 +310,16 @@ bool EditorBridge::IsDragName(const std::string& name)
     const auto u = static_cast<unsigned char>(c);
     if (u < 0x20 || u == 0x7f || strchr("<>:\"/\\|?*", c)) return false;
   }
+  // Device names Windows opens instead of a file whatever the extension
+  // ("NUL.mid" writes nowhere): the stem before the first '.', trailing
+  // spaces ignored, any case. isDragName in nativeBridge.ts agrees.
+  std::string stem = name.substr(0, name.find('.'));
+  while (!stem.empty() && stem.back() == ' ') stem.pop_back();
+  for (auto& c : stem) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+  if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") return false;
+  if (stem.size() == 4 && (stem.compare(0, 3, "com") == 0 || stem.compare(0, 3, "lpt") == 0) &&
+      isdigit(static_cast<unsigned char>(stem[3])))
+    return false;
   return true;
 }
 

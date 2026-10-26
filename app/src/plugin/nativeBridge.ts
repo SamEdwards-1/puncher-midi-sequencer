@@ -157,6 +157,53 @@ export type EditorMessage =
 
 /** The largest .mid a `dragMidi` carries (EditorBridge.h kMaxDragBytes). */
 export const DRAG_MAX_MIDI_BYTES = 1024 * 1024
+/** A `dragMidi` name's most UTF-8 bytes (EditorBridge.h kMaxDragNameBytes). */
+export const DRAG_MAX_NAME_BYTES = 120
+
+const DRAG_EXTENSION = ".mid"
+// what Windows refuses in a file name: <>:"/\|?* and the controls
+const unsafeInDragName = (c: string) => {
+  const code = c.charCodeAt(0)
+  return code < 0x20 || code === 0x7f || '<>:"/\\|?*'.includes(c)
+}
+// device names Windows opens instead of a file, whatever the extension
+const RESERVED_DRAG_STEM = /^(con|prn|aux|nul|com\d|lpt\d) *$/i
+const utf8Length = (text: string) => new TextEncoder().encode(text).length
+
+/** Whether native takes `name` for a `dragMidi` (EditorBridge::IsDragName). */
+export const isDragName = (name: string): boolean => {
+  const bytes = utf8Length(name)
+  if (bytes <= DRAG_EXTENSION.length || bytes > DRAG_MAX_NAME_BYTES)
+    return false
+  if (!name.endsWith(DRAG_EXTENSION) || name[0] === " " || name[0] === ".")
+    return false
+  if (Array.from(name).some(unsafeInDragName)) return false
+  return !RESERVED_DRAG_STEM.test(name.split(".")[0])
+}
+
+/**
+ * A step file's name (actions/file.ts stepMidiNameFor) as native takes it:
+ * a patch name may be long, start with a dot or hold a control character,
+ * and native refuses those, so the drag would silently do nothing. Keeps
+ * the " step N.mid" tail and shortens the patch name in front of it.
+ */
+export const dragFileName = (name: string): string => {
+  const stem = Array.from(
+    name.endsWith(DRAG_EXTENSION)
+      ? name.slice(0, -DRAG_EXTENSION.length)
+      : name,
+    (c) => (unsafeInDragName(c) ? "-" : c),
+  ).join("")
+  const tail = / step \d+$/.exec(stem)?.[0] ?? ""
+  const head = Array.from(stem.slice(0, stem.length - tail.length))
+  while (
+    head.length > 0 &&
+    utf8Length(head.join("") + tail + DRAG_EXTENSION) > DRAG_MAX_NAME_BYTES
+  )
+    head.pop()
+  const fitted = `${(head.join("") + tail).replace(/^[ .]+/, "")}${DRAG_EXTENSION}`
+  return isDragName(fitted) ? fitted : `step${DRAG_EXTENSION}`
+}
 
 /** The most events one previewStep carries (EngineRunner::kMaxAuditionEvents). */
 export const AUDITION_MAX_EVENTS = 512

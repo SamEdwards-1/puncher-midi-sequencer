@@ -86,6 +86,29 @@ describe("the plugin editor", () => {
     expect(bridge.drags[0].bytes).toBeGreaterThan(14)
   })
 
+  // native refuses a name over 120 bytes, a leading dot or a control
+  // character, and a refused drag does nothing at all
+  it("drags a step whose patch name native would refuse as a file name", async () => {
+    const { bridge, store } = await renderEditor({
+      stepWork: immediateStepWork(),
+    })
+    act(() => {
+      store.sequencerStore.patch.name = `.${"Velvet\tHeron ".repeat(20)}`
+      store.sequencerStore.patch.steps[0].notes = [60]
+    })
+    const step = screen.getByRole("button", { name: stepName(1) })
+    fireEvent.pointerEnter(step)
+    await act(async () => {})
+    fireEvent.dragStart(step, {
+      dataTransfer: { effectAllowed: "all", setData: () => {} },
+    })
+    expect(bridge.drags).toHaveLength(1)
+    expect(bridge.drags[0].name).toMatch(/^Velvet-Heron .* step 1\.mid$/)
+    expect(new TextEncoder().encode(bridge.drags[0].name).length).toBeLessThan(
+      121,
+    )
+  })
+
   it("has no audio export in the File menu", async () => {
     await renderEditor()
     fireEvent.click(screen.getByRole("button", { name: "File" }))

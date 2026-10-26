@@ -172,6 +172,11 @@ private:
 bool DragFileOut(const std::string& dragDir, const std::string& name,
                  const std::vector<uint8_t>& bytes)
 {
+  // The button that began the page's drag must still be down. Released
+  // already (a quick flick), DoDragDrop would drop at once on whatever is
+  // under the cursor, say an Explorer window that then copies the file.
+  const int button = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON;
+  if (!(GetAsyncKeyState(button) & 0x8000)) return false;
   const fs::path dir(Wide(dragDir));
   RemoveOldDrags(dir);
   // a folder per drag, so the file keeps the step's own name ("Bassline

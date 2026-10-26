@@ -130,7 +130,8 @@ static void a_dragged_name_can_never_leave_the_drag_folder()
     return Json::parse(out.at(0), nullptr, false);
   };
   DragFile taken;
-  for (const char* bad : {"..\\..\\evil.mid", "a/b.mid", "C:x.mid", "step.txt", ".mid", " .mid"})
+  for (const char* bad : {"..\\..\\evil.mid", "a/b.mid", "C:x.mid", "step.txt", ".mid", " .mid",
+                          "NUL.mid", "con .mid", "Com1.mid", "lpt9.x.mid"})
     Check(drag(bad, midi)["type"] == "error" && !bridge.TakeDrag(taken), bad);
   Check(drag("Bassline step 2.mid", "not base64")["code"] == "malformed", "bad base64 refused");
   Check(drag("Bassline step 2.mid", "AAAA")["code"] == "malformed", "not a MIDI file refused");

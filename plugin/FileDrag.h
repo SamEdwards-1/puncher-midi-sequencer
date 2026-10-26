@@ -8,7 +8,9 @@
 // Invariants:
 // - Main (editor) thread only, while the mouse button is still down: the
 //   page's own drag was cancelled at its start, so the button press that
-//   began it carries this one. DoDragDrop is modal; it returns at the drop.
+//   began it carries this one (no drag when it is already up). DoDragDrop
+//   is modal; it returns at the drop. Never from a WebView2 event handler,
+//   where a nested message loop isn't supported: PuncherDev::OnIdle runs it.
 // - Temp files outlive the drop: hosts read the file after DoDragDrop
 //   returns (Live imports it later on its own thread). So folders from
 //   earlier drags are removed when a new drag starts, never at drop end.
