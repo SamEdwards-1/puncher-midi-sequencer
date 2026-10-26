@@ -48,17 +48,6 @@ powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Target Sy
 to REAPER's VST paths (REAPER checklist, step 1). Rebuilding then needs only
 a REAPER restart and rescan.
 
-**L1 experiment bundle** (only for the L1 comparison; a separate plug-in,
-"Puncher (dev) EXPERIMENT silent out", so both load in one set):
-
-```powershell
-pnpm vst3:build --experiment-silent-stereo-out
-powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Variant experiment-silent-stereo-out
-```
-
-Remove it afterwards (delete `PuncherDevSilentOut.vst3` from the folder you
-installed it to) so it is never mistaken for the shipping layout.
-
 ## What the plug-in tells you
 
 - **Status page** (open the plug-in's editor): process calls playing and

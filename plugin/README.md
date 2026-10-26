@@ -19,7 +19,6 @@ From the repo root, Windows, no admin:
 | `pnpm vst3:fetch` | Fetch iPlug2, the VST 3 SDK, WIL and WebView2 at the pins into `plugin/.deps/` (gitignored). No-op when current. `PUNCHER_VST3_DEPS=<dir>` uses a shared cache instead |
 | `pnpm vst3:build` | Check the toolchain against the pins, fetch, build the editor (`pnpm --dir app build:plugin`) and the Rust engine library, configure, build Release, run the C++ tests (CTest). `--skip-editor` reuses `app/dist-plugin`, and fails when an editor source is newer |
 | `pnpm vst3:validate` | Build the SDK `validator` and `HostSmokeTest`, run both on the bundle (20 real editor open/close cycles; `--editor-cycles N`), save `qualification/validator/default.txt` |
-| `pnpm vst3:build --experiment-silent-stereo-out` | The L1 experiment bundle (below); `vst3:validate` takes the same flag |
 | `scripts\vst3\install-dev.ps1` | **User only.** Copy a build to a folder the DAW scans; see [qualification/](qualification/) |
 | `pnpm vst3:build --release`, `pnpm vst3:package` | Release config, its gates, and the user/symbols zips: [RELEASE.md](RELEASE.md) (#432) |
 
@@ -59,7 +58,6 @@ one orphans every saved set that used it.
 | Display name / vendor | `Puncher (dev)` / `Puncher` |
 | Bundle | `PuncherDev.vst3`, version 0.0.1 |
 | Dev processor class ID | `CB49EE76-3F1E2C60-4297651F-3D6ECC70` |
-| Experiment processor class ID | `1A191CC9-E827EF3A-919F7611-D1D03929` (`PuncherDevSilentOut.vst3`, "Puncher (dev) EXPERIMENT silent out") |
 | Controller class ID | `680A95C2-B114D2F2-CA2AD691-9C3A86FD` (unused while iPlug2 builds a single-component VST3) |
 | Reserved for release | `9F375516-8E7CD1D4-2F394866-90ADAF1D` — not used by any build yet |
 | iPlug2 four-char codes | `PnDv` (plug-in), `Pnch` (manufacturer); not used for the VST3 IDs |
@@ -76,11 +74,14 @@ silently binds a release, and both can be installed at once.
 
 ## Bus layout and category (L1, L2)
 
-- **Zero audio buses.** iPlug2's MIDI-effect type (`PLUG_TYPE 2`) adds a
-  0-channel "Dummy Output" audio bus at the pinned commit
-  (`IPlug/VST3/IPlugVST3_ProcessorBase.h`), so the shell is an instrument
-  (`PLUG_TYPE 1`) with `"0-0"` I/O and has no audio bus at all. The validator
-  reports `Audio Buses: [0 In(s) => 0 Out(s)]`, `Event Buses: [1 In(s) => 1 Out(s)]`.
+- **One silent stereo output** (`"0-2"` I/O, every build). Live 11.3.43
+  refused the earlier zero-bus build (Log.txt: "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"), so
+  the user decided on one stereo output that is always silent (PLAN.md,
+  Decided). `ProcessBlock` writes zeros to every output channel every block;
+  `HostSmokeTest` fails on any non-zero sample, playing, stopped, offline or
+  with no `ProcessContext`. The shell is an instrument (`PLUG_TYPE 1`):
+  iPlug2's MIDI-effect type (`PLUG_TYPE 2`) adds a 0-channel "Dummy Output"
+  bus at the pinned commit (`IPlug/VST3/IPlugVST3_ProcessorBase.h`).
 - **Event buses: 16 channels each way** (`VST3_NUM_MIDI_*_CHANS=16`; iPlug2's
   default is 1). `VST3_NUM_CC_CHANS=0` (`CMakeLists.txt`): no
   MIDI-CC-to-parameter mapping on the input. See "Host parameters" for what
@@ -93,10 +94,6 @@ silently binds a release, and both can be installed at once.
   `kNoteOnEvent`/`kNoteOffEvent`; CC, pitch bend and channel aftertouch as
   `kLegacyMIDICCOutEvent` (controlNumber = CC, `kPitchBend` 129,
   `kAfterTouch` 128). This is the encoding L4 measures in Live.
-- **L1 experiment** (`PUNCHER_EXPERIMENT_SILENT_STEREO_OUT`, CMake option,
-  OFF by default): a separate plug-in with one silent stereo output, only to
-  compare with the default in the same Live set. Keeping an audio bus is the
-  user's decision (PLAN.md, Open decisions), never a default.
 
 ## Host transport (#427)
 
@@ -307,7 +304,7 @@ The plug-in overrides `process()` to record the raw `ProcessContext` flags
 and fields (L6, L7), counts every event it sends and every MIDI message it
 receives, and on the main thread writes them once a second to
 `%LOCALAPPDATA%\Puncher\dev\host-report.txt` (`-2`, `-3`… for more
-instances; `host-report-silent-out*.txt` for the experiment). The status page
+instances). The status page
 shows the same fields. The report exists even if the editor is never opened.
 Since #427 it also carries the transport counters (`engineStarts`, `seeks`,
 `loopWraps`, `loopJumps`, `offline`, `lateEvents`, …): the qualification's

@@ -144,7 +144,7 @@ function commitOf() {
 /** The VST3 processor class ID the release DLL was built with (config.h). */
 function classId() {
   const config = readFileSync(join(pluginDir, "config.h"), "utf8")
-  const m = config.match(/#ifndef PUNCHER_EXPERIMENT_SILENT_STEREO_OUT\s+#define VST3_PROCESSOR_UID ([^\n]+)/)
+  const m = config.match(/#define VST3_PROCESSOR_UID ([^\n]+)/)
   return m ? m[1].replace(/0x|\s/g, "").split(",").join("-") : "unknown"
 }
 

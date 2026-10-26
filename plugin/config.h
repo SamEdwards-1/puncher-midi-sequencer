@@ -9,8 +9,7 @@
 // === Identity ===============================================================
 // Display name. Spaces are fine for VST3 (iPlug2's "no spaces" note is for
 // AU/AAX). The bundle file is PuncherDev.vst3 (the iplug_add_plugin name in
-// CMakeLists.txt). PUNCHER_EXPERIMENT_SILENT_STEREO_OUT overrides the name
-// and class ID below.
+// CMakeLists.txt).
 #define PLUG_NAME "Puncher (dev)"
 #define PLUG_MFR "Puncher"
 #define PLUG_VERSION_HEX 0x00000100
@@ -31,31 +30,20 @@
 // the four-char codes (iPlug2's default), so no other iPlug2 plug-in can
 // collide. Dev builds use their own processor class ID; the release class ID
 // is reserved in plugin/README.md and is NOT used here.
-#ifndef PUNCHER_EXPERIMENT_SILENT_STEREO_OUT
-  #define VST3_PROCESSOR_UID 0xCB49EE76, 0x3F1E2C60, 0x4297651F, 0x3D6ECC70
-#else
-  // The L1 experiment is a separate plug-in (own class ID, name and bundle,
-  // PuncherDevSilentOut.vst3) so both can sit in one Live set side by side.
-  #undef PLUG_NAME
-  #define PLUG_NAME "Puncher (dev) EXPERIMENT silent out"
-  #define VST3_PROCESSOR_UID 0x1A191CC9, 0xE827EF3A, 0x919F7611, 0xD1D03929
-#endif
+#define VST3_PROCESSOR_UID 0xCB49EE76, 0x3F1E2C60, 0x4297651F, 0x3D6ECC70
 // Unused while iPlug2 builds a single-component VST3 (VST3_API); allocated so
 // a split processor/controller build never reuses a processor ID.
 #define VST3_CONTROLLER_UID 0x680A95C2, 0xB114D2F2, 0xCA2AD691, 0x9C3A86FD
 
 // === Bus layout and category =================================================
-// L1: zero audio buses by default. With PLUG_TYPE 2 (MIDI effect) the pinned
-// iPlug2 silently adds a zero-channel "Dummy Output" audio bus
-// (IPlugVST3_ProcessorBase.h), which #422 forbids, so the shell is declared
-// an instrument (PLUG_TYPE 1) with "0-0" I/O: no audio buses at all.
-// PUNCHER_EXPERIMENT_SILENT_STEREO_OUT (CMake option, OFF by default) swaps in
-// one silent stereo output only so the user can compare against L1 in Live.
-#ifdef PUNCHER_EXPERIMENT_SILENT_STEREO_OUT
-  #define PLUG_CHANNEL_IO "0-2"
-#else
-  #define PLUG_CHANNEL_IO "0-0"
-#endif
+// L1 (decided, plugin/PLAN.md): one stereo audio output, always silent, in
+// every build. Do not go back to "0-0": Live 11.3.43 refused the zero-bus
+// build ("VST3: No valid output bus could be found for input bus 0", then
+// "VST3: Failed"). ProcessBlock writes zeros to every output channel every
+// block; HostSmokeTest fails on any non-zero sample. An instrument
+// (PLUG_TYPE 1), not a MIDI effect: PLUG_TYPE 2 makes the pinned iPlug2 add
+// a zero-channel "Dummy Output" bus (IPlugVST3_ProcessorBase.h).
+#define PLUG_CHANNEL_IO "0-2"
 #define PLUG_TYPE 1
 #define PLUG_LATENCY 0
 #define PLUG_DOES_MIDI_IN 1

@@ -16,7 +16,6 @@
 // commit it as evidence).
 //
 //   node scripts/vst3/validate.mjs                      # default bundle
-//   node scripts/vst3/validate.mjs --experiment-silent-stereo-out
 //   node scripts/vst3/validate.mjs --no-save            # don't write evidence
 //   node scripts/vst3/validate.mjs --editor-cycles 5    # fewer editor cycles
 //   node scripts/vst3/validate.mjs --release            # release bundle (#432)
@@ -46,7 +45,7 @@ import {
   variantFromArgs,
 } from "./lib.mjs"
 
-const { variant, experiment, release } = variantFromArgs()
+const { variant, release } = variantFromArgs()
 const cmakePath = (p) => p.replaceAll("\\", "/")
 
 function buildHostTools(tc) {
@@ -104,9 +103,10 @@ function main() {
   const tools = buildHostTools(tc)
   const results = [
     runTool("Steinberg validator", tools.validator, [bundle]),
-    runTool("HostSmokeTest", tools.smoke, release ? [bundle, "0", "--release"] : [
+    // "2": every build has one silent stereo output (plugin/config.h, L1)
+    runTool("HostSmokeTest", tools.smoke, release ? [bundle, "2", "--release"] : [
       bundle,
-      experiment ? "2" : "0",
+      "2",
       // real engine messages for the bridge's patch checks (#423's fixture)
       join(repoRoot, "packages", "core", "src", "wasm", "fixtures", "native-events-v1.json"),
       flagValue("--editor-cycles") ?? "20",

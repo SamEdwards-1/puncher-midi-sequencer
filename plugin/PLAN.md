@@ -118,7 +118,7 @@ Ableton documentation; treat it as a warning, not a fact.
 
 | # | Question | What is known | If it fails |
 | --- | --- | --- | --- |
-| L1 | Does Live load, process and list a VST3 with **zero audio buses**? | Reported: Live rejects or never calls `process` on some MIDI-only VST3s; JUCE's MIDI logger example adds an audio output "for Live" | Decide in an [open decision](#open-decisions) whether a silent stereo output bus is acceptable. It is not audio rendering, but it changes the product claim, so it needs the user's approval, never a silent workaround |
+| L1 | Does Live load, process and list a VST3 with **zero audio buses**? | **Answered: no.** Live 11.3.43 refused the zero-bus build; its Log.txt says "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)". A build with one silent stereo output opened, played and passed its MIDI to a second track. Every build now has that output (decided, below) | Decide in an [open decision](#open-decisions) whether a silent stereo output bus is acceptable. It is not audio rendering, but it changes the product claim, so it needs the user's approval, never a silent workaround |
 | L2 | Which VST3 subcategory makes Live put the plugin on a MIDI track and feed it clip MIDI? | Live has no VST MIDI-effect slot; reported: an "Fx" or MIDI-effect category misplaces the plugin, "Instrument" works | Choose the subcategory the pinned iPlug2 emits for that, and record it with the frozen IDs |
 | L3 | Do **notes** from the plugin's event output reach track B? | Documented by Ableton for VST plugins | Blocker; stop and resolve scope |
 | L4 | Do **CC** messages reach track B? (VST3 sends them as `LegacyMIDICCOutEvent`) | Reported for Live 11.3: notes arrive, some or all CCs do not; one report says only CC numbers the MIDI spec defines get through | CC envelopes are a core feature. Measure which CC numbers and which message types (pitch bend, aftertouch, program) survive, then decide the fallback in [open decisions](#open-decisions) |
@@ -367,8 +367,8 @@ The orchestrator runs `pnpm test:all` before each merge into
 ## Release gates
 
 1. The shell scans, loads and processes in **Live 11 and REAPER** with the
-   bus layout settled in #422 (zero audio buses, or an approved silent
-   output), and routes notes and the agreed CC set to an instrument on
+   bus layout settled in #422 (one stereo output that is always silent),
+   and routes notes and the agreed CC set to an instrument on
    another track.
 2. Native behavior matches the shared musical fixtures. Callback safety and
    bounded capacity/overflow behavior have measured evidence.
@@ -395,13 +395,18 @@ and CI (`vst3-windows.yml`); [RELEASE.md](RELEASE.md) lists the remaining
 release prerequisites and the #432 user decisions, all **pending user
 decision** and recorded in "Open decisions" below.
 
+## Decided
+
+| Decision | Answer |
+| --- | --- |
+| Silent stereo output (L1) | Every build, dev and release, has one stereo audio output that is always silent (`PLUG_CHANNEL_IO "0-2"`, `plugin/config.h`). The user decided after testing in Live 11.3.43: the zero-bus build failed to open, with Live's Log.txt saying "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"; the build with the silent output opened, played, and its MIDI reached a second track. `HostSmokeTest` fails on any non-zero output sample |
+
 ## Open decisions
 
 Owned by the user; record each answer here and in the issue that needs it.
 
 | Decision | Needed by | Options |
 | --- | --- | --- |
-| Silent audio output if Live 11 rejects zero buses (L1) | #422 | Approve a silent stereo output bus (the `--experiment-silent-stereo-out` bundle exists for the comparison; CMake refuses it in a release), or drop Live 11 as primary host |
 | CC fallback if Live 11 drops VST3 CC output (L4) | #428 | Restrict envelopes to CC numbers Live passes; offer pitch bend/aftertouch alternatives; document the limitation |
 | Splitting voices to separate instruments (L5) | #428 | Per-channel input filter on track B if Live offers one; else one multitimbral instrument or a channel-filter device |
 | CC input channel count | #428, #430 | Today `VST3_NUM_CC_CHANS`=0: the host sends no CC, pitch bend or aftertouch (notes only). Each channel enabled adds 130 host-visible parameters (1 → 140 in all, 16 → 2,090) |

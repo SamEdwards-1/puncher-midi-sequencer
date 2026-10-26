@@ -1,7 +1,7 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 79fb18bdde27
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 68425c05483c
 # Steinberg validator: exit 0
-# HostSmokeTest: exit 0
+# HostSmokeTest: exit 1
 # Absence check: exit 0
 
 ===== Steinberg validator =====
@@ -49,7 +49,8 @@ Info:  Processor and edit controller united.
 
 [Scan Buses]
 Info:  ===Scan Buses ====================================
-Info:  => Audio Buses: [0 In(s) => 0 Out(s)]
+Info:  => Audio Buses: [0 In(s) => 1 Out(s)]
+Info:       Out[0]: "Output" (Main-Default Active) 
 Info:  => Event Buses: [1 In(s) => 1 Out(s)]
 Info:       In [0]: "MIDI Input" (Main-Default Active) 
 Info:       Out[0]: "MIDI Output" (Main-Default Active) 
@@ -130,12 +131,14 @@ Info:  ===Bus Consistency ====================================
 
 [Bus Activation]
 Info:  ===Bus Activation ====================================
+Info:     Bus Activation: Output Audio Bus (0) (kMain)
 Info:     Bus Activation: Input Event Bus (0) (kMain)
 Info:     Bus Activation: Output Event Bus (0) (kMain)
 [Succeeded]
 
 [Check Audio Bus Arrangement]
 Info:  ===Check Audio Bus Arrangement ====================================
+Info:     Check Output Audio Bus Arrangement (0)
 [Succeeded]
 
 [SideChain Arrangement]
@@ -225,6 +228,7 @@ Info:  ===In: Stereo: 2 Channels, Out: Stereo: 2 Channels ======================
 
 [In: Mono: 1 Channels, Out: Mono: 1 Channels]
 Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ====================================
+Info:      Mono Output-SpeakerArrangement is not supported. Plug-in suggests: Stereo.
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
@@ -298,6 +302,7 @@ Info:  ===In: Stereo: 2 Channels, Out: Stereo: 2 Channels ======================
 
 [In: Mono: 1 Channels, Out: Mono: 1 Channels]
 Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ====================================
+Info:      Mono Output-SpeakerArrangement is not supported. Plug-in suggests: Stereo.
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
@@ -314,12 +319,11 @@ Result: 47 tests passed, 0 tests failed
 
 ===== HostSmokeTest =====
 class "Puncher (dev)" subCategories "Instrument"
-ok   class name matches the variant
+ok   class name is Puncher (dev)
 ok   subcategory is Instrument (L2)
-buses: audio 0 in / 0 out, event 1 in / 1 out
+buses: audio 0 in / 1 out, event 1 in / 1 out
 ok   no audio input bus
-ok   no audio output channels (zero-bus default)
-ok   no audio output bus at all, not even 0-channel
+ok   exactly one stereo audio output bus (L1: Live 11 refuses zero buses)
 ok   one event input and one event output bus
 ok   event output bus carries 16 channels
 ok   setupProcessing
@@ -342,10 +346,12 @@ ok   CC 20 (undefined) sent as LegacyMIDICCOutEvent
 ok   pitch bend sent as LegacyMIDICCOutEvent kPitchBend
   controlNumber 128: 16 events
 ok   channel aftertouch sent as LegacyMIDICCOutEvent kAfterTouch
-stopped: 5 note-on, pitches 48..60
+stopped: 4 note-on, pitches 48..60
 ok   notes while the transport is stopped
 ok   stopped notes are an octave lower
 ok   notes with no ProcessContext
+non-zero output samples: 0
+ok   every output sample is 0.0 (playing, offline, stopped, no ProcessContext)
 ok   getState
 ok   setState round trip
 ok   foreign state chunk rejected
@@ -457,7 +463,7 @@ ok   a key name longer than 4 bytes is forwarded safely
 ok   a message over 16 MiB -> limit
 ok   1 MiB of nesting -> limit, no stack overflow
 ok   a reopened editor gets native's solo, mutes and actions
-editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 230->232 (cycle 2 -> 20)
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 230->231 (cycle 2 -> 20)
 ok   20 editor open/close cycles each load and shake hands
 ok   every close leaves no webview, session or child window
 ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
@@ -501,22 +507,22 @@ ok   every refused chunk left the instance as it was, and was counted
 --- stress (#431) ---
 ok   stress: both instances take the demo patch
 ok   stress: the real editor opens on A and says hello
-ok   stress: the editor's WebView2 processes are suspended (6 processes, 118 threads)
-stalled editor: 545 blocks with 8 host notes each; scripts in flight 16, outbox queued 1, dropped 1
-ok   stress: the stalled page stopped reading (scripts in flight at the cap)
-ok   stress: what waits behind it is bounded: the outbox dropped and owes one resync
+FAIL stress: the editor's WebView2 processes are suspended (0 processes, 0 threads)
+stalled editor: 1930 blocks with 8 host notes each; scripts in flight 1, outbox queued 0, dropped 0
+FAIL stress: the stalled page stopped reading (scripts in flight at the cap)
+FAIL stress: what waits behind it is bounded: the outbox dropped and owes one resync
 ok   stress: resumed, the editor catches up and stays connected
 ok   stress: closing the recovered editor leaves no webview, session or child window
-stall lockstep: 585 blocks, 113 with MIDI, 0 diverged
+stall lockstep: 1970 blocks, 378 with MIDI, 0 diverged
 ok   stress: A plays exactly as B while its editor is stalled, flooded with input and recovers
 bypass: 2 notes held when processing stopped
 ok   stress: a host bypass (process not called) leaves no note stuck when processing resumes
 --- unload and reload (#431) ---
-reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 227 -> 227
+reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 229 -> 229
 ok   reload: the bundle loads, restores the saved chunk and plays the same notes 5 times over
 ok   reload: releasing the module unloads the DLL each time
 ok   reload: handles do not grow across reloads
-PASSED: 0 failure(s)
+FAILED: 3 failure(s)
 
 ===== Absence check =====
 absence: 63 files, 1 binary, 31 editor code files

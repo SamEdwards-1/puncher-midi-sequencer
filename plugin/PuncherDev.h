@@ -2,8 +2,8 @@
 // embedded, the native editor bridge (#426) and the Rust engine sequencing
 // from the host transport (#427, EngineRunner.h / HostTransport.h).
 //
-// MIDI-only: zero audio buses (config.h), one event input and output bus and
-// the saved state (StateChunk.h, #429). The #422 MIDI test generator
+// MIDI-only, plus one always-silent stereo output (config.h): one event
+// input and output bus and the saved state (StateChunk.h, #429). The #422 MIDI test generator
 // (TestGenerator.h) is a dev switch for the host-qualification pass only: it
 // plays when the host was started with PUNCHER_TEST_GENERATOR=1 and no patch
 // has reached the engine yet. No synthesis code, by scope.

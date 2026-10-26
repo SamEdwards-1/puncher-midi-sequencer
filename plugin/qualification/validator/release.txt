@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\release\out\PuncherDev.vst3 (variant release)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 79fb18bdde27
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 68425c05483c
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 0
 # Absence check: exit 0
@@ -49,7 +49,8 @@ Info:  Processor and edit controller united.
 
 [Scan Buses]
 Info:  ===Scan Buses ====================================
-Info:  => Audio Buses: [0 In(s) => 0 Out(s)]
+Info:  => Audio Buses: [0 In(s) => 1 Out(s)]
+Info:       Out[0]: "Output" (Main-Default Active) 
 Info:  => Event Buses: [1 In(s) => 1 Out(s)]
 Info:       In [0]: "MIDI Input" (Main-Default Active) 
 Info:       Out[0]: "MIDI Output" (Main-Default Active) 
@@ -130,12 +131,14 @@ Info:  ===Bus Consistency ====================================
 
 [Bus Activation]
 Info:  ===Bus Activation ====================================
+Info:     Bus Activation: Output Audio Bus (0) (kMain)
 Info:     Bus Activation: Input Event Bus (0) (kMain)
 Info:     Bus Activation: Output Event Bus (0) (kMain)
 [Succeeded]
 
 [Check Audio Bus Arrangement]
 Info:  ===Check Audio Bus Arrangement ====================================
+Info:     Check Output Audio Bus Arrangement (0)
 [Succeeded]
 
 [SideChain Arrangement]
@@ -225,6 +228,7 @@ Info:  ===In: Stereo: 2 Channels, Out: Stereo: 2 Channels ======================
 
 [In: Mono: 1 Channels, Out: Mono: 1 Channels]
 Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ====================================
+Info:      Mono Output-SpeakerArrangement is not supported. Plug-in suggests: Stereo.
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
@@ -298,6 +302,7 @@ Info:  ===In: Stereo: 2 Channels, Out: Stereo: 2 Channels ======================
 
 [In: Mono: 1 Channels, Out: Mono: 1 Channels]
 Info:  ===In: Mono: 1 Channels, Out: Mono: 1 Channels ====================================
+Info:      Mono Output-SpeakerArrangement is not supported. Plug-in suggests: Stereo.
 [Succeeded]
 
 [Accuracy: Block, 1 Parameters, Change every100 Samples]
@@ -314,12 +319,11 @@ Result: 47 tests passed, 0 tests failed
 
 ===== HostSmokeTest =====
 class "Puncher (dev)" subCategories "Instrument"
-ok   class name matches the variant
+ok   class name is Puncher (dev)
 ok   subcategory is Instrument (L2)
-buses: audio 0 in / 0 out, event 1 in / 1 out
+buses: audio 0 in / 1 out, event 1 in / 1 out
 ok   no audio input bus
-ok   no audio output channels (zero-bus default)
-ok   no audio output bus at all, not even 0-channel
+ok   exactly one stereo audio output bus (L1: Live 11 refuses zero buses)
 ok   one event input and one event output bus
 ok   event output bus carries 16 channels
 ok   setupProcessing
@@ -327,6 +331,8 @@ ok   setActive(true)
 playing: 0 note-on, 0 note-off, pitches 128..-1, max channel 0
 ok   release: PUNCHER_TEST_GENERATOR=1 plays nothing (generator compiled out)
 ok   release: nothing while stopped or with no ProcessContext either
+non-zero output samples: 0
+ok   every output sample is 0.0 (playing, offline, stopped, no ProcessContext)
 ok   getState
 ok   setState round trip
 ok   foreign state chunk rejected

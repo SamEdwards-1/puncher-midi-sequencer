@@ -109,9 +109,9 @@
   })
   window.puncherStatus = function (s) {
     set("build", s.build)
-    set("audioOutputs", s.audioOutputs === 0 ? "0 (no audio buses)" :
-      s.audioOutputs + " (EXPERIMENT: silent stereo output)",
-      s.audioOutputs === 0 ? "ok" : "warn")
+    set("audioOutputs", s.audioOutputs === 2 ? "2 (one silent stereo output)" :
+      s.audioOutputs + " (expected 2)",
+      s.audioOutputs === 2 ? "ok" : "warn")
     set("host", s.host || "(not reported)")
     set("rate", s.sampleRate + " Hz / " + s.blockSize + " (max " + s.maxBlockSize + ")")
     set("processCalls", s.processCalls, s.processCalls > 0 ? "ok" : "warn")

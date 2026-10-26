@@ -5,10 +5,16 @@
 // plug-in emits. It proves the plug-in side of L1/L3/L4/L6/L7 before the
 // user's Live and REAPER passes; it does NOT prove any DAW routes that MIDI.
 //
-//   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (0 or 2)>
+//   HostSmokeTest <path to PuncherDev.vst3> <expected audio outputs (always 2)>
 //                 [<native-events-v1.json> <editor open/close cycles>
 //                  [<native-engine-patches-v1.json> <native-files-v1.json>]]
-//   HostSmokeTest <path to the release PuncherDev.vst3> 0 --release
+//   HostSmokeTest <path to the release PuncherDev.vst3> 2 --release
+//
+// Audio: every build has one stereo output that is always silent (plugin/
+// PLAN.md, decided after Live 11 refused the zero-bus build). Run() fills the
+// output buffers with a non-zero value before every process() call and counts
+// any sample still non-zero afterwards, so a block the plug-in skipped
+// zeroing fails as surely as one it wrote sound into.
 //
 // --release (validate.mjs --release): the release DLL has no #422 test
 // generator (PuncherDev.cpp, #ifndef PUNCHER_RELEASE_BUILD) and no bridge
@@ -68,6 +74,7 @@ struct Capture
   int maxPitch = -1;
   int maxChannel = -1;
   bool offsetsInBlock = true;
+  long nonZeroSamples = 0;  // output samples that were not 0.0 after process()
   std::map<int, int> ccOut;  // controlNumber -> count (128 aftertouch, 129 bend)
 };
 
@@ -84,7 +91,15 @@ static Capture Run(IAudioProcessor& processor, HostProcessData& data, int blocks
   for (int b = 0; b < blocks; b++)
   {
     out.clear();
+    // stale non-zero data, so an output the plug-in leaves untouched fails too
+    for (int32 bus = 0; bus < data.numOutputs; bus++)
+      for (int32 c = 0; c < data.outputs[bus].numChannels; c++)
+        for (int s = 0; s < blockSize; s++) data.outputs[bus].channelBuffers32[c][s] = 1.f;
     processor.process(data);
+    for (int32 bus = 0; bus < data.numOutputs; bus++)
+      for (int32 c = 0; c < data.outputs[bus].numChannels; c++)
+        for (int s = 0; s < blockSize; s++)
+          if (data.outputs[bus].channelBuffers32[c][s] != 0.f) cap.nonZeroSamples++;
     for (int32 i = 0; i < out.getEventCount(); i++)
     {
       Event e{};
@@ -149,9 +164,7 @@ int main(int argc, char** argv)
     {
       std::printf("class \"%s\" subCategories \"%s\"\n", info.name().c_str(),
                   info.subCategoriesString().c_str());
-      Check(info.name() == (expectedAudioOuts == 0 ? "Puncher (dev)"
-                                                   : "Puncher (dev) EXPERIMENT silent out"),
-            "class name matches the variant");
+      Check(info.name() == "Puncher (dev)", "class name is Puncher (dev)");
       Check(info.subCategoriesString() == "Instrument", "subcategory is Instrument (L2)");
       component = module->getFactory().createInstance<IComponent>(info.ID());
       break;
@@ -184,10 +197,8 @@ int main(int argc, char** argv)
     audioOutChannels += bus.channelCount;
   }
   Check(audioIn == 0, "no audio input bus");
-  Check(audioOutChannels == expectedAudioOuts,
-        expectedAudioOuts == 0 ? "no audio output channels (zero-bus default)"
-                               : "silent stereo output (EXPERIMENT build)");
-  Check(expectedAudioOuts != 0 || audioOut == 0, "no audio output bus at all, not even 0-channel");
+  Check(audioOut == 1 && audioOutChannels == 2 && expectedAudioOuts == 2,
+        "exactly one stereo audio output bus (L1: Live 11 refuses zero buses)");
   BusInfo ev{};
   Check(eventIn == 1 && eventOut == 1, "one event input and one event output bus");
   component->getBusInfo(kEvent, kOutput, 0, ev);
@@ -219,6 +230,11 @@ int main(int argc, char** argv)
   std::printf("playing: %d note-on, %d note-off, pitches %d..%d, max channel %d\n",
               playing.noteOns, playing.noteOffs, playing.minPitch, playing.maxPitch,
               playing.maxChannel + 1);
+  // offline (Live's export): a short run with processMode kOffline
+  data.processMode = kOffline;
+  Capture offline = Run(*processor, data, 20, blockSize, &ctx);
+  data.processMode = kRealtime;
+  long nonZero = playing.nonZeroSamples + offline.nonZeroSamples;
   if (release)
   {
     // no patch and no generator: a release instance stays silent until the
@@ -231,6 +247,7 @@ int main(int argc, char** argv)
     Check(stopped.noteOns == 0 && noContext.noteOns == 0 && stopped.ccOut.empty() &&
               noContext.ccOut.empty(),
           "release: nothing while stopped or with no ProcessContext either");
+    nonZero += stopped.nonZeroSamples + noContext.nonZeroSamples;
   }
   else
   {
@@ -266,7 +283,11 @@ int main(int argc, char** argv)
     // no ProcessContext at all: default 120 BPM, treated as stopped
     Capture noContext = Run(*processor, data, 94, blockSize, nullptr);
     Check(noContext.noteOns >= 3, "notes with no ProcessContext");
+    nonZero += stopped.nonZeroSamples + noContext.nonZeroSamples;
   }
+  std::printf("non-zero output samples: %ld\n", nonZero);
+  Check(nonZero == 0,
+        "every output sample is 0.0 (playing, offline, stopped, no ProcessContext)");
 
   processor->setProcessing(false);
   component->setActive(false);

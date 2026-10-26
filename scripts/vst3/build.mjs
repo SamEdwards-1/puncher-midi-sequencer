@@ -4,7 +4,6 @@
 // when they are current).
 //
 //   node scripts/vst3/build.mjs
-//   node scripts/vst3/build.mjs --experiment-silent-stereo-out   # L1 comparison only
 //   node scripts/vst3/build.mjs --allow-toolchain-drift          # report, don't fail
 //   node scripts/vst3/build.mjs --skip-editor   # reuse app/dist-plugin; fails if it is stale
 //   node scripts/vst3/build.mjs --release       # release config, then package-check.mjs
@@ -17,12 +16,9 @@
 // into plugin/build/rust so the browser's cargo target dir is never rebuilt
 // with other flags.
 //
-// Output: plugin/build/default/out/PuncherDev.vst3, or for the experiment
-// plugin/build/experiment-silent-stereo-out/out/PuncherDevSilentOut.vst3,
-// or for --release plugin/build/release/out/PuncherDev.vst3 with its PDB in
+// Output: plugin/build/default/out/PuncherDev.vst3, or for --release
+// plugin/build/release/out/PuncherDev.vst3 with its PDB in
 // plugin/build/release/symbols/ (#432; scripts/vst3/package.mjs packages it).
-// Each variant has its own build folder, bundle name and class ID, so the
-// experiment can never overwrite or impersonate the default bundle.
 //
 // Invariants: never installs or copies the bundle anywhere (IPLUG_DEPLOY_PLUGINS
 // is OFF); never downloads during configure (see plugin/CMakeLists.txt).
@@ -46,7 +42,7 @@ import {
 import { checkReleaseBuild, pluginVersion } from "./package-check.mjs"
 import { pluginNotices } from "./package-notices.mjs"
 
-const { variant, name, experiment, release } = variantFromArgs()
+const { variant, name, release } = variantFromArgs()
 
 // CMake reads backslashes in -D values as escapes ("\U..."): pass forward slashes
 const cmakePath = (p) => p.replaceAll("\\", "/")
@@ -181,7 +177,6 @@ async function main() {
     "-DIPLUG_DEPLOY_PLUGINS=OFF",
     "-DIPLUG2_DISABLE_DEPRECATION_WARNINGS=ON",
     `-DPUNCHER_BUILD_COMMIT=${buildCommit()}`,
-    `-DPUNCHER_EXPERIMENT_SILENT_STEREO_OUT=${experiment ? "ON" : "OFF"}`,
     `-DPUNCHER_RELEASE=${release ? "ON" : "OFF"}`,
     `-DPUNCHER_DEV_BRIDGE_PROBE=${release ? "OFF" : "ON"}`,
     `-DMIDISEQ_NATIVE_LIB=${cmakePath(engineLib)}`,
@@ -224,9 +219,6 @@ async function main() {
     if (!report.ok) throw new Error("Release checks failed (package-check.mjs, above).")
   }
   console.log(`\nBuilt ${variant}: ${bundle}`)
-  if (experiment) {
-    console.log("EXPERIMENT build: one silent stereo output bus. Not for release.")
-  }
 }
 
 try {

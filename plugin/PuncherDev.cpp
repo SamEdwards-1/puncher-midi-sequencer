@@ -153,13 +153,8 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 : Plugin(info, MakeConfig(kNumParams, kNumPresets))
 {
   mInstanceNumber = ClaimReportNumber();
-  // One report per live instance number; the first is host-report.txt. The
-  // experiment is its own DLL with its own numbers, so it needs its own stem.
-#ifdef PUNCHER_EXPERIMENT_SILENT_STEREO_OUT
-  const std::string stem = "\\host-report-silent-out";
-#else
+  // One report per live instance number; the first is host-report.txt.
   const std::string stem = "\\host-report";
-#endif
   mReportPath = LocalDataDir(nullptr) + stem +
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
@@ -357,8 +352,9 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
 #if IPLUG_DSP
 void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 {
-  // Silent by contract. Only the PUNCHER_EXPERIMENT_SILENT_STEREO_OUT build
-  // has output channels, and it must stay silent.
+  // Silent by contract (L1, config.h): the one stereo output exists only so
+  // Live opens the plug-in. Zeroed first, every block, before anything else;
+  // HostSmokeTest fails on any non-zero sample.
   for (int c = 0; c < NOutChansConnected(); c++)
     for (int s = 0; s < nFrames; s++)
       outputs[c][s] = 0.;
