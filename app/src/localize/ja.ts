@@ -44,6 +44,10 @@ const ja: Translation = {
   "sequencer-play-step": "ステップ",
   "sequencer-pause": "一時停止",
   "sequencer-stop": "停止",
+  "sequencer-host-transport":
+    "ホストのトランスポートに従います — DAW で再生を押してください",
+  "sequencer-host-playing": "ホスト再生中",
+  "sequencer-host-stopped": "ホスト停止中",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "ステップ {step}",
   "sequencer-step-part": "{name}、{part}",

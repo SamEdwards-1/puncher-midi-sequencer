@@ -45,6 +45,10 @@ const en = {
   "sequencer-play-step": "Step",
   "sequencer-pause": "Pause",
   "sequencer-stop": "Stop",
+  "sequencer-host-transport":
+    "Follows the host's transport — press Play in your DAW",
+  "sequencer-host-playing": "Host playing",
+  "sequencer-host-stopped": "Host stopped",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Step {step}",
   "sequencer-step-part": "{name}, {part}",

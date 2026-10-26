@@ -10,6 +10,7 @@ import { useRecorder } from "../../hooks/useRecorder"
 import { useSelectedStep } from "../../hooks/useSequencerView"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { PauseIcon, PlayIcon, RecordIcon, StopIcon } from "../ui/mdi"
@@ -46,6 +47,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   phone = false,
 }) => {
   const { isPlaying, isPaused, play, pause, stop } = usePlayer()
+  const { hostTransport } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
   const localized = useLocalization()
@@ -65,8 +67,24 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   return (
     <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
       <ClockCounter phone={phone} />
+      {hostTransport && (
+        // read only: the host's Play is the only one that starts it (#451)
+        <Tooltip content={localized["sequencer-host-transport"]}>
+          <output
+            aria-label={localized["sequencer-host-transport"]}
+            className="flex items-center gap-1 text-body text-fg-secondary"
+          >
+            {isPlaying ? <PlayIcon size={16} /> : <StopIcon size={16} />}
+            {
+              localized[
+                isPlaying ? "sequencer-host-playing" : "sequencer-host-stopped"
+              ]
+            }
+          </output>
+        </Tooltip>
+      )}
       {/* to Play's left, so Play stays where it was */}
-      {isPlaying && (
+      {!hostTransport && isPlaying && (
         <TransportButton
           compact={compact}
           icon={<StopIcon size={16} />}
@@ -74,15 +92,17 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           onClick={stop}
         />
       )}
-      <TransportButton
-        compact={compact}
-        icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-        label={localized[running ? "sequencer-pause" : "sequencer-play"]}
-        active={running}
-        stateInLabel
-        disabled={clock.followTempo && clock.followTransport && !running}
-        onClick={running ? pause : () => play(step)}
-      />
+      {!hostTransport && (
+        <TransportButton
+          compact={compact}
+          icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+          label={localized[running ? "sequencer-pause" : "sequencer-play"]}
+          active={running}
+          stateInLabel
+          disabled={clock.followTempo && clock.followTransport && !running}
+          onClick={running ? pause : () => play(step)}
+        />
+      )}
       {/* sounds the step selected as Audition step's copy of it does; off
           while the sequence plays, as auditioning is. A phone's bar drops
           it then, Stop taking its room, so the bar is no wider playing */}

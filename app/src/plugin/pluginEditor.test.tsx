@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { AppShell } from "../components/App/AppShell"
 import { opened } from "../test/dialogs"
@@ -108,13 +108,20 @@ describe("the plugin editor", () => {
     ).toEqual([])
   })
 
-  it("plays through native, not a browser player", async () => {
-    const { store, bridge } = await renderEditor()
-    fireEvent.click(screen.getByRole("button", { name: "Play" }))
-    expect(bridge.sent).toContainEqual(
-      expect.objectContaining({ type: "transport", command: "play" }),
-    )
-    // shown playing once native reported it
+  // #451: native rejects transport commands (a VST3 plug-in can't start the
+  // host), so a Play button there did nothing
+  it("doesn't offer a Play button that can't start the host", async () => {
+    const { store } = await renderEditor()
+    expect(
+      screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
+    ).toBeNull()
+    const indicator = screen.getByRole("status", {
+      name: /press Play in your DAW/,
+    })
+    expect(indicator).toHaveTextContent("Host stopped")
+    // the fake's own transport stands in for the host starting
+    store.player.play(0)
     expect(store.player.isPlaying).toBe(true)
+    await waitFor(() => expect(indicator).toHaveTextContent("Host playing"))
   })
 })

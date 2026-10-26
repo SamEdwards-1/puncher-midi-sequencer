@@ -28,4 +28,5 @@ export const BROWSER_UI: PlatformUI = {
   RenderAudioDialog,
   settingsTabs: SETTINGS_TABS,
   instrumentLabels: true,
+  hostTransport: false,
 }

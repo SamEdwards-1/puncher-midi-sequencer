@@ -44,6 +44,10 @@ const ko: Translation = {
   "sequencer-play-step": "스텝",
   "sequencer-pause": "일시 정지",
   "sequencer-stop": "정지",
+  "sequencer-host-transport":
+    "호스트의 트랜스포트를 따릅니다 — DAW에서 재생을 누르세요",
+  "sequencer-host-playing": "호스트 재생 중",
+  "sequencer-host-stopped": "호스트 정지",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "스텝 {step}",
   "sequencer-step-part": "{name}, {part}",

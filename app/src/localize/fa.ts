@@ -44,6 +44,10 @@ const fa: Translation = {
   "sequencer-play-step": "استپ",
   "sequencer-pause": "مکث",
   "sequencer-stop": "توقف",
+  "sequencer-host-transport":
+    "از ترانسپورت میزبان پیروی می‌کند — در DAW خود پخش را بزنید",
+  "sequencer-host-playing": "میزبان در حال پخش",
+  "sequencer-host-stopped": "میزبان متوقف",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "استپ {step}",
   "sequencer-step-part": "{name}، {part}",

@@ -44,6 +44,10 @@ const sk: Translation = {
   "sequencer-play-step": "Krok",
   "sequencer-pause": "Pauza",
   "sequencer-stop": "Stop",
+  "sequencer-host-transport":
+    "Riadi sa transportom hostiteľa — stlačte Prehrať vo svojom DAW",
+  "sequencer-host-playing": "Hostiteľ hrá",
+  "sequencer-host-stopped": "Hostiteľ stojí",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Krok {step}",
   "sequencer-step-part": "{name}, {part}",
