@@ -39,6 +39,23 @@ uint8_t Clamp7(double value)
   return static_cast<uint8_t>(std::lround(value));
 }
 
+// Whether a note-off may go ahead of `other` on the same sample (#455). A DAW
+// recording the plug-in from another track may merge its channels (Live
+// does): a note-off after another channel's note-on of the same key would
+// close the new note there, recorded zero-length. So a note-off passes
+// note-ons on other channels, and on its channel note-ons of other keys.
+// It never passes its own key's note-on on its channel (a zero-length note:
+// passing would leave the key stuck), nor another note-off (their order
+// stays), nor a CC on its channel (sustain or All Notes Off semantics).
+bool OffMayPass(const MidiOut& off, const MidiOut& other)
+{
+  const uint8_t kind = other.status & 0xF0;
+  const bool sameChannel = (other.status & 0x0F) == (off.status & 0x0F);
+  if (kind == 0x90) return !sameChannel || other.data1 != off.data1;
+  if (kind == 0xB0) return !sameChannel;
+  return false;
+}
+
 }  // namespace
 
 // === Control side ===========================================================
@@ -746,12 +763,17 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
 
 void EngineRunner::Finish()
 {
-  // stable insertion sort by offset; the list is nearly sorted already
+  // Stable insertion sort by offset (the list is nearly sorted already), in
+  // place: no allocation. Within one offset a note-off also moves ahead of
+  // the messages it may pass (OffMayPass, #455), so every channel's note-offs
+  // on a sample go before other channels' note-ons there.
   for (int i = 1; i < mOutCount; i++)
   {
     const MidiOut item = mOut[i];
+    const bool off = (item.status & 0xF0) == 0x80;
     int j = i - 1;
-    while (j >= 0 && mOut[j].offset > item.offset)
+    while (j >= 0 && (mOut[j].offset > item.offset ||
+                      (off && mOut[j].offset == item.offset && OffMayPass(item, mOut[j]))))
     {
       mOut[j + 1] = mOut[j];
       j--;

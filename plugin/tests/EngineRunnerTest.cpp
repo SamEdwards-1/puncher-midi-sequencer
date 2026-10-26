@@ -391,6 +391,23 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
   }
   midiseq_engine_destroy(engine);
   std::stable_sort(out.begin(), out.end(), [](const Ev& a, const Ev& b) { return a.sample < b.sample; });
+  // #455's order on one sample (EngineRunner.h, "Note ownership"): a note-off
+  // moves ahead of note-ons and CCs on other channels and of note-ons of
+  // other keys on its own, stopping at anything else
+  for (size_t i = 1; i < out.size(); i++)
+  {
+    if ((out[i].status & 0xF0) != 0x80) continue;
+    for (size_t j = i; j > 0 && out[j - 1].sample == out[j].sample; j--)
+    {
+      const Ev& prev = out[j - 1];
+      const bool sameChannel = (prev.status & 0x0F) == (out[j].status & 0x0F);
+      const bool passes = (prev.status & 0xF0) == 0x90 ? !sameChannel || prev.data1 != out[j].data1
+                          : (prev.status & 0xF0) == 0xB0 ? !sameChannel
+                                                          : false;
+      if (!passes) break;
+      std::swap(out[j - 1], out[j]);
+    }
+  }
   return out;
 }
 
@@ -1361,6 +1378,31 @@ void a_held_key_started_again_sends_its_note_off_first()
   if (!(got == want)) Diff(got, want);
 }
 
+void a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first()
+{
+  // #455: Live merges channels when one track records another, so voice 1's
+  // G4 on channel 2 ending where voice 0's G4 on channel 1 starts must send
+  // its note-off first, whatever the engine order (here on, then off), or
+  // the late note-off closes the new note and Live records it zero-length
+  const auto got = Audition({Note(0., true, 1, 67, 2), Note(1., true, 0, 67, 1), Note(1., false, 1, 67, 2),
+                             Note(2., false, 0, 67, 1)},
+                            4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x91, 67, 100}, {24000, 0x81, 67, 0}, {24000, 0x90, 67, 100},
+                                {48000, 0x80, 67, 0}};
+  Check(got == want && Stuck(got) == 0, "same sample, two channels: the note-off goes before the note-on");
+  if (!(got == want)) Diff(got, want);
+}
+
+void a_zero_length_note_keeps_its_note_on_before_its_own_note_off()
+{
+  // the note-off reordering (#455) never moves a note-off ahead of the
+  // note-on of its own channel and key: that would leave the key stuck
+  const auto got = Audition({Note(1., true, 0, 60), Note(1., false, 0, 60)}, 4., 4 * 24000);
+  const std::vector<Ev> want = {{24000, 0x90, 60, 100}, {24000, 0x80, 60, 0}};
+  Check(got == want && Stuck(got) == 0, "a zero-length note: note-on, then its note-off");
+  if (!(got == want)) Diff(got, want);
+}
+
 void an_audition_releases_its_notes_at_its_length()
 {
   // a note with no note-off in the step (a tie past it) must not hang
@@ -1872,6 +1914,8 @@ int main(int argc, char** argv)
   a_loan_from_the_engine_a_restore_replaced_is_never_exported();
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
   a_held_key_started_again_sends_its_note_off_first();
+  a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first();
+  a_zero_length_note_keeps_its_note_on_before_its_own_note_off();
   an_audition_releases_its_notes_at_its_length();
   an_audition_ends_when_the_host_starts_playing();
   stop_preview_releases_the_audition_at_the_next_block();
