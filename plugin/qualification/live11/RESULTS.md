@@ -163,7 +163,7 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 | --- | --- | --- |
 | E8 | Dragging and resizing the editor while playing: B keeps time | **Pass, partly** (2026-10-26). Dragging the editor window around and resizing it while playing: `lateEvents`, `overloadBlocks` and `seeks` stayed 0. Not checked by ear. |
 | B1 | Device off mid-note and back on: nothing stuck on B, resumes in time, forcedNoteOffs 0 | **Pass, partly** (2026-10-26). Device off while playing: Live stops calling the plug-in (`processCalls` frozen), and 2 notes were left without note-offs from the plug-in (Live's job, as documented). Back on: processing resumed, one restart, `forcedNoteOffs: 0`, on/off counts back in balance. Not checked by ear whether B's held note stopped. |
-| B2 | Device deleted while playing, then undo: no crash, nothing stuck, same pattern | awaiting user pass |
+| B2 | Device deleted while playing, then undo: no crash, nothing stuck, same pattern | **Pass, partly** (2026-10-26). Deleted the Puncher device on track 2 while playing, then Ctrl+Z: no crash; the restored copy started afresh (its report restarted from 0) with `stateRestores: 1`, failures 0, and played on (`notesOn` 387, `forcedNoteOffs: 0`). Not checked by ear whether B had a stuck note. |
 | B3 | Set closed and reopened 3 times: state back, no crash, memory not climbing | awaiting user pass |
 | B4 | Eight instances for 5 minutes: no dropout or stuck note; CPU meter | awaiting user pass |
 
