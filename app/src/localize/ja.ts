@@ -48,6 +48,7 @@ const ja: Translation = {
     "ホストのトランスポートに従います — DAW で再生を押してください",
   "sequencer-host-playing": "ホスト再生中",
   "sequencer-host-stopped": "ホスト停止中",
+  "sequencer-all-notes-off": "オールノートオフ",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "ステップ {step}",
   "sequencer-step-part": "{name}、{part}",

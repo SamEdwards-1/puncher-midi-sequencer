@@ -44,6 +44,7 @@ const zhHans: Translation = {
   "sequencer-host-transport": "跟随宿主的走带 — 请在 DAW 中按播放",
   "sequencer-host-playing": "宿主播放中",
   "sequencer-host-stopped": "宿主已停止",
+  "sequencer-all-notes-off": "全部音符关闭",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "第 {step} 步",
   "sequencer-step-part": "{name}，{part}",

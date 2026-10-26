@@ -48,6 +48,7 @@ const sk: Translation = {
     "Riadi sa transportom hostiteľa — stlačte Prehrať vo svojom DAW",
   "sequencer-host-playing": "Hostiteľ hrá",
   "sequencer-host-stopped": "Hostiteľ stojí",
+  "sequencer-all-notes-off": "Vypnúť všetky noty",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Krok {step}",
   "sequencer-step-part": "{name}, {part}",

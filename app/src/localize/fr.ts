@@ -48,6 +48,7 @@ const fr: Translation = {
     "Suit le transport de l’hôte — lancez la lecture dans votre DAW",
   "sequencer-host-playing": "Hôte en lecture",
   "sequencer-host-stopped": "Hôte à l’arrêt",
+  "sequencer-all-notes-off": "Couper toutes les notes",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Pas {step}",
   "sequencer-step-part": "{name}, {part}",

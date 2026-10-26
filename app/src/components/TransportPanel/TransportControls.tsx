@@ -13,7 +13,13 @@ import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { usePlatformUI } from "../../platform/PlatformUI"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { cn } from "../ui/cn"
-import { PauseIcon, PlayIcon, RecordIcon, StopIcon } from "../ui/mdi"
+import {
+  AlertOutlineIcon,
+  PauseIcon,
+  PlayIcon,
+  RecordIcon,
+  StopIcon,
+} from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
 import { ClockCounter } from "./ClockCounter"
@@ -46,7 +52,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   compact = false,
   phone = false,
 }) => {
-  const { isPlaying, isPaused, play, pause, stop } = usePlayer()
+  const { isPlaying, isPaused, play, pause, stop, panic } = usePlayer()
   const { hostTransport } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
@@ -82,6 +88,15 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
             }
           </output>
         </Tooltip>
+      )}
+      {/* Stop's place: all notes off through the host's MIDI out (R6) */}
+      {hostTransport && (
+        <TransportButton
+          compact={compact}
+          icon={<AlertOutlineIcon size={16} />}
+          label={localized["sequencer-all-notes-off"]}
+          onClick={panic}
+        />
       )}
       {/* to Play's left, so Play stays where it was */}
       {!hostTransport && isPlaying && (

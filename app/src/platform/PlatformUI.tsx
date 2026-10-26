@@ -39,7 +39,7 @@ export interface PlatformUI {
    * Whether playback follows a host's transport the editor can't start (a
    * VST3 plug-in can't press the DAW's Play; native rejects transport
    * commands, #451): the transport bar then shows the host's state, read
-   * only, in place of Play, Pause and Stop.
+   * only, in place of Play and Pause, with All notes off in Stop's place.
    */
   readonly hostTransport: boolean
 }

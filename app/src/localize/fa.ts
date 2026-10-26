@@ -48,6 +48,7 @@ const fa: Translation = {
     "از ترانسپورت میزبان پیروی می‌کند — در DAW خود پخش را بزنید",
   "sequencer-host-playing": "میزبان در حال پخش",
   "sequencer-host-stopped": "میزبان متوقف",
+  "sequencer-all-notes-off": "خاموش کردن همه نت‌ها",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "استپ {step}",
   "sequencer-step-part": "{name}، {part}",

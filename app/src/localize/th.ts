@@ -46,6 +46,7 @@ const th: Translation = {
   "sequencer-host-transport": "ตามทรานสปอร์ตของโฮสต์ — กดเล่นใน DAW ของคุณ",
   "sequencer-host-playing": "โฮสต์กำลังเล่น",
   "sequencer-host-stopped": "โฮสต์หยุดอยู่",
+  "sequencer-all-notes-off": "ปิดโน้ตทั้งหมด",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "สเต็ป {step}",
   "sequencer-step-part": "{name}, {part}",

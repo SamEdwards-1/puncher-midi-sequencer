@@ -49,6 +49,7 @@ const en = {
     "Follows the host's transport — press Play in your DAW",
   "sequencer-host-playing": "Host playing",
   "sequencer-host-stopped": "Host stopped",
+  "sequencer-all-notes-off": "All notes off",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Step {step}",
   "sequencer-step-part": "{name}, {part}",
