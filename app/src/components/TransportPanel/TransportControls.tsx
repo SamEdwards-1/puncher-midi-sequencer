@@ -81,11 +81,17 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
             className="flex items-center gap-1 text-body text-fg-secondary"
           >
             {isPlaying ? <PlayIcon size={16} /> : <StopIcon size={16} />}
-            {
-              localized[
-                isPlaying ? "sequencer-host-playing" : "sequencer-host-stopped"
-              ]
-            }
+            {/* a phone's bar has no room for the words at 320 px: icon
+                only, the state still read out */}
+            <span className={cn(phone && "sr-only")}>
+              {
+                localized[
+                  isPlaying
+                    ? "sequencer-host-playing"
+                    : "sequencer-host-stopped"
+                ]
+              }
+            </span>
           </output>
         </Tooltip>
       )}
