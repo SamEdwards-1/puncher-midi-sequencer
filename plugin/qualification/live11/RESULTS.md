@@ -41,19 +41,19 @@ short note. Rerunning the pass means re-recording the versions.
 | L8 | Export Audio/Video contains the figure at the right tempo | 10 | awaiting user pass |
 | L9 | Keys reaching the typing box vs taken by Live | 11 | awaiting user pass |
 | L9 | 150 % DPI with and without Auto-Scale Plug-In Window | 11 | awaiting user pass |
-| L10 | WebView2 data in `%LOCALAPPDATA%\Puncher\dev\WebView2`, nothing beside Live's exe | 12 | awaiting user pass |
-| — | Set save/reopen: restores ≥ 1, failures 0 | 13 | awaiting user pass |
-| S1 | Reopened with the editor never opened: report shows the restore; B plays as before saving; edits there when the editor opens | 13 | awaiting user pass |
+| L10 | WebView2 data in `%LOCALAPPDATA%\Puncher\dev\WebView2`, nothing beside Live's exe | 12 | **Pass** (2026-10-26). The real `%LOCALAPPDATA%\Puncher\dev\WebView2\EBWebView` exists (412 entries); Live's Program folder holds nothing named WebView2. |
+| — | Set save/reopen: restores ≥ 1, failures 0 | 13 | **Pass** (2026-10-26). Set with two Puncher copies saved, Live quit and reopened, set opened: both reports show `stateRestores: 1`, `stateRestoreFailures: 0`, empty `stateError`. |
+| S1 | Reopened with the editor never opened: report shows the restore; B plays as before saving; edits there when the editor opens | 13 | **Pass, partly** (2026-10-26). After changing the scale to A minor and the tempo to 121 and closing the editor, saving, quitting and reopening: `stateRestores: 1`, failures 0, `editorOpens: 0`, and notes played (`notesOn` 167 in 4 s) before the editor was opened. Opening it then showed A minor at 121 BPM. Not checked: B playing the same notes as before saving. |
 | S2 | Live device preset: inserted on a new track it brings the patch; loaded while playing, no stuck notes | 13 | awaiting user pass |
-| S3 | Duplicated track: same patch, edits stay apart | 13 | awaiting user pass |
+| S3 | Duplicated track: same patch, edits stay apart | 13 | **Pass** (2026-10-26). Ctrl+D on the Puncher track: the copy (instance 3) reported `stateRestores: 1` and opened on the same A minor patch. Switching the copy to C major left the original on A minor. |
 | S4 | Corrupt chunk: no crash, fresh state, failure and `stateError` in the report | 13 | awaiting user pass |
 | L9 E1 | React editor loads from the bundle with the network off | 14 | awaiting user pass |
 | L9 E2 | Focus: Tab moves a visible focus ring; focus returns after clicking the host | 14 | awaiting user pass |
 | L9 E3 | Keys the host takes from the editor (name field, Space, Delete, arrows, undo) | 14 | awaiting user pass |
-| L9 E4 | Resize: window resizes and the layout reflows | 14 | awaiting user pass |
+| L9 E4 | Resize: window resizes and the layout reflows | 14 | **Pass** (2026-10-26). Live lets you drag the window's corner. Shrunk to about 500 px wide, the editor switches to its phone layout (Grid/Step tabs); enlarged, it returns to the full layout, nothing cut off. Finding: the editor doesn't remember its size. Closed and reopened, it comes back at the default 1024×720 (its content scrolls). |
 | L9 E5 | 150 % DPI: crisp, right size, clicks on target | 14 | awaiting user pass |
-| L9 E6 | Close/reopen keeps edits; 10 quick cycles while playing don't interrupt notes | 14 | awaiting user pass |
-| L9 E7 | Two instances: edits stay in their own editor | 14 | awaiting user pass |
+| L9 E6 | Close/reopen keeps edits; 10 quick cycles while playing don't interrupt notes | 14 | **Pass, partly** (2026-10-26). 6 quick close/open cycles while playing: `editorOpens` 1 → 7, notes kept flowing, with `lateEvents`, `overloadBlocks`, `forcedNoteOffs` and `engineErrors` all 0. Edits (tempo, scale) were still there after reopening. Not checked: listening to B for stutter. |
+| L9 E7 | Two instances: edits stay in their own editor | 14 | **Pass** (2026-10-26). A second Puncher on a new MIDI track (instance 2, its own report). Switching its scale to E phrygian left the first copy on C major. Live shows one plug-in window at a time, so the first click on the other device's window button can close it instead of switching. |
 | L6 T1 | Start/stop: plays from the host's start, silent and no hanging note on stop, same notes each take; nothing sequenced while stopped | 15 | **Pass, partly** (2026-10-26, by computer control). Three play/stop takes of about 2 bars: each take sent 74-75 note-ons, and after every stop `notesOn` = `notesOff` with `forcedNoteOffs: 0` (nothing left sounding). While stopped, `callsStopped` kept rising and `notesOn` stayed put (nothing sequenced). Not checked: listening to B, or comparing recorded takes note by note. |
 | L7 T2 | Loop brace: every pass the same, no hanging note at the wrap; `loopWraps` or `seeks` (does Live report the cycle?) | 15 | **Pass, partly** (2026-10-26). With Live's loop on (bars 3-7), the flags add `kCycleActive`. Live wraps on a block boundary, so the plug-in counts each pass in `loopJumps` (4 in 23 s at 8 s a pass), not `loopWraps`; `seeks` stayed 0, `forcedNoteOffs` 0. `orphanNoteOffs` rose to 14: engine note-offs for notes the wrap had already released, which are counted and not sent. Not checked: every pass identical note by note. |
 | L7 T3 | Tempo automation: notes follow a 90 → 140 ramp, none doubled or missing, no seeks | 15 | awaiting user pass |
@@ -161,8 +161,8 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 
 | # | Check | Result |
 | --- | --- | --- |
-| E8 | Dragging and resizing the editor while playing: B keeps time | awaiting user pass |
-| B1 | Device off mid-note and back on: nothing stuck on B, resumes in time, forcedNoteOffs 0 | awaiting user pass |
+| E8 | Dragging and resizing the editor while playing: B keeps time | **Pass, partly** (2026-10-26). Dragging the editor window around and resizing it while playing: `lateEvents`, `overloadBlocks` and `seeks` stayed 0. Not checked by ear. |
+| B1 | Device off mid-note and back on: nothing stuck on B, resumes in time, forcedNoteOffs 0 | **Pass, partly** (2026-10-26). Device off while playing: Live stops calling the plug-in (`processCalls` frozen), and 2 notes were left without note-offs from the plug-in (Live's job, as documented). Back on: processing resumed, one restart, `forcedNoteOffs: 0`, on/off counts back in balance. Not checked by ear whether B's held note stopped. |
 | B2 | Device deleted while playing, then undo: no crash, nothing stuck, same pattern | awaiting user pass |
 | B3 | Set closed and reopened 3 times: state back, no crash, memory not climbing | awaiting user pass |
 | B4 | Eight instances for 5 minutes: no dropout or stuck note; CPU meter | awaiting user pass |
