@@ -21,7 +21,7 @@ short note. Rerunning the pass means re-recording the versions.
 | --- | --- | --- | --- |
 | L1 | Live lists, loads and calls `process` on the zero-audio-bus build | 1, 3 | **Fail** (2026-10-25). Listed under Plug-Ins › VST3 › Puncher, but the device shows "This VST3 plug-in could not be opened". Live's Log.txt: `VST3: plugin processor successfully loaded`, then `error: VST3: No valid output bus could be found for input bus 0` and `VST3: Failed: Puncher (dev)`. Live 11 won't open an instrument with no audio output. |
 | L1b | Experiment build (silent stereo out) behaves differently | 3b | **Pass** (2026-10-26). Live opens it and plays it when Play is pressed. Built from `vst3/release-candidate` with `pnpm vst3:build --experiment-silent-stereo-out`. Decision: one silent stereo output becomes the standard build. |
-| L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | Partly checked (2026-10-26, silent-out build): Live shows it as an instrument on a MIDI track, not an effect. First host report: `midiIn: 0`, `inputNotes: 0`, with no clip playing on track A, so this is not yet tested. `midiIn` rising with a clip on track A: awaiting user pass. |
+| L2 | Lands on a MIDI track as an instrument; clip MIDI reaches it ("MIDI received" rises) | 1, 2 | **Pass** (2026-10-26, silent-out build). Live shows it as an instrument on a MIDI track, not an effect. With a 4-note clip playing on track A, `midiIn` and `inputNotes` went 0 → 142 → 490. Track B's lower MIDI From chooser offers Pre FX, Post FX and the plug-in. |
 | L3 | Notes reach track B; recorded clip shows 60 64 67 72 | 4 | Notes reach track B (2026-10-26, silent-out build), with track B's MIDI From set to the Puncher track and the plug-in's name in the lower chooser. Live gives an instrument track no MIDI To; the receiving track pulls the MIDI. Recorded clip contents (60 64 67 72): awaiting user pass. |
 | L4 | CC 1 reaches track B | 5 | awaiting user pass |
 | L4 | CC 11 reaches track B | 5 | awaiting user pass |
@@ -32,7 +32,7 @@ short note. Rerunning the pass means re-recording the versions.
 | L5 | Track B can take one channel; B1–B4 split by channel | 6 | awaiting user pass |
 | L6 | `process` called while stopped; B plays the octave-lower figure | 7 | `process` called while stopped: yes (2026-10-26, `callsStopped: 2315664` of 3338304 calls). B playing the octave-lower figure: awaiting user pass. |
 | L7 | ProcessContext flags and fields (paste host report) | 8 | Partly checked (2026-10-26, report below): Live sets `kPlaying kProjectTimeMusicValid kBarPositionValid kCycleValid kTempoValid kTimeSigValid`; `callsNoContext: 0`, `callsZeroFrames: 0`. Tempo 120, 4/4 and the position agree with each other (130314240 samples at 48 kHz = 5429.76 quarter notes = `ppq`). |
-| L7 | Loop: `kCycleActive` / cycle range reported | 8 | Partly checked: Live reports the loop range (`cycle: 8.000..24.000`, `kCycleValid`) with the loop off; `kCycleActive` with the loop on: awaiting user pass. |
+| L7 | Loop: `kCycleActive` / cycle range reported | 8 | **Pass** (2026-10-26). Live reports the loop range (`cycle: 8.000..24.000`, `kCycleValid`) with the loop off, and adds `kCycleActive` when the loop is on. |
 | L7 | Tempo and time-signature changes followed | 8 | awaiting user pass |
 | — | Notes on B with the editor never opened | 9 | awaiting user pass |
 | — | Notes on B with the editor open | 9 | awaiting user pass |
@@ -54,22 +54,22 @@ short note. Rerunning the pass means re-recording the versions.
 | L9 E5 | 150 % DPI: crisp, right size, clicks on target | 14 | awaiting user pass |
 | L9 E6 | Close/reopen keeps edits; 10 quick cycles while playing don't interrupt notes | 14 | awaiting user pass |
 | L9 E7 | Two instances: edits stay in their own editor | 14 | awaiting user pass |
-| L6 T1 | Start/stop: plays from the host's start, silent and no hanging note on stop, same notes each take; nothing sequenced while stopped | 15 | awaiting user pass |
-| L7 T2 | Loop brace: every pass the same, no hanging note at the wrap; `loopWraps` or `seeks` (does Live report the cycle?) | 15 | awaiting user pass |
+| L6 T1 | Start/stop: plays from the host's start, silent and no hanging note on stop, same notes each take; nothing sequenced while stopped | 15 | **Pass, partly** (2026-10-26, by computer control). Three play/stop takes of about 2 bars: each take sent 74-75 note-ons, and after every stop `notesOn` = `notesOff` with `forcedNoteOffs: 0` (nothing left sounding). While stopped, `callsStopped` kept rising and `notesOn` stayed put (nothing sequenced). Not checked: listening to B, or comparing recorded takes note by note. |
+| L7 T2 | Loop brace: every pass the same, no hanging note at the wrap; `loopWraps` or `seeks` (does Live report the cycle?) | 15 | **Pass, partly** (2026-10-26). With Live's loop on (bars 3-7), the flags add `kCycleActive`. Live wraps on a block boundary, so the plug-in counts each pass in `loopJumps` (4 in 23 s at 8 s a pass), not `loopWraps`; `seeks` stayed 0, `forcedNoteOffs` 0. `orphanNoteOffs` rose to 14: engine note-offs for notes the wrap had already released, which are counted and not sent. Not checked: every pass identical note by note. |
 | L7 T3 | Tempo automation: notes follow a 90 → 140 ramp, none doubled or missing, no seeks | 15 | awaiting user pass |
 | L7 T4 | Time-signature change (7/8 at bar 3): pattern carries on, no restart or gap | 15 | awaiting user pass |
 | L7 T5 | Playhead jumps (click, locator, scrub): no hanging note, restarts where it lands | 15 | awaiting user pass |
 | L8 T6 | Export (offline): same notes as a real-time recording; `offline` = 1 | 15 | awaiting user pass |
 | L8 T7 | Freeze: B gets the same notes from the frozen track | 15 | awaiting user pass |
 | L3 R1 | Two-track routing with the real sequencer: B gets the pattern on channels 1–4 | 16 | awaiting user pass |
-| L5 R2 | Per-channel split: can track C/D take one channel of A's output? | 16 | awaiting user pass |
+| L5 R2 | Per-channel split: can track C/D take one channel of A's output? | 16 | **Answered** (2026-10-26): no. Track B's lower MIDI From chooser offers Pre FX, Post FX and the plug-in, with no channel choice. The fallback is one multitimbral synth on B, or a channel filter per track (PLAN.md open decision). |
 | — R3 | Recording track A's clip (notes only; CC input is not supported in this build) into the pattern; stopped and playing; undo | 16 | awaiting user pass |
 | — R4 | Recording the plug-in's output onto B: matches R1, no hanging notes | 16 | awaiting user pass |
-| L6 R5 | Audition while stopped: plays the step, cut by another step and by start | 16 | awaiting user pass |
-| — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | awaiting user pass |
+| L6 R5 | Audition while stopped: plays the step, cut by another step and by start | 16 | **Pass, partly** (2026-10-26). With the transport stopped, the editor's Step (audition) button sent the step's notes: `auditionsStarted`/`auditionsEnded` 0 → 1, `notesOn` +32 with matching note-offs, `auditionsRefused: 0`. Auditioning a second step and starting Live mid-audition left `notesOn` = `notesOff` and `forcedNoteOffs: 0`. Not checked: hearing B. |
+| — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | **Can't run** (2026-10-26): the plug-in editor has no panic control. The bridge accepts `{type: "panic"}` (`BridgePlayer.panic`), but no component calls it. Added to the #451 lane: put a Panic button where the unsupported Stop is. |
 | L4 R7 | CC numbers arriving on B vs `ccNumbersSent`; other message types arriving | 16 | awaiting user pass |
 | — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
-| — P1 | Configure list: the ten parameters with their names and ranges, nothing else | 17 | awaiting user pass |
+| — P1 | Configure list: the ten parameters with their names and ranges, nothing else | 17 | **Pass** (2026-10-26). Live's device panel shows exactly Hold, Sync, Flip, Transpose, Mute 1-4, Solo and Accent (default "20 vel"), matching plugin/README.md. Ranges not opened one by one. |
 | — P2 | Automation lanes record from editor gestures; undo removes a move | 17 | awaiting user pass |
 | — P3 | Automation plays back (editor follows, no echo); a mute gap inside a beat | 17 | awaiting user pass |
 | — P4 | Automation and values survive save/reopen | 17 | awaiting user pass |
