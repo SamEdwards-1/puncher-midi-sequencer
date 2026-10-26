@@ -97,6 +97,8 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
     PuncherDev.h
     EditorBridge.cpp
     EditorBridge.h
+    FileDrag.cpp
+    FileDrag.h
     EngineRunner.cpp
     EngineRunner.h
     HostTransport.cpp

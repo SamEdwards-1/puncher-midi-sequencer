@@ -25,6 +25,9 @@ const char* const kCapabilities[] = {
   // #430: the performance controls are host parameters; native pushes the
   // host's automation of them as `controls` messages
   "hostParameters",
+  // a step dragged out as a .mid file (`dragMidi`): WebView2 can't drag a
+  // file out of the page, so native does (FileDrag.cpp)
+  "dragFiles",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -279,6 +282,31 @@ bool EditorBridge::TakePanic()
   const bool pending = mPanicPending;
   mPanicPending = false;
   return pending;
+}
+
+bool EditorBridge::TakeDrag(DragFile& out)
+{
+  if (!mDragPending) return false;
+  mDragPending = false;
+  out = std::move(mDrag);
+  mDrag = {};
+  return true;
+}
+
+bool EditorBridge::IsDragName(const std::string& name)
+{
+  // A bare file name the host shows as the clip's: no folder, nothing
+  // Windows refuses in a name (<>:"/\|?* and controls), not "." or "..",
+  // and it ends ".mid" so every host takes it as MIDI.
+  if (name.size() <= 4 || name.size() > kMaxDragNameBytes) return false;
+  if (name.compare(name.size() - 4, 4, ".mid") != 0) return false;
+  if (name.front() == ' ' || name.front() == '.') return false;
+  for (const char c : name)
+  {
+    const auto u = static_cast<unsigned char>(c);
+    if (u < 0x20 || u == 0x7f || strchr("<>:\"/\\|?*", c)) return false;
+  }
+  return true;
 }
 
 void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
@@ -569,6 +597,28 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     mRecording = {armed->get<bool>(), static_cast<int>(Count(*target))};
     mCounters.accepted++;
     out.push_back(Ack(requestId));
+  }
+  else if (type == "dragMidi")
+  {
+    const Json* name = field("name");
+    const Json* midi = field("midi");
+    std::vector<uint8_t> bytes;
+    if (!name || !name->is_string() || !IsDragName(name->get_ref<const std::string&>()))
+      Reject(requestId, "malformed", "name must be a file name ending .mid", out);
+    else if (!midi || !midi->is_string())
+      Reject(requestId, "malformed", "midi must be base64", out);
+    else if (midi->get_ref<const std::string&>().size() / 4 * 3 > kMaxDragBytes + 2)
+      Reject(requestId, "limit", "A dragged file is at most 1 MiB", out);
+    else if (!DecodeBase64(midi->get_ref<const std::string&>(), bytes) || bytes.size() < 14 ||
+             memcmp(bytes.data(), "MThd", 4) != 0)
+      Reject(requestId, "malformed", "midi must be a base64 MIDI file", out);
+    else
+    {
+      mDrag = {name->get<std::string>(), std::move(bytes)};
+      mDragPending = true;
+      mCounters.accepted++;
+      out.push_back(Ack(requestId));
+    }
   }
   else if (type == "stopPreview")
   {

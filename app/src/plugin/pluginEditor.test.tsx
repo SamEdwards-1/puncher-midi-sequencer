@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { AppShell } from "../components/App/AppShell"
 import { opened } from "../test/dialogs"
+import { immediateStepWork } from "../test/fakes"
+import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
-import { PluginStore } from "./createPluginStore"
+import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
 import { FakeNativeBridge } from "./fakeNativeBridge"
 import { connect } from "./nativeBridge"
 import { PLUGIN_UI } from "./pluginUI"
@@ -17,7 +19,7 @@ afterEach(() => {
   bridge = null
 })
 
-const renderEditor = async () => {
+const renderEditor = async (options: PluginStoreOptions = {}) => {
   bridge = new FakeNativeBridge({
     deliver: (run) => run(),
     setInterval: () => null,
@@ -25,7 +27,7 @@ const renderEditor = async () => {
   })
   const handshake = await connect(bridge)
   if (!handshake.ok) throw new Error("no handshake")
-  store = new PluginStore(handshake.connection, { storage: null })
+  store = new PluginStore(handshake.connection, { storage: null, ...options })
   store.init()
   render(<AppShell rootStore={store} ui={PLUGIN_UI} />)
   return { store, bridge }
@@ -56,6 +58,32 @@ describe("the plugin editor", () => {
     await renderEditor()
     expect(screen.queryByText(/support Web MIDI/)).toBeNull()
     expect(screen.queryByText(/Nothing is routed|no output/i)).toBeNull()
+  })
+
+  // WebView2 can't carry a DownloadURL file out of the page, so the drag
+  // goes over the bridge and native starts the system drag
+  it("drags a step out through native, not the page's DownloadURL", async () => {
+    const { bridge, store } = await renderEditor({
+      stepWork: immediateStepWork(),
+    })
+    act(() => {
+      store.sequencerStore.patch.steps[0].notes = [60]
+    })
+    const step = screen.getByRole("button", { name: stepName(1) })
+    fireEvent.pointerEnter(step)
+    await act(async () => {})
+    const data = new Map<string, string>()
+    const started = fireEvent.dragStart(step, {
+      dataTransfer: {
+        effectAllowed: "all",
+        setData: (type: string, value: string) => data.set(type, value),
+      },
+    })
+    expect(started).toBe(false)
+    expect(data.has("DownloadURL")).toBe(false)
+    expect(bridge.drags).toHaveLength(1)
+    expect(bridge.drags[0].name).toMatch(/step 1\.mid$/)
+    expect(bridge.drags[0].bytes).toBeGreaterThan(14)
   })
 
   it("has no audio export in the File menu", async () => {

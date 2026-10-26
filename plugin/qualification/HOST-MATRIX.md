@@ -492,6 +492,20 @@ arrives. Save the set. Run `report` after every row.
   to be lost (see the plug-in README, "Host MIDI").
 - **Record:** what happened in each run.
 
+#### R9: dragging a step onto a clip slot. Source: new with this row. Status: awaiting user pass
+- **Steps:**
+  1. In the editor, give step 1 a few notes, rest the pointer on it for a
+     moment, then drag it out of the plug-in window and drop it on an empty
+     clip slot of track B.
+  2. Press Escape halfway through a second drag.
+- **Expect:** run 1: a MIDI clip appears in the slot, named after the step
+  (for example "Bassline step 1"), holding that step's notes; it plays
+  through track B's synth. The cursor shows a copy (plus) sign over the
+  slot. Run 2: nothing is dropped and the editor still works. If the first
+  try drags nothing, try once more: the file is made when the pointer
+  reaches the step.
+- **Record:** what happened in each run, and the clip's name and notes.
+
 #### P1: the parameters Live offers. Source: live11 §17.1. Status: awaiting user pass
 - **Steps:** click **Configure** on the device's title bar, then touch each
   control in the editor: Hold, Sync, Flip, Transpose, the four mutes, Solo,
@@ -776,6 +790,11 @@ the MIDI monitor for these rows.
   window. Expect it was still recording and the take landed. Repeat, but save
   the project before reopening the window and then reload the project: the
   take is expected to be lost (plug-in README, "Host MIDI").
+
+#### R9: dragging a step onto the arrange view. Source: new with this row. Status: awaiting user pass
+- **R9:** drag a step with notes out of the FX window and drop it on track
+  2 in the arrange view. Expect a MIDI item named after the step, holding
+  its notes. Press Escape halfway through a second drag: nothing is dropped.
 
 #### P1-P6: parameters and automation envelopes. Source: reaper §17. Six rows, each: awaiting user pass
 - **P1:** open the FX window's **Param** menu (or the track's envelope

@@ -6,6 +6,7 @@
 // === State chunk === · === Main thread: editor, status, report === ·
 // === Main thread: editor bridge === · === Bridge probe (dev builds) ===
 #include "PuncherDev.h"
+#include "FileDrag.h"
 #include "IPlug_include_in_plug_src.h"
 
 #include "PuncherBuildInfo.generated.h"  // kEditorHtml, PUNCHER_BUILD_COMMIT
@@ -934,6 +935,11 @@ void PuncherDev::OnMessageFromWebView(const char* json)
   std::vector<std::string> replies;
   HandleEditorText(json, strlen(json), replies);
   for (auto& reply : replies) SendToEditor(std::move(reply));
+  // A step dragged out (FileDrag.h): after the ack is on its way, while the
+  // mouse is still down. Modal until the drop; the host keeps pumping
+  // messages (OnIdle, the webview) inside DoDragDrop's loop.
+  puncher::DragFile drag;
+  if (mBridge.TakeDrag(drag)) puncher::DragFileOut(LocalDataDir(L"drag"), drag.name, drag.bytes);
 }
 
 bool PuncherDev::OnCanNavigateToURL(const char* url)

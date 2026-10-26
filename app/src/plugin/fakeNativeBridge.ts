@@ -71,6 +71,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "audition",
   "input",
   "hostParameters",
+  "dragFiles",
 ]
 
 /** EngineRunner::kInputRing: the input native holds while no editor is open. */
@@ -194,6 +195,8 @@ export class FakeNativeBridge implements NativeBridge {
   /** the auditions native was asked to play, in order */
   readonly auditions: { step: number; lengthBeats: number; events: number }[] =
     []
+  /** the steps dragged out of the editor: file name and decoded size */
+  readonly drags: { name: string; bytes: number }[] = []
 
   /**
    * The DAW automating host parameters (#430): native adopts what differs
@@ -388,6 +391,16 @@ export class FakeNativeBridge implements NativeBridge {
           return
         }
         this.recording = { armed: message.armed, target: message.target }
+        ack()
+        return
+      case "dragMidi":
+        if (!this.capabilities.includes("dragFiles")) break
+        // native writes a temp file and starts the system drag; the fake
+        // keeps what it would have written
+        this.drags.push({
+          name: message.name,
+          bytes: atob(message.midi).length,
+        })
         ack()
         return
       case "panic":

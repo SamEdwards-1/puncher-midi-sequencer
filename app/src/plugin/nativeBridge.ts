@@ -96,6 +96,8 @@ export type BridgeCapability =
   | "input"
   /** the controls are host parameters; their automation arrives as `controls` (#430) */
   | "hostParameters"
+  /** `dragMidi`: a step dragged out of the editor as a .mid file the host takes */
+  | "dragFiles"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -145,6 +147,16 @@ export type EditorMessage =
   | { type: "accentAmount"; amount: number }
   | { type: "sendModulationCCs"; send: boolean }
   | { type: "panic" }
+  /**
+   * A step dragged out of the editor: WebView2 can't carry a file out of the
+   * page, so native writes `midi` (the .mid bytes, base64, at most
+   * DRAG_MAX_MIDI_BYTES decoded) to a temp file named `name` and starts the
+   * system drag of it (plugin/FileDrag.cpp) while the mouse is still down.
+   */
+  | { type: "dragMidi"; name: string; midi: string }
+
+/** The largest .mid a `dragMidi` carries (EditorBridge.h kMaxDragBytes). */
+export const DRAG_MAX_MIDI_BYTES = 1024 * 1024
 
 /** The most events one previewStep carries (EngineRunner::kMaxAuditionEvents). */
 export const AUDITION_MAX_EVENTS = 512

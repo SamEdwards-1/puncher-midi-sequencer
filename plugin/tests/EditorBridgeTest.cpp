@@ -11,6 +11,7 @@
 #include <vector>
 
 using puncher::BridgeOutbox;
+using puncher::DragFile;
 using puncher::EditorBridge;
 using puncher::Json;
 
@@ -113,6 +114,32 @@ static void a_nameless_patch_never_becomes_what_a_reopened_editor_reads()
         "a patch with no name refused by its outline");
 }
 
+static void a_dragged_name_can_never_leave_the_drag_folder()
+{
+  // the name becomes a path under %LOCALAPPDATA%\Puncher\...\drag (FileDrag.cpp)
+  EditorBridge bridge;
+  std::vector<std::string> out;
+  bridge.Receive(Json{{"type", "hello"}, {"protocol", 1}}, out);
+  const Json ready = Json::parse(out.at(0), nullptr, false);
+  const char* midi = "TVRoZAAAAAYAAAABAGA=";  // a 14-byte MThd header
+  int id = 0;
+  auto drag = [&](const std::string& name, const char* bytes) {
+    out.clear();
+    bridge.Receive(Json{{"type", "dragMidi"}, {"requestId", ++id}, {"session", ready["session"]},
+                        {"name", name}, {"midi", bytes}}, out);
+    return Json::parse(out.at(0), nullptr, false);
+  };
+  DragFile taken;
+  for (const char* bad : {"..\\..\\evil.mid", "a/b.mid", "C:x.mid", "step.txt", ".mid", " .mid"})
+    Check(drag(bad, midi)["type"] == "error" && !bridge.TakeDrag(taken), bad);
+  Check(drag("Bassline step 2.mid", "not base64")["code"] == "malformed", "bad base64 refused");
+  Check(drag("Bassline step 2.mid", "AAAA")["code"] == "malformed", "not a MIDI file refused");
+  Check(drag("Bassline step 2.mid", midi)["type"] == "ack", "a step's file accepted");
+  Check(bridge.TakeDrag(taken) && taken.name == "Bassline step 2.mid" && taken.bytes.size() == 14,
+        "and handed over once");
+  Check(!bridge.TakeDrag(taken), "only once");
+}
+
 static void a_stalled_editor_cannot_grow_the_outbox_without_bound()
 {
   BridgeOutbox outbox(4, 1024);
@@ -137,6 +164,7 @@ int main()
   an_overflowing_number_is_malformed_without_throwing();
   a_non_finite_tempo_never_becomes_native_state();
   a_nameless_patch_never_becomes_what_a_reopened_editor_reads();
+  a_dragged_name_can_never_leave_the_drag_folder();
   a_stalled_editor_cannot_grow_the_outbox_without_bound();
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

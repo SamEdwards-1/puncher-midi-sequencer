@@ -16,7 +16,8 @@ import { FileService } from "../services/FileService"
 import { AppStore, AppStoreOptions } from "../stores/AppStore"
 import { RecentFilesStore } from "../stores/RecentFilesStore"
 import { BridgePlayer } from "./BridgePlayer"
-import type { BridgeConnection } from "./nativeBridge"
+import { toBase64 } from "./enginePatchMessage"
+import { type BridgeConnection, DRAG_MAX_MIDI_BYTES } from "./nativeBridge"
 
 export interface PluginStoreOptions extends AppStoreOptions {
   storage?: Storage | null
@@ -37,6 +38,16 @@ export const createPluginPlatform = (
     connectOnStart: false,
   },
   fileService: options.fileService ?? new FileService(),
+  // native writes the file and runs the system drag (plugin/FileDrag.cpp);
+  // the mouse is still down when the message arrives, as the page's drag
+  // was cancelled at its start
+  dragFileOut: connection.has("dragFiles")
+    ? (name, bytes) => {
+        if (bytes.length > DRAG_MAX_MIDI_BYTES) return false
+        connection.send({ type: "dragMidi", name, midi: toBase64(bytes) })
+        return true
+      }
+    : undefined,
   recentFiles: options.recentFiles ?? new RecentFilesStore(),
   storage: options.storage,
   createAutoSave: () => null,
