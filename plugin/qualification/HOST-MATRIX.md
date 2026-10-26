@@ -1,431 +1,923 @@
 # Host qualification matrix (one sitting)
 
-One ordered pass over every host row that is not yet passed: Ableton Live 11
-Suite, REAPER, and the clean-machine package. It only reorders and condenses
-the steps in [live11/CHECKLIST.md](live11/CHECKLIST.md),
-[reaper/CHECKLIST.md](reaper/CHECKLIST.md) and
-[packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). Agents never launch or drive
-a DAW: every result comes from the user's pass. This matrix makes no host
-claims, and every row's status is **awaiting user pass**. Results still go in
-[live11/RESULTS.md](live11/RESULTS.md), [reaper/RESULTS.md](reaper/RESULTS.md)
-and [packaging/RESULTS.md](packaging/RESULTS.md); row IDs below are the ones those
-files use, so notes copy straight back. Agent-measured parity and budgets,
-for context only: [budgets.md](budgets.md).
+This is the hands-on test of the Puncher plug-in inside real music software.
+You work through it once, top to bottom, at the computer with Ableton Live 11
+Suite and REAPER installed. Each numbered check is a **row**: do the steps,
+compare what you see with **Expect**, and write down what **Record** asks
+for. Every row's status today is **awaiting user pass**: nobody has run it.
+Agents never start or drive Live or REAPER, so every result here comes from
+you.
 
-**CC input is not supported in this build (user decision pending).**
-`VST3_NUM_CC_CHANS=0`, so a DAW sends the plug-in no CC, pitch-bend or
-aftertouch. Only notes come in (all 16 channels). It is not a row. CC
-*output* from the plug-in to track B (L4, R7) is tested.
+This file only puts the steps from three checklists into one order:
+[live11/CHECKLIST.md](live11/CHECKLIST.md),
+[reaper/CHECKLIST.md](reaper/CHECKLIST.md) and
+[packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). Write the results in
+the matching results files, [live11/RESULTS.md](live11/RESULTS.md),
+[reaper/RESULTS.md](reaper/RESULTS.md) and
+[packaging/RESULTS.md](packaging/RESULTS.md). The row IDs below (L1, T3, PKG2,
+...) are the IDs those files use, so you can copy notes straight across.
+"Source: live11 §4" means section 4 of the Live checklist, if you want the
+longer version of a step. Numbers the agents measured without a DAW are in
+[budgets.md](budgets.md), for context only.
+
+## Words used in this file
+
+| Word | Meaning |
+| --- | --- |
+| Host | The program that loads the plug-in: Live or REAPER. |
+| Track A | The MIDI track the Puncher plug-in sits on. It makes MIDI but no sound. |
+| Track B | A second MIDI track with a synth (Operator, Wavetable or ReaSynth). It takes track A's MIDI and makes the sound. REAPER calls these track 1 and track 2. |
+| Editor | The plug-in's window: the Puncher step sequencer (the "React editor"). In Live, open it with the wrench icon on the device's title bar; in REAPER, from the track's FX window. |
+| Status page | A plain diagnostic page that replaces the editor only when you start the host in mode P. |
+| Test figure | A built-in four-note loop (C4 E4 G4 C5, one note per eighth) that plays in mode G until the editor is first opened. It lets the first checks run without building a pattern. |
+| Host report | A text file the plug-in rewrites while the host runs, holding every counter named in **bold code** below (such as `processCalls`). It works with the editor closed. See "Reading the host report". |
+| Gate | Rows L1, L2 and L3. If one fails, everything after it would fail for the same reason, so you stop there. |
+
+**CC input isn't supported in this build (your decision is pending in
+PLAN.md).** The plug-in is built with `VST3_NUM_CC_CHANS=0`, so a host can
+send it notes on all 16 channels but no CC, pitch bend or aftertouch. No row
+tests CC input. CC *output* from the plug-in to track B is tested (L4, R7).
 
 ## Before you start
 
-Build (no admin), then install one way. Close Live and REAPER first; both
-lock a loaded plug-in DLL.
+### 1. Build and install
+
+Run these from the root of the repository checkout that is on the
+`vst3/release-candidate` branch (or any branch that has the plug-in), for
+example `C:\Users\sedwa\ai\midi-sequencer`. Close Live and REAPER first: both
+lock the plug-in file while it's loaded, and the install script refuses to
+run while either is open.
 
 ```powershell
+cd C:\Users\sedwa\ai\midi-sequencer
+pnpm install
 pnpm vst3:build
-powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1            # A. per-user, no admin
-powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Target System   # B. system, admin shell
 ```
 
-REAPER only, option C: no copy; add the build output folder to REAPER's VST
-paths (REAPER gate L1). The L1 experiment bundle is only for Live L1b (below).
+The build puts the plug-in at `plugin\build\default\out\PuncherDev.vst3`.
+Then copy it where the hosts look for it. Pick **one** way:
 
-**Launch modes.** The env var must be set in the PowerShell window you start
-the host from. Remove it between modes: `Remove-Item Env:PUNCHER_TEST_GENERATOR`.
+| Way | Command | Copies the plug-in to | Admin window? | Live finds it by |
+| --- | --- | --- | --- | --- |
+| **B, system (use this for Live)** | `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Target System` | `C:\Program Files\Common Files\VST3\` | Yes: right-click PowerShell, **Run as administrator**, then `cd` to the repository | default; turn on **Use VST3 Plug-in System Folders** |
+| A, per-user | `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1` | `%LOCALAPPDATA%\Programs\Common\VST3\` | No | only after you point Live's **VST3 Custom Folder** at that folder |
+| C, REAPER only | none | nothing is copied | No | Live can't use it |
 
-| Mode | Set before starting the host | Used for |
+`-Target` only chooses the folder the script copies to. Rerun the same
+command after every rebuild; it replaces the old copy.
+
+### 2. Start the host in the right mode
+
+Two switches change how the plug-in behaves. They're environment variables,
+and the host only sees them if you **start the host from the same PowerShell
+window** where you set them. Starting Live from the Start menu or a desktop
+icon ignores them.
+
+| Mode | What it's for | Commands, in a new PowerShell window |
 | --- | --- | --- |
-| G | `$env:PUNCHER_TEST_GENERATOR = "1"` | gates, L5-L8, editor-state, L8 (built-in test figure) |
-| N | neither | S, E, T, R, P rows, L9, L10, save/reopen (real sequencer, React editor) |
-| P | `$env:PUNCHER_STATUS_PAGE = "1"` | only if E1 fails (the React editor doesn't show): L9 on the diagnostic status page instead |
+| **G** (test figure) | Gates L1-L4, then L5-L8 and the editor-state rows | `$env:PUNCHER_TEST_GENERATOR = "1"` then `& "E:\ProgramData\Ableton\Live 11 Suite\Program\Ableton Live 11 Suite.exe"` |
+| **N** (normal) | All T, R, P, S, E and B rows, L9, L10, save/reopen | open a **new** PowerShell window (no variables set) and start Live from the Start menu as usual |
+| **P** (status page) | Only if row E1 fails (the editor doesn't appear): runs L9 on the status page instead | `$env:PUNCHER_STATUS_PAGE = "1"` then start Live with the same command as mode G |
 
-In mode G the editor's first open hands over from the figure to the engine.
-Where a step needs the editor to read a counter, re-add the plug-in (delete,
-drag again, do not open it) before the next row that wants it unopened.
-Where the report file has the field, read that instead (it updates with no
-editor): `Get-ChildItem $env:LOCALAPPDATA\Puncher\dev\host-report*.txt | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content`
+For REAPER, start it the same way with `& "E:\Program Files\REAPER (x64)\reaper.exe"`.
 
-**Record first** (also goes in the Versions table of each RESULTS.md):
+To change mode, quit the host and use a new PowerShell window. Closing the
+window clears its variables.
 
-| Item | Value |
-| --- | --- |
-| Live version and edition (Help › About Live) | |
-| REAPER version (Help › About REAPER) | |
-| Windows version (`winver`) | |
-| Plug-in build commit (editor › Build, or the host report header) | |
-| Audio device / driver | |
-| Sample rate / buffer size (Live Preferences › Audio; REAPER Preferences › Audio › Device) | |
-| Install used (A per-user / B system / C REAPER build folder) | |
+**The test figure stops for good the first time that plug-in's editor is
+opened**: the editor sends its own pattern, which replaces the figure. So in
+mode G, read the counters from the host report rather than the editor. When a
+row needs a plug-in that has never been opened, delete the device from track
+A and drag a fresh one on (don't open it).
 
-Keep evidence small: host report text, short notes, a few compressed
+### 3. Reading the host report
+
+Paste this once into the PowerShell window you'll use for reading. It defines
+a `report` command that prints the newest report file:
+
+```powershell
+function report { Get-ChildItem "$env:LOCALAPPDATA\Puncher\dev\host-report*.txt" | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content }
+```
+
+Type `report` whenever a row says "read **`name`**", and find that name in
+the output. Run it twice a few seconds apart when a row asks whether a
+counter is **rising**. The plug-in writes `host-report.txt` for the first
+instance, then `host-report-2.txt` and so on for further instances (Live
+keeps a deleted device alive for Undo, so a re-added plug-in may write
+`-2`). `report` always shows the newest one.
+
+### 4. Write these down first
+
+They also go in the Versions table of each RESULTS.md.
+
+| Item | Where to find it | Value |
+| --- | --- | --- |
+| Live version and edition | Live: **Help › About Live** | |
+| REAPER version | REAPER: **Help › About REAPER** | |
+| Windows version | run `winver` | |
+| Plug-in build commit | the `build` field in `report` | |
+| Audio device and driver | Live: **Options › Preferences › Audio** | |
+| Sample rate and buffer size | Live: **Preferences › Audio**; REAPER: **Options › Preferences › Audio › Device** | |
+| Install used | A per-user, B system, or C REAPER build folder | |
+
+Keep evidence small: `report` output, short notes and a few compressed
 screenshots.
 
 ---
 
 ## Part 1. Gates, Live first
 
-L1-L3 are stop gates: if one fails, stop the pass, record what you saw, and
-report. L4 is measured here, before anything relies on CCs, but never stops
-the pass (PLAN.md: L4 measures which CCs survive; the fallback is an open
-decision, not a fix).
+L1, L2 and L3 are **stop gates**. If one fails, stop the whole pass, write
+down exactly what you saw, and report it. L4 is measured next, before
+anything depends on CCs, but it never stops the pass. It only records which
+CCs Live passes on; what to do if some don't is an open decision in PLAN.md,
+not a fix.
 
-### Live setup (not a row)
-- Source: live11 §0, §1, §2. Start Live in mode G. **Options › Preferences › Plug-Ins**: A, turn on **Use VST3 Plug-in Custom Folder**, **Browse** to `%LOCALAPPDATA%\Programs\Common\VST3`; B, turn on **Use VST3 Plug-in System Folders**. **Rescan** (Alt+click forces a full rescan).
-- New Set. Rename MIDI track 1 **Puncher** (track A) and track 2 **Keys** (track B). Drag **Puncher (dev)** onto A. On B: **MIDI From** = `1-Puncher`, pick **Puncher (dev)** in the chooser below, **Monitor** = **In**; load Operator or Wavetable on B.
+### Live setup (no result to record)
 
-### L1 (Live) - zero audio buses: lists, loads, `process` runs. Source: live11 §1, §3, §3b. Status: awaiting user pass
-- Steps: browser **Plug-Ins › VST3**: look for **Puncher › Puncher (dev)** (note any scan error in the status bar). Start the transport. Open the editor (spanner icon on the device title bar).
-- Expect: listed; **process() calls › Total** keeps rising; **Audio outputs** reads `0 (no audio buses)`; track A's audio meter stays empty.
-- Record: listed yes/no, scan error, Total rising yes/no, Audio outputs text.
-- L1b (only if L1 failed, or to confirm a difference): `pnpm vst3:build --experiment-silent-stereo-out`, then `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Variant experiment-silent-stereo-out`, rescan. Put **Puncher (dev) EXPERIMENT silent out** on new MIDI track C, route a track D from it like B. Record whether C is processed and D gets notes while A/B do not. Delete `PuncherDevSilentOut.vst3` afterwards. Status: awaiting user pass (only if run).
-- **STOP: if L1 fails (not listed, will not load, or Total stays 0), stop the pass, run L1b, record both, and report. Every later row depends on it.**
+Source: live11 §0-§2.
 
-### L2 (Live) - instrument on a MIDI track; clip MIDI reaches it. Source: live11 §1, §2. Status: awaiting user pass
-- Steps: confirm A accepted the drag. Put a short MIDI clip with a few notes on A and play it (or arm A and play a keyboard). Open the editor.
-- Expect: Live accepts it on a MIDI track and shows it as an instrument device (no "wrong track type", no effect-slot behaviour); **MIDI received** counts up.
-- Record: accepted yes/no, device type shown, MIDI received rising yes/no, what B's chooser offered.
-- **STOP: if Live will not take it as an instrument or no clip MIDI arrives, stop, record, report.**
+1. Start Live in **mode G**.
+2. **Options › Preferences › Plug-Ins**. With install B, turn on **Use VST3
+   Plug-in System Folders**. With install A, turn on **Use VST3 Plug-in Custom
+   Folder** and **Browse** to `%LOCALAPPDATA%\Programs\Common\VST3`. Click
+   **Rescan**; Alt+click it to force a full rescan.
+3. **File › New Live Set**. Rename MIDI track 1 to **Puncher** (track A) and
+   MIDI track 2 to **Keys** (track B).
+4. From the browser, drag **Puncher (dev)** onto track A. Don't open its
+   editor.
+5. On track B, in the **MIDI From** section: set the upper chooser to
+   **1-Puncher** and the lower one to **Puncher (dev)**. Set **Monitor** to
+   **In**. Drag Operator or Wavetable onto track B.
 
-### L3 (Live) - notes reach track B. Source: live11 §4. Status: awaiting user pass
-- Steps: use a plug-in whose editor was never opened. Play: B should repeat C4 E4 G4 C5, one note per eighth. Arm B, record 4 bars into a new clip, stop, open the clip.
-- Expect: notes 60 64 67 72 repeating, each half an eighth long.
-- Record: yes/no, missing or stuck notes.
-- **STOP: if B gets no notes or the clip is wrong, stop, record, report.**
+### L1 (Live): Live lists and loads the plug-in, and calls it. Source: live11 §1, §3, §3b. Status: awaiting user pass
+- **Why:** Puncher has no audio inputs or outputs. Some hosts refuse or never
+  run a plug-in like that.
+- **Steps:**
+  1. In Live's browser, open **Plug-Ins › VST3** and look for **Puncher ›
+     Puncher (dev)**. Note any scan error shown in Live's status bar at the
+     bottom.
+  2. Press Play.
+  3. Run `report` twice, a few seconds apart.
+- **Expect:** the plug-in is listed; **`processCalls`** is larger the second
+  time; **`audioOutputs`** is `0`; track A's level meter shows nothing.
+- **Record:** listed yes/no; any scan error text; `processCalls` rising
+  yes/no; the `audioOutputs` value.
+- **L1b (only if L1 failed, or to compare):** this tries a variant with a
+  silent stereo output, in case Live needs one.
+  1. Quit Live. Run `pnpm vst3:build --experiment-silent-stereo-out`, then
+     `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Variant experiment-silent-stereo-out`
+     (add `-Target System` if you used install B). Start Live in mode G and
+     rescan.
+  2. Put **Puncher (dev) EXPERIMENT silent out** on a new MIDI track C, and
+     route a new track D from it the way track B is routed from A.
+  3. Record whether track C gets processed (its report is
+     `host-report-silent-out*.txt`) and whether D gets notes while A/B don't.
+  4. Afterwards delete `PuncherDevSilentOut.vst3` from the install folder.
+     Status: awaiting user pass (only if run).
+- **STOP if L1 fails** (not listed, won't load, or `processCalls` stays 0):
+  run L1b, record both, and report. Every later row depends on L1.
 
-### L4 (Live) - CC numbers and message types reach track B. Source: live11 §5. Six rows, each: awaiting user pass
-- Rows: L4 CC 1 (1 Modulation) · L4 CC 11 (11 Expression) · L4 CC 74 (74) · L4 CC 20 undefined (20) · L4 Pitch bend (Pitch Bend) · L4 Channel aftertouch (Channel Pressure).
-- Steps: in the clip from L3: Clip View › **Envelopes**, device chooser **MIDI Ctrl**; select each controller above.
-- Expect: each envelope holds recorded data (CCs: a stepped ramp 0 ... 112 repeating every 8 notes). An empty envelope means that message type did not arrive.
-- Record: present/absent for each of the six; whether the pitch-bend wobble is audible on B live.
-- **No stop.** Carry on whatever is absent. If a CC row (1, 11, 74, 20) is absent, R7 and the envelope rows later fail the same way: record them, and the CC fallback is decided afterwards (PLAN.md, Open decisions). The plug-in itself never sends pitch bend or aftertouch; those two rows only inform that decision.
+### L2 (Live): Live treats it as an instrument, and MIDI reaches it. Source: live11 §1, §2. Status: awaiting user pass
+- **Steps:**
+  1. Confirm that track A accepted the drag in the setup.
+  2. Draw a short MIDI clip with a few notes on track A and play it (or arm
+     track A and play a MIDI keyboard).
+  3. Run `report` twice.
+- **Expect:** Live accepts it on a MIDI track and shows it as an instrument
+  device (no "wrong track type" message, and it doesn't sit in an effect
+  slot); **`midiIn`** rises while the clip plays.
+- **Record:** accepted yes/no; how Live shows the device; `midiIn` rising
+  yes/no; what track B's lower **MIDI From** chooser offered.
+- **STOP if L2 fails** (Live won't take it as an instrument, or `midiIn`
+  stays 0).
+
+### L3 (Live): the plug-in's notes reach track B. Source: live11 §4. Status: awaiting user pass
+- **Steps:**
+  1. Use a plug-in whose editor has never been opened (the one from the
+     setup is fine if you haven't opened it).
+  2. Press Play. Track B should play the test figure: C4 E4 G4 C5 repeating,
+     one note per eighth.
+  3. Arm track B, record 4 bars into a new clip, stop, and double-click the
+     clip to open it.
+- **Expect:** the clip holds MIDI notes 60, 64, 67, 72 repeating, each half an
+  eighth long.
+- **Record:** notes arrived yes/no; any missing notes, or notes that keep
+  sounding (stuck).
+- **STOP if L3 fails** (track B gets no notes, or the clip is wrong).
+
+### L4 (Live): which CCs and message types reach track B. Source: live11 §5. Six rows, each: awaiting user pass
+- **Rows:** L4 CC 1 (Modulation), L4 CC 11 (Expression), L4 CC 74, L4 CC 20
+  (undefined), L4 Pitch bend, L4 Channel aftertouch (Live calls it Channel
+  Pressure).
+- **Steps:** in the clip recorded in L3, open **Clip View › Envelopes**, set
+  the device chooser to **MIDI Ctrl**, and select each of the six controllers
+  in turn.
+- **Expect:** each one holds recorded data. For the four CCs that's a
+  stepped ramp from 0 up to 112 that repeats every 8 notes. An empty envelope
+  means Live didn't pass that message type on.
+- **Record:** present or absent, for each of the six; whether you can hear
+  pitch bend wobbling the sound on track B.
+- **Don't stop** whatever is absent. If a CC (1, 11, 74 or 20) is absent, R7
+  and the automation rows will fail the same way later: record them anyway.
+  In mode N the plug-in itself never sends pitch bend or aftertouch, so those
+  two rows only inform the CC decision.
 
 ## Part 1. Gates, REAPER
 
-### REAPER setup (not a row)
-- Source: reaper §0-§2. Start REAPER in mode G (confirm the version in **Help › About REAPER**). **Options › Preferences › Plug-ins › VST**: add one folder to **VST plug-in paths** (`;` separates entries): `%LOCALAPPDATA%\Programs\Common\VST3`, or `<repo>\plugin\build\default\out` (prefer the main checkout; a lane worktree path disappears on cleanup). **Re-scan** (**Clear cache/re-scan** after a rebuild).
-- Track 1 "Puncher": Insert › Virtual instrument on new track › **VST3i: Puncher (dev) (Puncher)**; choose **No** when asked to build MIDI routing. Track 2 "Synth": new track, FX **VSTi: ReaSynth (Cockos)**. Track 1 **Route** › **Add new send...** › Track 2: Audio **None**, MIDI **All → All**.
+### REAPER setup (no result to record)
 
-### L1 (REAPER) - lists, loads, `process` runs. Source: reaper §1, §3. Status: awaiting user pass
-- Steps: **View › FX browser**, look under **VST3i** / **Instruments** for **Puncher (dev) (Puncher)**. Start playback, open the plug-in's FX window.
-- Expect: listed; **process() calls › Total** rises; **Audio outputs** `0 (no audio buses)`; track 1 meter empty.
-- Record: listed, in which folders (instrument or effect), Total rising, Audio outputs text.
-- **STOP: if it is not listed, will not load, or Total stays 0, stop, record, report.**
+Source: reaper §0-§2.
 
-### L2 (REAPER) - listed as an instrument; keyboard/item MIDI reaches it. Source: reaper §1, §2. Status: awaiting user pass
-- Steps: arm track 1 with input set to your MIDI keyboard (or put a MIDI item on track 1) and play; watch the editor.
-- Expect: **MIDI received** rises.
-- Record: instrument (VST3i) or effect listing; MIDI received rising yes/no.
-- **STOP: if it is not an instrument or no MIDI arrives, stop, record, report.**
+1. Quit Live. Start REAPER in **mode G**. Note the version from **Help ›
+   About REAPER**.
+2. **Options › Preferences › Plug-ins › VST**. Add one folder to **VST
+   plug-in paths** (entries are separated by `;`): the install folder you used
+   (`C:\Program Files\Common Files\VST3` for B, or
+   `%LOCALAPPDATA%\Programs\Common\VST3` for A), or for install C the build
+   folder `<repository>\plugin\build\default\out`. Use the main checkout's
+   path, not one under `.claude\worktrees`, since those are deleted on cleanup.
+   Click **Re-scan** (after a rebuild, **Clear cache/re-scan**).
+3. **Insert › Virtual instrument on new track ›** **VST3i: Puncher (dev)
+   (Puncher)**. When REAPER asks whether to build MIDI routing, choose
+   **No**. Name it "Puncher" (track 1).
+4. Insert a new track, name it "Synth" (track 2), and add the FX **VSTi:
+   ReaSynth (Cockos)**.
+5. On track 1 click **Route › Add new send... ›** track 2. In the send, set
+   Audio to **None** and MIDI to **All → All**.
 
-### L3 (REAPER) - notes reach track 2; capture shows them. Source: reaper §4. Status: awaiting user pass
-- Steps: use a plug-in whose editor was never opened. Playback: ReaSynth plays the four-note figure. Right-click track 1's record-arm button › **Record: output › Record: output (MIDI)**, arm track 1, record 4 bars, stop. Open the item in the MIDI editor, **View › Color notes by › Channel**.
-- Expect: notes 60 64 67 72 on channels 1-4.
-- Record: yes/no, missing or stuck notes.
-- **STOP: if track 2 gets no notes or the capture is wrong, stop, record, report.**
+### L1 (REAPER): REAPER lists and loads the plug-in, and calls it. Source: reaper §1, §3. Status: awaiting user pass
+- **Steps:** open **View › FX browser** and look under **VST3i** or
+  **Instruments** for **Puncher (dev) (Puncher)**. Start playback. Run
+  `report` twice.
+- **Expect:** listed; **`processCalls`** rising; **`audioOutputs`** is `0`;
+  track 1's meter shows nothing.
+- **Record:** listed yes/no; which browser folders it's in (instruments or
+  effects); `processCalls` rising yes/no; the `audioOutputs` value.
+- **STOP if L1 fails** (not listed, won't load, or `processCalls` stays 0).
 
-### L4 (REAPER) - CC numbers and message types in the capture. Source: reaper §5. Six rows, each: awaiting user pass
-- Rows: L4 CC 1 · CC 11 · CC 74 · CC 20 (undefined) · Pitch bend · Channel aftertouch.
-- Steps: in the captured item add CC lanes (click a lane's name) for **CC1**, **CC11**, **CC74**, **CC20**, **Pitch**, **Channel Pressure**.
-- Expect: each holds data (CCs: a stepped ramp 0 ... 112 every 8 notes; pitch alternates up and down). An empty lane means that message type did not arrive.
-- Record: present/absent for each of the six.
-- **No stop**, as in Live L4: record what is absent and carry on.
+### L2 (REAPER): listed as an instrument, and MIDI reaches it. Source: reaper §1, §2. Status: awaiting user pass
+- **Steps:** arm track 1 with its input set to your MIDI keyboard and play
+  (or draw a MIDI item on track 1 and play it). Run `report` twice.
+- **Expect:** **`midiIn`** rises.
+- **Record:** listed as an instrument (VST3i) or as an effect; `midiIn`
+  rising yes/no.
+- **STOP if L2 fails** (not an instrument, or no MIDI arrives).
+
+### L3 (REAPER): notes reach track 2, and a recording shows them. Source: reaper §4. Status: awaiting user pass
+- **Steps:**
+  1. Use a plug-in whose window has never been opened. Play: ReaSynth on
+     track 2 should play the test figure.
+  2. Right-click track 1's record-arm button and choose **Record: output ›
+     Record: output (MIDI)**. Arm track 1, record 4 bars, stop.
+  3. Double-click the new item to open it in the MIDI editor and choose
+     **View › Color notes by › Channel**.
+- **Expect:** notes 60, 64, 67, 72 on channels 1-4.
+- **Record:** notes arrived yes/no; any missing or stuck notes.
+- **STOP if L3 fails** (track 2 gets no notes, or the recording is wrong).
+
+### L4 (REAPER): which CCs and message types appear in the recording. Source: reaper §5. Six rows, each: awaiting user pass
+- **Rows:** L4 CC 1, CC 11, CC 74, CC 20 (undefined), Pitch bend, Channel
+  aftertouch.
+- **Steps:** in the item recorded in L3, add CC lanes (click a lane's name to
+  choose it) for **CC1**, **CC11**, **CC74**, **CC20**, **Pitch** and
+  **Channel Pressure**.
+- **Expect:** each lane holds data. The CCs show a stepped ramp from 0 up to
+  112 every 8 notes; pitch alternates up and down. An empty lane means that
+  message type didn't arrive.
+- **Record:** present or absent, for each of the six.
+- **Don't stop**, as in Live's L4.
 
 ---
 
 ## Part 2. Live, remaining rows
 
-### Mode G (Live, `PUNCHER_TEST_GENERATOR=1`)
+### Still in mode G (Live)
 
-#### L5 - one channel per instrument. Source: live11 §6. Status: awaiting user pass
-- Steps: on B look for a channel choice for the incoming MIDI (a third chooser, or channel entries in the lower **MIDI From** chooser). If offered, make tracks B1-B4, each **MIDI From** track A with channel 1, 2, 3, 4, own instrument, Monitor In.
-- Expect: nothing assumed; if offered, B1 plays 60, B2 64, B3 67, B4 72 only.
-- Record: exactly what Live offers; if not offered, say so.
+Restart Live in mode G if you quit it for REAPER, and reopen the set from the
+Live setup.
 
-#### L6 - `process` while stopped. Source: live11 §7. Status: awaiting user pass
-- Steps: stop the transport (Stop again to return to start). B stays on Monitor In. Watch B's MIDI meter and the editor.
-- Expect: question, not assumption: does B keep playing the figure an octave lower (C3 E3 G3 C4)? Do **Transport stopped** and **Notes on / off** keep rising?
-- Record: yes/no for each.
+#### L5: one MIDI channel per instrument track. Source: live11 §6. Status: awaiting user pass
+- **Why:** the plug-in sends voice 1 on channel 1, voice 2 on channel 2, and
+  so on. This checks whether Live lets a track listen to one channel.
+- **Steps:** on track B, look for a way to pick a channel for the incoming
+  MIDI (a third chooser, or channel entries in the lower **MIDI From**
+  chooser). If Live offers one, make tracks B1-B4, each with **MIDI From**
+  track A on channel 1, 2, 3 and 4 respectively, its own synth, and Monitor
+  **In**.
+- **Expect:** no assumption either way. If channels are offered: B1 plays
+  only 60, B2 only 64, B3 only 67, B4 only 72.
+- **Record:** exactly what Live offers; if it offers no channel choice, say
+  so.
 
-#### L7 - ProcessContext fields (three rows: fields, loop, tempo/time signature). Source: live11 §8. Each: awaiting user pass
-- Steps: (1) playing, loop off: read **Flags now**, **Flags ever seen**, tempo, time sig, PPQ, bar start. (2) Loop brace over bars 1-2, play two loops: **Flags now** should gain `kCycleActive`; read **Cycle (loop)**. (3) Set 97 BPM and 7/8. (4) Paste the host report: `Get-Content $env:LOCALAPPDATA\Puncher\dev\host-report.txt`.
-- Record: the field values; whether `kCycleActive` appears; whether the fields follow tempo and time signature; the report text.
+#### L6: does Live keep calling the plug-in while stopped? Source: live11 §7. Status: awaiting user pass
+- **Why:** previewing a step with the transport stopped (R5) only works if
+  Live keeps calling the plug-in while stopped.
+- **Steps:** stop the transport (press Stop twice to return to the start).
+  Leave track B on Monitor **In**. Watch track B's MIDI meter and run `report`
+  twice.
+- **Expect:** this is a question, not a requirement. In mode G, while
+  stopped, the test figure plays an octave lower (C3 E3 G3 C4).
+- **Record:** does track B keep playing the lower figure (yes/no)? Are
+  **`callsStopped`** and **`notesOn`** / **`notesOff`** rising (yes/no each)?
 
-#### Editor never opened / open / closed (three rows, ID "-"). Source: live11 §9. Each: awaiting user pass
-- Steps: delete the plug-in from A, drag it on again, do not open the editor, play. Then open the editor and play. Then close it and play. (Live may keep the deleted device for Undo, so the new one can write `host-report-2.txt`; read the newest.)
-- Expect: report updates without the editor; question is whether B gets notes in each state.
-- Record: B gets notes yes/no for never opened, open, closed.
+#### L7: the timing information Live sends (three rows: fields, loop, tempo and time signature). Source: live11 §8. Each: awaiting user pass
+- **Steps:**
+  1. **Fields:** play with the loop off. Run `report` and copy
+     **`flagsLatest`**, **`flagsSeen`**, **`tempo`**, **`timeSig`**,
+     **`ppq`** and **`bar`**.
+  2. **Loop:** set the loop brace over bars 1-2, turn the loop on, and play
+     through two loops. Run `report`: **`flagsLatest`** should now include
+     `kCycleActive`, and **`cycle`** should read the loop's start and end.
+  3. **Tempo and time signature:** set the tempo to 97 BPM and the time
+     signature to 7/8, play, and run `report`.
+- **Record:** the values from step 1; whether `kCycleActive` appears and what
+  `cycle` reads; whether `tempo` and `timeSig` follow your change; paste the
+  full `report` output from step 3.
 
-#### L8 - freeze and export (two rows). Source: live11 §10. Each: awaiting user pass
-- Steps: (1) right-click A › **Freeze Track**; play: does B still get notes? Arm B, record 2 bars: anything? Unfreeze. (2) **File › Export Audio/Video**, Rendered Track **Keys** (or Master), 4 bars, real-time off; listen.
-- Record: B receives/records when A is frozen; the file contains the figure at the right tempo, yes/no.
+#### Editor never opened, open, closed (three rows; RESULTS.md gives them no ID, shown as "-"). Source: live11 §9. Each: awaiting user pass
+- **Steps:**
+  1. Delete the plug-in from track A, drag a fresh one on, don't open its
+     editor, and play.
+  2. Open the editor and play.
+  3. Close the editor and play.
+- **Expect:** `report` keeps updating in all three states, editor open or
+  not. In state 2 the editor's own pattern replaces the test figure: that's
+  expected.
+- **Record:** track B gets notes yes/no, for each of the three states.
 
-### L9, L10 and set save/reopen (Live): answered in mode N
+#### L8: freeze and export (two rows). Source: live11 §10. Each: awaiting user pass
+- Delete the plug-in and drag a fresh one onto track A first: the test figure
+  stopped when you opened the editor above.
+- **Freeze:** right-click track A › **Freeze Track**. Play: does track B
+  still get notes? Arm track B and record 2 bars: does the clip hold
+  anything? Then unfreeze track A.
+- **Export:** **File › Export Audio/Video**, Rendered Track **Keys** (or
+  Master), length 4 bars, **real-time** off. Listen to the file.
+- **Record:** freeze: track B plays and records yes/no. Export: the file
+  contains the figure at the right tempo yes/no.
 
-These three RESULTS.md rows were written for #422's status page; the React
-editor rows answer them, so they need no restart into mode P.
-- **L9 keys** = E3's result; **L9 DPI** = E5's result (copy them across). Only
-  if E1 fails (no React editor), run them on the status page: start Live in
-  mode P, click the **Typing test** box and type letters, numbers and Space;
-  then at 150 % scaling reopen the editor with and without **Auto-Scale
-  Plug-In Window**.
-- **Set save/reopen** = S1's restores/failures (copy them across).
+### L9, L10 and set save/reopen (Live): answered by mode N rows
+
+These three RESULTS.md rows were written for the old status page. The editor
+rows in mode N answer them, so you don't need mode P:
+- **L9 keys** = E3's result and **L9 DPI** = E5's result: copy them across.
+  Only if E1 fails (the editor doesn't appear), run them on the status page
+  instead: start Live in mode P, open the plug-in window, click the **Typing
+  test** box and type letters, numbers and Space; then set Windows display
+  scaling to 150 % and reopen the window with **Auto-Scale Plug-In Window**
+  on and off (right-click the device title bar).
+- **Set save/reopen** = S1's restores and failures: copy them across.
 - **L10** runs after E7 (below).
 
-### Mode N (Live, neither switch)
+### Mode N (Live, no switches)
 
-Build one pattern in the editor and keep it for T, R, P: voices 1-4 on MIDI channels 1-4, at least two voices playing notes, one step with a CC 1 envelope, one with CC 74, one with CC 20. Put a MIDI monitor (a Max for Live MIDI monitor, or any MIDI monitor VST) on B in front of the instrument. Read the host report after every row.
+Quit Live and start it normally (see "Start the host in the right mode").
 
-#### T1 - Start/stop (L6). Source: live11 §15.1. Status: awaiting user pass
-- Steps: arm B. Play from bar 1 for 2 bars, stop mid-note; repeat 3 times.
-- Expect: B plays the pattern from bar 1, silent at each stop with no hanging note, same notes at the same places each take; nothing sequenced while stopped.
-- Record: **callsStopped** rising while stopped; notes per take.
+**Set up once, for all mode N rows:** load Puncher on track A and route track
+B as in the Live setup. In the editor, build one pattern and keep it:
+voices 1-4 on MIDI channels 1-4; at least two voices playing notes; one step
+with a CC 1 envelope, one with a CC 74 envelope and one with a CC 20
+envelope. On track B, put a MIDI monitor in front of the synth (a Max for
+Live MIDI monitor, or any MIDI monitor VST) so you can see each message that
+arrives. Save the set. Run `report` after every row.
 
-#### T2 - Loop brace (L7). Source: live11 §15.2. Status: awaiting user pass
-- Steps: loop bars 1-2, play four passes.
-- Expect: every pass the same, no hanging note at the wrap.
-- Record: **loopWraps** rising (Live reports the cycle) or **seeks** rising (it does not; notes at the wrap may then be up to one buffer late).
+#### T1: start and stop (L6). Source: live11 §15.1. Status: awaiting user pass
+- **Steps:** arm track B. Play from bar 1 for 2 bars and stop in the middle
+  of a note. Do it 3 times.
+- **Expect:** each take, track B plays the pattern from bar 1, goes silent at
+  stop with no note left sounding, and plays the same notes at the same places.
+  Nothing plays while stopped.
+- **Record:** **`callsStopped`** rising while stopped; the notes in each take.
 
-#### T3 - Tempo automation (L7). Source: live11 §15.3. Status: awaiting user pass
-- Steps: draw a Song Tempo ramp 90 → 140 BPM over 4 bars (master track envelope), play.
-- Expect: notes follow the tempo, none doubled or missing. Record: **seeks** (must not rise during the ramp).
+#### T2: loop (L7). Source: live11 §15.2. Status: awaiting user pass
+- **Steps:** loop bars 1-2 and play four passes.
+- **Expect:** every pass is the same, with no note left sounding at the loop
+  point.
+- **Record:** **`loopWraps`** rising (Live reports the loop) or **`seeks`**
+  rising (it doesn't; then notes at the loop point may be up to one audio
+  buffer late).
 
-#### T4 - Time-signature change (L7). Source: live11 §15.4. Status: awaiting user pass
-- Steps: add a 7/8 marker at bar 3, play through it.
-- Expect: pattern carries on, no restart or gap (sequencing counts quarter notes). Record: gap/restart yes/no.
+#### T3: tempo automation (L7). Source: live11 §15.3. Status: awaiting user pass
+- **Steps:** on the Master track, draw a Song Tempo automation ramp from 90 to
+  140 BPM over 4 bars, then play.
+- **Expect:** the notes speed up with the tempo; none doubled or missing.
+- **Record:** **`seeks`** before and after; it must not rise during the ramp.
 
-#### T5 - Playhead jumps (L7). Source: live11 §15.5. Status: awaiting user pass
-- Steps: while playing, click elsewhere in the arrangement, jump to a locator, scrub.
-- Expect: no hanging note; the pattern restarts where the playhead lands. Record: **seeks** counts the jumps.
+#### T4: time-signature change (L7). Source: live11 §15.4. Status: awaiting user pass
+- **Steps:** add a 7/8 time-signature marker at bar 3 and play through it.
+- **Expect:** the pattern carries on with no restart or gap (Puncher counts
+  in quarter notes, not bars).
+- **Record:** gap or restart, yes/no.
 
-#### T6 - Export (L8). Source: live11 §15.6. Status: awaiting user pass
-- Steps: **File › Export Audio/Video**, bars 1-5, real-time off, rendered track B; compare with a real-time recording of the same bars.
-- Expect: the same notes. Record: **offline** was 1 during the export?
+#### T5: jumping the playhead (L7). Source: live11 §15.5. Status: awaiting user pass
+- **Steps:** while playing, click somewhere else in the arrangement, jump to
+  a locator, and drag the playhead.
+- **Expect:** no note left sounding; the pattern picks up from where the
+  playhead lands.
+- **Record:** **`seeks`** rises by one per jump.
 
-#### T7 - Freeze (L8). Source: live11 §15.7. Status: awaiting user pass
-- Steps: freeze A and play; then arm B and record from the frozen A.
-- Record: does B still get notes; do they match T1?
+#### T6: export (L8). Source: live11 §15.6. Status: awaiting user pass
+- **Steps:** **File › Export Audio/Video**, bars 1-5, real-time off, Rendered
+  Track = track B. Also record bars 1-5 of track B in real time, and compare
+  the two.
+- **Expect:** the same notes in both.
+- **Record:** same yes/no; was **`offline`** 1 during the export?
 
-#### R1 - Two-track routing (L3). Source: live11 §16.1. Status: awaiting user pass
-- Steps: play 4 bars; read the monitor. Arm B and record.
-- Expect: monitor shows the notes on channels 1-4, B's instrument plays them, the clip holds them. Record: **notesOn** rising.
+#### T7: freeze (L8). Source: live11 §15.7. Status: awaiting user pass
+- **Steps:** freeze track A and play; then arm track B and record from the
+  frozen track A.
+- **Record:** does track B still get notes, and do they match T1?
 
-#### R2 - One channel per track (L5). Source: live11 §16.2. Status: awaiting user pass
-- Steps: add tracks C and D, each **MIDI From** track A › Puncher. Can a track's lower chooser pick one channel (e.g. "Ch. 2")? If yes set C to channel 1, D to channel 2.
-- Expect: if channels are offered, each gets only its voice. If not, record what Live offers and fall back to one multitimbral instrument or a channel filter on B.
+#### R1: two-track routing (L3). Source: live11 §16.1. Status: awaiting user pass
+- **Steps:** play 4 bars and read the MIDI monitor. Then arm track B and
+  record.
+- **Expect:** the monitor shows notes on channels 1-4, the synth plays them,
+  and the recorded clip holds them.
+- **Record:** **`notesOn`** rising; what the monitor showed.
 
-#### R3 - Recording A's clip into a pattern (notes only). Source: live11 §16.3. Status: awaiting user pass
-- Steps: put a MIDI clip with a few notes on A. In the editor press Record, play the clip with the transport running. Undo. Repeat with the transport stopped and a keyboard (computer or MIDI) into A.
-- Expect: notes land in the record target steps; undo removes the take in one go.
-- Record: **inputNotes** rising. CC input (the sweep, **inputCCs**) is not supported in this build (user decision pending) and is not tested here.
+#### R2: one channel per track (L5). Source: live11 §16.2. Status: awaiting user pass
+- **Steps:** add tracks C and D, each with **MIDI From** track A › Puncher.
+  Check whether the lower chooser can pick a single channel (for example
+  "Ch. 2"). If it can, set C to channel 1 and D to channel 2.
+- **Expect:** if channels are offered, each track plays only its voice.
+- **Record:** what Live offers. If it offers no channel choice, say so; the
+  fallback is one multitimbral synth, or a channel filter on track B.
 
-#### R4 - Recording the plug-in's output onto B. Source: live11 §16.4. Status: awaiting user pass
-- Steps: arm B, record 4 bars while playing. Expect: same notes, channels and CC lanes as R1; no hanging notes at the clip end.
+#### R3: recording track A's clip into a pattern (notes only). Source: live11 §16.3. Status: awaiting user pass
+- **Steps:**
+  1. Put a MIDI clip with a few notes on track A.
+  2. In the editor press **Record**, start the transport and let the clip
+     play. Then press Ctrl+Z in the editor.
+  3. Repeat with the transport stopped, playing the notes from a keyboard
+     (Live's computer MIDI keyboard or a MIDI keyboard) into track A.
+- **Expect:** the notes land in the steps the editor is recording into; one
+  undo removes the whole take.
+- **Record:** **`inputNotes`** rising. CC input (**`inputCCs`**) isn't
+  supported in this build, so it isn't tested.
 
-#### R5 - Audition while stopped (L6). Source: live11 §16.5. Status: awaiting user pass
-- Steps: transport stopped, click a step's audition in the editor; click another step quickly; start the transport mid-audition.
-- Expect: B plays the step once and stops at its end; the second click cuts the first; starting the transport stops it at once. If nothing sounds, Live does not call `process` while stopped (L6): record that.
-- Record: **auditionsStarted** / **auditionsEnded**.
+#### R4: recording the plug-in's output onto track B. Source: live11 §16.4. Status: awaiting user pass
+- **Steps:** arm track B and record 4 bars while playing.
+- **Expect:** the same notes, channels and CC lanes as R1; no note left
+  sounding at the end of the clip.
 
-#### R6 - Panic. Source: live11 §16.6. Status: awaiting user pass
-- Steps: while playing with a long note sounding, press the editor's panic.
-- Expect: every note on B stops; the monitor shows note-offs, then All Notes Off (CC 123) on each channel the pattern used; silent until you start, seek or loop. Record: **allNotesOffSent**.
+#### R5: previewing a step while stopped (L6). Source: live11 §16.5. Status: awaiting user pass
+- **Steps:** with the transport stopped, click a step's preview (audition)
+  control in the editor; quickly click another step's; then start the
+  transport while a preview is sounding.
+- **Expect:** track B plays the step once and stops at its end; the second
+  click cuts off the first; starting the transport stops the preview at once.
+  If nothing sounds, Live doesn't call the plug-in while stopped (see L6):
+  record that.
+- **Record:** **`auditionsStarted`** and **`auditionsEnded`**.
 
-#### R7 - CC numbers and message types arriving on B (L4). Source: live11 §16.7. Status: awaiting user pass
-- Steps: play the step with the CC 1, 74 and 20 envelopes; read the monitor.
-- Expect: list which CC numbers B shows and compare with **ccNumbersSent**; list other message types besides notes and CCs (none are sent: no program, pitch bend or aftertouch). Do CCs arrive with values and channels unchanged?
-- Record: both lists. Any CC fallback is a decision (PLAN.md, Open decisions), not a plug-in fix.
+#### R6: panic. Source: live11 §16.6. Status: awaiting user pass
+- **Steps:** while playing, with a long note sounding, press the editor's
+  panic button.
+- **Expect:** every note on track B stops. The monitor shows note-offs, then
+  All Notes Off (CC 123) on each channel the pattern used. It stays silent
+  until you press Play, jump the playhead, or the loop wraps.
+- **Record:** **`allNotesOffSent`**.
 
-#### R8 - Recording with the editor closed (notes only). Source: live11 §16.8. Status: awaiting user pass
-- Steps: press Record in the editor, close the plug-in window, play A's clip with the transport running, reopen the window. Then repeat, but save the set before reopening and reload it.
-- Expect: first run, still recording and the notes land as in R3 (up to 2048 messages held while closed; more count as **inputOverflow**). Second run, the take is expected to be missing (README "Host MIDI"). Record both.
+#### R7: which CCs and message types reach track B (L4). Source: live11 §16.7. Status: awaiting user pass
+- **Steps:** play the steps that have the CC 1, 74 and 20 envelopes and read
+  the MIDI monitor.
+- **Expect:** compare the CC numbers the monitor shows with
+  **`ccNumbersSent`**. The plug-in sends only notes and CCs (no program
+  change, pitch bend or aftertouch). The CC values and channels should arrive
+  unchanged.
+- **Record:** the CC numbers seen; any other message types seen. If some CCs
+  are missing, the fallback is a decision in PLAN.md's Open decisions, not a
+  plug-in fix.
 
-#### P1 - Configure list. Source: live11 §17.1. Status: awaiting user pass
-- Steps: click the device's *Configure* button; touch each control in the editor (Hold, Sync, Flip, Transpose, four mutes, solo, accent in Settings).
-- Expect: Hold, Sync, Flip, Transpose, Mute 1-4 (Off/On), Solo (Off, Voice 1-4), Accent (1-64 vel, default 20); nothing else, no "Bypass". Record: exactly what Live lists.
+#### R8: recording with the editor closed (notes only). Source: live11 §16.8. Status: awaiting user pass
+- **Steps:**
+  1. Press **Record** in the editor, close the plug-in window, play track A's
+     clip with the transport running, then reopen the window.
+  2. Repeat, but this time save the set before reopening the window, then
+     reload the set.
+- **Expect:** run 1: it was still recording and the notes landed as in R3.
+  Up to 2048 messages are held while the window is closed; beyond that, the
+  extra ones are counted in **`inputOverflow`**. Run 2: the take is expected
+  to be lost (see the plug-in README, "Host MIDI").
+- **Record:** what happened in each run.
 
-#### P2 - Recording automation from the editor. Source: live11 §17.2. Status: awaiting user pass
-- Steps: Automation Arm, play, toggle Mute 2 and drag Accent in the editor; Ctrl+Z.
-- Expect: lanes for both with the moves where made; **hostGestures** rises once per change; undo removes a move.
+#### P1: the parameters Live offers. Source: live11 §17.1. Status: awaiting user pass
+- **Steps:** click **Configure** on the device's title bar, then touch each
+  control in the editor: Hold, Sync, Flip, Transpose, the four mutes, Solo,
+  and Accent (in Settings). Click **Configure** again to finish.
+- **Expect:** the device lists exactly Hold, Sync, Flip, Transpose, Mute 1-4
+  (Off/On), Solo (Off, Voice 1-4) and Accent (1-64 velocity, default 20).
+  Nothing else, and no "Bypass".
+- **Record:** exactly what Live lists.
 
-#### P3 - Playback. Source: live11 §17.3. Status: awaiting user pass
-- Steps: play the recorded lanes with the editor open; draw a lane turning Mute 1 on and off within one beat.
-- Expect: editor follows; voice 2 falls silent and returns per the lane; no new automation while not armed (**hostGestures** does not rise); notes inside the Mute 1 gap are muted.
+#### P2: recording automation from the editor. Source: live11 §17.2. Status: awaiting user pass
+- **Steps:** turn on **Automation Arm**, play, toggle Mute 2 and drag Accent
+  in the editor. Then press Ctrl+Z.
+- **Expect:** Live draws automation lanes for both, with the changes where
+  you made them; **`hostGestures`** rises once per change; undo removes a
+  change.
 
-#### P4 - Save and reopen. Source: live11 §17.4. Status: awaiting user pass
-- Steps: save with parameters off defaults and lanes in place; close; reopen. Expect: values and lanes back; playback matches P3.
+#### P3: automation playback. Source: live11 §17.3. Status: awaiting user pass
+- **Steps:** turn off Automation Arm. Play the lanes from P2 with the editor
+  open. Then draw a Mute 1 lane that turns on and off again within one beat.
+- **Expect:** the editor's controls follow the lanes; voice 2 goes silent and
+  comes back as its lane says; no new automation is written (**`hostGestures`**
+  doesn't rise); notes inside the short Mute 1 gap are muted.
 
-#### P5 - Editor closed. Source: live11 §17.5. Status: awaiting user pass
-- Steps: close the plug-in window and play the lanes; reopen. Expect: B follows the lanes (mutes, accent); the window shows current values.
+#### P4: save and reopen. Source: live11 §17.4. Status: awaiting user pass
+- **Steps:** with parameters changed from their defaults and the lanes in
+  place, save the set, close it, and reopen it.
+- **Expect:** the values and lanes are back, and playback matches P3.
 
-#### P6 - Offline export (L8). Source: live11 §17.6. Status: awaiting user pass
-- Steps: Export Audio/Video (or freeze A) with lanes active. Expect: notes match a real-time recording of B over the same bars, muted gaps included; **offline** = 1. Record also **paramChanges**, **paramSplits**, **hostGestures** after P1-P6.
+#### P5: automation with the editor closed. Source: live11 §17.5. Status: awaiting user pass
+- **Steps:** close the plug-in window and play the lanes; then reopen it.
+- **Expect:** track B follows the lanes (mutes, accent) with the window
+  closed; when reopened, the window shows the current values.
 
-#### S1 - Reopen with the editor never opened. Source: live11 §13.3. Status: awaiting user pass
-- Steps: in the editor change the tempo, three steps and a voice's rhythm (Presets), turn on Flip, close the editor; play and note what B plays. Save, close Live, reopen the set; do not open the editor. Read the host report. Play. Then open the editor.
-- Expect: restores ≥ 1, failures 0, `stateError` empty; B plays what it did before saving (a restored set starts from its saved seed); the edits are in the editor. Record: which build you used.
+#### P6: offline export with automation (L8). Source: live11 §17.6. Status: awaiting user pass
+- **Steps:** export with **File › Export Audio/Video** (or freeze track A)
+  with the lanes active.
+- **Expect:** the notes match a real-time recording of track B over the same
+  bars, muted gaps included; **`offline`** is 1.
+- **Record:** also **`paramChanges`**, **`paramSplits`** and
+  **`hostGestures`** after P1-P6.
 
-#### S2 - Live device preset. Source: live11 §13.4. Status: awaiting user pass
-- Steps: save a preset (save icon in the device title bar). Insert it on a new MIDI track (browser, User Library); open its editor. Load another Puncher preset onto that device while playing.
-- Expect: same patch; no stuck notes on its track B.
+#### S1: reopening a saved set without opening the editor. Source: live11 §13.3. Status: awaiting user pass
+- **Steps:**
+  1. In the editor, change the tempo, three steps and one voice's rhythm
+     (Presets), and turn on Flip. Close the editor.
+  2. Play, and note what track B plays.
+  3. Save the set, quit Live, start Live again in mode N and reopen the set.
+     Don't open the editor.
+  4. Run `report`, then play. Then open the editor.
+- **Expect:** **`stateRestores`** is 1 or more, **`stateRestoreFailures`** is
+  0 and **`stateError`** is empty; track B plays what it played before saving
+  (a reopened set starts from its saved random seed); the editor shows your
+  changes.
+- **Record:** the three values; whether playback matched; the `build` value.
 
-#### S3 - Duplicated track. Source: live11 §13.5. Status: awaiting user pass
-- Steps: Ctrl+D on the Puncher track. Expect: both play the same; an edit in one editor stays out of the other.
+#### S2: Live device preset. Source: live11 §13.4. Status: awaiting user pass
+- **Steps:** save a device preset (the save icon on the device title bar).
+  Load it from the browser (**User Library**) onto a new MIDI track and open
+  its editor. Then, while playing, load a different Puncher preset onto that
+  device.
+- **Expect:** the preset brings the same pattern; switching presets while
+  playing leaves no note stuck on its track B.
 
-#### S4 - Corrupt chunk. Source: live11 §13.6. Status: awaiting user pass
-- Steps: save a copy as `corrupt.als` (a gzip of XML: rename to `.gz`, unzip with 7-Zip), find the Puncher `<ProcessorState>` hex string, change two hex digits in the middle, zip back as `corrupt.als`, open it. Skip and say so if the hex is not found.
-- Expect: no crash; the Puncher loads with a fresh state (default patch); the report shows a failure with a `stateError` (e.g. "checksum mismatch").
+#### S3: duplicated track. Source: live11 §13.5. Status: awaiting user pass
+- **Steps:** select the Puncher track and press Ctrl+D.
+- **Expect:** both tracks play the same; an edit in one copy's editor doesn't
+  appear in the other.
 
-#### E1 - Offline load. Source: live11 §14.1. Status: awaiting user pass
-- Steps: turn the network off first; open the editor. Expect: the React editor (step grid, voice lanes), not an error screen. Record: load time. Turn the network back on after.
+#### S4: damaged saved data. Source: live11 §13.6. Status: awaiting user pass
+- **Steps:**
+  1. **File › Save Live Set As** `corrupt.als`.
+  2. A `.als` file is gzip-compressed XML. Rename it to `corrupt.gz` and
+     extract it with 7-Zip.
+  3. In the extracted XML, find the Puncher device's `<ProcessorState>` hex
+     string. Change two hex digits in the middle.
+  4. Compress it back with 7-Zip (gzip format), name it `corrupt.als`, and
+     open it in Live.
+  If you can't find the hex string, skip the row and say so.
+- **Expect:** no crash; Puncher loads with a fresh default pattern; `report`
+  shows **`stateRestoreFailures`** of 1 or more and a **`stateError`** such as
+  "checksum mismatch".
 
-#### E2 - Focus. Source: live11 §14.2. Status: awaiting user pass
-- Steps: click a step, press Tab a few times; click Live's arrangement, then back into the editor.
-- Expect: a focus ring moves through the controls and stays inside the editor. Record: does the editor get the keys again?
+#### E1: the editor loads with no network. Source: live11 §14.1. Status: awaiting user pass
+- **Steps:** turn the network off (Wi-Fi off or cable out), then open the
+  editor.
+- **Expect:** the Puncher editor (step grid, voice lanes), not an error or
+  blank screen.
+- **Record:** roughly how long it took to appear. Turn the network back on.
 
-#### E3 - Keys Live takes. Source: live11 §14.3. Status: awaiting user pass
-- Steps: with Live's computer MIDI keyboard on, then off, try in the editor: letters and digits in the patch name field, Space, Backspace/Delete, arrows, Enter/Escape in a dialog, Ctrl+Z / Ctrl+Shift+Z.
-- Record: which reach the editor and which Live takes (each one Live takes needs an on-screen alternative).
+#### E2: keyboard focus. Source: live11 §14.2. Status: awaiting user pass
+- **Steps:** click a step, press Tab a few times; click Live's arrangement
+  view, then click back into the editor and press Tab again.
+- **Expect:** a visible focus ring moves through the editor's controls and
+  stays inside the editor.
+- **Record:** does the editor get the keys again after you click back in?
 
-#### E4 - Resize. Source: live11 §14.4. Status: awaiting user pass
-- Steps: drag the window edge or corner smaller and larger. Expect: layout reflows (phone layout below ~640 px wide); nothing cut off or blank. Record: does Live allow resizing at all?
+#### E3: which keys Live keeps for itself. Source: live11 §14.3. Status: awaiting user pass
+- **Steps:** with Live's computer MIDI keyboard on (the keyboard button at the
+  top right, or press M), then off, try in the editor: letters and digits in
+  the patch name field, Space, Backspace and Delete, the arrow keys, Enter and
+  Escape in a dialog, Ctrl+Z and Ctrl+Shift+Z.
+- **Record:** which keys reach the editor and which Live takes instead. Each
+  key Live takes needs an on-screen alternative in the editor.
 
-#### E5 - 150 % DPI. Source: live11 §14.5. Status: awaiting user pass
-- Steps: at 150 % scaling open the editor with and without **Auto-Scale Plug-In Window**. Expect: text crisp, window the right size, clicks land at the pointer.
+#### E4: resizing. Source: live11 §14.4. Status: awaiting user pass
+- **Steps:** drag the plug-in window's edge or corner smaller, then larger.
+- **Expect:** the layout rearranges to fit (a phone-style layout below about
+  640 px wide); nothing is cut off or blank.
+- **Record:** does Live let you resize the window at all?
 
-#### E6 - Close and reopen. Source: live11 §14.6. Status: awaiting user pass
-- Steps: change tempo and a step, close and reopen the editor. Repeat while playing; open and close it 10 times quickly.
-- Expect: edits still there; B's notes never stop or stutter.
+#### E5: 150 % display scaling. Source: live11 §14.5. Status: awaiting user pass
+- **Steps:** set Windows display scaling to 150 % (**Settings › System ›
+  Display › Scale**). Open the editor with **Auto-Scale Plug-In Window** on,
+  then off (right-click the device title bar).
+- **Expect:** text is sharp, the window is the right size, and clicks land
+  where the pointer is.
 
-#### E7 - Two instances. Source: live11 §14.7. Status: awaiting user pass
-- Steps: add a second Puncher on another MIDI track, open both editors. Expect: an edit in one does not appear in the other.
+#### E6: closing and reopening the editor. Source: live11 §14.6. Status: awaiting user pass
+- **Steps:** change the tempo and a step, close the editor and reopen it. Do
+  it again while playing. Then open and close it 10 times quickly while
+  playing.
+- **Expect:** your changes are still there; track B's notes never stop or
+  stutter.
 
-#### L10 - WebView2 data folder. Source: live11 §12. Status: awaiting user pass
-- Steps (the editor has been opened by now):
+#### E7: two copies of the plug-in. Source: live11 §14.7. Status: awaiting user pass
+- **Steps:** add a second Puncher on another MIDI track and open both
+  editors.
+- **Expect:** an edit in one doesn't appear in the other.
+
+#### L10: where the editor stores its browser data. Source: live11 §12. Status: awaiting user pass
+- **Steps:** run, in PowerShell:
 ```powershell
 Test-Path $env:LOCALAPPDATA\Puncher\dev\WebView2
 Get-ChildItem "E:\ProgramData\Ableton\Live 11 Suite\Program" -Filter *WebView2*
 ```
-- Expect: `True`, and nothing listed beside Live's exe. Record: both outputs.
+- **Expect:** the first prints `True`; the second lists nothing (the plug-in
+  mustn't create files next to Live's program).
+- **Record:** both outputs.
 
-#### E8 - Editor never in the timing path (RESULTS.md: "Bypass and unload" section). Source: live11 §14.8. Status: awaiting user pass
-- Steps: while playing, drag the editor window around and resize it for 10 seconds. Expect: B's notes keep time.
+#### E8: the editor never affects timing (in RESULTS.md's "Bypass and unload" section). Source: live11 §14.8. Status: awaiting user pass
+- **Steps:** while playing, drag the editor window around and resize it for
+  10 seconds.
+- **Expect:** track B's notes stay in time.
 
-#### B1-B4 - Bypass, unload and many instances (new in #431; RESULTS.md section "Bypass and unload"). Each: awaiting user pass
-HostSmokeTest checks the plug-in's side of each (budgets.md, validator/default.txt). These rows ask what Live does.
-- **B1 Device off while notes sound.** Steps: play a clip with long notes; click Puncher's device on/off button (Deactivate) mid-note; wait 2 bars; turn it on. Expect: no note keeps sounding on B after it is off or after it comes back; playback resumes in time. Record: whether B's held note stopped when you turned it off (Live's doing, not the plug-in's), and **forcedNoteOffs** in the host report (expect 0).
-- **B2 Remove while playing.** Steps: play; delete the Puncher device (or its track); then undo. Expect: no crash; no note stuck on B; after undo it plays the same pattern again. Record: what B did, and the report's state lines after undo.
-- **B3 Unload and reload.** Steps: save the set; close it (File › New Live Set); reopen the set; play. Repeat 3 times. Expect: the pattern and controls come back each time; no crash; Live's memory (Task Manager) does not climb per cycle. Record: memory before and after the 3 cycles.
-- **B4 Eight instances.** Steps: eight MIDI tracks, each with Puncher playing a different pattern (the demo, or edits of it) into its own instrument track, at your normal buffer size, 5 minutes. Expect: no dropouts or stuck notes; Live's CPU meter barely moves for Puncher. Record: buffer size, sample rate, Live's CPU meter, any dropout.
+#### B1-B4: device off, removal, reload and many copies (#431; RESULTS.md section "Bypass and unload"). Each: awaiting user pass
+The automated host test already checks the plug-in's side of these
+(budgets.md, validator/default.txt). These rows check what Live does.
+- **B1, device off while notes sound.** Play a clip with long notes. Mid-note,
+  click Puncher's device on/off button. Wait 2 bars, then turn it back on.
+  - Expect: no note keeps sounding on track B while it's off or after it comes
+    back; playback resumes in time.
+  - Record: whether track B's held note stopped when you turned the device off
+    (Live does that, not the plug-in), and **`forcedNoteOffs`** (expect 0).
+- **B2, removing it while playing.** Play, delete the Puncher device (or its
+  track), then press Ctrl+Z.
+  - Expect: no crash; no note stuck on track B; after undo it plays the same
+    pattern again.
+  - Record: what track B did, and `report` after the undo.
+- **B3, closing and reopening the set.** Save the set, **File › New Live
+  Set**, reopen the saved set, play. Do it 3 times.
+  - Expect: the pattern and controls come back each time; no crash; Live's
+    memory in Task Manager doesn't grow with each cycle.
+  - Record: Live's memory before and after the 3 cycles.
+- **B4, eight copies.** Eight MIDI tracks, each with Puncher playing a
+  different pattern (the demo, or edits of it) into its own synth track, at
+  your normal buffer size, for 5 minutes.
+  - Expect: no audio dropouts or stuck notes; Live's CPU meter barely moves
+    because of Puncher.
+  - Record: buffer size, sample rate, Live's CPU meter reading, any dropout.
 
 ---
 
 ## Part 3. REAPER, remaining rows
 
-Same host report fields as Part 2. REAPER pass is diagnostic; release support is decided by Live.
+The steps match Part 2, and so do the `report` fields. The REAPER pass is for
+diagnosis only: whether a release supports a host is decided by Live.
 
-### Mode G (REAPER, `PUNCHER_TEST_GENERATOR=1`)
+### Still in mode G (REAPER)
 
-#### L5 - one channel per instrument. Source: reaper §6. Status: awaiting user pass
-- Steps: change the send's MIDI from **All → All** to **1 → All**; add sends to tracks 3 and 4 (each ReaSynth) with **2 → All** and **3 → All**.
-- Record: does each track play only its own note (60, 64, 67)?
+Start REAPER in mode G and use the project from the REAPER setup, with a
+plug-in whose window hasn't been opened.
 
-#### L6 - `process` while stopped. Source: reaper §7. Status: awaiting user pass
-- Steps: stop playback. Does track 2 keep playing the figure an octave lower? If nothing sounds, enable record-arm monitoring on track 2 and retry, and note it. Watch **Transport stopped** and **Notes on / off** in the editor.
+#### L5: one MIDI channel per instrument track. Source: reaper §6. Status: awaiting user pass
+- **Steps:** change the track 1 → track 2 send's MIDI from **All → All** to
+  **1 → All**. Add tracks 3 and 4, each with ReaSynth, and sends from track 1
+  with MIDI **2 → All** and **3 → All**.
+- **Record:** does each track play only its own note (60, 64, 67)?
 
-#### L7 - ProcessContext fields (three rows: fields, loop, tempo/time signature). Source: reaper §8. Each: awaiting user pass
-- Steps: copy **Flags now / ever seen**, tempo, time sig, PPQ, bar start. Turn on **Repeat** with a 2-bar time selection, play two loops: record **Cycle (loop)** and whether `kCycleActive` appears. Change tempo to 97 and time signature to 7/8. Paste `Get-Content $env:LOCALAPPDATA\Puncher\dev\host-report.txt`.
+#### L6: does REAPER keep calling the plug-in while stopped? Source: reaper §7. Status: awaiting user pass
+- **Steps:** stop playback. Does track 2 keep playing the figure an octave
+  lower? If nothing sounds, turn on record-arm monitoring on track 2, try
+  again, and note that you did. Run `report` twice.
+- **Record:** plays while stopped yes/no; **`callsStopped`** and
+  **`notesOn`** / **`notesOff`** rising yes/no.
 
-#### Notes with editor never opened / open / closed (ID "-", one row). Source: reaper §9. Status: awaiting user pass
-- Steps: remove and re-add the plug-in without opening its window, play (notes on track 2?); open the FX window, play; close it, play.
+#### L7: the timing information REAPER sends (three rows). Source: reaper §8. Each: awaiting user pass
+- **Steps:** as Live's L7: copy **`flagsLatest`**, **`flagsSeen`**,
+  **`tempo`**, **`timeSig`**, **`ppq`** and **`bar`** while playing. Make a
+  2-bar time selection, turn on **Repeat**, play two loops, and record
+  **`cycle`** and whether `kCycleActive` appears. Set the tempo to 97 and the
+  time signature to 7/8, and paste the full `report` output.
 
-#### L8 - Offline render. Source: reaper §10. Status: awaiting user pass
-- Steps: **File › Render**, source **Master mix**, bounds **Time selection** (4 bars), **Full-speed offline**. Listen. If the figure is missing or at the wrong tempo, repeat with **1x offline** and record both.
+#### Notes with the editor never opened, open, closed (one row; RESULTS.md gives it no ID, shown as "-"). Source: reaper §9. Status: awaiting user pass
+- **Steps:** remove the plug-in and add it again without opening its window,
+  and play (does track 2 get notes?). Open the FX window, play. Close it,
+  play.
+- **Record:** track 2 gets notes yes/no in each state.
 
-### L9, L10 and project save/reopen (REAPER): answered in mode N
+#### L8: offline render. Source: reaper §10. Status: awaiting user pass
+- **Steps:** re-add a fresh plug-in first (opening the window above stopped
+  the figure). **File › Render**: source **Master mix**, bounds **Time
+  selection** (4 bars), **Full-speed offline**. Listen to the file. If the
+  figure is missing or at the wrong tempo, render again with **1x offline**.
+- **Record:** the result of each render you did.
 
-As in Live: **L9** = E3 and E5's results (only if E1 fails, run it on the
+### L9, L10 and project save/reopen (REAPER): answered by mode N rows
+
+As in Live: **L9** = E3's and E5's results. Only if E1 fails, run L9 on the
 status page in mode P: type in the **Typing test** box, try the FX window's
-**+** menu › **Send all keyboard input to plug-in**, and check 150 %
-scaling); **project save/reopen** = S1's restores/failures; **L10** runs
-after E1-E7 (below).
+**+** menu › **Send all keyboard input to plug-in**, and check 150 % scaling.
+**Project save/reopen** = S1's restores and failures. **L10** runs after
+E1-E7 (below).
 
-### Mode N (REAPER, neither switch)
+### Mode N (REAPER, no switches)
 
-Build the same pattern as the Live Mode N block (voices on channels 1-4, notes on two voices, CC 1 / 74 / 20 envelopes). Track 2 gets track 1's MIDI through the send; put **ReaControlMIDI** on track 2 with **Show log** open as the MIDI monitor.
+Quit REAPER and start it normally. Build the same pattern as Live's mode N
+setup (voices 1-4 on channels 1-4, notes on two voices, CC 1, 74 and 20
+envelopes). Track 2 gets track 1's MIDI through the send. Add
+**ReaControlMIDI** to track 2 before ReaSynth and click **Show log**: that's
+the MIDI monitor for these rows.
 
-#### T1 Start/stop (L6) · T2 Loop (L7) · T3 Tempo automation (L7) · T4 Time signature (L7) · T5 Playhead jumps (L7). Source: reaper §15.1-5. Each: awaiting user pass
-- T1: play from the start, stop mid-note, 3 times. Expect same notes each take, no hanging note, nothing while stopped.
-- T2: 2-bar time selection, **Repeat** on, four passes. Expect every pass the same, no hanging note at the wrap. Record **loopWraps** (cycle reported) or **seeks** (not).
-- T3: tempo envelope ramp 90 → 140 over 4 bars. Expect notes follow, none doubled or missing; **seeks** does not rise.
-- T4: 7/8 marker at bar 3. Expect no restart or gap.
-- T5: click in the ruler while playing, jump to markers. Expect no hanging note, restarts where it lands, **seeks** counts the jumps.
+#### T1-T5: start/stop (L6), loop (L7), tempo automation (L7), time signature (L7), jumping the playhead (L7). Source: reaper §15.1-5. Each: awaiting user pass
+- **T1:** play from the start and stop mid-note, 3 times. Expect the same
+  notes each take, no note left sounding, nothing while stopped.
+- **T2:** make a 2-bar time selection, turn on **Repeat**, play four passes.
+  Expect every pass the same, no note left sounding at the loop point. Record
+  **`loopWraps`** (REAPER reports the loop) or **`seeks`** (it doesn't).
+- **T3:** draw a tempo envelope ramp from 90 to 140 over 4 bars. Expect the
+  notes to follow, none doubled or missing; **`seeks`** doesn't rise.
+- **T4:** add a 7/8 marker at bar 3. Expect no restart or gap.
+- **T5:** click in the ruler while playing and jump to markers. Expect no
+  note left sounding, the pattern picks up where the playhead lands, and
+  **`seeks`** rises by one per jump.
 
-#### T6 Render (L8) · T7 Freeze (L8). Source: reaper §15.6-7. Each: awaiting user pass
-- T6: **File › Render** bars 1-5, **Full-speed offline**, with track 2's instrument. Expect the same notes as a real-time recording; **offline** = 1.
-- T7: freeze track 1 (**Track › Freeze tracks**), play: does track 2 still get notes? Also try **Apply track FX to items as new take (MIDI output)** on track 1; compare its MIDI with T1.
+#### T6, T7: render (L8) and freeze (L8). Source: reaper §15.6-7. Each: awaiting user pass
+- **T6:** **File › Render** bars 1-5, **Full-speed offline**, including track
+  2's synth. Expect the same notes as a real-time recording; **`offline`** is
+  1.
+- **T7:** freeze track 1 (**Track › Freeze tracks**) and play: does track 2
+  still get notes? Also try **Apply track FX to items as new take (MIDI
+  output)** on track 1, and compare its MIDI with T1.
 
-#### R1 Two-track routing (L3) · R2 Per-channel sends (L5). Source: reaper §16.1-2. Each: awaiting user pass
-- R1: play 4 bars. Expect the log shows notes on channels 1-4 and ReaSynth plays them.
-- R2: add tracks 3 and 4, each with a send from track 1 whose MIDI is set to one source channel (1 and 2). Expect each gets only its voice.
+#### R1, R2: two-track routing (L3) and per-channel sends (L5). Source: reaper §16.1-2. Each: awaiting user pass
+- **R1:** play 4 bars. Expect the log to show notes on channels 1-4, and
+  ReaSynth to play them.
+- **R2:** add tracks 3 and 4, each with a send from track 1 whose MIDI is set
+  to one source channel (1 and 2). Expect each to play only its voice.
 
-#### R3 Recording track 1's item (notes only) · R4 Plug-in output. Source: reaper §16.3-4. Each: awaiting user pass
-- R3: a MIDI item with notes on track 1; press Record in the editor and play it with the transport running, then again stopped with a keyboard into track 1. Expect notes land in the record target; undo removes the take. Record **inputNotes**. CC input (the sweep, **inputCCs**) is not supported in this build (user decision pending); not tested.
-- R4: track 1's **Record: output (MIDI)** for 4 bars. Expect the take matches R1, no hanging notes.
+#### R3, R4: recording track 1's item into a pattern (notes only), and recording the plug-in's output. Source: reaper §16.3-4. Each: awaiting user pass
+- **R3:** put a MIDI item with notes on track 1. Press **Record** in the
+  editor and play the item with the transport running; then again with the
+  transport stopped, playing a keyboard into track 1. Expect the notes to land
+  in the steps being recorded, and one undo to remove the take. Record
+  **`inputNotes`**. CC input (**`inputCCs`**) isn't supported in this build,
+  so it isn't tested.
+- **R4:** record track 1's **Record: output (MIDI)** for 4 bars. Expect the
+  recording to match R1, with no note left sounding.
 
-#### R5 Audition while stopped (L6) · R6 Panic. Source: reaper §16.5-6. Each: awaiting user pass
-- R5: audition a step while stopped. Expect it plays once; another step cuts it; play cuts it. Nothing while stopped means REAPER is not processing the track while stopped: record it. Record **auditionsStarted** / **auditionsEnded**.
-- R6: panic while playing. Expect note-offs, then CC 123 on each used channel in the log; silent until play, seek or loop. Record **allNotesOffSent**.
+#### R5, R6: previewing a step while stopped (L6), and panic. Source: reaper §16.5-6. Each: awaiting user pass
+- **R5:** with playback stopped, preview a step in the editor. Expect it to
+  play once; previewing another step cuts it off; pressing Play cuts it off.
+  If nothing sounds, REAPER isn't calling the plug-in while stopped: record
+  that. Record **`auditionsStarted`** and **`auditionsEnded`**.
+- **R6:** press panic while playing. Expect note-offs, then CC 123 on each
+  channel used, in the log; silence until Play, a jump or a loop. Record
+  **`allNotesOffSent`**.
 
-#### R7 CC numbers and message types (L4) · R8 Recording with the editor closed. Source: reaper §16.7-8. Each: awaiting user pass
-- R7: which CC numbers the log shows vs **ccNumbersSent**; any other message types (none expected besides notes and CCs).
-- R8: press Record, close the FX window, play R3's item (notes), reopen. Expect still recording and the take landed. Repeat, saving the project before reopening and reloading it: the take is expected to be missing (README "Host MIDI").
+#### R7, R8: which CCs and message types arrive (L4), and recording with the editor closed. Source: reaper §16.7-8. Each: awaiting user pass
+- **R7:** compare the CC numbers in the log with **`ccNumbersSent`**, and list
+  any other message types (none expected besides notes and CCs).
+- **R8:** press **Record**, close the FX window, play R3's item, reopen the
+  window. Expect it was still recording and the take landed. Repeat, but save
+  the project before reopening the window and then reload the project: the
+  take is expected to be lost (plug-in README, "Host MIDI").
 
-#### P1-P6 Parameters and envelopes. Source: reaper §17. Six rows, each: awaiting user pass
-- P1: FX window **Param** menu (or the track's envelope button). Expect Hold, Sync, Flip, Transpose, Mute 1-4 (Off/On), Solo (Off, Voice 1-4), Accent (1-64 vel, default 20), nothing else. Record exactly what REAPER lists.
-- P2: automation mode Write (then Touch and Latch), play, toggle Mute 2 and change the accent in the editor. Expect envelopes record the moves; **hostGestures** rises once per change; undo removes a move.
-- P3: mode Read. Expect the editor follows, voice 2 silent where the envelope says, no new points written. A Mute 1 envelope on and off within one beat mutes the notes in the gap.
-- P4: save and reopen. Expect values and envelopes back; playback matches P3.
-- P5: close the FX window and play. Expect envelopes still apply; reopening shows current values.
-- P6: render (or freeze) with envelopes. Expect notes match a real-time take, gaps included; **offline** = 1. Record **paramChanges**, **paramSplits**, **hostGestures**.
+#### P1-P6: parameters and automation envelopes. Source: reaper §17. Six rows, each: awaiting user pass
+- **P1:** open the FX window's **Param** menu (or the track's envelope
+  button). Expect exactly Hold, Sync, Flip, Transpose, Mute 1-4 (Off/On), Solo
+  (Off, Voice 1-4) and Accent (1-64 velocity, default 20), nothing else.
+  Record exactly what REAPER lists.
+- **P2:** set the track's automation mode to **Write** (then try **Touch** and
+  **Latch**), play, and toggle Mute 2 and change Accent in the editor. Expect
+  envelopes to record the changes, **`hostGestures`** to rise once per change,
+  and undo to remove a change.
+- **P3:** set the mode to **Read**. Expect the editor to follow, voice 2 to go
+  silent where its envelope says, and no new points to be written. A Mute 1
+  envelope that turns on and off within one beat mutes the notes in that gap.
+- **P4:** save the project and reopen it. Expect the values and envelopes to
+  be back, and playback to match P3.
+- **P5:** close the FX window and play. Expect the envelopes still apply;
+  reopening the window shows the current values.
+- **P6:** render (or freeze) with the envelopes. Expect the notes to match a
+  real-time recording, gaps included; **`offline`** is 1. Record
+  **`paramChanges`**, **`paramSplits`** and **`hostGestures`**.
 
-#### S1-S4 State. Source: reaper §13. Four rows, each: awaiting user pass
-- S1: edit the tempo, three steps and a voice's rhythm, turn on Flip, close the editor, note what track 2 plays. Save, close REAPER, reopen without opening the FX window. Expect restores ≥ 1, failures 0, `stateError` empty; track 2 plays as before; edits there when opened. Record the build.
-- S2: FX window Presets › Save preset; add a second Puncher on a new track, load it: same patch. Load another preset while playing: no stuck notes.
-- S3: duplicate the track; edits stay apart.
-- S4: save a copy as `corrupt.rpp`, find the Puncher `<VST3 ...>` block, change one character in the middle of its base64 state lines (keep the line length). Open: no crash, fresh state, a failure with `stateError` in the report.
+#### S1-S4: saved state. Source: reaper §13. Four rows, each: awaiting user pass
+- **S1:** change the tempo, three steps and one voice's rhythm, turn on Flip,
+  close the editor, and note what track 2 plays. Save, quit REAPER, start it
+  again in mode N, and reopen the project without opening the FX window.
+  Expect **`stateRestores`** 1 or more, **`stateRestoreFailures`** 0,
+  **`stateError`** empty; track 2 plays as before; your changes are there
+  when you open the editor. Record the `build` value.
+- **S2:** in the FX window, **Presets › Save preset**. Add a second Puncher on
+  a new track and load that preset: it has the same pattern. Load another
+  preset while playing: no stuck notes.
+- **S3:** duplicate the track. Edits in one copy don't appear in the other.
+- **S4:** **File › Save project as** `corrupt.rpp`. Open it in a text editor,
+  find the Puncher `<VST3 ...>` block, and change one character in the middle
+  of its base64 lines without changing the line's length. Open the project in
+  REAPER. Expect no crash, a fresh default pattern, and a
+  **`stateRestoreFailures`** of 1 or more with a **`stateError`** in
+  `report`.
 
-#### E1-E7 React editor. Source: reaper §14. Seven rows, each: awaiting user pass
-- E1: network off; the editor appears. E2: Tab moves a visible focus ring through the controls. E3: which keys reach the editor with and without **Send all keyboard input to plug-in** (FX window **+** menu). E4: drag the FX window; layout reflows. E5: 150 % DPI: crisp text, right size, clicks under the pointer. E6: edits survive close/reopen; 10 quick open/close cycles while playing never interrupt track 2's notes. E7: an edit in one editor stays out of the other.
-- REAPER has no E8 row in its checklist.
+#### E1-E7: the editor. Source: reaper §14. Seven rows, each: awaiting user pass
+- **E1:** with the network off, the editor appears.
+- **E2:** Tab moves a visible focus ring through the controls.
+- **E3:** record which keys reach the editor, with and without **Send all
+  keyboard input to plug-in** (FX window **+** menu).
+- **E4:** resize the FX window; the layout rearranges to fit.
+- **E5:** at 150 % display scaling: sharp text, right size, clicks land under
+  the pointer.
+- **E6:** changes survive closing and reopening; 10 quick open/close cycles
+  while playing never interrupt track 2's notes.
+- **E7:** an edit in one copy's editor doesn't appear in the other.
+- REAPER's checklist has no E8 row.
 
-#### L10 - WebView2 data folder. Source: reaper §12. Status: awaiting user pass
-- Steps:
+#### L10: where the editor stores its browser data. Source: reaper §12. Status: awaiting user pass
+- **Steps:**
 ```powershell
 Test-Path $env:LOCALAPPDATA\Puncher\dev\WebView2
 Get-ChildItem "E:\Program Files\REAPER (x64)" -Filter *WebView2*
 ```
-- Expect: `True`, nothing beside reaper.exe.
+- **Expect:** the first prints `True`; the second lists nothing next to
+  reaper.exe.
 
-#### B1-B4 - Bypass, unload and many instances (new in #431; RESULTS.md section "Bypass and unload"). Each: awaiting user pass
-- **B1 Bypass while notes sound.** Steps: play; click the FX window's bypass checkbox (or the track's FX bypass) mid-note; wait 2 bars; un-bypass. Expect: no note keeps sounding on track 2; playback resumes in time. Record: what track 2 did, and **forcedNoteOffs** (expect 0).
-- **B2 Remove while playing.** Steps: play; remove Puncher from the FX chain; Edit › Undo. Expect: no crash, nothing stuck, the same pattern after undo.
-- **B3 Unload and reload.** Steps: save; File › Close project; reopen; play. 3 times. Expect: state back each time, no crash, REAPER's memory (Task Manager) not climbing per cycle. Record: memory before and after. Also try with Options › Preferences › Plug-ins › "Allow complete unload of VST plug-ins" on, and say which setting you used.
-- **B4 Eight instances.** Steps: eight tracks with Puncher, each routed to its own instrument track, 5 minutes at your normal buffer. Expect: no dropouts or stuck notes; REAPER's Performance Meter shows little for Puncher. Record: buffer, sample rate, the meter.
+#### B1-B4: bypass, removal, reload and many copies (#431; RESULTS.md section "Bypass and unload"). Each: awaiting user pass
+- **B1, bypass while notes sound.** Play; mid-note, tick the FX window's
+  bypass checkbox (or the track's FX bypass); wait 2 bars; un-bypass. Expect no
+  note keeps sounding on track 2, and playback resumes in time. Record what
+  track 2 did, and **`forcedNoteOffs`** (expect 0).
+- **B2, removing it while playing.** Play, remove Puncher from the FX chain,
+  then **Edit › Undo**. Expect no crash, nothing stuck, and the same pattern
+  after undo.
+- **B3, closing and reopening the project.** Save, **File › Close project**,
+  reopen, play; 3 times. Expect the state back each time, no crash, and
+  REAPER's memory in Task Manager not growing with each cycle. Record memory
+  before and after. Also try with **Options › Preferences › Plug-ins ›
+  "Allow complete unload of VST plug-ins"** on, and say which setting you
+  used.
+- **B4, eight copies.** Eight tracks with Puncher, each sending to its own
+  synth track, 5 minutes at your normal buffer size. Expect no dropouts or
+  stuck notes, and REAPER's Performance Meter (**View › Performance Meter**)
+  to show little for Puncher. Record buffer size, sample rate and the meter.
 
 ---
 
-## Part 4. Packaging (clean machine)
+## Part 4. Packaging (a clean machine)
 
-Source: [packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). IDs PKG1-PKG7 are this matrix's labels for the source's steps 1-7; use the names [packaging/RESULTS.md](packaging/RESULTS.md) gives them. A separate machine: Windows 10 1909 (build 18363) or later, x64, a fresh VM or Windows Sandbox, with no Node, Rust, Visual Studio or SDK, no repo, no developer PATH, no SoundFont, no Vite server; Live 11 installed; no internet after copying the package. Package: `Puncher-<version>-<commit>-win64.zip` from the `vst3-package` CI artifact (or `node scripts/vst3/package.mjs`). Check its SHA-256 against `SHA256SUMS.txt` (`Get-FileHash .\Puncher-*-win64.zip`), unzip, open PowerShell in the folder. Each: awaiting user pass.
+Source: [packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). This tests
+the installable zip as a user would get it, on a computer that has none of
+the development tools. PKG1-PKG7 are this file's labels for that checklist's
+steps 1-7; [packaging/RESULTS.md](packaging/RESULTS.md) gives them names.
+Each: awaiting user pass.
 
-- **PKG1 Install, per-machine.** Close Live. Elevated: `powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1`. Expect `C:\Program Files\Common Files\VST3\PuncherDev.vst3` and the WebView2 line. Live: Preferences > Plug-Ins > Rescan; Puncher (dev) under Plug-Ins > VST3; load on a MIDI track; the React editor shows (not blank or status page). Save as `pkg-test.als` with an edited pattern.
-- **PKG2 Upgrade.** Close Live; run the installer from a newer (or the same) package. Expect "Upgraded ..." and `PuncherDev.vst3.previous` beside it; `pkg-test.als` loads with your pattern.
-- **PKG3 Roll back.** Close Live; `.\Install-Puncher.ps1 -Rollback`. Expect the set still loads, pattern intact.
-- **PKG4 Uninstall.** Close Live; `.\Install-Puncher.ps1 -Uninstall`; rescan. Expect Puncher gone; `pkg-test.als` opens with the plug-in missing (no crash); `%LOCALAPPDATA%\Puncher` and the `.als` still there. Reinstall, reopen: the pattern is back.
-- **PKG5 Per-user install.** Non-elevated: `.\Install-Puncher.ps1 -Scope User`. In Live turn on *Use VST3 Plug-In Custom Folder*, choose `%LOCALAPPDATA%\Programs\Common\VST3`, rescan: Puncher appears. Uninstall with `-Uninstall -Scope User`.
-- **PKG6 WebView2 missing.** On a machine or Sandbox without the Runtime (check `Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'` fails): the installer warns and still installs; in Live the plug-in loads and plays, the editor window is empty, Live does not crash. Install the Evergreen Standalone (offline) runtime, reopen the editor: it shows.
-- **PKG7 Minimum Windows.** If you have a Windows 10 1909 machine or VM, repeat PKG1 there. Otherwise record the oldest build you tested.
+**The machine:** Windows 10 version 1909 (build 18363) or later, 64-bit. A
+fresh virtual machine or Windows Sandbox is ideal. It must have no Node,
+Rust, Visual Studio or VST SDK, no copy of the repository, no developer PATH
+entries, no SoundFont and no dev server. Install Live 11 on it. Disconnect it
+from the internet once the package is copied over.
+
+**The package:** `Puncher-<version>-<commit>-win64.zip`, from the
+`vst3-package` artifact of the CI run (or built locally with
+`node scripts/vst3/package.mjs`). On the clean machine, check its fingerprint
+matches the one in `SHA256SUMS.txt`:
+`Get-FileHash .\Puncher-*-win64.zip`. Unzip it and open PowerShell in the
+unzipped folder.
+
+- **PKG1, install for all users.** Quit Live. In an administrator PowerShell
+  window: `powershell -ExecutionPolicy Bypass -File .\Install-Puncher.ps1`.
+  Expect `C:\Program Files\Common Files\VST3\PuncherDev.vst3` to exist and the
+  output to include a WebView2 line. In Live, **Preferences › Plug-Ins ›
+  Rescan**; **Puncher (dev)** appears under **Plug-Ins › VST3**. Load it on a
+  MIDI track; the editor shows (not blank, not the status page). Edit the
+  pattern and save the set as `pkg-test.als`.
+- **PKG2, upgrade.** Quit Live; run the installer from a newer package (or the
+  same one again). Expect "Upgraded ..." and a `PuncherDev.vst3.previous`
+  folder beside the plug-in; `pkg-test.als` opens with your pattern.
+- **PKG3, roll back.** Quit Live; run `.\Install-Puncher.ps1 -Rollback`.
+  Expect the set still opens with the pattern intact.
+- **PKG4, uninstall.** Quit Live; run `.\Install-Puncher.ps1 -Uninstall` and
+  rescan in Live. Expect Puncher gone; `pkg-test.als` opens with the plug-in
+  marked missing, without a crash; `%LOCALAPPDATA%\Puncher` and the `.als`
+  are still there. Reinstall and reopen the set: the pattern is back.
+- **PKG5, install for one user.** In a normal (not administrator) window:
+  `.\Install-Puncher.ps1 -Scope User`. In Live turn on **Use VST3 Plug-In
+  Custom Folder**, choose `%LOCALAPPDATA%\Programs\Common\VST3`, and rescan:
+  Puncher appears. Uninstall with `.\Install-Puncher.ps1 -Uninstall -Scope User`.
+- **PKG6, WebView2 missing.** On a machine or Sandbox without the WebView2
+  Runtime (this command fails there:
+  `Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'`):
+  the installer warns but still installs; in Live the plug-in loads and plays,
+  the editor window is empty, and Live doesn't crash. Install the WebView2
+  "Evergreen Standalone Installer" (offline) and reopen the editor: it shows.
+- **PKG7, oldest supported Windows.** If you have a Windows 10 1909 machine or
+  VM, repeat PKG1 on it. Otherwise record the oldest Windows build you
+  tested on.
 
 ---
 
@@ -444,12 +936,17 @@ Source: [packaging/CHECKLIST.md](packaging/CHECKLIST.md) (#432). IDs PKG1-PKG7 a
 | Packaging (PKG1-PKG7) | 7 |
 | **Total** | **123** (Live 61, REAPER 55, packaging 7) |
 
-Live 61 = 56 rows from live11/RESULTS.md, E8 (in the checklist; its RESULTS.md line is in "Bypass and unload") and B1-B4 (new in #431, in RESULTS.md's "Bypass and unload" section; REAPER the same). Stop gates: 6 (L1-L3 per host). L4 (six sub-rows per host) is measured with the gates but never stops the pass.
+Live's 61 = the 56 rows in live11/RESULTS.md, plus E8 (in the checklist; its
+RESULTS.md line is in "Bypass and unload") and B1-B4 (#431, in RESULTS.md's
+"Bypass and unload" section; REAPER's B rows likewise). Stop gates: 6 (L1-L3
+for each host). L4 (six rows per host) is measured with the gates but never
+stops the pass.
 
 ## If a row can't be done
 
-Record **not run**, and why (missing hardware, host feature absent, a gate failed
-above it, ran out of time). Never write "pass" for a row you did not watch. If
-a step's control does not exist in your host version, record what the host
-offers instead. If a stop gate (L1-L3) failed, mark every row below it **not run (gate Lx
-failed)** and stop. Do not skip ahead to rows that depend on it.
+Write **not run** and why: missing hardware, the host lacks the feature, a
+gate above it failed, or you ran out of time. Never write "pass" for a row you
+didn't watch. If a step names a control your host version doesn't have,
+record what the host offers instead. If a stop gate (L1, L2 or L3) failed,
+mark every row below it **not run (gate Lx failed)** and stop: don't skip
+ahead to rows that depend on it.
