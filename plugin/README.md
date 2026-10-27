@@ -433,6 +433,71 @@ start during the export itself (microseconds) waits one block
 returned unexported, so the old project's runtime is never saved beside
 the restored document.
 
+## Voice outputs (#464)
+
+Each voice can play its own instrument on its own track, while the main
+instance's output stays all voices combined. Live 11 merges a plug-in's
+MIDI out into one stream per device, with no channel or bus choice on the
+receiving track, so the split happens in the plug-in: an instance is a
+**main** (the default: the editor's pattern, every voice out) or a **voice
+output**, which plays one voice of a main.
+
+**Set-up, Live 11**
+
+1. Track A: Puncher as today. Its transport bar shows its number and its
+   linked voices, e.g. *Puncher 1 · voice outputs: none*.
+2. Track B (a MIDI track): another Puncher. In its editor open that menu
+   and choose *Use this instance as a voice output*. The window becomes
+   the voice-output panel: pick **Main** (*Puncher 1*) and **Voice**.
+3. Track C: the voice's instrument, with *MIDI From* set to track B and
+   *Puncher*, monitoring *In*. (Puncher is an instrument, so Live won't
+   put another instrument after it on track B.)
+4. Repeat 2-3 per voice. Track A's menu title lists the linked voices.
+
+**Set-up, REAPER**: put the voice output on its own track and the
+instrument after it in the same FX chain (REAPER passes MIDI down the
+chain), or send the track's MIDI to an instrument track.
+
+**How it plays**: a voice output runs its own copy of the engine
+(`VoiceLinks.h`) over the main's pattern and seed, follows the host's
+transport from its own process calls, and sends only its voice's notes
+and the CCs on that voice's MIDI channel. Every start resets to the seed,
+so it plays what the main plays on the same samples: **measured latency 0
+samples** against the main's own output, in either process order, across
+play, stop, seek and loop (`tests/host/VoiceOutputChecks.cpp`). The issue's
+design was a queue fed by the main a block ahead; a queue is a block late
+after every start, seek or Live loop whenever the output runs first, which
+the copy never is.
+
+What reaches a voice output from its main, and when:
+
+| From the main | Reaches the output |
+| --- | --- |
+| Pattern edits, a restored set | at once (prepared on the control side); each instance adopts at its next block |
+| Mute, Solo, actions, accent, host automation, queued steps, panic | from the main's last block: the same block when the main runs first, one block later when the output does |
+| Transport (start, stop, seek, loop) | the host's own, read by each instance: never late |
+
+So an action or a queued step that lands inside that one block across a
+step boundary can make the output's later choices differ from the main's
+until the next start, seek or loop. Notes don't hang either way.
+
+- **Joining**: an output linked while the host plays (or whose main was
+  replaced or restored meanwhile) stays silent until the next start, seek
+  or loop, since starting mid-run at another beat would play other notes.
+- **Letting go**: the output sends note-offs for everything it holds, and
+  shows its state, when its link changes, its main is bypassed, deleted,
+  or no longer processed for 64 of its blocks (Live keeps a deleted device
+  alive for undo), or when the host stops, seeks or loops (as the main).
+- **Shared keys**: where two voices share a MIDI channel and key, the
+  combined output merges their notes (#428's rule); voice outputs don't.
+- **Numbers**: a main is picked by its host-report number (lowest free,
+  so creation order), 1-64. A host that reloads a set in another order
+  can renumber instances; the panel then says *Main missing* or shows the
+  wrong main, and picking again fixes it. Saved in the voice output's
+  state (`VOUT`, `StateChunk.h`).
+- Out of scope: separate VST3 event output buses (Live 11 doesn't route
+  them to separate tracks) and per-voice audio.
+
 ## Tests
 
 | Test | Runs in | Proves |
@@ -446,6 +511,7 @@ the restored document.
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the ten listed as frozen; a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
 | `tests/HostParityTest.cpp` | `vst3:build` (CTest) | #431: TypeScript's events (`native-host-parity-v1.json`, from `hostParityFixture.test.ts`, equal to WASM) against the plug-in's own MIDI from `EngineRunner` + `HostTransport`, sample by sample: 32 patches covering [qualification/feature-inventory.md](qualification/feature-inventory.md), 5 host configurations (44.1/48/96 kHz, blocks 1–2048, fixed and ramped tempos, real time and offline; one-sample blocks put every loop wrap and beat-0 crossing on a block boundary), plain/loop/seek/count-in and host automation; exact samples. Tolerances: [qualification/budgets.md](qualification/budgets.md) |
+| `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
 | `tests/BudgetBench.cpp` | `vst3:build` (CTest `--quick`); by hand for [qualification/budgets.md](qualification/budgets.md) | #431: callback time (mean, p99, worst) and memory, dense and maximum patches, 1 and 8 instances, ten minutes of audio a row by hand |
 | `tests/host/BridgeChecks.cpp` "Stress" | `vst3:validate` (in HostSmokeTest) | #431: the open editor's WebView2 suspended under a host-MIDI flood (playback identical to an untouched instance; scripts in flight capped; outbox drops and resyncs; the editor recovers); host bypass leaves no stuck note; with main's module released, 5 load → restore → play → unload cycles play the same notes and unload the DLL |
 | `scripts/vst3/absence.mjs` | `vst3:validate` | #431: no SoundFont, synth or audio export in the bundle's files, the binary or the editor's code, and the bundled notices name no synth or SoundFont (`vst3:build` puts the plug-in-only notices from `package-notices.mjs` in the bundle) |
@@ -501,6 +567,12 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   64) under it.
 - **`index.html` must stay under 15,000 bytes** (MSVC string-literal limit);
   CMake fails the configure above that. (The status page, not the editor.)
+- **Voice outputs rely on determinism** (#464, `VoiceLinks.h`): an output
+  is a second engine fed the main's document and seed, matching it only
+  because every start resets to the seed and the same controls play the
+  same notes. Anything that makes two engines over one patch diverge (a
+  clock, a second RNG source, state carried across starts) breaks them;
+  `VoiceOutputChecks.cpp` fails on it.
 - **The bridge has three ends that change together**: `nativeBridge.ts`,
   `fakeNativeBridge.ts` and `EditorBridge.cpp`. A rule changed in one and
   not the others makes the browser loop lie.

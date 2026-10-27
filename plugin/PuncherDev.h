@@ -26,6 +26,14 @@
 //   out) and writes HostStats atomics; no allocation, locks, logging, file or
 //   webview access. Everything it gets from the control side comes through
 //   EngineRunner's lock-free slots or atomics (panic, reset).
+//
+// Voice outputs (#464, VoiceLinks.h): an instance is a main (the default:
+// the editor's pattern, all voices out) or a voice output, which plays one
+// voice of a main it links to by instance number, from its own EngineRunner
+// (mVoiceRunner) fed with the main's document. The role is an atomic the
+// process thread samples once per process call; a switch releases what the
+// other side held. A main publishes its controls as played after every
+// block (voicelinks::PublishMain); a voice output mirrors them before its own.
 // - Main (control/UI) thread: WebView2 messages, OnIdle() and notify(). It
 //   owns EditorBridge (all bridge validation and state), which prepares
 //   patches into EngineRunner; OnIdle runs EngineRunner::Service (frees what
@@ -40,6 +48,7 @@
 #include "EngineRunner.h"
 #include "HostTransport.h"
 #include "StateChunk.h"
+#include "VoiceLinks.h"
 #ifndef PUNCHER_RELEASE_BUILD
 #include "TestGenerator.h"
 #endif
@@ -175,6 +184,19 @@ private:
   /** The transport snapshot the editor gets (OnIdle; the probe). */
   std::string TransportSnapshot() const;
 
+  // === Voice outputs (#464) ===
+  /** The role and link (control side): an editor `voiceOutput`, a restore. */
+  void SetRole(bool voiceOutput, int main, int voice);
+  bool IsVoiceOutput() const { return mRole.load(std::memory_order_acquire) == kRoleVoiceOutput; }
+  /** What the editor shows of the role and links (OnIdle, the probe). */
+  puncher::OutputsInfo OutputsNow() const;
+  /** Pushes `outputs` to a connected editor when it changed. */
+  void ServiceOutputs();
+  /** A voice output's block (process thread): mirrors its main, then plays. */
+  int ProcessVoiceOutput(int frames, puncher::MidiOut* out, int capacity);
+  /** A main's mirror for its outputs, after each process call. */
+  void PublishMainMirror(bool bypassed);
+
   std::string StatusJson() const;
   std::string ReportText() const;
   void WriteReport(const std::string& text);
@@ -254,6 +276,34 @@ private:
   uint64_t mHostGestures = 0;          // begin/perform/end sent to the host (#430)
   bool mPublishedOnce = false;
   int mInstanceNumber = 0;
+
+  // === Voice outputs (#464), see VoiceLinks.h ===
+  static constexpr int kRoleMain = 0, kRoleVoiceOutput = 1;
+  std::atomic<int> mRole{kRoleMain};
+  std::atomic<int> mLinkMain{0};               // the process thread's copy of the link
+  std::atomic<uint64_t> mLinkGeneration{0};    // +1 on every SetRole
+  std::atomic<uint64_t> mPublishOwner{0};      // the main claim the process thread publishes as
+  // Created at the first switch to voice output and never freed before the
+  // destructor: the process thread may hold the pointer for a block.
+  std::unique_ptr<puncher::EngineRunner> mVoiceRunner;
+  std::atomic<puncher::EngineRunner*> mVoiceRunnerLive{nullptr};
+  puncher::OutputLink mOutputLink;   // registered while mVoiceRunner exists
+  // main thread
+  uint64_t mMainOwner = 0;           // voicelinks::ClaimMain while a main
+  uint64_t mRoleChanges = 0;
+  uint64_t mPublishedRoleChanges = 0;
+  // process thread
+  bool mBlockOutput = false;         // the role this process call plays
+  bool mWasOutput = false;           // the role of the last block
+  uint64_t mSeenLinkGeneration = 0;
+  uint64_t mSeenOwner = 0;
+  uint64_t mSeenPanics = 0;
+  uint64_t mSeenQueued = 0;
+  bool mOutputLive = false;
+  uint64_t mSeenMainBlocks = 0;
+  int mStaleBlocks = 0;              // output blocks since the main's heartbeat moved
+  std::atomic<bool> mOutputPlaying{false};  // mOutputLive, for the editor's link state
+
   uint64_t mLastPushMs = 0;
   uint64_t mLastReportMs = 0;
   std::string mLastReport;

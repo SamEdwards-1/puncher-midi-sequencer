@@ -179,14 +179,14 @@ MidiseqResult EngineRunner::SubmitRestore(MidiseqPatch*& patch, MidiseqSnapshot*
 
 // The seqlock word both ways (#430): actions | muted << 4 | (solo + 1) << 8
 // | selectedVoice << 11; the accent travels beside it as a double.
-static uint32_t PackLive(const LiveControls& c)
+uint32_t PackLive(const LiveControls& c)
 {
   return (c.actions & kAllActions) | static_cast<uint32_t>(c.mutedMask & 0x0Fu) << 4 |
          static_cast<uint32_t>((c.solo + 1) & 7) << 8 |
          static_cast<uint32_t>(c.selectedVoice & 3u) << 11;
 }
 
-static LiveControls UnpackLive(uint32_t word, double accent)
+LiveControls UnpackLive(uint32_t word, double accent)
 {
   LiveControls c;
   c.actions = static_cast<uint8_t>(word & kAllActions);
@@ -242,6 +242,12 @@ bool EngineRunner::TakeHostChanges(LiveControls& values, uint32_t& fields)
 void EngineRunner::SetSendModulationCCs(bool send)
 {
   mSendModulationCCs.store(send, std::memory_order_relaxed);
+}
+
+void EngineRunner::SetVoiceFilter(int voice, int channel)
+{
+  const bool filter = voice >= 0 && voice < 4 && channel >= 1 && channel <= 16;
+  mVoiceFilterWord.store(filter ? voice | (channel - 1) << 8 : -1, std::memory_order_release);
 }
 
 void EngineRunner::QueueStep(uint8_t step, uint64_t epoch)
@@ -380,6 +386,9 @@ void EngineRunner::AdoptPending()
     }
     mActive = next;
     mStarted = false;
+    // a voice output's engine adopted mid-play joins at the next restart
+    // (SetJoinAtRestart); mTransport is still the previous block's
+    if (mJoinAtRestart.load(std::memory_order_relaxed) && mTransport.Playing()) mSuspended = true;
     mEngineControlsDirty = true;  // the new engine gets the controls as played
     mRuntimeGeneration.fetch_add(1, std::memory_order_relaxed);
   }
@@ -439,6 +448,15 @@ void EngineRunner::UpdateSilenced()
   uint8_t silenced = mLive.mutedMask & 0x0F;
   if (mLive.solo >= 0 && mLive.solo < 4) silenced |= static_cast<uint8_t>(~(1u << mLive.solo) & 0x0Fu);
   mSilenced = silenced;
+}
+
+void EngineRunner::MirrorLive(const LiveControls& live)
+{
+  if (live.actions != mLive.actions || live.selectedVoice != mLive.selectedVoice ||
+      live.accentAmount != mLive.accentAmount)
+    mEngineControlsDirty = true;
+  mLive = live;
+  UpdateSilenced();
 }
 
 void EngineRunner::ApplyParam(const ParamPoint& point)
@@ -576,6 +594,11 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
   TakeControlEdits();  // the editor's, before this block's host points (#430)
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
+  {
+    const int32_t filter = mVoiceFilterWord.load(std::memory_order_acquire);
+    mFilterVoice = filter < 0 ? -1 : (filter & 0xFF);
+    mFilterChannel = filter < 0 ? 0 : (filter >> 8) & 0x0F;
+  }
   mMarkCount = 0;
   mReleaseCount = 0;
   // The runtime-export loan (EngineRunner.h). A block that needs the engine
@@ -663,11 +686,26 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     // Then All Notes Off on every channel used since the last panic.
     ReleaseAt(0, true);
     mSuspended = true;
+    mPanicsApplied++;
     mQueued.store(0, std::memory_order_relaxed);
     mAllNotesOffOwed |= mUsedChannels;
     mUsedChannels = 0;
   }
   if (mAllNotesOffOwed) SendAllNotesOff(0);
+  // A voice output with no live main (SetDetached, #464): its notes off now,
+  // and nothing starts. Attached again mid-play it waits for a restart; at
+  // a stop or in the pre-roll it plays from the next start.
+  if (mDetached)
+  {
+    if (mStarted || mSoundingTotal > 0 || mPendingCount > 0) ReleaseAt(0, false);
+    mSuspended = true;
+    mWasDetached = true;
+  }
+  else if (mWasDetached)
+  {
+    mWasDetached = false;
+    mSuspended = plan.segmentCount > 0 && !plan.segments[0].restart;
+  }
   // A restart in the first segment is a discontinuity at the block start,
   // even when pre-roll moved the segment's first sample later.
   const bool releaseFirst = plan.release || mReleaseOwed ||
@@ -697,8 +735,8 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     if (segment.restart)
     {
       if (i > 0) ReleaseAt(segment.from, false);  // the loop wrap's sample
-      mSuspended = false;
-      Start(segment.beat - segment.lead);
+      mSuspended = mDetached;
+      if (!mDetached) Start(segment.beat - segment.lead);
     }
     else if (!mStarted && !mSuspended)
     {
@@ -712,7 +750,11 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
       {
         if ((queued >> 8) - 1 == mStats.epoch.load(std::memory_order_relaxed) && mActive && mStarted &&
             midiseq_engine_queue(mActive, static_cast<uint8_t>(queued & 0xFF)) == MIDISEQ_OK)
+        {
           mStats.queuedApplied.fetch_add(1, std::memory_order_relaxed);
+          mQueuedApplied++;
+          mLastQueuedStep = static_cast<uint8_t>(queued & 0xFF);
+        }
         else
           mStats.queuedStale.fetch_add(1, std::memory_order_relaxed);
       }
@@ -1007,6 +1049,16 @@ bool EngineRunner::Defer(const MidiseqEvent& event, bool immediate)
 bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
 {
   const uint8_t channel = static_cast<uint8_t>((e.channel >= 1 && e.channel <= 16 ? e.channel : 1) - 1);
+  // a voice output (#464): its voice's notes and its channel's CCs only
+  if (mFilterVoice >= 0)
+  {
+    const bool note = e.kind == MIDISEQ_EVENT_NOTE_ON || e.kind == MIDISEQ_EVENT_NOTE_OFF;
+    if ((note && e.voice != mFilterVoice) || (e.kind == MIDISEQ_EVENT_CC && channel != mFilterChannel))
+    {
+      mStats.filteredEvents.fetch_add(1, std::memory_order_relaxed);
+      return true;
+    }
+  }
   const bool silenced = e.voice < 4 && (mSilenced & (1u << e.voice)) != 0;
   if (owner == 0) owner = static_cast<uint8_t>(1u << (e.voice < 4 ? e.voice : 0));
   switch (e.kind)

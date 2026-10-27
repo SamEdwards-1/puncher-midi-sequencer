@@ -194,15 +194,10 @@ inline Json DemoDocument(const char* documentsPath)
   return Json();
 }
 
-/**
- * A fresh, active instance at 48 kHz, 120 BPM, stopped, with the editor's
- * first patch (the demo document and the fixture's engine message for it)
- * acked through the probe; `session` is the probe's bridge session. `label`
- * prefixes the checks.
- */
-inline bool StartInstance(VST3::Hosting::Module& module, HostApplication& host, Sim& sim,
-                   const std::string& engine, const Json& document, const char* label,
-                   std::string* session = nullptr)
+/** A fresh, active instance at 48 kHz, 120 BPM, stopped, with no patch.
+ *  `label` prefixes the checks. */
+inline bool OpenInstance(VST3::Hosting::Module& module, HostApplication& host, Sim& sim,
+                         const char* label)
 {
   char what[160];
   for (auto& info : module.getFactory().classInfos())
@@ -232,6 +227,20 @@ inline bool StartInstance(VST3::Hosting::Module& module, HostApplication& host, 
   sim.ctx.tempo = 120.;
   sim.ctx.timeSigNumerator = 4;
   sim.ctx.timeSigDenominator = 4;
+  return true;
+}
+
+/**
+ * OpenInstance with the editor's first patch (the demo document and the
+ * fixture's engine message for it) acked through the probe; `session` is
+ * the probe's bridge session.
+ */
+inline bool StartInstance(VST3::Hosting::Module& module, HostApplication& host, Sim& sim,
+                   const std::string& engine, const Json& document, const char* label,
+                   std::string* session = nullptr)
+{
+  char what[160];
+  if (!OpenInstance(module, host, sim, label)) return false;
 
   // the editor's first patch, through the probe: the demo document and its
   // engine message (since #429 every patch passes the browser's file checks

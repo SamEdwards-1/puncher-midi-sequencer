@@ -54,7 +54,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   phone = false,
 }) => {
   const { isPlaying, isPaused, play, pause, stop, panic } = usePlayer()
-  const { hostTransport } = usePlatformUI()
+  const { hostTransport, HostOutputs } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
   const localized = useLocalization()
@@ -107,6 +107,8 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           onClick={panic}
         />
       )}
+      {/* a phone's bar has no room for it at 320 px */}
+      {HostOutputs !== null && !phone && <HostOutputs />}
       {/* to Play's left, so Play stays where it was */}
       {!hostTransport && isPlaying && (
         <TransportButton

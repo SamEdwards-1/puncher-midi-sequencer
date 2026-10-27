@@ -29,6 +29,9 @@ const char* const kCapabilities[] = {
   // a step dragged out as a .mid file (`dragMidi`): WebView2 can't drag a
   // file out of the page, so native does (FileDrag.cpp)
   "dragFiles",
+  // #464: the instance is a main or a voice output (`voiceOutput`), and
+  // native pushes the links as `outputs` (VoiceLinks.h)
+  "voiceOutputs",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -281,6 +284,42 @@ void EditorBridge::Disconnect()
   mDrag = {};
 }
 
+bool EditorBridge::TakeOutputRequest(OutputRequest& out)
+{
+  if (!mOutputRequestPending) return false;
+  mOutputRequestPending = false;
+  out = mOutputRequest;
+  return true;
+}
+
+Json EditorBridge::OutputsJson() const
+{
+  const OutputsInfo& o = mOutputs;
+  Json linked = Json::array();
+  Json mains = Json::array();
+  for (int v = 0; v < static_cast<int>(kVoiceCount); v++)
+    if (o.linkedVoices & (1u << v)) linked.push_back(v);
+  for (int number : o.mains) mains.push_back(number);
+  static const char* const kStates[] = {"linked", "mainMissing", "mainStopped"};
+  Json m = Json::object();
+  m["instance"] = o.instance;
+  m["role"] = o.voiceOutput ? "voiceOutput" : "main";
+  m["main"] = o.main > 0 ? Json(o.main) : Json();
+  m["voice"] = o.voice;
+  m["link"] = o.voiceOutput ? Json(kStates[o.linkState >= 0 && o.linkState <= 2 ? o.linkState : 1]) : Json();
+  m["linkedVoices"] = std::move(linked);
+  m["mains"] = std::move(mains);
+  return m;
+}
+
+std::string EditorBridge::OutputsMessage() const
+{
+  Json m = Json::object();
+  m["type"] = "outputs";
+  m["outputs"] = OutputsJson();
+  return Dump(m);
+}
+
 bool EditorBridge::TakePanic()
 {
   const bool pending = mPanicPending;
@@ -351,6 +390,8 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   ready["controls"] = ControlsJson();
   // #428: the editor re-arms its recorder from this before any held input
   ready["recording"] = {{"armed", mRecording.armed}, {"target", mRecording.target}};
+  // #464: so a voice output's editor opens as one, with no main editor first
+  ready["outputs"] = OutputsJson();
   out.push_back(Dump(ready));
 }
 
@@ -633,6 +674,29 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       mCounters.accepted++;
       out.push_back(Ack(requestId));
     }
+  }
+  else if (type == "voiceOutput")
+  {
+    // #464: this instance's role and link; PuncherDev applies it at once
+    // (TakeOutputRequest), and the process thread from its next block
+    const Json* role = field("role");
+    const Json* main = field("main");
+    const Json* voice = field("voice");
+    const bool output = role && role->is_string() && *role == "voiceOutput";
+    const bool isMain = role && role->is_string() && *role == "main";
+    if ((!output && !isMain) || !main ||
+        !(main->is_null() || (IsCount(*main) && Count(*main) >= 1 && Count(*main) <= kMaxOutputMain)) ||
+        !voice || !IsIndex(*voice, kVoiceCount))
+    {
+      Reject(requestId, "malformed",
+             "voiceOutput needs a role (main, voiceOutput), a main (null or 1 to 64) and a voice 0 to 3", out);
+      return;
+    }
+    mOutputRequest = {output, main->is_null() ? 0 : static_cast<int>(Count(*main)),
+                      static_cast<int>(Count(*voice))};
+    mOutputRequestPending = true;
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
   }
   else if (type == "stopPreview")
   {

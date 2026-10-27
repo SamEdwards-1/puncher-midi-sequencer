@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
-import { AppShell } from "../components/App/AppShell"
 import { opened } from "../test/dialogs"
 import { immediateStepWork } from "../test/fakes"
 import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
 import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
 import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
-import { BridgeCapability, connect } from "./nativeBridge"
+import { BridgeCapability, connect, OutputsInfo } from "./nativeBridge"
 import { pluginUI } from "./pluginUI"
+import { PluginEditor } from "./startEditor"
 
 let store: PluginStore | null = null
 let bridge: FakeNativeBridge | null = null
@@ -21,10 +21,15 @@ afterEach(() => {
 
 const renderEditor = async ({
   capabilities = FAKE_CAPABILITIES,
+  outputs,
   ...options
-}: PluginStoreOptions & { capabilities?: BridgeCapability[] } = {}) => {
+}: PluginStoreOptions & {
+  capabilities?: BridgeCapability[]
+  outputs?: Partial<OutputsInfo>
+} = {}) => {
   bridge = new FakeNativeBridge({
     capabilities,
+    outputs,
     deliver: (run) => run(),
     setInterval: () => null,
     clearInterval: () => {},
@@ -33,7 +38,12 @@ const renderEditor = async ({
   if (!handshake.ok) throw new Error("no handshake")
   store = new PluginStore(handshake.connection, { storage: null, ...options })
   store.init()
-  render(<AppShell rootStore={store} ui={pluginUI(handshake.connection)} />)
+  render(
+    <PluginEditor
+      store={store}
+      ui={pluginUI(handshake.connection, store.voiceOutputs)}
+    />,
+  )
   return { store, bridge }
 }
 
@@ -190,5 +200,78 @@ describe("the plugin editor", () => {
     expect(bridge.sent).toContainEqual(
       expect.objectContaining({ type: "panic" }),
     )
+  })
+})
+
+// #464: each voice on its own DAW track, through linked voice outputs
+describe("voice outputs", () => {
+  it("shows a main which of its voices a voice output plays", async () => {
+    const { bridge } = await renderEditor()
+    expect(
+      screen.getByRole("button", { name: /voice outputs: none/ }),
+    ).toBeInTheDocument()
+    // a voice output elsewhere in the set links to voices 1 and 3
+    act(() => bridge.setOutputs({ linkedVoices: [0, 2] }))
+    expect(
+      screen.getByRole("button", { name: "Puncher 1 · voice outputs: 1, 3" }),
+    ).toBeInTheDocument()
+  })
+
+  it("becomes a voice output of another main, then a main again", async () => {
+    const { bridge } = await renderEditor({
+      outputs: { instance: 2, mains: [1, 2] },
+    })
+    fireEvent.click(screen.getByRole("button", { name: /voice outputs: none/ }))
+    fireEvent.click(
+      screen.getByRole("menuitem", {
+        name: "Use this instance as a voice output",
+      }),
+    )
+    // never its own main: the first other one, voice 1
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({
+        type: "voiceOutput",
+        role: "voiceOutput",
+        main: 1,
+        voice: 0,
+      }),
+    )
+    // the panel in the sequencer's place, showing what native answered
+    expect(
+      screen.getByRole("heading", { name: "Puncher 2: voice output" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: stepName(1) })).toBeNull()
+    expect(screen.getByLabelText("Main")).toHaveValue("1")
+    expect(screen.getByRole("status")).toHaveTextContent("Main stopped")
+    fireEvent.click(screen.getByRole("button", { name: "Use as a main" }))
+    expect(screen.queryByRole("heading", { name: /voice output/ })).toBeNull()
+    expect(
+      screen.getByRole("button", { name: stepName(1) }),
+    ).toBeInTheDocument()
+  })
+
+  it("opens a voice output's editor as the panel, linked as native saved it", async () => {
+    const { bridge } = await renderEditor({
+      outputs: {
+        instance: 3,
+        role: "voiceOutput",
+        main: 1,
+        voice: 2,
+        link: "linked",
+        mains: [1, 2],
+      },
+    })
+    expect(screen.getByLabelText("Voice")).toHaveValue("2")
+    expect(screen.getByRole("status")).toHaveTextContent("Linked")
+    // another voice of the same main: a request, shown once native answers
+    fireEvent.change(screen.getByLabelText("Voice"), { target: { value: "3" } })
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({ type: "voiceOutput", main: 1, voice: 3 }),
+    )
+    expect(screen.getByLabelText("Voice")).toHaveValue("3")
+    // its main deleted: the link says so, and the main stays chosen
+    act(() => bridge.setOutputs({ mains: [2], link: "mainMissing" }))
+    expect(screen.getByRole("status")).toHaveTextContent("Main missing")
+    expect(screen.getByLabelText("Main")).toHaveValue("1")
   })
 })

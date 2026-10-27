@@ -352,7 +352,31 @@ two-track set and the pattern from section 16, without
    lanes active. The rendered notes match a real-time recording of B over
    the same bars, including the muted gaps; report **offline** = 1.
 
-## 18. Decisions this pass informs
+## 18. Voice outputs (#464)
+
+Set up as `plugin/README.md` says ("Voice outputs"): track A Puncher with
+the pattern from section 16, tracks B and C Puncher voice outputs of
+Puncher 1 for voices 1 and 3, tracks D and E an instrument each with *MIDI
+From* B and C. Record what you see in RESULTS.md.
+
+1. **V1 Linking**: track A's transport bar reads *Puncher 1 · voice
+   outputs: 1, 3*; B's and C's panels say *Main stopped* while stopped and
+   *Linked* while playing.
+2. **V2 Each voice alone**: play. D plays only voice 1 and E only voice 3,
+   in time with track A's combined output (record A's MIDI on another
+   track and B's alongside: the notes line up to the sample). Loop a
+   region for a few passes: still in time on every pass.
+3. **V3 Mains' controls**: mute voice 1 on A: D falls silent; solo voice 3:
+   E keeps playing; hold or flip: D and E follow.
+4. **V4 Stop, seek, delete**: stop, jump, loop: nothing hangs on D or E.
+   Delete Puncher on track A while playing: D and E stop sounding within a
+   second and the panels say *Main stopped* (Live keeps the device for
+   undo) or *Main missing*; undo: they come back at the
+   next play.
+5. **V5 Save and reopen**: save, close, reopen. B and C are still voice
+   outputs of Puncher 1 for voices 1 and 3, and V2 plays the same.
+
+## 19. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

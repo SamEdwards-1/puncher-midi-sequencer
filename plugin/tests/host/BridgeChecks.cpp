@@ -395,7 +395,9 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           "paramChanges", "paramSplits", "paramLate", "controlEdits",
                           "hostChanges", "hostGestures", "param0", "param1", "param2", "param3",
                           "param4", "param5", "param6", "param7", "param8", "param9",
-                          "scriptsInFlight", "outboxQueued", "outboxDropped"})
+                          "scriptsInFlight", "outboxQueued", "outboxDropped",
+                          // voice outputs (#464)
+                          "instanceNumber", "role", "linkState", "linkedVoices"})
   {
     int64 value = -1;
     message->getAttributes()->getInt(key, value);
