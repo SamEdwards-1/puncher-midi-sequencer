@@ -184,9 +184,13 @@ MeterPlan HostMeterFollower::Follow(const HostTime& time, const TransportPlan& p
     return MeterPlan{};
   }
   double anchor = mHave ? mMeter.anchor : 0.;
+  double bar = mHave ? mMeter.bar : 1.;
   if ((time.state & HostTime::kBarPositionValid) && std::isfinite(time.barPosition))
   {
+    // the bar's number as though the whole song were in this signature:
+    // the host gives where a bar starts, never which one it is
     anchor = time.barPosition;
+    bar = 1. + std::floor(anchor / (num * 4. / den) + 1e-6);
   }
   else if (mHave && (num != mMeter.numerator || den != mMeter.denominator) &&
            plan.segmentCount > 0 && (plan.events & kEpochEvents) == 0)
@@ -195,10 +199,12 @@ MeterPlan HostMeterFollower::Follow(const HostTime& time, const TransportPlan& p
     // 1e-6 keeps a start exactly on a bar line in that bar
     const double length = mMeter.numerator * 4. / mMeter.denominator;
     const double start = plan.segments[0].beat;
-    anchor += std::floor((start - anchor) / length + 1e-6) * length;
+    const double bars = std::floor((start - anchor) / length + 1e-6);
+    anchor += bars * length;
+    bar += bars;
   }
   mHave = true;
-  mMeter = MeterPlan{num, den, anchor};
+  mMeter = MeterPlan{num, den, anchor, bar};
   return mMeter;
 }
 

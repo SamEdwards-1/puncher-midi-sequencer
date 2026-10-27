@@ -167,4 +167,17 @@ describe("the plug-in player's host clock and playhead (#458)", () => {
     report({ beat: 8, step: 0, stepBeat: 8, playing: false })
     expect(player.playhead(0)).toBeNull()
   })
+
+  it("times a bar-paced step's playhead in the host's bars, not the patch's (#457)", async () => {
+    const { player, report, advance, patch } = await setup()
+    player.setPatch({ ...patch, pace: "1bar" })
+    const meter = { numerator: 3, denominator: 4, anchor: 8, bar: 3 }
+    report({ beat: 8, step: 0, stepBeat: 8, meter })
+    expect(player.hostMeter).toEqual(meter)
+    // a bar of 3/4 is 3 beats, 1500 ms at 120 BPM: half of it is 750
+    advance(750)
+    expect(player.playhead(0)).toBeCloseTo(0.5, 3)
+    report({ beat: 8, step: 0, stepBeat: 8, meter: null })
+    expect(player.hostMeter).toBeNull()
+  })
 })

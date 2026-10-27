@@ -167,6 +167,7 @@ struct MeterPlan
   uint32_t numerator = 0;
   uint32_t denominator = 0;
   double anchor = 0.;  // a beat a bar starts on
+  double bar = 1.;     // which bar of the host's song that is, from 1 (the clock's)
 };
 
 /**

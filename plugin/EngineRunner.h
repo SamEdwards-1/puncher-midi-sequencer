@@ -254,6 +254,14 @@ struct RunnerStats
   // is right.
   std::atomic<double> stepBeat{0.};
   std::atomic<bool> sequencing{false};
+  // The host's time signature as the engine follows it (#457,
+  // HostMeterFollower): numerator 0 while the patch's own play. Separate
+  // relaxed stores like stepBeat: a snapshot torn across a change is right
+  // by the next one.
+  std::atomic<uint32_t> meterNumerator{0};
+  std::atomic<uint32_t> meterDenominator{0};
+  std::atomic<double> meterAnchor{0.};
+  std::atomic<double> meterBar{1.};
 };
 
 class EngineRunner

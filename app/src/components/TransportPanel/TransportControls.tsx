@@ -24,6 +24,7 @@ import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
 import { ClockCounter } from "./ClockCounter"
 import { PlayStepIcon } from "./PlayStepIcon"
+import { SignatureControl } from "./SignatureControl"
 import { StopStepIcon } from "./StopStepIcon"
 
 /**
@@ -61,6 +62,8 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const tempo = usePatchSelector((patch) => patch.tempo)
   const size = usePatchSelector((patch) => patch.size)
   const { player, recorder, midiTransport } = useStores()
+  // inside a host, the host's signature plays (#457): shown, not edited
+  const hostSignature = useMobxGetter(player, "hostMeter")
   const { clock } = useMIDIDevice()
   const syncStatus = useMobxGetter(midiTransport, "status")
   const [selected] = useSelectedStep()
@@ -201,6 +204,11 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           />
         )}
       </div>
+      {/* the song's time signature (#457); a phone's bar drops it while
+          playing, as it does Play step, so the bar is no wider then */}
+      {!(phone && isPlaying) && (
+        <SignatureControl phone={phone} host={hostSignature} />
+      )}
     </div>
   )
 }

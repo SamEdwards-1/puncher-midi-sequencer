@@ -122,4 +122,35 @@ describe("elapsed musical clock counter", () => {
     view.unmount()
     root.dispose()
   })
+
+  it("counts bars and beats in the new signature from the bar where it changes (#457)", () => {
+    const root = new RootStore({
+      requestMIDIAccess: null,
+      storage: null,
+      ticker: new ManualTicker(),
+      now: () => 1000,
+    })
+    // the issue's example: 4/4 for 32 bars, then 3/4 from bar 33 (beat 128)
+    root.sequencerStore.patch = {
+      ...root.sequencerStore.patch,
+      signatures: [{ bar: 33, numerator: 3, denominator: 4 }],
+    }
+    root.player.setExternalSync(true)
+    root.player.startSynced(130, 1000, 0)
+    const view = render(
+      <StoreContext.Provider value={root}>
+        <ClockCounter />
+      </StoreContext.Provider>,
+    )
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("33.3.1")
+    view.unmount()
+    root.player.startSynced(131, 1000, 0)
+    render(
+      <StoreContext.Provider value={root}>
+        <ClockCounter />
+      </StoreContext.Provider>,
+    )
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("34.1.1")
+    root.dispose()
+  })
 })

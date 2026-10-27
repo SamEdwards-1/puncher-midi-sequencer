@@ -473,6 +473,8 @@ export class FakeNativeBridge implements NativeBridge {
       age: 0,
       stepBeat: this.step === null ? null : this.beat,
       cycle: null,
+      // no host signature: the patch's own play (#457)
+      meter: null,
     })
   }
 

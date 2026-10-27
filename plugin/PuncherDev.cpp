@@ -875,6 +875,10 @@ std::string PuncherDev::TransportSnapshot() const
   }
   display.auditioning = e.auditioning.load(std::memory_order_relaxed);
   display.stepBeat = e.stepBeat.load(std::memory_order_relaxed);
+  display.meterNumerator = e.meterNumerator.load(std::memory_order_relaxed);
+  display.meterDenominator = e.meterDenominator.load(std::memory_order_relaxed);
+  display.meterAnchor = e.meterAnchor.load(std::memory_order_relaxed);
+  display.meterBar = e.meterBar.load(std::memory_order_relaxed);
   // The position and the stamp of the block that stored it, read as a pair:
   // a block landing between the two loads changes the stamp, so reread. Three
   // tries; a torn pair after that is off by one block (~10 ms).

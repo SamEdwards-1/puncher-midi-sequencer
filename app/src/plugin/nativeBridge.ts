@@ -51,11 +51,14 @@
  *   round-trips with the browser app. The plugin emits no program or bank
  *   changes for it and instantiates no instrument (issue #425).
  */
-import type {
-  EngineActions,
-  PatchJSON,
-  StepIndex,
-  VoiceIndex,
+import {
+  type EngineActions,
+  type HostMeterInfo,
+  MAX_NUMERATOR,
+  type PatchJSON,
+  SIGNATURE_DENOMINATORS,
+  type StepIndex,
+  type VoiceIndex,
 } from "@midiseq/core"
 
 /** Bumped on any incompatible message change; native and editor must agree. */
@@ -234,6 +237,10 @@ export type NativeMessage =
        * position wraps at its end. Null when none, and from hosts that
        * report no cycle (none seen from Live 11) */
       cycle?: { start: number; end: number } | null
+      /** the host's time signature as the engine follows it (#457): a bar
+       * starts on `anchor` and is bar `bar` (from 1). Null while the host
+       * sends none, when the patch's own signatures play */
+      meter?: HostMeterInfo | null
       /** each voice's dot at the step (SequencerPlayer.voiceDots); null
        * while not sequencing or from a native without it */
       voiceDots?: number[] | null
@@ -311,6 +318,17 @@ const isCycle = (value: unknown) =>
   Number.isFinite(value.start) &&
   Number.isFinite(value.end) &&
   value.end > value.start
+const isMeter = (value: unknown) =>
+  isObject(value) &&
+  typeof value.numerator === "number" &&
+  Number.isInteger(value.numerator) &&
+  value.numerator >= 1 &&
+  value.numerator <= MAX_NUMERATOR &&
+  (SIGNATURE_DENOMINATORS as readonly unknown[]).includes(value.denominator) &&
+  typeof value.anchor === "number" &&
+  Number.isFinite(value.anchor) &&
+  typeof value.bar === "number" &&
+  Number.isFinite(value.bar)
 const isVoice = (value: unknown): value is VoiceIndex =>
   value === 0 || value === 1 || value === 2 || value === 3
 const isActions = (value: unknown): value is EngineActions =>
@@ -403,7 +421,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
         (m.stepBeat === undefined ||
           m.stepBeat === null ||
           (typeof m.stepBeat === "number" && Number.isFinite(m.stepBeat))) &&
-        (m.cycle === undefined || m.cycle === null || isCycle(m.cycle))
+        (m.cycle === undefined || m.cycle === null || isCycle(m.cycle)) &&
+        (m.meter === undefined || m.meter === null || isMeter(m.meter))
         ? (m as unknown as NativeMessage)
         : null
     case "input":
