@@ -884,6 +884,16 @@ std::string EditorBridge::TransportMessage(bool playing, int step, double beat,
   }
   t["tempo"] = std::isfinite(display.tempo) && display.tempo > 0. ? display.tempo : 0.;
   t["auditioning"] = display.auditioning;
+  // #458: the editor draws the host's position between snapshots from
+  // beat + age (it ran `age` ms ago), the tempo, and, when the host loops,
+  // the cycle it wraps at. stepBeat is where the step in `step` began.
+  t["age"] = std::isfinite(display.ageMs) && display.ageMs > 0. ? display.ageMs : 0.;
+  t["stepBeat"] = display.dots && std::isfinite(display.stepBeat) ? Json(display.stepBeat) : Json();
+  if (display.cycle && std::isfinite(display.cycleStart) && std::isfinite(display.cycleEnd) &&
+      display.cycleEnd > display.cycleStart)
+    t["cycle"] = {{"start", display.cycleStart}, {"end", display.cycleEnd}};
+  else
+    t["cycle"] = Json();
   return Dump(t);
 }
 

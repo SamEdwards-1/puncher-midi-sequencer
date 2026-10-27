@@ -27,6 +27,10 @@
  * setters skip a value that is already native's, so adopting can never
  * turn into an edit, a host gesture or a loop.
  *
+ * The host's position (#458): the clock and the step arc read `position`,
+ * which draws the host's beat between snapshots (./hostPosition.ts) and is
+ * bars.beats.sixteenths in the host's own format via ClockCounter.
+ *
  * Still null here: the round's notes and the modulated settings (the
  * browser's previewer works them out; native has no such picture). The
  * editor already treats null as "stopped". Clock and transport sync are the
@@ -47,6 +51,7 @@ import {
 import { action, makeObservable, observable } from "mobx"
 import type { Player } from "../platform/Platform"
 import { enginePatchMessage } from "./enginePatchMessage"
+import { HostPosition } from "./hostPosition"
 import {
   AUDITION_MAX_EVENTS,
   type AuditionWireEvent,
@@ -120,7 +125,10 @@ export class BridgePlayer implements Player {
   // the patch native just sent, not echoed back when the store adopts it;
   // cleared by the next setPatch, whichever patch that is
   private fromNative: PatchJSON | null = null
-  private beat = 0
+  // the host's position, drawn between snapshots (hostPosition.ts)
+  private readonly position = new HostPosition()
+  // the beat the step in `step` began on (native, #458); null: not known
+  private stepBeat: number | null = null
   // the patch the editor last set or adopted, for auditions
   private patch: PatchJSON | null = null
   /** the accent native holds (observable: PluginStore mirrors it into
@@ -142,7 +150,12 @@ export class BridgePlayer implements Player {
   private readonly patchBases = new Map<number, number>()
   private readonly unsubscribe: () => void
 
-  constructor(private readonly connection: BridgeConnection) {
+  constructor(
+    private readonly connection: BridgeConnection,
+    // the clock the position is drawn by; a test's own makes time stand still
+    private readonly now: () => number = () =>
+      globalThis.performance?.now() ?? Date.now(),
+  ) {
     const { ready } = connection
     this.base = ready.revision
     this.acked = ready.revision
@@ -196,8 +209,19 @@ export class BridgePlayer implements Player {
         this.isPlaying = message.playing
         this.isPaused = message.paused
         this.step = message.step
-        this.beat = message.beat
         this.epoch = message.epoch
+        this.stepBeat = message.stepBeat ?? null
+        this.position.update(
+          {
+            beat: message.beat,
+            age: message.age ?? 0,
+            playing: message.playing && !message.paused,
+            tempo: message.tempo ?? 0,
+            epoch: message.epoch,
+            cycle: message.cycle ?? null,
+          },
+          this.now(),
+        )
         this.showDots(message.voiceDots ?? null, message.playingDots ?? null)
         if (message.tempo !== undefined && message.tempo > 0)
           this.tempo = message.tempo
@@ -389,7 +413,7 @@ export class BridgePlayer implements Player {
   setExternalSync: Player["setExternalSync"] = () => {}
   startSynced: Player["startSynced"] = () => {}
   syncClock: Player["syncClock"] = () => {}
-  transportBeat = () => this.beat
+  transportBeat = () => this.position.beat(this.now())
 
   /**
    * Hands host MIDI input to `deliver` (the editor's MIDIInput) one message
@@ -428,7 +452,32 @@ export class BridgePlayer implements Player {
       lengthBeats,
     }
   }
-  playhead: Player["playhead"] = () => null
+
+  /**
+   * How far through `step` the host's position is, as SequencerPlayer.playhead
+   * answers: from where native says the step began, over its length. Held, the
+   * step starts over each round; else it stops at the end, where the next
+   * snapshot's step takes over (a position drawn a snapshot past the end
+   * would otherwise restart the arc). Null when the host isn't playing, or
+   * for any step but the engine's.
+   */
+  playhead: Player["playhead"] = (step) => {
+    const patch = this.patch
+    if (
+      !this.sounding() ||
+      this.step !== step ||
+      this.stepBeat === null ||
+      patch === null ||
+      patch.steps[step] === undefined
+    )
+      return null
+    const along =
+      (this.position.beat(this.now()) - this.stepBeat) /
+      paceBeats(stepPace(patch, step))
+    return this.actions.hold
+      ? Math.max(0, along) % 1
+      : Math.min(1, Math.max(0, along))
+  }
   sounding = () => this.isPlaying && !this.isPaused
 
   // === Transport: asked of native, shown once native reports it ===
