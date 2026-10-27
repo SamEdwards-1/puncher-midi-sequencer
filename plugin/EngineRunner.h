@@ -247,7 +247,21 @@ struct RunnerStats
   std::atomic<uint64_t> epoch{0};             // +1 on every transport discontinuity
   std::atomic<uint32_t> sounding{0};          // keys owned: sent and not yet released
   std::atomic<int32_t> step{-1};              // the engine's step, -1 while not sequencing
+  // The beat (the host's PPQ: the engine's beat IS the host's) the step above
+  // began on, for the editor's step arc (#458). Published beside `step` with
+  // separate relaxed stores, so a snapshot can pair a new step with the
+  // previous step's beat for one read; the arc clamps, and the next snapshot
+  // is right.
+  std::atomic<double> stepBeat{0.};
   std::atomic<bool> sequencing{false};
+  // The host's time signature as the engine follows it (#457,
+  // HostMeterFollower): numerator 0 while the patch's own play. Separate
+  // relaxed stores like stepBeat: a snapshot torn across a change is right
+  // by the next one.
+  std::atomic<uint32_t> meterNumerator{0};
+  std::atomic<uint32_t> meterDenominator{0};
+  std::atomic<double> meterAnchor{0.};
+  std::atomic<double> meterBar{1.};
 };
 
 class EngineRunner
@@ -529,6 +543,7 @@ private:
   bool mSuspended = false;         // panicked: wait for the next restart
   bool mReleaseOwed = false;       // a release that didn't fit, or one requested
   bool mOffline = false;           // this block is kOffline (the host waits)
+  int32_t mBlockFrames = 0;        // this block's length, samples
   LiveControls mLive;                // the controls as played (#430)
   bool mEngineControlsDirty = true;  // actions/voice/accent not yet given to mActive
   // this block's host parameter points, sorted by offset (QueueParam)
@@ -540,10 +555,12 @@ private:
   uint32_t mLateParamMask = 0;
   uint32_t mHostChangedFields = 0;   // published at the block end
   HostTransport mTransport;
+  HostMeterFollower mMeter;          // the host's time signature (#457)
   MidiOut* mOut = nullptr;
   int mOutCapacity = 0;
   int mOutCount = 0;
   int32_t mStep = -1;
+  double mStepBeat = 0.;             // the beat mStep began on
   uint8_t mSilenced = 0;             // from mLive: muted voices, all but the solo
   bool mSendMod = false;
   // note ownership (the AllOutDedupe port, see the invariants)

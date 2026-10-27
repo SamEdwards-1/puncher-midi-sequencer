@@ -469,6 +469,12 @@ export class FakeNativeBridge implements NativeBridge {
       playingDots: null,
       tempo: this.patch?.tempo ?? 120,
       auditioning: false,
+      // a step a beat here, started on the beat the snapshot reports
+      age: 0,
+      stepBeat: this.step === null ? null : this.beat,
+      cycle: null,
+      // no host signature: the patch's own play (#457)
+      meter: null,
     })
   }
 

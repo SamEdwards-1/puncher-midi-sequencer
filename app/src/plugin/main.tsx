@@ -23,16 +23,22 @@ if (container === null) {
 
 const start = async () => {
   // Dev builds (`pnpm --dir app dev:plugin`) run against the fake bridge
-  // unless opened with `?bridge=none`, which shows the error screen. The
-  // inline DEV check lets production builds drop the fake entirely.
-  if (
-    import.meta.env.DEV &&
-    new URLSearchParams(location.search).get("bridge") !== "none" &&
-    !(BRIDGE_GLOBAL in window)
-  ) {
-    const { FakeNativeBridge } = await import("./fakeNativeBridge")
+  // unless opened with `?bridge=none`, which shows the error screen;
+  // `?bridge=vst3` advertises what the VST3 shell does (no transport
+  // commands: the host's transport, #451). The inline DEV check lets
+  // production builds drop the fake entirely.
+  const mode = new URLSearchParams(location.search).get("bridge")
+  if (import.meta.env.DEV && mode !== "none" && !(BRIDGE_GLOBAL in window)) {
+    const { FAKE_CAPABILITIES, FakeNativeBridge } = await import(
+      "./fakeNativeBridge"
+    )
     ;(window as unknown as Record<string, unknown>)[BRIDGE_GLOBAL] =
-      new FakeNativeBridge()
+      new FakeNativeBridge({
+        capabilities:
+          mode === "vst3"
+            ? FAKE_CAPABILITIES.filter((each) => each !== "transportCommands")
+            : FAKE_CAPABILITIES,
+      })
   }
   await uiFontReady()
   const { store } = await startEditor(window, container)

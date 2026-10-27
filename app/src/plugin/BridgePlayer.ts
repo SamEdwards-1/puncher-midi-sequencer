@@ -27,6 +27,10 @@
  * setters skip a value that is already native's, so adopting can never
  * turn into an edit, a host gesture or a loop.
  *
+ * The host's position (#458): the clock and the step arc read `position`,
+ * which draws the host's beat between snapshots (./hostPosition.ts) and is
+ * bars.beats.sixteenths in the host's own format via ClockCounter.
+ *
  * Still null here: the round's notes and the modulated settings (the
  * browser's previewer works them out; native has no such picture). The
  * editor already treats null as "stopped". Clock and transport sync are the
@@ -35,10 +39,15 @@
 import {
   EngineActions,
   EngineEvent,
+  type HostMeterInfo,
+  hostMeter,
   MAX_ACCENT_AMOUNT,
+  type Meter,
   MIN_ACCENT_AMOUNT,
+  PaceId,
   PatchJSON,
-  paceBeats,
+  paceLength,
+  patchMeter,
   StepIndex,
   stepEvents,
   stepPace,
@@ -47,6 +56,7 @@ import {
 import { action, makeObservable, observable } from "mobx"
 import type { Player } from "../platform/Platform"
 import { enginePatchMessage } from "./enginePatchMessage"
+import { HostPosition } from "./hostPosition"
 import {
   AUDITION_MAX_EVENTS,
   type AuditionWireEvent,
@@ -108,6 +118,9 @@ export class BridgePlayer implements Player {
   actions: EngineActions
   soloVoice: VoiceIndex | null
   mutedVoices: readonly VoiceIndex[]
+  /** the host's time signature, which plays in the patch's place (#457);
+   * null while the host sends none, or from a native without it */
+  hostMeter: HostMeterInfo | null = null
   /** the last error native reported, for the editor to show */
   bridgeError: string | null = null
   /** native's latest diagnostics snapshot, for the console */
@@ -120,7 +133,10 @@ export class BridgePlayer implements Player {
   // the patch native just sent, not echoed back when the store adopts it;
   // cleared by the next setPatch, whichever patch that is
   private fromNative: PatchJSON | null = null
-  private beat = 0
+  // the host's position, drawn between snapshots (hostPosition.ts)
+  private readonly position = new HostPosition()
+  // the beat the step in `step` began on (native, #458); null: not known
+  private stepBeat: number | null = null
   // the patch the editor last set or adopted, for auditions
   private patch: PatchJSON | null = null
   /** the accent native holds (observable: PluginStore mirrors it into
@@ -142,7 +158,12 @@ export class BridgePlayer implements Player {
   private readonly patchBases = new Map<number, number>()
   private readonly unsubscribe: () => void
 
-  constructor(private readonly connection: BridgeConnection) {
+  constructor(
+    private readonly connection: BridgeConnection,
+    // the clock the position is drawn by; a test's own makes time stand still
+    private readonly now: () => number = () =>
+      globalThis.performance?.now() ?? Date.now(),
+  ) {
     const { ready } = connection
     this.base = ready.revision
     this.acked = ready.revision
@@ -164,6 +185,7 @@ export class BridgePlayer implements Player {
       actions: observable.ref,
       soloVoice: observable,
       mutedVoices: observable.ref,
+      hostMeter: observable.ref,
       accentAmount: observable,
       bridgeError: observable,
       diagnostics: observable.ref,
@@ -196,8 +218,21 @@ export class BridgePlayer implements Player {
         this.isPlaying = message.playing
         this.isPaused = message.paused
         this.step = message.step
-        this.beat = message.beat
         this.epoch = message.epoch
+        this.stepBeat = message.stepBeat ?? null
+        if (!sameMeter(this.hostMeter, message.meter ?? null))
+          this.hostMeter = message.meter ?? null
+        this.position.update(
+          {
+            beat: message.beat,
+            age: message.age ?? 0,
+            playing: message.playing && !message.paused,
+            tempo: message.tempo ?? 0,
+            epoch: message.epoch,
+            cycle: message.cycle ?? null,
+          },
+          this.now(),
+        )
         this.showDots(message.voiceDots ?? null, message.playingDots ?? null)
         if (message.tempo !== undefined && message.tempo > 0)
           this.tempo = message.tempo
@@ -342,7 +377,10 @@ export class BridgePlayer implements Player {
     const patch = this.patch
     if (patch === null || patch.steps[step] === undefined || this.isPlaying)
       return
-    const lengthBeats = paceBeats(stepPace(patch, step as StepIndex))
+    const lengthBeats = this.paceLength(
+      patch,
+      stepPace(patch, step as StepIndex),
+    )
     const events = auditionEvents(
       stepEvents(patch, step as StepIndex, { accentAmount: this.accentAmount }),
     ).slice(0, AUDITION_MAX_EVENTS)
@@ -389,7 +427,7 @@ export class BridgePlayer implements Player {
   setExternalSync: Player["setExternalSync"] = () => {}
   startSynced: Player["startSynced"] = () => {}
   syncClock: Player["syncClock"] = () => {}
-  transportBeat = () => this.beat
+  transportBeat = () => this.position.beat(this.now())
 
   /**
    * Hands host MIDI input to `deliver` (the editor's MIDIInput) one message
@@ -416,19 +454,60 @@ export class BridgePlayer implements Player {
    * a delivery or while the engine wasn't sequencing: the recorder then
    * records into its target, as the browser's does while stopped.
    */
+  // the bar lines the engine plays by: the host's, else the patch's (#457)
+  private meter(patch: PatchJSON): Meter {
+    return this.hostMeter === null
+      ? patchMeter(patch)
+      : hostMeter(this.hostMeter)
+  }
+
+  // how long a pace lasts from `beat` in those bars
+  private paceLength(patch: PatchJSON, pace: PaceId, beat = 0): number {
+    return paceLength(this.meter(patch), pace, beat)
+  }
+
   stepProgress: Player["stepProgress"] = () => {
     const event = this.delivering
     const patch = this.patch
     if (event === null || event.step === null || patch === null) return null
     if (patch.steps[event.step] === undefined) return null
-    const lengthBeats = paceBeats(stepPace(patch, event.step))
+    const lengthBeats = this.paceLength(
+      patch,
+      stepPace(patch, event.step),
+      this.stepBeat ?? 0,
+    )
     return {
       step: event.step,
       time: Math.min(1, Math.max(0, event.beatInStep / lengthBeats)),
       lengthBeats,
     }
   }
-  playhead: Player["playhead"] = () => null
+
+  /**
+   * How far through `step` the host's position is, as SequencerPlayer.playhead
+   * answers: from where native says the step began, over its length. Held, the
+   * step starts over each round; else it stops at the end, where the next
+   * snapshot's step takes over (a position drawn a snapshot past the end
+   * would otherwise restart the arc). Null when the host isn't playing, or
+   * for any step but the engine's.
+   */
+  playhead: Player["playhead"] = (step) => {
+    const patch = this.patch
+    if (
+      !this.sounding() ||
+      this.step !== step ||
+      this.stepBeat === null ||
+      patch === null ||
+      patch.steps[step] === undefined
+    )
+      return null
+    const along =
+      (this.position.beat(this.now()) - this.stepBeat) /
+      this.paceLength(patch, stepPace(patch, step), this.stepBeat)
+    return this.actions.hold
+      ? Math.max(0, along) % 1
+      : Math.min(1, Math.max(0, along))
+  }
   sounding = () => this.isPlaying && !this.isPaused
 
   // === Transport: asked of native, shown once native reports it ===
@@ -457,3 +536,12 @@ export class BridgePlayer implements Player {
     if (!sameList(playingDots, this.playingDots)) this.playingDots = playingDots
   }
 }
+
+const sameMeter = (a: HostMeterInfo | null, b: HostMeterInfo | null) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.numerator === b.numerator &&
+    a.denominator === b.denominator &&
+    a.anchor === b.anchor &&
+    a.bar === b.bar)

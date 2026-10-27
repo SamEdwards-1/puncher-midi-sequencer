@@ -1270,3 +1270,101 @@ fn the_c_header_defines_every_constant_as_the_library_does() {
         assert_eq!(value(name), expected, "{name}");
     }
 }
+
+/// #457: a host whose signature track is the patch's own (7/8, then 3/4 from
+/// bar 3 on beat 7, then 4/4 from bar 6 on beat 16), reported a change at a
+/// time as a host does, plays the patch's bars. The one exception is
+/// inherent: voice 2's 2-bar dot from beat 13 spans the change on 16 before
+/// the host reports it, so its ratchet hits keep 3/4 spacing; the change
+/// then re-times where the dot ends, measuring 3/4 bars up to 16 and 4/4
+/// after, and from beat 20 it plays the patch's dots again.
+#[test]
+fn a_hosts_signature_track_plays_the_bars_the_patch_plays() {
+    let case = cases()
+        .into_iter()
+        .find(|c| c["name"] == "time signatures and bar paces")
+        .unwrap();
+    let a = engine_for(&case, None, 4096);
+    start(a, 0.0);
+    let want = render_through(a, 23.999, 4096);
+    let b = engine_for(&case, None, 4096);
+    let meter = |n, d, anchor: f64| {
+        assert_eq!(
+            unsafe { midiseq_engine_set_host_meter(b, n, d, anchor, anchor) },
+            MIDISEQ_OK
+        );
+    };
+    meter(7, 8, 0.0);
+    start(b, 0.0);
+    let mut got = render_through(b, 6.9999, 4096);
+    meter(3, 4, 7.0);
+    got.extend(render_through(b, 15.9999, 4096));
+    meter(4, 4, 16.0);
+    got.extend(render_through(b, 23.999, 4096));
+    let unseen = |e: &&MidiseqEvent| !(e.voice == 1 && e.beat >= 13.0 && e.beat < 20.0);
+    let key = |e: &MidiseqEvent| (e.beat, e.kind, e.voice, e.channel, e.value);
+    let got: Vec<_> = got.iter().filter(unseen).map(key).collect();
+    let want: Vec<_> = want.iter().filter(unseen).map(key).collect();
+    assert!(
+        want.iter().any(|e| e.0 >= 20.0),
+        "the patch plays past bar 6"
+    );
+    assert_eq!(got, want);
+}
+
+/// #457: a host's change to a shorter bar, reported while a bar-paced dot's
+/// ratchet hits are already sent, re-times where the dot's note ends. It must
+/// never end the last hit's note before that hit starts: the note-off would
+/// go out first and leave the note sounding, stuck.
+#[test]
+fn a_shorter_host_bar_never_ends_a_ratchets_last_note_before_it_starts() {
+    let files: Value = serde_json::from_str(FILES).unwrap();
+    let text = files["cases"][0]["text"].as_str().unwrap();
+    let mut patch = serde_json::from_str::<Value>(text).unwrap()["patch"].take();
+    patch["modulations"] = serde_json::json!([]);
+    for (v, voice) in patch["voices"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
+        voice["enabled"] = serde_json::json!(v == 0);
+    }
+    let voice = &mut patch["voices"][0];
+    voice["pace"] = serde_json::json!("1bar");
+    voice["gate"] = serde_json::json!(0.5);
+    voice["patternLength"] = serde_json::json!(1);
+    voice["pattern"][0]["ratchet"] = serde_json::json!(4);
+    let engine = engine_from_document(&file_text(&patch), 1);
+    let meter = |n, d, anchor, now| {
+        assert_eq!(
+            unsafe { midiseq_engine_set_host_meter(engine, n, d, anchor, now) },
+            MIDISEQ_OK
+        );
+    };
+    meter(4, 4, 0.0, 0.0);
+    start(engine, 0.0);
+    // the dot on beat 4 sends its hits on 4, 5, 6 and 7 while the host
+    // still calls the bar 4/4; the next block reports 3/4 from beat 4
+    let mut events = render_through(engine, 4.25, 4096);
+    meter(3, 4, 4.0, 4.25);
+    events.extend(render_through(engine, 9.999, 4096));
+    events.extend(stop(engine, 10.0));
+    let notes: Vec<_> = events
+        .iter()
+        .filter(|e| e.kind == 1 || e.kind == 2)
+        .collect();
+    for (i, on) in notes.iter().enumerate().filter(|(_, e)| e.kind == 1) {
+        let off = notes[i + 1..]
+            .iter()
+            .find(|e| e.kind == 2 && e.value == on.value && e.channel == on.channel)
+            .unwrap_or_else(|| panic!("the note on {} is never released", on.beat));
+        assert!(
+            off.beat >= on.beat,
+            "the note on {} ends on {}, before it starts",
+            on.beat,
+            off.beat
+        );
+    }
+    unsafe { midiseq_engine_destroy(engine) };
+}

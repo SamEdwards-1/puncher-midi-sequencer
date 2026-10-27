@@ -35,6 +35,13 @@ export interface PlatformUI {
    * MIDI channel ("ch 1").
    */
   readonly instrumentLabels: boolean
+  /**
+   * Whether playback follows a host's transport the editor can't start (a
+   * VST3 plug-in can't press the DAW's Play; native rejects transport
+   * commands, #451): the transport bar then shows the host's state, read
+   * only, in place of Play and Pause, with All notes off in Stop's place.
+   */
+  readonly hostTransport: boolean
 }
 
 /** No audio UI: what the plugin editor shows, and the context's default. */
@@ -44,6 +51,7 @@ export const NO_AUDIO_UI: PlatformUI = {
   RenderAudioDialog: null,
   settingsTabs: SETTINGS_TABS.filter((tab) => tab !== "soundfont"),
   instrumentLabels: false,
+  hostTransport: false,
 }
 
 export const PlatformUIContext = createContext<PlatformUI>(NO_AUDIO_UI)

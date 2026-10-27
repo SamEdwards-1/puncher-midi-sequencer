@@ -547,6 +547,7 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
   mOffline = offline;
+  mBlockFrames = frames;
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
   TakeControlEdits();  // the editor's, before this block's host points (#430)
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
@@ -648,6 +649,21 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
                             (plan.segmentCount > 0 && plan.segments[0].restart);
   if (releaseFirst) ReleaseAt(0, false);
   else if (plan.segmentCount > 0) FlushPending(plan.segments[0], plan.beatsPerSample);
+
+  // The host's time signature for paces counted in bars (#457), before this
+  // block renders: it re-times a bar-paced step the change landed on. Every
+  // block, so an engine adopted or restarted since has it too (an unchanged
+  // meter is a no-op); start and reset keep it.
+  const MeterPlan meter = mMeter.Follow(time, plan);
+  mStats.meterNumerator.store(meter.numerator, std::memory_order_relaxed);
+  mStats.meterDenominator.store(meter.denominator, std::memory_order_relaxed);
+  mStats.meterAnchor.store(meter.anchor, std::memory_order_relaxed);
+  mStats.meterBar.store(meter.bar, std::memory_order_relaxed);
+  if (mActive &&
+      midiseq_engine_set_host_meter(mActive, meter.numerator, meter.denominator, meter.anchor,
+                                    plan.segmentCount > 0 ? plan.segments[0].beat : 0.) !=
+        MIDISEQ_OK)
+    mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
 
   uint32_t budget = offline ? 0xFFFFFFFFu : kRealtimeUnitBudget;
   for (int i = 0; i < plan.segmentCount; i++)
@@ -761,6 +777,7 @@ void EngineRunner::Finish()
   mStats.sounding.store(mSoundingTotal, std::memory_order_relaxed);
   mStats.sequencing.store(mStarted, std::memory_order_relaxed);
   mStats.step.store(mStarted ? mStep : -1, std::memory_order_relaxed);
+  mStats.stepBeat.store(mStepBeat, std::memory_order_relaxed);
   const bool dots = mStarted && mDotsValid;
   mStats.voiceDots.store(dots ? mVoiceDots : 0xFFFFFFFFu, std::memory_order_relaxed);
   mStats.playingDots.store(dots ? mPlayingDots : 0xFFFFFFFFu, std::memory_order_relaxed);
@@ -877,8 +894,17 @@ void EngineRunner::RenderSegment(const TransportSegment& segment, double beatsPe
                                  uint32_t& budget, double endBeat)
 {
   if (!mActive || !mStarted) return;
+  // A segment that runs to the block's end stops just short of it, as a
+  // parameter split does: what falls on the boundary renders in the next
+  // block, after that block's host meter (#457). A step on a bar line
+  // there then lands in the signature the host reports from it, and its
+  // ratchets are spaced in the new bars, which no re-timing could move once
+  // sent. It lands on the same sample (the next block's offset 0) as when
+  // it was rendered here and deferred.
   const double end =
-    endBeat >= 0. ? endBeat : segment.beat + (segment.to - segment.from) * beatsPerSample;
+    endBeat >= 0. ? endBeat
+                  : segment.beat + (segment.to - segment.from) * beatsPerSample -
+                      (segment.to == mBlockFrames ? kSplitEpsilonBeats : 0.);
   for (;;)
   {
     MidiseqCapacity capacity{};
@@ -1038,6 +1064,7 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
     case MIDISEQ_EVENT_STEP:
     {
       mStep = e.number;
+      mStepBeat = e.beat;
       // voice_dots[v]: the dot voice v is on at this step (header: STEP)
       mVoiceDots = static_cast<uint32_t>(e.voice_dots[0]) | static_cast<uint32_t>(e.voice_dots[1]) << 8 |
                    static_cast<uint32_t>(e.voice_dots[2]) << 16 |

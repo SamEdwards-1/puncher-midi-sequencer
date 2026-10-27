@@ -38,7 +38,7 @@ describe("elapsed musical clock counter", () => {
       now = (preview?.time ?? 0) + 500
       frame(now)
     })
-    expect(screen.getByTestId("clock-counter")).toHaveTextContent("001:02")
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("1.2.1")
     act(() => {
       now = (preview?.end ?? 0) + 1
       frame(now)
@@ -47,7 +47,7 @@ describe("elapsed musical clock counter", () => {
     await act(async () => {
       await root.player.previewStep(0)
     })
-    expect(screen.getByTestId("clock-counter")).toHaveTextContent("001:01")
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("1.1.1")
     act(() => root.player.stopPreview())
     expect(screen.queryByTestId("clock-counter")).toBeNull()
     view.unmount()
@@ -86,21 +86,21 @@ describe("elapsed musical clock counter", () => {
       })
     expect(screen.queryByTestId("clock-counter")).toBeNull()
     act(() => root.player.play())
-    expect(counter()).toHaveTextContent("001:01")
+    expect(counter()).toHaveTextContent("1.1.1")
     advance(1550)
-    expect(counter()).toHaveTextContent("001:02")
+    expect(counter()).toHaveTextContent("1.2.1")
     advance(3050)
-    expect(counter()).toHaveTextContent("002:01")
+    expect(counter()).toHaveTextContent("2.1.1")
     act(() => root.player.pause())
     advance(5050)
-    expect(counter()).toHaveTextContent("002:01")
+    expect(counter()).toHaveTextContent("2.1.1")
     act(() => root.player.play())
     advance(5600)
-    expect(counter()).toHaveTextContent("002:02")
+    expect(counter()).toHaveTextContent("2.2.1")
     act(() => root.player.stop())
     expect(screen.queryByTestId("clock-counter")).toBeNull()
     act(() => root.player.play())
-    expect(counter()).toHaveTextContent("001:01")
+    expect(counter()).toHaveTextContent("1.1.1")
     root.dispose()
   })
 
@@ -118,8 +118,39 @@ describe("elapsed musical clock counter", () => {
         <ClockCounter />
       </StoreContext.Provider>,
     )
-    expect(screen.getByTestId("clock-counter")).toHaveTextContent("005:02")
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("5.2.1")
     view.unmount()
+    root.dispose()
+  })
+
+  it("counts bars and beats in the new signature from the bar where it changes (#457)", () => {
+    const root = new RootStore({
+      requestMIDIAccess: null,
+      storage: null,
+      ticker: new ManualTicker(),
+      now: () => 1000,
+    })
+    // the issue's example: 4/4 for 32 bars, then 3/4 from bar 33 (beat 128)
+    root.sequencerStore.patch = {
+      ...root.sequencerStore.patch,
+      signatures: [{ bar: 33, numerator: 3, denominator: 4 }],
+    }
+    root.player.setExternalSync(true)
+    root.player.startSynced(130, 1000, 0)
+    const view = render(
+      <StoreContext.Provider value={root}>
+        <ClockCounter />
+      </StoreContext.Provider>,
+    )
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("33.3.1")
+    view.unmount()
+    root.player.startSynced(131, 1000, 0)
+    render(
+      <StoreContext.Provider value={root}>
+        <ClockCounter />
+      </StoreContext.Provider>,
+    )
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("34.1.1")
     root.dispose()
   })
 })

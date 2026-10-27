@@ -993,11 +993,13 @@ void RunStateChecks(VST3::Hosting::Module& module, HostApplication& host, const 
   Check(!LoadState(b, future), "a chunk from a newer Puncher is refused");
   Json bad = euclid["patch"];
   bad["tempo"] = 5000;
-  Json badFile = {{"format", "midiseq"}, {"version", 11}, {"patch", bad}};
-  Check(!LoadState(b, WriteChunk(11, badFile.dump())),
+  // 12: the current patch file version (MIDISEQ_FILE_VERSION; this host
+  // test loads the built plug-in and doesn't see the engine header)
+  Json badFile = {{"format", "midiseq"}, {"version", 12}, {"patch", bad}};
+  Check(!LoadState(b, WriteChunk(12, badFile.dump())),
         "a well-formed chunk holding an invalid patch is refused");
-  Json newerFile = {{"format", "midiseq"}, {"version", 12}, {"patch", euclid["patch"]}};
-  Check(!LoadState(b, WriteChunk(11, newerFile.dump())),
+  Json newerFile = {{"format", "midiseq"}, {"version", 13}, {"patch", euclid["patch"]}};
+  Check(!LoadState(b, WriteChunk(12, newerFile.dump())),
         "a chunk holding a patch from a newer file version is refused");
   Check(SaveState(b) == before && Status(host, b)["revision"] == 1 &&
           Status(host, b)["stateRestoreFailures"] == failures + 5,

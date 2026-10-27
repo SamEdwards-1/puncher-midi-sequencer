@@ -16,6 +16,7 @@ mod binary;
 pub mod document;
 mod engine;
 pub mod instance;
+pub mod meter;
 mod model;
 mod modulation;
 mod rules;

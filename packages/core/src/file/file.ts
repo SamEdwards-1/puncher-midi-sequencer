@@ -24,7 +24,7 @@ import {
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 11
+export const FILE_VERSION = 12
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -133,6 +133,11 @@ export type ParseResult =
  * and recording fit can no longer be modulated: set once and left. Any
  * modulation of them is dropped before the check, their CCs' envelopes
  * staying as plain CC envelopes (renames.ts).
+ *
+ * 11 → 12: a patch may hold time signatures (`signatures`, signatures.ts,
+ * #457). Nothing in an older file changes, as one without them is all in
+ * 4/4; the version keeps a version-11 app, which would play a newer file in
+ * 4/4, from opening it.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {

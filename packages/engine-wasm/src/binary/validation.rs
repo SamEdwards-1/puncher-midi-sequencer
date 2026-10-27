@@ -6,6 +6,7 @@
 // be fractional where a stored one may not. Mirrors the TS `validate.ts`
 // checks; a domain added on one side needs the other (BINARY_ABI.md).
 use super::{code, err, value::Value, Result};
+use crate::model::MAX_SIGNATURES;
 pub fn finite(v: &Value) -> Result<f64> {
     let n = v.number()?;
     if n.is_finite() {
@@ -164,7 +165,30 @@ fn target(v: &Value) -> Result<()> {
         _ => Err(err(code::MALFORMED, "Unknown target")),
     }
 }
+/// A patch's time signatures (#457): 1 to MAX_SIGNATURES, bars strictly
+/// ascending (meter.rs walks them in order). Mirrors TS checkSignatures.
+fn signatures(v: &Value) -> Result<()> {
+    let all = v.array()?;
+    if all.is_empty() || all.len() > MAX_SIGNATURES {
+        return Err(err(code::MALFORMED, "Signatures length"));
+    }
+    let mut last = 0.;
+    for s in all {
+        let bar = integer(s.get("bar")?, 1., 9999.)?;
+        if bar <= last {
+            return Err(err(code::MALFORMED, "Signatures out of order"));
+        }
+        last = bar;
+        integer(s.get("numerator")?, 1., 99.)?;
+        let denominator = integer(s.get("denominator")?, 1., 32.)?;
+        if ![1., 2., 4., 8., 16., 32.].contains(&denominator) {
+            return Err(err(code::MALFORMED, "Unknown enum denominator"));
+        }
+    }
+    Ok(())
+}
 pub fn patch(v: &Value, strict: bool) -> Result<()> {
+    opt(v, "signatures", signatures)?;
     if strict {
         integer(v.get("version")?, 1., 1.)?;
         string(v.get("name")?)?;

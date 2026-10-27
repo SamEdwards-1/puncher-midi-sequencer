@@ -51,11 +51,14 @@
  *   round-trips with the browser app. The plugin emits no program or bank
  *   changes for it and instantiates no instrument (issue #425).
  */
-import type {
-  EngineActions,
-  PatchJSON,
-  StepIndex,
-  VoiceIndex,
+import {
+  type EngineActions,
+  type HostMeterInfo,
+  MAX_NUMERATOR,
+  type PatchJSON,
+  SIGNATURE_DENOMINATORS,
+  type StepIndex,
+  type VoiceIndex,
 } from "@midiseq/core"
 
 /** Bumped on any incompatible message change; native and editor must agree. */
@@ -221,8 +224,23 @@ export type NativeMessage =
       playing: boolean
       paused: boolean
       step: StepIndex | null
-      /** the beat the transport is on, in the host's timeline */
+      /** the beat the transport is on, in the host's timeline: the host's
+       * PPQ (quarter notes) as of the block native read it in */
       beat: number
+      /** ms since native read `beat` (#458): the editor draws the position
+       * from it, so a snapshot's own delay isn't the clock's; absent: 0 */
+      age?: number
+      /** the beat the engine's step began on, for the step arc (#458);
+       * null while not sequencing or from a native without it */
+      stepBeat?: number | null
+      /** the loop the host reports as active, quarter notes (#458): the
+       * position wraps at its end. Null when none, and from hosts that
+       * report no cycle (none seen from Live 11) */
+      cycle?: { start: number; end: number } | null
+      /** the host's time signature as the engine follows it (#457): a bar
+       * starts on `anchor` and is bar `bar` (from 1). Null while the host
+       * sends none, when the patch's own signatures play */
+      meter?: HostMeterInfo | null
       /** each voice's dot at the step (SequencerPlayer.voiceDots); null
        * while not sequencing or from a native without it */
       voiceDots?: number[] | null
@@ -291,6 +309,26 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 const isCount = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+const isNonNegative = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0
+const isCycle = (value: unknown) =>
+  isObject(value) &&
+  typeof value.start === "number" &&
+  typeof value.end === "number" &&
+  Number.isFinite(value.start) &&
+  Number.isFinite(value.end) &&
+  value.end > value.start
+const isMeter = (value: unknown) =>
+  isObject(value) &&
+  typeof value.numerator === "number" &&
+  Number.isInteger(value.numerator) &&
+  value.numerator >= 1 &&
+  value.numerator <= MAX_NUMERATOR &&
+  (SIGNATURE_DENOMINATORS as readonly unknown[]).includes(value.denominator) &&
+  typeof value.anchor === "number" &&
+  Number.isFinite(value.anchor) &&
+  typeof value.bar === "number" &&
+  Number.isFinite(value.bar)
 const isVoice = (value: unknown): value is VoiceIndex =>
   value === 0 || value === 1 || value === 2 || value === 3
 const isActions = (value: unknown): value is EngineActions =>
@@ -378,7 +416,13 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
           (typeof m.tempo === "number" &&
             Number.isFinite(m.tempo) &&
             m.tempo >= 0)) &&
-        (m.auditioning === undefined || typeof m.auditioning === "boolean")
+        (m.auditioning === undefined || typeof m.auditioning === "boolean") &&
+        (m.age === undefined || isNonNegative(m.age)) &&
+        (m.stepBeat === undefined ||
+          m.stepBeat === null ||
+          (typeof m.stepBeat === "number" && Number.isFinite(m.stepBeat))) &&
+        (m.cycle === undefined || m.cycle === null || isCycle(m.cycle)) &&
+        (m.meter === undefined || m.meter === null || isMeter(m.meter))
         ? (m as unknown as NativeMessage)
         : null
     case "input":
