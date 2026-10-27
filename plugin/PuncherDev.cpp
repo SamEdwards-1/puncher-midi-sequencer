@@ -74,6 +74,12 @@ uint64_t NowMs()
     duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
+int64_t NowUs()
+{
+  using namespace std::chrono;
+  return duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
 // %LOCALAPPDATA%\Puncher\dev\<leaf>, created if missing. Per user, never next
 // to the host exe (L10). "dev" keeps dev builds apart from a future release.
 std::string LocalDataDir(const wchar_t* leaf)
@@ -276,7 +282,11 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
       mStats.tempo.store(ctx->tempo, std::memory_order_relaxed);
     }
     if (state & ProcessContext::kProjectTimeMusicValid)
+    {
+      // stamp last: TransportSnapshot rereads until the stamp holds still
       mStats.ppqPosition.store(ctx->projectTimeMusic, std::memory_order_relaxed);
+      mStats.ppqStampUs.store(NowUs(), std::memory_order_release);
+    }
     if (state & ProcessContext::kBarPositionValid)
       mStats.barPosition.store(ctx->barPositionMusic, std::memory_order_relaxed);
     if (state & ProcessContext::kCycleValid)
@@ -858,9 +868,29 @@ std::string PuncherDev::TransportSnapshot() const
     display.playingDots[v] = static_cast<uint8_t>(reached >> (8 * v));
   }
   display.auditioning = e.auditioning.load(std::memory_order_relaxed);
+  display.stepBeat = e.stepBeat.load(std::memory_order_relaxed);
+  // The position and the stamp of the block that stored it, read as a pair:
+  // a block landing between the two loads changes the stamp, so reread. Three
+  // tries; a torn pair after that is off by one block (~10 ms).
+  double ppq = 0.;
+  int64_t stamp = 0;
+  for (int tries = 0; tries < 3; tries++)
+  {
+    stamp = mStats.ppqStampUs.load(std::memory_order_acquire);
+    ppq = mStats.ppqPosition.load(std::memory_order_relaxed);
+    if (stamp == mStats.ppqStampUs.load(std::memory_order_acquire)) break;
+  }
+  display.ageMs = stamp > 0 ? static_cast<double>(NowUs() - stamp) / 1000. : 0.;
+  // No kCycleValid in any Live 11 host-report capture, so a loop there reaches
+  // the editor as a seek (a new epoch); this is for hosts that report one.
+  const uint32_t flags = mStats.contextStateLatest.load(std::memory_order_relaxed);
+  constexpr uint32_t kLoop = Steinberg::Vst::ProcessContext::kCycleValid |
+                             Steinberg::Vst::ProcessContext::kCycleActive;
+  display.cycle = (flags & kLoop) == kLoop;
+  display.cycleStart = mStats.cycleStart.load(std::memory_order_relaxed);
+  display.cycleEnd = mStats.cycleEnd.load(std::memory_order_relaxed);
   return mBridge.TransportMessage(mStats.playing.load(std::memory_order_relaxed),
-                                  e.step.load(std::memory_order_relaxed),
-                                  mStats.ppqPosition.load(std::memory_order_relaxed), display);
+                                  e.step.load(std::memory_order_relaxed), ppq, display);
 }
 
 std::vector<std::string> PuncherDev::TakeInputMessages()
