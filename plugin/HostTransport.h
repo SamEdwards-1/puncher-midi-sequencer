@@ -28,7 +28,9 @@
 //   the engine is beat-based, so a tempo change only changes how beats map to
 //   samples. Precision is the host's: within a block the tempo is constant
 //   (the host gives one tempo per block), so a ramp is followed block by block.
-// - Time-signature changes do not affect sequencing (beats are quarter notes).
+// - Time signatures don't move the beat (beats are quarter notes), but they
+//   time paces counted in bars: HostMeterFollower, below, hands the host's
+//   signature to the engine each block (#457).
 // - Negative PPQ (pre-roll, count-in): nothing is sequenced before beat 0; a
 //   block that crosses 0 starts the engine at the sample where beat 0 falls.
 #pragma once
@@ -45,7 +47,9 @@ struct HostTime
   static constexpr uint32_t kCycleActive = 1u << 2;
   static constexpr uint32_t kProjectTimeMusicValid = 1u << 9;
   static constexpr uint32_t kTempoValid = 1u << 10;
+  static constexpr uint32_t kBarPositionValid = 1u << 11;
   static constexpr uint32_t kCycleValid = 1u << 12;
+  static constexpr uint32_t kTimeSigValid = 1u << 13;
 
   bool hasContext = false;  // false: the host passed no ProcessContext
   uint32_t state = 0;
@@ -55,6 +59,9 @@ struct HostTime
   double cycleStart = 0.;   // quarter notes
   double cycleEnd = 0.;
   int64_t projectTimeSamples = 0;
+  double barPosition = 0.;      // barPositionMusic: the current bar's first beat
+  int32_t timeSigNumerator = 0;
+  int32_t timeSigDenominator = 0;
 };
 
 /** What happened in a block; PuncherDev bumps the transport epoch on kEpochEvents. */
@@ -151,6 +158,46 @@ private:
   double mPreviousTempo = kDefaultTempo;
   double mPreviousSeconds = 0.;   // the previous block's length
   bool mAllPreroll = false;       // the previous playing block was all pre-roll
+};
+
+/** The host's meter for one block: midiseq_engine_set_host_meter's
+ *  arguments. numerator 0 leaves the patch's signatures in charge. */
+struct MeterPlan
+{
+  uint32_t numerator = 0;
+  uint32_t denominator = 0;
+  double anchor = 0.;  // a beat a bar starts on
+};
+
+/**
+ * Follows the host's time signature (#457), block by block like tempo.
+ * Pure and process-thread safe, as HostTransport is.
+ *
+ * - A signature the engine can't hold (kTimeSigValid clear, a numerator
+ *   outside 1..99, a denominator that isn't a power of two up to 32) gives
+ *   numerator 0: the patch's own signatures play.
+ * - The bar line comes from barPositionMusic when kBarPositionValid is set.
+ *   Ableton Live 11 never sets it (its reports show `bar: 0` throughout,
+ *   #460), so otherwise bars count from beat 0 until the signature changes,
+ *   and a change seen while playing on (no start, seek or loop) moves the
+ *   anchor to the old signature's bar line at or before the block's start:
+ *   the host reports a signature at each block's start, so the change fell
+ *   on that bar line, at most a block ago. The engine re-times the step or
+ *   dot that already landed there (midiseq_engine_set_host_meter).
+ * - After a start, seek or loop into another signature there is no way to
+ *   tell where it began, so the anchor stays where it was: right whenever
+ *   the change fell a whole number of the new bars from it, as when a song
+ *   changes signature once.
+ */
+class HostMeterFollower
+{
+public:
+  void Reset() { mHave = false; }
+  MeterPlan Follow(const HostTime& time, const TransportPlan& plan);
+
+private:
+  bool mHave = false;
+  MeterPlan mMeter;
 };
 
 }  // namespace puncher

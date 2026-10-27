@@ -20,7 +20,7 @@ import {
   moveSegment,
   nextEnvelopeId,
   noteNumberToName,
-  paceBeats,
+  patchPaceLength,
   paintPoints,
   presetLoopBeats,
   removePoint,
@@ -519,7 +519,7 @@ export const EnvelopeGraph: FC<{
 
   // as long as the step lasts, which its own envelopes may modulate
   const stepBeats = usePatchSelector(
-    (patch) => paceBeats(stepPace(patch, step)),
+    (patch) => patchPaceLength(patch, stepPace(patch, step)),
     [step],
   )
   // the setting the CC drives, if it drives one
@@ -573,7 +573,7 @@ export const EnvelopeGraph: FC<{
         return null
       }
       const loop = presetLoopBeats(modulatedVoice(patch, target.voice, step, 0))
-      return loop / paceBeats(stepPace(patch, step))
+      return loop / patchPaceLength(patch, stepPace(patch, step))
     },
     [modulation, step],
   )

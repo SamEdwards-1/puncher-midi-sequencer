@@ -1,6 +1,6 @@
 import {
   exportBeats,
-  paceBeats,
+  patchPaceLength,
   passSteps,
   StepIndex,
   sequenceCCs,
@@ -55,7 +55,7 @@ export const ExportMidiDialog: FC<{
   const beats =
     step === undefined
       ? exportBeats(patch, settings.passes)
-      : paceBeats(stepPace(patch, step))
+      : patchPaceLength(patch, stepPace(patch, step))
   const canExport =
     steps > 0 && (options.voices.length > 0 || options.ccs.length > 0)
 

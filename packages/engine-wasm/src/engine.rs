@@ -201,13 +201,24 @@ impl Engine {
         if self.host_meter == meter {
             return;
         }
-        self.host_meter = meter;
+        let before = std::mem::replace(&mut self.host_meter, meter);
         if !self.state.runtime.started {
             return;
         }
+        // a step that started before the change is measured in the old bars
+        // up to it and the new ones after
+        let measure = match (before, meter) {
+            (Some(before), Some(after)) => Meter::HostChange { before, after },
+            _ => self.meter(),
+        };
+        // the new ends first: `measure` borrows the patch's signatures
         let paced = self.bar_paced;
-        if let Some((start, bars)) = paced.seq {
-            let end = grid(start + self.meter().bars_from(start, bars));
+        let end = |slot: Option<(f64, f64)>| {
+            slot.map(|(start, bars)| (start, grid(start + measure.bars_from(start, bars))))
+        };
+        let seq = end(paced.seq);
+        let voices = paced.voices.map(end);
+        if let Some((start, end)) = seq {
             self.state.runtime.next_seq_beat = end.max(now);
             if let Some(e) = &mut self.state.runtime.envelope {
                 if e.start_beat == start {
@@ -215,19 +226,15 @@ impl Engine {
                 }
             }
         }
-        for (i, slot) in paced.voices.iter().enumerate() {
-            if let Some((start, bars)) = *slot {
-                let end = grid(start + self.meter().bars_from(start, bars));
-                if let Some(v) = self.state.runtime.voices.get_mut(i) {
-                    let was = v.next_beat - start;
-                    v.next_beat = end.max(now);
-                    // the dot's note, its gate a share of the dot
-                    if let Some(a) = &mut v.active_note {
-                        if a.off_beat > now && a.off_beat > start && was > 0.0 {
-                            // ungridded, as tick_voice places it
-                            a.off_beat =
-                                (start + (a.off_beat - start) * (end - start) / was).max(now);
-                        }
+        for (v, slot) in self.state.runtime.voices.iter_mut().zip(voices) {
+            if let Some((start, end)) = slot {
+                let was = v.next_beat - start;
+                v.next_beat = end.max(now);
+                // the dot's note, its gate a share of the dot
+                if let Some(a) = &mut v.active_note {
+                    if a.off_beat > now && a.off_beat > start && was > 0.0 {
+                        // ungridded, as tick_voice places it
+                        a.off_beat = (start + (a.off_beat - start) * (end - start) / was).max(now);
                     }
                 }
             }
