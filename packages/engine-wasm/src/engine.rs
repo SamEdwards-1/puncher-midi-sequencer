@@ -55,6 +55,10 @@ struct Scratch {
 struct BarPaced {
     seq: Option<(f64, f64)>,
     voices: [Option<(f64, f64)>; VOICES],
+    // by voice, the beat its sounding note started: a ratchet's last hit
+    // starts after its dot does, already sent, so re-timing its end
+    // proportionally from the dot's start could put it before the note-on
+    note_on: [f64; VOICES],
 }
 
 pub struct Engine {
@@ -226,15 +230,26 @@ impl Engine {
                 }
             }
         }
-        for (v, slot) in self.state.runtime.voices.iter_mut().zip(voices) {
+        for ((v, slot), note_on) in self
+            .state
+            .runtime
+            .voices
+            .iter_mut()
+            .zip(voices)
+            .zip(paced.note_on)
+        {
             if let Some((start, end)) = slot {
                 let was = v.next_beat - start;
                 v.next_beat = end.max(now);
-                // the dot's note, its gate a share of the dot
+                // the dot's note, its gate a share of the dot, scaled from
+                // where it started in the dot (a ratchet's last hit, sent at
+                // the old spacing), so it never ends before it starts; a
+                // note tied in from the dot before scales from the dot's start
+                let from = note_on.max(start);
                 if let Some(a) = &mut v.active_note {
-                    if a.off_beat > now && a.off_beat > start && was > 0.0 {
+                    if a.off_beat > now && a.off_beat > from && was > 0.0 {
                         // ungridded, as tick_voice places it
-                        a.off_beat = (start + (a.off_beat - start) * (end - start) / was).max(now);
+                        a.off_beat = (from + (a.off_beat - from) * (end - start) / was).max(now);
                     }
                 }
             }
@@ -867,6 +882,7 @@ impl Engine {
                 channel: voice.channel,
                 off_beat: off,
             });
+            self.bar_paced.note_on[index] = on;
         }
         // TS rolls even when this output is disabled. It is part of the seed stream.
         let normalized = random(&mut self.state.rng);
