@@ -69,6 +69,7 @@ short note. Rerunning the pass means re-recording the versions.
 | — R6 | Panic: note-offs, then CC 123 per used channel; silent until restart | 16 | **Can't run** (2026-10-26): the plug-in editor has no panic control. The bridge accepts `{type: "panic"}` (`BridgePlayer.panic`), but no component calls it. Added to the #451 lane: put a Panic button where the unsupported Stop is. |
 | L4 R7 | CC numbers arriving on B vs `ccNumbersSent`; other message types arriving | 16 | awaiting user pass |
 | — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
+| — R9 | Dragging a step out of the editor onto a clip slot (#450, PR #452) | 16 | **Pass** (2026-10-27, local test build of #449 + #452 + #453 + #456 at 9488ae5). The step drops as a MIDI clip and works. Finding: it came in with one track per voice; the user wants all voices on one track by default, so the export layout's default becomes combined in #452. |
 | — P1 | Configure list: the ten parameters with their names and ranges, nothing else | 17 | **Pass** (2026-10-26). Live's device panel shows exactly Hold, Sync, Flip, Transpose, Mute 1-4, Solo and Accent (default "20 vel"), matching plugin/README.md. Ranges not opened one by one. |
 | — P2 | Automation lanes record from editor gestures; undo removes a move | 17 | awaiting user pass |
 | — P3 | Automation plays back (editor follows, no echo); a mute gap inside a beat | 17 | awaiting user pass |
