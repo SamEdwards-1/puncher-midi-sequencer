@@ -35,7 +35,7 @@ use midiseq_engine::instance::{
 use std::{mem::MaybeUninit, ptr};
 
 // 2 (#429): documents, snapshot export, bytes, MIDISEQ_ERR_VERSION.
-pub const MIDISEQ_ABI_VERSION: u32 = 2;
+pub const MIDISEQ_ABI_VERSION: u32 = 3;
 
 // === Result codes ===
 pub type MidiseqResult = i32;
@@ -416,6 +416,22 @@ pub unsafe extern "C" fn midiseq_engine_set_controls(
             selected_voice,
             accent,
         })
+        .map_or_else(code, |()| MIDISEQ_OK)
+}
+#[no_mangle]
+pub unsafe extern "C" fn midiseq_engine_set_host_meter(
+    engine: *mut MidiseqEngine,
+    numerator: u32,
+    denominator: u32,
+    anchor_beat: f64,
+    now_beat: f64,
+) -> MidiseqResult {
+    let Some(engine) = engine.as_mut() else {
+        return MIDISEQ_ERR_NULL;
+    };
+    engine
+        .0
+        .set_host_meter(numerator, denominator, anchor_beat, now_beat)
         .map_or_else(code, |()| MIDISEQ_OK)
 }
 #[no_mangle]

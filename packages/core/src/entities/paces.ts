@@ -57,6 +57,14 @@ export const PACE_LABELS: Record<PaceId, string> = {
 
 export const paceBeats = (id: PaceId): number => PACE_BEATS[id]
 
+/**
+ * How many bars a pace counted in bars is, or null for a note value. A bar
+ * is as long as the time signature makes it (signatures.ts paceLength);
+ * PACE_BEATS has it as a bar of 4/4.
+ */
+export const paceBars = (id: PaceId): number | null =>
+  id.endsWith("bar") ? PACE_BEATS[id] / 4 : null
+
 // The longest a step can be, and so the latest an envelope point can matter.
 export const MAX_PACE_BEATS = Math.max(...Object.values(PACE_BEATS))
 

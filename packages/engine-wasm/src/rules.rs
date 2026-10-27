@@ -56,6 +56,13 @@ pub fn pace(id: &str) -> f64 {
     )]
     BEATS[PACES.iter().position(|s| *s == id).expect("validated pace")]
 }
+/// How many bars a pace counted in bars is (#457), or None for a note
+/// value: paces.ts paceBars. Its length is the meter's (meter.rs).
+pub fn pace_bars(id: &str) -> Option<f64> {
+    id.strip_suffix("bar")
+        .and_then(|n| n.parse::<u8>().ok())
+        .map(f64::from)
+}
 pub fn random(state: &mut u32) -> f64 {
     *state = state.wrapping_add(0x6d2b79f5);
     let mut t = *state;

@@ -35,6 +35,7 @@
 use crate::{
     binary,
     engine::Engine,
+    meter::HostMeter,
     model::{Event, SentMap, Snapshot, MAX_STEP_ENVELOPES},
     modulation::Index,
 };
@@ -486,6 +487,35 @@ impl Instance {
         }
         Ok(())
     }
+    /// Follows the host's time signature (#457): `numerator` over
+    /// `denominator` (1..=99 over a power of two to 32), with a bar starting
+    /// on beat `anchor`, replaces the patch's signatures for every pace
+    /// counted in bars; `numerator` 0 goes back to the patch's. `now` is the
+    /// beat the next render starts from: a pending bar-paced step or dot is
+    /// re-timed from where it started, and lands no earlier than `now`
+    /// (Engine::set_host_meter). Allocates nothing.
+    pub fn set_host_meter(
+        &mut self,
+        numerator: u32,
+        denominator: u32,
+        anchor: f64,
+        now: f64,
+    ) -> Result<(), InstanceError> {
+        if !anchor.is_finite() || !now.is_finite() {
+            return Err(InstanceError::InvalidArgument);
+        }
+        let meter = match numerator {
+            0 => None,
+            1..=99 if matches!(denominator, 1 | 2 | 4 | 8 | 16 | 32) => Some(HostMeter {
+                anchor,
+                numerator: f64::from(numerator),
+                denominator: f64::from(denominator),
+            }),
+            _ => return Err(InstanceError::InvalidArgument),
+        };
+        self.engine.set_host_meter(meter, now);
+        Ok(())
+    }
     /// Queues the step (0..=63) the sequencer enters next, or clears the
     /// queue with `NONE`.
     pub fn queue(&mut self, step: u8) -> Result<(), InstanceError> {
@@ -898,6 +928,57 @@ mod stress {
             "{before:?}"
         );
         assert!(after[1] >= 10 * MAX_STEP_ENVELOPES, "{after:?}");
+    }
+    /// #457: a patch's signatures time its bar paces, and a host's meter
+    /// replaces them, re-timing a step that landed on a bar line before the
+    /// host reported the change, all without allocating.
+    #[test]
+    fn a_hosts_change_to_three_four_re_times_the_bar_step_already_running() {
+        let bars = |signatures: Value| {
+            let mut patch = max_patch(&[], 16);
+            patch["pace"] = json!("1bar");
+            patch["direction"] = json!("fwd");
+            patch["modulations"] = json!([]);
+            if !signatures.is_null() {
+                patch["signatures"] = signatures;
+            }
+            patch
+        };
+        let capacity = binary::unit_records(16) * 4;
+        let mut out = vec![MaybeUninit::uninit(); capacity];
+        let mut counts = [0; 2];
+
+        let mut patched = instance(
+            &bars(json!([{ "bar": 2, "numerator": 3, "denominator": 4 }])),
+            capacity,
+        );
+        patched.start(0.0, 0).unwrap();
+        render(&mut patched, 4.5, &mut out, &mut counts);
+        assert_eq!(
+            patched.status().next_step_beat,
+            7.0,
+            "bar 2 of 3/4 ends on beat 7"
+        );
+
+        let mut i = instance(&bars(Value::Null), capacity);
+        let allocations = measured(|| {
+            i.set_host_meter(4, 4, 0.0, 0.0).unwrap();
+            i.start(0.0, 0).unwrap();
+            // the step on beat 4 lands in a block the host still calls 4/4
+            render(&mut i, 4.25, &mut out, &mut counts);
+            assert_eq!(i.status().next_step_beat, 8.0);
+            // the next block reports 3/4 from the bar on beat 4
+            i.set_host_meter(3, 4, 4.0, 4.25).unwrap();
+            assert_eq!(i.status().next_step_beat, 7.0);
+            render(&mut i, 7.5, &mut out, &mut counts);
+            assert_eq!(i.status().next_step_beat, 10.0);
+        });
+        assert_eq!(allocations, (0, 0, 0), "allocations, reallocations, frees");
+        assert!(
+            i.set_host_meter(3, 6, 0.0, 0.0).is_err(),
+            "6 isn't a power of two"
+        );
+        assert!(i.set_host_meter(100, 4, 0.0, 0.0).is_err());
     }
     /// Worst-case callback cost, recorded for #424. Run in release:
     /// `cargo test --release --lib max_patch_block_timing -- --ignored --nocapture`.

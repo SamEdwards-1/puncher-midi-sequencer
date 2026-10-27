@@ -20,6 +20,9 @@ pub const DOTS: usize = 16;
 /// `instance::prepare_patch` refuses a patch past this one (LIMIT), so the
 /// envelope dedupe map below never needs to grow while rendering.
 pub const MAX_STEP_ENVELOPES: usize = 128 * 16;
+/// Time signatures per patch (validation: at most 64; signatures.ts
+/// MAX_SIGNATURES). meter.rs walks them in place, so nothing is reserved.
+pub const MAX_SIGNATURES: usize = 64;
 
 #[derive(Serialize)]
 #[serde(
@@ -196,6 +199,19 @@ pub struct Patch {
     // By voice, its modulated Preset, read dot by dot (Index::dot), or null.
     #[serde(default)]
     pub presets: Vec<Option<PresetRhythm>>,
+    // The time signature from each bar where it changes (#457, meter.rs);
+    // absent, as in every patch from before them, is 4/4 throughout.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub signatures: Vec<Signature>,
+}
+/// A time signature from `bar` (from 1) on. Numbers as the wire carries
+/// them; validation bounds them (bar 1..=9999, numerator 1..=99,
+/// denominator a power of two to 32).
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
+pub struct Signature {
+    pub bar: f64,
+    pub numerator: f64,
+    pub denominator: f64,
 }
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
