@@ -13,7 +13,7 @@ import { AppShell } from "../components/App/AppShell"
 import { BridgeMissing } from "./BridgeMissing"
 import { PluginStore, PluginStoreOptions } from "./createPluginStore"
 import { connect, findNativeBridge } from "./nativeBridge"
-import { PLUGIN_UI } from "./pluginUI"
+import { pluginUI } from "./pluginUI"
 import { installWebViewBridge } from "./webviewBridge"
 
 export interface StartEditorOptions {
@@ -46,6 +46,8 @@ export const startEditor = async (
   }
   const store = new PluginStore(handshake.connection, options.store)
   store.init()
-  root.render(<AppShell rootStore={store} ui={PLUGIN_UI} />)
+  root.render(
+    <AppShell rootStore={store} ui={pluginUI(handshake.connection)} />,
+  )
   return { root, store }
 }

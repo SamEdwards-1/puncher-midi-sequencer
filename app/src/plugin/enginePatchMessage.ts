@@ -27,6 +27,11 @@ export const enginePatchMessage = (patch: PatchJSON): string => {
       { receiver: "wasm" },
     ),
   )
+  return toBase64(bytes)
+}
+
+/** Standard base64 with padding, as native's DecodeBase64 requires. */
+export function toBase64(bytes: Uint8Array): string {
   // btoa takes a binary string; built in slices so a large patch doesn't
   // overflow the argument limit of String.fromCharCode
   let binary = ""

@@ -6,6 +6,7 @@
 // === State chunk === · === Main thread: editor, status, report === ·
 // === Main thread: editor bridge === · === Bridge probe (dev builds) ===
 #include "PuncherDev.h"
+#include "FileDrag.h"
 #include "IPlug_include_in_plug_src.h"
 
 #include "PuncherBuildInfo.generated.h"  // kEditorHtml, PUNCHER_BUILD_COMMIT
@@ -34,7 +35,10 @@ static_assert(puncher::HostTime::kPlaying == Steinberg::Vst::ProcessContext::kPl
                 puncher::HostTime::kProjectTimeMusicValid ==
                   Steinberg::Vst::ProcessContext::kProjectTimeMusicValid &&
                 puncher::HostTime::kTempoValid == Steinberg::Vst::ProcessContext::kTempoValid &&
-                puncher::HostTime::kCycleValid == Steinberg::Vst::ProcessContext::kCycleValid,
+                puncher::HostTime::kBarPositionValid ==
+                  Steinberg::Vst::ProcessContext::kBarPositionValid &&
+                puncher::HostTime::kCycleValid == Steinberg::Vst::ProcessContext::kCycleValid &&
+                puncher::HostTime::kTimeSigValid == Steinberg::Vst::ProcessContext::kTimeSigValid,
               "HostTime flags must equal ProcessContext::StatesAndFlags");
 #endif
 
@@ -72,6 +76,12 @@ uint64_t NowMs()
   using namespace std::chrono;
   return static_cast<uint64_t>(
     duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+}
+
+int64_t NowUs()
+{
+  using namespace std::chrono;
+  return duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
 // %LOCALAPPDATA%\Puncher\dev\<leaf>, created if missing. Per user, never next
@@ -153,13 +163,8 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 : Plugin(info, MakeConfig(kNumParams, kNumPresets))
 {
   mInstanceNumber = ClaimReportNumber();
-  // One report per live instance number; the first is host-report.txt. The
-  // experiment is its own DLL with its own numbers, so it needs its own stem.
-#ifdef PUNCHER_EXPERIMENT_SILENT_STEREO_OUT
-  const std::string stem = "\\host-report-silent-out";
-#else
+  // One report per live instance number; the first is host-report.txt.
   const std::string stem = "\\host-report";
-#endif
   mReportPath = LocalDataDir(nullptr) + stem +
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
@@ -270,6 +275,9 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     mHostTime.cycleStart = ctx->cycleStartMusic;
     mHostTime.cycleEnd = ctx->cycleEndMusic;
     mHostTime.projectTimeSamples = ctx->projectTimeSamples;
+    mHostTime.barPosition = ctx->barPositionMusic;
+    mHostTime.timeSigNumerator = ctx->timeSigNumerator;
+    mHostTime.timeSigDenominator = ctx->timeSigDenominator;
     mStats.contextStateLatest.store(state, std::memory_order_relaxed);
     mStats.contextStateSeen.fetch_or(state, std::memory_order_relaxed);
     mPlayingThisBlock = (state & ProcessContext::kPlaying) != 0;
@@ -281,7 +289,11 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
       mStats.tempo.store(ctx->tempo, std::memory_order_relaxed);
     }
     if (state & ProcessContext::kProjectTimeMusicValid)
+    {
+      // stamp last: TransportSnapshot rereads until the stamp holds still
       mStats.ppqPosition.store(ctx->projectTimeMusic, std::memory_order_relaxed);
+      mStats.ppqStampUs.store(NowUs(), std::memory_order_release);
+    }
     if (state & ProcessContext::kBarPositionValid)
       mStats.barPosition.store(ctx->barPositionMusic, std::memory_order_relaxed);
     if (state & ProcessContext::kCycleValid)
@@ -357,8 +369,9 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
 #if IPLUG_DSP
 void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 {
-  // Silent by contract. Only the PUNCHER_EXPERIMENT_SILENT_STEREO_OUT build
-  // has output channels, and it must stay silent.
+  // Silent by contract (L1, config.h): the one stereo output exists only so
+  // Live opens the plug-in. Zeroed first, every block, before anything else;
+  // HostSmokeTest fails on any non-zero sample.
   for (int c = 0; c < NOutChansConnected(); c++)
     for (int s = 0; s < nFrames; s++)
       outputs[c][s] = 0.;
@@ -814,6 +827,12 @@ void PuncherDev::OnIdle()
       mLastReport = std::move(text);
     }
   }
+  // Last, as it is modal until the drop: a step dragged out (FileDrag.h),
+  // from this timer rather than OnMessageFromWebView (WebView2 doesn't
+  // support a nested message loop in its event handlers). The host keeps
+  // pumping inside DoDragDrop's loop, so OnIdle and the webview carry on.
+  puncher::DragFile drag;
+  if (mBridge.TakeDrag(drag)) puncher::DragFileOut(LocalDataDir(L"drag"), drag.name, drag.bytes);
 }
 
 // === Main thread: editor bridge =============================================
@@ -862,9 +881,33 @@ std::string PuncherDev::TransportSnapshot() const
     display.playingDots[v] = static_cast<uint8_t>(reached >> (8 * v));
   }
   display.auditioning = e.auditioning.load(std::memory_order_relaxed);
+  display.stepBeat = e.stepBeat.load(std::memory_order_relaxed);
+  display.meterNumerator = e.meterNumerator.load(std::memory_order_relaxed);
+  display.meterDenominator = e.meterDenominator.load(std::memory_order_relaxed);
+  display.meterAnchor = e.meterAnchor.load(std::memory_order_relaxed);
+  display.meterBar = e.meterBar.load(std::memory_order_relaxed);
+  // The position and the stamp of the block that stored it, read as a pair:
+  // a block landing between the two loads changes the stamp, so reread. Three
+  // tries; a torn pair after that is off by one block (~10 ms).
+  double ppq = 0.;
+  int64_t stamp = 0;
+  for (int tries = 0; tries < 3; tries++)
+  {
+    stamp = mStats.ppqStampUs.load(std::memory_order_acquire);
+    ppq = mStats.ppqPosition.load(std::memory_order_relaxed);
+    if (stamp == mStats.ppqStampUs.load(std::memory_order_acquire)) break;
+  }
+  display.ageMs = stamp > 0 ? static_cast<double>(NowUs() - stamp) / 1000. : 0.;
+  // No kCycleValid in any Live 11 host-report capture, so a loop there reaches
+  // the editor as a seek (a new epoch); this is for hosts that report one.
+  const uint32_t flags = mStats.contextStateLatest.load(std::memory_order_relaxed);
+  constexpr uint32_t kLoop = Steinberg::Vst::ProcessContext::kCycleValid |
+                             Steinberg::Vst::ProcessContext::kCycleActive;
+  display.cycle = (flags & kLoop) == kLoop;
+  display.cycleStart = mStats.cycleStart.load(std::memory_order_relaxed);
+  display.cycleEnd = mStats.cycleEnd.load(std::memory_order_relaxed);
   return mBridge.TransportMessage(mStats.playing.load(std::memory_order_relaxed),
-                                  e.step.load(std::memory_order_relaxed),
-                                  mStats.ppqPosition.load(std::memory_order_relaxed), display);
+                                  e.step.load(std::memory_order_relaxed), ppq, display);
 }
 
 std::vector<std::string> PuncherDev::TakeInputMessages()
@@ -938,6 +981,9 @@ void PuncherDev::OnMessageFromWebView(const char* json)
   std::vector<std::string> replies;
   HandleEditorText(json, strlen(json), replies);
   for (auto& reply : replies) SendToEditor(std::move(reply));
+  // A dragged step (`dragMidi`) waits for OnIdle: DoDragDrop's modal loop
+  // must never run inside this WebView2 event handler, which WebView2
+  // doesn't support (its threading model, "Reentrancy").
 }
 
 bool PuncherDev::OnCanNavigateToURL(const char* url)

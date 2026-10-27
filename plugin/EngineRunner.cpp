@@ -39,6 +39,31 @@ uint8_t Clamp7(double value)
   return static_cast<uint8_t>(std::lround(value));
 }
 
+// Whether a note-off may go ahead of `other` on the same sample (#455). A DAW
+// recording the plug-in from another track may merge its channels (Live
+// does): a note-off after another channel's note-on of the same key would
+// close the new note there, recorded zero-length. So a note-off passes
+// note-ons on other channels, and on its channel note-ons of other keys.
+// It never passes its own key's note-on on its channel (a zero-length note:
+// passing would leave the key stuck), nor another note-off (their order
+// stays), nor a CC on its channel that changes what a note-off does: sustain
+// 64, sostenuto 66, hold 69, and the channel-mode messages 120-127 (All Notes
+// Off, Reset All Controllers, ...). It passes other CCs on its channel: the
+// engine sends a voice's random-mod CC on channel 1 right after its note-on,
+// which would otherwise keep channel 1's note-off behind it.
+bool OffMayPass(const MidiOut& off, const MidiOut& other)
+{
+  const uint8_t kind = other.status & 0xF0;
+  const bool sameChannel = (other.status & 0x0F) == (off.status & 0x0F);
+  if (kind == 0x90) return !sameChannel || other.data1 != off.data1;
+  if (kind == 0xB0)
+  {
+    const uint8_t cc = other.data1;
+    return !sameChannel || !(cc == 64 || cc == 66 || cc == 69 || cc >= 120);
+  }
+  return false;
+}
+
 }  // namespace
 
 // === Control side ===========================================================
@@ -547,6 +572,7 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
   mOffline = offline;
+  mBlockFrames = frames;
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
   TakeControlEdits();  // the editor's, before this block's host points (#430)
   mSendMod = mSendModulationCCs.load(std::memory_order_relaxed);
@@ -649,6 +675,21 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   if (releaseFirst) ReleaseAt(0, false);
   else if (plan.segmentCount > 0) FlushPending(plan.segments[0], plan.beatsPerSample);
 
+  // The host's time signature for paces counted in bars (#457), before this
+  // block renders: it re-times a bar-paced step the change landed on. Every
+  // block, so an engine adopted or restarted since has it too (an unchanged
+  // meter is a no-op); start and reset keep it.
+  const MeterPlan meter = mMeter.Follow(time, plan);
+  mStats.meterNumerator.store(meter.numerator, std::memory_order_relaxed);
+  mStats.meterDenominator.store(meter.denominator, std::memory_order_relaxed);
+  mStats.meterAnchor.store(meter.anchor, std::memory_order_relaxed);
+  mStats.meterBar.store(meter.bar, std::memory_order_relaxed);
+  if (mActive &&
+      midiseq_engine_set_host_meter(mActive, meter.numerator, meter.denominator, meter.anchor,
+                                    plan.segmentCount > 0 ? plan.segments[0].beat : 0.) !=
+        MIDISEQ_OK)
+    mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
+
   uint32_t budget = offline ? 0xFFFFFFFFu : kRealtimeUnitBudget;
   for (int i = 0; i < plan.segmentCount; i++)
   {
@@ -746,12 +787,17 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
 
 void EngineRunner::Finish()
 {
-  // stable insertion sort by offset; the list is nearly sorted already
+  // Stable insertion sort by offset (the list is nearly sorted already), in
+  // place: no allocation. Within one offset a note-off also moves ahead of
+  // the messages it may pass (OffMayPass, #455), so every channel's note-offs
+  // on a sample go before other channels' note-ons there.
   for (int i = 1; i < mOutCount; i++)
   {
     const MidiOut item = mOut[i];
+    const bool off = (item.status & 0xF0) == 0x80;
     int j = i - 1;
-    while (j >= 0 && mOut[j].offset > item.offset)
+    while (j >= 0 && (mOut[j].offset > item.offset ||
+                      (off && mOut[j].offset == item.offset && OffMayPass(item, mOut[j]))))
     {
       mOut[j + 1] = mOut[j];
       j--;
@@ -761,6 +807,7 @@ void EngineRunner::Finish()
   mStats.sounding.store(mSoundingTotal, std::memory_order_relaxed);
   mStats.sequencing.store(mStarted, std::memory_order_relaxed);
   mStats.step.store(mStarted ? mStep : -1, std::memory_order_relaxed);
+  mStats.stepBeat.store(mStepBeat, std::memory_order_relaxed);
   const bool dots = mStarted && mDotsValid;
   mStats.voiceDots.store(dots ? mVoiceDots : 0xFFFFFFFFu, std::memory_order_relaxed);
   mStats.playingDots.store(dots ? mPlayingDots : 0xFFFFFFFFu, std::memory_order_relaxed);
@@ -877,8 +924,17 @@ void EngineRunner::RenderSegment(const TransportSegment& segment, double beatsPe
                                  uint32_t& budget, double endBeat)
 {
   if (!mActive || !mStarted) return;
+  // A segment that runs to the block's end stops just short of it, as a
+  // parameter split does: what falls on the boundary renders in the next
+  // block, after that block's host meter (#457). A step on a bar line
+  // there then lands in the signature the host reports from it, and its
+  // ratchets are spaced in the new bars, which no re-timing could move once
+  // sent. It lands on the same sample (the next block's offset 0) as when
+  // it was rendered here and deferred.
   const double end =
-    endBeat >= 0. ? endBeat : segment.beat + (segment.to - segment.from) * beatsPerSample;
+    endBeat >= 0. ? endBeat
+                  : segment.beat + (segment.to - segment.from) * beatsPerSample -
+                      (segment.to == mBlockFrames ? kSplitEpsilonBeats : 0.);
   for (;;)
   {
     MidiseqCapacity capacity{};
@@ -1038,6 +1094,7 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
     case MIDISEQ_EVENT_STEP:
     {
       mStep = e.number;
+      mStepBeat = e.beat;
       // voice_dots[v]: the dot voice v is on at this step (header: STEP)
       mVoiceDots = static_cast<uint32_t>(e.voice_dots[0]) | static_cast<uint32_t>(e.voice_dots[1]) << 8 |
                    static_cast<uint32_t>(e.voice_dots[2]) << 16 |

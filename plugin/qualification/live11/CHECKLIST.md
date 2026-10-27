@@ -11,8 +11,7 @@ Host under test: **Ableton Live 11 Suite**, installed at
 
 ## 0. Before you start
 
-1. Build: `pnpm vst3:build` (and, for step 3b only,
-   `pnpm vst3:build --experiment-silent-stereo-out`).
+1. Build: `pnpm vst3:build`.
 2. Close Live. Install (`../README.md`, option A per-user or B system).
 3. Open Live. **Help › About Live**: write the exact build (11.3.x) into
    RESULTS.md. Also note Preferences › Audio: driver type, sample rate and
@@ -54,16 +53,13 @@ Host under test: **Ableton Live 11 Suite**, installed at
 ## 3. Does Live process it? (L1)
 
 1. Start the transport. Open the plug-in's editor: **process() calls ›
-   Total** must keep rising, **Audio outputs** must read `0 (no audio buses)`.
-2. Track A's audio meter stays empty (the plug-in has no audio output).
+   Total** must keep rising, **Audio outputs** must read
+   `2 (one silent stereo output)`.
+2. Track A's audio meter stays empty (the output is always silent).
 3. If the plug-in was not listed, would not load, or **Total** stays 0, L1
-   failed: run 3b and record both.
-
-**3b. L1 comparison (only if step 3 failed, or to confirm a difference).**
-Install the experiment bundle (`../README.md`), rescan, put
-**Puncher (dev) EXPERIMENT silent out** on a new MIDI track C and route a
-track D from it like track B. Record whether C is processed and D receives
-notes while A/B do not. Do not keep the experiment installed afterwards.
+   failed: copy the plug-in's lines from Live's Log.txt into RESULTS.md. (The
+   earlier build with no audio outputs failed here in Live 11.3.43 with
+   "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)".)
 
 ## 4. Notes reach track B (L3)
 
@@ -358,8 +354,6 @@ two-track set and the pattern from section 16, without
 
 ## 18. Decisions this pass informs
 
-- **L1**: if zero buses fail in Live and the experiment works, decide
-  whether a silent stereo output bus is acceptable (PLAN.md, Open decisions).
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.
 - **L4**: which CC numbers and message types the product may rely on.

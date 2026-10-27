@@ -18,7 +18,7 @@ decided by the Live 11 results.
 
 | # | Question | Step | Result |
 | --- | --- | --- | --- |
-| L1 | REAPER lists, loads and calls `process` on the zero-audio-bus build | 1, 3 | awaiting user pass |
+| L1 | REAPER lists, loads and calls `process` on the build with one silent stereo output | 1, 3 | awaiting user pass |
 | L2 | Listed as an instrument (VST3i); clip/keyboard MIDI reaches it | 1, 2 | awaiting user pass |
 | L3 | Notes reach track 2; capture shows 60 64 67 72 on channels 1–4 | 4 | awaiting user pass |
 | L4 | CC 1 in the capture | 5 | awaiting user pass |

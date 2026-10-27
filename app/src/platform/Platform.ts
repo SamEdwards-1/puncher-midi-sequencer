@@ -51,6 +51,7 @@ export type Player = Pick<
   | "actions"
   | "soloVoice"
   | "mutedVoices"
+  | "hostMeter"
   | "setPatch"
   | "setActions"
   | "setAction"
@@ -131,6 +132,13 @@ export interface AppPlatform {
   }
   // === Files ===
   readonly fileService: FileService
+  /**
+   * Starts dragging a file out of the app, while the mouse is still down;
+   * false when it couldn't. Undefined: the page's own drag (the browser's
+   * DownloadURL, hooks/useStepMidiDrag.ts). The plugin's WebView2 can't
+   * carry a file out of the page, so its native side does the drag.
+   */
+  readonly dragFileOut?: (name: string, bytes: Uint8Array) => boolean
   readonly recentFiles: RecentFilesStore
   // === Persistence ===
   /** where settings are kept; undefined is the browser's localStorage */

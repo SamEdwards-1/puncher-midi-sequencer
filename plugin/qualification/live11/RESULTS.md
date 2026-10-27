@@ -172,6 +172,6 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 
 | Decision | Answer |
 | --- | --- |
-| Silent stereo output if zero buses fail (L1) | awaiting user pass |
+| Silent stereo output (L1) | Decided: every build has one, always silent (#449). The zero-bus build failed L1 in Live 11.3.43; see L1 and L1b. |
 | Dev install location | awaiting user pass |
 | Dev build identity (own class ID, chosen pending approval) | awaiting user decision |

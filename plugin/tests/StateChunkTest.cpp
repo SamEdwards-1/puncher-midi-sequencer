@@ -483,6 +483,16 @@ static void a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bum
   const char* path = PUNCHER_STATE_FIXTURE;
   SavedState saved = Sample(Case(documents, "preset range over unheld custom slots")["patch"]);
   saved.runtime.clear();
+  // The frozen bytes hold patch file version 11, as the build that froze
+  // them saved (#442). A later FILE_VERSION (12: time signatures, #457)
+  // changes what this build saves, not what that one did, so the sample
+  // is pinned to 11 to match them; a rewrite freezes it at 11 too.
+  constexpr uint32_t kFrozenFileVersion = 11;
+  saved.patchVersion = kFrozenFileVersion;
+  const std::string current = "\"version\":" + std::to_string(MIDISEQ_FILE_VERSION);
+  const size_t at = saved.document.rfind(current);
+  if (at != std::string::npos)
+    saved.document.replace(at, current.size(), "\"version\":" + std::to_string(kFrozenFileVersion));
   char* update = nullptr;
   size_t updateLength = 0;
   _dupenv_s(&update, &updateLength, "PUNCHER_UPDATE_STATE_FIXTURE");

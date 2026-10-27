@@ -1,7 +1,8 @@
 # plugin/ — Puncher VST3 (Windows x64, MIDI only)
 
-The native plug-in, "Puncher (dev)": an iPlug2 VST3 with no audio buses,
-one MIDI event bus each way (the #422 host shell), with the React editor
+The native plug-in, "Puncher (dev)": an iPlug2 VST3 with one silent stereo audio
+output (no sound; Live will not open a plug-in without it) and one MIDI event
+bus each way (the #422 host shell), with the React editor
 embedded and the versioned native bridge to it (#426). The Rust engine
 sequences from the host's transport on the process thread (#427), and saved
 state restores with no editor ever opened (#429); the #422 test generator is
@@ -19,7 +20,6 @@ From the repo root, Windows, no admin:
 | `pnpm vst3:fetch` | Fetch iPlug2, the VST 3 SDK, WIL and WebView2 at the pins into `plugin/.deps/` (gitignored). No-op when current. `PUNCHER_VST3_DEPS=<dir>` uses a shared cache instead |
 | `pnpm vst3:build` | Check the toolchain against the pins, fetch, build the editor (`pnpm --dir app build:plugin`) and the Rust engine library, configure, build Release, run the C++ tests (CTest). `--skip-editor` reuses `app/dist-plugin`, and fails when an editor source is newer |
 | `pnpm vst3:validate` | Build the SDK `validator` and `HostSmokeTest`, run both on the bundle (20 real editor open/close cycles; `--editor-cycles N`), save `qualification/validator/default.txt` |
-| `pnpm vst3:build --experiment-silent-stereo-out` | The L1 experiment bundle (below); `vst3:validate` takes the same flag |
 | `scripts\vst3\install-dev.ps1` | **User only.** Copy a build to a folder the DAW scans; see [qualification/](qualification/) |
 | `pnpm vst3:build --release`, `pnpm vst3:package` | Release config, its gates, and the user/symbols zips: [RELEASE.md](RELEASE.md) (#432) |
 
@@ -59,7 +59,6 @@ one orphans every saved set that used it.
 | Display name / vendor | `Puncher (dev)` / `Puncher` |
 | Bundle | `PuncherDev.vst3`, version 0.0.1 |
 | Dev processor class ID | `CB49EE76-3F1E2C60-4297651F-3D6ECC70` |
-| Experiment processor class ID | `1A191CC9-E827EF3A-919F7611-D1D03929` (`PuncherDevSilentOut.vst3`, "Puncher (dev) EXPERIMENT silent out") |
 | Controller class ID | `680A95C2-B114D2F2-CA2AD691-9C3A86FD` (unused while iPlug2 builds a single-component VST3) |
 | Reserved for release | `9F375516-8E7CD1D4-2F394866-90ADAF1D` — not used by any build yet |
 | iPlug2 four-char codes | `PnDv` (plug-in), `Pnch` (manufacturer); not used for the VST3 IDs |
@@ -76,11 +75,14 @@ silently binds a release, and both can be installed at once.
 
 ## Bus layout and category (L1, L2)
 
-- **Zero audio buses.** iPlug2's MIDI-effect type (`PLUG_TYPE 2`) adds a
-  0-channel "Dummy Output" audio bus at the pinned commit
-  (`IPlug/VST3/IPlugVST3_ProcessorBase.h`), so the shell is an instrument
-  (`PLUG_TYPE 1`) with `"0-0"` I/O and has no audio bus at all. The validator
-  reports `Audio Buses: [0 In(s) => 0 Out(s)]`, `Event Buses: [1 In(s) => 1 Out(s)]`.
+- **One silent stereo output** (`"0-2"` I/O, every build). Live 11.3.43
+  refused the earlier zero-bus build (Log.txt: "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"), so
+  the user decided on one stereo output that is always silent (PLAN.md,
+  Decided). `ProcessBlock` writes zeros to every output channel every block;
+  `HostSmokeTest` fails on any non-zero sample, playing, stopped, offline or
+  with no `ProcessContext`. The shell is an instrument (`PLUG_TYPE 1`):
+  iPlug2's MIDI-effect type (`PLUG_TYPE 2`) adds a 0-channel "Dummy Output"
+  bus at the pinned commit (`IPlug/VST3/IPlugVST3_ProcessorBase.h`).
 - **Event buses: 16 channels each way** (`VST3_NUM_MIDI_*_CHANS=16`; iPlug2's
   default is 1). `VST3_NUM_CC_CHANS=0` (`CMakeLists.txt`): no
   MIDI-CC-to-parameter mapping on the input. See "Host parameters" for what
@@ -93,10 +95,6 @@ silently binds a release, and both can be installed at once.
   `kNoteOnEvent`/`kNoteOffEvent`; CC, pitch bend and channel aftertouch as
   `kLegacyMIDICCOutEvent` (controlNumber = CC, `kPitchBend` 129,
   `kAfterTouch` 128). This is the encoding L4 measures in Live.
-- **L1 experiment** (`PUNCHER_EXPERIMENT_SILENT_STEREO_OUT`, CMake option,
-  OFF by default): a separate plug-in with one silent stereo output, only to
-  compare with the default in the same Live set. Keeping an audio bus is the
-  user's decision (PLAN.md, Open decisions), never a default.
 
 ## Host transport (#427)
 
@@ -118,7 +116,7 @@ so nothing drifts across block sizes, sample rates or long sessions.
 | Loop brace, host reports the cycle (`kCycleValid` + `kCycleActive`) | The block is split at the cycle end's sample: note-offs there, then a seeded start at the cycle start. Every pass plays the same |
 | Loop brace, cycle not reported (L7: Live may not) | Seen at the next block as a jump: note-offs at its sample 0, seeded start where the host is. Up to one block late |
 | Tempo change, including tempo automation | Not a discontinuity: the engine is beat-based, the new tempo only changes the beat-to-sample mapping. One tempo per block (all the host gives), so a ramp is followed block by block |
-| Time-signature change | No effect on sequencing (beats are quarter notes) |
+| Time signature (`kTimeSigValid`), including changes | The host's signature replaces the patch's for paces counted in bars (#457); beats stay quarter notes. Followed block by block, like tempo. The bar line comes from `barPositionMusic` when the host sets `kBarPositionValid`; Live 11 doesn't, so bars count from beat 0 and a change seen while playing moves them to the old signature's bar line at or before the block. A bar-paced step that landed on that line before the host reported the change is re-timed to the new bar (`HostMeterFollower`, `midiseq_engine_set_host_meter`). A signature the engine can't hold (numerator over 99, denominator not a power of two to 32), or none at all, leaves the patch's own signatures in charge |
 | No tempo / no PPQ | Last valid tempo (else 120 BPM) / position continued from the last block, else `projectTimeSamples` × tempo. Counted in the host report |
 | Pre-roll, count-in (negative PPQ) | Nothing before beat 0; a block crossing 0 starts the engine at beat 0's sample |
 | Bypass | Note-offs at sample 0 of the first bypassed block; the block after the bypass is a fresh start |
@@ -126,6 +124,26 @@ so nothing drifts across block sizes, sample rates or long sessions.
 | Offline (Export, Freeze; `kOffline`) | The same code and the same notes; no unit budget (the host waits), never waits for the UI |
 | Editor play/stop/pause | Refused (`unsupported`): the plug-in can't start the DAW. Queued steps work, applied at the next block if the transport epoch is unchanged |
 | Editor panic | Every note off at the next block; silent until the host starts, seeks or loops again (as the browser's panic stops) |
+
+The editor's clock and playhead (#458): the clock reads `bars.beats.sixteenths`,
+one-based and unpadded (`25.3.1`), as Live and REAPER write the arrangement
+position, from the host's PPQ in the transport snapshot. Bars are counted from
+the PPQ in 4/4 (time signatures are #457): Live 11's captured host reports
+never show `kBarPositionValid`, so `barPositionMusic` can't be relied on (its host reports
+read `bar: 0.000` throughout), and nothing here depends on it. Each snapshot
+carries the PPQ, the `age` in ms since the block that read it, the tempo, the
+host's loop when it reports one (`cycle`; none seen from Live 11 in its captured host reports) and `stepBeat`,
+where the engine's step began. The editor draws the position between snapshots
+from those (`app/src/plugin/hostPosition.ts`): it moves at the host's tempo,
+snaps on a new transport epoch (start, seek, loop wrap) and wraps at a reported
+loop end. Before #458 the clock showed the last snapshot's beat, unextrapolated, as 
+`MMM:BB` (whole beats, counted from 0): a snapshot's delay (the 33 ms throttle,
+a busy page) read as a whole beat of disagreement whenever it straddled a beat
+line, and the format could not show anything finer. That is the cause found by
+reading the path; the gap was not reproduced outside Live, so the Live 11 and
+REAPER pass confirms it.
+The step arc (the playhead round the step number) follows the same
+position.
 
 Determinism: every start comes from the creation seed. The process thread
 resets the one engine in place before each start (`midiseq_engine_reset`,
@@ -160,7 +178,13 @@ to its built-in synth).
 voices holding it. Two voices starting a key on the same sample send one
 note-on; a held key started again sends note-off then note-on; the note-off
 goes out when the last holder lets go. Every note-on gets its note-off on
-the same channel and key. CCs go out as `LegacyMIDICCOutEvent` (the pinned
+the same channel and key. On one sample, note-offs go out before note-ons
+on every channel (#455): a DAW recording the plug-in from another track
+may merge channels (Live does), and a note-off of one channel's key after
+another channel's note-on of that key would record the new note
+zero-length. A note-off never passes its own key's note-on on its own
+channel, nor a CC on its channel that holds notes or resets the channel
+(64, 66, 69, 120-127). CCs go out as `LegacyMIDICCOutEvent` (the pinned
 iPlug2's `ProcessMidiOut`: value2 0); note velocity as a float /127. The
 host report lists `ccNumbersSent` for the L4 rows. Panic: note-offs, then
 All Notes Off (CC 123) on each channel used since the last panic.
@@ -307,7 +331,7 @@ The plug-in overrides `process()` to record the raw `ProcessContext` flags
 and fields (L6, L7), counts every event it sends and every MIDI message it
 receives, and on the main thread writes them once a second to
 `%LOCALAPPDATA%\Puncher\dev\host-report.txt` (`-2`, `-3`… for more
-instances; `host-report-silent-out*.txt` for the experiment). The status page
+instances). The status page
 shows the same fields. The report exists even if the editor is never opened.
 Since #427 it also carries the transport counters (`engineStarts`, `seeks`,
 `loopWraps`, `loopJumps`, `offline`, `lateEvents`, …): the qualification's
@@ -415,7 +439,7 @@ the restored document.
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
 | `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
-| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard. #429: restores play from their seed (also with no patch before), release held notes while playing, keep audition, input and transport working; in-place resets with no idle tick; the runtime exported only from a stopped, lent engine, save → restore → save giving the same runtime, a host start or offline render during the lend taking it back, no export from an engine a restore replaced |
+| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, note-offs before other channels' note-ons on one sample (#455), audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard. #429: restores play from their seed (also with no patch before), release held notes while playing, keep audition, input and transport working; in-place resets with no idle tick; the runtime exported only from a stopped, lent engine, save → restore → save giving the same runtime, a host start or offline render during the lend taking it back, no export from an engine a restore replaced |
 | `tests/StateChunkTest.cpp` | `vst3:build` (CTest) | Saved state: round trip, the #422 stub, corrupt/truncated/oversized/future/crafted chunks, older file versions migrated, restore with no editor, a patch the file checks refuse, and the frozen chunk in `tests/fixtures/` restoring in a newer build |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
 | `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): IMidiMapping assigns no CC (this build: no DAW CC input); a note event and a CC pushed on the wrapper's parameter reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed |

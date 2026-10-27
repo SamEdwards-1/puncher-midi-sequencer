@@ -154,9 +154,11 @@ Source: live11 §0-§2.
    **1-Puncher** and the lower one to **Puncher (dev)**. Set **Monitor** to
    **In**. Drag Operator or Wavetable onto track B.
 
-### L1 (Live): Live lists and loads the plug-in, and calls it. Source: live11 §1, §3, §3b. Status: awaiting user pass
-- **Why:** Puncher has no audio inputs or outputs. Some hosts refuse or never
-  run a plug-in like that.
+### L1 (Live): Live lists and loads the plug-in, and calls it. Source: live11 §1, §3. Status: awaiting user pass
+- **Why:** Puncher makes no sound. The earlier build with no audio outputs
+  at all failed this row in Live 11.3.43: Live's Log.txt said
+  "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)". Every build now has one stereo output that is
+  always silent, and with it Live opened and played the plug-in.
 - **Steps:**
   1. In Live's browser, open **Plug-Ins › VST3** and look for **Puncher ›
      Puncher (dev)**. Note any scan error shown in Live's status bar at the
@@ -164,23 +166,11 @@ Source: live11 §0-§2.
   2. Press Play.
   3. Run `report` twice, a few seconds apart.
 - **Expect:** the plug-in is listed; **`processCalls`** is larger the second
-  time; **`audioOutputs`** is `0`; track A's level meter shows nothing.
-- **Record:** listed yes/no; any scan error text; `processCalls` rising
-  yes/no; the `audioOutputs` value.
-- **L1b (only if L1 failed, or to compare):** this tries a variant with a
-  silent stereo output, in case Live needs one.
-  1. Quit Live. Run `pnpm vst3:build --experiment-silent-stereo-out`, then
-     `powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1 -Variant experiment-silent-stereo-out`
-     (add `-Target System` if you installed to the system folder). Start Live with the test loop on and
-     rescan.
-  2. Put **Puncher (dev) EXPERIMENT silent out** on a new MIDI track C, and
-     route a new track D from it the way track B is routed from A.
-  3. Record whether track C gets processed (its report is
-     `host-report-silent-out*.txt`) and whether D gets notes while A/B don't.
-  4. Afterwards delete `PuncherDevSilentOut.vst3` from the install folder.
-     Status: awaiting user pass (only if run).
+  time; **`audioOutputs`** is `2`; track A's level meter shows nothing.
+- **Record:** listed yes/no; any scan error text (and Live's Log.txt lines
+  for the plug-in); `processCalls` rising yes/no; the `audioOutputs` value.
 - **STOP if L1 fails** (not listed, won't load, or `processCalls` stays 0):
-  run L1b, record both, and report. Every later row depends on L1.
+  record it and report. Every later row depends on L1.
 
 ### L2 (Live): Live treats it as an instrument, and MIDI reaches it. Source: live11 §1, §2. Status: awaiting user pass
 - **Steps:**
@@ -254,7 +244,7 @@ Source: reaper §0-§2.
 - **Steps:** open **View › FX browser** and look under **VST3i** or
   **Instruments** for **Puncher (dev) (Puncher)**. Start playback. Run
   `report` twice.
-- **Expect:** listed; **`processCalls`** rising; **`audioOutputs`** is `0`;
+- **Expect:** listed; **`processCalls`** rising; **`audioOutputs`** is `2`;
   track 1's meter shows nothing.
 - **Record:** listed yes/no; which browser folders it's in (instruments or
   effects); `processCalls` rising yes/no; the `audioOutputs` value.
@@ -505,6 +495,20 @@ arrives. Save the set. Run `report` after every row.
   extra ones are counted in **`inputOverflow`**. Run 2: the take is expected
   to be lost (see the plug-in README, "Host MIDI").
 - **Record:** what happened in each run.
+
+#### R9: dragging a step onto a clip slot. Source: new with this row. Status: awaiting user pass
+- **Steps:**
+  1. In the editor, give step 1 a few notes, rest the pointer on it for a
+     moment, then drag it out of the plug-in window and drop it on an empty
+     clip slot of track B.
+  2. Press Escape halfway through a second drag.
+- **Expect:** run 1: a MIDI clip appears in the slot, named after the step
+  (for example "Bassline step 1"), holding that step's notes; it plays
+  through track B's synth. The cursor shows a copy (plus) sign over the
+  slot. Run 2: nothing is dropped and the editor still works. If the first
+  try drags nothing, try once more: the file is made when the pointer
+  reaches the step.
+- **Record:** what happened in each run, and the clip's name and notes.
 
 #### P1: the parameters Live offers. Source: live11 §17.1. Status: awaiting user pass
 - **Steps:** click **Configure** on the device's title bar, then touch each
@@ -791,6 +795,11 @@ the MIDI monitor for these rows.
   the project before reopening the window and then reload the project: the
   take is expected to be lost (plug-in README, "Host MIDI").
 
+#### R9: dragging a step onto the arrange view. Source: new with this row. Status: awaiting user pass
+- **R9:** drag a step with notes out of the FX window and drop it on track
+  2 in the arrange view. Expect a MIDI item named after the step, holding
+  its notes. Press Escape halfway through a second drag: nothing is dropped.
+
 #### P1-P6: parameters and automation envelopes. Source: reaper §17. Six rows, each: awaiting user pass
 - **P1:** open the FX window's **Param** menu (or the track's envelope
   button). Expect exactly Hold, Sync, Flip, Transpose, Mute 1-4 (Off/On), Solo
@@ -929,7 +938,7 @@ unzipped folder.
 
 | Group | Rows |
 | --- | --- |
-| Gates, Live (L1, L1b, L2, L3, L4 x6) | 10 (4 gates; L1b only if run) |
+| Gates, Live (L1, L2, L3, L4 x6) | 9 (4 gates) |
 | Gates, REAPER (L1, L2, L3, L4 x6) | 9 (4 gates) |
 | Live remaining, test loop on (L5, L6, L7 x3, editor state x3, L8 x2) | 10 |
 | Live remaining: L9 x2, L10, save/reopen (normal start; three copied from E3, E5, S1) | 4 |

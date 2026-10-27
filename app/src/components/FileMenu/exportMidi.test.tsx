@@ -208,8 +208,8 @@ describe("exporting MIDI", () => {
 
     const bytes = saving.written[0] as Uint8Array
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd")
-    // the tempo track, voice 1 and the CCs; voice 3 was left out
-    expect(bytes[11]).toBe(3)
+    // the tempo track and the one track; voice 3 was left out
+    expect(bytes[11]).toBe(2)
   })
 
   // whether the bytes hold this run anywhere
@@ -227,18 +227,18 @@ describe("exporting MIDI", () => {
     expect(holds(bytes, [0xb0, 1, 10])).toBe(false)
   })
 
-  it("puts every voice and CC on one track when asked", async () => {
+  it("puts every voice on one track unless a track per voice is asked for", async () => {
     const perVoice = dialog().getByRole("button", { name: "A track per voice" })
     const combined = dialog().getByRole("button", { name: "All on one track" })
-    expect(perVoice).toHaveAttribute("aria-pressed", "true")
-
-    fireEvent.click(combined)
     expect(combined).toHaveAttribute("aria-pressed", "true")
+
+    fireEvent.click(perVoice)
+    expect(perVoice).toHaveAttribute("aria-pressed", "true")
     fireEvent.click(dialog().getByRole("button", { name: "Export" }))
     await waitFor(() => expect(saving.written).toHaveLength(1))
     const bytes = saving.written[0] as Uint8Array
-    // the tempo track and the one track
-    expect(bytes[11]).toBe(2)
+    // the tempo track, two voices and the CCs, each on its own track
+    expect(bytes[11]).toBe(4)
     expect(holds(bytes, [0xb1, 74, 90])).toBe(true)
   })
 
@@ -351,7 +351,7 @@ describe("exporting a step", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("exports a step from its menu, a track for each voice", async () => {
+  it("exports a step from its menu, its voices on one track", async () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: stepName(2) }))
     const menu = within(screen.getByRole("menu", { name: "Step 2" }))
     fireEvent.click(menu.getByRole("menuitem", { name: "Export step as MIDI" }))
@@ -361,8 +361,8 @@ describe("exporting a step", () => {
     expect(saving.asked[0].suggestedName).toBe("Bassline step 2.mid")
     const bytes = saving.written[0] as Uint8Array
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd")
-    // the tempo track, voices 1 and 3, and the step's CCs
-    expect(bytes[11]).toBe(4)
+    // the tempo track and one track holding voices 1 and 3 and the CCs
+    expect(bytes[11]).toBe(2)
   })
 
   it("exports only one step from the menu", () => {

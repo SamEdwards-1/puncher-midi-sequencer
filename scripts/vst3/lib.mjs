@@ -30,31 +30,18 @@ export function buildDir(variant = "default") {
   return join(pluginDir, "build", variant)
 }
 
-// Build variants: the default zero-audio-bus shell, and the L1 experiment,
-// which is a separate plug-in (own bundle name and class ID, config.h) so
-// both can be loaded in one Live set. Names match plugin/CMakeLists.txt.
-// The release variant (#432) is the default plug-in built with
+// Build variants: the default dev shell and the release. Both have the one
+// silent stereo output (plugin/config.h, L1). Names match
+// plugin/CMakeLists.txt. The release variant (#432) is the default plug-in built with
 // -DPUNCHER_RELEASE=ON in its own folder: no dev bridge probe, version
 // resource and PDB (outside the bundle), checked by package-check.mjs.
 export const VARIANTS = {
-  default: { name: "PuncherDev", experiment: false, release: false },
-  "experiment-silent-stereo-out": {
-    name: "PuncherDevSilentOut",
-    experiment: true,
-    release: false,
-  },
-  release: { name: "PuncherDev", experiment: false, release: true },
+  default: { name: "PuncherDev", release: false },
+  release: { name: "PuncherDev", release: true },
 }
 
 export function variantFromArgs() {
-  if (process.argv.includes("--release") && process.argv.includes("--experiment-silent-stereo-out")) {
-    throw new Error("--release and --experiment-silent-stereo-out exclude each other")
-  }
-  const variant = process.argv.includes("--experiment-silent-stereo-out")
-    ? "experiment-silent-stereo-out"
-    : process.argv.includes("--release")
-      ? "release"
-      : "default"
+  const variant = process.argv.includes("--release") ? "release" : "default"
   return { variant, ...VARIANTS[variant] }
 }
 

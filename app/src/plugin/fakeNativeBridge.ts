@@ -37,6 +37,7 @@ import {
   EditorWire,
   ErrorCode,
   InputWireEvent,
+  isDragName,
   NativeBridge,
   NativeControls,
   NativeMessage,
@@ -71,6 +72,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "audition",
   "input",
   "hostParameters",
+  "dragFiles",
 ]
 
 /** EngineRunner::kInputRing: the input native holds while no editor is open. */
@@ -194,6 +196,8 @@ export class FakeNativeBridge implements NativeBridge {
   /** the auditions native was asked to play, in order */
   readonly auditions: { step: number; lengthBeats: number; events: number }[] =
     []
+  /** the steps dragged out of the editor: file name and decoded size */
+  readonly drags: { name: string; bytes: number }[] = []
 
   /**
    * The DAW automating host parameters (#430): native adopts what differs
@@ -390,6 +394,20 @@ export class FakeNativeBridge implements NativeBridge {
         this.recording = { armed: message.armed, target: message.target }
         ack()
         return
+      case "dragMidi":
+        if (!this.capabilities.includes("dragFiles")) break
+        if (typeof message.name !== "string" || !isDragName(message.name)) {
+          this.error(message.requestId, "malformed", "Bad drag file name")
+          return
+        }
+        // native writes a temp file and starts the system drag; the fake
+        // keeps what it would have written
+        this.drags.push({
+          name: message.name,
+          bytes: atob(message.midi).length,
+        })
+        ack()
+        return
       case "panic":
         if (this.playing) this.transport("stop", null)
         ack()
@@ -469,6 +487,12 @@ export class FakeNativeBridge implements NativeBridge {
       playingDots: null,
       tempo: this.patch?.tempo ?? 120,
       auditioning: false,
+      // a step a beat here, started on the beat the snapshot reports
+      age: 0,
+      stepBeat: this.step === null ? null : this.beat,
+      cycle: null,
+      // no host signature: the patch's own play (#457)
+      meter: null,
     })
   }
 

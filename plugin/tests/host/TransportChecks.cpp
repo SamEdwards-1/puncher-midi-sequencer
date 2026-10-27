@@ -54,6 +54,33 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
   Check(NoteOns(first) >= 4, "transport: the engine plays the patch from the host's play");
   Check(ProbeStatus(host, *sim.connection)["sequencing"] == 1, "transport: probe says sequencing");
 
+  // --- the snapshot the editor draws the host's position from (#458) ---------------
+  const auto snapshot = [&] {
+    Json transport;
+    for (const auto& line : ProbeDrain(host, *sim.connection))
+    {
+      const Json m = Json::parse(line, nullptr, false);
+      if (m.value("type", "") == "transport") transport = m;
+    }
+    return transport;
+  };
+  {
+    const Json t = snapshot();
+    const double beat = t.value("beat", -1.);
+    Check(t.value("playing", false) && beat > 3. && beat < 4.5,
+          "transport: the snapshot's beat is the host's PPQ");
+    Check(t.value("age", -1.) >= 0. && t.value("age", -1.) < 5000.,
+          "transport: the snapshot says how long ago that PPQ was read");
+    // the step may begin inside the block the position was read at, a block
+    // (0.02 beat here) past it: the editor clamps that to the step's start
+    const double stepBeat = t["stepBeat"].is_number() ? t["stepBeat"].get<double>() : -1e9;
+    std::printf("transport: snapshot beat %.4f, step beat %.4f, age %.1f ms\n", beat, stepBeat,
+                t.value("age", -1.));
+    Check(stepBeat <= beat + 0.05 && stepBeat > beat - 4.,
+          "transport: the snapshot says where the engine's step began");
+    Check(t["cycle"].is_null(), "transport: no loop reported, none in the snapshot");
+  }
+
   // --- stop: every sounding note off at the stop block's first sample --------------
   const int64 sounding = ProbeStatus(host, *sim.connection)["sounding"];
   SetPlaying(sim, false);
@@ -99,6 +126,11 @@ void RunTransportChecks(VST3::Hosting::Module& module, HostApplication& host, co
               static_cast<long long>(status.at("seeks")));
   Check(status.at("loopWraps") >= 2 && status.at("seeks") == 1,
         "transport: the loop brace wraps inside blocks, never taken for a seek");
+  {
+    const Json t = snapshot();
+    Check(t["cycle"].is_object() && t["cycle"].value("start", 0.) == 16. && t["cycle"].value("end", 0.) == 18.,
+          "transport: the snapshot carries the host's loop for the editor to wrap its clock at (#458)");
+  }
   sim.cycleOn = false;
   sim.ctx.state &= ~(ProcessContext::kCycleActive | ProcessContext::kCycleValid);
 

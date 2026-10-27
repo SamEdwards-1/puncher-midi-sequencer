@@ -71,6 +71,8 @@ export class AppStore {
   readonly soundFonts: SoundFontStore | null
   readonly audioRenderer: AudioRenderer | null
   readonly fileService: FileService
+  /** the platform's own file drag out of the app (AppPlatform.dragFileOut) */
+  readonly dragFileOut: ((name: string, bytes: Uint8Array) => boolean) | null
   readonly recentFiles: RecentFilesStore
   /** browser crash recovery; null where the host owns the state (plugin) */
   readonly autoSave: AutoSaveService | null
@@ -86,6 +88,7 @@ export class AppStore {
 
   constructor(platform: AppPlatform, options: AppStoreOptions = {}) {
     this.platform = platform.kind
+    this.dragFileOut = platform.dragFileOut ?? null
     this.createMidiImportSession = () => {
       const session =
         options.createMidiImportSession?.() ?? new MidiImportSession()

@@ -171,4 +171,48 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
   return plan;
 }
 
+MeterPlan HostMeterFollower::Follow(const HostTime& time, const TransportPlan& plan)
+{
+  const uint32_t num = static_cast<uint32_t>(time.timeSigNumerator);
+  const uint32_t den = static_cast<uint32_t>(time.timeSigDenominator);
+  const bool valid = time.hasContext && (time.state & HostTime::kTimeSigValid) != 0 &&
+                     time.timeSigNumerator >= 1 && time.timeSigNumerator <= 99 &&
+                     (den == 1 || den == 2 || den == 4 || den == 8 || den == 16 || den == 32);
+  if (!valid)
+  {
+    mHave = false;
+    return MeterPlan{};
+  }
+  double anchor = mHave ? mMeter.anchor : 0.;
+  double bar = mHave ? mMeter.bar : 1.;
+  if ((time.state & HostTime::kBarPositionValid) && std::isfinite(time.barPosition))
+  {
+    // The host gives where a bar starts, never which one it is. Playing on,
+    // the bars since the last anchor are counted in the signature they were
+    // in, so a change doesn't renumber the song as though it had always
+    // been in the new one (16 beats of 4/4 are 4 bars, not 5.33 of 3/4).
+    // After a start, seek or loop there is nothing to count from: the bar's
+    // number then is as though the whole song were in this signature.
+    if (mHave && plan.segmentCount > 0 && (plan.events & kEpochEvents) == 0)
+      bar += std::round((time.barPosition - anchor) / (mMeter.numerator * 4. / mMeter.denominator));
+    else
+      bar = 1. + std::floor(time.barPosition / (num * 4. / den) + 1e-6);
+    anchor = time.barPosition;
+  }
+  else if (mHave && (num != mMeter.numerator || den != mMeter.denominator) &&
+           plan.segmentCount > 0 && (plan.events & kEpochEvents) == 0)
+  {
+    // the old signature's bar line at or before the block's start; the
+    // 1e-6 keeps a start exactly on a bar line in that bar
+    const double length = mMeter.numerator * 4. / mMeter.denominator;
+    const double start = plan.segments[0].beat;
+    const double bars = std::floor((start - anchor) / length + 1e-6);
+    anchor += bars * length;
+    bar += bars;
+  }
+  mHave = true;
+  mMeter = MeterPlan{num, den, anchor, bar};
+  return mMeter;
+}
+
 }  // namespace puncher

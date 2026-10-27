@@ -413,6 +413,51 @@ fn custom_presets(value: Option<&J>) -> Check {
     Ok(Value::Array(kept))
 }
 
+// SignatureSchema (signatures.ts limits: MAX_SIGNATURE_BAR, MAX_NUMERATOR,
+// SIGNATURE_DENOMINATORS)
+fn signature(value: Option<&J>) -> Check {
+    let o = object(value)?;
+    let mut out = Map::new();
+    put(&mut out, o, "bar", |v| whole(v, 1.0, 9999.0))?;
+    put(&mut out, o, "numerator", |v| whole(v, 1.0, 99.0))?;
+    put(&mut out, o, "denominator", |v| {
+        one_of(
+            v,
+            &[
+                C::Num(1.0),
+                C::Num(2.0),
+                C::Num(4.0),
+                C::Num(8.0),
+                C::Num(16.0),
+                C::Num(32.0),
+            ],
+        )
+    })?;
+    Ok(Value::Object(out))
+}
+
+// signatures: a bar given twice keeps the first, and they're kept in bar
+// order (MAX_SIGNATURES, 64, at most)
+fn signatures(value: Option<&J>) -> Check {
+    let all = array(
+        value,
+        &Count {
+            min: 1,
+            max: Some(64),
+        },
+        signature,
+    )?;
+    let bar = |s: &Value| s.get("bar").and_then(Value::as_f64).unwrap_or(0.0);
+    let mut held = HashSet::new();
+    let mut kept: Vec<Value> = all
+        .into_iter()
+        .filter(|s| held.insert(bar(s).to_bits()))
+        .collect();
+    // stable, as Array.prototype.sort is; bars are whole numbers, never NaN
+    kept.sort_by(|a, b| bar(a).total_cmp(&bar(b)));
+    Ok(Value::Array(kept))
+}
+
 // ModOutSchema
 fn mod_out(value: Option<&J>) -> Check {
     let o = object(value)?;
@@ -738,6 +783,7 @@ fn patch(value: Option<&J>) -> Check {
     })?;
     put(&mut out, o, "modulations", modulations)?;
     put_optional(&mut out, o, "customPresets", custom_presets)?;
+    put_optional(&mut out, o, "signatures", signatures)?;
     Ok(Value::Object(out))
 }
 

@@ -58,6 +58,12 @@ constexpr int kBridgeProtocol = 1;
 constexpr size_t kMaxMessageBytes = 16u * 1024u * 1024u;
 // The engine message once base64-decoded; under the engine's own 32 MiB cap.
 constexpr size_t kMaxEngineBytes = 12u * 1024u * 1024u;
+// A dragged step's .mid once base64-decoded (DRAG_MAX_MIDI_BYTES in
+// nativeBridge.ts); a step's file is a few kB.
+constexpr size_t kMaxDragBytes = 1024u * 1024u;
+// A dragged file's name in UTF-8 bytes, ".mid" included: well under MAX_PATH
+// with the temp folder in front (FileDrag.cpp).
+constexpr size_t kMaxDragNameBytes = 120;
 // Arrays/objects nested deeper are refused before parsing: nlohmann's parser
 // recurses, and 16 MiB of '[' would overflow the stack.
 constexpr int kMaxJsonDepth = 64;
@@ -65,6 +71,13 @@ constexpr int kMaxJsonDepth = 64;
 constexpr size_t kVoiceCount = 4;
 constexpr size_t kMaxSteps = 64;
 constexpr double kMaxAccentAmount = 64.;  // MAX_ACCENT_AMOUNT in core
+
+/** A step the editor dragged out (`dragMidi`), for PuncherDev to drag. */
+struct DragFile
+{
+  std::string name;  // UTF-8, checked: ends ".mid", no path or reserved characters
+  std::vector<uint8_t> bytes;
+};
 
 /** The editor-settable controls native keeps, so a reopened editor shows them. */
 struct BridgeControls
@@ -92,6 +105,18 @@ struct TransportDisplay
   uint8_t voiceDots[4] = {};     // per voice; 0xFF none
   uint8_t playingDots[4] = {};   // per voice; 0xFF none
   bool auditioning = false;
+  // #458: what the editor needs to draw the host's position between snapshots
+  double ageMs = 0.;             // how long ago the position (`beat`) was read, ms
+  double stepBeat = 0.;          // the beat the engine's step began on (when dots)
+  bool cycle = false;            // the host reports an active loop...
+  double cycleStart = 0.;        // ...from here to there, in quarter notes
+  double cycleEnd = 0.;
+  // #457: the host's time signature, which plays in the patch's place;
+  // numerator 0 when the host sends none (the patch's then play)
+  uint32_t meterNumerator = 0;
+  uint32_t meterDenominator = 0;
+  double meterAnchor = 0.;       // a beat a bar starts on
+  double meterBar = 1.;          // that bar's number, from 1
 };
 
 /**
@@ -176,6 +201,11 @@ public:
 
   /** True once per panic request; PuncherDev hands it to the process thread. */
   bool TakePanic();
+  /** The last accepted `dragMidi`, once; PuncherDev starts the system drag
+   *  after the replies are sent (plugin/FileDrag.h). */
+  bool TakeDrag(DragFile& out);
+  /** Whether `name` may be a dragged file's name (DragFile::name). */
+  static bool IsDragName(const std::string& name);
 
   /**
    * Host parameters (#430) the editor changed since the last call: bit i =
@@ -254,6 +284,8 @@ private:
   uint64_t mEpoch = 0;
   int64_t mResyncedAt = -1;  // the revision a resync was last sent at
   bool mPanicPending = false;
+  bool mDragPending = false;
+  DragFile mDrag;  // TakeDrag
   uint32_t mEditedParams = 0;  // TakeEditedParams
   RecordState mRecording;  // survives Disconnect and hello: a closed editor's take
   Json mPatch;  // null until the first accepted patch

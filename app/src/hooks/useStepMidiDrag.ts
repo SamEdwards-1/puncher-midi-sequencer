@@ -16,16 +16,27 @@ import { useStores } from "./useStores"
  *
  * The file's address has to outlive the drop, which comes after the drag
  * has ended, so each is let go when the next drag starts.
+ *
+ * Where the platform drags files itself (AppPlatform.dragFileOut: the VST3
+ * editor, whose WebView2 can't carry a file out of the page), the page's
+ * drag is cancelled and the bytes go to it instead, with the mouse still
+ * down, so the host's clip slot takes the file.
  */
 export function useStepMidiDrag() {
-  const { sequencerStore, exportSettings, playbackSettings, stepWork } =
-    useStores()
+  const {
+    sequencerStore,
+    exportSettings,
+    playbackSettings,
+    stepWork,
+    dragFileOut,
+  } = useStores()
   const last = useRef<string | null>(null)
   const prepared = useRef<{
     patch: typeof sequencerStore.patch
     step: StepIndex
     settings: string
     name: string
+    bytes: Uint8Array | null
     blob: Blob | null
   } | null>(null)
 
@@ -68,6 +79,7 @@ export function useStepMidiDrag() {
         step,
         settings,
         name,
+        bytes: null as Uint8Array | null,
         blob: null as Blob | null,
       }
       prepared.current = entry
@@ -79,6 +91,7 @@ export function useStepMidiDrag() {
         })
         .then((bytes) => {
           if (prepared.current !== entry || bytes === null) return
+          entry.bytes = bytes
           const buffer =
             bytes.byteOffset === 0 &&
             bytes.byteLength === bytes.buffer.byteLength
@@ -124,6 +137,12 @@ export function useStepMidiDrag() {
         return
       }
       event.currentTarget.removeAttribute("title")
+      if (dragFileOut !== null && current.bytes !== null) {
+        event.preventDefault()
+        if (dragFileOut(current.name, current.bytes))
+          track("midi_export", { scope: "step", method: "drag" })
+        return
+      }
       const { blob, name } = current
       const type = MIDI_FILE.mimeType ?? "audio/midi"
       const url = URL.createObjectURL(blob)
@@ -135,7 +154,7 @@ export function useStepMidiDrag() {
       transfer.setData("DownloadURL", `${type}:${name}:${url}`)
       track("midi_export", { scope: "step", method: "drag" })
     },
-    [identity, prepare],
+    [identity, prepare, dragFileOut],
   )
   return { prepare, drag }
 }

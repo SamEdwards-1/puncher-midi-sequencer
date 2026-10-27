@@ -209,6 +209,10 @@ struct Host
   bool cycleOn = false;
   bool reportCycle = true;
   double cycleStart = 0., cycleEnd = 0.;
+  bool reportTimeSig = false;  // #457; no bar position, as Live 11 sends none
+  int32_t timeSigNumerator = 4, timeSigDenominator = 4;
+  bool reportBarPosition = false;  // as REAPER sends barPositionMusic
+  double barPosition = 0.;
   bool offline = false;
   bool service = true;  // the main thread runs Service() between blocks
   // #430: called before each block's Process, outside the heap count (the
@@ -227,7 +231,12 @@ struct Host
     t.hasContext = context;
     t.state = (playing ? HostTime::kPlaying : 0) | (reportTempo ? HostTime::kTempoValid : 0) |
               (reportPpq ? HostTime::kProjectTimeMusicValid : 0) |
-              (cycleOn && reportCycle ? HostTime::kCycleValid | HostTime::kCycleActive : 0);
+              (cycleOn && reportCycle ? HostTime::kCycleValid | HostTime::kCycleActive : 0) |
+              (reportTimeSig ? HostTime::kTimeSigValid : 0) |
+              (reportBarPosition ? HostTime::kBarPositionValid : 0);
+    t.barPosition = barPosition;
+    t.timeSigNumerator = timeSigNumerator;
+    t.timeSigDenominator = timeSigDenominator;
     t.sampleRate = rate;
     t.tempo = tempo;
     t.ppq = ppq;
@@ -391,6 +400,26 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
   }
   midiseq_engine_destroy(engine);
   std::stable_sort(out.begin(), out.end(), [](const Ev& a, const Ev& b) { return a.sample < b.sample; });
+  // #455's order on one sample (EngineRunner.h, "Note ownership"): a note-off
+  // moves ahead of note-ons and CCs on other channels, of note-ons of other
+  // keys on its own, and of its own channel's CCs other than 64, 66, 69 and
+  // 120-127, stopping at anything else
+  for (size_t i = 1; i < out.size(); i++)
+  {
+    if ((out[i].status & 0xF0) != 0x80) continue;
+    for (size_t j = i; j > 0 && out[j - 1].sample == out[j].sample; j--)
+    {
+      const Ev& prev = out[j - 1];
+      const bool sameChannel = (prev.status & 0x0F) == (out[j].status & 0x0F);
+      const uint8_t cc = prev.data1;
+      const bool holds = cc == 64 || cc == 66 || cc == 69 || cc >= 120;
+      const bool passes = (prev.status & 0xF0) == 0x90 ? !sameChannel || prev.data1 != out[j].data1
+                          : (prev.status & 0xF0) == 0xB0 ? !sameChannel || !holds
+                                                          : false;
+      if (!passes) break;
+      std::swap(out[j - 1], out[j]);
+    }
+  }
   return out;
 }
 
@@ -460,7 +489,7 @@ void Diff(const std::vector<Ev>& got, const std::vector<Ev>& want)
   if (got.size() != want.size()) std::printf("  sizes differ: got %zu, want %zu\n", got.size(), want.size());
 }
 
-std::vector<uint8_t> gDemo, gRandom;
+std::vector<uint8_t> gDemo, gRandom, gSignatures;
 
 // === Tests ==================================================================
 
@@ -676,6 +705,88 @@ bool SameWithinOneSample(const std::vector<Ev>& a, const std::vector<Ev>& b)
         a[i].data1 != b[i].data1 || a[i].data2 != b[i].data2)
       return false;
   return true;
+}
+
+void a_hosts_signature_changes_play_the_bars_the_patch_would()
+{
+  // #457. The fixture's patch is in 7/8 for bars 1-2 (beats 0-7), 3/4 for
+  // bars 3-5 (7-16), then 4/4, with paces of 1 and 2 bars. A host with that
+  // signature track, sending no bar position (as Live 11), reports each
+  // change from the block that starts on it, and the plug-in follows the
+  // host's signature, not the patch's: the notes must fall exactly where the
+  // patch alone puts them. The follower finds each bar line from the
+  // signature before it (HostMeterFollower). Blocks of 500 and 1000 samples
+  // start on beats 7 and 16; a change reported a block late is re-timed in
+  // the engine (instance.rs a_hosts_change_to_three_four...), all but a
+  // bar-paced ratchet's hits already sent. One dot is left out: voice 2's
+  // (channel 2) 2-bar dot from beat 13 spans the change on 16 before the
+  // host reports it, so its ratchets keep 3/4 spacing (abi.rs
+  // a_hosts_signature_track_plays_the_bars_the_patch_plays). At 112.5
+  // BPM and 48 kHz a beat is 25600 samples, so 400- and 800-sample blocks
+  // are 1/64 and 1/32 beat: the host's PPQ adds up exactly, and blocks
+  // start on beats 7 and 16 with no rounding either side.
+  const int64_t total = 24 * 25600;
+  const auto seen = [](std::vector<Ev> v) {
+    v.erase(std::remove_if(v.begin(), v.end(),
+                           [](const Ev& e) {
+                             return (e.status & 0x0F) == 1 && e.sample >= 13 * 25600 &&
+                                    e.sample < 20 * 25600;
+                           }),
+            v.end());
+    return v;
+  };
+  const auto want = seen(Oracle(gSignatures, 0., total, 48000., 112.5));
+  for (int size : {400, 800})
+  {
+    auto runner = NewRunner(gSignatures);
+    Host host;
+    host.tempo = 112.5;
+    host.reportTimeSig = true;
+    while (host.samples < total)
+    {
+      host.timeSigNumerator = host.ppq < 7. ? 7 : host.ppq < 16. ? 3 : 4;
+      host.timeSigDenominator = host.ppq < 7. ? 8 : 4;
+      host.Block(*runner, static_cast<int>(std::min<int64_t>(size, total - host.samples)));
+    }
+    const std::vector<Ev> got = seen(host.events);
+    const bool same = SameWithinOneSample(got, want);
+    if (!same) Diff(got, want);
+    char what[128];
+    std::snprintf(what, sizeof what,
+                  "%d-sample blocks: the host's 7/8, 3/4, 4/4 land the bar paces on the patch's bars",
+                  size);
+    Check(Count(want, IsOn) >= 8 && same && runner->Stats().engineErrors.load() == 0, what);
+  }
+}
+
+void a_host_with_bar_positions_numbers_the_bars_after_a_change_as_it_counts_them()
+{
+  // #457: a host that sends barPositionMusic (REAPER) gives where each bar
+  // starts, never its number. 4 bars of 4/4 (beats 0-16), then 3/4: the bar
+  // on beat 16 is bar 5 and the one on 19 bar 6, as the host's own clock
+  // counts them. Dividing the bar position by the new bar's length instead
+  // reads bars 6 and 7 (16 / 3 = 5.33): the clock skips a bar at the change.
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.reportTimeSig = true;
+  host.reportBarPosition = true;
+  double barAt16 = 0., barAt19 = 0.;
+  while (host.ppq < 20.)
+  {
+    const bool threeFour = host.ppq >= 16.;
+    host.timeSigNumerator = threeFour ? 3 : 4;
+    host.barPosition = threeFour ? 16. + std::floor((host.ppq - 16.) / 3.) * 3.
+                                 : std::floor(host.ppq / 4.) * 4.;
+    host.Block(*runner, 512);
+    const double bar = runner->Stats().meterBar.load();
+    if (host.barPosition == 16.) barAt16 = bar;
+    if (host.barPosition == 19.) barAt19 = bar;
+  }
+  char what[128];
+  std::snprintf(what, sizeof what,
+                "the bars from a change to 3/4 on beat 16 are 5 and 6 (got %g and %g)", barAt16,
+                barAt19);
+  Check(barAt16 == 5. && barAt19 == 6., what);
 }
 
 std::vector<Ev> WithoutOffsAtZero(std::vector<Ev> v)
@@ -1361,6 +1472,70 @@ void a_held_key_started_again_sends_its_note_off_first()
   if (!(got == want)) Diff(got, want);
 }
 
+void a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first()
+{
+  // #455: Live merges channels when one track records another, so voice 1's
+  // G4 on channel 2 ending where voice 0's G4 on channel 1 starts must send
+  // its note-off first, whatever the engine order (here on, then off), or
+  // the late note-off closes the new note and Live records it zero-length
+  const auto got = Audition({Note(0., true, 1, 67, 2), Note(1., true, 0, 67, 1), Note(1., false, 1, 67, 2),
+                             Note(2., false, 0, 67, 1)},
+                            4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x91, 67, 100}, {24000, 0x81, 67, 0}, {24000, 0x90, 67, 100},
+                                {48000, 0x80, 67, 0}};
+  Check(got == want && Stuck(got) == 0, "same sample, two channels: the note-off goes before the note-on");
+  if (!(got == want)) Diff(got, want);
+}
+
+void a_note_off_passes_a_modulation_cc_on_its_channel_to_reach_another_channels_note_on()
+{
+  // #455: the engine sends a voice's random-mod CC on channel 1 right after
+  // its note-on, before another voice's note-off on that sample. A CC that
+  // doesn't hold notes (here 74) must not keep channel 1's note-off of G4
+  // behind channel 2's note-on of G4
+  MidiseqEvent cc{};
+  cc.beat = 1.;
+  cc.kind = MIDISEQ_EVENT_CC;
+  cc.voice = 1;
+  cc.channel = 1;
+  cc.number = 74;
+  cc.value = 90.;
+  const auto got = Audition({Note(0., true, 0, 67, 1), Note(1., true, 1, 67, 2), cc, Note(1., false, 0, 67, 1),
+                             Note(2., false, 1, 67, 2)},
+                            4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x90, 67, 100}, {24000, 0x80, 67, 0}, {24000, 0x91, 67, 100},
+                                {24000, 0xB0, 74, 90}, {48000, 0x81, 67, 0}};
+  Check(got == want && Stuck(got) == 0, "a CC 74 on the note-off's channel: the note-off still goes first");
+  if (!(got == want)) Diff(got, want);
+}
+
+void a_note_off_never_passes_a_sustain_cc_on_its_channel()
+{
+  // sustain on, then the note-off: passing it would end the note the pedal
+  // holds (and CC 120-127 change what a note-off finds), so it stays
+  MidiseqEvent cc{};
+  cc.beat = 1.;
+  cc.kind = MIDISEQ_EVENT_CC;
+  cc.voice = 1;
+  cc.channel = 1;
+  cc.number = 64;
+  cc.value = 127.;
+  const auto got = Audition({Note(0., true, 0, 60), cc, Note(1., false, 0, 60)}, 4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x90, 60, 100}, {24000, 0xB0, 64, 127}, {24000, 0x80, 60, 0}};
+  Check(got == want, "sustain then note-off on one sample: the order stays");
+  if (!(got == want)) Diff(got, want);
+}
+
+void a_zero_length_note_keeps_its_note_on_before_its_own_note_off()
+{
+  // the note-off reordering (#455) never moves a note-off ahead of the
+  // note-on of its own channel and key: that would leave the key stuck
+  const auto got = Audition({Note(1., true, 0, 60), Note(1., false, 0, 60)}, 4., 4 * 24000);
+  const std::vector<Ev> want = {{24000, 0x90, 60, 100}, {24000, 0x80, 60, 0}};
+  Check(got == want && Stuck(got) == 0, "a zero-length note: note-on, then its note-off");
+  if (!(got == want)) Diff(got, want);
+}
+
 void an_audition_releases_its_notes_at_its_length()
 {
   // a note with no note-off in the step (a tie past it) must not hang
@@ -1841,6 +2016,10 @@ int main(int argc, char** argv)
   }
   gDemo = Base64(fixture["cases"][0].value("message", ""));
   gRandom = Base64(fixture["cases"][1].value("message", ""));
+  for (const Json& c : fixture["cases"])
+    if (c.value("name", "") == "time signatures and bar paces")
+      gSignatures = Base64(c.value("message", ""));
+  Check(!gSignatures.empty(), "the fixture holds the time signatures case");
   Check(HookHeap() >= 2, "heap imports hooked for the allocation check");
 
   events_land_on_the_same_samples_whatever_the_block_size();
@@ -1852,6 +2031,8 @@ int main(int argc, char** argv)
   stopping_releases_every_held_note_at_the_stop();
   a_seek_while_playing_releases_notes_then_plays_the_new_place();
   a_loop_wrap_restarts_at_the_cycle_start_with_no_stuck_note();
+  a_hosts_signature_changes_play_the_bars_the_patch_would();
+  a_host_with_bar_positions_numbers_the_bars_after_a_change_as_it_counts_them();
   a_tempo_change_keeps_playing_without_a_restart_or_a_doubled_note();
   a_sample_rate_change_releases_notes_and_plays_on_cleanly();
   a_reactivation_with_the_host_stopped_still_releases_held_notes();
@@ -1872,6 +2053,10 @@ int main(int argc, char** argv)
   a_loan_from_the_engine_a_restore_replaced_is_never_exported();
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
   a_held_key_started_again_sends_its_note_off_first();
+  a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first();
+  a_note_off_passes_a_modulation_cc_on_its_channel_to_reach_another_channels_note_on();
+  a_note_off_never_passes_a_sustain_cc_on_its_channel();
+  a_zero_length_note_keeps_its_note_on_before_its_own_note_off();
   an_audition_releases_its_notes_at_its_length();
   an_audition_ends_when_the_host_starts_playing();
   stop_preview_releases_the_audition_at_the_next_block();

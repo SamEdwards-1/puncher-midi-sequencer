@@ -50,7 +50,7 @@ Host under test: **REAPER (x64)** at `E:\Program Files\REAPER (x64)`
 ## 3. Processing (L1)
 
 Start playback. Open the plug-in's FX window: **process() calls › Total**
-rises; **Audio outputs** reads `0 (no audio buses)`; track 1's meter stays
+rises; **Audio outputs** reads `2 (one silent stereo output)`; track 1's meter stays
 empty.
 
 ## 4. Notes on track 2 and a capture (L3)
