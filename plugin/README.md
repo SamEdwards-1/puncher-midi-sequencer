@@ -163,7 +163,8 @@ on every channel (#455): a DAW recording the plug-in from another track
 may merge channels (Live does), and a note-off of one channel's key after
 another channel's note-on of that key would record the new note
 zero-length. A note-off never passes its own key's note-on on its own
-channel, nor a CC on its channel. CCs go out as `LegacyMIDICCOutEvent` (the pinned
+channel, nor a CC on its channel that holds notes or resets the channel
+(64, 66, 69, 120-127). CCs go out as `LegacyMIDICCOutEvent` (the pinned
 iPlug2's `ProcessMidiOut`: value2 0); note velocity as a float /127. The
 host report lists `ccNumbersSent` for the L4 rows. Panic: note-offs, then
 All Notes Off (CC 123) on each channel used since the last panic.

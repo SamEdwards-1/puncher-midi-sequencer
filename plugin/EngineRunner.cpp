@@ -46,13 +46,21 @@ uint8_t Clamp7(double value)
 // note-ons on other channels, and on its channel note-ons of other keys.
 // It never passes its own key's note-on on its channel (a zero-length note:
 // passing would leave the key stuck), nor another note-off (their order
-// stays), nor a CC on its channel (sustain or All Notes Off semantics).
+// stays), nor a CC on its channel that changes what a note-off does: sustain
+// 64, sostenuto 66, hold 69, and the channel-mode messages 120-127 (All Notes
+// Off, Reset All Controllers, ...). It passes other CCs on its channel: the
+// engine sends a voice's random-mod CC on channel 1 right after its note-on,
+// which would otherwise keep channel 1's note-off behind it.
 bool OffMayPass(const MidiOut& off, const MidiOut& other)
 {
   const uint8_t kind = other.status & 0xF0;
   const bool sameChannel = (other.status & 0x0F) == (off.status & 0x0F);
   if (kind == 0x90) return !sameChannel || other.data1 != off.data1;
-  if (kind == 0xB0) return !sameChannel;
+  if (kind == 0xB0)
+  {
+    const uint8_t cc = other.data1;
+    return !sameChannel || !(cc == 64 || cc == 66 || cc == 69 || cc >= 120);
+  }
   return false;
 }
 

@@ -392,8 +392,9 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
   midiseq_engine_destroy(engine);
   std::stable_sort(out.begin(), out.end(), [](const Ev& a, const Ev& b) { return a.sample < b.sample; });
   // #455's order on one sample (EngineRunner.h, "Note ownership"): a note-off
-  // moves ahead of note-ons and CCs on other channels and of note-ons of
-  // other keys on its own, stopping at anything else
+  // moves ahead of note-ons and CCs on other channels, of note-ons of other
+  // keys on its own, and of its own channel's CCs other than 64, 66, 69 and
+  // 120-127, stopping at anything else
   for (size_t i = 1; i < out.size(); i++)
   {
     if ((out[i].status & 0xF0) != 0x80) continue;
@@ -401,8 +402,10 @@ std::vector<Ev> Oracle(const std::vector<uint8_t>& bytes, double beat, int64_t s
     {
       const Ev& prev = out[j - 1];
       const bool sameChannel = (prev.status & 0x0F) == (out[j].status & 0x0F);
+      const uint8_t cc = prev.data1;
+      const bool holds = cc == 64 || cc == 66 || cc == 69 || cc >= 120;
       const bool passes = (prev.status & 0xF0) == 0x90 ? !sameChannel || prev.data1 != out[j].data1
-                          : (prev.status & 0xF0) == 0xB0 ? !sameChannel
+                          : (prev.status & 0xF0) == 0xB0 ? !sameChannel || !holds
                                                           : false;
       if (!passes) break;
       std::swap(out[j - 1], out[j]);
@@ -1393,6 +1396,45 @@ void a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first()
   if (!(got == want)) Diff(got, want);
 }
 
+void a_note_off_passes_a_modulation_cc_on_its_channel_to_reach_another_channels_note_on()
+{
+  // #455: the engine sends a voice's random-mod CC on channel 1 right after
+  // its note-on, before another voice's note-off on that sample. A CC that
+  // doesn't hold notes (here 74) must not keep channel 1's note-off of G4
+  // behind channel 2's note-on of G4
+  MidiseqEvent cc{};
+  cc.beat = 1.;
+  cc.kind = MIDISEQ_EVENT_CC;
+  cc.voice = 1;
+  cc.channel = 1;
+  cc.number = 74;
+  cc.value = 90.;
+  const auto got = Audition({Note(0., true, 0, 67, 1), Note(1., true, 1, 67, 2), cc, Note(1., false, 0, 67, 1),
+                             Note(2., false, 1, 67, 2)},
+                            4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x90, 67, 100}, {24000, 0x80, 67, 0}, {24000, 0x91, 67, 100},
+                                {24000, 0xB0, 74, 90}, {48000, 0x81, 67, 0}};
+  Check(got == want && Stuck(got) == 0, "a CC 74 on the note-off's channel: the note-off still goes first");
+  if (!(got == want)) Diff(got, want);
+}
+
+void a_note_off_never_passes_a_sustain_cc_on_its_channel()
+{
+  // sustain on, then the note-off: passing it would end the note the pedal
+  // holds (and CC 120-127 change what a note-off finds), so it stays
+  MidiseqEvent cc{};
+  cc.beat = 1.;
+  cc.kind = MIDISEQ_EVENT_CC;
+  cc.voice = 1;
+  cc.channel = 1;
+  cc.number = 64;
+  cc.value = 127.;
+  const auto got = Audition({Note(0., true, 0, 60), cc, Note(1., false, 0, 60)}, 4., 4 * 24000);
+  const std::vector<Ev> want = {{0, 0x90, 60, 100}, {24000, 0xB0, 64, 127}, {24000, 0x80, 60, 0}};
+  Check(got == want, "sustain then note-off on one sample: the order stays");
+  if (!(got == want)) Diff(got, want);
+}
+
 void a_zero_length_note_keeps_its_note_on_before_its_own_note_off()
 {
   // the note-off reordering (#455) never moves a note-off ahead of the
@@ -1915,6 +1957,8 @@ int main(int argc, char** argv)
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
   a_held_key_started_again_sends_its_note_off_first();
   a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first();
+  a_note_off_passes_a_modulation_cc_on_its_channel_to_reach_another_channels_note_on();
+  a_note_off_never_passes_a_sustain_cc_on_its_channel();
   a_zero_length_note_keeps_its_note_on_before_its_own_note_off();
   an_audition_releases_its_notes_at_its_length();
   an_audition_ends_when_the_host_starts_playing();
