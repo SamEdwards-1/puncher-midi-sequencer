@@ -34,10 +34,7 @@ static_assert(puncher::HostTime::kPlaying == Steinberg::Vst::ProcessContext::kPl
                 puncher::HostTime::kProjectTimeMusicValid ==
                   Steinberg::Vst::ProcessContext::kProjectTimeMusicValid &&
                 puncher::HostTime::kTempoValid == Steinberg::Vst::ProcessContext::kTempoValid &&
-                puncher::HostTime::kBarPositionValid ==
-                  Steinberg::Vst::ProcessContext::kBarPositionValid &&
-                puncher::HostTime::kCycleValid == Steinberg::Vst::ProcessContext::kCycleValid &&
-                puncher::HostTime::kTimeSigValid == Steinberg::Vst::ProcessContext::kTimeSigValid,
+                puncher::HostTime::kCycleValid == Steinberg::Vst::ProcessContext::kCycleValid,
               "HostTime flags must equal ProcessContext::StatesAndFlags");
 #endif
 
@@ -268,9 +265,6 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     mHostTime.cycleStart = ctx->cycleStartMusic;
     mHostTime.cycleEnd = ctx->cycleEndMusic;
     mHostTime.projectTimeSamples = ctx->projectTimeSamples;
-    mHostTime.barPosition = ctx->barPositionMusic;
-    mHostTime.timeSigNumerator = ctx->timeSigNumerator;
-    mHostTime.timeSigDenominator = ctx->timeSigDenominator;
     mStats.contextStateLatest.store(state, std::memory_order_relaxed);
     mStats.contextStateSeen.fetch_or(state, std::memory_order_relaxed);
     mPlayingThisBlock = (state & ProcessContext::kPlaying) != 0;

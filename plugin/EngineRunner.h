@@ -540,7 +540,6 @@ private:
   uint32_t mLateParamMask = 0;
   uint32_t mHostChangedFields = 0;   // published at the block end
   HostTransport mTransport;
-  HostMeterFollower mMeter;          // the host's time signature (#457)
   MidiOut* mOut = nullptr;
   int mOutCapacity = 0;
   int mOutCount = 0;

@@ -209,8 +209,6 @@ struct Host
   bool cycleOn = false;
   bool reportCycle = true;
   double cycleStart = 0., cycleEnd = 0.;
-  bool reportTimeSig = false;  // #457; no bar position, as Live 11 sends none
-  int32_t timeSigNumerator = 4, timeSigDenominator = 4;
   bool offline = false;
   bool service = true;  // the main thread runs Service() between blocks
   // #430: called before each block's Process, outside the heap count (the
@@ -229,10 +227,7 @@ struct Host
     t.hasContext = context;
     t.state = (playing ? HostTime::kPlaying : 0) | (reportTempo ? HostTime::kTempoValid : 0) |
               (reportPpq ? HostTime::kProjectTimeMusicValid : 0) |
-              (cycleOn && reportCycle ? HostTime::kCycleValid | HostTime::kCycleActive : 0) |
-              (reportTimeSig ? HostTime::kTimeSigValid : 0);
-    t.timeSigNumerator = timeSigNumerator;
-    t.timeSigDenominator = timeSigDenominator;
+              (cycleOn && reportCycle ? HostTime::kCycleValid | HostTime::kCycleActive : 0);
     t.sampleRate = rate;
     t.tempo = tempo;
     t.ppq = ppq;
@@ -465,7 +460,7 @@ void Diff(const std::vector<Ev>& got, const std::vector<Ev>& want)
   if (got.size() != want.size()) std::printf("  sizes differ: got %zu, want %zu\n", got.size(), want.size());
 }
 
-std::vector<uint8_t> gDemo, gRandom, gSignatures;
+std::vector<uint8_t> gDemo, gRandom;
 
 // === Tests ==================================================================
 
@@ -681,37 +676,6 @@ bool SameWithinOneSample(const std::vector<Ev>& a, const std::vector<Ev>& b)
         a[i].data1 != b[i].data1 || a[i].data2 != b[i].data2)
       return false;
   return true;
-}
-
-void a_hosts_signature_changes_play_the_bars_the_patch_would()
-{
-  // #457. The fixture's patch is in 7/8 for bars 1-2 (beats 0-7), 3/4 for
-  // bars 3-5 (7-16), then 4/4, with paces of 1 and 2 bars. A host with that
-  // signature track reports each change at the first block starting after
-  // it, with no bar position (as Live 11), and the plug-in follows the
-  // host's signature, not the patch's: the notes must still fall where the
-  // patch alone puts them, whatever the block size.
-  const int64_t total = 24 * 24000;  // 24 beats at 120 BPM, 48 kHz
-  const auto want = Oracle(gSignatures, 0., total, 48000., 120.);
-  for (int size : {512, 700})
-  {
-    auto runner = NewRunner(gSignatures);
-    Host host;
-    host.reportTimeSig = true;
-    while (host.samples < total)
-    {
-      host.timeSigNumerator = host.ppq < 7. - 1e-9 ? 7 : host.ppq < 16. - 1e-9 ? 3 : 4;
-      host.timeSigDenominator = host.ppq < 7. - 1e-9 ? 8 : 4;
-      host.Block(*runner, static_cast<int>(std::min<int64_t>(size, total - host.samples)));
-    }
-    const bool same = SameWithinOneSample(host.events, want);
-    if (!same) Diff(host.events, want);
-    char what[128];
-    std::snprintf(what, sizeof what,
-                  "%d-sample blocks: the host's 7/8, 3/4, 4/4 land the bar paces on the patch's bars",
-                  size);
-    Check(Count(want, IsOn) >= 8 && same && runner->Stats().engineErrors.load() == 0, what);
-  }
 }
 
 std::vector<Ev> WithoutOffsAtZero(std::vector<Ev> v)
@@ -1877,10 +1841,6 @@ int main(int argc, char** argv)
   }
   gDemo = Base64(fixture["cases"][0].value("message", ""));
   gRandom = Base64(fixture["cases"][1].value("message", ""));
-  for (const Json& c : fixture["cases"])
-    if (c.value("name", "") == "time signatures and bar paces")
-      gSignatures = Base64(c.value("message", ""));
-  Check(!gSignatures.empty(), "the fixture holds the time signatures case");
   Check(HookHeap() >= 2, "heap imports hooked for the allocation check");
 
   events_land_on_the_same_samples_whatever_the_block_size();
@@ -1892,7 +1852,6 @@ int main(int argc, char** argv)
   stopping_releases_every_held_note_at_the_stop();
   a_seek_while_playing_releases_notes_then_plays_the_new_place();
   a_loop_wrap_restarts_at_the_cycle_start_with_no_stuck_note();
-  a_hosts_signature_changes_play_the_bars_the_patch_would();
   a_tempo_change_keeps_playing_without_a_restart_or_a_doubled_note();
   a_sample_rate_change_releases_notes_and_plays_on_cleanly();
   a_reactivation_with_the_host_stopped_still_releases_held_notes();

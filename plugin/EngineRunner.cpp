@@ -649,17 +649,6 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   if (releaseFirst) ReleaseAt(0, false);
   else if (plan.segmentCount > 0) FlushPending(plan.segments[0], plan.beatsPerSample);
 
-  // The host's time signature for paces counted in bars (#457), before this
-  // block renders: it re-times a bar-paced step the change landed on. Every
-  // block, so an engine adopted or restarted since has it too (an unchanged
-  // meter is a no-op); start and reset keep it.
-  const MeterPlan meter = mMeter.Follow(time, plan);
-  if (mActive &&
-      midiseq_engine_set_host_meter(mActive, meter.numerator, meter.denominator, meter.anchor,
-                                    plan.segmentCount > 0 ? plan.segments[0].beat : 0.) !=
-        MIDISEQ_OK)
-    mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
-
   uint32_t budget = offline ? 0xFFFFFFFFu : kRealtimeUnitBudget;
   for (int i = 0; i < plan.segmentCount; i++)
   {

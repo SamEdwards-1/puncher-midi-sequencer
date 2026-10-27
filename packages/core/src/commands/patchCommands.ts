@@ -21,7 +21,6 @@ import {
 } from "../entities/modulation"
 import { rhythmConflict, withPresetOnDots } from "../entities/rhythmModulation"
 import { ScaleJSON } from "../entities/scale"
-import { normalizeSignatures, Signature } from "../entities/signatures"
 import {
   EnvelopeJSON,
   EnvelopeShape,
@@ -856,26 +855,6 @@ export const saveCustomPreset = (
   }
   const preset = customPresetFrom(patch.voices[voiceIndex], id, name)
   return { ...patch, customPresets: bySlot([...custom, preset]) }
-}
-
-/**
- * Sets the time signature from `bar` (from 1) on, until the next change, or
- * with null removes the change at `bar`, the signature before it then
- * playing on (#457). Kept as signatures.ts normalizes it: in bar order, a
- * change to the signature already playing dropped, and no list at all once
- * it says nothing but 4/4.
- */
-export const setSignature = (
-  patch: PatchJSON,
-  bar: number,
-  signature: Signature | null,
-): PatchJSON => {
-  const others = (patch.signatures ?? []).filter((each) => each.bar !== bar)
-  const signatures = normalizeSignatures(
-    signature === null ? others : [...others, { bar, ...signature }],
-  )
-  const { signatures: _, ...rest } = patch
-  return signatures === undefined ? rest : { ...rest, signatures }
 }
 
 /**

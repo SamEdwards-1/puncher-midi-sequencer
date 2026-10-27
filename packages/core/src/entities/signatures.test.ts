@@ -3,7 +3,6 @@ import {
   barAt,
   barStart,
   barsFrom,
-  clockAt,
   COMMON_METER,
   meterOf,
   normalizeSignatures,
@@ -62,19 +61,5 @@ describe("a patch's signatures", () => {
         { bar: 1, numerator: 4, denominator: 4 },
       ]),
     ).toEqual([{ bar: 5, numerator: 3, denominator: 4 }])
-  })
-})
-
-describe("the clock", () => {
-  it("counts bars and beats in the new signature from the bar where it changes", () => {
-    // the issue's example: after a change to 3/4, 33.3.1 then 34.1.1
-    expect(clockAt(changeTo34, 130)).toEqual({ bar: 33, beat: 3, sixteenth: 1 })
-    expect(clockAt(changeTo34, 131)).toEqual({ bar: 34, beat: 1, sixteenth: 1 })
-  })
-
-  it("counts eighths in 6/8, two sixteenths each", () => {
-    const sixEight = meterOf([{ bar: 1, numerator: 6, denominator: 8 }])
-    expect(clockAt(sixEight, 2.75)).toEqual({ bar: 1, beat: 6, sixteenth: 2 })
-    expect(clockAt(sixEight, 3)).toEqual({ bar: 2, beat: 1, sixteenth: 1 })
   })
 })

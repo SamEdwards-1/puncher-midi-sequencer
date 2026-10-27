@@ -214,29 +214,3 @@ export const patchPaceLength = (
   id: PaceId,
   beat = 0,
 ): number => paceLength(patchMeter(patch), id, beat)
-
-/**
- * Where `beat` is as a clock reads it (#457): its bar, the beat in the bar
- * counted in the signature's own beats (eighths in 6/8, so 1 to 6), and the
- * sixteenth in that beat (1 to 2 for an eighth, 1 to 4 for a quarter), all
- * from 1, as Live and REAPER count. Before the song starts it holds at
- * 1.1.1. #458's clockPosition is this in 4/4.
- */
-export const clockAt = (
-  meter: Meter,
-  beat: number,
-): { bar: number; beat: number; sixteenth: number } => {
-  // in sixteenths from the bar's start, a hair under a boundary read as on it
-  const here = barAt(meter, Math.max(0, beat))
-  const sixteenths = Math.floor(
-    (Math.max(0, beat) - here.start) * 4 + BAR_EPSILON * 10,
-  )
-  // a beat of the signature in sixteenths: 4 for a quarter, 2 for an eighth;
-  // a half or whole note's beat is 8 or 16, a 32nd's rounds up to 1
-  const perBeat = Math.max(1, 16 / here.signature.denominator)
-  return {
-    bar: here.bar,
-    beat: Math.floor(sixteenths / perBeat) + 1,
-    sixteenth: Math.floor(sixteenths % perBeat) + 1,
-  }
-}

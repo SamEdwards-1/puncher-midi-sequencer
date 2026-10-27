@@ -10,7 +10,7 @@ import {
   loopEndIndex,
   modulationForCC,
   nextEnvelopeId,
-  patchPaceLength,
+  paceBeats,
   paintPoints,
   StepIndex,
   simplifyPoints,
@@ -443,7 +443,7 @@ export class MIDIRecorder {
           shape === "steps"
             ? dropRepeats(spread)
             : simplifyPoints(spread, RECORDED_TOLERANCE),
-          patchPaceLength(patch, stepPace(patch, step)),
+          paceBeats(stepPace(patch, step)),
         ),
       })
       collection.dirty = false

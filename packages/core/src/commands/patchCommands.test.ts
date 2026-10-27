@@ -4,7 +4,6 @@ import { createDemoPatch } from "../entities/demoPatch"
 import { ScaleJSON } from "../entities/scale"
 import { ModulationJSON, ModulationTarget } from "../entities/types"
 import {
-  setSignature,
   addEnvelope,
   addModulationEnvelope,
   addStepNote,
@@ -718,20 +717,5 @@ describe("modulation commands", () => {
     }
     const patch = setModulation(setModulation(modulated(), sequencer), sync)
     expect(clearPatch(patch).modulations).toEqual([sequencer, sync])
-  })
-})
-
-describe("time signatures (#457)", () => {
-  it("adds a change, removes it again, and leaves no list once all is 4/4", () => {
-    const plain = createDefaultPatch()
-    const changed = setSignature(plain, 33, { numerator: 3, denominator: 4 })
-    expect(changed.signatures).toEqual([
-      { bar: 33, numerator: 3, denominator: 4 },
-    ])
-    expect("signatures" in setSignature(changed, 33, null)).toBe(false)
-    // a change to the signature already playing is no change
-    expect(
-      "signatures" in setSignature(plain, 5, { numerator: 4, denominator: 4 }),
-    ).toBe(false)
   })
 })

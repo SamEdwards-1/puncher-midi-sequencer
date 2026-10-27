@@ -18,7 +18,7 @@ import {
   PatchJSON,
   PatternCondition,
   PatternStepJSON,
-  patchPaceLength,
+  paceBeats,
   playedVelocity,
   RhythmPreset,
   StepIndex,
@@ -120,7 +120,7 @@ export const describeStep = (patch: PatchJSON, index: StepIndex) => {
   const notes = [...step.notes].sort((a, b) => a - b)
   const unplayed = notes.slice(patch.maxNotesPerStep)
   const outside = scale === null ? [] : notes.filter((n) => !inScale(scale, n))
-  const beats = patchPaceLength(patch, stepPace(patch, index))
+  const beats = paceBeats(stepPace(patch, index))
   return {
     step: index + 1,
     notes: notes.map(noteNumberToName),
@@ -133,7 +133,7 @@ export const describeStep = (patch: PatchJSON, index: StepIndex) => {
     state: step.state,
     jump: hasJump(step.jump) ? describeJump(step.jump) : null,
     // where an envelope on the step changes the sequencer's pace
-    ...(beats !== patchPaceLength(patch, patch.pace) && { beats }),
+    ...(beats !== paceBeats(patch.pace) && { beats }),
     envelopes: step.envelopes.map((envelope) =>
       describeEnvelope(patch, envelope),
     ),
@@ -226,7 +226,7 @@ export const describeSequencer = (patch: PatchJSON) => ({
   // the grid is as near square as the steps allow, filled a row at a time
   columns: gridWidth(patch.size),
   pace: patch.pace,
-  step_beats: patchPaceLength(patch, patch.pace),
+  step_beats: paceBeats(patch.pace),
   direction: patch.direction,
   loop: patch.loop.mode,
   // the last step the loop plays, however its mode finds it
