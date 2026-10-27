@@ -39,10 +39,15 @@
 import {
   EngineActions,
   EngineEvent,
+  type HostMeterInfo,
+  hostMeter,
   MAX_ACCENT_AMOUNT,
+  type Meter,
   MIN_ACCENT_AMOUNT,
+  PaceId,
   PatchJSON,
-  paceBeats,
+  paceLength,
+  patchMeter,
   StepIndex,
   stepEvents,
   stepPace,
@@ -113,6 +118,9 @@ export class BridgePlayer implements Player {
   actions: EngineActions
   soloVoice: VoiceIndex | null
   mutedVoices: readonly VoiceIndex[]
+  /** the host's time signature, which plays in the patch's place (#457);
+   * null while the host sends none, or from a native without it */
+  hostMeter: HostMeterInfo | null = null
   /** the last error native reported, for the editor to show */
   bridgeError: string | null = null
   /** native's latest diagnostics snapshot, for the console */
@@ -177,6 +185,7 @@ export class BridgePlayer implements Player {
       actions: observable.ref,
       soloVoice: observable,
       mutedVoices: observable.ref,
+      hostMeter: observable.ref,
       accentAmount: observable,
       bridgeError: observable,
       diagnostics: observable.ref,
@@ -211,6 +220,8 @@ export class BridgePlayer implements Player {
         this.step = message.step
         this.epoch = message.epoch
         this.stepBeat = message.stepBeat ?? null
+        if (!sameMeter(this.hostMeter, message.meter ?? null))
+          this.hostMeter = message.meter ?? null
         this.position.update(
           {
             beat: message.beat,
@@ -366,7 +377,10 @@ export class BridgePlayer implements Player {
     const patch = this.patch
     if (patch === null || patch.steps[step] === undefined || this.isPlaying)
       return
-    const lengthBeats = paceBeats(stepPace(patch, step as StepIndex))
+    const lengthBeats = this.paceLength(
+      patch,
+      stepPace(patch, step as StepIndex),
+    )
     const events = auditionEvents(
       stepEvents(patch, step as StepIndex, { accentAmount: this.accentAmount }),
     ).slice(0, AUDITION_MAX_EVENTS)
@@ -440,12 +454,28 @@ export class BridgePlayer implements Player {
    * a delivery or while the engine wasn't sequencing: the recorder then
    * records into its target, as the browser's does while stopped.
    */
+  // the bar lines the engine plays by: the host's, else the patch's (#457)
+  private meter(patch: PatchJSON): Meter {
+    return this.hostMeter === null
+      ? patchMeter(patch)
+      : hostMeter(this.hostMeter)
+  }
+
+  // how long a pace lasts from `beat` in those bars
+  private paceLength(patch: PatchJSON, pace: PaceId, beat = 0): number {
+    return paceLength(this.meter(patch), pace, beat)
+  }
+
   stepProgress: Player["stepProgress"] = () => {
     const event = this.delivering
     const patch = this.patch
     if (event === null || event.step === null || patch === null) return null
     if (patch.steps[event.step] === undefined) return null
-    const lengthBeats = paceBeats(stepPace(patch, event.step))
+    const lengthBeats = this.paceLength(
+      patch,
+      stepPace(patch, event.step),
+      this.stepBeat ?? 0,
+    )
     return {
       step: event.step,
       time: Math.min(1, Math.max(0, event.beatInStep / lengthBeats)),
@@ -473,7 +503,7 @@ export class BridgePlayer implements Player {
       return null
     const along =
       (this.position.beat(this.now()) - this.stepBeat) /
-      paceBeats(stepPace(patch, step))
+      this.paceLength(patch, stepPace(patch, step), this.stepBeat)
     return this.actions.hold
       ? Math.max(0, along) % 1
       : Math.min(1, Math.max(0, along))
@@ -506,3 +536,12 @@ export class BridgePlayer implements Player {
     if (!sameList(playingDots, this.playingDots)) this.playingDots = playingDots
   }
 }
+
+const sameMeter = (a: HostMeterInfo | null, b: HostMeterInfo | null) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.numerator === b.numerator &&
+    a.denominator === b.denominator &&
+    a.anchor === b.anchor &&
+    a.bar === b.bar)

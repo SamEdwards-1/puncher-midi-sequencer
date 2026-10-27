@@ -894,6 +894,16 @@ std::string EditorBridge::TransportMessage(bool playing, int step, double beat,
     t["cycle"] = {{"start", display.cycleStart}, {"end", display.cycleEnd}};
   else
     t["cycle"] = Json();
+  // #457: the host's signature, its bar on `anchor`, for the editor's clock
+  // and signature display; null while the patch's own play
+  if (display.meterNumerator > 0 && display.meterDenominator > 0 &&
+      std::isfinite(display.meterAnchor) && std::isfinite(display.meterBar))
+    t["meter"] = {{"numerator", display.meterNumerator},
+                  {"denominator", display.meterDenominator},
+                  {"anchor", display.meterAnchor},
+                  {"bar", display.meterBar}};
+  else
+    t["meter"] = Json();
   return Dump(t);
 }
 

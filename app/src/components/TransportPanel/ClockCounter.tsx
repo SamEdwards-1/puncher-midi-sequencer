@@ -1,25 +1,31 @@
-import { useEffect, useState } from "react"
+import { clockAt, hostMeter, patchMeter } from "@midiseq/core"
+import { useEffect, useMemo, useState } from "react"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
+import { usePatchSelector } from "../../hooks/usePatch"
 import { usePlayer } from "../../hooks/usePlayer"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
-import {
-  type ClockPosition,
-  clockPosition,
-  formatClockPosition,
-} from "./clockPosition"
+import { type ClockPosition, formatClockPosition } from "./clockPosition"
 
 /** The position as bars.beats.sixteenths (clockPosition.ts), in the host's
  * own format inside a DAW. Only this small readout renders, on a sixteenth;
- * the toolbar stays untouched. */
+ * the toolbar stays untouched. Bars and beats are the time signature's
+ * (#457, signatures.ts clockAt): the patch's, or inside a host the host's,
+ * counted afresh from the bar where one changes. */
 export const ClockCounter = ({ phone = false }: { phone?: boolean }) => {
   const { player } = useStores()
   const { isPlaying, isPaused } = usePlayer()
   const preview = useMobxGetter(player, "preview")
   const localized = useLocalization()
   const format = useFormat()
+  const host = useMobxGetter(player, "hostMeter")
+  const patchBars = usePatchSelector(patchMeter)
+  const meter = useMemo(
+    () => (host ? hostMeter(host) : patchBars),
+    [host, patchBars],
+  )
   const [clock, setClock] = useState(() => ({
-    position: clockPosition(player.transportBeat()),
+    position: clockAt(meter, player.transportBeat()),
     visible: player.sounding(),
   }))
 
@@ -27,7 +33,7 @@ export const ClockCounter = ({ phone = false }: { phone?: boolean }) => {
   useEffect(() => {
     let frame = 0
     const update = () => {
-      const position = clockPosition(player.transportBeat())
+      const position = clockAt(meter, player.transportBeat())
       const visible = player.sounding()
       setClock((previous) =>
         samePosition(previous.position, position) &&
@@ -40,7 +46,7 @@ export const ClockCounter = ({ phone = false }: { phone?: boolean }) => {
     }
     update()
     return () => cancelAnimationFrame(frame)
-  }, [player, isPlaying, isPaused, preview])
+  }, [player, isPlaying, isPaused, preview, meter])
 
   if (!isPlaying && !clock.visible) return null
   const { position } = clock

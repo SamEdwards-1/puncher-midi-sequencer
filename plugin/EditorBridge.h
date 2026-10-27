@@ -98,6 +98,12 @@ struct TransportDisplay
   bool cycle = false;            // the host reports an active loop...
   double cycleStart = 0.;        // ...from here to there, in quarter notes
   double cycleEnd = 0.;
+  // #457: the host's time signature, which plays in the patch's place;
+  // numerator 0 when the host sends none (the patch's then play)
+  uint32_t meterNumerator = 0;
+  uint32_t meterDenominator = 0;
+  double meterAnchor = 0.;       // a beat a bar starts on
+  double meterBar = 1.;          // that bar's number, from 1
 };
 
 /**

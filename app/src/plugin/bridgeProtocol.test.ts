@@ -162,6 +162,16 @@ describe("the bridge handshake", () => {
         beat: 1,
         cycle: { start: 8, end: 4 },
       },
+      // #457: a host signature the engine can't hold (6 isn't a power of two)
+      {
+        type: "transport",
+        epoch: 0,
+        playing: true,
+        paused: false,
+        step: 1,
+        beat: 1,
+        meter: { numerator: 7, denominator: 6, anchor: 0, bar: 1 },
+      },
       // #430: host automation with an accent off the parameter's range
       {
         type: "controls",
@@ -175,7 +185,7 @@ describe("the bridge handshake", () => {
     ])
       bridge.push(bad as never)
     expect(seen).toEqual([])
-    expect(result.connection.dropped).toBe(11)
+    expect(result.connection.dropped).toBe(12)
   })
 
   it("refuses an audition native would refuse, and plays one it accepts", async () => {

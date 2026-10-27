@@ -655,6 +655,10 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   // block, so an engine adopted or restarted since has it too (an unchanged
   // meter is a no-op); start and reset keep it.
   const MeterPlan meter = mMeter.Follow(time, plan);
+  mStats.meterNumerator.store(meter.numerator, std::memory_order_relaxed);
+  mStats.meterDenominator.store(meter.denominator, std::memory_order_relaxed);
+  mStats.meterAnchor.store(meter.anchor, std::memory_order_relaxed);
+  mStats.meterBar.store(meter.bar, std::memory_order_relaxed);
   if (mActive &&
       midiseq_engine_set_host_meter(mActive, meter.numerator, meter.denominator, meter.anchor,
                                     plan.segmentCount > 0 ? plan.segments[0].beat : 0.) !=

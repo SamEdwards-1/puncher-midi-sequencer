@@ -6,12 +6,13 @@ import {
   EngineActions,
   EngineEvent,
   EngineSnapshot,
+  type HostMeterInfo,
   ModulatedSetting,
   modulatedSettings,
   NoteOffEvent,
   NoteOnEvent,
   PatchJSON,
-  paceBeats,
+  patchPaceLength,
   previewsAlike,
   RENDER_BUDGET,
   StepIndex,
@@ -185,6 +186,9 @@ export class SequencerPlayer {
   // A listening control only: never written into the saved patch or its history.
   soloVoice: VoiceIndex | null = null
   mutedVoices: readonly VoiceIndex[] = []
+  // a host's time signature, which plays in the patch's place (#457):
+  // never here, where the patch's own play; BridgePlayer has one
+  readonly hostMeter: HostMeterInfo | null = null
   // how the scheduling keeps up, and playing the rounds ahead, for reading
   // from the console
   readonly stats = new SchedulerStats()
@@ -483,7 +487,7 @@ export class SequencerPlayer {
     prepared: EngineEvent[],
   ) {
     const msPerBeat = 60000 / patch.tempo
-    const lengthBeats = paceBeats(stepPace(patch, step))
+    const lengthBeats = patchPaceLength(patch, stepPace(patch, step))
     // Anchor time only after preparation, so the playhead follows the sound.
     const events = prepared.filter((event) => this.sends(event))
     const now = this.now()
@@ -1211,7 +1215,11 @@ export class SequencerPlayer {
         this.stepMarks.push({
           time,
           beat: event.beat,
-          lengthBeats: paceBeats(stepPace(this.patch, event.step)),
+          lengthBeats: patchPaceLength(
+            this.patch,
+            stepPace(this.patch, event.step),
+            event.beat,
+          ),
           step: event.step,
           voiceDots: event.voiceDots,
         })
