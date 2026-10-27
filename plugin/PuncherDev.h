@@ -72,6 +72,9 @@ struct HostStats
   std::atomic<uint32_t> contextStateSeen{0};  // OR of every state seen
   std::atomic<double> tempo{0.};
   std::atomic<double> ppqPosition{0.};
+  // steady-clock microseconds when ppqPosition was stored (process thread),
+  // so the main thread can tell the editor how old it is (#458)
+  std::atomic<int64_t> ppqStampUs{0};
   std::atomic<double> barPosition{0.};
   std::atomic<double> cycleStart{0.};
   std::atomic<double> cycleEnd{0.};

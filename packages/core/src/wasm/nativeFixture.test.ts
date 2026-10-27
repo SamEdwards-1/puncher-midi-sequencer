@@ -24,6 +24,7 @@ const names = [
   "demo",
   "direction random",
   "modulation voice.preset to a custom preset",
+  "time signatures and bar paces",
 ]
 const options = { seed: 0xffff_ffff, accentAmount: 23.5 }
 const start = -0.25

@@ -105,6 +105,18 @@ struct TransportDisplay
   uint8_t voiceDots[4] = {};     // per voice; 0xFF none
   uint8_t playingDots[4] = {};   // per voice; 0xFF none
   bool auditioning = false;
+  // #458: what the editor needs to draw the host's position between snapshots
+  double ageMs = 0.;             // how long ago the position (`beat`) was read, ms
+  double stepBeat = 0.;          // the beat the engine's step began on (when dots)
+  bool cycle = false;            // the host reports an active loop...
+  double cycleStart = 0.;        // ...from here to there, in quarter notes
+  double cycleEnd = 0.;
+  // #457: the host's time signature, which plays in the patch's place;
+  // numerator 0 when the host sends none (the patch's then play)
+  uint32_t meterNumerator = 0;
+  uint32_t meterDenominator = 0;
+  double meterAnchor = 0.;       // a beat a bar starts on
+  double meterBar = 1.;          // that bar's number, from 1
 };
 
 /**

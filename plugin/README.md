@@ -116,7 +116,7 @@ so nothing drifts across block sizes, sample rates or long sessions.
 | Loop brace, host reports the cycle (`kCycleValid` + `kCycleActive`) | The block is split at the cycle end's sample: note-offs there, then a seeded start at the cycle start. Every pass plays the same |
 | Loop brace, cycle not reported (L7: Live may not) | Seen at the next block as a jump: note-offs at its sample 0, seeded start where the host is. Up to one block late |
 | Tempo change, including tempo automation | Not a discontinuity: the engine is beat-based, the new tempo only changes the beat-to-sample mapping. One tempo per block (all the host gives), so a ramp is followed block by block |
-| Time-signature change | No effect on sequencing (beats are quarter notes) |
+| Time signature (`kTimeSigValid`), including changes | The host's signature replaces the patch's for paces counted in bars (#457); beats stay quarter notes. Followed block by block, like tempo. The bar line comes from `barPositionMusic` when the host sets `kBarPositionValid`; Live 11 doesn't, so bars count from beat 0 and a change seen while playing moves them to the old signature's bar line at or before the block. A bar-paced step that landed on that line before the host reported the change is re-timed to the new bar (`HostMeterFollower`, `midiseq_engine_set_host_meter`). A signature the engine can't hold (numerator over 99, denominator not a power of two to 32), or none at all, leaves the patch's own signatures in charge |
 | No tempo / no PPQ | Last valid tempo (else 120 BPM) / position continued from the last block, else `projectTimeSamples` × tempo. Counted in the host report |
 | Pre-roll, count-in (negative PPQ) | Nothing before beat 0; a block crossing 0 starts the engine at beat 0's sample |
 | Bypass | Note-offs at sample 0 of the first bypassed block; the block after the bypass is a fresh start |
@@ -124,6 +124,26 @@ so nothing drifts across block sizes, sample rates or long sessions.
 | Offline (Export, Freeze; `kOffline`) | The same code and the same notes; no unit budget (the host waits), never waits for the UI |
 | Editor play/stop/pause | Refused (`unsupported`): the plug-in can't start the DAW. Queued steps work, applied at the next block if the transport epoch is unchanged |
 | Editor panic | Every note off at the next block; silent until the host starts, seeks or loops again (as the browser's panic stops) |
+
+The editor's clock and playhead (#458): the clock reads `bars.beats.sixteenths`,
+one-based and unpadded (`25.3.1`), as Live and REAPER write the arrangement
+position, from the host's PPQ in the transport snapshot. Bars are counted from
+the PPQ in 4/4 (time signatures are #457): Live 11's captured host reports
+never show `kBarPositionValid`, so `barPositionMusic` can't be relied on (its host reports
+read `bar: 0.000` throughout), and nothing here depends on it. Each snapshot
+carries the PPQ, the `age` in ms since the block that read it, the tempo, the
+host's loop when it reports one (`cycle`; none seen from Live 11 in its captured host reports) and `stepBeat`,
+where the engine's step began. The editor draws the position between snapshots
+from those (`app/src/plugin/hostPosition.ts`): it moves at the host's tempo,
+snaps on a new transport epoch (start, seek, loop wrap) and wraps at a reported
+loop end. Before #458 the clock showed the last snapshot's beat, unextrapolated, as 
+`MMM:BB` (whole beats, counted from 0): a snapshot's delay (the 33 ms throttle,
+a busy page) read as a whole beat of disagreement whenever it straddled a beat
+line, and the format could not show anything finer. That is the cause found by
+reading the path; the gap was not reproduced outside Live, so the Live 11 and
+REAPER pass confirms it.
+The step arc (the playhead round the step number) follows the same
+position.
 
 Determinism: every start comes from the creation seed. The process thread
 resets the one engine in place before each start (`midiseq_engine_reset`,

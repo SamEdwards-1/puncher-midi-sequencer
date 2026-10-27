@@ -55,8 +55,9 @@
 extern "C" {
 #endif
 
-/* 2 (#429): documents, snapshot export, MidiseqBytes, MIDISEQ_ERR_VERSION. */
-#define MIDISEQ_ABI_VERSION 2u
+/* 2 (#429): documents, snapshot export, MidiseqBytes, MIDISEQ_ERR_VERSION.
+ * 3 (#457): midiseq_engine_set_host_meter; patches may carry signatures. */
+#define MIDISEQ_ABI_VERSION 3u
 
 /* ---- Result codes (int32_t) ------------------------------------------ */
 typedef int32_t MidiseqResult;
@@ -242,6 +243,22 @@ MidiseqResult midiseq_engine_swap_snapshot(MidiseqEngine* engine,
 /* ---- Performance and transport [process] ------------------------------ */
 MidiseqResult midiseq_engine_set_controls(MidiseqEngine* engine,
                                           const MidiseqControls* controls);
+/*
+ * Follow the host's time signature (#457): `numerator` (1..99) over
+ * `denominator` (1, 2, 4, 8, 16 or 32), with a bar starting on
+ * `anchor_beat` (VST3 barPositionMusic), replaces the patch's signatures for
+ * every pace counted in bars; `numerator` 0 goes back to the patch's.
+ * `now_beat` is where the next render starts: a step or dot paced in bars
+ * that is still pending is re-timed from where it started under the new
+ * signature, landing no earlier than `now_beat`, so a change the host
+ * reports a block late still lands on its bar line. Call it each block
+ * before rendering; an unchanged meter changes nothing.
+ * MIDISEQ_ERR_INVALID_ARGUMENT, changing nothing, for anything else or a
+ * non-finite beat.
+ */
+MidiseqResult midiseq_engine_set_host_meter(MidiseqEngine* engine, uint32_t numerator,
+                                            uint32_t denominator, double anchor_beat,
+                                            double now_beat);
 /* Queue step 0..63 to enter next, or MIDISEQ_NONE to clear the queue. */
 MidiseqResult midiseq_engine_queue(MidiseqEngine* engine, uint8_t step);
 /*
@@ -306,7 +323,7 @@ MidiseqResult midiseq_engine_capacity(const MidiseqEngine* engine,
  * MIDISEQ_MAX_FILE_BYTES or an engine bound). `len` 0 is MALFORMED.
  * On error *out_document is NULL and out_error (optional) is filled.
  */
-#define MIDISEQ_FILE_VERSION 11u
+#define MIDISEQ_FILE_VERSION 12u
 #define MIDISEQ_MAX_FILE_BYTES (16u * 1024u * 1024u)
 typedef struct MidiseqDocument MidiseqDocument;
 MidiseqResult midiseq_document_prepare(const uint8_t* bytes, size_t len,

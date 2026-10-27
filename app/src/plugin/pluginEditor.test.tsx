@@ -6,9 +6,9 @@ import { immediateStepWork } from "../test/fakes"
 import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
 import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
-import { FakeNativeBridge } from "./fakeNativeBridge"
-import { connect } from "./nativeBridge"
-import { PLUGIN_UI } from "./pluginUI"
+import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
+import { BridgeCapability, connect } from "./nativeBridge"
+import { pluginUI } from "./pluginUI"
 
 let store: PluginStore | null = null
 let bridge: FakeNativeBridge | null = null
@@ -19,8 +19,12 @@ afterEach(() => {
   bridge = null
 })
 
-const renderEditor = async (options: PluginStoreOptions = {}) => {
+const renderEditor = async ({
+  capabilities = FAKE_CAPABILITIES,
+  ...options
+}: PluginStoreOptions & { capabilities?: BridgeCapability[] } = {}) => {
   bridge = new FakeNativeBridge({
+    capabilities,
     deliver: (run) => run(),
     setInterval: () => null,
     clearInterval: () => {},
@@ -29,7 +33,7 @@ const renderEditor = async (options: PluginStoreOptions = {}) => {
   if (!handshake.ok) throw new Error("no handshake")
   store = new PluginStore(handshake.connection, { storage: null, ...options })
   store.init()
-  render(<AppShell rootStore={store} ui={PLUGIN_UI} />)
+  render(<AppShell rootStore={store} ui={pluginUI(handshake.connection)} />)
   return { store, bridge }
 }
 
@@ -159,13 +163,32 @@ describe("the plugin editor", () => {
     ).toEqual([])
   })
 
-  it("plays through native, not a browser player", async () => {
+  it("plays through native where native runs the transport", async () => {
     const { store, bridge } = await renderEditor()
     fireEvent.click(screen.getByRole("button", { name: "Play" }))
     expect(bridge.sent).toContainEqual(
       expect.objectContaining({ type: "transport", command: "play" }),
     )
-    // shown playing once native reported it
     expect(store.player.isPlaying).toBe(true)
+  })
+
+  // #451: the VST3 plug-in rejects transport commands (it can't start the
+  // host), so its Play button did nothing; and it had no panic control (R6)
+  it("doesn't offer a Play button that can't start the host", async () => {
+    const { bridge } = await renderEditor({
+      capabilities: FAKE_CAPABILITIES.filter(
+        (each) => each !== "transportCommands",
+      ),
+    })
+    expect(
+      screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
+    ).toBeNull()
+    expect(
+      screen.getByRole("status", { name: /press Play in your DAW/ }),
+    ).toHaveTextContent("Host stopped")
+    fireEvent.click(screen.getByRole("button", { name: "All notes off" }))
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({ type: "panic" }),
+    )
   })
 })
