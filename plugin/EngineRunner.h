@@ -37,6 +37,8 @@
 //   an owner that doesn't hold the key (muted, deferred and dropped) is not
 //   sent. Every release force-releases what is still owned (counted; zero in
 //   every test), so every note-on has its note-off on the same channel/key.
+//   On one sample, note-offs go out before note-ons across channels (#455):
+//   a DAW recording this output may merge channels (Live does).
 // - No program changes go out: the browser sends them only to its built-in
 //   synth (OutputRouter, MIDISink.takesPrograms), and the plug-in has no
 //   synth and sets up no instrument (issue #428 acceptance). The engine's
@@ -394,8 +396,9 @@ public:
   /**
    * One block of `frames` samples. Writes at most min(capacity,
    * kMaxBlockEvents) messages to `out`, sorted by offset (stable: engine
-   * order within an offset, so a note-off precedes a retrigger). Returns the
-   * count.
+   * order within an offset, so a note-off precedes a retrigger), except that
+   * within an offset note-offs go ahead of other channels' note-ons and
+   * other keys' (#455, OffMayPass in the .cpp). Returns the count.
    */
   int Process(const HostTime& time, int frames, bool offline, MidiOut* out, int capacity);
   /** A block the host processed bypassed (ProcessBlock not called): releases
