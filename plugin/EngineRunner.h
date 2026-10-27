@@ -529,6 +529,7 @@ private:
   bool mSuspended = false;         // panicked: wait for the next restart
   bool mReleaseOwed = false;       // a release that didn't fit, or one requested
   bool mOffline = false;           // this block is kOffline (the host waits)
+  int32_t mBlockFrames = 0;        // this block's length, samples
   LiveControls mLive;                // the controls as played (#430)
   bool mEngineControlsDirty = true;  // actions/voice/accent not yet given to mActive
   // this block's host parameter points, sorted by offset (QueueParam)
@@ -540,6 +541,7 @@ private:
   uint32_t mLateParamMask = 0;
   uint32_t mHostChangedFields = 0;   // published at the block end
   HostTransport mTransport;
+  HostMeterFollower mMeter;          // the host's time signature (#457)
   MidiOut* mOut = nullptr;
   int mOutCapacity = 0;
   int mOutCount = 0;
