@@ -38,7 +38,7 @@ describe("elapsed musical clock counter", () => {
       now = (preview?.time ?? 0) + 500
       frame(now)
     })
-    expect(screen.getByTestId("clock-counter")).toHaveTextContent("001:02")
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("1.2.1")
     act(() => {
       now = (preview?.end ?? 0) + 1
       frame(now)
@@ -47,7 +47,7 @@ describe("elapsed musical clock counter", () => {
     await act(async () => {
       await root.player.previewStep(0)
     })
-    expect(screen.getByTestId("clock-counter")).toHaveTextContent("001:01")
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("1.1.1")
     act(() => root.player.stopPreview())
     expect(screen.queryByTestId("clock-counter")).toBeNull()
     view.unmount()
@@ -86,21 +86,21 @@ describe("elapsed musical clock counter", () => {
       })
     expect(screen.queryByTestId("clock-counter")).toBeNull()
     act(() => root.player.play())
-    expect(counter()).toHaveTextContent("001:01")
+    expect(counter()).toHaveTextContent("1.1.1")
     advance(1550)
-    expect(counter()).toHaveTextContent("001:02")
+    expect(counter()).toHaveTextContent("1.2.1")
     advance(3050)
-    expect(counter()).toHaveTextContent("002:01")
+    expect(counter()).toHaveTextContent("2.1.1")
     act(() => root.player.pause())
     advance(5050)
-    expect(counter()).toHaveTextContent("002:01")
+    expect(counter()).toHaveTextContent("2.1.1")
     act(() => root.player.play())
     advance(5600)
-    expect(counter()).toHaveTextContent("002:02")
+    expect(counter()).toHaveTextContent("2.2.1")
     act(() => root.player.stop())
     expect(screen.queryByTestId("clock-counter")).toBeNull()
     act(() => root.player.play())
-    expect(counter()).toHaveTextContent("001:01")
+    expect(counter()).toHaveTextContent("1.1.1")
     root.dispose()
   })
 
@@ -118,7 +118,7 @@ describe("elapsed musical clock counter", () => {
         <ClockCounter />
       </StoreContext.Provider>,
     )
-    expect(screen.getByTestId("clock-counter")).toHaveTextContent("005:02")
+    expect(screen.getByTestId("clock-counter")).toHaveTextContent("5.2.1")
     view.unmount()
     root.dispose()
   })

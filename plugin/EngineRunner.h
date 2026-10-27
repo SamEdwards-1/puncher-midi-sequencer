@@ -247,6 +247,12 @@ struct RunnerStats
   std::atomic<uint64_t> epoch{0};             // +1 on every transport discontinuity
   std::atomic<uint32_t> sounding{0};          // keys owned: sent and not yet released
   std::atomic<int32_t> step{-1};              // the engine's step, -1 while not sequencing
+  // The beat (the host's PPQ: the engine's beat IS the host's) the step above
+  // began on, for the editor's step arc (#458). Published beside `step` with
+  // separate relaxed stores, so a snapshot can pair a new step with the
+  // previous step's beat for one read; the arc clamps, and the next snapshot
+  // is right.
+  std::atomic<double> stepBeat{0.};
   std::atomic<bool> sequencing{false};
 };
 
@@ -546,6 +552,7 @@ private:
   int mOutCapacity = 0;
   int mOutCount = 0;
   int32_t mStep = -1;
+  double mStepBeat = 0.;             // the beat mStep began on
   uint8_t mSilenced = 0;             // from mLive: muted voices, all but the solo
   bool mSendMod = false;
   // note ownership (the AllOutDedupe port, see the invariants)

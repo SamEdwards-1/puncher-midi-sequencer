@@ -773,6 +773,7 @@ void EngineRunner::Finish()
   mStats.sounding.store(mSoundingTotal, std::memory_order_relaxed);
   mStats.sequencing.store(mStarted, std::memory_order_relaxed);
   mStats.step.store(mStarted ? mStep : -1, std::memory_order_relaxed);
+  mStats.stepBeat.store(mStepBeat, std::memory_order_relaxed);
   const bool dots = mStarted && mDotsValid;
   mStats.voiceDots.store(dots ? mVoiceDots : 0xFFFFFFFFu, std::memory_order_relaxed);
   mStats.playingDots.store(dots ? mPlayingDots : 0xFFFFFFFFu, std::memory_order_relaxed);
@@ -1059,6 +1060,7 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
     case MIDISEQ_EVENT_STEP:
     {
       mStep = e.number;
+      mStepBeat = e.beat;
       // voice_dots[v]: the dot voice v is on at this step (header: STEP)
       mVoiceDots = static_cast<uint32_t>(e.voice_dots[0]) | static_cast<uint32_t>(e.voice_dots[1]) << 8 |
                    static_cast<uint32_t>(e.voice_dots[2]) << 16 |

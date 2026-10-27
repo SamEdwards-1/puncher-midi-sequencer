@@ -143,6 +143,25 @@ describe("the bridge handshake", () => {
         beat: 1,
         voiceDots: [0, 1],
       },
+      // #458: a position older than it is, a loop that ends before it starts
+      {
+        type: "transport",
+        epoch: 0,
+        playing: true,
+        paused: false,
+        step: 1,
+        beat: 1,
+        age: -5,
+      },
+      {
+        type: "transport",
+        epoch: 0,
+        playing: true,
+        paused: false,
+        step: 1,
+        beat: 1,
+        cycle: { start: 8, end: 4 },
+      },
       // #430: host automation with an accent off the parameter's range
       {
         type: "controls",
@@ -156,7 +175,7 @@ describe("the bridge handshake", () => {
     ])
       bridge.push(bad as never)
     expect(seen).toEqual([])
-    expect(result.connection.dropped).toBe(9)
+    expect(result.connection.dropped).toBe(11)
   })
 
   it("refuses an audition native would refuse, and plays one it accepts", async () => {
