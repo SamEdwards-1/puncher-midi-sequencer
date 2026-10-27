@@ -171,4 +171,35 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
   return plan;
 }
 
+MeterPlan HostMeterFollower::Follow(const HostTime& time, const TransportPlan& plan)
+{
+  const uint32_t num = static_cast<uint32_t>(time.timeSigNumerator);
+  const uint32_t den = static_cast<uint32_t>(time.timeSigDenominator);
+  const bool valid = time.hasContext && (time.state & HostTime::kTimeSigValid) != 0 &&
+                     time.timeSigNumerator >= 1 && time.timeSigNumerator <= 99 &&
+                     (den == 1 || den == 2 || den == 4 || den == 8 || den == 16 || den == 32);
+  if (!valid)
+  {
+    mHave = false;
+    return MeterPlan{};
+  }
+  double anchor = mHave ? mMeter.anchor : 0.;
+  if ((time.state & HostTime::kBarPositionValid) && std::isfinite(time.barPosition))
+  {
+    anchor = time.barPosition;
+  }
+  else if (mHave && (num != mMeter.numerator || den != mMeter.denominator) &&
+           plan.segmentCount > 0 && (plan.events & kEpochEvents) == 0)
+  {
+    // the old signature's bar line at or before the block's start; the
+    // 1e-6 keeps a start exactly on a bar line in that bar
+    const double length = mMeter.numerator * 4. / mMeter.denominator;
+    const double start = plan.segments[0].beat;
+    anchor += std::floor((start - anchor) / length + 1e-6) * length;
+  }
+  mHave = true;
+  mMeter = MeterPlan{num, den, anchor};
+  return mMeter;
+}
+
 }  // namespace puncher

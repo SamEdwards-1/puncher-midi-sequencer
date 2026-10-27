@@ -327,6 +327,8 @@ const coversFor = (name: string): string[] => {
   if (name.startsWith("direction")) return ["direction"]
   if (name.startsWith("voice rule")) return ["voice-rules"]
   if (name.startsWith("pace")) return ["paces"]
+  // bar paces across changes of time signature (#457)
+  if (name.startsWith("time signatures")) return ["paces"]
   if (name.startsWith("modulation action")) return ["modulation", "actions"]
   if (name.includes("preset") || name.includes("euclid"))
     return ["modulation", "rhythm-presets"]
@@ -363,6 +365,7 @@ const HOST_CASES = [
   "modulation action.flip",
   "modulation action.transpose",
   "modulation action.sync",
+  "time signatures and bar paces",
 ]
 
 /**
