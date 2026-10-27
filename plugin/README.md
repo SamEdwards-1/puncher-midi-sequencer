@@ -477,13 +477,23 @@ What reaches a voice output from its main, and when:
 | Mute, Solo, actions, accent, host automation, queued steps, panic | from the main's last block: the same block when the main runs first, one block later when the output does |
 | Transport (start, stop, seek, loop) | the host's own, read by each instance: never late |
 
-So an action or a queued step that lands inside that one block across a
-step boundary can make the output's later choices differ from the main's
-until the next start, seek or loop. Notes don't hang either way.
+So Hold, Flip, Sync or a queued step that changes inside that one block,
+before a step boundary in it, can put the output on another step than the
+main (one step ahead or behind, or other random choices) until the next
+start, seek or loop; a Live loop region ends it at every pass. Automation
+of those on the grid lands on a step boundary by design, so with the output
+processed first it diverges nearly every time. No design avoids this
+without delaying the main: a queue fed by the main is as late. Mute, Solo,
+accent and Transpose only change notes in that block. Notes don't hang
+either way. REAPER's anticipative FX can run tracks several blocks apart,
+which widens the window to that many blocks.
 
 - **Joining**: an output linked while the host plays (or whose main was
-  replaced or restored meanwhile) stays silent until the next start, seek
-  or loop, since starting mid-run at another beat would play other notes.
+  replaced or restored meanwhile, or whose own track wasn't processed for
+  a while) stays silent until the next start, seek or loop that its main
+  makes too, since starting mid-run at another beat would play other notes
+  (`EngineRunner::SetJoinGate`: the main publishes where its last block
+  played).
 - **Letting go**: the output sends note-offs for everything it holds, and
   shows its state, when its link changes, its main is bypassed, deleted,
   or no longer processed for 64 of its blocks (Live keeps a deleted device
@@ -493,7 +503,9 @@ until the next start, seek or loop. Notes don't hang either way.
 - **Numbers**: a main is picked by its host-report number (lowest free,
   so creation order), 1-64. A host that reloads a set in another order
   can renumber instances; the panel then says *Main missing* or shows the
-  wrong main, and picking again fixes it. Saved in the voice output's
+  wrong main, and picking again fixes it. Keep each main on a track above
+  its voice outputs, so a reload in track order gives it the number its
+  outputs saved. Saved in the voice output's
   state (`VOUT`, `StateChunk.h`).
 - Out of scope: separate VST3 event output buses (Live 11 doesn't route
   them to separate tracks) and per-voice audio.
@@ -511,7 +523,7 @@ until the next start, seek or loop. Notes don't hang either way.
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
 | `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the ten listed as frozen; a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
 | `tests/HostParityTest.cpp` | `vst3:build` (CTest) | #431: TypeScript's events (`native-host-parity-v1.json`, from `hostParityFixture.test.ts`, equal to WASM) against the plug-in's own MIDI from `EngineRunner` + `HostTransport`, sample by sample: 32 patches covering [qualification/feature-inventory.md](qualification/feature-inventory.md), 5 host configurations (44.1/48/96 kHz, blocks 1–2048, fixed and ramped tempos, real time and offline; one-sample blocks put every loop wrap and beat-0 crossing on a block boundary), plain/loop/seek/count-in and host automation; exact samples. Tolerances: [qualification/budgets.md](qualification/budgets.md) |
-| `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
+| `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); an instance made an output while playing stays silent until the next seek, then plays the main's notes; a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
 | `tests/BudgetBench.cpp` | `vst3:build` (CTest `--quick`); by hand for [qualification/budgets.md](qualification/budgets.md) | #431: callback time (mean, p99, worst) and memory, dense and maximum patches, 1 and 8 instances, ten minutes of audio a row by hand |
 | `tests/host/BridgeChecks.cpp` "Stress" | `vst3:validate` (in HostSmokeTest) | #431: the open editor's WebView2 suspended under a host-MIDI flood (playback identical to an untouched instance; scripts in flight capped; outbox drops and resyncs; the editor recovers); host bypass leaves no stuck note; with main's module released, 5 load → restore → play → unload cycles play the same notes and unload the DLL |
 | `scripts/vst3/absence.mjs` | `vst3:validate` | #431: no SoundFont, synth or audio export in the bundle's files, the binary or the editor's code, and the bundled notices name no synth or SoundFont (`vst3:build` puts the plug-in-only notices from `package-notices.mjs` in the bundle) |

@@ -375,6 +375,15 @@ From* B and C. Record what you see in RESULTS.md.
    next play.
 5. **V5 Save and reopen**: save, close, reopen. B and C are still voice
    outputs of Puncher 1 for voices 1 and 3, and V2 plays the same.
+6. **V6 Hold on the grid**: automate Hold on A on and off on bar lines,
+   over a loop of a few bars, and record A's MIDI and B's as in V2. Note
+   whether B ever plays another step than A after a Hold change, and if so
+   whether it comes back at the next loop pass (README "Voice outputs":
+   one-block window when the output runs first). How often it happens
+   decides whether the main should delay those controls by a block.
+7. **V7 Joining mid-play**: while playing, add Puncher on a new track and
+   make it voice 2's output of Puncher 1: it stays silent until the loop
+   comes round, then plays in time with A.
 
 ## 19. Decisions this pass informs
 
