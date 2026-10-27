@@ -561,6 +561,40 @@ describe("the file format", () => {
     ).toBe(false)
   })
 
+  it("keeps a song's time signatures through a save and open, in bar order, a bar given twice keeping the first", () => {
+    const patch: PatchJSON = {
+      ...createDefaultPatch(),
+      signatures: [
+        { bar: 1, numerator: 7, denominator: 8 },
+        { bar: 33, numerator: 3, denominator: 4 },
+      ],
+    }
+    const result = parseFile(serializeFile(createFile(patch)))
+    expect(result.ok && result.patch.signatures).toEqual(patch.signatures)
+
+    const file = JSON.parse(serializeFile(createFile(patch)))
+    file.patch.signatures = [
+      { bar: 33, numerator: 3, denominator: 4 },
+      { bar: 1, numerator: 7, denominator: 8 },
+      { bar: 33, numerator: 5, denominator: 4 },
+    ]
+    const reordered = parseFile(JSON.stringify(file))
+    expect(reordered.ok && reordered.patch.signatures).toEqual(patch.signatures)
+    // a patch all in 4/4 saves none
+    expect(
+      serializeFile(createFile(createDefaultPatch())).includes("signatures"),
+    ).toBe(false)
+  })
+
+  it("refuses a time signature with a denominator that isn't a power of two", () => {
+    const file = JSON.parse(serializeFile(createFile(createDefaultPatch())))
+    file.patch.signatures = [{ bar: 1, numerator: 7, denominator: 6 }]
+    expect(parseFile(JSON.stringify(file))).toEqual({
+      ok: false,
+      error: expect.stringMatching(/^patch\.signatures\.0\.denominator: /),
+    })
+  })
+
   it("drops a voice's Euclidean modulations beside its Preset's from a file saved before they excluded each other", () => {
     const file = createFile(rhythmModulated(1))
     file.version = 8

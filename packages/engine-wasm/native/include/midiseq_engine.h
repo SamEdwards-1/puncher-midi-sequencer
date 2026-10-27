@@ -306,7 +306,7 @@ MidiseqResult midiseq_engine_capacity(const MidiseqEngine* engine,
  * MIDISEQ_MAX_FILE_BYTES or an engine bound). `len` 0 is MALFORMED.
  * On error *out_document is NULL and out_error (optional) is filled.
  */
-#define MIDISEQ_FILE_VERSION 11u
+#define MIDISEQ_FILE_VERSION 12u
 #define MIDISEQ_MAX_FILE_BYTES (16u * 1024u * 1024u)
 typedef struct MidiseqDocument MidiseqDocument;
 MidiseqResult midiseq_document_prepare(const uint8_t* bytes, size_t len,
