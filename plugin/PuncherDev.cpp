@@ -562,6 +562,7 @@ int PuncherDev::ProcessVoiceOutput(int frames, puncher::MidiOut* out, int capaci
   mOutputLive = live;
   mOutputPlaying.store(live, std::memory_order_relaxed);
   runner->SetDetached(!live);
+  runner->SetJoinGate(view.position, have);
   return runner->Process(mHostTime, frames, mOfflineThisBlock, out, capacity);
 }
 
@@ -572,7 +573,7 @@ void PuncherDev::PublishMainMirror(bool bypassed)
   puncher::voicelinks::PublishMain(mInstanceNumber, owner, mRunner.PlayedLive(), mRunner.SendsModulation(),
                                    mRunner.PanicsApplied(),
                                    mRunner.QueuedApplied() << 8 | mRunner.LastQueuedStep(), bypassed,
-                                   mPlayingThisBlock);
+                                   mPlayingThisBlock, mRunner.LastBlock());
 }
 #endif
 

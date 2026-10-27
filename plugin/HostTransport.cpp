@@ -161,6 +161,8 @@ TransportPlan HostTransport::Plan(const HostTime& time, int frames)
   }
   if (pendingRestart) plan.release = true;
 
+  plan.startBeat = beat;
+  plan.endBeat = endBeat;
   mAllPreroll = plan.segmentCount == 0;
   mPlaying = true;
   mHaveExpected = true;

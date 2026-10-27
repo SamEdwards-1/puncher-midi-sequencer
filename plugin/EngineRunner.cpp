@@ -663,6 +663,23 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
   count(kTransportPositionDerived, mStats.derivedPositionBlocks);
   count(kTransportNoContext, mStats.noContextBlocks);
   if (ev & kEpochEvents) mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
+  mLastBlock.playing = mTransport.Playing();
+  mLastBlock.restarted = (ev & (kTransportStarted | kTransportSeek | kTransportLoopJump)) != 0;
+  mLastBlock.startBeat = plan.startBeat;
+  mLastBlock.endBeat = plan.endBeat;
+  // A voice output joins only a run its main starts too (SetJoinGate). The
+  // tolerance is HostTransport's: within it, two positions are one.
+  bool joinable = true;
+  if (mJoinAtRestart.load(std::memory_order_relaxed) && mJoinGateValid && mJoinGate.playing)
+  {
+    const double tolerance = HostTransport::kJumpToleranceSamples * plan.beatsPerSample;
+    if (std::fabs(mJoinGate.startBeat - plan.startBeat) <= tolerance)
+      joinable = mJoinGate.restarted;  // the main ran this block first
+    else if (std::fabs(mJoinGate.endBeat - plan.startBeat) <= tolerance)
+      joinable = false;  // the main runs it next, carrying on from here
+    // else out of step with the main (a host running tracks ahead): the
+    // host's own start or jump stands
+  }
 
   // Audition first: it ends before anything the transport does releases, so
   // its notes are its own note-offs, never counted as forced. It only plays
@@ -735,8 +752,9 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     if (segment.restart)
     {
       if (i > 0) ReleaseAt(segment.from, false);  // the loop wrap's sample
-      mSuspended = mDetached;
-      if (!mDetached) Start(segment.beat - segment.lead);
+      // a loop wrap inside the block is the host's for every track
+      mSuspended = mDetached || (i == 0 && !joinable);
+      if (!mSuspended) Start(segment.beat - segment.lead);
     }
     else if (!mStarted && !mSuspended)
     {
@@ -809,6 +827,7 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mStats.bypassedBlocks.fetch_add(1, std::memory_order_relaxed);
   if (mTransport.Playing()) mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
   mTransport.Reset();
+  mLastBlock = BlockPosition{};
   // bypassed, the plug-in is off: input that came with the block isn't
   // recorded, and an audition ends with the sequence's notes
   mStats.inputDiscarded.fetch_add(static_cast<uint64_t>(mInputCount), std::memory_order_relaxed);

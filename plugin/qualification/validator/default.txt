@@ -1,5 +1,5 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 714a27889aa0
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 39759922d46b
 # Steinberg validator: exit 0
 # HostSmokeTest: exit 1
 # Absence check: exit 0
@@ -364,7 +364,7 @@ ok   transport: the engine plays the patch from the host's play
 ok   transport: probe says sequencing
 ok   transport: the snapshot's beat is the host's PPQ
 ok   transport: the snapshot says how long ago that PPQ was read
-transport: snapshot beat 3.9893, step beat 4.0000, age 0.7 ms
+transport: snapshot beat 3.9893, step beat 4.0000, age 0.6 ms
 ok   transport: the snapshot says where the engine's step began
 ok   transport: no loop reported, none in the snapshot
 ok   transport: stop sends one note-off per sounding note, at offset 0
@@ -435,9 +435,13 @@ ok   voice outputs: output: setupProcessing 48 kHz, active
 ok   voice outputs (outputs first): voice 1's output links to the main
 ok   voice outputs: output: setupProcessing 48 kHz, active
 ok   voice outputs (outputs first): voice 3's output links to the main
+ok   voice outputs: late output: setupProcessing 48 kHz, active
 ok   voice outputs (outputs first): the main lists voices 1 and 3 as linked
 ok   voice outputs (outputs first): stopped, an output says its main is stopped
 ok   voice outputs (outputs first): playing, an output says it is linked
+ok   voice outputs (outputs first): an instance becomes voice 1's output while playing
+voice outputs (outputs first): joined mid-run: 0 note-ons before the seek, 4 after (main 4)
+ok   voice outputs (outputs first): joined mid-run: silent until the seek, then the main's notes
 voice outputs (outputs first): voice 1: main 38 note-ons on channel 1, output 38
 ok   voice outputs (outputs first): voice 1's output is the main's channel 1, sample for sample
 ok   voice outputs (outputs first): voice 1's output leaves nothing stuck
@@ -458,9 +462,13 @@ ok   voice outputs: output: setupProcessing 48 kHz, active
 ok   voice outputs (main first): voice 1's output links to the main
 ok   voice outputs: output: setupProcessing 48 kHz, active
 ok   voice outputs (main first): voice 3's output links to the main
+ok   voice outputs: late output: setupProcessing 48 kHz, active
 ok   voice outputs (main first): the main lists voices 1 and 3 as linked
 ok   voice outputs (main first): stopped, an output says its main is stopped
 ok   voice outputs (main first): playing, an output says it is linked
+ok   voice outputs (main first): an instance becomes voice 1's output while playing
+voice outputs (main first): joined mid-run: 0 note-ons before the seek, 4 after (main 4)
+ok   voice outputs (main first): joined mid-run: silent until the seek, then the main's notes
 voice outputs (main first): voice 1: main 38 note-ons on channel 1, output 38
 ok   voice outputs (main first): voice 1's output is the main's channel 1, sample for sample
 ok   voice outputs (main first): voice 1's output leaves nothing stuck
@@ -516,7 +524,7 @@ ok   a key name longer than 4 bytes is forwarded safely
 ok   a message over 16 MiB -> limit
 ok   1 MiB of nesting -> limit, no stack overflow
 ok   a reopened editor gets native's solo, mutes and actions
-editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 234->235 (cycle 2 -> 20)
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 231->232 (cycle 2 -> 20)
 ok   20 editor open/close cycles each load and shake hands
 ok   every close leaves no webview, session or child window
 ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
@@ -561,17 +569,17 @@ ok   every refused chunk left the instance as it was, and was counted
 ok   stress: both instances take the demo patch
 ok   stress: the real editor opens on A and says hello
 FAIL stress: the editor's WebView2 processes are suspended (0 processes, 0 threads)
-stalled editor: 1933 blocks with 8 host notes each; scripts in flight 1, outbox queued 0, dropped 0
+stalled editor: 1931 blocks with 8 host notes each; scripts in flight 0, outbox queued 0, dropped 0
 FAIL stress: the stalled page stopped reading (scripts in flight at the cap)
 FAIL stress: what waits behind it is bounded: the outbox dropped and owes one resync
 ok   stress: resumed, the editor catches up and stays connected
 ok   stress: closing the recovered editor leaves no webview, session or child window
-stall lockstep: 1973 blocks, 378 with MIDI, 0 diverged
+stall lockstep: 1971 blocks, 378 with MIDI, 0 diverged
 ok   stress: A plays exactly as B while its editor is stalled, flooded with input and recovers
 bypass: 2 notes held when processing stopped
 ok   stress: a host bypass (process not called) leaves no note stuck when processing resumes
 --- unload and reload (#431) ---
-reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 233 -> 233
+reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 230 -> 230
 ok   reload: the bundle loads, restores the saved chunk and plays the same notes 5 times over
 ok   reload: releasing the module unloads the DLL each time
 ok   reload: handles do not grow across reloads

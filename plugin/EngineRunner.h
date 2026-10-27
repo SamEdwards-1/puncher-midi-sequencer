@@ -176,6 +176,16 @@ constexpr uint32_t kFieldSelectedVoice = 1u << 10;
 constexpr uint32_t kParamFields = (1u << kHostParamCount) - 1u;
 constexpr uint32_t kAllLiveFields = kParamFields | kFieldSelectedVoice;
 
+/** Where one block played (#464): a main's, which its voice outputs read
+ *  to join only a run it starts too (EngineRunner::SetJoinGate). */
+struct BlockPosition
+{
+  bool playing = false;
+  bool restarted = false;  // a start, seek or loop jump at the first sample
+  double startBeat = 0.;   // TransportPlan::startBeat
+  double endBeat = 0.;     // TransportPlan::endBeat
+};
+
 /** The controls but the accent as one word (the seqlocks here and in
  *  VoiceLinks.h): actions | muted << 4 | (solo + 1) << 8 | voice << 11. */
 uint32_t PackLive(const LiveControls& c);
@@ -441,6 +451,24 @@ public:
   /** +1 for every queued step the engine took; the last one's step. */
   uint64_t QueuedApplied() const { return mQueuedApplied; }
   uint8_t LastQueuedStep() const { return mLastQueuedStep; }
+  /** Where the last block played (stopped: `playing` false). */
+  const BlockPosition& LastBlock() const { return mLastBlock; }
+  /**
+   * A voice output's runner (#464), before each Process: where its main's
+   * last block played (`valid` false: no main). A start, seek or loop at
+   * this block's first sample starts the engine only if the main makes it
+   * too; otherwise it stays silent until the next one. Its own transport
+   * reports a start or a jump the main never saw when it wasn't following
+   * the host (new, a main until now, or not processed for a while), and
+   * starting there would play other notes than the main's run. Order-free:
+   * a main that ran this block first restarted here or not; one that runs
+   * it next continues here only if its last block ended where this starts.
+   */
+  void SetJoinGate(const BlockPosition& main, bool valid)
+  {
+    mJoinGate = main;
+    mJoinGateValid = valid;
+  }
   /**
    * A voice output's runner: the main's controls as played, in place of
    * its own, from this block on (call before Process). Mute and solo filter
@@ -628,6 +656,9 @@ private:
   uint64_t mPanicsApplied = 0;
   uint64_t mQueuedApplied = 0;
   uint8_t mLastQueuedStep = 0;
+  BlockPosition mLastBlock;          // a main's, for its outputs' join gate
+  BlockPosition mJoinGate;           // an output's: its main's (SetJoinGate)
+  bool mJoinGateValid = false;
   // note ownership (the AllOutDedupe port, see the invariants)
   uint32_t mSoundingTotal = 0;          // keys with an owner
   uint8_t mOwners[16][128] = {};        // owner bits per (channel, key)

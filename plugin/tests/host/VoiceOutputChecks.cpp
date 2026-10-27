@@ -11,7 +11,10 @@
 // the second main's mutes reach no voice output (mains don't cross); a
 // main no longer processed (a DAW keeps a deleted device for undo) lets go
 // of its outputs, which then say it is stopped; and once it is destroyed,
-// they say it is missing.
+// they say it is missing. A third instance turned into a voice output while
+// the host plays stays silent until the next restart (here a seek), then
+// plays the main's notes: starting at the beat it joined on would play
+// others.
 #include "HostSim.h"
 
 using namespace Steinberg;
@@ -45,6 +48,7 @@ struct Rig
 {
   Sim main, other;
   Sim outs[2];
+  Sim late;  // a main until it becomes a voice output mid-play
   bool haveMain = true;
 };
 
@@ -54,6 +58,7 @@ void All(Rig& rig, F each)
   if (rig.haveMain) each(rig.main);
   each(rig.other);
   for (Sim& out : rig.outs) each(out);
+  each(rig.late);
 }
 
 /** `n` blocks of every instance; the voice outputs before or after the mains. */
@@ -61,10 +66,18 @@ void Step(Rig& rig, bool outputsFirst, int n)
 {
   for (int i = 0; i < n; i++)
   {
-    if (outputsFirst) for (Sim& out : rig.outs) Block(out);
+    if (outputsFirst)
+    {
+      for (Sim& out : rig.outs) Block(out);
+      Block(rig.late);
+    }
     if (rig.haveMain) Block(rig.main);
     Block(rig.other);
-    if (!outputsFirst) for (Sim& out : rig.outs) Block(out);
+    if (!outputsFirst)
+    {
+      for (Sim& out : rig.outs) Block(out);
+      Block(rig.late);
+    }
   }
 }
 
@@ -108,6 +121,9 @@ void RunOrder(VST3::Hosting::Module& module, HostApplication& host, const std::s
           what);
   }
 
+  if (!OpenInstance(module, host, rig.late, "voice outputs: late output")) return;
+  const std::string lateSession = Hello(host, rig.late);
+
   Step(rig, outputsFirst, 2);  // stopped: engines adopted, nothing plays
   snprintf(what, sizeof(what), "voice outputs (%s): the main lists voices 1 and 3 as linked", order);
   Check(ProbeStatus(host, *rig.main.connection)["linkedVoices"] == 0b0101, what);
@@ -128,9 +144,30 @@ void RunOrder(VST3::Hosting::Module& module, HostApplication& host, const std::s
     SetPlaying(s, true);
     s.ctx.projectTimeMusic = 0.;
   });
-  Step(rig, outputsFirst, beats4);
+  Step(rig, outputsFirst, 100);
+  // voice 1 again, from an instance that becomes a voice output mid-run
+  snprintf(what, sizeof(what), "voice outputs (%s): an instance becomes voice 1's output while playing",
+           order);
+  Check(Post(host, rig.late, lateSession, 1,
+             {{"type", "voiceOutput"}, {"role", "voiceOutput"}, {"main", number}, {"voice", 0}}) == "ack",
+        what);
+  const int64 linkedAt = rig.late.timeline;
+  Step(rig, outputsFirst, beats4 - 100);
+  const int64 seekAt = rig.main.timeline;
   All(rig, [](Sim& s) { s.ctx.projectTimeMusic = 16.; });  // a seek while playing
   Step(rig, outputsFirst, 40);
+  {
+    std::vector<Ev> before, after, expected;
+    for (const Ev& e : rig.late.events)
+      if (e.type == Event::kNoteOnEvent && e.sample >= linkedAt) (e.sample < seekAt ? before : after).push_back(e);
+    for (const Ev& e : OnChannel(rig.main.events, 0))
+      if (e.type == Event::kNoteOnEvent && e.sample >= seekAt) expected.push_back(e);
+    std::printf("voice outputs (%s): joined mid-run: %zu note-ons before the seek, %zu after (main %zu)\n",
+                order, before.size(), after.size(), expected.size());
+    snprintf(what, sizeof(what),
+             "voice outputs (%s): joined mid-run: silent until the seek, then the main's notes", order);
+    Check(before.empty() && !expected.empty() && after == expected, what);
+  }
   All(rig, [](Sim& s) { SetPlaying(s, false); });
   Step(rig, outputsFirst, 1);
 
@@ -194,6 +231,7 @@ void RunOrder(VST3::Hosting::Module& module, HostApplication& host, const std::s
 
   StopInstance(rig.other);
   for (Sim& out : rig.outs) StopInstance(out);
+  StopInstance(rig.late);
 }
 
 }  // namespace

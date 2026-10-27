@@ -26,8 +26,10 @@
 // - Process side, lock-free, in static storage that is never freed (an
 //   output may read it while the main's instance is being destroyed): the
 //   main's controls as played (seqlock), its modulation-CC switch, panic and
-//   queued-step counters, bypass and play state, a heartbeat (+1 a block),
-//   and `owner`, a generation
+//   queued-step counters, bypass and play state, where its last block
+//   played (an output starts only at a restart its main makes too:
+//   EngineRunner::SetJoinGate), a heartbeat (+1 a block), and `owner`, a
+//   generation
 //   naming which instance holds the number (0 none). Main writes after each
 //   block; outputs read before theirs, so in "output first" order a control
 //   change, queued step or panic reaches the output one block late, and a
@@ -92,6 +94,7 @@ struct MainView
   bool bypassed = false;
   bool playing = false;
   uint64_t blocks = 0;  // the heartbeat
+  BlockPosition position;  // where its last block played (the join gate)
 };
 
 /** Link states the editor shows (and the probe reports). */
@@ -134,7 +137,8 @@ std::vector<int> Mains();
 
 /** Main `number`, after each block (and each bypassed one). */
 void PublishMain(int number, uint64_t owner, const LiveControls& live, bool sendModulation,
-                 uint64_t panics, uint64_t queued, bool bypassed, bool playing);
+                 uint64_t panics, uint64_t queued, bool bypassed, bool playing,
+                 const BlockPosition& position);
 /** Main `number`'s state; false when no main holds the number. Any thread. */
 bool ReadMain(int number, MainView& out);
 
