@@ -193,7 +193,10 @@ impl Engine {
     /// once a block, at its start, so a change on a bar line inside a block
     /// is seen a block late: without this a 1-bar step landing on that line
     /// keeps the old bar's length and every later step sits that far off
-    /// the host's bars (#457). Allocates nothing.
+    /// the host's bars (#457). The step's envelope runs over its new length
+    /// and a dot's sounding note ends in proportion; ratchet hits already
+    /// sent keep their spacing (a bar-paced ratchet across a change the
+    /// host reports late is the one thing not re-timed). Allocates nothing.
     pub fn set_host_meter(&mut self, meter: Option<HostMeter>, now: f64) {
         if self.host_meter == meter {
             return;
@@ -206,12 +209,26 @@ impl Engine {
         if let Some((start, bars)) = paced.seq {
             let end = grid(start + self.meter().bars_from(start, bars));
             self.state.runtime.next_seq_beat = end.max(now);
+            if let Some(e) = &mut self.state.runtime.envelope {
+                if e.start_beat == start {
+                    e.length_beats = end - start;
+                }
+            }
         }
         for (i, slot) in paced.voices.iter().enumerate() {
             if let Some((start, bars)) = *slot {
                 let end = grid(start + self.meter().bars_from(start, bars));
                 if let Some(v) = self.state.runtime.voices.get_mut(i) {
+                    let was = v.next_beat - start;
                     v.next_beat = end.max(now);
+                    // the dot's note, its gate a share of the dot
+                    if let Some(a) = &mut v.active_note {
+                        if a.off_beat > now && a.off_beat > start && was > 0.0 {
+                            // ungridded, as tick_voice places it
+                            a.off_beat =
+                                (start + (a.off_beat - start) * (end - start) / was).max(now);
+                        }
+                    }
                 }
             }
         }
