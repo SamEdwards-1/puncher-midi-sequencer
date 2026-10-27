@@ -211,6 +211,8 @@ struct Host
   double cycleStart = 0., cycleEnd = 0.;
   bool reportTimeSig = false;  // #457; no bar position, as Live 11 sends none
   int32_t timeSigNumerator = 4, timeSigDenominator = 4;
+  bool reportBarPosition = false;  // as REAPER sends barPositionMusic
+  double barPosition = 0.;
   bool offline = false;
   bool service = true;  // the main thread runs Service() between blocks
   // #430: called before each block's Process, outside the heap count (the
@@ -230,7 +232,9 @@ struct Host
     t.state = (playing ? HostTime::kPlaying : 0) | (reportTempo ? HostTime::kTempoValid : 0) |
               (reportPpq ? HostTime::kProjectTimeMusicValid : 0) |
               (cycleOn && reportCycle ? HostTime::kCycleValid | HostTime::kCycleActive : 0) |
-              (reportTimeSig ? HostTime::kTimeSigValid : 0);
+              (reportTimeSig ? HostTime::kTimeSigValid : 0) |
+              (reportBarPosition ? HostTime::kBarPositionValid : 0);
+    t.barPosition = barPosition;
     t.timeSigNumerator = timeSigNumerator;
     t.timeSigDenominator = timeSigDenominator;
     t.sampleRate = rate;
@@ -733,6 +737,36 @@ void a_hosts_signature_changes_play_the_bars_the_patch_would()
                   size);
     Check(Count(want, IsOn) >= 8 && same && runner->Stats().engineErrors.load() == 0, what);
   }
+}
+
+void a_host_with_bar_positions_numbers_the_bars_after_a_change_as_it_counts_them()
+{
+  // #457: a host that sends barPositionMusic (REAPER) gives where each bar
+  // starts, never its number. 4 bars of 4/4 (beats 0-16), then 3/4: the bar
+  // on beat 16 is bar 5 and the one on 19 bar 6, as the host's own clock
+  // counts them. Dividing the bar position by the new bar's length instead
+  // reads bars 6 and 7 (16 / 3 = 5.33): the clock skips a bar at the change.
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.reportTimeSig = true;
+  host.reportBarPosition = true;
+  double barAt16 = 0., barAt19 = 0.;
+  while (host.ppq < 20.)
+  {
+    const bool threeFour = host.ppq >= 16.;
+    host.timeSigNumerator = threeFour ? 3 : 4;
+    host.barPosition = threeFour ? 16. + std::floor((host.ppq - 16.) / 3.) * 3.
+                                 : std::floor(host.ppq / 4.) * 4.;
+    host.Block(*runner, 512);
+    const double bar = runner->Stats().meterBar.load();
+    if (host.barPosition == 16.) barAt16 = bar;
+    if (host.barPosition == 19.) barAt19 = bar;
+  }
+  char what[128];
+  std::snprintf(what, sizeof what,
+                "the bars from a change to 3/4 on beat 16 are 5 and 6 (got %g and %g)", barAt16,
+                barAt19);
+  Check(barAt16 == 5. && barAt19 == 6., what);
 }
 
 std::vector<Ev> WithoutOffsAtZero(std::vector<Ev> v)
@@ -1914,6 +1948,7 @@ int main(int argc, char** argv)
   a_seek_while_playing_releases_notes_then_plays_the_new_place();
   a_loop_wrap_restarts_at_the_cycle_start_with_no_stuck_note();
   a_hosts_signature_changes_play_the_bars_the_patch_would();
+  a_host_with_bar_positions_numbers_the_bars_after_a_change_as_it_counts_them();
   a_tempo_change_keeps_playing_without_a_restart_or_a_doubled_note();
   a_sample_rate_change_releases_notes_and_plays_on_cleanly();
   a_reactivation_with_the_host_stopped_still_releases_held_notes();

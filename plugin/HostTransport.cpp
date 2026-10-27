@@ -187,10 +187,17 @@ MeterPlan HostMeterFollower::Follow(const HostTime& time, const TransportPlan& p
   double bar = mHave ? mMeter.bar : 1.;
   if ((time.state & HostTime::kBarPositionValid) && std::isfinite(time.barPosition))
   {
-    // the bar's number as though the whole song were in this signature:
-    // the host gives where a bar starts, never which one it is
+    // The host gives where a bar starts, never which one it is. Playing on,
+    // the bars since the last anchor are counted in the signature they were
+    // in, so a change doesn't renumber the song as though it had always
+    // been in the new one (16 beats of 4/4 are 4 bars, not 5.33 of 3/4).
+    // After a start, seek or loop there is nothing to count from: the bar's
+    // number then is as though the whole song were in this signature.
+    if (mHave && plan.segmentCount > 0 && (plan.events & kEpochEvents) == 0)
+      bar += std::round((time.barPosition - anchor) / (mMeter.numerator * 4. / mMeter.denominator));
+    else
+      bar = 1. + std::floor(time.barPosition / (num * 4. / den) + 1e-6);
     anchor = time.barPosition;
-    bar = 1. + std::floor(anchor / (num * 4. / den) + 1e-6);
   }
   else if (mHave && (num != mMeter.numerator || den != mMeter.denominator) &&
            plan.segmentCount > 0 && (plan.events & kEpochEvents) == 0)
