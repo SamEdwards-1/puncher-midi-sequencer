@@ -16,6 +16,7 @@
 // Musical output must stay identical to the TypeScript engine: the TS/WASM
 // parity tests and the native fixture (native-events-v1.json) check it.
 use crate::{
+    meter::{HostMeter, Meter},
     model::*,
     modulation::{Action, Index},
     rules::*,
@@ -45,11 +46,25 @@ struct Scratch {
     sent: SentMap,
 }
 
+/// Where the pending bar-paced boundaries started (#457): the sequencer's
+/// step and each voice's dot, as (start beat, bars), or None where the pace
+/// is a note value. Not engine state a snapshot carries: only a host's
+/// meter changing mid-step re-times them (Engine::set_host_meter), and a
+/// host's meter is the native instance's alone.
+#[derive(Clone, Copy, Default)]
+struct BarPaced {
+    seq: Option<(f64, f64)>,
+    voices: [Option<(f64, f64)>; VOICES],
+}
+
 pub struct Engine {
     pub index: Index,
     pub state: Snapshot,
     pub accent: f64,
     scratch: Scratch,
+    // the host's time signature, which replaces the patch's while set
+    host_meter: Option<HostMeter>,
+    bar_paced: BarPaced,
 }
 impl Engine {
     pub fn new(patch: Patch, seed: u32, accent: f64, from: Option<Snapshot>) -> Self {
@@ -64,6 +79,8 @@ impl Engine {
             state,
             accent,
             scratch: Scratch::default(),
+            host_meter: None,
+            bar_paced: BarPaced::default(),
         }
     }
     /// The state a new engine starts from: stopped, at the patch's first
@@ -126,6 +143,7 @@ impl Engine {
     pub fn reset_in_place(&mut self, seed: u32) {
         let old = self.state.runtime.restart(&self.index.patch);
         self.park(old);
+        self.bar_paced = BarPaced::default();
         self.state.rng = seed;
         if let Some(d) = Direction::of(&self.index.patch.direction) {
             self.state.navigation_direction = d;
@@ -134,6 +152,7 @@ impl Engine {
     pub fn start(&mut self, beat: f64, from: Option<usize>) {
         let old = self.state.runtime.restart(&self.index.patch);
         self.park(old);
+        self.bar_paced = BarPaced::default();
         let p = &self.index.patch;
         let flip = self.state.actions.flip;
         // A validated direction is always one of DIRECTIONS.
@@ -152,6 +171,50 @@ impl Engine {
             .map(|step| position_of(step, p.size, flip, loop_end(p)))
             .filter(|i| steps.contains(i))
             .unwrap_or_else(|| steps.first().copied().unwrap_or(0));
+    }
+    /// Where bar lines fall: the host's meter while one is set, else the
+    /// patch's signatures (#457).
+    fn meter(&self) -> Meter<'_> {
+        self.host_meter
+            .map_or(Meter::Patch(&self.index.patch.signatures), Meter::Host)
+    }
+    /// How long `id` lasts from `beat`, and its bars if it is counted in
+    /// them (signatures.ts paceLength).
+    fn pace_at(&self, id: &str, beat: f64) -> (f64, Option<(f64, f64)>) {
+        match pace_bars(id) {
+            None => (pace(id), None),
+            Some(bars) => (self.meter().bars_from(beat, bars), Some((beat, bars))),
+        }
+    }
+    /// Sets the host's time signature (None: the patch's again), and
+    /// re-times the boundaries still pending of steps and dots paced in
+    /// bars from where they started, so they land on the new bar lines; one
+    /// already past by then lands at `now`. The host reports a signature
+    /// once a block, at its start, so a change on a bar line inside a block
+    /// is seen a block late: without this a 1-bar step landing on that line
+    /// keeps the old bar's length and every later step sits that far off
+    /// the host's bars (#457). Allocates nothing.
+    pub fn set_host_meter(&mut self, meter: Option<HostMeter>, now: f64) {
+        if self.host_meter == meter {
+            return;
+        }
+        self.host_meter = meter;
+        if !self.state.runtime.started {
+            return;
+        }
+        let paced = self.bar_paced;
+        if let Some((start, bars)) = paced.seq {
+            let end = grid(start + self.meter().bars_from(start, bars));
+            self.state.runtime.next_seq_beat = end.max(now);
+        }
+        for (i, slot) in paced.voices.iter().enumerate() {
+            if let Some((start, bars)) = *slot {
+                let end = grid(start + self.meter().bars_from(start, bars));
+                if let Some(v) = self.state.runtime.voices.get_mut(i) {
+                    v.next_beat = end.max(now);
+                }
+            }
+        }
     }
     #[cfg(feature = "json-debug")]
     pub fn stop(&mut self, beat: f64) -> Vec<Event> {
@@ -340,7 +403,8 @@ impl Engine {
     fn tick_seq(&mut self, beat: f64, events: &mut Vec<Event>) {
         if !self.state.runtime.pending_first_step && self.action(Action::Hold, beat) {
             let held = self.state.runtime.envelope.as_ref().map(|e| e.step);
-            let length = pace(self.index.sequencer(held, 0.0).pace);
+            let (length, paced) = self.pace_at(self.index.sequencer(held, 0.0).pace, beat);
+            self.bar_paced.seq = paced;
             self.state.runtime.next_seq_beat = grid(beat + length);
             if let Some(step) = held {
                 self.land(step, beat, length, events);
@@ -365,7 +429,9 @@ impl Engine {
         let end = loop_end_at(&self.index.patch, size, nav.loop_mode);
         if steps.is_empty() {
             self.scratch.steps = steps;
-            self.state.runtime.next_seq_beat = grid(beat + pace(&self.index.patch.pace));
+            let (length, paced) = self.pace_at(&self.index.patch.pace, beat);
+            self.bar_paced.seq = paced;
+            self.state.runtime.next_seq_beat = grid(beat + length);
             return;
         }
         if self.state.runtime.pending_first_step {
@@ -380,8 +446,9 @@ impl Engine {
         let position = self.state.runtime.position;
         let step = view(position, size, flip, end);
         let landed = self.index.sequencer(Some(step), 0.0);
-        let length = pace(landed.pace);
         let sync_voices = landed.sync_voices;
+        let (length, paced) = self.pace_at(landed.pace, beat);
+        self.bar_paced.seq = paced;
         self.state.runtime.next_seq_beat = grid(beat + length);
         let mut dots = VoiceDots::default();
         for (i, v) in self.state.runtime.voices.iter().enumerate() {
@@ -620,7 +687,8 @@ impl Engine {
     fn tick_voice(&mut self, index: usize, beat: f64, events: &mut Vec<Event>) {
         let (step, time) = self.context(beat);
         let voice = self.index.voice(index, step, time);
-        let own = pace(voice.pace);
+        let (own, paced) = self.pace_at(voice.pace, beat);
+        self.bar_paced.voices[index] = paced;
         self.state.runtime.voices[index].next_beat = grid(beat + own);
         let synced = self.synced(index);
         if synced && beat != self.state.runtime.seq_beat {

@@ -14,6 +14,7 @@
  * The Rust engine has a port of the meter (engine-wasm/src/meter.rs) held to
  * this one by the engine fixtures; change them together.
  */
+import { PaceId, paceBars, paceBeats } from "./paces"
 import { SignatureJSON } from "./types"
 
 export const SIGNATURE_DENOMINATORS = [1, 2, 4, 8, 16, 32] as const
@@ -175,3 +176,41 @@ export const barsFrom = (meter: Meter, beat: number, bars: number): number => {
   const target = barAt(meter, barStart(meter, here.bar + bars))
   return target.start + Math.min(offset, target.length) - beat
 }
+
+/**
+ * How long a pace lasts from `beat` (#457): a note value its beats, a pace
+ * counted in bars that many of the meter's bars (barsFrom).
+ */
+export const paceLength = (meter: Meter, id: PaceId, beat: number): number => {
+  const bars = paceBars(id)
+  return bars === null ? paceBeats(id) : barsFrom(meter, beat, bars)
+}
+
+// one meter per signatures list, so a patch's is drawn once, not per step
+const meters = new WeakMap<readonly SignatureJSON[], Meter>()
+
+/** The bar lines of a patch's signatures, drawn once per list. */
+export const patchMeter = (patch: {
+  signatures?: readonly SignatureJSON[]
+}): Meter => {
+  const signatures = patch.signatures
+  if (signatures === undefined) {
+    return COMMON_METER
+  }
+  let meter = meters.get(signatures)
+  if (meter === undefined) {
+    meter = meterOf(signatures)
+    meters.set(signatures, meter)
+  }
+  return meter
+}
+
+/**
+ * How long a pace lasts in a patch from `beat`; from the song's start where
+ * there is no place in it, as for a step on its own (a preview, a lane).
+ */
+export const patchPaceLength = (
+  patch: { signatures?: readonly SignatureJSON[] },
+  id: PaceId,
+  beat = 0,
+): number => paceLength(patchMeter(patch), id, beat)
