@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { AppShell } from "../components/App/AppShell"
 import { opened } from "../test/dialogs"
+import { immediateStepWork } from "../test/fakes"
+import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
-import { PluginStore } from "./createPluginStore"
+import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
 import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
 import { BridgeCapability, connect } from "./nativeBridge"
 import { pluginUI } from "./pluginUI"
@@ -17,9 +19,10 @@ afterEach(() => {
   bridge = null
 })
 
-const renderEditor = async (
-  capabilities: BridgeCapability[] = FAKE_CAPABILITIES,
-) => {
+const renderEditor = async ({
+  capabilities = FAKE_CAPABILITIES,
+  ...options
+}: PluginStoreOptions & { capabilities?: BridgeCapability[] } = {}) => {
   bridge = new FakeNativeBridge({
     capabilities,
     deliver: (run) => run(),
@@ -28,7 +31,7 @@ const renderEditor = async (
   })
   const handshake = await connect(bridge)
   if (!handshake.ok) throw new Error("no handshake")
-  store = new PluginStore(handshake.connection, { storage: null })
+  store = new PluginStore(handshake.connection, { storage: null, ...options })
   store.init()
   render(<AppShell rootStore={store} ui={pluginUI(handshake.connection)} />)
   return { store, bridge }
@@ -59,6 +62,55 @@ describe("the plugin editor", () => {
     await renderEditor()
     expect(screen.queryByText(/support Web MIDI/)).toBeNull()
     expect(screen.queryByText(/Nothing is routed|no output/i)).toBeNull()
+  })
+
+  // WebView2 can't carry a DownloadURL file out of the page, so the drag
+  // goes over the bridge and native starts the system drag
+  it("drags a step out through native, not the page's DownloadURL", async () => {
+    const { bridge, store } = await renderEditor({
+      stepWork: immediateStepWork(),
+    })
+    act(() => {
+      store.sequencerStore.patch.steps[0].notes = [60]
+    })
+    const step = screen.getByRole("button", { name: stepName(1) })
+    fireEvent.pointerEnter(step)
+    await act(async () => {})
+    const data = new Map<string, string>()
+    const started = fireEvent.dragStart(step, {
+      dataTransfer: {
+        effectAllowed: "all",
+        setData: (type: string, value: string) => data.set(type, value),
+      },
+    })
+    expect(started).toBe(false)
+    expect(data.has("DownloadURL")).toBe(false)
+    expect(bridge.drags).toHaveLength(1)
+    expect(bridge.drags[0].name).toMatch(/step 1\.mid$/)
+    expect(bridge.drags[0].bytes).toBeGreaterThan(14)
+  })
+
+  // native refuses a name over 120 bytes, a leading dot or a control
+  // character, and a refused drag does nothing at all
+  it("drags a step whose patch name native would refuse as a file name", async () => {
+    const { bridge, store } = await renderEditor({
+      stepWork: immediateStepWork(),
+    })
+    act(() => {
+      store.sequencerStore.patch.name = `.${"Velvet\tHeron ".repeat(20)}`
+      store.sequencerStore.patch.steps[0].notes = [60]
+    })
+    const step = screen.getByRole("button", { name: stepName(1) })
+    fireEvent.pointerEnter(step)
+    await act(async () => {})
+    fireEvent.dragStart(step, {
+      dataTransfer: { effectAllowed: "all", setData: () => {} },
+    })
+    expect(bridge.drags).toHaveLength(1)
+    expect(bridge.drags[0].name).toMatch(/^Velvet-Heron .* step 1\.mid$/)
+    expect(new TextEncoder().encode(bridge.drags[0].name).length).toBeLessThan(
+      121,
+    )
   })
 
   it("has no audio export in the File menu", async () => {
@@ -123,9 +175,11 @@ describe("the plugin editor", () => {
   // #451: the VST3 plug-in rejects transport commands (it can't start the
   // host), so its Play button did nothing; and it had no panic control (R6)
   it("doesn't offer a Play button that can't start the host", async () => {
-    const { bridge } = await renderEditor(
-      FAKE_CAPABILITIES.filter((each) => each !== "transportCommands"),
-    )
+    const { bridge } = await renderEditor({
+      capabilities: FAKE_CAPABILITIES.filter(
+        (each) => each !== "transportCommands",
+      ),
+    })
     expect(
       screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
     ).toBeNull()

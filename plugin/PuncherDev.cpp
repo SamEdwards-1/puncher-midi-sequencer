@@ -6,6 +6,7 @@
 // === State chunk === · === Main thread: editor, status, report === ·
 // === Main thread: editor bridge === · === Bridge probe (dev builds) ===
 #include "PuncherDev.h"
+#include "FileDrag.h"
 #include "IPlug_include_in_plug_src.h"
 
 #include "PuncherBuildInfo.generated.h"  // kEditorHtml, PUNCHER_BUILD_COMMIT
@@ -826,6 +827,12 @@ void PuncherDev::OnIdle()
       mLastReport = std::move(text);
     }
   }
+  // Last, as it is modal until the drop: a step dragged out (FileDrag.h),
+  // from this timer rather than OnMessageFromWebView (WebView2 doesn't
+  // support a nested message loop in its event handlers). The host keeps
+  // pumping inside DoDragDrop's loop, so OnIdle and the webview carry on.
+  puncher::DragFile drag;
+  if (mBridge.TakeDrag(drag)) puncher::DragFileOut(LocalDataDir(L"drag"), drag.name, drag.bytes);
 }
 
 // === Main thread: editor bridge =============================================
@@ -974,6 +981,9 @@ void PuncherDev::OnMessageFromWebView(const char* json)
   std::vector<std::string> replies;
   HandleEditorText(json, strlen(json), replies);
   for (auto& reply : replies) SendToEditor(std::move(reply));
+  // A dragged step (`dragMidi`) waits for OnIdle: DoDragDrop's modal loop
+  // must never run inside this WebView2 event handler, which WebView2
+  // doesn't support (its threading model, "Reentrancy").
 }
 
 bool PuncherDev::OnCanNavigateToURL(const char* url)

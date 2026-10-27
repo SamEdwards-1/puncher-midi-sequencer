@@ -20,11 +20,11 @@ const memory = (): Storage => {
 }
 
 describe("the export settings", () => {
-  it("start with everything in, a track per voice, one pass", () => {
+  it("start fresh with everything in, all voices on one track, one pass", () => {
     const settings = new ExportSettingsStore(null)
     expect(settings.voices).toEqual([true, true, true, true])
     expect(settings.excludedCCs).toEqual([])
-    expect(settings.layout).toBe("perVoice")
+    expect(settings.layout).toBe("combined")
     expect(settings.passes).toBe(1)
   })
 
@@ -60,7 +60,7 @@ describe("the export settings", () => {
     const storage = memory()
     storage.setItem("midiseq.midiExport", '{"layout":"sideways","passes":99}')
     const settings = new ExportSettingsStore(storage)
-    expect(settings.layout).toBe("perVoice")
+    expect(settings.layout).toBe("combined")
     expect(settings.passes).toBe(16)
     settings.setPasses(0)
     expect(settings.passes).toBe(1)
