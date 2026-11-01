@@ -132,6 +132,34 @@ struct RecordState
   int target = 0;  // 0..63
 };
 
+/** Voice outputs (#464, VoiceLinks.h): what the editor shows of this
+ *  instance's role and links (`outputs`, and `ready.outputs`). */
+struct OutputsInfo
+{
+  int instance = 0;          // this instance's number ("Puncher 2")
+  bool voiceOutput = false;  // false: a main
+  int main = 0;              // a voice output's main, 0 none
+  int voice = 0;             // a voice output's voice, 0..3
+  int linkState = 1;         // a voice output's LinkState (0 linked, 1 main missing, 2 main stopped)
+  uint8_t linkedVoices = 0;  // a main's: bit v = an output plays voice v
+  std::vector<int> mains;    // every main's number, ascending (a voice output's choices)
+  bool operator==(const OutputsInfo& o) const
+  {
+    return instance == o.instance && voiceOutput == o.voiceOutput && main == o.main && voice == o.voice &&
+           linkState == o.linkState && linkedVoices == o.linkedVoices && mains == o.mains;
+  }
+  bool operator!=(const OutputsInfo& o) const { return !(*this == o); }
+};
+
+/** An accepted `voiceOutput` message (#464): the role and link asked for. */
+struct OutputRequest
+{
+  bool voiceOutput = false;
+  int main = 0;  // 0 none
+  int voice = 0;
+};
+constexpr uint64_t kMaxOutputMain = 64;  // StateChunk.h kMaxInstanceNumber
+
 /** Counters for diagnostics and tests; they only grow. */
 struct BridgeCounters
 {
@@ -201,6 +229,12 @@ public:
 
   /** True once per panic request; PuncherDev hands it to the process thread. */
   bool TakePanic();
+  /** The last accepted `voiceOutput` (#464), once; PuncherDev applies it. */
+  bool TakeOutputRequest(OutputRequest& out);
+  /** What `ready.outputs` and the `outputs` push carry (PuncherDev, OnIdle). */
+  void SetOutputs(const OutputsInfo& outputs) { mOutputs = outputs; }
+  const OutputsInfo& Outputs() const { return mOutputs; }
+  std::string OutputsMessage() const;
   /** The last accepted `dragMidi`, once; PuncherDev starts the system drag
    *  after the replies are sent (plugin/FileDrag.h). */
   bool TakeDrag(DragFile& out);
@@ -274,6 +308,7 @@ private:
   void RefusedOnBase(std::vector<std::string>& out);  // a resync even if one went at this revision
   std::string Ack(const Json& requestId) const;
   Json ControlsJson() const;
+  Json OutputsJson() const;
   static std::string Dump(const Json& value);
 
   std::string mSession;  // empty: no editor connected
@@ -284,6 +319,9 @@ private:
   uint64_t mEpoch = 0;
   int64_t mResyncedAt = -1;  // the revision a resync was last sent at
   bool mPanicPending = false;
+  bool mOutputRequestPending = false;
+  OutputRequest mOutputRequest;
+  OutputsInfo mOutputs;
   bool mDragPending = false;
   DragFile mDrag;  // TakeDrag
   uint32_t mEditedParams = 0;  // TakeEditedParams

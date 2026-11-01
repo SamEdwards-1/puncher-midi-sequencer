@@ -13,7 +13,10 @@
  * refuses it. Host parameters (#430): `automate` stands in for the DAW's
  * automation (a `controls` push only when something changed), and
  * `hostGestures` records the gestures native would send the DAW for the
- * editor's changes (only values that changed).
+ * editor's changes (only values that changed). Voice outputs (#464): it
+ * keeps a role and link as native does (`voiceOutput`, then `outputs`),
+ * with `outputs` options standing in for the other instances in the set
+ * and `setOutputs` for a change made elsewhere (an output linking to it).
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -38,9 +41,11 @@ import {
   ErrorCode,
   InputWireEvent,
   isDragName,
+  MAX_INSTANCE_NUMBER,
   NativeBridge,
   NativeControls,
   NativeMessage,
+  OutputsInfo,
 } from "./nativeBridge"
 
 export interface FakeNativeBridgeOptions {
@@ -60,6 +65,19 @@ export interface FakeNativeBridgeOptions {
   /** the transport's timer; tests pass fakes */
   setInterval?: (run: () => void, ms: number) => unknown
   clearInterval?: (handle: unknown) => void
+  /** this instance's role and links, and the set's other mains (#464) */
+  outputs?: Partial<OutputsInfo>
+}
+
+/** A fresh instance as native has it: main 1, nothing linked. */
+export const FAKE_OUTPUTS: OutputsInfo = {
+  instance: 1,
+  role: "main",
+  main: null,
+  voice: 0,
+  link: null,
+  linkedVoices: [],
+  mains: [1],
 }
 
 export const FAKE_CAPABILITIES: BridgeCapability[] = [
@@ -73,6 +91,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "input",
   "hostParameters",
   "dragFiles",
+  "voiceOutputs",
 ]
 
 /** EngineRunner::kInputRing: the input native holds while no editor is open. */
@@ -114,6 +133,8 @@ export class FakeNativeBridge implements NativeBridge {
     muted: [],
     accentAmount: 20,
   }
+  /** the role and links native pushes (#464) */
+  outputs: OutputsInfo
   /** the host gestures native would have sent the DAW (#430), in order */
   readonly hostGestures: string[] = []
   private session = ""
@@ -138,6 +159,7 @@ export class FakeNativeBridge implements NativeBridge {
     this.capabilities = options.capabilities ?? FAKE_CAPABILITIES
     this.claimedProtocol = options.protocol ?? BRIDGE_PROTOCOL
     this.silent = options.silent ?? false
+    this.outputs = { ...FAKE_OUTPUTS, ...options.outputs }
     this.deliver = options.deliver ?? ((run) => setTimeout(run, 0))
     this.startTimer =
       options.setInterval ?? ((run, ms) => globalThis.setInterval(run, ms))
@@ -215,6 +237,24 @@ export class FakeNativeBridge implements NativeBridge {
     if (this.session !== "") this.push({ type: "controls", controls: next })
   }
 
+  /**
+   * The role or links changed outside this editor (#464: an output linked
+   * to this main, its main stopped): native pushes `outputs` at its next
+   * idle tick, when an editor is connected.
+   */
+  setOutputs(outputs: Partial<OutputsInfo>) {
+    this.outputs = { ...this.outputs, ...outputs }
+    if (this.session !== "" && this.capabilities.includes("voiceOutputs"))
+      this.push({ type: "outputs", outputs: this.outputs })
+  }
+
+  /** a voice output's link as native works it out (VoiceLinks StateOf) */
+  private linkState(main: number | null): OutputsInfo["link"] {
+    if (main === null || !this.outputs.mains.includes(main))
+      return "mainMissing"
+    return this.playing ? "linked" : "mainStopped"
+  }
+
   /** native's patch changed natively (a restored state, a preset) */
   restore(patch: PatchJSON) {
     this.patch = patch
@@ -241,6 +281,9 @@ export class FakeNativeBridge implements NativeBridge {
         patch: this.patch,
         controls: this.controls,
         recording: { ...this.recording },
+        ...(this.capabilities.includes("voiceOutputs")
+          ? { outputs: this.outputs }
+          : {}),
       })
       // what native held while no editor was open: at its next idle tick,
       // a task after `ready` (the editor's store subscribes before then)
@@ -408,6 +451,41 @@ export class FakeNativeBridge implements NativeBridge {
         })
         ack()
         return
+      case "voiceOutput": {
+        if (!this.capabilities.includes("voiceOutputs")) break
+        // EditorBridge.cpp's checks
+        if (
+          (message.role !== "main" && message.role !== "voiceOutput") ||
+          !(
+            message.main === null ||
+            isInteger(message.main, 1, MAX_INSTANCE_NUMBER)
+          ) ||
+          !isInteger(message.voice, 0, 3)
+        ) {
+          this.error(message.requestId, "malformed", "Bad voiceOutput")
+          return
+        }
+        const { instance } = this.outputs
+        const output = message.role === "voiceOutput"
+        // as PuncherDev::SetRole: an output is no main, and never its own
+        const main = output && message.main === instance ? null : message.main
+        const mains = this.outputs.mains.filter((each) => each !== instance)
+        if (!output) mains.push(instance)
+        mains.sort((a, b) => a - b)
+        ack()
+        this.outputs = {
+          ...this.outputs,
+          role: message.role,
+          main: output ? main : null,
+          voice: output ? message.voice : 0,
+          mains,
+          link: null,
+          linkedVoices: output ? [] : this.outputs.linkedVoices,
+        }
+        this.outputs.link = output ? this.linkState(main) : null
+        this.push({ type: "outputs", outputs: this.outputs })
+        return
+      }
       case "panic":
         if (this.playing) this.transport("stop", null)
         ack()

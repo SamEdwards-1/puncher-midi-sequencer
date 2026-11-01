@@ -22,6 +22,7 @@ import {
   DRAG_MAX_MIDI_BYTES,
   dragFileName,
 } from "./nativeBridge"
+import { VoiceOutputsStore } from "./VoiceOutputsStore"
 
 export interface PluginStoreOptions extends AppStoreOptions {
   storage?: Storage | null
@@ -64,6 +65,8 @@ export const createPluginPlatform = (
 
 export class PluginStore extends AppStore {
   declare readonly player: BridgePlayer
+  /** this instance's role and links (#464) */
+  readonly voiceOutputs: VoiceOutputsStore
   private readonly stopListening: () => void
   private readonly stopRecordingSync: () => void
   private readonly stopAccentSync: () => void
@@ -73,6 +76,7 @@ export class PluginStore extends AppStore {
     options: PluginStoreOptions = {},
   ) {
     super(createPluginPlatform(connection, options), options)
+    this.voiceOutputs = new VoiceOutputsStore(connection)
     const { patch, revision, recording } = connection.ready
     if (patch !== null) this.adopt(patch, revision)
     // The accent native holds (#430: a host parameter, so possibly saved or
@@ -137,6 +141,7 @@ export class PluginStore extends AppStore {
     this.stopRecordingSync()
     this.stopAccentSync()
     this.stopListening()
+    this.voiceOutputs.dispose()
     super.dispose()
     this.connection.dispose()
   }

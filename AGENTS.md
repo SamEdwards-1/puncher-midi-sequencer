@@ -148,6 +148,11 @@ and runs the C++ link test.
   (`?bridge=none` shows the missing-bridge error). The bridge protocol has
   three ends that change together: `app/src/plugin/nativeBridge.ts`,
   `fakeNativeBridge.ts` and `plugin/EditorBridge.cpp`.
+- **Voice outputs replay the main's engine (#464).** A plug-in voice
+  output is a second engine over the main's document and seed
+  (`plugin/VoiceLinks.h`), in step only because the engine is
+  deterministic per start. Keep it so; `plugin/tests/host/VoiceOutputChecks.cpp`
+  compares the two sample for sample.
 - **Batch replies.** Batch senders commit resident-patch identity on send; the
   only recovery from a worker-side rejection is terminating the worker, so
   never reply to a batch request without results or an error packet carrying

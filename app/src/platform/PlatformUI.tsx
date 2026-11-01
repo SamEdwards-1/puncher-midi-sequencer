@@ -42,6 +42,11 @@ export interface PlatformUI {
    * only, in place of Play and Pause, with All notes off in Stop's place.
    */
   readonly hostTransport: boolean
+  /**
+   * The plugin's voice outputs (#464), beside the host's transport state: a
+   * main's linked voices and the switch to being a voice output.
+   */
+  readonly HostOutputs: FC | null
 }
 
 /** No audio UI: what the plugin editor shows, and the context's default. */
@@ -52,6 +57,7 @@ export const NO_AUDIO_UI: PlatformUI = {
   settingsTabs: SETTINGS_TABS.filter((tab) => tab !== "soundfont"),
   instrumentLabels: false,
   hostTransport: false,
+  HostOutputs: null,
 }
 
 export const PlatformUIContext = createContext<PlatformUI>(NO_AUDIO_UI)

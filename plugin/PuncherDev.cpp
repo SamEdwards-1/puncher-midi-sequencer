@@ -169,6 +169,9 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
   mBridge.AttachRunner(&mRunner);
+  // a main until told otherwise (#464): voice outputs can link to it
+  mMainOwner = puncher::voicelinks::ClaimMain(mInstanceNumber);
+  mPublishOwner.store(mMainOwner, std::memory_order_release);
   // Host parameters (#430): the frozen table (HostParams.h). iPlug2 hands
   // each to the host as VST3 parameter `id`, stepped, automatable.
   for (uint32_t id = 0; id < puncher::kHostParamCount; id++)
@@ -240,6 +243,9 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 
 PuncherDev::~PuncherDev()
 {
+  // the host stopped processing: no delivery may reach the runner after this
+  if (mVoiceRunner) puncher::voicelinks::RemoveOutput(&mOutputLink);
+  puncher::voicelinks::ReleaseMain(mInstanceNumber, mMainOwner);
   ReleaseReportNumber(mInstanceNumber);
 }
 
@@ -254,6 +260,7 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     mStats.callsZeroFrames.fetch_add(1, std::memory_order_relaxed);
 
   const ProcessContext* ctx = data.processContext;
+  mBlockOutput = IsVoiceOutput();  // one role for the whole call (#464)
   mPlayingThisBlock = false;
   mTempoThisBlock = 0.;
   mHostTime = puncher::HostTime{};
@@ -324,7 +331,8 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     for (Steinberg::int32 q = 0; q < queues; q++)
     {
       Steinberg::Vst::IParamValueQueue* queue = changes->getParameterData(q);
-      if (!queue || queue->getParameterId() >= puncher::kHostParamCount) continue;
+      // a voice output plays its main's controls, not its own (#464)
+      if (!queue || queue->getParameterId() >= puncher::kHostParamCount || mBlockOutput) continue;
       const Steinberg::int32 points = queue->getPointCount();
       for (Steinberg::int32 p = 0; p < points; p++)
       {
@@ -344,9 +352,23 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   if (!mBlockRan && data.numSamples > 0 && GetBypassed() && data.outputEvents)
   {
     puncher::MidiOut out[64];
-    const int count = mRunner.ReleaseForBypass(out, 64);
+    int count = 0;
+    puncher::EngineRunner* voiceRunner = mVoiceRunnerLive.load(std::memory_order_acquire);
+    if (mBlockOutput && voiceRunner)
+    {
+      // a voice output keeps following the transport while bypassed, so it
+      // rejoins its main at a restart rather than mid-run (#464)
+      voiceRunner->SetDetached(true);
+      count = voiceRunner->Process(mHostTime, data.numSamples, mOfflineThisBlock, out, 64);
+      mOutputLive = false;
+    }
+    else if (!mBlockOutput)
+    {
+      count = mRunner.ReleaseForBypass(out, 64);
+    }
     for (int i = 0; i < count; i++)
     {
+      if ((out[i].status & 0xF0) != 0x80) continue;  // note-offs only, as ReleaseForBypass gives
       Steinberg::Vst::Event e{};
       e.sampleOffset = out[i].offset;
       e.type = Steinberg::Vst::Event::kNoteOffEvent;
@@ -360,8 +382,9 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   }
   // No ProcessBlock (0 samples: VST3's parameter flush; or bypassed with no
   // output list): the points still set the controls, now (#430)
-  if (!mBlockRan) mRunner.FlushParams();
+  if (!mBlockRan && !mBlockOutput) mRunner.FlushParams();
   mStats.transportEpoch.store(mRunner.Epoch(), std::memory_order_release);
+  if (!mBlockOutput) PublishMainMirror(!mBlockRan && GetBypassed());
   return result;
 }
 #endif
@@ -389,12 +412,34 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   constexpr int kCapacity = puncher::EngineRunner::kMaxBlockEvents;
   static_assert(kCapacity <= 512, "iPlug2's VST3 MIDI queue holds 512 without growing");
   puncher::MidiOut events[kCapacity];
+  int count = 0;
+  // A role switch (#464): the side that stops playing lets go of its notes
+  // first, at offset 0 of this block.
+  if (mBlockOutput != mWasOutput)
+  {
+    mWasOutput = mBlockOutput;
+    puncher::EngineRunner* voiceRunner = mVoiceRunnerLive.load(std::memory_order_acquire);
+    if (mBlockOutput)
+      count = mRunner.ReleaseForBypass(events, 64);
+    else if (voiceRunner)
+    {
+      voiceRunner->SetDetached(true);
+      count = voiceRunner->Process(mHostTime, nFrames, mOfflineThisBlock, events, 64);
+      mOutputLive = false;
+    }
+  }
+  if (mBlockOutput)
+  {
+    count += ProcessVoiceOutput(nFrames, events + count, kCapacity - count);
+  }
+  else
+  {
 #ifdef PUNCHER_RELEASE_BUILD
-  int count = mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events, kCapacity);
+  count += mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events + count, kCapacity - count);
 #else
   constexpr int kGeneratorCapacity = 64;
-  int count = mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events,
-                              kCapacity - (mGeneratorEnabled ? kGeneratorCapacity : 0));
+  count += mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events + count,
+                           kCapacity - count - (mGeneratorEnabled ? kGeneratorCapacity : 0));
 
   // The #422 generator (dev switch): until the engine has a patch. Its own
   // reset and panic flags, as before #427; the engine's come through mRunner.
@@ -417,6 +462,7 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
     mStats.skippedSteps.store(mGenerator.SkippedSteps(), std::memory_order_relaxed);
   }
 #endif
+  }
 
   for (int i = 0; i < count; i++)
   {
@@ -446,7 +492,7 @@ void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
   // echoed: the engine's output is the only thing track B receives, so no
   // feedback loop. L2 still counts it as proof clip MIDI arrives.
   mStats.midiIn.fetch_add(1, std::memory_order_relaxed);
-  mRunner.QueueInput(msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
+  if (!mBlockOutput) mRunner.QueueInput(msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
 }
 
 void PuncherDev::OnReset()
@@ -457,6 +503,7 @@ void PuncherDev::OnReset()
   mSampleRate.store(GetSampleRate(), std::memory_order_relaxed);
   mResetPending.store(true, std::memory_order_release);
   mRunner.RequestReset(GetSampleRate());
+  if (mVoiceRunner) mVoiceRunner->RequestReset(GetSampleRate());
 }
 
 void PuncherDev::OnActivate(bool active)
@@ -469,9 +516,136 @@ void PuncherDev::OnActivate(bool active)
   {
     mResetPending.store(true, std::memory_order_release);
     mRunner.RequestReset(GetSampleRate());
+    if (mVoiceRunner) mVoiceRunner->RequestReset(GetSampleRate());
   }
 }
+
+// === Voice outputs (#464) ===================================================
+// The contract is in VoiceLinks.h; the role switch in SetRole (main thread).
+
+int PuncherDev::ProcessVoiceOutput(int frames, puncher::MidiOut* out, int capacity)
+{
+  puncher::EngineRunner* runner = mVoiceRunnerLive.load(std::memory_order_acquire);
+  if (!runner) return 0;
+  const uint64_t generation = mLinkGeneration.load(std::memory_order_acquire);
+  puncher::MainView view;
+  const bool have = puncher::voicelinks::ReadMain(mLinkMain.load(std::memory_order_relaxed), view);
+  // the main's heartbeat: a main no longer processed (deleted but kept for
+  // undo, track off) lets go of its outputs after kStaleBlocks (VoiceLinks.h)
+  if (have && view.blocks == mSeenMainBlocks)
+  {
+    if (mStaleBlocks < puncher::kStaleBlocks) mStaleBlocks++;
+  }
+  else
+  {
+    mStaleBlocks = 0;
+  }
+  mSeenMainBlocks = view.blocks;
+  const bool live = have && !view.bypassed && mStaleBlocks < puncher::kStaleBlocks &&
+                    view.owner == mOutputLink.fedOwner.load(std::memory_order_acquire);
+  if (live)
+  {
+    // what the main did since the last block; nothing for a main just
+    // attached (detached, the runner released and waits for a restart)
+    const bool attached = mOutputLive && view.owner == mSeenOwner;
+    if (attached && (generation != mSeenLinkGeneration || view.panics != mSeenPanics))
+      runner->RequestPanic();  // a new voice, or the main's panic: notes off, rejoin at a restart
+    if (attached && view.queued != mSeenQueued)
+      runner->QueueStep(static_cast<uint8_t>(view.queued & 0xFF), runner->Epoch());
+    mSeenOwner = view.owner;
+    mSeenPanics = view.panics;
+    mSeenQueued = view.queued;
+    runner->MirrorLive(view.live);
+    runner->SetSendModulationCCs(view.sendModulation);
+  }
+  mSeenLinkGeneration = generation;
+  mOutputLive = live;
+  mOutputPlaying.store(live, std::memory_order_relaxed);
+  runner->SetDetached(!live);
+  runner->SetJoinGate(view.position, have);
+  return runner->Process(mHostTime, frames, mOfflineThisBlock, out, capacity);
+}
+
+void PuncherDev::PublishMainMirror(bool bypassed)
+{
+  const uint64_t owner = mPublishOwner.load(std::memory_order_acquire);
+  if (owner == 0) return;
+  puncher::voicelinks::PublishMain(mInstanceNumber, owner, mRunner.PlayedLive(), mRunner.SendsModulation(),
+                                   mRunner.PanicsApplied(),
+                                   mRunner.QueuedApplied() << 8 | mRunner.LastQueuedStep(), bypassed,
+                                   mPlayingThisBlock, mRunner.LastBlock());
+}
 #endif
+
+void PuncherDev::SetRole(bool voiceOutput, int main, int voice)
+{
+  namespace links = puncher::voicelinks;
+  if (voiceOutput)
+  {
+    if (!mVoiceRunner)
+    {
+      mVoiceRunner = std::make_unique<puncher::EngineRunner>();
+      mVoiceRunner->SetJoinAtRestart(true);
+      mVoiceRunner->RequestReset(GetSampleRate());
+      mOutputLink.runner = mVoiceRunner.get();
+      links::AddOutput(&mOutputLink);
+      mVoiceRunnerLive.store(mVoiceRunner.get(), std::memory_order_release);
+    }
+    if (mMainOwner)
+    {
+      // no output may link to an output: stop being a main first
+      mPublishOwner.store(0, std::memory_order_release);
+      links::ReleaseMain(mInstanceNumber, mMainOwner);
+      mMainOwner = 0;
+    }
+    if (main == mInstanceNumber) main = 0;
+    links::Link(&mOutputLink, main, voice);
+  }
+  else
+  {
+    if (mVoiceRunner) links::Link(&mOutputLink, 0, 0);
+    if (!mMainOwner)
+    {
+      mMainOwner = links::ClaimMain(mInstanceNumber);
+      mPublishOwner.store(mMainOwner, std::memory_order_release);
+    }
+  }
+  mLinkMain.store(voiceOutput ? mOutputLink.main : 0, std::memory_order_relaxed);
+  mLinkGeneration.fetch_add(1, std::memory_order_acq_rel);
+  mRole.store(voiceOutput ? kRoleVoiceOutput : kRoleMain, std::memory_order_release);
+  mRoleChanges++;
+  PublishSavedState();  // the role is saved (VOUT), and a main republishes its document
+}
+
+puncher::OutputsInfo PuncherDev::OutputsNow() const
+{
+  namespace links = puncher::voicelinks;
+  puncher::OutputsInfo info;
+  info.instance = mInstanceNumber;
+  info.voiceOutput = IsVoiceOutput();
+  if (info.voiceOutput)
+  {
+    info.main = mOutputLink.main;
+    info.voice = mOutputLink.voice;
+    info.linkState = static_cast<int>(
+      links::StateOf(info.main, mOutputLink.fedOwner.load(std::memory_order_acquire),
+                     mOutputPlaying.load(std::memory_order_relaxed)));
+  }
+  else
+  {
+    info.linkedVoices = links::LinkedVoices(mInstanceNumber);
+  }
+  info.mains = links::Mains();
+  return info;
+}
+
+void PuncherDev::ServiceOutputs()
+{
+  const puncher::OutputsInfo info = OutputsNow();
+  if (info == mBridge.Outputs()) return;
+  mBridge.SetOutputs(info);
+  if (mBridge.Connected()) SendToEditor(mBridge.OutputsMessage());
+}
 
 // === State chunk ============================================================
 // The format and its invariants: StateChunk.h (#429). iPlug2 appends its own
@@ -550,6 +724,9 @@ void PuncherDev::ApplyPendingRestore()
     mLastStateError = "the engine could not adopt the restored state";
   }
   for (auto& reply : replies) SendToEditor(std::move(reply));
+  // the restored role and link (VOUT, #464); a chunk without one is a main's
+  SetRole(restore->voiceOutput, static_cast<int>(restore->outputMain), restore->outputVoice);
+  ServiceOutputs();
   PublishSavedState();
 }
 
@@ -560,15 +737,24 @@ void PuncherDev::PublishSavedState()
   const auto& c = mBridge.Counters();
   if (mPublishedOnce && mBridge.Revision() == mPublishedRevision &&
       c.accepted == mPublishedAccepted && c.restores == mPublishedRestores &&
-      mBridge.RuntimeChanges() == mPublishedRuntime && c.hostChanges == mPublishedHostChanges)
+      mBridge.RuntimeChanges() == mPublishedRuntime && c.hostChanges == mPublishedHostChanges &&
+      mRoleChanges == mPublishedRoleChanges)
     return;
+  mPublishedRoleChanges = mRoleChanges;
   mPublishedHostChanges = c.hostChanges;
   mPublishedOnce = true;
   mPublishedRevision = mBridge.Revision();
   mPublishedAccepted = c.accepted;
   mPublishedRestores = c.restores;
   mPublishedRuntime = mBridge.RuntimeChanges();
-  std::vector<uint8_t> bytes = puncher::EncodeStateChunk(mBridge.Save());
+  puncher::SavedState state = mBridge.Save();
+  state.voiceOutput = IsVoiceOutput();
+  state.outputMain = static_cast<uint32_t>(state.voiceOutput ? mOutputLink.main : 0);
+  state.outputVoice = static_cast<uint8_t>(state.voiceOutput ? mOutputLink.voice : 0);
+  // a main's voice outputs play its document (#464); unchanged, nothing is sent
+  if (mMainOwner)
+    puncher::voicelinks::PublishDocument(mInstanceNumber, mMainOwner, state.document, state.seed);
+  std::vector<uint8_t> bytes = puncher::EncodeStateChunk(state);
   std::lock_guard<std::mutex> lock(mSavedMutex);
   if (!mPendingRestore) mSavedChunk = std::move(bytes);
 }
@@ -745,6 +931,8 @@ void PuncherDev::OnIdle()
   // frees what the process thread retired, with the editor closed too;
   // playback never depends on it
   mRunner.Service();
+  if (mVoiceRunner) puncher::voicelinks::ServiceOutput(&mOutputLink);  // #464
+  ServiceOutputs();
   // the saved runtime: an export from the engine the runner lends while
   // the host is stopped, then what a getState saves (#429)
   if (mBridge.ServiceRuntime()) PublishSavedState();
@@ -1024,7 +1212,16 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       out.push_back(mBridge.Error(noRequest, "malformed", "The message has no body"));
       return;
     }
+    mBridge.SetOutputs(OutputsNow());  // what a `ready` carries (#464)
     mBridge.Receive(*body, out);
+    puncher::OutputRequest request;
+    if (mBridge.TakeOutputRequest(request))
+    {
+      SetRole(request.voiceOutput, request.main, request.voice);
+      // after the ack: the editor switches to what it asked for
+      mBridge.SetOutputs(OutputsNow());
+      if (mBridge.Connected()) out.push_back(mBridge.OutputsMessage());
+    }
     SendHostGestures(mBridge.TakeEditedParams());  // #430: Live records these
     PublishSavedState();  // what a getState saves now (#429)
     // not body->value("type", ""): it throws when type isn't a string
@@ -1205,8 +1402,17 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     attrs->setInt("editorBundle", mEditorView == EditorView::Bundle ? 1 : 0);
     attrs->setInt("editorIndexExists",
                   GetFileAttributesA(EditorIndexPath().c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0);
-    // EngineRunner (#427): counted on the process thread, read here
-    const auto& e = mRunner.Stats();
+    // #464: the role and links
+    {
+      const puncher::OutputsInfo outputs = OutputsNow();
+      attrs->setInt("instanceNumber", mInstanceNumber);
+      attrs->setInt("role", outputs.voiceOutput ? 1 : 0);
+      attrs->setInt("linkState", outputs.voiceOutput ? outputs.linkState : -1);
+      attrs->setInt("linkedVoices", outputs.linkedVoices);
+    }
+    // EngineRunner (#427): counted on the process thread, read here; a
+    // voice output's are its voice runner's
+    const auto& e = IsVoiceOutput() && mVoiceRunner ? mVoiceRunner->Stats() : mRunner.Stats();
     const auto count = [&](const char* key, const std::atomic<uint64_t>& a) {
       attrs->setInt(key, static_cast<int64>(a.load(std::memory_order_relaxed)));
     };

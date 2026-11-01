@@ -8,13 +8,37 @@
  * screen included. The dev-only fake bridge is installed by main.tsx,
  * behind import.meta.env.DEV, so production builds never contain it.
  */
+import { FC } from "react"
 import { createRoot, Root } from "react-dom/client"
 import { AppShell } from "../components/App/AppShell"
+import { useMobxGetter } from "../hooks/useMobxSelector"
+import type { PlatformUI } from "../platform/PlatformUI"
 import { BridgeMissing } from "./BridgeMissing"
 import { PluginStore, PluginStoreOptions } from "./createPluginStore"
 import { connect, findNativeBridge } from "./nativeBridge"
 import { pluginUI } from "./pluginUI"
+import { VoiceOutputPanel } from "./VoiceOutputPanel"
 import { installWebViewBridge } from "./webviewBridge"
+
+/** The sequencer for a main, the voice-output panel for a voice output
+ *  (#464): it switches as native's `outputs` say. */
+export const PluginEditor: FC<{ store: PluginStore; ui: PlatformUI }> = ({
+  store,
+  ui,
+}) => {
+  const isVoiceOutput = useMobxGetter(store.voiceOutputs, "isVoiceOutput")
+  return (
+    <AppShell
+      rootStore={store}
+      ui={ui}
+      view={
+        isVoiceOutput ? (
+          <VoiceOutputPanel store={store.voiceOutputs} />
+        ) : undefined
+      }
+    />
+  )
+}
 
 export interface StartEditorOptions {
   /** waits this long for native's `ready` */
@@ -47,7 +71,10 @@ export const startEditor = async (
   const store = new PluginStore(handshake.connection, options.store)
   store.init()
   root.render(
-    <AppShell rootStore={store} ui={pluginUI(handshake.connection)} />,
+    <PluginEditor
+      store={store}
+      ui={pluginUI(handshake.connection, store.voiceOutputs)}
+    />,
   )
   return { root, store }
 }

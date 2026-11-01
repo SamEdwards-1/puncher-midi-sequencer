@@ -40,6 +40,11 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplic
 void RunParameterChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                         const char* fixture, const char* documents);
 
+/** HostSmokeTest's voice-output checks (#464): a main and two linked voice
+ *  outputs in both process orders; VoiceOutputChecks.cpp. */
+void RunVoiceOutputChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                          const char* fixture, const char* documents);
+
 /**
  * Runs the bridge checks against two fresh instances from `module`.
  * `fixture` is packages/core/src/wasm/fixtures/native-events-v1.json (real

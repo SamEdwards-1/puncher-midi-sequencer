@@ -120,6 +120,12 @@ struct TransportPlan
   double beatsPerSample = 0.;
   double tempo = 0.;
   uint32_t events = 0;  // TransportEvent bits
+  /** Playing blocks: the host's beat at the first sample, before pre-roll
+   *  trimming, and where the next block continues (a wrap's overshoot
+   *  past the cycle start). A voice output compares them with its main's
+   *  (#464, EngineRunner::SetJoinGate). */
+  double startBeat = 0.;
+  double endBeat = 0.;
 };
 
 class HostTransport

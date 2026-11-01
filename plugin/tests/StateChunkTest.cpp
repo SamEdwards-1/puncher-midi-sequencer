@@ -180,6 +180,30 @@ static void a_saved_state_comes_back_with_every_section_intact(const Json& docum
         "a fresh instance's state (nothing edited) round-trips as nothing");
 }
 
+// #464: a voice output reopens linked to the same main's voice; an older
+// build's chunk (no VOUT) and a main's reopen as a main
+static void a_voice_outputs_link_survives_a_save_and_a_malformed_one_is_refused(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.voiceOutput = true;
+  saved.outputMain = 3;
+  saved.outputVoice = 2;
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.voiceOutput && back.outputMain == 3 &&
+          back.outputVoice == 2 && Same(saved, back),
+        "a voice output's role, main and voice round-trip beside the rest");
+  SavedState main = Sample(Case(documents, "demo")["patch"]);
+  Check(Decodes(EncodeStateChunk(main), back, error) && !back.voiceOutput && back.outputMain == 0,
+        "a main's chunk carries no voice output section and reopens as a main");
+  SavedState badVoice = saved;
+  badVoice.outputVoice = 4;
+  Check(!Decodes(EncodeStateChunk(badVoice), back, error), "a voice output's voice out of range is refused");
+  SavedState badMain = saved;
+  badMain.outputMain = kMaxInstanceNumber + 1;
+  Check(!Decodes(EncodeStateChunk(badMain), back, error), "a main number past the last instance is refused");
+}
+
 static void a_chunk_from_the_422_stub_restores_as_nothing_saved()
 {
   const std::vector<uint8_t> stub = {'P', 'N', 'C', 'H', 1, 0, 0, 0, 0, 0, 0, 0};
@@ -674,6 +698,7 @@ int main()
     return 1;
   }
   a_saved_state_comes_back_with_every_section_intact(documents);
+  a_voice_outputs_link_survives_a_save_and_a_malformed_one_is_refused(documents);
   a_chunk_from_the_422_stub_restores_as_nothing_saved();
   a_corrupted_byte_anywhere_is_refused_by_the_checksum(documents);
   a_truncated_chunk_is_refused_at_every_length(documents);

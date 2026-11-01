@@ -105,6 +105,8 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
     HostTransport.h
     StateChunk.cpp
     StateChunk.h
+    VoiceLinks.cpp
+    VoiceLinks.h
     TestGenerator.h
     config.h
   UI WEBVIEW

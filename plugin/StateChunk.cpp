@@ -27,6 +27,8 @@ constexpr uint32_t kDoc = Tag('D', 'O', 'C', ' ');
 constexpr uint32_t kCtrl = Tag('C', 'T', 'R', 'L');
 constexpr uint32_t kParm = Tag('P', 'A', 'R', 'M');
 constexpr uint32_t kRunt = Tag('R', 'U', 'N', 'T');
+constexpr uint32_t kVout = Tag('V', 'O', 'U', 'T');  // #464
+constexpr size_t kVoutBytes = 8;
 constexpr size_t kHeadBytes = 12;
 constexpr size_t kCtrlBytes = 16;
 constexpr size_t kMaxParameters = 4096;  // far past #430's few dozen
@@ -120,6 +122,13 @@ std::vector<uint8_t> EncodeStateChunk(const SavedState& state)
   if (!state.runtime.empty())
     PutSection(payload, kRunt, state.runtime.data(), state.runtime.size());
 
+  if (state.voiceOutput)
+  {
+    std::vector<uint8_t> vout = {1, state.outputVoice, 0, 0};
+    PutU32(vout, state.outputMain);
+    PutSection(payload, kVout, vout.data(), vout.size());
+  }
+
   std::vector<uint8_t> out(kMagic, kMagic + 4);
   PutU32(out, kStateChunkVersion);
   PutU32(out, static_cast<uint32_t>(payload.size()));
@@ -206,7 +215,7 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     return false;
   }
 
-  bool seen[5] = {};
+  bool seen[6] = {};
   size_t at = 0;
   while (at < payloadSize)
   {
@@ -225,9 +234,9 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     }
     const uint8_t* p = payload + at;
     at += length;
-    const uint32_t known[5] = {kHead, kDoc, kCtrl, kParm, kRunt};
+    const uint32_t known[6] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout};
     int index = -1;
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < 6; i++)
       if (tag == known[i]) index = i;
     if (index < 0) continue;  // a later minor addition: skipped
     if (seen[index])
@@ -270,6 +279,18 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
         if (!std::isfinite(value)) { error = "a parameter value is not finite"; return false; }
         out.parameters.emplace_back(GetU32(p + 4 + 12 * i), value);
       }
+    }
+    else if (tag == kVout)
+    {
+      const uint32_t main = length == kVoutBytes ? GetU32(p + 4) : 0;
+      if (length != kVoutBytes || p[0] > 1 || p[1] > 3 || main > kMaxInstanceNumber)
+      {
+        error = "the voice output section is malformed";
+        return false;
+      }
+      out.voiceOutput = p[0] == 1;
+      out.outputVoice = p[1];
+      out.outputMain = main;
     }
     else  // kRunt
     {
@@ -403,6 +424,9 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
     }
     out.runtime = state.runtime;
   }
+  out.voiceOutput = state.voiceOutput;
+  out.outputMain = state.outputMain;
+  out.outputVoice = state.outputVoice;
   return true;
 }
 

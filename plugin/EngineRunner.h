@@ -89,6 +89,13 @@
 //   real time (offline: no budget; the host waits), and kPendingEvents
 //   deferred. Overload defers events to later blocks (counted as late), never
 //   drops one; kReleaseReserve slots are always left for note-offs.
+// - Voice outputs (#464, VoiceLinks.h): the same class runs a voice
+//   output's copy of its main's engine. SetVoiceFilter keeps one voice's
+//   notes and its channel's CCs (in Emit, before ownership); MirrorLive
+//   takes the main's controls as played; SetDetached and SetJoinAtRestart
+//   keep it silent, holding nothing, until it can start where the main's
+//   run started. A main's runner hands out PlayedLive, PanicsApplied and
+//   QueuedApplied for its outputs; none of it changes what a main plays.
 // - Ack semantics: a patch handed over here is in effect from the start of
 //   the process thread's next block (as panic is, EditorBridge.h).
 // - The saved runtime (#429's RUNT) is exported by the control side from
@@ -168,6 +175,21 @@ struct LiveControls
 constexpr uint32_t kFieldSelectedVoice = 1u << 10;
 constexpr uint32_t kParamFields = (1u << kHostParamCount) - 1u;
 constexpr uint32_t kAllLiveFields = kParamFields | kFieldSelectedVoice;
+
+/** Where one block played (#464): a main's, which its voice outputs read
+ *  to join only a run it starts too (EngineRunner::SetJoinGate). */
+struct BlockPosition
+{
+  bool playing = false;
+  bool restarted = false;  // a start, seek or loop jump at the first sample
+  double startBeat = 0.;   // TransportPlan::startBeat
+  double endBeat = 0.;     // TransportPlan::endBeat
+};
+
+/** The controls but the accent as one word (the seqlocks here and in
+ *  VoiceLinks.h): actions | muted << 4 | (solo + 1) << 8 | voice << 11. */
+uint32_t PackLive(const LiveControls& c);
+LiveControls UnpackLive(uint32_t word, double accent);
 
 /** Parameter `id`'s plain value in `c` (HostParams.h ranges). */
 inline int LivePlain(const LiveControls& c, uint32_t id)
@@ -329,6 +351,20 @@ public:
    */
   bool TakeHostChanges(LiveControls& values, uint32_t& fields);
   void SetSendModulationCCs(bool send);
+  /**
+   * A voice output's runner (#464, VoiceLinks.h): from the next block, only
+   * `voice`'s (0..3) note-ons and note-offs go out, and the CCs on `channel`
+   * (1..16, that voice's MIDI channel: the engine's CCs belong to no voice).
+   * `voice` -1 lets everything through (a main). Lock-free, any thread.
+   */
+  void SetVoiceFilter(int voice, int channel);
+  /**
+   * A voice output's runner (#464): an engine adopted while the host plays
+   * waits, silent, for the next start, seek or loop rather than starting
+   * where the host is, since the main started its run earlier and a start
+   * at another beat would play other notes. Set once, before the first patch.
+   */
+  void SetJoinAtRestart(bool join) { mJoinAtRestart.store(join, std::memory_order_relaxed); }
   /** Queues `step` if the transport is still at `epoch` at the next block. */
   void QueueStep(uint8_t step, uint64_t epoch);
   void RequestPanic();
@@ -405,6 +441,50 @@ public:
    *  every note at offset 0 and forgets the transport. */
   int ReleaseForBypass(MidiOut* out, int capacity);
   bool HasActiveEngine() const { return mActive != nullptr; }
+
+  // --- What a main hands its voice outputs (#464, VoiceLinks.h) -------------
+  /** The controls as played at the end of the last block. */
+  const LiveControls& PlayedLive() const { return mLive; }
+  bool SendsModulation() const { return mSendMod; }
+  /** +1 for every panic a block applied. */
+  uint64_t PanicsApplied() const { return mPanicsApplied; }
+  /** +1 for every queued step the engine took; the last one's step. */
+  uint64_t QueuedApplied() const { return mQueuedApplied; }
+  uint8_t LastQueuedStep() const { return mLastQueuedStep; }
+  /** Where the last block played (stopped: `playing` false). */
+  const BlockPosition& LastBlock() const { return mLastBlock; }
+  /**
+   * A voice output's runner (#464), before each Process: where its main's
+   * last block played (`valid` false: no main). A start, seek or loop at
+   * this block's first sample starts the engine only if the main makes it
+   * too; otherwise it stays silent until the next one. Its own transport
+   * reports a start or a jump the main never saw when it wasn't following
+   * the host (new, a main until now, or not processed for a while), and
+   * starting there would play other notes than the main's run. Order-free:
+   * a main that ran this block first restarted here or not; one that runs
+   * it next continues here only if its last block ended where this starts.
+   */
+  void SetJoinGate(const BlockPosition& main, bool valid)
+  {
+    mJoinGate = main;
+    mJoinGateValid = valid;
+  }
+  /**
+   * A voice output's runner: the main's controls as played, in place of
+   * its own, from this block on (call before Process). Mute and solo filter
+   * as they do in the main; actions, voice and accent reach the engine.
+   */
+  void MirrorLive(const LiveControls& live);
+  /**
+   * A voice output's runner (#464), before each Process: `detached` while
+   * it has no live main (none linked, missing, bypassed, or not yet fed).
+   * Detached, a block releases every held note at its start and plays
+   * nothing, starts included, while still following the transport.
+   * Attached again while the host plays, it stays silent until the next
+   * start, seek or loop (as SetJoinAtRestart); while stopped, it plays from
+   * the next start.
+   */
+  void SetDetached(bool detached) { mDetached = detached; }
 
 private:
   struct Pending
@@ -509,6 +589,9 @@ private:
   std::atomic<double> mPlayedAccent{20.};
   std::atomic<uint32_t> mHostFields{0};
   std::atomic<bool> mSendModulationCCs{false};
+  // voice outputs (#464): voice | (channel - 1) << 8, -1 none; join at restart
+  std::atomic<int32_t> mVoiceFilterWord{-1};
+  std::atomic<bool> mJoinAtRestart{false};
   std::atomic<uint64_t> mQueued{0};              // 0 none, else (epoch + 1) << 8 | step
   std::atomic<bool> mPanicRequested{false};
   std::atomic<bool> mResetRequested{false};
@@ -566,6 +649,16 @@ private:
   double mStepBeat = 0.;             // the beat mStep began on
   uint8_t mSilenced = 0;             // from mLive: muted voices, all but the solo
   bool mSendMod = false;
+  bool mDetached = false;            // SetDetached (#464)
+  bool mWasDetached = false;
+  int mFilterVoice = -1;             // SetVoiceFilter, taken at the block start
+  int mFilterChannel = 0;            // 0-based
+  uint64_t mPanicsApplied = 0;
+  uint64_t mQueuedApplied = 0;
+  uint8_t mLastQueuedStep = 0;
+  BlockPosition mLastBlock;          // a main's, for its outputs' join gate
+  BlockPosition mJoinGate;           // an output's: its main's (SetJoinGate)
+  bool mJoinGateValid = false;
   // note ownership (the AllOutDedupe port, see the invariants)
   uint32_t mSoundingTotal = 0;          // keys with an owner
   uint8_t mOwners[16][128] = {};        // owner bits per (channel, key)

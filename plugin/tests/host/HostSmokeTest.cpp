@@ -311,6 +311,7 @@ int main(int argc, char** argv)
     RunTransportChecks(*module, host, argv[3], documents);
     RunHostMidiChecks(*module, host, argv[3], documents);
     RunParameterChecks(*module, host, argv[3], documents);
+    RunVoiceOutputChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }
   if (argc >= 7) RunStateChecks(*module, host, argv[5], argv[6]);

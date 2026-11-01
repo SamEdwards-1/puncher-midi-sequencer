@@ -29,4 +29,5 @@ export const BROWSER_UI: PlatformUI = {
   settingsTabs: SETTINGS_TABS,
   instrumentLabels: true,
   hostTransport: false,
+  HostOutputs: null,
 }

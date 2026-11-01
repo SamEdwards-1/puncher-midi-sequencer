@@ -47,6 +47,13 @@
  *   `controls` message, which the editor adopts without sending anything
  *   back (no loop); native sends one only when the value differs from what
  *   it holds, so the host echoing an editor gesture reaches nobody.
+ * - Voice outputs (#464, plugin/VoiceLinks.h): an instance is a main (its
+ *   pattern, every voice out) or a voice output, which plays one voice of a
+ *   main it links to by instance number, so a DAW track can take that voice
+ *   alone. The editor asks with `voiceOutput`; native acks, then pushes
+ *   `outputs` (also in `ready`) whenever the role, the link's state or a
+ *   main's linked voices change. A voice output's editor is the small
+ *   VoiceOutputPanel, a main's shows its linked voices (LinkedVoices).
  * - Instruments: a patch's `voice.program` is opaque data kept for
  *   round-trips with the browser app. The plugin emits no program or bank
  *   changes for it and instantiates no instrument (issue #425).
@@ -101,6 +108,8 @@ export type BridgeCapability =
   | "hostParameters"
   /** `dragMidi`: a step dragged out of the editor as a .mid file the host takes */
   | "dragFiles"
+  /** `voiceOutput` and `outputs` (#464): mains and their voice outputs */
+  | "voiceOutputs"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -157,6 +166,40 @@ export type EditorMessage =
    * system drag of it (plugin/FileDrag.cpp) while the mouse is still down.
    */
   | { type: "dragMidi"; name: string; midi: string }
+  /**
+   * This instance's role (#464): a main, or a voice output playing `voice`
+   * of the main numbered `main` (null: none chosen yet). For a main, native
+   * keeps neither: its `outputs` then say main null, voice 0.
+   */
+  | {
+      type: "voiceOutput"
+      role: OutputRole
+      main: number | null
+      voice: VoiceIndex
+    }
+
+export type OutputRole = "main" | "voiceOutput"
+/** A voice output's link: playing, its main gone (or never there), or its
+ * main not playing (stopped, bypassed, or with no pattern yet). */
+export type LinkState = "linked" | "mainMissing" | "mainStopped"
+/** The highest instance number a voice output links to (StateChunk.h). */
+export const MAX_INSTANCE_NUMBER = 64
+
+/** This instance's role and links, as native pushes them (#464). */
+export interface OutputsInfo {
+  /** this instance's number, as host reports name it ("Puncher 2") */
+  instance: number
+  role: OutputRole
+  /** a voice output's main; null for none */
+  main: number | null
+  voice: VoiceIndex
+  /** a voice output's link; null for a main */
+  link: LinkState | null
+  /** a main's voices that a voice output plays, ascending */
+  linkedVoices: VoiceIndex[]
+  /** every main's number, ascending: what a voice output can link to */
+  mains: number[]
+}
 
 /** The largest .mid a `dragMidi` carries (EditorBridge.h kMaxDragBytes). */
 export const DRAG_MAX_MIDI_BYTES = 1024 * 1024
@@ -270,6 +313,8 @@ export interface ReadyMessage {
    * the input native held while no editor was open reaches it.
    */
   recording?: { armed: boolean; target: number }
+  /** this instance's role and links (#464; absent without "voiceOutputs") */
+  outputs?: OutputsInfo
 }
 
 export type NativeMessage =
@@ -314,6 +359,8 @@ export type NativeMessage =
   /** the controls as native holds them after the host automated one
    * (#430): adopted, never answered */
   | { type: "controls"; controls: NativeControls }
+  /** the role or links changed (#464) */
+  | { type: "outputs"; outputs: OutputsInfo }
   | {
       type: "error"
       requestId: number | null
@@ -425,6 +472,23 @@ const isInputEvent = (value: unknown) =>
   Number.isFinite(value.beat) &&
   isCount(value.epoch)
 
+const isInstance = (value: unknown): value is number =>
+  isCount(value) && value >= 1 && value <= MAX_INSTANCE_NUMBER + 1
+const isOutputs = (value: unknown): value is OutputsInfo =>
+  isObject(value) &&
+  isInstance(value.instance) &&
+  (value.role === "main" || value.role === "voiceOutput") &&
+  (value.main === null || isInstance(value.main)) &&
+  isVoice(value.voice) &&
+  (value.link === null ||
+    value.link === "linked" ||
+    value.link === "mainMissing" ||
+    value.link === "mainStopped") &&
+  Array.isArray(value.linkedVoices) &&
+  value.linkedVoices.every(isVoice) &&
+  Array.isArray(value.mains) &&
+  value.mains.every(isInstance)
+
 /**
  * `message` as a NativeMessage, or null when it isn't one. Native is
  * trusted code, but a malformed message must not reach the stores: one
@@ -447,7 +511,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
           (isObject(m.recording) &&
             typeof m.recording.armed === "boolean" &&
             isCount(m.recording.target) &&
-            m.recording.target <= 63))
+            m.recording.target <= 63)) &&
+        (m.outputs === undefined || isOutputs(m.outputs))
         ? (m as unknown as ReadyMessage)
         : null
     case "ack":
@@ -490,6 +555,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
         : null
     case "controls":
       return isControls(m.controls) ? (m as unknown as NativeMessage) : null
+    case "outputs":
+      return isOutputs(m.outputs) ? (m as unknown as NativeMessage) : null
     case "error":
       return (m.requestId === null || isCount(m.requestId)) &&
         typeof m.code === "string" &&

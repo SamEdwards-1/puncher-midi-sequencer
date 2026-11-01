@@ -34,6 +34,10 @@
 //            stop (exported from the engine EngineRunner lends while the
 //            host is stopped), so a save while playing carries the last
 //            stopped state; absent before the first export.
+//     'VOUT' (optional, 8 bytes, #464): u8 role (1 = a voice output; the
+//            section is absent for a main), u8 voice (0..3), u16 0, u32 the
+//            main's instance number (0 none, else 1..kMaxInstanceNumber).
+//            An older build skips it and opens the instance as a main.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -68,6 +72,8 @@ constexpr size_t kMaxDocumentBytes = MIDISEQ_MAX_FILE_BYTES;
 constexpr size_t kMaxRuntimeBytes = 4u * 1024u * 1024u;
 constexpr size_t kMaxPayloadBytes = kMaxDocumentBytes + kMaxRuntimeBytes + 64u * 1024u;
 constexpr size_t kChunkHeaderBytes = 16;
+// Host-report instance numbers a voice output can link to (#464, VoiceLinks.h).
+constexpr uint32_t kMaxInstanceNumber = 64;
 
 /** What a chunk carries, decoded but not yet prepared. */
 struct SavedState
@@ -78,6 +84,10 @@ struct SavedState
   BridgeControls controls;
   std::vector<std::pair<uint32_t, double>> parameters;
   std::vector<uint8_t> runtime;  // MSQB restore message; empty: none
+  // VOUT (#464): a voice output linked to main `outputMain`'s voice
+  bool voiceOutput = false;
+  uint32_t outputMain = 0;
+  uint8_t outputVoice = 0;
 };
 
 /** The chunk bytes for `state` (header and payload). */
@@ -121,6 +131,9 @@ struct PreparedRestore
   MidiseqPatch* patch = nullptr;        // null without a document
   MidiseqSnapshot* snapshot = nullptr;  // null without a runtime section
   std::vector<uint8_t> runtime;         // the RUNT bytes `snapshot` came from
+  bool voiceOutput = false;             // VOUT (#464), as SavedState
+  uint32_t outputMain = 0;
+  uint8_t outputVoice = 0;
 };
 
 /**
