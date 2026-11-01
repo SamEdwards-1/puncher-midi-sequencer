@@ -10,7 +10,7 @@ import {
   modulationForCC,
   NOTES_PER_STEP,
   PatchJSON,
-  paceBeats,
+  patchPaceLength,
   removeEnvelope,
   StepIndex,
   setJump,
@@ -281,7 +281,7 @@ const editEnvelopes = (
     }
 
     // kept, as the envelope editor keeps them, for a pace that grows
-    const beats = paceBeats(stepPace(patch, index))
+    const beats = patchPaceLength(patch, stepPace(patch, index))
     if (points?.some((point) => point.time > beats)) {
       warnings.push(
         `Step ${index + 1}'s envelope for ${lane} has points past the step's end at beat ${beats}; they play only if the step gets longer`,

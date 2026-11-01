@@ -1,6 +1,6 @@
 import { createDefaultJump } from "../entities/defaults"
 import { stepPace } from "../entities/modulation"
-import { paceBeats } from "../entities/paces"
+import { patchPaceLength } from "../entities/signatures"
 import { PatchJSON, StepIndex, StepJSON, VoiceIndex } from "../entities/types"
 import { DEFAULT_ACCENT_AMOUNT } from "../entities/velocity"
 import {
@@ -157,7 +157,8 @@ const alone = (
   options: { seed: number; accentAmount?: number },
   factory: EngineFactory,
 ): StepWindow => {
-  const length = paceBeats(stepPace(patch, step))
+  // from the song's start, where the engine below plays it
+  const length = patchPaceLength(patch, stepPace(patch, step))
   const engine = factory(oneStepPatch(patch, step), options)
   engine.start(0)
   try {

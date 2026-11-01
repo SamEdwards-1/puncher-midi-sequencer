@@ -1,7 +1,8 @@
 // Sync terminology has an English fallback while guide translations catch up.
 const en = {
-  "sequencer-clock-counter": "Elapsed measures and beats (4/4)",
-  "sequencer-clock-counter-value": "Measure {measure}, beat {beat} (4/4)",
+  "sequencer-clock-counter": "Position in bars, beats and sixteenths (4/4)",
+  "sequencer-clock-counter-value":
+    "Bar {measure}, beat {beat}, sixteenth {sixteenth} (4/4)",
   "sequencer-sync-send-transport": "Send Start / Stop / Continue",
   "sequencer-sync-send-position": "Send song position on start and resume",
   "sequencer-sync-follow-transport": "Follow MIDI transport",

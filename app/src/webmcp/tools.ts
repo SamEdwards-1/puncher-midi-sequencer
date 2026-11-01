@@ -1,6 +1,6 @@
 import { clearPatch, EngineActions, MAX_STEPS, PatchJSON } from "@midiseq/core"
+import type { AppStore } from "../stores/AppStore"
 import { portName } from "../stores/MIDIDeviceStore"
-import type RootStore from "../stores/RootStore"
 import { describePatch, describeStep, soundStatus } from "./describe"
 import {
   InputError,
@@ -68,7 +68,7 @@ const times = (what: string) =>
  * and dots from 1, as the app shows them.
  */
 export const createTools = (
-  stores: RootStore,
+  stores: AppStore,
   view: ToolView,
 ): ModelContextTool[] => {
   const {

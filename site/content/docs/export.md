@@ -7,7 +7,7 @@ order: 14
 
 ## Export the sequence as MIDI {#export-midi}
 
-Choose **File → Export MIDI…**. Select the voices and CCs, choose separate tracks or a single track, and set the number of passes. The preview reports the length in steps, bars, and time.
+Choose **File → Export MIDI…**. Select the voices and CCs, choose a single track (the default) or separate tracks, and set the number of passes. The preview reports the length in steps, bars, and time.
 
 Each voice keeps its MIDI channel and instrument setting. Separate tracks put each voice on its own track and CCs on another. The export is computed silently without sending notes to your outputs.
 

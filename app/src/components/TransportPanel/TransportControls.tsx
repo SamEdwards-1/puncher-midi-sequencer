@@ -10,13 +10,21 @@ import { useRecorder } from "../../hooks/useRecorder"
 import { useSelectedStep } from "../../hooks/useSequencerView"
 import { useStores } from "../../hooks/useStores"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
+import { usePlatformUI } from "../../platform/PlatformUI"
 import { ToolbarButton, ToolbarButtonProps } from "../ui/Button"
 import { cn } from "../ui/cn"
-import { PauseIcon, PlayIcon, RecordIcon, StopIcon } from "../ui/mdi"
+import {
+  AlertOutlineIcon,
+  PauseIcon,
+  PlayIcon,
+  RecordIcon,
+  StopIcon,
+} from "../ui/mdi"
 import { Stepper } from "../ui/Stepper"
 import { Tooltip } from "../ui/Tooltip"
 import { ClockCounter } from "./ClockCounter"
 import { PlayStepIcon } from "./PlayStepIcon"
+import { SignatureControl } from "./SignatureControl"
 import { StopStepIcon } from "./StopStepIcon"
 
 /**
@@ -45,7 +53,8 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   compact = false,
   phone = false,
 }) => {
-  const { isPlaying, isPaused, play, pause, stop } = usePlayer()
+  const { isPlaying, isPaused, play, pause, stop, panic } = usePlayer()
+  const { hostTransport, HostOutputs } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
   const localized = useLocalization()
@@ -53,6 +62,8 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const tempo = usePatchSelector((patch) => patch.tempo)
   const size = usePatchSelector((patch) => patch.size)
   const { player, recorder, midiTransport } = useStores()
+  // inside a host, the host's signature plays (#457): shown, not edited
+  const hostSignature = useMobxGetter(player, "hostMeter")
   const { clock } = useMIDIDevice()
   const syncStatus = useMobxGetter(midiTransport, "status")
   const [selected] = useSelectedStep()
@@ -65,8 +76,41 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   return (
     <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
       <ClockCounter phone={phone} />
+      {hostTransport && (
+        // read only: the host's Play is the only one that starts it (#451)
+        <Tooltip content={localized["sequencer-host-transport"]}>
+          <output
+            aria-label={localized["sequencer-host-transport"]}
+            className="flex items-center gap-1 text-body text-fg-secondary"
+          >
+            {isPlaying ? <PlayIcon size={16} /> : <StopIcon size={16} />}
+            {/* a phone's bar has no room for the words at 320 px: icon
+                only, the state still read out */}
+            <span className={cn(phone && "sr-only")}>
+              {
+                localized[
+                  isPlaying
+                    ? "sequencer-host-playing"
+                    : "sequencer-host-stopped"
+                ]
+              }
+            </span>
+          </output>
+        </Tooltip>
+      )}
+      {/* Stop's place: all notes off through the host's MIDI out (R6) */}
+      {hostTransport && (
+        <TransportButton
+          compact={compact}
+          icon={<AlertOutlineIcon size={16} />}
+          label={localized["sequencer-all-notes-off"]}
+          onClick={panic}
+        />
+      )}
+      {/* a phone's bar has no room for it at 320 px */}
+      {HostOutputs !== null && !phone && <HostOutputs />}
       {/* to Play's left, so Play stays where it was */}
-      {isPlaying && (
+      {!hostTransport && isPlaying && (
         <TransportButton
           compact={compact}
           icon={<StopIcon size={16} />}
@@ -74,15 +118,17 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           onClick={stop}
         />
       )}
-      <TransportButton
-        compact={compact}
-        icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
-        label={localized[running ? "sequencer-pause" : "sequencer-play"]}
-        active={running}
-        stateInLabel
-        disabled={clock.followTempo && clock.followTransport && !running}
-        onClick={running ? pause : () => play(step)}
-      />
+      {!hostTransport && (
+        <TransportButton
+          compact={compact}
+          icon={running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+          label={localized[running ? "sequencer-pause" : "sequencer-play"]}
+          active={running}
+          stateInLabel
+          disabled={clock.followTempo && clock.followTransport && !running}
+          onClick={running ? pause : () => play(step)}
+        />
+      )}
       {/* sounds the step selected as Audition step's copy of it does; off
           while the sequence plays, as auditioning is. A phone's bar drops
           it then, Stop taking its room, so the bar is no wider playing */}
@@ -160,6 +206,11 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           />
         )}
       </div>
+      {/* the song's time signature (#457); a phone's bar drops it while
+          playing, as it does Play step, so the bar is no wider then */}
+      {!(phone && isPlaying) && (
+        <SignatureControl phone={phone} host={hostSignature} />
+      )}
     </div>
   )
 }

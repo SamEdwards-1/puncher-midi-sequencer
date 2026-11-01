@@ -7,7 +7,8 @@ import {
   noteNumberToName,
   PatchJSON,
   PatternStepJSON,
-  paceBeats,
+  patchMeter,
+  patchPaceLength,
   playedVelocity,
   shownAccent,
   stepPace,
@@ -55,13 +56,13 @@ import {
 } from "../../hooks/useSequencerView"
 import { useStepPreview } from "../../hooks/useStepPreview"
 import { useStores } from "../../hooks/useStores"
-import { instrumentName } from "../../localize/instrument"
 import {
   Format,
   Localized,
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { useVoiceLabel } from "../../platform/PlatformUI"
 import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
 import { positionLabel } from "../StepEditor/rulerView"
@@ -239,7 +240,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const [step] = useSelectedStep()
   // how long the step in the editor lasts, in beats, as the roll has it
   const stepBeats = usePatchSelector(
-    (patch) => paceBeats(stepPace(patch, step)),
+    (patch) => patchPaceLength(patch, stepPace(patch, step)),
     [step],
   )
   // the step the bands are for: the one playing, or the one in the editor
@@ -254,12 +255,15 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
       const reachIn = (patch: PatchJSON, voice: VoiceIndex) => {
         const landed = modulatedVoice(patch, voice, bandStep, 0)
         const pace = stepPace(patch, bandStep)
+        // a step on its own is timed from the song's start (signatures.ts)
+        const bar = patchMeter(patch)[0].length
         return {
-          reach: dotsPerStep(pace, landed.pace, landed.patternLength),
+          reach: dotsPerStep(pace, landed.pace, landed.patternLength, bar),
           patternLength: landed.patternLength,
-          cycles: cyclesPerStep(pace, landed.pace, landed.patternLength),
+          cycles: cyclesPerStep(pace, landed.pace, landed.patternLength, bar),
           // how long a dot lasts, as a share of the step
-          dotLength: paceBeats(landed.pace) / paceBeats(pace),
+          dotLength:
+            patchPaceLength(patch, landed.pace) / patchPaceLength(patch, pace),
         }
       }
       const patch = shown(actual)
@@ -302,7 +306,8 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             patch,
             pointedNoteDot.voice,
             step,
-            pointedNoteDot.start * paceBeats(stepPace(patch, step)),
+            pointedNoteDot.start *
+              patchPaceLength(patch, stepPace(patch, step)),
           ).pace,
     [step, pointedNoteDot],
   )
@@ -319,6 +324,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   }
   const { exportPatterns, importPatterns } = usePatternFileActions()
   const localized = useLocalization()
+  const voiceLabel = useVoiceLabel()
   const format = useFormat()
   // what a closed voice's dot does, and that a dot is past its pattern's
   // end, described once for all of them
@@ -1144,7 +1150,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
             voice={settingsOf}
             title={format("sequencer-voice-name", {
               voice: settingsOf + 1,
-              instrument: instrumentName(localized, voices[settingsOf].program),
+              instrument: voiceLabel(voices[settingsOf]),
             })}
             summary={summaryOf(settingsOf)}
             closeLabel={localized["sequencer-voice-settings-close"]}

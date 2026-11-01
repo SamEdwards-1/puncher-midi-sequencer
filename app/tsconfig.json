@@ -6,5 +6,5 @@
     // the theme utility runs under Node, which needs the .ts in its imports
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*", "scripts/**/*", ".storybook/**/*", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src/**/*", "scripts/**/*", ".storybook/**/*", "vite.config.ts", "vite.plugin.config.ts", "vitest.config.ts"]
 }

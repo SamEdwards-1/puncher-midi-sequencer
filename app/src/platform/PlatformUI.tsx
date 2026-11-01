@@ -1,0 +1,78 @@
+/**
+ * The UI a platform adds to the shared editor: slots the shared components
+ * render when filled. The browser fills them from platform/browserUI.tsx;
+ * the plugin editor leaves them empty, so the synth, SoundFont and audio
+ * export UI never enters its module graph (a lazy import still would — its
+ * chunk is emitted). Hiding controls behind a flag is not enough: the plugin
+ * bundle check (app/scripts/pluginBundleCheck.ts) rejects the modules.
+ *
+ * Guard: never give the context a default that imports browser UI — every
+ * shared component reads this, so the default would pull it into the plugin.
+ */
+import { VoiceIndex } from "@midiseq/core"
+import { createContext, FC, useCallback, useContext } from "react"
+import { instrumentName } from "../localize/instrument"
+import { useFormat, useLocalization } from "../localize/useLocalization"
+import { SETTINGS_TABS, SettingsTab } from "../stores/SettingsTabStore"
+
+export interface InstrumentFieldProps {
+  voiceIndex: VoiceIndex
+  layout: "strip" | "panel" | "sheet"
+}
+
+export interface PlatformUI {
+  /** the voice's GM instrument picker and synth mute */
+  readonly InstrumentField: FC<InstrumentFieldProps> | null
+  /** Settings → SoundFont */
+  readonly SoundFontSettings: FC | null
+  /** File → Render Audio */
+  readonly RenderAudioDialog: FC<{ onClose: () => void }> | null
+  /** the settings dialog's tabs, in order */
+  readonly settingsTabs: readonly SettingsTab[]
+  /**
+   * Whether a voice is named by its General MIDI instrument ("Violin"), which
+   * only means something where the built-in synth plays it; otherwise by its
+   * MIDI channel ("ch 1").
+   */
+  readonly instrumentLabels: boolean
+  /**
+   * Whether playback follows a host's transport the editor can't start (a
+   * VST3 plug-in can't press the DAW's Play; native rejects transport
+   * commands, #451): the transport bar then shows the host's state, read
+   * only, in place of Play and Pause, with All notes off in Stop's place.
+   */
+  readonly hostTransport: boolean
+  /**
+   * The plugin's voice outputs (#464), beside the host's transport state: a
+   * main's linked voices and the switch to being a voice output.
+   */
+  readonly HostOutputs: FC | null
+}
+
+/** No audio UI: what the plugin editor shows, and the context's default. */
+export const NO_AUDIO_UI: PlatformUI = {
+  InstrumentField: null,
+  SoundFontSettings: null,
+  RenderAudioDialog: null,
+  settingsTabs: SETTINGS_TABS.filter((tab) => tab !== "soundfont"),
+  instrumentLabels: false,
+  hostTransport: false,
+  HostOutputs: null,
+}
+
+export const PlatformUIContext = createContext<PlatformUI>(NO_AUDIO_UI)
+export const usePlatformUI = () => useContext(PlatformUIContext)
+
+/** A voice's name after its number: its instrument, or its MIDI channel. */
+export const useVoiceLabel = () => {
+  const { instrumentLabels } = usePlatformUI()
+  const localized = useLocalization()
+  const format = useFormat()
+  return useCallback(
+    (voice: { program: number; channel: number }) =>
+      instrumentLabels
+        ? instrumentName(localized, voice.program)
+        : format("sequencer-channel-short", { channel: voice.channel }),
+    [instrumentLabels, localized, format],
+  )
+}

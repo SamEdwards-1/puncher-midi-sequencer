@@ -1,0 +1,277 @@
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+import { opened } from "../test/dialogs"
+import { immediateStepWork } from "../test/fakes"
+import { stepName } from "../test/names"
+import { voiceSettings } from "../test/voices"
+import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
+import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
+import { BridgeCapability, connect, OutputsInfo } from "./nativeBridge"
+import { pluginUI } from "./pluginUI"
+import { PluginEditor } from "./startEditor"
+
+let store: PluginStore | null = null
+let bridge: FakeNativeBridge | null = null
+afterEach(() => {
+  store?.dispose()
+  bridge?.dispose()
+  store = null
+  bridge = null
+})
+
+const renderEditor = async ({
+  capabilities = FAKE_CAPABILITIES,
+  outputs,
+  ...options
+}: PluginStoreOptions & {
+  capabilities?: BridgeCapability[]
+  outputs?: Partial<OutputsInfo>
+} = {}) => {
+  bridge = new FakeNativeBridge({
+    capabilities,
+    outputs,
+    deliver: (run) => run(),
+    setInterval: () => null,
+    clearInterval: () => {},
+  })
+  const handshake = await connect(bridge)
+  if (!handshake.ok) throw new Error("no handshake")
+  store = new PluginStore(handshake.connection, { storage: null, ...options })
+  store.init()
+  render(
+    <PluginEditor
+      store={store}
+      ui={pluginUI(handshake.connection, store.voiceOutputs)}
+    />,
+  )
+  return { store, bridge }
+}
+
+describe("the plugin editor", () => {
+  it("has no voice instrument picker or synth mute", async () => {
+    await renderEditor()
+    const settings = voiceSettings(1)
+    // the voice's musical settings are still there
+    expect(settings.getByLabelText("Channel")).toBeInTheDocument()
+    expect(settings.queryByLabelText("Instrument")).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "Mute the built-in synth" }),
+    ).toBeNull()
+  })
+
+  it("names voices by MIDI channel, not by a GM instrument nothing plays", async () => {
+    await renderEditor()
+    // the first patch's first voice is a violin in the browser
+    expect(screen.queryByText("Violin")).toBeNull()
+    expect(
+      screen.getByRole("button", { name: /^1 ch \d+, select voice$/ }),
+    ).toBeInTheDocument()
+  })
+
+  it("doesn't warn that Web MIDI is missing or nothing is routed", async () => {
+    await renderEditor()
+    expect(screen.queryByText(/support Web MIDI/)).toBeNull()
+    expect(screen.queryByText(/Nothing is routed|no output/i)).toBeNull()
+  })
+
+  // WebView2 can't carry a DownloadURL file out of the page, so the drag
+  // goes over the bridge and native starts the system drag
+  it("drags a step out through native, not the page's DownloadURL", async () => {
+    const { bridge, store } = await renderEditor({
+      stepWork: immediateStepWork(),
+    })
+    act(() => {
+      store.sequencerStore.patch.steps[0].notes = [60]
+    })
+    const step = screen.getByRole("button", { name: stepName(1) })
+    fireEvent.pointerEnter(step)
+    await act(async () => {})
+    const data = new Map<string, string>()
+    const started = fireEvent.dragStart(step, {
+      dataTransfer: {
+        effectAllowed: "all",
+        setData: (type: string, value: string) => data.set(type, value),
+      },
+    })
+    expect(started).toBe(false)
+    expect(data.has("DownloadURL")).toBe(false)
+    expect(bridge.drags).toHaveLength(1)
+    expect(bridge.drags[0].name).toMatch(/step 1\.mid$/)
+    expect(bridge.drags[0].bytes).toBeGreaterThan(14)
+  })
+
+  // native refuses a name over 120 bytes, a leading dot or a control
+  // character, and a refused drag does nothing at all
+  it("drags a step whose patch name native would refuse as a file name", async () => {
+    const { bridge, store } = await renderEditor({
+      stepWork: immediateStepWork(),
+    })
+    act(() => {
+      store.sequencerStore.patch.name = `.${"Velvet\tHeron ".repeat(20)}`
+      store.sequencerStore.patch.steps[0].notes = [60]
+    })
+    const step = screen.getByRole("button", { name: stepName(1) })
+    fireEvent.pointerEnter(step)
+    await act(async () => {})
+    fireEvent.dragStart(step, {
+      dataTransfer: { effectAllowed: "all", setData: () => {} },
+    })
+    expect(bridge.drags).toHaveLength(1)
+    expect(bridge.drags[0].name).toMatch(/^Velvet-Heron .* step 1\.mid$/)
+    expect(new TextEncoder().encode(bridge.drags[0].name).length).toBeLessThan(
+      121,
+    )
+  })
+
+  it("has no audio export in the File menu", async () => {
+    await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "File" }))
+    expect(
+      screen.getByRole("menuitem", { name: "Export MIDI…" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Render Audio…" })).toBeNull()
+  })
+
+  // #431's absence check, at the surface a user reads: every menu the top bar
+  // opens and every Settings tab, as text, labels and tooltips. The bundle
+  // still carries the shared i18n catalogs' synth strings (never rendered);
+  // scripts/vst3/absence.mjs checks the files and the DLL.
+  it("shows no SoundFont, synth or audio-render text in any menu or Settings tab", async () => {
+    await renderEditor()
+    const seen: string[] = []
+    const read = () => {
+      seen.push(document.body.textContent ?? "")
+      for (const el of document.querySelectorAll("[aria-label],[title]"))
+        seen.push(
+          `${el.getAttribute("aria-label") ?? ""} ${el.getAttribute("title") ?? ""}`,
+        )
+    }
+    read()
+    const menus = screen
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-haspopup") === "menu")
+    expect(menus.length).toBeGreaterThan(0)
+    for (const menu of menus) {
+      fireEvent.click(menu)
+      read()
+      fireEvent.keyDown(document.body, { key: "Escape" })
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    const dialog = await opened("Settings")
+    const tabs = [...dialog.querySelectorAll("nav button")] as HTMLElement[]
+    expect(tabs.length).toBeGreaterThan(1)
+    for (const tab of tabs) {
+      fireEvent.click(tab)
+      read()
+    }
+    const forbidden =
+      /sound ?font|\bsynth|render(ing)? audio|audio (export|render)|\bwav\b|\bmp3\b|general midi/i
+    expect(
+      seen
+        .filter((text) => forbidden.test(text))
+        .map((t) => t.match(forbidden)?.[0]),
+    ).toEqual([])
+  })
+
+  it("plays through native where native runs the transport", async () => {
+    const { store, bridge } = await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "Play" }))
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({ type: "transport", command: "play" }),
+    )
+    expect(store.player.isPlaying).toBe(true)
+  })
+
+  // #451: the VST3 plug-in rejects transport commands (it can't start the
+  // host), so its Play button did nothing; and it had no panic control (R6)
+  it("doesn't offer a Play button that can't start the host", async () => {
+    const { bridge } = await renderEditor({
+      capabilities: FAKE_CAPABILITIES.filter(
+        (each) => each !== "transportCommands",
+      ),
+    })
+    expect(
+      screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
+    ).toBeNull()
+    expect(
+      screen.getByRole("status", { name: /press Play in your DAW/ }),
+    ).toHaveTextContent("Host stopped")
+    fireEvent.click(screen.getByRole("button", { name: "All notes off" }))
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({ type: "panic" }),
+    )
+  })
+})
+
+// #464: each voice on its own DAW track, through linked voice outputs
+describe("voice outputs", () => {
+  it("shows a main which of its voices a voice output plays", async () => {
+    const { bridge } = await renderEditor()
+    expect(
+      screen.getByRole("button", { name: /voice outputs: none/ }),
+    ).toBeInTheDocument()
+    // a voice output elsewhere in the set links to voices 1 and 3
+    act(() => bridge.setOutputs({ linkedVoices: [0, 2] }))
+    expect(
+      screen.getByRole("button", { name: "Puncher 1 · voice outputs: 1, 3" }),
+    ).toBeInTheDocument()
+  })
+
+  it("becomes a voice output of another main, then a main again", async () => {
+    const { bridge } = await renderEditor({
+      outputs: { instance: 2, mains: [1, 2] },
+    })
+    fireEvent.click(screen.getByRole("button", { name: /voice outputs: none/ }))
+    fireEvent.click(
+      screen.getByRole("menuitem", {
+        name: "Use this instance as a voice output",
+      }),
+    )
+    // never its own main: the first other one, voice 1
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({
+        type: "voiceOutput",
+        role: "voiceOutput",
+        main: 1,
+        voice: 0,
+      }),
+    )
+    // the panel in the sequencer's place, showing what native answered
+    expect(
+      screen.getByRole("heading", { name: "Puncher 2: voice output" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: stepName(1) })).toBeNull()
+    expect(screen.getByLabelText("Main")).toHaveValue("1")
+    expect(screen.getByRole("status")).toHaveTextContent("Main stopped")
+    fireEvent.click(screen.getByRole("button", { name: "Use as a main" }))
+    expect(screen.queryByRole("heading", { name: /voice output/ })).toBeNull()
+    expect(
+      screen.getByRole("button", { name: stepName(1) }),
+    ).toBeInTheDocument()
+  })
+
+  it("opens a voice output's editor as the panel, linked as native saved it", async () => {
+    const { bridge } = await renderEditor({
+      outputs: {
+        instance: 3,
+        role: "voiceOutput",
+        main: 1,
+        voice: 2,
+        link: "linked",
+        mains: [1, 2],
+      },
+    })
+    expect(screen.getByLabelText("Voice")).toHaveValue("2")
+    expect(screen.getByRole("status")).toHaveTextContent("Linked")
+    // another voice of the same main: a request, shown once native answers
+    fireEvent.change(screen.getByLabelText("Voice"), { target: { value: "3" } })
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({ type: "voiceOutput", main: 1, voice: 3 }),
+    )
+    expect(screen.getByLabelText("Voice")).toHaveValue("3")
+    // its main deleted: the link says so, and the main stays chosen
+    act(() => bridge.setOutputs({ mains: [2], link: "mainMissing" }))
+    expect(screen.getByRole("status")).toHaveTextContent("Main missing")
+    expect(screen.getByLabelText("Main")).toHaveValue("1")
+  })
+})

@@ -1,0 +1,12 @@
+# Puncher host parameters, frozen for release (#430; plugin/HostParams.h). Append only:
+# id	name	kind	min	max	default	units
+0	Hold	toggle	0	1	0	
+1	Sync	toggle	0	1	0	
+2	Flip	toggle	0	1	0	
+3	Transpose	toggle	0	1	0	
+4	Mute 1	toggle	0	1	0	
+5	Mute 2	toggle	0	1	0	
+6	Mute 3	toggle	0	1	0	
+7	Mute 4	toggle	0	1	0	
+8	Solo	list	0	4	0	
+9	Accent	integer	1	64	20	vel

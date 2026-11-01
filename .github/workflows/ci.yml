@@ -1,7 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main, 'rust-threads*']
+    # feature/vst3-plugin: only so vst3-windows runs on the plug-in branch's
+    # pushes (merged lanes); `check` skips them, as before this was added.
+    branches: [main, 'rust-threads*', feature/vst3-plugin]
   pull_request:
 permissions:
   contents: read
@@ -12,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/feature/vst3-plugin'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,3 +53,9 @@ jobs:
         env:
           VITE_BATCH_ENGINE: wasm
           VITE_PLAYBACK_ENGINE: wasm
+  # The VST3 plug-in's Windows build, tests and package (#432). Windows
+  # minutes cost double on this private repo, so it runs for pushes, PRs into
+  # the plug-in branch and that branch's PR into main, not every browser PR.
+  vst3-windows:
+    if: github.event_name == 'push' || github.base_ref == 'feature/vst3-plugin' || github.head_ref == 'feature/vst3-plugin'
+    uses: ./.github/workflows/vst3-windows.yml
