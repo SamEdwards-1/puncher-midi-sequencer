@@ -47,6 +47,7 @@ const parseAmount = (text: string) => {
 }
 
 const GeneralSettings: FC = () => {
+  const { AuditionSettings } = usePlatformUI()
   const { accentAmount, setAccentAmount } = useAccentAmount()
   const { setLanguage, actionKeys, setActionKeys } = useSettings()
   // the browser's until one is chosen here
@@ -101,6 +102,7 @@ const GeneralSettings: FC = () => {
           <Localized name="sequencer-action-keys-note" />
         </p>
       </div>
+      {AuditionSettings !== null && <AuditionSettings />}
     </div>
   )
 }

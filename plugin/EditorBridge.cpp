@@ -32,6 +32,10 @@ const char* const kCapabilities[] = {
   // #464: the instance is a main or a voice output (`voiceOutput`), and
   // native pushes the links as `outputs` (VoiceLinks.h)
   "voiceOutputs",
+  // #466: an audition's sound, rendered by the editor and sent a chunk at a
+  // time through the shared buffer's slots (`auditionAudio`), plays on the
+  // stereo output; `auditionMidi` says whether it also goes out as MIDI
+  "auditionAudio",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -282,6 +286,9 @@ void EditorBridge::Disconnect()
   // a closed page's drag isn't started after it (OnIdle takes drags)
   mDragPending = false;
   mDrag = {};
+  // the editor closing ends an audition's sound (faded), and no chunk of
+  // it can come any more (#466)
+  if (mAudition) mAudition->Cut();
 }
 
 bool EditorBridge::TakeOutputRequest(OutputRequest& out)
@@ -375,6 +382,7 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   mResyncedAt = -1;
   mConnected = speaks;
   mSession = speaks ? NewSessionToken(mSessions) : std::string();
+  if (mAudition) mAudition->Cut();  // a new page: the old one's audition is over (#466)
 
   Json ready = Json::object();
   ready["type"] = "ready";
@@ -569,6 +577,24 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
+  else if (type == "auditionMidi")
+  {
+    // #466: kept, and saved, for the editor to read back; the editor decides
+    // which events a previewStep carries, so native plays what it is sent
+    const Json* send = field("send");
+    if (!send || !send->is_boolean())
+    {
+      Reject(requestId, "malformed", "send must be a boolean", out);
+      return;
+    }
+    mControls.auditionMidi = send->get<bool>();
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
+  }
+  else if (type == "auditionAudio")
+  {
+    HandleAuditionAudio(body, requestId, out);
+  }
   else if (type == "panic")
   {
     // in effect from the process thread's next block (PuncherDev)
@@ -616,6 +642,9 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     const Json* step = field("step");
     const Json* length = field("lengthBeats");
     const Json* events = field("events");
+    // #466: the audition whose sound follows in `auditionAudio` chunks;
+    // absent or null for a MIDI-only one
+    const Json* audio = field("audio");
     std::vector<MidiseqEvent> parsed;
     std::string why;
     if (!step || !IsIndex(*step, kMaxSteps))
@@ -623,6 +652,8 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     else if (!length || !IsFiniteNumber(*length) || length->get<double>() <= 0. ||
              length->get<double>() > EngineRunner::kMaxAuditionBeats)
       Reject(requestId, "malformed", "lengthBeats must be over 0 and at most 64", out);
+    else if (audio && !audio->is_null() && !(IsCount(*audio) && Count(*audio) > 0))
+      Reject(requestId, "malformed", "audio must be null or a positive integer", out);
     else if (events && events->is_array() &&
              events->size() > static_cast<size_t>(EngineRunner::kMaxAuditionEvents))
       Reject(requestId, "limit", "An audition holds at most 512 events", out);
@@ -635,6 +666,8 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
       // played from the next block, only while the host transport is
       // stopped (and only if the host calls process then: L6)
       mRunner->SubmitAudition(parsed.data(), static_cast<int>(parsed.size()), length->get<double>());
+      // another audition ends the sound of the last one (faded)
+      if (mAudition) mAudition->Begin(audio && !audio->is_null() ? Count(*audio) : 0);
       mCounters.accepted++;
       out.push_back(Ack(requestId));
     }
@@ -701,6 +734,7 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
   else if (type == "stopPreview")
   {
     if (mRunner) mRunner->StopAudition();
+    if (mAudition) mAudition->Cut();
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
@@ -795,6 +829,58 @@ std::string EditorBridge::ControlsMessage() const
 }
 
 // === Patches ================================================================
+
+// One chunk of an audition's sound (#466): {audition (the previewStep's
+// `audio`), slot 0..kAuditionSlots-1, at (its first frame in the clip),
+// frames 1..kAuditionSlotFrames, total (the clip's frames), sampleRate}.
+// The samples are the slot's first `frames` interleaved stereo frames, read
+// from the shared buffer before the ack: the editor reuses the slot only
+// once this message is answered, ack or error.
+void EditorBridge::HandleAuditionAudio(const Json& body, const Json& requestId, std::vector<std::string>& out)
+{
+  const auto get = [&](const char* key) -> const Json* {
+    const auto it = body.find(key);
+    return it == body.end() ? nullptr : &*it;
+  };
+  const Json* audition = get("audition");
+  const Json* slot = get("slot");
+  const Json* at = get("at");
+  const Json* frames = get("frames");
+  const Json* total = get("total");
+  const Json* rate = get("sampleRate");
+  if (!audition || !IsCount(*audition) || Count(*audition) == 0 || !slot ||
+      !IsIndex(*slot, kAuditionSlots) || !at || !IsCount(*at) || !frames || !IsCount(*frames) ||
+      Count(*frames) == 0 || Count(*frames) > kAuditionSlotFrames || !total || !IsCount(*total) ||
+      Count(*total) == 0 || Count(*total) > 0xFFFFFFFFull || Count(*at) >= Count(*total) || !rate ||
+      !IsFiniteNumber(*rate) || rate->get<double>() <= 0.)
+  {
+    Reject(requestId, "malformed",
+           "auditionAudio needs an audition, a slot 0 to 3, at, frames 1 to 16384, total and a sampleRate", out);
+    return;
+  }
+  if (!mAudition || !mAuditionSlots)
+  {
+    Reject(requestId, "unsupported", "No audition sound in this plug-in", out);
+    return;
+  }
+  const float* pcm = mAuditionSlots + static_cast<size_t>(Count(*slot)) * kAuditionSlotFrames * 2;
+  switch (mAudition->Chunk(Count(*audition), static_cast<uint32_t>(Count(*at)), pcm,
+                           static_cast<uint32_t>(Count(*frames)), static_cast<uint32_t>(Count(*total)),
+                           rate->get<double>()))
+  {
+    case AuditionSound::ChunkResult::kOk:
+      mCounters.accepted++;
+      out.push_back(Ack(requestId));
+      break;
+    case AuditionSound::ChunkResult::kStale:
+      // cut, replaced or at another rate: the editor stops sending this one
+      Reject(requestId, "stale", "Not the audition playing now", out);
+      break;
+    case AuditionSound::ChunkResult::kInvalid:
+      Reject(requestId, "malformed", "The chunk is out of order or past the audition's end", out);
+      break;
+  }
+}
 
 void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vector<std::string>& out)
 {
@@ -968,6 +1054,7 @@ Json EditorBridge::ControlsJson() const
     if (mControls.mutedMask & (1u << v)) muted.push_back(v);
   c["muted"] = std::move(muted);
   c["accentAmount"] = mControls.accentAmount;  // #430: a host parameter too
+  c["auditionMidi"] = mControls.auditionMidi;  // #466
   return c;
 }
 
@@ -1012,6 +1099,8 @@ std::string EditorBridge::TransportMessage(bool playing, int step, double beat,
   }
   t["tempo"] = std::isfinite(display.tempo) && display.tempo > 0. ? display.tempo : 0.;
   t["auditioning"] = display.auditioning;
+  // #466: the rate the editor renders an audition's sound at
+  if (std::isfinite(display.sampleRate) && display.sampleRate > 0.) t["sampleRate"] = display.sampleRate;
   // #458: the editor draws the host's position between snapshots from
   // beat + age (it ran `age` ms ago), the tempo, and, when the host loops,
   // the cycle it wraps at. stepBeat is where the step in `step` began.

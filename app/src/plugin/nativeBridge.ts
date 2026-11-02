@@ -54,9 +54,19 @@
  *   `outputs` (also in `ready`) whenever the role, the link's state or a
  *   main's linked voices change. A voice output's editor is the small
  *   VoiceOutputPanel, a main's shows its linked voices (LinkedVoices).
- * - Instruments: a patch's `voice.program` is opaque data kept for
- *   round-trips with the browser app. The plugin emits no program or bank
- *   changes for it and instantiates no instrument (issue #425).
+ * - Audition sound (#466, plugin/AuditionSound.h): with "auditionAudio",
+ *   the editor renders a step's audition with the browser's built-in sound
+ *   (audio/auditionRender.ts) and native plays it on the stereo output. The
+ *   samples never cross as JSON: native posts a WebView2 shared buffer of
+ *   AUDITION_SLOTS slots to the page (`auditionBuffer` on the transport),
+ *   the editor writes a chunk into a free slot and sends `auditionAudio`
+ *   naming it, and reuses the slot once that message is answered
+ *   (./auditionStream.ts). `previewStep.audio` says which audition's chunks
+ *   follow; its `events` are sent as MIDI only when the editor wants MIDI
+ *   (`auditionMidi`, a saved setting, or while the SoundFont loads).
+ * - Instruments: a patch's `voice.program` is the voice's instrument for
+ *   auditions (#466) and round-trips with the browser app. The plugin emits
+ *   no program or bank changes as MIDI for it (issue #425).
  */
 import {
   type EngineActions,
@@ -110,6 +120,8 @@ export type BridgeCapability =
   | "dragFiles"
   /** `voiceOutput` and `outputs` (#464): mains and their voice outputs */
   | "voiceOutputs"
+  /** `auditionAudio`, `previewStep.audio` and `auditionMidi` (#466) */
+  | "auditionAudio"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -146,9 +158,27 @@ export type EditorMessage =
       step: number
       /** the step's length in beats; native cuts the audition there (max 64) */
       lengthBeats: number
-      /** at most AUDITION_MAX_EVENTS */
+      /** at most AUDITION_MAX_EVENTS; sent as MIDI (none: a sound-only one) */
       events: AuditionWireEvent[]
+      /** the audition whose sound follows in `auditionAudio` chunks (#466) */
+      audio?: number
     }
+  /**
+   * One chunk of audition `audition`'s sound (#466): `frames` interleaved
+   * stereo float32 frames at the start of shared-buffer slot `slot`, frames
+   * `at` on of a clip `total` frames long, rendered at `sampleRate`.
+   */
+  | {
+      type: "auditionAudio"
+      audition: number
+      slot: number
+      at: number
+      frames: number
+      total: number
+      sampleRate: number
+    }
+  /** whether an audition also goes out as MIDI (#466), kept and saved natively */
+  | { type: "auditionMidi"; send: boolean }
   | { type: "stopPreview" }
   /** the MIDIRecorder's arm state and target, kept natively (RecordState) */
   | { type: "recording"; armed: boolean; target: number }
@@ -254,6 +284,13 @@ export const dragFileName = (name: string): string => {
 /** The most events one previewStep carries (EngineRunner::kMaxAuditionEvents). */
 export const AUDITION_MAX_EVENTS = 512
 
+/** The audition shared buffer's slots (AuditionSound.h kAuditionSlots). */
+export const AUDITION_SLOTS = 4
+/** Frames per slot, interleaved stereo float32 (kAuditionSlotFrames). */
+export const AUDITION_SLOT_FRAMES = 16384
+/** The longest audition sound (kMaxAuditionSeconds). */
+export const AUDITION_MAX_SECONDS = 20
+
 /**
  * One event of an audition, `beat` from the step's start (0 to 64). `number`
  * is the note or CC number; `value` the note-on velocity (1 to 127), or the
@@ -294,6 +331,8 @@ export interface NativeControls {
   muted: VoiceIndex[]
   /** 0 to 64; absent from a native before #430 */
   accentAmount?: number
+  /** an audition also goes out as MIDI (#466); absent before it */
+  auditionMidi?: boolean
 }
 
 export interface ReadyMessage {
@@ -352,8 +391,10 @@ export type NativeMessage =
       playingDots?: (number | null)[] | null
       /** the host's tempo, BPM; 0 unknown */
       tempo?: number
-      /** native is playing an audition */
+      /** native is playing an audition, or its sound */
       auditioning?: boolean
+      /** the host's sample rate, what an audition is rendered at (#466) */
+      sampleRate?: number
     }
   | { type: "input"; events: InputWireEvent[] }
   /** the controls as native holds them after the host automated one
@@ -377,6 +418,9 @@ export interface NativeBridge {
   /** returns what unsubscribes; messages arrive as native sent them,
    * unchecked */
   subscribe(listener: (message: unknown) => void): () => void
+  /** the audition shared buffer native posted (#466), or null while there
+   * is none: AUDITION_SLOTS slots of AUDITION_SLOT_FRAMES stereo frames */
+  auditionBuffer?(): ArrayBuffer | null
 }
 
 const isBridge = (value: unknown): value is NativeBridge =>
@@ -457,7 +501,8 @@ const isControls = (value: unknown): value is NativeControls =>
     (typeof value.accentAmount === "number" &&
       Number.isFinite(value.accentAmount) &&
       value.accentAmount >= 0 &&
-      value.accentAmount <= 64))
+      value.accentAmount <= 64)) &&
+  (value.auditionMidi === undefined || typeof value.auditionMidi === "boolean")
 
 const isByte = (value: unknown) => isCount(value) && value <= 255
 const isInputEvent = (value: unknown) =>
@@ -541,6 +586,10 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
             Number.isFinite(m.tempo) &&
             m.tempo >= 0)) &&
         (m.auditioning === undefined || typeof m.auditioning === "boolean") &&
+        (m.sampleRate === undefined ||
+          (typeof m.sampleRate === "number" &&
+            Number.isFinite(m.sampleRate) &&
+            m.sampleRate > 0)) &&
         (m.age === undefined || isNonNegative(m.age)) &&
         (m.stepBeat === undefined ||
           m.stepBeat === null ||
@@ -624,6 +673,16 @@ export class BridgeConnection {
   /** the request ID the last message sent went with */
   get lastRequestId() {
     return this.requestId
+  }
+
+  /** The audition shared buffer's samples (#466), or null while native has
+   * posted none, or one of another shape. */
+  auditionSlots(): Float32Array | null {
+    const buffer = this.bridge.auditionBuffer?.() ?? null
+    const floats = AUDITION_SLOTS * AUDITION_SLOT_FRAMES * 2
+    return buffer !== null && buffer.byteLength >= floats * 4
+      ? new Float32Array(buffer, 0, floats)
+      : null
   }
 
   send(message: EditorMessage) {

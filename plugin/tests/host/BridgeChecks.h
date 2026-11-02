@@ -22,6 +22,10 @@ std::vector<std::string> ProbePost(Steinberg::Vst::HostApplication& host,
  *  messages (host MIDI input, stamped), then a transport snapshot. */
 std::vector<std::string> ProbeDrain(Steinberg::Vst::HostApplication& host,
                                     Steinberg::Vst::IConnectionPoint& connection);
+/** Writes interleaved stereo `frames` at the start of audition slot `slot`
+ *  of the probe's stand-in for the shared buffer (#466); false on refusal. */
+bool ProbeAuditionPcm(Steinberg::Vst::HostApplication& host, Steinberg::Vst::IConnectionPoint& connection,
+                      int slot, const float* frames, size_t count);
 /** The probe's status attributes (bridge, webview, EngineRunner counters); -1 if absent. */
 std::map<std::string, Steinberg::int64> ProbeStatus(Steinberg::Vst::HostApplication& host,
                                                     Steinberg::Vst::IConnectionPoint& connection);
@@ -39,6 +43,12 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplic
  *  its sample, isolation, gestures without echo, state; ParameterChecks.cpp. */
 void RunParameterChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                         const char* fixture, const char* documents);
+
+/** HostSmokeTest's audition sound checks (#466): an audition's PCM on the
+ *  stereo output sample for sample, silence around it, and every cut a
+ *  fade to silence; AuditionChecks.cpp. */
+void RunAuditionChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                       const char* fixture, const char* documents);
 
 /** HostSmokeTest's voice-output checks (#464): a main and two linked voice
  *  outputs in both process orders; VoiceOutputChecks.cpp. */

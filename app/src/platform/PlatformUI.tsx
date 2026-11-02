@@ -47,6 +47,8 @@ export interface PlatformUI {
    * main's linked voices and the switch to being a voice output.
    */
   readonly HostOutputs: FC | null
+  /** Settings → General: how the plug-in's step auditions sound (#466) */
+  readonly AuditionSettings: FC | null
 }
 
 /** No audio UI: what the plugin editor shows, and the context's default. */
@@ -58,6 +60,7 @@ export const NO_AUDIO_UI: PlatformUI = {
   instrumentLabels: false,
   hostTransport: false,
   HostOutputs: null,
+  AuditionSettings: null,
 }
 
 export const PlatformUIContext = createContext<PlatformUI>(NO_AUDIO_UI)

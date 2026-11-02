@@ -62,6 +62,13 @@ const fa: Translation = {
   "plugin-output-main-missing": "اصلی پیدا نشد",
   "plugin-output-main-stopped": "اصلی متوقف",
   "plugin-output-make-main": "استفاده به‌عنوان اصلی",
+  "plugin-audition-midi": "ارسال پیش‌شنوی‌ها به‌صورت MIDI",
+  "plugin-audition-midi-note":
+    "پیش‌شنوی هر گام با صدای داخلی از خروجی خود این افزونه پخش می‌شود. اگر روشن باشد، به‌صورت MIDI هم به مقصد این ترک فرستاده می‌شود.",
+  "plugin-audition-sound-loading":
+    "صدای داخلی در حال بارگذاری است: تا آماده شود، پیش‌شنوی‌ها به‌صورت MIDI فرستاده می‌شوند.",
+  "plugin-audition-sound-failed":
+    "صدای داخلی بارگذاری نشد: پیش‌شنوی‌ها به‌صورت MIDI فرستاده می‌شوند.",
   "plugin-output-routing":
     "برای پخش این صدا، ورودی MIDI یک ترک دیگر را روی این ترک بگذارید.",
   "sequencer-all-notes-off": "خاموش کردن همه نت‌ها",

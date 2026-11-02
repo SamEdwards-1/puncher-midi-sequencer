@@ -1,9 +1,16 @@
 import { createDefaultPatch, paceBeats, stepPace } from "@midiseq/core"
+import { makeObservable, observable, runInAction } from "mobx"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type {
+  AuditionChunk,
+  AuditionRenderer,
+  AuditionSynthState,
+} from "../audio/AuditionSynth"
+import type { AuditionRenderRequest } from "../audio/auditionRender"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
-import { BridgePlayer } from "./BridgePlayer"
+import { AUDITION_TAIL_SECONDS, BridgePlayer } from "./BridgePlayer"
 import { PluginStore } from "./createPluginStore"
-import { FakeNativeBridge } from "./fakeNativeBridge"
+import { FAKE_SAMPLE_RATE, FakeNativeBridge } from "./fakeNativeBridge"
 import { connect, EditorWire, findNativeBridge } from "./nativeBridge"
 
 // what a browser session leaves in a shared localStorage: an autosaved patch
@@ -44,6 +51,62 @@ const connected = async (bridge: FakeNativeBridge) => {
 
 const sentPatches = (bridge: FakeNativeBridge) =>
   bridge.sent.filter((message) => message.type === "patch")
+
+/** The audition synth as a test drives it: its state set by hand, and each
+ * render kept, for the test to hand chunks back as the worker would. */
+class FakeSound implements AuditionRenderer {
+  state: AuditionSynthState = "loading"
+  readonly renders: {
+    request: Omit<AuditionRenderRequest, "id">
+    onChunk: (chunk: AuditionChunk) => void
+    cancelled: boolean
+  }[] = []
+  constructor() {
+    makeObservable(this, { state: observable })
+  }
+  render(
+    request: Omit<AuditionRenderRequest, "id">,
+    onChunk: (chunk: AuditionChunk) => void,
+  ) {
+    const render = { request, onChunk, cancelled: false }
+    this.renders.push(render)
+    return () => {
+      render.cancelled = true
+    }
+  }
+  warm() {}
+  dispose() {}
+}
+
+/** A store whose patch has notes on step 1, its audition synth `sound`, and
+ * native's first snapshot (the sample rate) seen. */
+const soundStore = async (sound: FakeSound) => {
+  const patch = createDefaultPatch()
+  patch.steps[0] = { ...patch.steps[0], notes: [60, 64] }
+  const bridge = synchronous(patch)
+  store = new PluginStore(await connected(bridge), {
+    storage: null,
+    auditionSynth: () => sound,
+  })
+  store.init()
+  bridge.push({
+    type: "transport",
+    epoch: 0,
+    playing: false,
+    paused: false,
+    step: null,
+    beat: 0,
+    tempo: 120,
+    sampleRate: FAKE_SAMPLE_RATE,
+  })
+  return { bridge, store, patch }
+}
+
+const previewsSent = (bridge: FakeNativeBridge) =>
+  bridge.sent.filter((message) => message.type === "previewStep")
+
+// the answers to a chunk's message arrive as the bridge sends them
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 let store: PluginStore | null = null
 afterEach(() => {
@@ -450,5 +513,101 @@ describe("host MIDI through the bridge (#428)", () => {
 
     expect(store.player.voiceDots).toEqual([0, 1, 2, 3])
     expect(store.player.playingDots).toEqual([1, null, 0, null])
+  })
+})
+
+// #466: a step audition heard on the plug-in's own output, through the
+// browser's built-in sound, once its SoundFont has loaded
+describe("the plugin editor's audition sound", () => {
+  it("auditions as MIDI only while the built-in sound is loading", async () => {
+    const sound = new FakeSound()
+    const { bridge, store } = await soundStore(sound)
+
+    store.player.previewStep(0)
+
+    const [sent] = previewsSent(bridge)
+    expect(sent).not.toHaveProperty("audio")
+    expect(
+      sent?.type === "previewStep" &&
+        sent.events.some((event) => event.type === "noteOn"),
+    ).toBe(true)
+    expect(sound.renders).toHaveLength(0)
+  })
+
+  it("auditions on the built-in sound alone once it is ready, and native takes the samples", async () => {
+    const sound = new FakeSound()
+    const { bridge, store, patch } = await soundStore(sound)
+    runInAction(() => {
+      sound.state = "ready"
+    })
+
+    store.player.previewStep(0)
+
+    const [sent] = previewsSent(bridge)
+    expect(sent).toMatchObject({ step: 0, events: [], audio: 1 })
+    expect(sound.renders).toHaveLength(1)
+    const { request, onChunk } = sound.renders[0]
+    const seconds = (paceBeats(stepPace(patch, 0)) * 60) / 120
+    expect(request).toMatchObject({
+      sampleRate: FAKE_SAMPLE_RATE,
+      frames: Math.ceil((seconds + AUDITION_TAIL_SECONDS) * FAKE_SAMPLE_RATE),
+    })
+    // each voice's instrument, then the step's notes
+    expect(request.messages[0].data).toEqual([
+      0xc0 | (patch.voices[0].channel - 1),
+      patch.voices[0].program,
+    ])
+    expect(request.messages.some(({ data }) => (data[0] & 0xf0) === 0x90)).toBe(
+      true,
+    )
+    const samples = Float32Array.from({ length: 4096 }, (_, i) => i / 4096)
+    onChunk({ at: 0, samples, done: false })
+    await settle()
+    expect(bridge.auditionSound).toHaveLength(1)
+    expect(bridge.auditionSound[0]).toMatchObject({
+      audition: 1,
+      at: 0,
+      total: request.frames,
+    })
+    expect([...bridge.auditionSound[0].samples]).toEqual([...samples])
+  })
+
+  it("also sends an audition as MIDI with Send auditions as MIDI on, kept natively", async () => {
+    const sound = new FakeSound()
+    const { bridge, store } = await soundStore(sound)
+    runInAction(() => {
+      sound.state = "ready"
+    })
+
+    store.player.setAuditionMidi(true)
+    store.player.previewStep(0)
+
+    expect(bridge.controls.auditionMidi).toBe(true)
+    const [sent] = previewsSent(bridge)
+    expect(sent).toMatchObject({ audio: 1 })
+    expect(
+      sent?.type === "previewStep" &&
+        sent.events.some((event) => event.type === "noteOn"),
+    ).toBe(true)
+  })
+
+  it("stops rendering an audition native cut, and sends none of its rest", async () => {
+    const sound = new FakeSound()
+    const { bridge, store } = await soundStore(sound)
+    runInAction(() => {
+      sound.state = "ready"
+    })
+
+    store.player.previewStep(0)
+    store.player.stopPreview()
+
+    expect(sound.renders[0].cancelled).toBe(true)
+    sound.renders[0].onChunk({
+      at: 0,
+      samples: new Float32Array(64),
+      done: false,
+    })
+    await settle()
+    expect(bridge.auditionSound).toHaveLength(0)
   })
 })

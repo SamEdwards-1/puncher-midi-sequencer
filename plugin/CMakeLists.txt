@@ -69,6 +69,9 @@ set(_defines
   # and 16 x 130 hidden parameters would clutter Live's Configure list
   VST3_NUM_CC_CHANS=0
   PUNCHER_WEBVIEW_USER_DATA_HOOK
+  # scripts/vst3/fetch.mjs's edit of IPlugWebView_win.cpp hands the editor's
+  # WebView2 to PuncherWebViewCreated (#466: the audition shared buffer)
+  PUNCHER_WEBVIEW_CREATED_HOOK
 )
 # The HostSmokeTest probe (PuncherDev.cpp "Bridge probe") and the
 # queryInterface override that hands hosts an IConnectionPoint. Dev bundles
@@ -95,6 +98,8 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
   SOURCES
     PuncherDev.cpp
     PuncherDev.h
+    AuditionSound.cpp
+    AuditionSound.h
     EditorBridge.cpp
     EditorBridge.h
     FileDrag.cpp
@@ -162,7 +167,7 @@ endif()
 # no stale chunk survives from an older editor. PUNCHER_NOTICES_FILE (written
 # by scripts/vst3/build.mjs from package-notices.mjs) then replaces the
 # browser app's THIRD-PARTY-NOTICES.txt that app/dist-plugin stages: that copy
-# names the synth and SoundFont, and scripts/vst3/absence.mjs fails on it.
+# names the browser's encoders, and scripts/vst3/absence.mjs fails on it.
 if(NOT PUNCHER_NOTICES_FILE OR NOT EXISTS "${PUNCHER_NOTICES_FILE}")
   message(FATAL_ERROR "PUNCHER_NOTICES_FILE (the plug-in's notices) is required; build with scripts/vst3/build.mjs")
 endif()
@@ -184,7 +189,7 @@ add_test(NAME TestGeneratorTest COMMAND TestGeneratorTest)
 # The bridge's parsing bounds and outbox overflow, without a host (#426);
 # the protocol itself is driven through the built bundle by HostSmokeTest.
 add_executable(EditorBridgeTest tests/EditorBridgeTest.cpp EditorBridge.cpp EngineRunner.cpp
-  HostTransport.cpp StateChunk.cpp)
+  HostTransport.cpp StateChunk.cpp AuditionSound.cpp)
 target_compile_features(EditorBridgeTest PRIVATE cxx_std_17)
 target_include_directories(EditorBridgeTest PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"
@@ -230,7 +235,7 @@ add_test(NAME BudgetBench COMMAND BudgetBench
 # oversized and future chunks, and a simulated upgrade, without a host. The
 # documents come from packages/core's generated fixtures (path below).
 add_executable(StateChunkTest tests/StateChunkTest.cpp StateChunk.cpp EditorBridge.cpp
-  EngineRunner.cpp HostTransport.cpp)
+  EngineRunner.cpp HostTransport.cpp AuditionSound.cpp)
 target_compile_features(StateChunkTest PRIVATE cxx_std_17)
 target_include_directories(StateChunkTest PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}" "${MIDISEQ_NATIVE_INCLUDE}"

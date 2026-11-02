@@ -1,0 +1,106 @@
+/**
+ * Hands an audition's sound to native a chunk at a time (#466), through the
+ * shared buffer native posted (nativeBridge.ts "Audition sound"): a chunk is
+ * written into a free slot, announced by an `auditionAudio` message naming
+ * the slot, and the slot is free again once native answers that message.
+ * Native copies the slot before it answers (EditorBridge::HandleAuditionAudio),
+ * so a slot is never written while native reads it. A chunk waits for a slot
+ * when all are in flight; chunks go out in the order they are given.
+ */
+import {
+  AUDITION_SLOT_FRAMES,
+  AUDITION_SLOTS,
+  type BridgeConnection,
+} from "./nativeBridge"
+
+/** How a chunk went: taken, or refused (stale: the audition is over). */
+export type ChunkOutcome = "ok" | "refused"
+
+export class AuditionStream {
+  // the request each busy slot waits on; null: free
+  private readonly busy: (number | null)[] = Array(AUDITION_SLOTS).fill(null)
+  private readonly answers = new Map<number, (outcome: ChunkOutcome) => void>()
+  private freed: (() => void)[] = []
+  // chunks go out one after another, in order
+  private queue: Promise<unknown> = Promise.resolve()
+  private readonly unsubscribe: () => void
+
+  constructor(
+    private readonly connection: BridgeConnection,
+    private readonly slots: () => Float32Array | null,
+  ) {
+    this.unsubscribe = connection.subscribe((message) => {
+      if (message.type !== "ack" && message.type !== "error") return
+      const requestId = message.requestId
+      if (requestId === null) return
+      const slot = this.busy.indexOf(requestId)
+      if (slot < 0) return
+      this.busy[slot] = null
+      this.answers.get(requestId)?.(message.type === "ack" ? "ok" : "refused")
+      this.answers.delete(requestId)
+      const waiting = this.freed
+      this.freed = []
+      for (const wake of waiting) wake()
+    })
+  }
+
+  /**
+   * Sends `samples` (interleaved stereo, at most AUDITION_SLOT_FRAMES
+   * frames) as frames `at` on of audition `audition`. Resolves once native
+   * answers: "refused" when it didn't take the chunk (or there is no
+   * buffer), and the audition's later chunks are then pointless.
+   */
+  send(
+    audition: number,
+    at: number,
+    samples: Float32Array,
+    total: number,
+    sampleRate: number,
+  ): Promise<ChunkOutcome> {
+    const sent = this.queue.then(() =>
+      this.sendNow(audition, at, samples, total, sampleRate),
+    )
+    this.queue = sent
+    return sent
+  }
+
+  private async sendNow(
+    audition: number,
+    at: number,
+    samples: Float32Array,
+    total: number,
+    sampleRate: number,
+  ): Promise<ChunkOutcome> {
+    let slot = this.busy.indexOf(null)
+    while (slot < 0) {
+      await new Promise<void>((wake) => this.freed.push(wake))
+      slot = this.busy.indexOf(null)
+    }
+    const memory = this.slots()
+    const frames = samples.length / 2
+    if (memory === null || frames > AUDITION_SLOT_FRAMES) return "refused"
+    memory.set(samples, slot * AUDITION_SLOT_FRAMES * 2)
+    // recorded first: a synchronous bridge answers inside send
+    const requestId = this.connection.lastRequestId + 1
+    this.busy[slot] = requestId
+    const answered = new Promise<ChunkOutcome>((resolve) =>
+      this.answers.set(requestId, resolve),
+    )
+    this.connection.send({
+      type: "auditionAudio",
+      audition,
+      slot,
+      at,
+      frames,
+      total,
+      sampleRate,
+    })
+    return answered
+  }
+
+  dispose() {
+    this.unsubscribe()
+    for (const resolve of this.answers.values()) resolve("refused")
+    this.answers.clear()
+  }
+}

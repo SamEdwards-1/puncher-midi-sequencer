@@ -29,6 +29,8 @@ constexpr uint32_t kParm = Tag('P', 'A', 'R', 'M');
 constexpr uint32_t kRunt = Tag('R', 'U', 'N', 'T');
 constexpr uint32_t kVout = Tag('V', 'O', 'U', 'T');  // #464
 constexpr size_t kVoutBytes = 8;
+constexpr uint32_t kAudn = Tag('A', 'U', 'D', 'N');  // #466
+constexpr size_t kAudnBytes = 4;
 constexpr size_t kHeadBytes = 12;
 constexpr size_t kCtrlBytes = 16;
 constexpr size_t kMaxParameters = 4096;  // far past #430's few dozen
@@ -129,6 +131,13 @@ std::vector<uint8_t> EncodeStateChunk(const SavedState& state)
     PutSection(payload, kVout, vout.data(), vout.size());
   }
 
+  // only when on: absent, an audition is the built-in sound alone (#466)
+  if (c.auditionMidi)
+  {
+    const uint8_t audn[kAudnBytes] = {1, 0, 0, 0};
+    PutSection(payload, kAudn, audn, kAudnBytes);
+  }
+
   std::vector<uint8_t> out(kMagic, kMagic + 4);
   PutU32(out, kStateChunkVersion);
   PutU32(out, static_cast<uint32_t>(payload.size()));
@@ -215,7 +224,7 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     return false;
   }
 
-  bool seen[6] = {};
+  bool seen[7] = {};
   size_t at = 0;
   while (at < payloadSize)
   {
@@ -234,9 +243,9 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     }
     const uint8_t* p = payload + at;
     at += length;
-    const uint32_t known[6] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout};
+    const uint32_t known[7] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout, kAudn};
     int index = -1;
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
       if (tag == known[i]) index = i;
     if (index < 0) continue;  // a later minor addition: skipped
     if (seen[index])
@@ -291,6 +300,15 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
       out.voiceOutput = p[0] == 1;
       out.outputVoice = p[1];
       out.outputMain = main;
+    }
+    else if (tag == kAudn)
+    {
+      if (length != kAudnBytes || p[0] > 1)
+      {
+        error = "the audition section is malformed";
+        return false;
+      }
+      out.controls.auditionMidi = p[0] == 1;
     }
     else  // kRunt
     {

@@ -371,6 +371,16 @@ std::vector<std::string> ProbeDrain(HostApplication& host, IConnectionPoint& con
   return replies;
 }
 
+bool ProbeAuditionPcm(HostApplication& host, IConnectionPoint& connection, int slot, const float* frames,
+                      size_t count)
+{
+  auto message = NewMessage(host, "PuncherBridgeAuditionPcm");
+  if (!message) return false;
+  message->getAttributes()->setInt("slot", slot);
+  message->getAttributes()->setBinary("pcm", frames, static_cast<uint32>(count * 2 * sizeof(float)));
+  return connection.notify(message) == kResultOk;
+}
+
 std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint& connection)
 {
   std::map<std::string, int64> status;
@@ -397,7 +407,11 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           "param4", "param5", "param6", "param7", "param8", "param9",
                           "scriptsInFlight", "outboxQueued", "outboxDropped",
                           // voice outputs (#464)
-                          "instanceNumber", "role", "linkState", "linkedVoices"})
+                          "instanceNumber", "role", "linkState", "linkedVoices",
+                          // audition sound (#466)
+                          "auditionClipsStarted", "auditionClipsEnded", "auditionClipsCut",
+                          "auditionClipsDropped", "auditionUnderruns", "auditionSounding",
+                          "auditionBuffer"})
   {
     int64 value = -1;
     message->getAttributes()->getInt(key, value);

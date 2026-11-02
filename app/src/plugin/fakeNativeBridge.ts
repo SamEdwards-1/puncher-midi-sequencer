@@ -17,6 +17,11 @@
  * keeps a role and link as native does (`voiceOutput`, then `outputs`),
  * with `outputs` options standing in for the other instances in the set
  * and `setOutputs` for a change made elsewhere (an output linking to it).
+ * Audition sound (#466): it hands the editor a shared buffer of its own, as
+ * native posts one, takes `auditionAudio` chunks out of it with native's
+ * checks (`auditionSound` keeps what it took, silent), and keeps
+ * `auditionMidi`; a snapshot after `ready` carries the sample rate, as
+ * native's first one does.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -34,6 +39,9 @@ import {
 } from "@midiseq/core"
 import {
   AUDITION_MAX_EVENTS,
+  AUDITION_MAX_SECONDS,
+  AUDITION_SLOT_FRAMES,
+  AUDITION_SLOTS,
   AuditionWireEvent,
   BRIDGE_PROTOCOL,
   BridgeCapability,
@@ -92,7 +100,11 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "hostParameters",
   "dragFiles",
   "voiceOutputs",
+  "auditionAudio",
 ]
+
+/** The rate the fake's host runs at (#466). */
+export const FAKE_SAMPLE_RATE = 48000
 
 /** EngineRunner::kInputRing: the input native holds while no editor is open. */
 export const FAKE_INPUT_RING = 2048
@@ -132,6 +144,7 @@ export class FakeNativeBridge implements NativeBridge {
     solo: null,
     muted: [],
     accentAmount: 20,
+    auditionMidi: false,
   }
   /** the role and links native pushes (#464) */
   outputs: OutputsInfo
@@ -160,6 +173,9 @@ export class FakeNativeBridge implements NativeBridge {
     this.claimedProtocol = options.protocol ?? BRIDGE_PROTOCOL
     this.silent = options.silent ?? false
     this.outputs = { ...FAKE_OUTPUTS, ...options.outputs }
+    this.audioBuffer = this.capabilities.includes("auditionAudio")
+      ? new ArrayBuffer(AUDITION_SLOTS * AUDITION_SLOT_FRAMES * 2 * 4)
+      : null
     this.deliver = options.deliver ?? ((run) => setTimeout(run, 0))
     this.startTimer =
       options.setInterval ?? ((run, ms) => globalThis.setInterval(run, ms))
@@ -167,6 +183,10 @@ export class FakeNativeBridge implements NativeBridge {
       options.clearInterval ??
       ((handle) =>
         globalThis.clearInterval(handle as ReturnType<typeof setInterval>))
+  }
+
+  auditionBuffer() {
+    return this.session === "" ? null : this.audioBuffer
   }
 
   subscribe(listener: (message: unknown) => void) {
@@ -216,8 +236,23 @@ export class FakeNativeBridge implements NativeBridge {
   private held: InputWireEvent[] = []
 
   /** the auditions native was asked to play, in order */
-  readonly auditions: { step: number; lengthBeats: number; events: number }[] =
-    []
+  readonly auditions: {
+    step: number
+    lengthBeats: number
+    events: number
+    audio?: number
+  }[] = []
+  /** the audition sound native took (#466): each chunk, as copied */
+  readonly auditionSound: {
+    audition: number
+    at: number
+    total: number
+    samples: Float32Array
+  }[] = []
+  /** the shared buffer native posts the page (#466); null: none */
+  readonly audioBuffer: ArrayBuffer | null
+  // the audition whose chunks are taken, 0 none (AuditionSound::Begin)
+  private expectAudio = 0
   /** the steps dragged out of the editor: file name and decoded size */
   readonly drags: { name: string; bytes: number }[] = []
 
@@ -285,6 +320,8 @@ export class FakeNativeBridge implements NativeBridge {
           ? { outputs: this.outputs }
           : {}),
       })
+      // native's first snapshot, with the rate an audition renders at
+      if (accepted && this.capabilities.includes("auditionAudio")) this.report()
       // what native held while no editor was open: at its next idle tick,
       // a task after `ready` (the editor's store subscribes before then)
       if (accepted && this.held.length > 0) {
@@ -414,15 +451,63 @@ export class FakeNativeBridge implements NativeBridge {
           this.error(message.requestId, "malformed", "Bad audition event")
           return
         }
+        if (
+          message.audio !== undefined &&
+          !isInteger(message.audio, 1, Number.MAX_SAFE_INTEGER)
+        ) {
+          this.error(message.requestId, "malformed", "Bad audition audio")
+          return
+        }
         this.auditions.push({
           step: message.step,
           lengthBeats: message.lengthBeats,
           events: message.events.length,
+          ...(message.audio === undefined ? {} : { audio: message.audio }),
         })
+        this.expectAudio = message.audio ?? 0
         ack()
         return
       case "stopPreview":
         if (!this.capabilities.includes("audition")) break
+        this.expectAudio = 0
+        ack()
+        return
+      case "auditionAudio": {
+        if (!this.capabilities.includes("auditionAudio")) break
+        // EditorBridge::HandleAuditionAudio and AuditionSound::Chunk
+        const { audition, slot, at, frames, total, sampleRate } = message
+        if (
+          !isInteger(audition, 1, Number.MAX_SAFE_INTEGER) ||
+          !isInteger(slot, 0, AUDITION_SLOTS - 1) ||
+          !isInteger(frames, 1, AUDITION_SLOT_FRAMES) ||
+          !isInteger(total, 1, Math.ceil(AUDITION_MAX_SECONDS * sampleRate)) ||
+          !isInteger(at, 0, total - frames)
+        ) {
+          this.error(message.requestId, "malformed", "Bad audition chunk")
+          return
+        }
+        if (audition !== this.expectAudio || sampleRate !== FAKE_SAMPLE_RATE) {
+          this.error(message.requestId, "stale", "Not the audition playing now")
+          return
+        }
+        const memory = new Float32Array(this.audioBuffer ?? new ArrayBuffer(0))
+        const from = slot * AUDITION_SLOT_FRAMES * 2
+        this.auditionSound.push({
+          audition,
+          at,
+          total,
+          samples: memory.slice(from, from + frames * 2),
+        })
+        ack()
+        return
+      }
+      case "auditionMidi":
+        if (!this.capabilities.includes("auditionAudio")) break
+        if (typeof message.send !== "boolean") {
+          this.error(message.requestId, "malformed", "send must be a boolean")
+          return
+        }
+        this.controls = { ...this.controls, auditionMidi: message.send }
         ack()
         return
       case "recording":
@@ -488,6 +573,7 @@ export class FakeNativeBridge implements NativeBridge {
       }
       case "panic":
         if (this.playing) this.transport("stop", null)
+        this.expectAudio = 0
         ack()
         return
       default:
@@ -565,6 +651,9 @@ export class FakeNativeBridge implements NativeBridge {
       playingDots: null,
       tempo: this.patch?.tempo ?? 120,
       auditioning: false,
+      ...(this.capabilities.includes("auditionAudio")
+        ? { sampleRate: FAKE_SAMPLE_RATE }
+        : {}),
       // a step a beat here, started on the beat the snapshot reports
       age: 0,
       stepBeat: this.step === null ? null : this.beat,

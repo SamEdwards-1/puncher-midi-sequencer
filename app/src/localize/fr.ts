@@ -62,6 +62,13 @@ const fr: Translation = {
   "plugin-output-main-missing": "Principale absente",
   "plugin-output-main-stopped": "Principale à l’arrêt",
   "plugin-output-make-main": "Utiliser comme principale",
+  "plugin-audition-midi": "Envoyer les écoutes en MIDI",
+  "plugin-audition-midi-note":
+    "L’écoute d’un pas se joue sur la sortie de ce plug-in avec le son intégré. Activé, elle part aussi en MIDI vers ce que la piste alimente.",
+  "plugin-audition-sound-loading":
+    "Le son intégré se charge : en attendant, les écoutes partent en MIDI.",
+  "plugin-audition-sound-failed":
+    "Le son intégré n’a pas pu se charger : les écoutes partent en MIDI.",
   "plugin-output-routing":
     "Pour jouer cette voix, réglez l’entrée MIDI d’une autre piste sur cette piste.",
   "sequencer-all-notes-off": "Couper toutes les notes",

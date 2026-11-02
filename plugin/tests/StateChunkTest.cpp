@@ -121,7 +121,8 @@ static bool Same(const SavedState& a, const SavedState& b)
          a.parameters == b.parameters && a.runtime == b.runtime && x.hold == y.hold &&
          x.sync == y.sync && x.flip == y.flip && x.transpose == y.transpose && x.solo == y.solo &&
          x.mutedMask == y.mutedMask && x.selectedVoice == y.selectedVoice &&
-         x.accentAmount == y.accentAmount && x.sendModulationCCs == y.sendModulationCCs;
+         x.accentAmount == y.accentAmount && x.sendModulationCCs == y.sendModulationCCs &&
+         x.auditionMidi == y.auditionMidi;
 }
 
 static bool Decodes(const std::vector<uint8_t>& bytes, SavedState& out, std::string& error,
@@ -182,6 +183,23 @@ static void a_saved_state_comes_back_with_every_section_intact(const Json& docum
 
 // #464: a voice output reopens linked to the same main's voice; an older
 // build's chunk (no VOUT) and a main's reopen as a main
+// #466: "Send auditions as MIDI" reopens as it was saved; off, the chunk has
+// no AUDN section, so an older build's chunk reopens with it off
+static void send_auditions_as_midi_survives_a_save_and_is_off_without_its_section(const Json& documents)
+{
+  SavedState on = Sample(Case(documents, "demo")["patch"]);
+  on.controls.auditionMidi = true;
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(on), back, error) && back.controls.auditionMidi && Same(on, back),
+        "Send auditions as MIDI round-trips beside the rest");
+  SavedState off = Sample(Case(documents, "demo")["patch"]);
+  const std::vector<uint8_t> offBytes = EncodeStateChunk(off);
+  const std::vector<uint8_t> onBytes = EncodeStateChunk(on);
+  Check(Decodes(offBytes, back, error) && !back.controls.auditionMidi && onBytes.size() == offBytes.size() + 12,
+        "off, the chunk carries no audition section (an older build's reads the same)");
+}
+
 static void a_voice_outputs_link_survives_a_save_and_a_malformed_one_is_refused(const Json& documents)
 {
   SavedState saved = Sample(Case(documents, "demo")["patch"]);
@@ -699,6 +717,7 @@ int main()
   }
   a_saved_state_comes_back_with_every_section_intact(documents);
   a_voice_outputs_link_survives_a_save_and_a_malformed_one_is_refused(documents);
+  send_auditions_as_midi_survives_a_save_and_is_off_without_its_section(documents);
   a_chunk_from_the_422_stub_restores_as_nothing_saved();
   a_corrupted_byte_anywhere_is_refused_by_the_checksum(documents);
   a_truncated_chunk_is_refused_at_every_length(documents);

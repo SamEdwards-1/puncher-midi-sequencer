@@ -26,6 +26,7 @@ add_executable(HostSmokeTest
   TransportChecks.cpp
   ParameterChecks.cpp
   VoiceOutputChecks.cpp
+  AuditionChecks.cpp
   "${VST3_SDK_DIR}/public.sdk/source/common/memorystream.cpp"
   # sdk_hosting leaves the platform module loader to each host (as validator does)
   "${VST3_SDK_DIR}/public.sdk/source/vst/hosting/module_win32.cpp"

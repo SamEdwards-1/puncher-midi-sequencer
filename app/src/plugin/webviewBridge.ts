@@ -14,18 +14,59 @@
  *   `window.__PUNCHER_NATIVE_RECEIVE__(<message JSON>)`, ASCII-only (every
  *   non-ASCII character \u-escaped), so no encoding step can mangle a
  *   Unicode name.
+ * - audition sound (#466): native posts one WebView2 shared buffer per page
+ *   (PuncherDev::PostAuditionBuffer) with additional data
+ *   `{type: "auditionSlots", slots, slotFrames}`; it arrives as
+ *   chrome.webview's "sharedbufferreceived" event, and the editor writes
+ *   audition chunks into it in place (./auditionStream.ts).
  * Both run on the webview's UI thread natively; never the audio thread.
  */
-import { BRIDGE_GLOBAL, BRIDGE_PROTOCOL, NativeBridge } from "./nativeBridge"
+import {
+  AUDITION_SLOT_FRAMES,
+  AUDITION_SLOTS,
+  BRIDGE_GLOBAL,
+  BRIDGE_PROTOCOL,
+  NativeBridge,
+} from "./nativeBridge"
 
 /** The function native calls with each message. */
 export const NATIVE_RECEIVE_GLOBAL = "__PUNCHER_NATIVE_RECEIVE__"
 /** The `msg` that routes a posted message to the bridge natively. */
 export const BRIDGE_MESSAGE_TAG = "PNCH"
 
+/** chrome.webview's "sharedbufferreceived" event (WebView2 1.0.1661+). */
+interface SharedBufferEvent {
+  additionalData?: unknown
+  getBuffer(): ArrayBuffer
+}
+
 interface WebViewHost {
-  chrome?: { webview?: { postMessage?: (message: unknown) => void } }
+  chrome?: {
+    webview?: {
+      postMessage?: (message: unknown) => void
+      addEventListener?: (
+        type: "sharedbufferreceived",
+        listener: (event: SharedBufferEvent) => void,
+      ) => void
+    }
+  }
   [key: string]: unknown
+}
+
+/** Whether the additional data names the audition slots this editor writes. */
+const isAuditionSlots = (data: unknown) => {
+  const shape = data as {
+    type?: unknown
+    slots?: unknown
+    slotFrames?: unknown
+  }
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    shape.type === "auditionSlots" &&
+    shape.slots === AUDITION_SLOTS &&
+    shape.slotFrames === AUDITION_SLOT_FRAMES
+  )
 }
 
 /**
@@ -42,6 +83,12 @@ export const installWebViewBridge = (target: object): boolean => {
   host[NATIVE_RECEIVE_GLOBAL] = (message: unknown) => {
     for (const listener of [...listeners]) listener(message)
   }
+  // the latest shared buffer native posted (each page gets one after hello)
+  let auditionBuffer: ArrayBuffer | null = null
+  host.chrome?.webview?.addEventListener?.("sharedbufferreceived", (event) => {
+    if (isAuditionSlots(event.additionalData))
+      auditionBuffer = event.getBuffer()
+  })
   const bridge: NativeBridge = {
     protocol: BRIDGE_PROTOCOL,
     send: (body) =>
@@ -52,6 +99,11 @@ export const installWebViewBridge = (target: object): boolean => {
         listeners.delete(listener)
       }
     },
+    // native closes it with the webview, which detaches it (byteLength 0)
+    auditionBuffer: () =>
+      auditionBuffer !== null && auditionBuffer.byteLength > 0
+        ? auditionBuffer
+        : null,
   }
   host[BRIDGE_GLOBAL] = bridge
   return true

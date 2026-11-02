@@ -10,9 +10,10 @@
 // - Git sources are fetched by commit SHA (shallow), checked out detached
 //   with core.autocrlf=false, then verified with rev-parse. An archive is
 //   verified by sha256 before it is extracted.
-// - SOURCE_EDITS below are the only changes made to a fetched tree. Each one
-//   restores the file from the pinned commit, then replaces an exact upstream
-//   snippet that must occur exactly once, failing loudly otherwise, so a pin
+// - SOURCE_EDITS below are the only changes made to a fetched tree. Each
+//   edited file is restored from the pinned commit once, then each of its
+//   edits replaces an exact upstream snippet that must occur exactly once,
+//   failing loudly otherwise, so a pin
 //   bump that moves the code cannot silently drop an edit, and rerunning with
 //   a changed edit never stacks it on the old one.
 // - A stamp file records the pins a deps folder was fetched for; a matching
@@ -70,6 +71,38 @@ const SOURCE_EDITS = [
       "#endif",
     ].join("\n"),
   },
+  // #466: the pinned iPlug2 keeps the editor's ICoreWebView2 private
+  // (IWebViewImpl), and the plug-in's audition sound needs it for a shared
+  // buffer (PuncherDev.cpp "audition sound"). These two hand it, once the
+  // controller exists, to a hook the plugin defines when it compiles with
+  // PUNCHER_WEBVIEW_CREATED_HOOK. Without the define, upstream behaviour.
+  {
+    file: "IPlug/Extras/WebView/IPlugWebView_win.cpp",
+    find: ["using namespace iplug;", "using namespace Microsoft::WRL;"].join(
+      "\n",
+    ),
+    replace: [
+      "using namespace iplug;",
+      "using namespace Microsoft::WRL;",
+      "#ifdef PUNCHER_WEBVIEW_CREATED_HOOK // edit by puncher scripts/vst3/fetch.mjs (#466)",
+      "void PuncherWebViewCreated(iplug::IWebView* owner, ICoreWebView2Environment* environment, ICoreWebView2* webview);",
+      "#endif",
+    ].join("\n"),
+  },
+  {
+    file: "IPlug/Extras/WebView/IPlugWebView_win.cpp",
+    find: [
+      "            mWebViewCtrlr->put_Bounds(mWebViewBounds);",
+      "            mIWebView->OnWebViewReady();",
+    ].join("\n"),
+    replace: [
+      "            mWebViewCtrlr->put_Bounds(mWebViewBounds);",
+      "#ifdef PUNCHER_WEBVIEW_CREATED_HOOK // edit by puncher scripts/vst3/fetch.mjs (#466)",
+      "            PuncherWebViewCreated(mIWebView, mWebViewEnvironment.get(), mCoreWebView.get());",
+      "#endif",
+      "            mIWebView->OnWebViewReady();",
+    ].join("\n"),
+  },
 ]
 
 function fetchGit(dir, repo, commit) {
@@ -100,26 +133,30 @@ function fetchGit(dir, repo, commit) {
 }
 
 function applySourceEdits(root) {
-  for (const edit of SOURCE_EDITS) {
-    const file = join(root, edit.file)
+  for (const name of new Set(SOURCE_EDITS.map((edit) => edit.file))) {
+    const file = join(root, name)
     // Start from the pinned upstream bytes every time. A matching HEAD skips
-    // the refetch, so the file may still carry an older version of this edit,
+    // the refetch, so the file may still carry an older version of an edit,
     // and every `replace` contains its own `find`: editing in place would nest
-    // the new edit inside the old one.
-    git(["checkout", "--", edit.file], root)
-    const text = readFileSync(file, "utf8")
+    // the new edit inside the old one. Once per file, so its edits then apply
+    // in turn, none undoing another.
+    git(["checkout", "--", name], root)
+    let text = readFileSync(file, "utf8")
     // some upstream files are committed with CRLF; keep each file's own EOL
     const eol = text.includes("\r\n") ? "\r\n" : "\n"
-    const find = edit.find.replaceAll("\n", eol)
-    const replace = edit.replace.replaceAll("\n", eol)
-    if (text.split(find).length !== 2) {
-      throw new Error(
-        `Source edit for ${edit.file} no longer matches the pinned iPlug2 exactly once. ` +
-          "Re-derive it in scripts/vst3/fetch.mjs before changing the pin.",
-      )
+    for (const edit of SOURCE_EDITS.filter((each) => each.file === name)) {
+      const find = edit.find.replaceAll("\n", eol)
+      const replace = edit.replace.replaceAll("\n", eol)
+      if (text.split(find).length !== 2) {
+        throw new Error(
+          `Source edit for ${name} no longer matches the pinned iPlug2 exactly once. ` +
+            "Re-derive it in scripts/vst3/fetch.mjs before changing the pin.",
+        )
+      }
+      text = text.replace(find, replace)
     }
-    writeFileSync(file, text.replace(find, replace))
-    console.log(`edited ${edit.file}`)
+    writeFileSync(file, text)
+    console.log(`edited ${name}`)
   }
 }
 

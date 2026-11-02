@@ -30,4 +30,5 @@ export const BROWSER_UI: PlatformUI = {
   instrumentLabels: true,
   hostTransport: false,
   HostOutputs: null,
+  AuditionSettings: null,
 }

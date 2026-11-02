@@ -35,6 +35,7 @@
 // - No exceptions escape: nlohmann is used in its non-throwing forms only.
 #pragma once
 
+#include "AuditionSound.h"
 #include "EngineRunner.h"
 #include "json.hpp"
 #include "midiseq_engine.h"
@@ -88,6 +89,8 @@ struct BridgeControls
   int selectedVoice = 0;
   double accentAmount = 20.;  // the browser default
   bool sendModulationCCs = false;
+  // #466: an audition also goes out as MIDI, not only on the built-in sound
+  bool auditionMidi = false;
 };
 
 /** Host parameter `id`'s plain value in `c` (HostParams.h ranges, #430). */
@@ -105,6 +108,7 @@ struct TransportDisplay
   uint8_t voiceDots[4] = {};     // per voice; 0xFF none
   uint8_t playingDots[4] = {};   // per voice; 0xFF none
   bool auditioning = false;
+  double sampleRate = 0.;        // #466: what an audition's sound is rendered at; 0 unknown
   // #458: what the editor needs to draw the host's position between snapshots
   double ageMs = 0.;             // how long ago the position (`beat`) was read, ms
   double stepBeat = 0.;          // the beat the engine's step began on (when dots)
@@ -206,6 +210,17 @@ public:
   /** Where accepted patches, controls and queued steps go (PuncherDev's
    *  EngineRunner). Without one, patches are only validated (tests). */
   void AttachRunner(EngineRunner* runner) { mRunner = runner; }
+  /** Where audition sound goes (#466, AuditionSound.h); without one,
+   *  `auditionAudio` is unsupported. */
+  void AttachAudition(AuditionSound* sound) { mAudition = sound; }
+  /**
+   * The shared buffer's samples the editor writes chunks into (#466):
+   * kAuditionBufferFloats floats, kAuditionSlots slots of interleaved
+   * stereo frames, or null while there is none (no webview, or a WebView2
+   * runtime without shared buffers). Main thread; the page writes it only
+   * between a chunk's message and its ack, so a read here never races it.
+   */
+  void SetAuditionSlots(const float* slots) { mAuditionSlots = slots; }
 
   /** The transport epoch, owned by the process thread (EngineRunner): +1 on
    *  every host start, stop, seek and loop wrap. */
@@ -297,6 +312,8 @@ public:
 private:
   void Hello(const Json& body, std::vector<std::string>& out);
   void HandlePatch(const Json& body, const Json& requestId, std::vector<std::string>& out);
+  /** `auditionAudio` (#466): one chunk from a shared-buffer slot into AuditionSound. */
+  void HandleAuditionAudio(const Json& body, const Json& requestId, std::vector<std::string>& out);
   /** Hands the controls' `fields` to the runner (EngineRunner::SetLive). */
   void SendLive(uint32_t fields);
   /** An editor change of `fields`: to the runner, and the parameters among
@@ -330,6 +347,8 @@ private:
   BridgeControls mControls;
   BridgeCounters mCounters;
   EngineRunner* mRunner = nullptr;  // owns the engine and its seed (#427)
+  AuditionSound* mAudition = nullptr;    // #466
+  const float* mAuditionSlots = nullptr;  // SetAuditionSlots
   std::vector<uint8_t> mRuntime;    // the last stopped runtime (RUNT); empty: none yet
   uint64_t mRuntimeGeneration = 0;  // the runner's RuntimeGeneration() mRuntime reflects
   uint64_t mRuntimeChanges = 0;

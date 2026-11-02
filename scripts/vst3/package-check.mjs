@@ -9,9 +9,10 @@
 //   3. release-configured: the dev bridge probe is not in the DLL (strings),
 //      the version resource matches config.h, and symbols are outside the
 //      bundle;
-//   4. free of SoundFont, synth and audio-render payload: every file and
-//      every sourcemap'd module goes through app/scripts/pluginBundleCheck.ts,
-//      the same rules the editor build enforces (#425).
+//   4. free of audio-render and export payload, and of any SoundFont or
+//      synth but the step auditions' own (#466): every file and every
+//      sourcemap'd module goes through app/scripts/pluginBundleCheck.ts, the
+//      same rules the editor build enforces (#425).
 //
 // Imported by build.mjs --release and package.mjs; also a CLI for CI:
 //   node scripts/vst3/package-check.mjs                     # plugin/build/release

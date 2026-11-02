@@ -73,7 +73,7 @@ export const startEditor = async (
   root.render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.voiceOutputs)}
+      ui={pluginUI(handshake.connection, store.voiceOutputs, store.player)}
     />,
   )
   return { root, store }

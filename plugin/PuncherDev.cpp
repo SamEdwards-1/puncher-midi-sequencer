@@ -18,6 +18,9 @@
 #ifdef PUNCHER_DEV_BRIDGE_PROBE
 #include "pluginterfaces/vst/ivstmessage.h"
 #endif
+#ifdef WEBVIEW_EDITOR_DELEGATE
+#include "WebView2.h"  // the audition shared buffer (#466)
+#endif
 #ifdef VST3_API
 #include "pluginterfaces/vst/ivstparameterchanges.h"  // the host's parameter queue (#430)
 #endif
@@ -157,6 +160,18 @@ void PuncherWebViewUserDataFolder(WDL_String& path)
 }
 END_IPLUG_NAMESPACE
 
+#ifdef WEBVIEW_EDITOR_DELEGATE
+// The hook the fetch-time edit of iPlug2's IPlugWebView_win.cpp calls once
+// the editor's WebView2 exists (#466, scripts/vst3/fetch.mjs SOURCE_EDITS):
+// the pinned iPlug2 keeps its ICoreWebView2 private, and the audition
+// shared buffer needs it. Main thread.
+void PuncherWebViewCreated(iplug::IWebView* owner, ICoreWebView2Environment* environment,
+                           ICoreWebView2* webview)
+{
+  if (auto* plugin = dynamic_cast<PuncherDev*>(owner)) plugin->OnWebViewCreated(environment, webview);
+}
+#endif
+
 // === Construction ===========================================================
 
 PuncherDev::PuncherDev(const InstanceInfo& info)
@@ -169,6 +184,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
     (mInstanceNumber == 1 ? std::string() : "-" + std::to_string(mInstanceNumber)) + ".txt";
 
   mBridge.AttachRunner(&mRunner);
+  mBridge.AttachAudition(&mAuditionSound);  // #466
   // a main until told otherwise (#464): voice outputs can link to it
   mMainOwner = puncher::voicelinks::ClaimMain(mInstanceNumber);
   mPublishOwner.store(mMainOwner, std::memory_order_release);
@@ -243,6 +259,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 
 PuncherDev::~PuncherDev()
 {
+  ReleaseAuditionBuffer();
   // the host stopped processing: no delivery may reach the runner after this
   if (mVoiceRunner) puncher::voicelinks::RemoveOutput(&mOutputLink);
   puncher::voicelinks::ReleaseMain(mInstanceNumber, mMainOwner);
@@ -261,6 +278,18 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
 
   const ProcessContext* ctx = data.processContext;
   mBlockOutput = IsVoiceOutput();  // one role for the whole call (#464)
+  // #466: a host that stops processing (Live's device off is no bypassed
+  // block: process just stops being called) gives no block to fade an
+  // audition in. Coming back after a gap, what was left of it must not
+  // resume: it fades out here instead. The steady clock neither locks nor
+  // allocates.
+  {
+    constexpr int64_t kResumeGapUs = 250000;
+    const int64_t now = NowUs();
+    if (mLastProcessUs != 0 && now - mLastProcessUs > kResumeGapUs)
+      mAuditionCutPending.store(true, std::memory_order_relaxed);
+    mLastProcessUs = now;
+  }
   mPlayingThisBlock = false;
   mTempoThisBlock = 0.;
   mHostTime = puncher::HostTime{};
@@ -380,6 +409,19 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
       mStats.notesOff.fetch_add(1, std::memory_order_relaxed);
     }
   }
+  // Bypassed, an audition's sound still fades rather than stopping dead
+  // (#466): into the outputs iPlug2 left silent (no inputs to pass through).
+  if (!mBlockRan && data.numSamples > 0 && GetBypassed() && data.numOutputs > 0 &&
+      data.outputs[0].numChannels >= 2)
+  {
+    const double rate = mSampleRate.load(std::memory_order_relaxed);
+    if (data.symbolicSampleSize == Steinberg::Vst::kSample32)
+      mAuditionSound.Render(data.outputs[0].channelBuffers32[0], data.outputs[0].channelBuffers32[1],
+                            data.numSamples, rate, true);
+    else
+      mAuditionSound.Render(data.outputs[0].channelBuffers64[0], data.outputs[0].channelBuffers64[1],
+                            data.numSamples, rate, true);
+  }
   // No ProcessBlock (0 samples: VST3's parameter flush; or bypassed with no
   // output list): the points still set the controls, now (#430)
   if (!mBlockRan && !mBlockOutput) mRunner.FlushParams();
@@ -392,9 +434,10 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
 #if IPLUG_DSP
 void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 {
-  // Silent by contract (L1, config.h): the one stereo output exists only so
-  // Live opens the plug-in. Zeroed first, every block, before anything else;
-  // HostSmokeTest fails on any non-zero sample.
+  // Silent but for auditions (L1, config.h, #466): the one stereo output
+  // exists so Live opens the plug-in, and carries an audition's sound alone.
+  // Zeroed first, every block, before anything else; HostSmokeTest fails on
+  // any non-zero sample but an audition's.
   for (int c = 0; c < NOutChansConnected(); c++)
     for (int s = 0; s < nFrames; s++)
       outputs[c][s] = 0.;
@@ -480,6 +523,14 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
       default: break;
     }
   }
+
+  // An audition's sound (#466), added into the zeroed outputs. The host
+  // playing ends it (as it ends the MIDI audition), and so does a reset.
+  const bool cutAudition =
+    mPlayingThisBlock || mAuditionCutPending.exchange(false, std::memory_order_acquire);
+  const int channels = NOutChansConnected();
+  mAuditionSound.Render(channels > 0 ? outputs[0] : nullptr, channels > 1 ? outputs[1] : nullptr,
+                        nFrames, mSampleRate.load(std::memory_order_relaxed), cutAudition);
 }
 
 void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
@@ -502,6 +553,7 @@ void PuncherDev::OnReset()
   // at the next block; the engine keeps its patch.
   mSampleRate.store(GetSampleRate(), std::memory_order_relaxed);
   mResetPending.store(true, std::memory_order_release);
+  mAuditionCutPending.store(true, std::memory_order_release);  // #466; the rate reaches it in OnIdle
   mRunner.RequestReset(GetSampleRate());
   if (mVoiceRunner) mVoiceRunner->RequestReset(GetSampleRate());
 }
@@ -515,6 +567,7 @@ void PuncherDev::OnActivate(bool active)
   if (active)
   {
     mResetPending.store(true, std::memory_order_release);
+    mAuditionCutPending.store(true, std::memory_order_release);
     mRunner.RequestReset(GetSampleRate());
     if (mVoiceRunner) mVoiceRunner->RequestReset(GetSampleRate());
   }
@@ -797,7 +850,8 @@ void PuncherDev::CloseWindow()
 {
   // the page is gone: its session ends, and nothing queued for it is sent
   // to the next one (which starts over with hello/ready)
-  mBridge.Disconnect();
+  mBridge.Disconnect();  // cuts an audition's sound too (#466)
+  ReleaseAuditionBuffer();
   mOutbox.Reset();
   mEditorOpen = false;
   if (mWebViewsOpen > 0) mWebViewsOpen--;
@@ -931,6 +985,8 @@ void PuncherDev::OnIdle()
   // frees what the process thread retired, with the editor closed too;
   // playback never depends on it
   mRunner.Service();
+  SyncAuditionRate();
+  mAuditionSound.Service();  // #466
   if (mVoiceRunner) puncher::voicelinks::ServiceOutput(&mOutputLink);  // #464
   ServiceOutputs();
   // the saved runtime: an export from the engine the runner lends while
@@ -1068,7 +1124,9 @@ std::string PuncherDev::TransportSnapshot() const
     display.voiceDots[v] = static_cast<uint8_t>(voice >> (8 * v));
     display.playingDots[v] = static_cast<uint8_t>(reached >> (8 * v));
   }
-  display.auditioning = e.auditioning.load(std::memory_order_relaxed);
+  // the MIDI audition, or its sound (#466), which rings past the step
+  display.auditioning = e.auditioning.load(std::memory_order_relaxed) || mAuditionSound.Active();
+  display.sampleRate = mSampleRate.load(std::memory_order_relaxed);
   display.stepBeat = e.stepBeat.load(std::memory_order_relaxed);
   display.meterNumerator = e.meterNumerator.load(std::memory_order_relaxed);
   display.meterDenominator = e.meterDenominator.load(std::memory_order_relaxed);
@@ -1190,6 +1248,8 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
 {
   using puncher::Json;
   SyncBridgeEpoch();
+  SyncAuditionRate();  // a chunk is checked against the host's rate (#466)
+  mAuditionSound.Service();  // and against an audition already over
   ApplyPendingRestore();  // editor messages build on the restored state (#429)
   const Json noRequest;
   Json envelope;
@@ -1238,11 +1298,13 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       NewScriptGeneration();
       mLastTransport.clear();
       mEditorOpen = true;
+      PostAuditionBuffer();  // #466: the page writes audition chunks into it
     }
     if (mBridge.TakePanic())
     {
       mPanicPending.store(true, std::memory_order_release);  // the dev generator's
       mRunner.RequestPanic();
+      mAuditionSound.Cut();  // #466: panic ends an audition's sound too
     }
     return;
   }
@@ -1317,6 +1379,83 @@ void PuncherDev::FlushEditorOutbox()
   if (mOutbox.TakeOverflow()) SendToEditor(mBridge.PatchMessage());
 }
 
+// === Main thread: audition sound (#466) =====================================
+// The PCM path (AuditionSound.h): one WebView2 shared buffer per webview,
+// kAuditionSlots slots of interleaved stereo float32 frames, made when the
+// webview is created and posted to each page after its hello
+// (chrome.webview's "sharedbufferreceived", app/src/plugin/webviewBridge.ts).
+// No copy crosses the bridge's JSON: an `auditionAudio` message names the
+// slot, and EditorBridge reads it in place. A WebView2 runtime without
+// shared buffers (ICoreWebView2Environment12) gets no buffer, and the
+// editor keeps the MIDI-only audition.
+
+void PuncherDev::OnWebViewCreated(ICoreWebView2Environment* environment, ICoreWebView2* webview)
+{
+#ifdef WEBVIEW_EDITOR_DELEGATE
+  ReleaseAuditionBuffer();  // a webview made again without CloseWindow
+  if (!environment || !webview) return;
+  ICoreWebView2Environment12* environment12 = nullptr;
+  if (FAILED(environment->QueryInterface(IID_PPV_ARGS(&environment12))) || !environment12) return;
+  ICoreWebView2SharedBuffer* buffer = nullptr;
+  const HRESULT made = environment12->CreateSharedBuffer(puncher::kAuditionBufferFloats * sizeof(float), &buffer);
+  environment12->Release();
+  BYTE* bytes = nullptr;
+  if (FAILED(made) || !buffer || FAILED(buffer->get_Buffer(&bytes)) || !bytes)
+  {
+    if (buffer) buffer->Release();
+    return;
+  }
+  mAuditionBuffer = buffer;
+  mWebView = webview;
+  mWebView->AddRef();
+  mBridge.SetAuditionSlots(reinterpret_cast<const float*>(bytes));
+#else
+  (void)environment;
+  (void)webview;
+#endif
+}
+
+void PuncherDev::PostAuditionBuffer()
+{
+#ifdef WEBVIEW_EDITOR_DELEGATE
+  if (!mAuditionBuffer || !mWebView) return;
+  ICoreWebView2_17* webview17 = nullptr;
+  if (FAILED(mWebView->QueryInterface(IID_PPV_ARGS(&webview17))) || !webview17) return;
+  // the page checks the shape (nativeBridge.ts AUDITION_SLOTS, AUDITION_SLOT_FRAMES)
+  const std::wstring shape = L"{\"type\":\"auditionSlots\",\"slots\":" + std::to_wstring(puncher::kAuditionSlots) +
+                             L",\"slotFrames\":" + std::to_wstring(puncher::kAuditionSlotFrames) + L"}";
+  webview17->PostSharedBufferToScript(mAuditionBuffer, COREWEBVIEW2_SHARED_BUFFER_ACCESS_READ_WRITE, shape.c_str());
+  webview17->Release();
+#endif
+}
+
+void PuncherDev::ReleaseAuditionBuffer()
+{
+#ifdef WEBVIEW_EDITOR_DELEGATE
+  if (mAuditionBuffer)
+  {
+#ifdef PUNCHER_DEV_BRIDGE_PROBE
+    mBridge.SetAuditionSlots(mProbeSlots.empty() ? nullptr : mProbeSlots.data());
+#else
+    mBridge.SetAuditionSlots(nullptr);
+#endif
+    mAuditionBuffer->Close();  // the page's ArrayBuffer is detached from here on
+    mAuditionBuffer->Release();
+    mAuditionBuffer = nullptr;
+  }
+  if (mWebView)
+  {
+    mWebView->Release();
+    mWebView = nullptr;
+  }
+#endif
+}
+
+void PuncherDev::SyncAuditionRate()
+{
+  mAuditionSound.SetSampleRate(mSampleRate.load(std::memory_order_relaxed));
+}
+
 // === Bridge probe (dev builds) ==============================================
 // PUNCHER_DEV_BRIDGE_PROBE (CMakeLists.txt, dev builds only). Two
 // IConnectionPoint messages, for plugin/tests/host/HostSmokeTest:
@@ -1326,6 +1465,10 @@ void PuncherDev::FlushEditorOutbox()
 //   binary attribute "replies", one per line (replies hold no newline).
 // - "PuncherBridgeStatus": integer attributes describing the bridge and the
 //   webview lifecycle, for handshake and leak checks.
+// - "PuncherBridgeAuditionPcm" (#466): binary attribute "pcm" (interleaved
+//   stereo float32) written at the start of slot "slot" of the probe's
+//   stand-in for the shared buffer, what a page writes before its
+//   `auditionAudio` message.
 // It grants nothing the editor page doesn't have: same entry, same checks.
 
 #if defined(VST3_API) && defined(PUNCHER_DEV_BRIDGE_PROBE)
@@ -1371,6 +1514,23 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     }
     joined += TransportSnapshot();
     attrs->setBinary("replies", joined.data(), static_cast<uint32>(joined.size()));
+    return kResultOk;
+  }
+  if (strcmp(message->getMessageID(), "PuncherBridgeAuditionPcm") == 0)
+  {
+    const void* data = nullptr;
+    uint32 size = 0;
+    int64 slot = -1;
+    if (attrs->getBinary("pcm", data, size) != kResultOk || attrs->getInt("slot", slot) != kResultOk ||
+        slot < 0 || slot >= puncher::kAuditionSlots || size % (2 * sizeof(float)) != 0 ||
+        size / (2 * sizeof(float)) > puncher::kAuditionSlotFrames)
+      return kInvalidArgument;
+    if (mProbeSlots.empty()) mProbeSlots.assign(puncher::kAuditionBufferFloats, 0.f);
+    std::memcpy(mProbeSlots.data() + static_cast<size_t>(slot) * puncher::kAuditionSlotFrames * 2, data, size);
+#ifdef WEBVIEW_EDITOR_DELEGATE
+    if (!mAuditionBuffer)
+#endif
+      mBridge.SetAuditionSlots(mProbeSlots.data());
     return kResultOk;
   }
   if (strcmp(message->getMessageID(), "PuncherBridgeStatus") == 0)
@@ -1442,6 +1602,17 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     count("retriggers", e.retriggers);
     count("orphanNoteOffs", e.orphanNoteOffs);
     attrs->setInt("auditioning", e.auditioning.load(std::memory_order_relaxed) ? 1 : 0);
+    // #466: the audition's sound
+    {
+      const auto& a = mAuditionSound.Stats();
+      count("auditionClipsStarted", a.clipsStarted);
+      count("auditionClipsEnded", a.clipsEnded);
+      count("auditionClipsCut", a.clipsCut);
+      count("auditionClipsDropped", a.clipsDropped);
+      count("auditionUnderruns", a.underrunBlocks);
+      attrs->setInt("auditionSounding", a.sounding.load(std::memory_order_relaxed) ? 1 : 0);
+      attrs->setInt("auditionBuffer", mAuditionBuffer ? 1 : 0);
+    }
     // #430: host parameters as the bridge holds them, and the counters
     count("paramChanges", e.paramChanges);
     count("paramSplits", e.paramSplits);

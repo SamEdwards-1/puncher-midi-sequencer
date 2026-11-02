@@ -6,11 +6,14 @@
  * MIDI are native, and native state is authoritative, so the editor starts
  * from the state native's `ready` carried and adopts every patch native
  * pushes later, rather than recovering one from the browser.
- * Must import no browser-only implementation (see platform/Platform.ts); the
- * plugin bundle check enforces it.
+ * The one sound it makes is a step audition's (#466): an AuditionSynth, its
+ * SoundFont loaded as the editor opens, renders it for native to play
+ * (BridgePlayer). Must import no browser-only implementation (see
+ * platform/Platform.ts); the plugin bundle check enforces it.
  */
 import { PatchJSON, withPatchName } from "@midiseq/core"
 import { reaction, runInAction } from "mobx"
+import { type AuditionRenderer, AuditionSynth } from "../audio/AuditionSynth"
 import type { AppPlatform } from "../platform/Platform"
 import { FileService } from "../services/FileService"
 import { AppStore, AppStoreOptions } from "../stores/AppStore"
@@ -28,14 +31,27 @@ export interface PluginStoreOptions extends AppStoreOptions {
   storage?: Storage | null
   fileService?: FileService
   recentFiles?: RecentFilesStore
+  /** the audition synth (#466); by default the bundled one, where native
+   * takes audition sound and the page can start a worker */
+  auditionSynth?: () => AuditionRenderer | null
 }
+
+const defaultAuditionSynth = (connection: BridgeConnection) =>
+  connection.has("auditionAudio") && typeof Worker === "function"
+    ? new AuditionSynth()
+    : null
 
 export const createPluginPlatform = (
   connection: BridgeConnection,
   options: PluginStoreOptions = {},
 ): AppPlatform => ({
   kind: "plugin",
-  createPlayer: () => new BridgePlayer(connection),
+  createPlayer: () =>
+    new BridgePlayer(
+      connection,
+      undefined,
+      (options.auditionSynth ?? (() => defaultAuditionSynth(connection)))(),
+    ),
   midi: {
     requestAccess: null,
     queryPermission: null,

@@ -41,22 +41,64 @@ const renderEditor = async ({
   render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.voiceOutputs)}
+      ui={pluginUI(handshake.connection, store.voiceOutputs, store.player)}
     />,
   )
   return { store, bridge }
 }
 
+const withoutAuditionSound = FAKE_CAPABILITIES.filter(
+  (each) => each !== "auditionAudio",
+)
+
 describe("the plugin editor", () => {
-  it("has no voice instrument picker or synth mute", async () => {
-    await renderEditor()
+  // #466: the built-in sound plays a voice's instrument for auditions, so
+  // the picker is back; the browser's synth mute is not (nothing to mute)
+  it("gives each voice its instrument picker back, saved with the patch, with no synth mute", async () => {
+    const { store, bridge } = await renderEditor()
     const settings = voiceSettings(1)
-    // the voice's musical settings are still there
     expect(settings.getByLabelText("Channel")).toBeInTheDocument()
-    expect(settings.queryByLabelText("Instrument")).toBeNull()
+    expect(settings.getByLabelText("Instrument")).toBeEnabled()
     expect(
       screen.queryByRole("button", { name: "Mute the built-in synth" }),
     ).toBeNull()
+    // linking gives every voice voice 1's instrument: an edit native keeps
+    const first = store.sequencerStore.patch.voices[0].program
+    fireEvent.click(
+      settings.getByRole("button", {
+        name: "Use this instrument on every voice",
+      }),
+    )
+    const sent = bridge.sent
+      .filter((message) => message.type === "patch")
+      .at(-1)
+    expect(
+      sent?.type === "patch" && sent.patch.voices.map((voice) => voice.program),
+    ).toEqual([first, first, first, first])
+  })
+
+  it("has no instrument picker where native plays no audition sound", async () => {
+    await renderEditor({ capabilities: withoutAuditionSound })
+    expect(voiceSettings(1).queryByLabelText("Instrument")).toBeNull()
+  })
+
+  // #466: off by default, so a listening instrument doesn't double the
+  // built-in sound; native keeps (and saves) it for the next editor
+  it("keeps Send auditions as MIDI natively, off by default", async () => {
+    const { store, bridge } = await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    await opened("Settings")
+    const box = screen.getByRole("checkbox", { name: "Send auditions as MIDI" })
+    expect(box).not.toBeChecked()
+    fireEvent.click(box)
+    expect(bridge.controls.auditionMidi).toBe(true)
+    expect(store.player.auditionMidi).toBe(true)
+    // no synth in the test page: the note says auditions are MIDI only
+    expect(
+      screen.getByText(
+        /The built-in sound didn't load: auditions go out as MIDI/,
+      ),
+    ).toBeInTheDocument()
   })
 
   it("names voices by MIDI channel, not by a GM instrument nothing plays", async () => {
@@ -135,7 +177,9 @@ describe("the plugin editor", () => {
   // #431's absence check, at the surface a user reads: every menu the top bar
   // opens and every Settings tab, as text, labels and tooltips. The bundle
   // still carries the shared i18n catalogs' synth strings (never rendered);
-  // scripts/vst3/absence.mjs checks the files and the DLL.
+  // scripts/vst3/absence.mjs checks the files and the DLL. Auditions'
+  // built-in sound (#466) is "the built-in sound" to a user, its picker
+  // instrument names: never SoundFont, synth or audio render.
   it("shows no SoundFont, synth or audio-render text in any menu or Settings tab", async () => {
     await renderEditor()
     const seen: string[] = []

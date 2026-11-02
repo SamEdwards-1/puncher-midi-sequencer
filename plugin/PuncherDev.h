@@ -2,11 +2,14 @@
 // embedded, the native editor bridge (#426) and the Rust engine sequencing
 // from the host transport (#427, EngineRunner.h / HostTransport.h).
 //
-// MIDI-only, plus one always-silent stereo output (config.h): one event
-// input and output bus and the saved state (StateChunk.h, #429). The #422 MIDI test generator
+// MIDI-only sequencing, plus one stereo output (config.h) that is silent but
+// for step auditions (#466, AuditionSound.h: sound the editor rendered with
+// the browser app's synth): one event input and output bus and the saved
+// state (StateChunk.h, #429). The #422 MIDI test generator
 // (TestGenerator.h) is a dev switch for the host-qualification pass only: it
 // plays when the host was started with PUNCHER_TEST_GENERATOR=1 and no patch
-// has reached the engine yet. No synthesis code, by scope.
+// has reached the engine yet. No synthesis code natively, by scope: the
+// editor renders an audition's samples, native only copies and plays them.
 //
 // Editor: the bundle's Contents/Resources/web/index.html (app/dist-plugin,
 // copied by the post-build step in CMakeLists.txt) loaded through
@@ -44,6 +47,7 @@
 #pragma once
 
 #include "IPlug_include_in_plug_hdr.h"
+#include "AuditionSound.h"
 #include "EditorBridge.h"
 #include "EngineRunner.h"
 #include "HostTransport.h"
@@ -60,6 +64,10 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+struct ICoreWebView2;
+struct ICoreWebView2Environment;
+struct ICoreWebView2SharedBuffer;
 
 using namespace iplug;
 
@@ -146,6 +154,10 @@ public:
   // WebView2 (main thread): every posted message, untrusted until checked
   void OnMessageFromWebView(const char* json) override;
   bool OnCanNavigateToURL(const char* url) override;
+  /** The editor's WebView2 was created (#466; called by the fetch-time edit
+   *  of iPlug2's IPlugWebView_win.cpp, scripts/vst3/fetch.mjs): makes the
+   *  shared buffer auditions are written into. Main thread. */
+  void OnWebViewCreated(ICoreWebView2Environment* environment, ICoreWebView2* webview);
   bool SerializeState(IByteChunk& chunk) const override;
   int UnserializeState(const IByteChunk& chunk, int startPos) override;
 
@@ -183,6 +195,12 @@ private:
   void SendHostGestures(uint32_t edited);
   /** The transport snapshot the editor gets (OnIdle; the probe). */
   std::string TransportSnapshot() const;
+  /** Audition sound (#466): posts the shared buffer to a new page. */
+  void PostAuditionBuffer();
+  /** Lets go of the shared buffer (the webview closing). */
+  void ReleaseAuditionBuffer();
+  /** The host's rate into AuditionSound, on the main thread. */
+  void SyncAuditionRate();
 
   // === Voice outputs (#464) ===
   /** The role and link (control side): an editor `voiceOutput`, a restore. */
@@ -205,8 +223,9 @@ private:
 #ifndef PUNCHER_RELEASE_BUILD
   puncher::TestGenerator mGenerator;
 #endif
-  // Declared before mBridge, which holds a pointer to it.
+  // Declared before mBridge, which holds pointers to them.
   puncher::EngineRunner mRunner;
+  puncher::AuditionSound mAuditionSound;  // #466
 
   // process thread only
   bool mPlayingThisBlock = false;
@@ -214,6 +233,7 @@ private:
   puncher::HostTime mHostTime;      // this block's ProcessContext, from process()
   bool mOfflineThisBlock = false;
   bool mBlockRan = false;           // ProcessBlock ran in this process() (not bypassed)
+  int64_t mLastProcessUs = 0;       // steady-clock us of the last process() (#466)
 #ifndef PUNCHER_RELEASE_BUILD
   bool mGeneratorActive = true;     // until the engine takes over
 
@@ -226,6 +246,8 @@ private:
   std::atomic<bool> mResetPending{true};
   std::atomic<bool> mPanicPending{false};
   std::atomic<double> mSampleRate{44100.};
+  // OnReset/OnActivate: the next block cuts an audition's sound (#466)
+  std::atomic<bool> mAuditionCutPending{false};
 
   // main thread only
   bool mEditorOpen = false;
@@ -243,6 +265,13 @@ private:
   uint64_t mLastDiagnosticsMs = 0;
   std::string mLastTransport;
   uint64_t mInputUndelivered = 0;  // host MIDI input drained with no editor connected
+  // #466: the shared buffer the page writes audition chunks into (an
+  // ICoreWebView2SharedBuffer, AddRef'd), and the webview to post it to
+  ICoreWebView2SharedBuffer* mAuditionBuffer = nullptr;
+  ICoreWebView2* mWebView = nullptr;
+#ifdef PUNCHER_DEV_BRIDGE_PROBE
+  std::vector<float> mProbeSlots;  // HostSmokeTest's stand-in for the shared buffer
+#endif
   // the host may save or restore state off the main thread
   mutable std::atomic<int> mStateSaves{0};
   std::atomic<int> mStateRestores{0};

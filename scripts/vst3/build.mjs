@@ -146,7 +146,7 @@ async function main() {
   }
 
   // The bundle ships the plug-in's own notices, not the browser app's that
-  // app/dist-plugin stages (they name the synth and SoundFont the plug-in
+  // app/dist-plugin stages (they name the encoders and live synth the plug-in
   // never carries; absence.mjs fails on them). CMake copies this file over
   // Contents/Resources/web/THIRD-PARTY-NOTICES.txt, the copy the editor's
   // Settings dialog links, so every build is complete without package.mjs.

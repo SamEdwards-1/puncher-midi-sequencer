@@ -38,6 +38,8 @@
 //            section is absent for a main), u8 voice (0..3), u16 0, u32 the
 //            main's instance number (0 none, else 1..kMaxInstanceNumber).
 //            An older build skips it and opens the instance as a main.
+//     'AUDN' (optional, 4 bytes, #466): u8 send auditions as MIDI (1; the
+//            section is absent when off), u8 x3 0. An older build skips it.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an

@@ -7,19 +7,24 @@
 // - base "./" in the build: the webview loads the files from disk, so every
 //   URL is relative (chunks, the UI font, worker files);
 // - publicDir false: the browser's public/ holds the SoundFonts, icons and
-//   the web manifest, none of which the editor may ship. Only what it needs
-//   is staged, by name (STAGED below);
+//   the web manifest, most of which the editor may not ship. Only what it
+//   needs is staged, by name (STAGED below): the auditions' one SoundFont
+//   (#466, pluginBundleCheck's AUDITION_FILES) among them, which build:plugin
+//   fetches first and the dev server serves from public/;
 // - no tagManager (analytics) and analytics.ts swapped for a no-op;
-// - no SoundFont fetch: build:plugin never runs the fetch-soundfont hooks;
-// - pluginBundleCheck fails the build if audio code, SoundFonts, the browser
-//   player or analytics reach the page or any worker.
-import { copyFileSync, mkdirSync } from "node:fs"
+// - pluginBundleCheck fails the build if audio code beyond the audition
+//   synth, another SoundFont, the browser player or analytics reach the
+//   page or any worker.
+import { copyFileSync, createReadStream, mkdirSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
-import { pluginBundleCheck } from "./scripts/pluginBundleCheck.ts"
+import {
+  AUDITION_FILES,
+  pluginBundleCheck,
+} from "./scripts/pluginBundleCheck.ts"
 import { savedThemesPlugin } from "./scripts/savedThemes.ts"
 import { uiFont } from "./scripts/uiFont.ts"
 
@@ -31,7 +36,11 @@ const ANALYTICS = resolve(APP, "src/services/analytics.ts")
 const NO_ANALYTICS = resolve(APP, "src/plugin/noAnalytics.ts")
 
 // public/ files the editor does need, copied by name into the output
-const STAGED = ["THIRD-PARTY-NOTICES.txt", "fonts/Geist-LICENSE.txt"]
+const STAGED = [
+  "THIRD-PARTY-NOTICES.txt",
+  "fonts/Geist-LICENSE.txt",
+  ...AUDITION_FILES,
+]
 
 /** Resolves every import of services/analytics.ts to the no-op module. */
 const noAnalytics = (): Plugin => ({
@@ -54,10 +63,16 @@ const servePluginPage = (): Plugin => ({
   name: "puncher-plugin-serve-page",
   apply: "serve",
   configureServer(server) {
-    server.middlewares.use((request, _response, next) => {
+    server.middlewares.use((request, response, next) => {
       const [path, query] = (request.url ?? "/").split("?")
       if (path === "/" || path === "/index.html")
         request.url = `/plugin.html${query === undefined ? "" : `?${query}`}`
+      // the staged files, as the bundle serves them beside the page
+      const staged = STAGED.find((file) => path === `/${file}`)
+      if (staged !== undefined) {
+        createReadStream(resolve(APP, "public", staged)).pipe(response)
+        return
+      }
       next()
     })
   },

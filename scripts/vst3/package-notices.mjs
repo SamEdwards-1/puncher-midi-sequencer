@@ -1,7 +1,8 @@
 // Third-party notices and the dependency inventory for the VST3 plug-in
 // (#432). Lists ONLY what the plug-in ships, unlike scripts/generate-notices.mjs
-// (the browser app and site, which include the synth, SoundFont and MP3
-// encoder that the plug-in must never carry, #425/#437):
+// (the browser app and site, which include the MP3 and WAV encoders that the
+// plug-in must never carry, #425/#437; since #466 the plug-in does carry the
+// synth and SoundFont, for step auditions):
 //
 //   - native code linked into the DLL: iPlug2 (with Cockos WDL), the VST 3
 //     SDK, WIL, nlohmann/json, the WebView2 SDK's static loader, and the
@@ -9,7 +10,8 @@
 //     time only) plus the Rust standard library;
 //   - JavaScript the editor bundle contains: every node_modules package its
 //     sourcemaps name (the modules rolldown actually bundled, not the app's
-//     whole dependency list), and the UI font;
+//     whole dependency list), the UI font, and the auditions' SoundFont
+//     (#466), which is an asset with no package;
 //   - the WebView2 Runtime and the MSVC static runtime, listed in the
 //     inventory as not redistributed / linked under Microsoft's terms.
 //
@@ -112,6 +114,26 @@ function jsComponents(distDir) {
       text: licenceTexts(dir) || fallback,
     }
   })
+}
+
+// The auditions' SoundFont (#466): fetched by scripts/fetch-soundfont.mjs and
+// staged into the editor build (vite.plugin.config.ts), so it has no package.
+const AUDITION_SOUNDFONT = join("soundfonts", "MuseScore_General-0.2.0.sf3")
+
+function soundFontComponents(distDir) {
+  if (!existsSync(join(distDir, AUDITION_SOUNDFONT))) return []
+  return [
+    {
+      name: "MuseScore_General.sf3",
+      version: "0.2.0",
+      licence: "MIT",
+      source: "https://musescore.org",
+      kind: "soundfont",
+      shipped: true,
+      notes: "Played by the editor's audition synth (spessasynth_core) for step auditions only",
+      text: readFileSync(join(repoRoot, "scripts", "licenses", "MuseScore_General-LICENSE.md"), "utf8").trim(),
+    },
+  ]
 }
 
 function rustComponents() {
@@ -217,6 +239,7 @@ export function pluginNotices({ distDir, plugin }) {
     ...nativeComponents(),
     ...rustComponents(),
     ...jsComponents(distDir).sort((a, b) => a.name.localeCompare(b.name)),
+    ...soundFontComponents(distDir),
   ]
   const missing = shipped.filter((c) => !c.text)
   if (missing.length) {
@@ -230,7 +253,8 @@ export function pluginNotices({ distDir, plugin }) {
     "",
     `${plugin.name} ${plugin.version} (VST3 plug-in, commit ${plugin.commit}) includes the`,
     "open-source components below, each used under the licence shown, whose",
-    "text follows its list. It contains no SoundFont, synthesizer or audio",
+    "text follows its list. Its synthesizer (spessasynth_core) and SoundFont",
+    "(MuseScore_General) play step auditions only; it contains no audio",
     "encoder. The editor needs the Microsoft Edge WebView2 Runtime, which is",
     "installed separately and is not part of this package.",
     "",

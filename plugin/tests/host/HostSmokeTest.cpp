@@ -10,11 +10,13 @@
 //                  [<native-engine-patches-v1.json> <native-files-v1.json>]]
 //   HostSmokeTest <path to the release PuncherDev.vst3> 2 --release
 //
-// Audio: every build has one stereo output that is always silent (plugin/
-// PLAN.md, decided after Live 11 refused the zero-bus build). Run() fills the
-// output buffers with a non-zero value before every process() call and counts
-// any sample still non-zero afterwards, so a block the plug-in skipped
-// zeroing fails as surely as one it wrote sound into.
+// Audio: every build has one stereo output, silent but for step auditions
+// (plugin/PLAN.md: the bus since Live 11 refused the zero-bus build, the
+// audition sound since #466). Run() fills the output buffers with a non-zero
+// value before every process() call and counts any sample still non-zero
+// afterwards, so a block the plug-in skipped zeroing fails as surely as one
+// it wrote sound into; sequencing never makes a sound. AuditionChecks.cpp
+// checks the audition sound itself.
 //
 // --release (validate.mjs --release): the release DLL has no #422 test
 // generator (PuncherDev.cpp, #ifndef PUNCHER_RELEASE_BUILD) and no bridge
@@ -312,6 +314,7 @@ int main(int argc, char** argv)
     RunHostMidiChecks(*module, host, argv[3], documents);
     RunParameterChecks(*module, host, argv[3], documents);
     RunVoiceOutputChecks(*module, host, argv[3], documents);
+    RunAuditionChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }
   if (argc >= 7) RunStateChecks(*module, host, argv[5], argv[6]);

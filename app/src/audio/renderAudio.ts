@@ -5,11 +5,7 @@ import {
   PatchJSON,
   sequenceEvents,
 } from "@midiseq/core"
-import {
-  MIDIController,
-  SoundBankLoader,
-  SpessaSynthProcessor,
-} from "spessasynth_core"
+import { SoundBankLoader, SpessaSynthProcessor } from "spessasynth_core"
 import { AllOutDedupe } from "../services/AllOutDedupe"
 import { type AudioProfile, profileSync } from "./AudioProfile"
 import {
@@ -18,12 +14,9 @@ import {
   renderSeconds,
 } from "./audioExport"
 import { WavWriter } from "./encodeWav"
+import { BLOCK, play, TimedMessage } from "./synthPlay"
 
-/** A MIDI message and when it plays, in seconds from the start. */
-export interface TimedMessage {
-  time: number
-  data: number[]
-}
+export type { TimedMessage }
 
 /**
  * What the synth hears over a render, in seconds, in the order it plays:
@@ -93,41 +86,12 @@ export function* audioTimeline(
   }
 }
 
-// The synth reads its controls between blocks this long, as it does live.
-const BLOCK = 128
-
 // The sound is handed on in chunks of at least this many samples, about a
 // second and a half: all of it that is ever held at once.
 export const CHUNK = 65536
 
 // how often, at most, progress is told: a hundred times over a pass
 const PROGRESS_STEPS = 100
-
-// Plays one MIDI message on the synth, its channels counted from 0.
-const play = (
-  synth: SpessaSynthProcessor,
-  [status, first, second]: number[],
-) => {
-  const channel = status & 0x0f
-  switch (status & 0xf0) {
-    case 0x90:
-      if (second > 0) {
-        synth.noteOn(channel, first, second)
-      } else {
-        synth.noteOff(channel, first)
-      }
-      break
-    case 0x80:
-      synth.noteOff(channel, first)
-      break
-    case 0xb0:
-      synth.controllerChange(channel, first as MIDIController, second)
-      break
-    case 0xc0:
-      synth.programChange(channel, first)
-      break
-  }
-}
 
 // Both sides as one, at the level each had, folded into the left.
 const mono = ([left, right]: Float32Array[]) => {

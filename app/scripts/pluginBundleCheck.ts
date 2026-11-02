@@ -1,11 +1,15 @@
 import type { Plugin } from "vite"
 
 // The plugin editor's bundle and dependency gate (issue #425). The VST3
-// editor ships with no SoundFonts, synth, audio workers, audio render or
-// export, browser player, autosave, analytics or remote assets: the native
-// side plays and saves. A module or file matching a rule below FAILS the
-// plugin build — in the page's own bundle and in every worker's, since Vite
-// bundles workers separately (vite.plugin.config.ts adds this to both).
+// editor ships with no audio render or export, browser player or synth
+// store, autosave, analytics or remote assets: the native side plays and
+// saves. The one exception is step auditions (#466): the audition synth
+// (spessasynth_core in audio/audition.worker.ts, with audio/synthPlay,
+// audio/auditionRender and audio/AuditionSynth) and the one SoundFont it
+// plays (AUDITION_FILES) are allowed, and nothing else of src/audio. A
+// module or file matching a rule below FAILS the plugin build — in the
+// page's own bundle and in every worker's, since Vite bundles workers
+// separately (vite.plugin.config.ts adds this to both).
 //
 // The rules name what must stay out, so they catch an accidental import
 // anywhere in the graph, however indirect: AppStore or a shared component
@@ -31,16 +35,19 @@ const appModule = (path: string) =>
 
 /** Modules the plugin editor's graph must never contain. */
 export const FORBIDDEN_MODULES: readonly { rule: string; test: RegExp }[] = [
-  // synth and audio codecs
-  ...[
-    "spessasynth_core",
-    "spessasynth_lib",
-    "wav-encoder",
-    "@breezystack/lamejs",
-    "stb-vorbis",
-  ].map((name) => ({ rule: `package ${name}`, test: nodeModule(name) })),
-  // the built-in synth, its SoundFonts, and audio render/export
-  { rule: "app audio code", test: /[\\/]src[\\/]audio[\\/]/ },
+  // the browser's live synth and the audio encoders. Allowed for auditions
+  // (#466): spessasynth_core, and stb-vorbis, the Ogg decoder it reads the
+  // .sf3's samples with (a decoder: nothing is encoded or exported)
+  ...["spessasynth_lib", "wav-encoder", "@breezystack/lamejs"].map((name) => ({
+    rule: `package ${name}`,
+    test: nodeModule(name),
+  })),
+  // the built-in synth, its SoundFonts, and audio render/export: all of
+  // src/audio but the audition's own modules (#466)
+  {
+    rule: "app audio code",
+    test: /[\\/]src[\\/]audio[\\/](?!(synthPlay|auditionRender|audition\.worker|AuditionSynth)\.ts)/,
+  },
   ...[
     "stores/SynthStore",
     "stores/SoundFontStore",
@@ -68,10 +75,16 @@ export const FORBIDDEN_MODULES: readonly { rule: string; test: RegExp }[] = [
   ].map((path) => ({ rule: `module src/${path}`, test: appModule(path) })),
 ]
 
-/** Emitted files the plugin editor must never ship. */
+/** The files auditions need (#466): the one SoundFont the editor ships. */
+export const AUDITION_FILES: readonly string[] = [
+  "soundfonts/MuseScore_General-0.2.0.sf3",
+]
+
+/** Emitted files the plugin editor must never ship (AUDITION_FILES aside). */
 export const FORBIDDEN_FILES: readonly { rule: string; test: RegExp }[] = [
   { rule: "SoundFont file", test: /\.(sf2|sf3|sfz|sfogg|dls)$/i },
   { rule: "soundfonts folder", test: /(^|\/)soundfonts\// },
+  // the audition synth's worker is audition.worker (allowed)
   { rule: "audio worker", test: /(renderAudio|audio)\.worker/i },
   { rule: "playback worker", test: /playback\.worker/i },
   {
@@ -102,7 +115,7 @@ export const findViolations = (items: Iterable<BundleItem>): Violation[] => {
   const found: Violation[] = []
   for (const item of items) {
     for (const { rule, test } of FORBIDDEN_FILES)
-      if (test.test(item.fileName))
+      if (test.test(item.fileName) && !AUDITION_FILES.includes(item.fileName))
         found.push({ rule, item: item.fileName, chunk: item.fileName })
     for (const id of item.moduleIds ?? [])
       for (const { rule, test } of FORBIDDEN_MODULES)

@@ -21,6 +21,13 @@
  * with the core's stepEvents as SequencerPlayer.previewStep does, and native
  * plays them through the host's MIDI out.
  *
+ * Audition sound (#466): with the audition synth ready (audio/AuditionSynth.ts,
+ * its SoundFont loaded) and native's shared buffer there, an audition is
+ * also rendered here, at the host's sample rate, and streamed to native
+ * (./auditionStream.ts), which plays it on the stereo output. Its events then
+ * go out as MIDI only with `auditionMidi` on (a saved plug-in setting);
+ * until the synth is ready, an audition is MIDI only, as before.
+ *
  * Host parameters (#430): the controls are also the DAW's automatable
  * parameters. Native pushes the host's automation as `controls`; this
  * player adopts it (`adoptControls`) and sends nothing back, and its own
@@ -54,11 +61,16 @@ import {
   VoiceIndex,
 } from "@midiseq/core"
 import { action, makeObservable, observable } from "mobx"
+import type { AuditionRenderer } from "../audio/AuditionSynth"
 import type { Player } from "../platform/Platform"
+import { AuditionStream } from "./auditionStream"
+import { auditionTimeline } from "./auditionTimeline"
 import { enginePatchMessage } from "./enginePatchMessage"
 import { HostPosition } from "./hostPosition"
 import {
   AUDITION_MAX_EVENTS,
+  AUDITION_MAX_SECONDS,
+  AUDITION_SLOT_FRAMES,
   type AuditionWireEvent,
   type BridgeConnection,
   type InputWireEvent,
@@ -94,10 +106,15 @@ export const auditionEvents = (events: EngineEvent[]): AuditionWireEvent[] => {
         value: event.value,
         source: event.source,
       })
-    // programs: never sent (no synth); step and dot events: display only
+    // programs: never sent as MIDI (the audition synth takes each voice's
+    // from the patch, auditionTimeline.ts); step and dot events: display only
   }
   return out
 }
+
+// How long an audition's sound rings past the step: the instrument's release
+// and the reverb. The clip's end then fades (audio/auditionRender.ts).
+export const AUDITION_TAIL_SECONDS = 1
 
 const sameList = <T>(a: readonly T[] | null, b: readonly T[] | null) =>
   a === b ||
@@ -125,6 +142,8 @@ export class BridgePlayer implements Player {
   bridgeError: string | null = null
   /** native's latest diagnostics snapshot, for the console */
   diagnostics: Record<string, number> = {}
+  /** an audition also goes out as MIDI (#466; saved natively) */
+  auditionMidi = false
 
   // the native revision the next edit builds on
   private base: number
@@ -154,6 +173,15 @@ export class BridgePlayer implements Player {
   private sawAuditioning = false
   // the stamp of the host MIDI input message being delivered
   private delivering: InputWireEvent | null = null
+  // #466: the host's rate (snapshots), the modulation CCs switch, the last
+  // audition's number, and what stops its render
+  private sampleRate: number | null = null
+  private modulationCCs = false
+  private auditionId = 0
+  private stopRender: () => void = () => {}
+  private stream: AuditionStream | null = null
+  // the instruments the synth was last told to warm, as a key
+  private warmed = ""
   // patch requests native hasn't answered yet: request ID -> its base
   private readonly patchBases = new Map<number, number>()
   private readonly unsubscribe: () => void
@@ -163,6 +191,8 @@ export class BridgePlayer implements Player {
     // the clock the position is drawn by; a test's own makes time stand still
     private readonly now: () => number = () =>
       globalThis.performance?.now() ?? Date.now(),
+    // the audition synth (#466); null: MIDI-only auditions
+    private readonly sound: AuditionRenderer | null = null,
   ) {
     const { ready } = connection
     this.base = ready.revision
@@ -175,6 +205,7 @@ export class BridgePlayer implements Player {
       this.accentAmount = editorAccent(ready.controls.accentAmount)
       this.skipStartupAccent = true
     }
+    this.auditionMidi = ready.controls.auditionMidi ?? false
     makeObservable<BridgePlayer, "receive">(this, {
       isPlaying: observable,
       isPaused: observable,
@@ -187,6 +218,8 @@ export class BridgePlayer implements Player {
       mutedVoices: observable.ref,
       hostMeter: observable.ref,
       accentAmount: observable,
+      auditionMidi: observable,
+      setAuditionMidi: action,
       bridgeError: observable,
       diagnostics: observable.ref,
       setSoloVoice: action,
@@ -207,6 +240,7 @@ export class BridgePlayer implements Player {
    */
   adoptNative(patch: PatchJSON, revision: number) {
     this.patch = patch
+    this.warmInstruments(patch)
     this.fromNative = patch
     this.base = revision
     this.acked = Math.max(this.acked, revision)
@@ -236,6 +270,8 @@ export class BridgePlayer implements Player {
         this.showDots(message.voiceDots ?? null, message.playingDots ?? null)
         if (message.tempo !== undefined && message.tempo > 0)
           this.tempo = message.tempo
+        if (message.sampleRate !== undefined)
+          this.sampleRate = message.sampleRate
         // an audition native ended (ran out, cut by the transport, panic)
         if (message.auditioning === true) this.sawAuditioning = true
         else if (
@@ -302,11 +338,14 @@ export class BridgePlayer implements Player {
       this.mutedVoices = [...controls.muted]
     if (controls.accentAmount !== undefined)
       this.accentAmount = editorAccent(controls.accentAmount)
+    if (controls.auditionMidi !== undefined)
+      this.auditionMidi = controls.auditionMidi
   }
 
   // === Settings: patch, actions, outputs, step ===
   setPatch = (patch: PatchJSON) => {
     this.patch = patch
+    this.warmInstruments(patch)
     // Skips only the one echo of adopting it. Undo can later restore that
     // same object after an edit native already has, and that must be sent.
     if (patch === this.fromNative) {
@@ -368,10 +407,12 @@ export class BridgePlayer implements Player {
   }
 
   /**
-   * Sounds one step through the host's MIDI out (native plays it while the
-   * host is stopped, if the host calls process then: plugin/PLAN.md L6).
-   * The events are the core's stepEvents, the browser player's fallback
-   * when it has no worker; programs, steps and dots aren't sent.
+   * Sounds one step (native plays it while the host is stopped, if the host
+   * calls process then: plugin/PLAN.md L6): on the plug-in's own output
+   * through the built-in sound when it can (#466), else, and also with
+   * `auditionMidi`, through the host's MIDI out. The events are the core's
+   * stepEvents, the browser player's fallback when it has no worker;
+   * programs, steps and dots aren't sent as MIDI.
    */
   previewStep = (step: number) => {
     const patch = this.patch
@@ -384,12 +425,19 @@ export class BridgePlayer implements Player {
     const events = auditionEvents(
       stepEvents(patch, step as StepIndex, { accentAmount: this.accentAmount }),
     ).slice(0, AUDITION_MAX_EVENTS)
+    this.stopRender()
+    const sound = this.canSound()
+    const audio = sound ? ++this.auditionId : undefined
     this.connection.send({
       type: "previewStep",
       step,
       lengthBeats: Math.min(64, lengthBeats),
-      events,
+      // heard on the built-in sound alone unless asked for as MIDI too
+      events: sound && !this.auditionMidi ? [] : events,
+      ...(audio === undefined ? {} : { audio }),
     })
+    if (audio !== undefined)
+      this.renderSound(patch, events, Math.min(64, lengthBeats), audio)
     const msPerBeat = 60000 / this.tempo
     const time = globalThis.performance?.now() ?? Date.now()
     this.preview = {
@@ -403,7 +451,89 @@ export class BridgePlayer implements Player {
 
   stopPreview = () => {
     this.preview = null
+    this.stopRender()
     this.connection.send({ type: "stopPreview" })
+  }
+
+  // the voices' instruments decoded ahead of their first audition (#466),
+  // whenever they change
+  private warmInstruments(patch: PatchJSON) {
+    if (this.sound === null) return
+    const instruments = patch.voices.map((voice) => ({
+      program: voice.program,
+      drums: voice.channel === 10,
+    }))
+    const key = JSON.stringify(instruments)
+    if (key === this.warmed) return
+    this.warmed = key
+    this.sound.warm(instruments)
+  }
+
+  /** Whether an audition can be heard on the built-in sound now (#466). */
+  private canSound() {
+    return (
+      this.sound?.state === "ready" &&
+      this.connection.has("auditionAudio") &&
+      this.sampleRate !== null &&
+      this.connection.auditionSlots() !== null
+    )
+  }
+
+  /** What the built-in sound is doing: null where there is none (#466). */
+  get soundState() {
+    return this.sound?.state ?? null
+  }
+
+  // renders audition `audio` and streams it to native, a chunk at a time
+  private renderSound(
+    patch: PatchJSON,
+    events: AuditionWireEvent[],
+    lengthBeats: number,
+    audio: number,
+  ) {
+    const sound = this.sound
+    const sampleRate = this.sampleRate
+    if (sound === null || sampleRate === null) return
+    this.stream ??= new AuditionStream(this.connection, () =>
+      this.connection.auditionSlots(),
+    )
+    const stream = this.stream
+    const { soloVoice, mutedVoices } = this
+    const messages = auditionTimeline(patch, events, {
+      tempo: this.tempo,
+      lengthBeats,
+      silenced: (voice) =>
+        soloVoice !== null
+          ? voice !== soloVoice
+          : mutedVoices.includes(voice as VoiceIndex),
+      modulationCCs: this.modulationCCs,
+    })
+    const seconds = (lengthBeats * 60) / this.tempo + AUDITION_TAIL_SECONDS
+    const frames = Math.max(
+      1,
+      Math.min(
+        Math.ceil(seconds * sampleRate),
+        Math.floor(AUDITION_MAX_SECONDS * sampleRate),
+      ),
+    )
+    let stopped = false
+    const stop = () => {
+      stopped = true
+      cancel()
+    }
+    const cancel = sound.render(
+      { sampleRate, frames, messages, chunkFrames: AUDITION_SLOT_FRAMES },
+      ({ at, samples }) => {
+        if (stopped) return
+        void stream
+          .send(audio, at, samples, frames, sampleRate)
+          .then((outcome) => {
+            // native cut it (the host started, panic): the rest is pointless
+            if (outcome === "refused") stop()
+          })
+      },
+    )
+    this.stopRender = stop
   }
 
   setAccentAmount = (amount: number) => {
@@ -418,8 +548,17 @@ export class BridgePlayer implements Player {
     this.connection.send({ type: "accentAmount", amount })
   }
 
-  setSendModulationCCs = (send: boolean) =>
+  setSendModulationCCs = (send: boolean) => {
+    this.modulationCCs = send
     this.connection.send({ type: "sendModulationCCs", send })
+  }
+
+  /** Whether an audition also goes out as MIDI (#466): kept natively. */
+  setAuditionMidi = (send: boolean) => {
+    if (send === this.auditionMidi) return
+    this.auditionMidi = send
+    this.connection.send({ type: "auditionMidi", send })
+  }
 
   // === Host-synced: clock and transport sync belong to the host ===
   setSendClock: Player["setSendClock"] = () => {}
@@ -520,9 +659,15 @@ export class BridgePlayer implements Player {
   stop = () =>
     this.connection.send({ type: "transport", command: "stop", from: null })
 
-  panic = () => this.connection.send({ type: "panic" })
+  panic = () => {
+    this.stopRender()
+    this.connection.send({ type: "panic" })
+  }
 
   dispose = () => {
+    this.stopRender()
+    this.stream?.dispose()
+    this.sound?.dispose()
     this.unsubscribe()
   }
 

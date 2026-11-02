@@ -30,15 +30,42 @@ describe("the plugin bundle check", () => {
     ).toEqual([])
   })
 
-  it("rejects the synth and audio codecs, wherever pnpm puts them", () => {
+  it("rejects the browser's live synth and the audio encoders, wherever pnpm puts them", () => {
+    expect(
+      rules([
+        chunk([
+          "C:/repo/node_modules/.pnpm/spessasynth_lib@4.3.0/node_modules/spessasynth_lib/dist/index.js",
+          "C:\\repo\\node_modules\\@breezystack\\lamejs\\index.js",
+        ]),
+      ]),
+    ).toEqual(["package spessasynth_lib", "package @breezystack/lamejs"])
+  })
+
+  // #466: auditions are heard through the browser's built-in sound, so the
+  // audition worker's synth, its Ogg decoder and the four audition modules
+  // must get through, and the rest of src/audio (render and export) not
+  it("passes the audition synth and nothing else of the app's audio code", () => {
     expect(
       rules([
         chunk([
           "C:/repo/node_modules/.pnpm/spessasynth_core@4.3.22/node_modules/spessasynth_core/dist/index.js",
-          "C:\\repo\\node_modules\\@breezystack\\lamejs\\index.js",
+          "C:/repo/node_modules/.pnpm/stb-vorbis@0.0.6/node_modules/stb-vorbis/dist/index.js",
+          `${APP}/audio/synthPlay.ts`,
+          `${APP}/audio/auditionRender.ts`,
+          `${APP}/audio/audition.worker.ts?worker_file&type=module`,
+          `${APP}/audio/AuditionSynth.ts`,
         ]),
       ]),
-    ).toEqual(["package spessasynth_core", "package @breezystack/lamejs"])
+    ).toEqual([])
+    expect(
+      rules([
+        chunk([
+          `${APP}/audio/renderAudio.ts`,
+          `${APP}/audio/encodeWav.ts`,
+          `${APP}/audio/renderAudio.worker.ts`,
+        ]),
+      ]),
+    ).toEqual(["app audio code", "app audio code", "app audio code"])
   })
 
   it("rejects the browser's synth, SoundFont, player and audio render modules", () => {
@@ -69,10 +96,23 @@ describe("the plugin bundle check", () => {
     ])
   })
 
-  it("rejects SoundFont files, audio workers and absolute or remote URLs", () => {
+  it("passes the auditions' SoundFont and their worker", () => {
     expect(
       rules([
         { fileName: "soundfonts/MuseScore_General-0.2.0.sf3", type: "asset" },
+        {
+          fileName: "assets/audition.worker-x.js",
+          type: "chunk",
+          moduleIds: [],
+        },
+      ]),
+    ).toEqual([])
+  })
+
+  it("rejects another SoundFont, audio workers and absolute or remote URLs", () => {
+    expect(
+      rules([
+        { fileName: "soundfonts/FluidR3_GM.sf2", type: "asset" },
         {
           fileName: "assets/renderAudio.worker-x.js",
           type: "chunk",

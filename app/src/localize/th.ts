@@ -60,6 +60,12 @@ const th: Translation = {
   "plugin-output-main-missing": "ไม่พบตัวหลัก",
   "plugin-output-main-stopped": "ตัวหลักหยุดอยู่",
   "plugin-output-make-main": "ใช้เป็นตัวหลัก",
+  "plugin-audition-midi": "ส่งการลองฟังเป็น MIDI ด้วย",
+  "plugin-audition-midi-note":
+    "การลองฟังสเต็ปจะเล่นออกทางเอาต์พุตของปลั๊กอินนี้ด้วยเสียงในตัว เมื่อเปิด จะส่งเป็น MIDI ไปยังปลายทางของแทร็กด้วย",
+  "plugin-audition-sound-loading":
+    "กำลังโหลดเสียงในตัว: ระหว่างนี้การลองฟังจะส่งเป็น MIDI",
+  "plugin-audition-sound-failed": "โหลดเสียงในตัวไม่สำเร็จ: การลองฟังจะส่งเป็น MIDI",
   "plugin-output-routing": "หากต้องการเล่นเสียงนี้ ให้ตั้ง MIDI From ของแทร็กอื่นเป็นแทร็กนี้",
   "sequencer-all-notes-off": "ปิดโน้ตทั้งหมด",
   "sequencer-bpm-value": "{bpm} BPM",
