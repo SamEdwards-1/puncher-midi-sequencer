@@ -1,12 +1,14 @@
 # plugin/ — Puncher VST3 (Windows x64, MIDI only)
 
-The native plug-in, "Puncher (dev)": an iPlug2 VST3 with one silent stereo audio
-output (no sound; Live will not open a plug-in without it) and one MIDI event
-bus each way (the #422 host shell), with the React editor
-embedded and the versioned native bridge to it (#426). The Rust engine
-sequences from the host's transport on the process thread (#427), and saved
-state restores with no editor ever opened (#429); the #422 test generator is
-now a dev switch for the qualification pass. No synthesis code, by scope.
+The native plug-in, "Puncher (dev)": an iPlug2 VST3 with one stereo audio
+output (Live will not open a plug-in without it), silent but for step
+auditions (#466, "Audition sound"), and one MIDI event bus each way (the
+#422 host shell), with the React editor embedded and the versioned native
+bridge to it (#426). The Rust engine sequences from the host's transport on
+the process thread (#427), and saved state restores with no editor ever
+opened (#429); the #422 test generator is now a dev switch for the
+qualification pass. No synthesis code natively: an audition's sound is
+rendered by the editor and only played here.
 
 The plan and working agreement is [PLAN.md](PLAN.md); the issues under #421
 are the spec. Repository rules are in the root `AGENTS.md`.
@@ -75,12 +77,13 @@ silently binds a release, and both can be installed at once.
 
 ## Bus layout and category (L1, L2)
 
-- **One silent stereo output** (`"0-2"` I/O, every build). Live 11.3.43
+- **One stereo output** (`"0-2"` I/O, every build). Live 11.3.43
   refused the earlier zero-bus build (Log.txt: "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"), so
   the user decided on one stereo output that is always silent (PLAN.md,
-  Decided). `ProcessBlock` writes zeros to every output channel every block;
-  `HostSmokeTest` fails on any non-zero sample, playing, stopped, offline or
-  with no `ProcessContext`. The shell is an instrument (`PLUG_TYPE 1`):
+  Decided), and later on step auditions being heard on it (#466).
+  `ProcessBlock` writes zeros to every output channel every block, then adds
+  an audition's sound; `HostSmokeTest` fails on any non-zero sample from
+  sequencing, playing, stopped, offline or with no `ProcessContext`. The shell is an instrument (`PLUG_TYPE 1`):
   iPlug2's MIDI-effect type (`PLUG_TYPE 2`) adds a 0-channel "Dummy Output"
   bus at the pinned commit (`IPlug/VST3/IPlugVST3_ProcessorBase.h`).
 - **Event buses: 16 channels each way** (`VST3_NUM_MIDI_*_CHANS=16`; iPlug2's
@@ -230,7 +233,31 @@ the same ownership, and releases every audition note at the step's end (at
 most 64 beats), at `stopPreview`, panic, reset, bypass and when the
 transport starts. It needs the host to call `process` while stopped (L6);
 where it doesn't, audition is silent. Queued steps apply only while playing,
-as in the browser.
+as in the browser. With the audition sound ready (below), the events are
+sent only with "Send auditions as MIDI" on.
+
+**Audition sound** (#466, `AuditionSound.h`). The editor renders a step's
+audition with the browser app's synth (`app/src/audio/audition.worker.ts`:
+spessasynth_core and MuseScore_General, which ships in the bundle at
+`Contents/Resources/web/soundfonts/` and loads when the editor opens) at
+the host's sample rate, from the step's MIDI as the MIDI audition plays it
+plus a 1 s tail, each voice on its own instrument. Chunks of 2048, 4096,
+8192, then 16384 frames go through the WebView2 shared buffer native posts
+the page (4 slots of 16384 stereo float32 frames, 512 KiB; `auditionAudio`
+names the slot and native copies it before the ack), into a clip reserved
+on the control side; the process thread plays it from the start of the
+next block, sample for sample, and allocates nothing. The longest clip is
+20 s. Another audition, stopPreview, panic, the host starting, a reset, the
+editor closing and a bypassed block fade it over 3 ms. Live's device off
+calls no `process` at all, so nothing can fade there; when processing comes
+back after more than 250 ms, what was left of the audition fades out rather
+than resuming. While the
+SoundFont loads (or if it fails, or the WebView2 runtime has no shared
+buffers), an audition is MIDI only, as before. Click to sound: the first
+chunk leaves the editor 15–22 ms after the click (38 ms on the first
+audition after the editor opens; each voice's instrument is decoded ahead
+of it), then at most one host block (5–11 ms at 256–512 samples, 48 kHz).
+Sound is heard only where the host calls `process` while stopped (L6).
 
 Routing recipes and per-host limits are the qualification rows (section 16
 of `qualification/live11/` and `reaper/`); nothing here is a host claim.
@@ -526,7 +553,8 @@ which widens the window to that many blocks.
 | `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); an instance made an output while playing stays silent until the next seek, then plays the main's notes; a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
 | `tests/BudgetBench.cpp` | `vst3:build` (CTest `--quick`); by hand for [qualification/budgets.md](qualification/budgets.md) | #431: callback time (mean, p99, worst) and memory, dense and maximum patches, 1 and 8 instances, ten minutes of audio a row by hand |
 | `tests/host/BridgeChecks.cpp` "Stress" | `vst3:validate` (in HostSmokeTest) | #431: the open editor's WebView2 suspended under a host-MIDI flood (playback identical to an untouched instance; scripts in flight capped; outbox drops and resyncs; the editor recovers); host bypass leaves no stuck note; with main's module released, 5 load → restore → play → unload cycles play the same notes and unload the DLL |
-| `scripts/vst3/absence.mjs` | `vst3:validate` | #431: no SoundFont, synth or audio export in the bundle's files, the binary or the editor's code, and the bundled notices name no synth or SoundFont (`vst3:build` puts the plug-in-only notices from `package-notices.mjs` in the bundle) |
+| `tests/host/AuditionChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Audition sound (#466): PCM written through the probe's stand-in for the shared buffer comes out of the stereo output sample for sample from the block after its first chunk, silent before and after, no underrun; chunks of a played-out or cut audition, or at another rate, are stale; stopPreview, another audition, panic, the host starting and processing resuming after a gap each fade it out over 3 ms and leave silence |
+| `scripts/vst3/absence.mjs` | `vst3:validate` | #431: no audio export, Web Audio or native synth in the bundle's files, the binary or the editor's code; since #466 the audition synth only in the audition worker and the auditions' one SoundFont, and the bundled notices list them and no encoder (`vst3:build` puts the plug-in-only notices from `package-notices.mjs` in the bundle) |
 | SDK `validator` | `vst3:validate` | Steinberg's conformance suite |
 
 None of these prove a DAW routes the MIDI; that is the user's pass in
@@ -545,6 +573,11 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   (`PUNCHER_UPDATE_PARAMETER_FIXTURE=1`), HostSmokeTest's `kExpected` and
   the README table. Read the host queue in `PuncherDev::process`, never in
   `OnParamChange` (iPlug2 hands that only each queue's last point).
+- **The WebView2 hook is a source edit** (#466). The shared buffer needs
+  the editor's `ICoreWebView2`, which the pinned iPlug2 keeps private;
+  `scripts/vst3/fetch.mjs` edits `IPlugWebView_win.cpp` to call
+  `PuncherWebViewCreated` (defined in `PuncherDev.cpp`). A pin bump that
+  moves that code fails the fetch loudly; re-derive the edit then.
 - **Note ownership is shared with audition.** Owner bits 0–3 are the
   engine's voices, 4–7 the same voices auditioning (`EngineRunner.h`); a
   release that clears all bits instead of its own leaves the other owner's

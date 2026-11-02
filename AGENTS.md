@@ -98,8 +98,8 @@ and runs the C++ link test.
   task whose `inputs` miss a file it reads gives stale hits in every lane;
   keep cached tasks on `$TURBO_DEFAULT$` and the `transit` dependency.
 - **No SoundFont in a fresh worktree.** `app/public/soundfonts/*.sf3` is
-  gitignored and fetched only by the app's `predev`/`prebuild` scripts (and
-  by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
+  gitignored and fetched only by the app's `predev`/`prebuild`,
+  `build:plugin`/`dev:plugin` scripts (and by `pnpm verify:shot`). Vite started any other way (`pnpm exec vite`, a
   preview config that skips `predev`) serves none, and the built-in synth
   fails to load.
 - **Generated native event fixture.**
@@ -138,12 +138,14 @@ and runs the C++ link test.
   edge colour pair goes in that table.
 - **Plugin editor composition.** The VST3 editor (`app/plugin.html`,
   `app/src/plugin/`) composes `AppStore` over the native bridge with no
-  synth, SoundFont, audio export or browser player. Shared code
-  (`AppStore`, `platform/Platform.ts`, components) may import those only as
+  audio export or browser player, and a synth and SoundFont for step
+  auditions only (#466: `audio/audition.worker.ts`, played natively by
+  `plugin/AuditionSound.h`). Shared code (`AppStore`,
+  `platform/Platform.ts`, components) may import the rest only as
   types; browser-only UI goes through the `platform/PlatformUI.tsx` slots.
-  `pnpm --dir app build:plugin` (to `app/dist-plugin/`) fails on any audio
-  module or asset, or the fake bridge, that gets in
-  (`app/scripts/pluginBundleCheck.ts`).
+  `pnpm --dir app build:plugin` (to `app/dist-plugin/`) fails on any other
+  audio module or asset, or the fake bridge, that gets in
+  (`app/scripts/pluginBundleCheck.ts`; `scripts/vst3/absence.mjs` on the bundle).
   `pnpm --dir app dev:plugin` serves it with the fake native bridge
   (`?bridge=none` shows the missing-bridge error). The bridge protocol has
   three ends that change together: `app/src/plugin/nativeBridge.ts`,

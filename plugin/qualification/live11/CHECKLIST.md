@@ -293,7 +293,9 @@ each step (section 9).
 4. **R4 Recording the plug-in's output onto B**: arm B, record 4 bars while
    playing. The recorded clip matches what R1 played: same notes, channels
    and CC lanes; no hanging notes at the clip end.
-5. **R5 Audition while stopped (L6)**: with the transport stopped, click a
+5. **R5 Audition while stopped (L6)**: with "Send auditions as MIDI" on
+   (Settings → General; since #466 an audition is otherwise heard on A's
+   own output only, section 19) and the transport stopped, click a
    step's audition in the editor. B plays the step's notes once and stops
    at the step's end. Click another step quickly: the first is cut. Start
    the transport mid-audition: it stops at once. If nothing sounds while
@@ -385,7 +387,34 @@ From* B and C. Record what you see in RESULTS.md.
    make it voice 2's output of Puncher 1: it stays silent until the loop
    comes round, then plays in time with A.
 
-## 19. Decisions this pass informs
+## 19. Audition sound (#466)
+
+Track A's Puncher with the pattern from section 16, its own output audible
+(the track's monitor on, its fader up), and track B's instrument as in
+section 16. Record what you see in RESULTS.md.
+
+1. **A1 Heard on A**: open the editor; within a few seconds Settings →
+   General says the built-in sound plays auditions. With the transport
+   stopped, click a step's audition: you hear the step on **track A**,
+   through the voices' instruments (violin and pianos in the default
+   pattern), soon after the click (target under 100 ms: note whether it
+   feels instant). B plays nothing (Send auditions as MIDI is off).
+2. **A2 Instruments**: change voice 1's instrument (the voice's Instrument
+   field) and audition again: you hear the new one. Save, close, reopen
+   the set: the instrument is still the new one.
+3. **A3 Cuts without a click**: audition a long step, then cut it four
+   ways: another step's audition, the editor's All notes off, starting
+   the transport, closing the editor. Each time the sound stops at once,
+   with no click or pop; while the transport plays, auditions are silent
+   on A. Bypass the device (its on/off switch) mid-audition: also no click.
+4. **A4 Send auditions as MIDI**: turn it on: an audition plays on A and,
+   through MIDI, on B (both). Turn it off, save and reopen the set: still
+   off; on again, save and reopen: still on.
+5. **A5 While the sound loads**: reopen the editor and audition at once,
+   before the setting's note says the sound is ready: the step plays on
+   B as MIDI (the old audition), not on A.
+
+## 20. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

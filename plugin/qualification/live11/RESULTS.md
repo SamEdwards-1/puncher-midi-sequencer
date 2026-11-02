@@ -70,6 +70,11 @@ short note. Rerunning the pass means re-recording the versions.
 | L4 R7 | CC numbers arriving on B vs `ccNumbersSent`; other message types arriving | 16 | awaiting user pass |
 | — R8 | Recording with the editor closed: lands on reopen; saved before reopening, the take is lost (known limit) | 16 | awaiting user pass |
 | — R9 | Dragging a step out of the editor onto a clip slot (#450, PR #452) | 16 | **Pass** (2026-10-27, local test build of #449 + #452 + #453 + #456 at 9488ae5). The step drops as a MIDI clip and works. Finding: it came in with one track per voice; the user wants all voices on one track by default, so the export layout's default becomes combined in #452. |
+| — A1 | Audition heard on A's own output through the built-in sound, soon after the click; B silent (#466) | 19 | awaiting user pass |
+| — A2 | A voice's instrument picked in the editor is heard, and survives save and reopen | 19 | awaiting user pass |
+| — A3 | Another audition, All notes off, transport start, editor close and bypass cut the sound with no click | 19 | awaiting user pass |
+| — A4 | Send auditions as MIDI: on, A and B both play; the setting survives save and reopen | 19 | awaiting user pass |
+| — A5 | While the built-in sound loads, an audition is MIDI on B | 19 | awaiting user pass |
 | — R10 | The piano roll's playhead crosses the step as the host plays it (#458, PR #460) | 16 | **Pass** (2026-10-27, build 15735f7, vst3/release-candidate). The playhead moves across each step while Live plays. The earlier "no playhead" was the 08:10 build (43901917), made before #460; the install of 15735f7 hadn't run while Live was open. |
 | — P1 | Configure list: the ten parameters with their names and ranges, nothing else | 17 | **Pass** (2026-10-26). Live's device panel shows exactly Hold, Sync, Flip, Transpose, Mute 1-4, Solo and Accent (default "20 vel"), matching plugin/README.md. Ranges not opened one by one. |
 | — P2 | Automation lanes record from editor gestures; undo removes a move | 17 | awaiting user pass |

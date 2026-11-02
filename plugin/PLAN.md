@@ -53,11 +53,14 @@ not a working VST3. They do not establish a reproducible build.
 ## Product scope
 
 The plugin generates and processes MIDI for instruments supplied by the
-DAW. There are **no SoundFonts, built-in synthesizers, voice instruments or
-instrument selectors, audio rendering, audio export, or audio output**.
-Voices remain independent musical lanes with notes, channels, patterns,
-mutes and CC envelopes. Audition emits MIDI to the host only. Imported
-browser instrument metadata cannot initialize or restore an instrument.
+DAW. There are **no audio rendering of the sequence, audio export, or
+native synthesizer**; sequencing is MIDI only. The one exception is step
+auditions (#466, Decided below): the editor renders a step's audition
+with the browser app's synth and SoundFont and the plug-in plays it on its
+stereo output, so a step can be heard while editing; each voice's
+instrument picker is back for that. Voices remain independent musical
+lanes with notes, channels, patterns, mutes and CC envelopes. The plug-in
+sends no program change for a voice's instrument.
 
 In scope for the first release:
 
@@ -399,7 +402,8 @@ decision** and recorded in "Open decisions" below.
 
 | Decision | Answer |
 | --- | --- |
-| Silent stereo output (L1) | Every build, dev and release, has one stereo audio output that is always silent (`PLUG_CHANNEL_IO "0-2"`, `plugin/config.h`). The user decided after testing in Live 11.3.43: the zero-bus build failed to open, with Live's Log.txt saying "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"; the build with the silent output opened, played, and its MIDI reached a second track. `HostSmokeTest` fails on any non-zero output sample |
+| Silent stereo output (L1) | Every build, dev and release, has one stereo audio output that is always silent (`PLUG_CHANNEL_IO "0-2"`, `plugin/config.h`). The user decided after testing in Live 11.3.43: the zero-bus build failed to open, with Live's Log.txt saying "VST3: No valid output bus could be found for input bus 0", then "VST3: Failed: Puncher (dev)"; the build with the silent output opened, played, and its MIDI reached a second track. `HostSmokeTest` fails on any non-zero output sample but an audition's (#466) |
+| Audition sound (#466) | A step's audition is heard on the stereo output, rendered in the editor with the browser app's synth (`app/src/audio/audition.worker.ts`, spessasynth_core, MuseScore_General 0.2.0) at the host's rate, a chunk at a time, and played by native (`plugin/AuditionSound.h`) from the next block. The PCM crosses through a WebView2 shared buffer of 4 slots (an iPlug2 source edit hands native the `ICoreWebView2`, `scripts/vst3/fetch.mjs`), never as JSON. The SoundFont ships in the bundle and loads when the editor opens; until then an audition is MIDI only. Each voice plays its own instrument (the picker is back, saved with the patch). By default an audition is not sent as MIDI; Settings → General, "Send auditions as MIDI" (saved, `AUDN`), adds it. Another audition, stopPreview, panic, the host starting, a reset, the editor closing and a bypassed block fade the sound out over 3 ms; Live's device off calls no `process` (nothing can fade), so on resuming after a gap the rest fades out rather than playing on. Sequencing stays MIDI only, and the output is silent apart from auditions. Measured: the first chunk leaves the editor 15–40 ms after the click |
 
 ## Open decisions
 
