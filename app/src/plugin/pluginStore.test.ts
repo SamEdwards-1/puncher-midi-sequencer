@@ -610,4 +610,34 @@ describe("the plugin editor's audition sound", () => {
     await settle()
     expect(bridge.auditionSound).toHaveLength(0)
   })
+
+  it("sends no chunk a cut audition had queued, so the next one's first chunk isn't kept waiting", async () => {
+    const sound = new FakeSound()
+    const { bridge, store } = await soundStore(sound)
+    runInAction(() => {
+      sound.state = "ready"
+    })
+
+    store.player.previewStep(0)
+    // the worker is ahead of the bridge: three chunks wait their turn
+    for (const at of [0, 2048, 4096])
+      sound.renders[0].onChunk({
+        at,
+        samples: new Float32Array(4096),
+        done: false,
+      })
+    store.player.previewStep(0)
+    sound.renders[1].onChunk({
+      at: 0,
+      samples: new Float32Array(4096),
+      done: false,
+    })
+    await settle()
+
+    const chunks = bridge.sent.filter(
+      (message) => message.type === "auditionAudio",
+    )
+    expect(chunks.map((chunk) => chunk.audition)).toEqual([2])
+    expect(bridge.auditionSound).toHaveLength(1)
+  })
 })

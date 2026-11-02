@@ -526,7 +526,7 @@ export class BridgePlayer implements Player {
       ({ at, samples }) => {
         if (stopped) return
         void stream
-          .send(audio, at, samples, frames, sampleRate)
+          .send(audio, at, samples, frames, sampleRate, () => !stopped)
           .then((outcome) => {
             // native cut it (the host started, panic): the rest is pointless
             if (outcome === "refused") stop()

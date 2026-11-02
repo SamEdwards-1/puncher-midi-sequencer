@@ -6,6 +6,9 @@
  * Native copies the slot before it answers (EditorBridge::HandleAuditionAudio),
  * so a slot is never written while native reads it. A chunk waits for a slot
  * when all are in flight; chunks go out in the order they are given.
+ * Chunks go out one round trip at a time, so a chunk whose audition is over
+ * by its turn (`live`) is dropped, not sent: a cut audition's queued rest
+ * would otherwise hold up the next audition's first chunk.
  */
 import {
   AUDITION_SLOT_FRAMES,
@@ -48,7 +51,8 @@ export class AuditionStream {
    * Sends `samples` (interleaved stereo, at most AUDITION_SLOT_FRAMES
    * frames) as frames `at` on of audition `audition`. Resolves once native
    * answers: "refused" when it didn't take the chunk (or there is no
-   * buffer), and the audition's later chunks are then pointless.
+   * buffer), and the audition's later chunks are then pointless. Not sent
+   * at all, and "refused", if `live` says the audition is over by its turn.
    */
   send(
     audition: number,
@@ -56,9 +60,12 @@ export class AuditionStream {
     samples: Float32Array,
     total: number,
     sampleRate: number,
+    live: () => boolean = () => true,
   ): Promise<ChunkOutcome> {
     const sent = this.queue.then(() =>
-      this.sendNow(audition, at, samples, total, sampleRate),
+      live()
+        ? this.sendNow(audition, at, samples, total, sampleRate)
+        : ("refused" as const),
     )
     this.queue = sent
     return sent
