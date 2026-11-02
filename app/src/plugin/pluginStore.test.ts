@@ -8,6 +8,7 @@ import type {
 } from "../audio/AuditionSynth"
 import type { AuditionRenderRequest } from "../audio/auditionRender"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
+import { AUDITION_ANSWER_MS } from "./auditionStream"
 import { AUDITION_TAIL_SECONDS, BridgePlayer } from "./BridgePlayer"
 import { PluginStore } from "./createPluginStore"
 import { FAKE_SAMPLE_RATE, FakeNativeBridge } from "./fakeNativeBridge"
@@ -79,11 +80,18 @@ class FakeSound implements AuditionRenderer {
 }
 
 /** A store whose patch has notes on step 1, its audition synth `sound`, and
- * native's first snapshot (the sample rate) seen. */
+ * native's first snapshot (the sample rate) seen. Native's messages reach
+ * the editor at once, or never while `lost.answers` is set. */
 const soundStore = async (sound: FakeSound) => {
   const patch = createDefaultPatch()
   patch.steps[0] = { ...patch.steps[0], notes: [60, 64] }
-  const bridge = synchronous(patch)
+  const lost = { answers: false }
+  const bridge = new FakeNativeBridge({
+    patch,
+    deliver: (run) => {
+      if (!lost.answers) run()
+    },
+  })
   store = new PluginStore(await connected(bridge), {
     storage: null,
     auditionSynth: () => sound,
@@ -99,7 +107,7 @@ const soundStore = async (sound: FakeSound) => {
     tempo: 120,
     sampleRate: FAKE_SAMPLE_RATE,
   })
-  return { bridge, store, patch }
+  return { bridge, store, patch, lost }
 }
 
 const previewsSent = (bridge: FakeNativeBridge) =>
@@ -639,5 +647,37 @@ describe("the plugin editor's audition sound", () => {
     )
     expect(chunks.map((chunk) => chunk.audition)).toEqual([2])
     expect(bridge.auditionSound).toHaveLength(1)
+  })
+
+  it("still sounds the next audition after native's answer to a chunk was lost", async () => {
+    const sound = new FakeSound()
+    const { bridge, store, lost } = await soundStore(sound)
+    runInAction(() => {
+      sound.state = "ready"
+    })
+    vi.useFakeTimers()
+    try {
+      const chunk = { samples: new Float32Array(4096), done: false }
+      store.player.previewStep(0)
+      // native's outbox overflowed: the answer never comes
+      lost.answers = true
+      sound.renders[0].onChunk({ at: 0, ...chunk })
+      await vi.advanceTimersByTimeAsync(0)
+      lost.answers = false
+
+      await vi.advanceTimersByTimeAsync(AUDITION_ANSWER_MS)
+      store.player.previewStep(0)
+      sound.renders[1].onChunk({ at: 0, ...chunk })
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(
+        bridge.auditionSound.map(({ audition, at }) => ({ audition, at })),
+      ).toEqual([
+        { audition: 1, at: 0 },
+        { audition: 2, at: 0 },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -9,6 +9,10 @@
  * Chunks go out one round trip at a time, so a chunk whose audition is over
  * by its turn (`live`) is dropped, not sent: a cut audition's queued rest
  * would otherwise hold up the next audition's first chunk.
+ * An answer can be lost: native's outbox drops what it queued when the
+ * webview falls behind (PuncherDev::FlushEditorOutbox, BridgeOutbox). A
+ * chunk unanswered after AUDITION_ANSWER_MS counts as refused and its slot
+ * as free, or every later audition would wait on it for good, silent.
  */
 import {
   AUDITION_SLOT_FRAMES,
@@ -19,10 +23,20 @@ import {
 /** How a chunk went: taken, or refused (stale: the audition is over). */
 export type ChunkOutcome = "ok" | "refused"
 
+/** How long a chunk waits for native's answer before it counts as lost:
+ * far past a round trip (a few ms), far short of a click's patience. */
+export const AUDITION_ANSWER_MS = 1000
+
 export class AuditionStream {
   // the request each busy slot waits on; null: free
   private readonly busy: (number | null)[] = Array(AUDITION_SLOTS).fill(null)
-  private readonly answers = new Map<number, (outcome: ChunkOutcome) => void>()
+  private readonly answers = new Map<
+    number,
+    {
+      resolve: (outcome: ChunkOutcome) => void
+      timer: ReturnType<typeof setTimeout>
+    }
+  >()
   private freed: (() => void)[] = []
   // chunks go out one after another, in order
   private queue: Promise<unknown> = Promise.resolve()
@@ -34,17 +48,25 @@ export class AuditionStream {
   ) {
     this.unsubscribe = connection.subscribe((message) => {
       if (message.type !== "ack" && message.type !== "error") return
-      const requestId = message.requestId
-      if (requestId === null) return
-      const slot = this.busy.indexOf(requestId)
-      if (slot < 0) return
-      this.busy[slot] = null
-      this.answers.get(requestId)?.(message.type === "ack" ? "ok" : "refused")
-      this.answers.delete(requestId)
-      const waiting = this.freed
-      this.freed = []
-      for (const wake of waiting) wake()
+      if (message.requestId === null) return
+      this.answer(message.requestId, message.type === "ack" ? "ok" : "refused")
     })
+  }
+
+  // frees the slot `requestId` holds and settles its chunk
+  private answer(requestId: number, outcome: ChunkOutcome) {
+    const slot = this.busy.indexOf(requestId)
+    if (slot < 0) return
+    this.busy[slot] = null
+    const answer = this.answers.get(requestId)
+    if (answer !== undefined) {
+      clearTimeout(answer.timer)
+      answer.resolve(outcome)
+    }
+    this.answers.delete(requestId)
+    const waiting = this.freed
+    this.freed = []
+    for (const wake of waiting) wake()
   }
 
   /**
@@ -91,7 +113,13 @@ export class AuditionStream {
     const requestId = this.connection.lastRequestId + 1
     this.busy[slot] = requestId
     const answered = new Promise<ChunkOutcome>((resolve) =>
-      this.answers.set(requestId, resolve),
+      this.answers.set(requestId, {
+        resolve,
+        timer: setTimeout(
+          () => this.answer(requestId, "refused"),
+          AUDITION_ANSWER_MS,
+        ),
+      }),
     )
     this.connection.send({
       type: "auditionAudio",
@@ -107,7 +135,10 @@ export class AuditionStream {
 
   dispose() {
     this.unsubscribe()
-    for (const resolve of this.answers.values()) resolve("refused")
+    for (const { resolve, timer } of this.answers.values()) {
+      clearTimeout(timer)
+      resolve("refused")
+    }
     this.answers.clear()
   }
 }
