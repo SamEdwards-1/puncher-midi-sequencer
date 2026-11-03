@@ -191,6 +191,8 @@ export class SequencerPlayer {
   readonly hostMeter: HostMeterInfo | null = null
   // likewise a host's tempo (#468): the patch's own plays here
   readonly hostTempo: number | null = null
+  // and a host's transport (#473): none here
+  readonly hostPlaying: boolean = false
   // how the scheduling keeps up, and playing the rounds ahead, for reading
   // from the console
   readonly stats = new SchedulerStats()

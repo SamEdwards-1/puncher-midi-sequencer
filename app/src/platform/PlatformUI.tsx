@@ -43,6 +43,12 @@ export interface PlatformUI {
    */
   readonly hostTransport: boolean
   /**
+   * With `hostTransport`: Play and Stop run the sequence on native's own
+   * clock while the host is stopped (#473, capability "ownPlay"), shown
+   * beside the host's state and off while the host plays or record is armed.
+   */
+  readonly ownPlay: boolean
+  /**
    * The plugin's voice outputs (#464), beside the host's transport state: a
    * main's linked voices and the switch to being a voice output.
    */
@@ -65,6 +71,7 @@ export const NO_AUDIO_UI: PlatformUI = {
   settingsTabs: SETTINGS_TABS.filter((tab) => tab !== "soundfont"),
   instrumentLabels: false,
   hostTransport: false,
+  ownPlay: false,
   HostOutputs: null,
   AuditionSettings: null,
   MIDISettings: null,

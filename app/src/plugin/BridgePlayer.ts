@@ -142,6 +142,9 @@ export class BridgePlayer implements Player {
    * transport bar shows read only (#468); null while the host sends none
    * (native sends 0), or from a native without it */
   hostTempo: number | null = null
+  /** the host's own transport plays (#473); `isPlaying` is the sequence's,
+   * which own play also starts */
+  hostPlaying = false
   /** the last error native reported, for the editor to show */
   bridgeError: string | null = null
   /** native's latest diagnostics snapshot, for the console */
@@ -222,6 +225,7 @@ export class BridgePlayer implements Player {
       mutedVoices: observable.ref,
       hostMeter: observable.ref,
       hostTempo: observable,
+      hostPlaying: observable,
       accentAmount: observable,
       auditionMidi: observable,
       setAuditionMidi: action,
@@ -256,6 +260,7 @@ export class BridgePlayer implements Player {
       case "transport":
         this.isPlaying = message.playing
         this.isPaused = message.paused
+        this.hostPlaying = message.host ?? message.playing
         this.step = message.step
         this.epoch = message.epoch
         this.stepBeat = message.stepBeat ?? null

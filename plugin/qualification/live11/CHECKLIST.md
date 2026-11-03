@@ -468,7 +468,23 @@ Record what you see in RESULTS.md.
    the arm and disarm. A voice output linked to A goes quiet while armed
    and plays again by the next loop at the latest.
 
-## 22. Decisions this pass informs
+## 22. Own play (#473)
+
+1. **P1 Play with Live stopped**: with Live stopped, press Play in
+   Puncher's transport bar (beside *Host stopped*). Track B plays the
+   pattern from the selected step at Live's tempo, the grid shows the
+   playhead and arc, and Live's own transport doesn't move.
+2. **P2 Stop**: press Stop. Track B shows no hanging note.
+3. **P3 Live takes over**: press Play in Puncher, then Live's Play. Play
+   and Stop leave Puncher's bar, it shows *Host playing*, and the pattern
+   follows Live's position from there with no hanging or doubled note.
+   Stop Live: Puncher stays stopped.
+4. **P4 Armed**: arm Record in Puncher. Its Play is greyed out.
+5. **P5 Voice outputs**: with a voice output linked (section on #464),
+   Puncher's Play makes the output's track play its voice, in time with
+   the main (at most one block apart).
+
+## 23. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

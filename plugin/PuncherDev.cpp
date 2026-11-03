@@ -425,6 +425,13 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   // No ProcessBlock (0 samples: VST3's parameter flush; or bypassed with no
   // output list): the points still set the controls, now (#430)
   if (!mBlockRan && !mBlockOutput) mRunner.FlushParams();
+  // Own play (#473): the editor's position is own play's beat at this
+  // block's start (the host's, stored above, stands still while stopped)
+  if (!mBlockOutput && mRunner.OwnPlaying() && mRunner.LastBlock().playing)
+  {
+    mStats.ppqPosition.store(mRunner.LastBlock().startBeat, std::memory_order_relaxed);
+    mStats.ppqStampUs.store(NowUs(), std::memory_order_release);
+  }
   mStats.transportEpoch.store(mRunner.Epoch(), std::memory_order_release);
   if (!mBlockOutput) PublishMainMirror(!mBlockRan && GetBypassed());
   return result;
@@ -527,7 +534,8 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   // An audition's sound (#466), added into the zeroed outputs. The host
   // playing ends it (as it ends the MIDI audition), and so does a reset.
   const bool cutAudition =
-    mPlayingThisBlock || mAuditionCutPending.exchange(false, std::memory_order_acquire);
+    mPlayingThisBlock || mRunner.OwnPlaying() ||  // own play cuts it too (#473)
+    mAuditionCutPending.exchange(false, std::memory_order_acquire);
   const int channels = NOutChansConnected();
   mAuditionSound.Render(channels > 0 ? outputs[0] : nullptr, channels > 1 ? outputs[1] : nullptr,
                         nFrames, mSampleRate.load(std::memory_order_relaxed), cutAudition);
@@ -612,6 +620,17 @@ int PuncherDev::ProcessVoiceOutput(int frames, puncher::MidiOut* out, int capaci
     runner->SetSendModulationCCs(view.sendModulation);
   }
   runner->SetArmed(live && view.armed);  // #472: an armed main's outputs go quiet too
+  // #473: the main's own play, mirrored onto this runner's own clock. A run
+  // the main started is seen in the block the main started it in when the
+  // main processed first, else one block later (the offset README "Voice
+  // outputs" states); the join gate then admits it, the main having
+  // restarted at beat 0 too.
+  if (live && view.ownPlaying && view.ownRuns != mSeenOwnRuns)
+    runner->PlayOwn(view.ownFrom, view.ownTempo);
+  else if (mSeenOwnPlaying && !(live && view.ownPlaying))
+    runner->StopOwn();
+  mSeenOwnRuns = live ? view.ownRuns : mSeenOwnRuns;
+  mSeenOwnPlaying = live && view.ownPlaying;
   mSeenLinkGeneration = generation;
   mOutputLive = live;
   mOutputPlaying.store(live, std::memory_order_relaxed);
@@ -627,7 +646,9 @@ void PuncherDev::PublishMainMirror(bool bypassed)
   puncher::voicelinks::PublishMain(mInstanceNumber, owner, mRunner.PlayedLive(), mRunner.SendsModulation(),
                                    mRunner.PanicsApplied(),
                                    mRunner.QueuedApplied() << 8 | mRunner.LastQueuedStep(), bypassed,
-                                   mPlayingThisBlock, mRunner.Armed(), mRunner.LastBlock());
+                                   mPlayingThisBlock, mRunner.Armed(), mRunner.LastBlock(),
+                                   mRunner.OwnPlaying(), mRunner.OwnRuns(), mRunner.OwnFrom(),
+                                   mRunner.OwnTempo());
 }
 #endif
 
@@ -1155,8 +1176,12 @@ std::string PuncherDev::TransportSnapshot() const
   display.cycleEnd = mStats.cycleEnd.load(std::memory_order_relaxed);
   // #472: armed, the sequence isn't playing whatever the host does, so the
   // editor shows no playhead or arc and records as it does while stopped
-  return mBridge.TransportMessage(mStats.playing.load(std::memory_order_relaxed) &&
-                                    !mBridge.Recording().armed,
+  // #473: the sequence plays when the host does or on its own clock; its
+  // position and tempo are then own play's (stored by process())
+  display.hostPlaying = mStats.playing.load(std::memory_order_relaxed);
+  const bool own = e.ownPlaying.load(std::memory_order_relaxed);
+  if (own) display.tempo = e.ownTempo.load(std::memory_order_relaxed);
+  return mBridge.TransportMessage((display.hostPlaying || own) && !mBridge.Recording().armed,
                                   e.step.load(std::memory_order_relaxed), ppq, display);
 }
 
@@ -1584,6 +1609,10 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     };
     attrs->setInt("sounding", e.sounding.load(std::memory_order_relaxed));
     attrs->setInt("sequencing", e.sequencing.load(std::memory_order_relaxed) ? 1 : 0);
+    attrs->setInt("ownPlaying", e.ownPlaying.load(std::memory_order_relaxed) ? 1 : 0);
+    attrs->setInt("ownStarts", static_cast<int64>(e.ownStarts.load(std::memory_order_relaxed)));
+    attrs->setInt("ownRefused", static_cast<int64>(e.ownRefused.load(std::memory_order_relaxed)));
+    attrs->setInt("ownTakeovers", static_cast<int64>(e.ownTakeovers.load(std::memory_order_relaxed)));
     count("starts", e.starts);
     count("restartsUnseeded", e.restartsUnseeded);
     count("seeks", e.seeks);

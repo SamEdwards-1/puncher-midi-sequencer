@@ -584,8 +584,100 @@ void EngineRunner::RenderWithParams(const TransportSegment& segment, double beat
   RenderSegment(part, beatsPerSample, budget);
 }
 
-int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOut* out, int capacity)
+const HostTime& EngineRunner::OwnTime(const HostTime& host, int frames)
 {
+  // Own play (#473, EngineRunner.h): a clock of this runner's own while the
+  // host is stopped, fed to HostTransport as if the host played it, so every
+  // rule of host-follow (release before restart, sample placement, meter,
+  // join gate) holds unchanged. Allocation-free: one HostTime member.
+  const bool hostPlaying = host.hasContext && (host.state & HostTime::kPlaying);
+  const bool ends = mArmed.load(std::memory_order_relaxed) ||
+                    mPanicRequested.load(std::memory_order_relaxed) ||
+                    mResetRequested.load(std::memory_order_relaxed);
+  if (frames > 0)
+  {
+    const uint32_t command = mOwnCommand.exchange(0, std::memory_order_acquire);
+    if (command == kOwnStop)
+    {
+      mOwnPlaying = false;
+    }
+    else if (command != 0)
+    {
+      if (hostPlaying || ends)
+      {
+        mStats.ownRefused.fetch_add(1, std::memory_order_relaxed);
+      }
+      else
+      {
+        // a Play while playing starts again from its step: a fresh start
+        mTransport.Reset();
+        mOwnPlaying = true;
+        mOwnBeat = 0.;
+        mOwnSamples = 0;
+        mOwnFrom = static_cast<uint8_t>(command >> 8);
+        mOwnFromRun = mOwnFrom;
+        mOwnTempo = mOwnTempoShared.load(std::memory_order_relaxed);
+        mOwnRuns++;
+        mStats.ownStarts.fetch_add(1, std::memory_order_relaxed);
+      }
+    }
+  }
+  if (mOwnPlaying && (hostPlaying || ends))
+  {
+    // The host starting takes over: forget the own run so the host's first
+    // block is a fresh start (release at 0, start at the host's beat) even
+    // when its position happens to match. Arming, a panic or a reset end it.
+    mOwnPlaying = false;
+    if (hostPlaying)
+    {
+      mTransport.Reset();
+      mStats.ownTakeovers.fetch_add(1, std::memory_order_relaxed);
+    }
+  }
+  mStats.ownPlaying.store(mOwnPlaying, std::memory_order_relaxed);
+  if (!mOwnPlaying)
+  {
+    mOwnFrom = MIDISEQ_NONE;
+    return host;
+  }
+  const bool hostTempo = host.hasContext && (host.state & HostTime::kTempoValid) &&
+                         std::isfinite(host.tempo) && host.tempo > 0.;
+  double rate = host.hasContext && host.sampleRate > 0. ? host.sampleRate
+                                                        : mSampleRate.load(std::memory_order_relaxed);
+  if (!(rate > 0.)) rate = 44100.;
+  mOwnTime = HostTime{};
+  mOwnTime.hasContext = true;
+  // the host's signature (#457), never its bar line or cycle: those are the
+  // song's, and own play runs from beat 0
+  mOwnTime.state = HostTime::kPlaying | HostTime::kTempoValid | HostTime::kProjectTimeMusicValid |
+                   (host.hasContext ? host.state & HostTime::kTimeSigValid : 0u);
+  mOwnTime.sampleRate = rate;
+  mOwnTime.tempo = hostTempo ? host.tempo : mOwnTempo;
+  mOwnTime.ppq = mOwnBeat;
+  mOwnTime.projectTimeSamples = mOwnSamples;
+  mOwnTime.timeSigNumerator = host.timeSigNumerator;
+  mOwnTime.timeSigDenominator = host.timeSigDenominator;
+  mStats.ownTempo.store(mOwnTime.tempo, std::memory_order_relaxed);
+  if (frames > 0)
+  {
+    mOwnBeat += frames * mOwnTime.tempo / 60. / rate;
+    mOwnSamples += frames;
+  }
+  return mOwnTime;
+}
+
+void EngineRunner::PlayOwn(int fromStep, double tempo)
+{
+  if (std::isfinite(tempo) && tempo > 0.) mOwnTempoShared.store(tempo, std::memory_order_relaxed);
+  const uint32_t from = fromStep >= 0 && fromStep < 64 ? static_cast<uint32_t>(fromStep) : MIDISEQ_NONE;
+  mOwnCommand.store(kOwnPlay | from << 8, std::memory_order_release);
+}
+
+void EngineRunner::StopOwn() { mOwnCommand.store(kOwnStop, std::memory_order_release); }
+
+int EngineRunner::Process(const HostTime& hostTime, int frames, bool offline, MidiOut* out, int capacity)
+{
+  const HostTime& time = OwnTime(hostTime, frames);
   mOut = out;
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
@@ -852,6 +944,11 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
   mStats.bypassedBlocks.fetch_add(1, std::memory_order_relaxed);
+  // bypassed, own play ends (#473) as the host's run is forgotten
+  mOwnPlaying = false;
+  mOwnFrom = MIDISEQ_NONE;
+  mOwnCommand.store(0, std::memory_order_relaxed);
+  mStats.ownPlaying.store(false, std::memory_order_relaxed);
   if (mTransport.Playing()) mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
   mTransport.Reset();
   mLastBlock = BlockPosition{};
@@ -919,7 +1016,11 @@ void EngineRunner::Start(double beat)
   // counted, and the start goes ahead unseeded.
   if (midiseq_engine_reset(mActive) != MIDISEQ_OK)
     mStats.restartsUnseeded.fetch_add(1, std::memory_order_relaxed);
-  if (midiseq_engine_start(mActive, beat, MIDISEQ_NONE) != MIDISEQ_OK)
+  // own play's first start is from the editor's step (#473); every other
+  // start (the host's, a restart) from the first playable step
+  const uint8_t from = mOwnFrom;
+  mOwnFrom = MIDISEQ_NONE;
+  if (midiseq_engine_start(mActive, beat, from) != MIDISEQ_OK)
   {
     mStats.engineErrors.fetch_add(1, std::memory_order_relaxed);
     return;

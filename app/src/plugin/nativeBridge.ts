@@ -122,6 +122,13 @@ export type BridgeCapability =
   | "voiceOutputs"
   /** `auditionAudio`, `previewStep.audio` and `auditionMidi` (#466) */
   | "auditionAudio"
+  /**
+   * play and stop (no pause) run the sequence on native's own clock while
+   * the host is stopped (#473); the host starting takes over, and a play
+   * while it plays or while record is armed doesn't start. `transport.host`
+   * says whose play it is.
+   */
+  | "ownPlay"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -366,6 +373,9 @@ export type NativeMessage =
       epoch: number
       playing: boolean
       paused: boolean
+      /** the host's own transport plays (#473): `playing` may be own play;
+       * absent from a native without it, where `playing` is the host's */
+      host?: boolean
       step: StepIndex | null
       /** the beat the transport is on, in the host's timeline: the host's
        * PPQ (quarter notes) as of the block native read it in */
@@ -572,6 +582,7 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
       return isCount(m.epoch) &&
         typeof m.playing === "boolean" &&
         typeof m.paused === "boolean" &&
+        (m.host === undefined || typeof m.host === "boolean") &&
         (m.step === null || isCount(m.step)) &&
         typeof m.beat === "number" &&
         Number.isFinite(m.beat) &&

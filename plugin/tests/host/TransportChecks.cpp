@@ -449,3 +449,139 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
               static_cast<long long>(end.at("retriggers")), static_cast<long long>(end.at("orphanNoteOffs")));
   StopInstance(sim);
 }
+
+// === Own play (#473) ========================================================
+// With the host stopped, the editor's Play runs the sequence on native's own
+// clock at the host's tempo: the same notes on the same samples (relative to
+// the start) as the host playing from beat 0. Stop sends one note-off per
+// sounding note at offset 0. The host starting mid-play takes over (note-offs
+// first, then the host's run from its position, nothing doubled or hanging),
+// and the host stopping doesn't bring own play back. Armed, Play is refused.
+
+namespace {
+
+/** A note-on for a (channel, key) already sounding: a doubled note. */
+int Doubled(const std::vector<Ev>& events)
+{
+  std::map<std::pair<int, int>, int> on;
+  int doubled = 0;
+  for (const auto& e : events)
+  {
+    const auto key = std::make_pair(e.channel, e.data1);
+    if (e.type == Event::kNoteOnEvent && on[key]++ > 0) doubled++;
+    else if (e.type == Event::kNoteOffEvent && on[key] > 0) on[key]--;
+  }
+  return doubled;
+}
+
+}  // namespace
+
+void RunOwnPlayChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
+                      const char* documentsPath)
+{
+  std::printf("--- own play (#473) ---\n");
+  const Json fixture = Json::parse(ReadFile(fixturePath), nullptr, false);
+  if (!fixture.is_object() || !fixture.contains("cases"))
+  {
+    Check(false, "own play: engine fixture read");
+    return;
+  }
+  Sim sim;
+  std::string session;
+  if (!StartInstance(module, host, sim, fixture["cases"][0].value("message", ""),
+                     DemoDocument(documentsPath), "own play", &session))
+    return;
+  int request = 2;
+  const auto post = [&](Json body) {
+    body["session"] = session;
+    body["requestId"] = request++;
+    const auto replies = ProbePost(host, *sim.connection, Json({{"msg", "PNCH"}, {"body", body}}).dump());
+    return replies.empty() ? Json() : Json::parse(replies[0], nullptr, false);
+  };
+  const auto snapshot = [&] {
+    Json transport;
+    for (const auto& line : ProbeDrain(host, *sim.connection))
+    {
+      const Json m = Json::parse(line, nullptr, false);
+      if (m.value("type", "") == "transport") transport = m;
+    }
+    return transport;
+  };
+  Blocks(sim, 2);
+  const int beats4 = 188;  // 4 beats at 120 BPM, 48 kHz, 512-sample blocks
+
+  // the reference: the host playing from beat 0
+  SetPlaying(sim, true);
+  sim.ctx.projectTimeMusic = 0.;
+  const int64 hostAt = sim.timeline;
+  Blocks(sim, beats4);
+  const auto byHost = Slice(sim.events, hostAt, sim.timeline);
+  SetPlaying(sim, false);
+  Block(sim);
+  const double stoppedAt = sim.ctx.projectTimeMusic;
+
+  // --- Play with the host stopped: the host's notes, on the same samples --------
+  Check(post({{"type", "transport"}, {"command", "play"}, {"from", nullptr}}).value("type", "") == "ack",
+        "own play: Play is acked while the host is stopped");
+  const int64 ownAt = sim.timeline;
+  Blocks(sim, beats4);
+  const auto byOwn = Slice(sim.events, ownAt, sim.timeline);
+  std::printf("own play: %d note-ons in 4 beats (the host's run: %d)\n", NoteOns(byOwn), NoteOns(byHost));
+  Check(NoteOns(byOwn) >= 4 && byOwn == byHost,
+        "own play: the sequence's events at the host's samples for the host's tempo");
+  Check(sim.ctx.projectTimeMusic == stoppedAt, "own play: the host's position never moved");
+  {
+    const Json t = snapshot();
+    Check(t.value("playing", false) && !t.value("host", true) && t.value("beat", -1.) > 3. &&
+            t.value("beat", -1.) < 4.5 && t.value("tempo", 0.) == 120.,
+          "own play: the snapshot plays, not the host, at own play's beat and tempo");
+  }
+
+  // --- Stop: one note-off per sounding note, at offset 0 -------------------------
+  const int64 sounding = ProbeStatus(host, *sim.connection)["sounding"];
+  post({{"type", "transport"}, {"command", "stop"}, {"from", nullptr}});
+  const int64 stopAt = sim.timeline;
+  Blocks(sim, 20);
+  const auto stopSlice = Slice(sim.events, stopAt, sim.timeline);
+  Check(LeadingOffs(stopSlice) == static_cast<int>(sounding) &&
+          stopSlice.size() == static_cast<size_t>(sounding),
+        "own play: Stop sends one note-off per sounding note, at offset 0, then nothing");
+  Check(ProbeStatus(host, *sim.connection)["sounding"] == 0, "own play: nothing sounding after Stop");
+
+  // --- the host starts mid-play: it takes over --------------------------------------
+  post({{"type", "transport"}, {"command", "play"}, {"from", nullptr}});
+  Blocks(sim, 45);  // ~1 beat in
+  const int64 held = ProbeStatus(host, *sim.connection)["sounding"];
+  SetPlaying(sim, true);
+  sim.ctx.projectTimeMusic = 8.;
+  const int64 takeAt = sim.timeline;
+  Blocks(sim, 60);
+  const auto takeSlice = Slice(sim.events, takeAt, sim.timeline);
+  const auto status = ProbeStatus(host, *sim.connection);
+  Check(held > 0 && LeadingOffs(takeSlice) == static_cast<int>(held) && NoteOns(takeSlice) > 0,
+        "own play: the host starting sends own play's note-offs first, then plays the host's run");
+  Check(status.at("ownTakeovers") == 1 && status.at("ownPlaying") == 0,
+        "own play: the host's start ends own play (counted)");
+  Check(snapshot().value("host", false), "own play: the snapshot says the host plays");
+  SetPlaying(sim, false);
+  const int64 hostStopAt = sim.timeline;
+  Blocks(sim, 40);
+  const auto afterStop = Slice(sim.events, hostStopAt, sim.timeline);
+  Check(NoteOns(afterStop) == 0, "own play: the host stopping doesn't restart own play");
+
+  // --- armed (#472): Play is off ----------------------------------------------------
+  post({{"type", "recording"}, {"armed", true}, {"target", 0}});
+  Check(post({{"type", "transport"}, {"command", "play"}, {"from", nullptr}}).value("type", "") == "error",
+        "own play: Play is refused while record is armed");
+  const int64 armedAt = sim.timeline;
+  Blocks(sim, 20);
+  Check(Slice(sim.events, armedAt, sim.timeline).empty(), "own play: armed, nothing plays");
+  post({{"type", "recording"}, {"armed", false}, {"target", 0}});
+
+  Check(Stuck(sim.events) == 0 && Doubled(sim.events) == 0,
+        "own play: no note hanging or doubled over the whole run");
+  const auto end = ProbeStatus(host, *sim.connection);
+  Check(end.at("forcedNoteOffs") == 0 && end.at("engineErrors") == 0 && end.at("restartsUnseeded") == 0,
+        "own play: no forced note-off, engine error or unseeded restart");
+  StopInstance(sim);
+}

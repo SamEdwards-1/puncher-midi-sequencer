@@ -96,6 +96,12 @@ struct MainView
   bool armed = false;  // record armed: outputs go quiet too (#472)
   uint64_t blocks = 0;  // the heartbeat
   BlockPosition position;  // where its last block played (the join gate)
+  // own play (#473): whether it plays on its own clock, +1 a start, the
+  // run's first step (-1 the first playable) and tempo
+  bool ownPlaying = false;
+  uint64_t ownRuns = 0;
+  int ownFrom = -1;
+  double ownTempo = 120.;
 };
 
 /** Link states the editor shows (and the probe reports). */
@@ -139,7 +145,8 @@ std::vector<int> Mains();
 /** Main `number`, after each block (and each bypassed one). */
 void PublishMain(int number, uint64_t owner, const LiveControls& live, bool sendModulation,
                  uint64_t panics, uint64_t queued, bool bypassed, bool playing, bool armed,
-                 const BlockPosition& position);
+                 const BlockPosition& position, bool ownPlaying, uint64_t ownRuns, int ownFrom,
+                 double ownTempo);
 /** Main `number`'s state; false when no main holds the number. Any thread. */
 bool ReadMain(int number, MainView& out);
 

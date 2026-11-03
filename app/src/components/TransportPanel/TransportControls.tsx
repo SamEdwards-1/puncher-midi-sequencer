@@ -58,7 +58,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   phone = false,
 }) => {
   const { isPlaying, isPaused, play, pause, stop, panic } = usePlayer()
-  const { hostTransport, HostOutputs } = usePlatformUI()
+  const { hostTransport, ownPlay, HostOutputs } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
   const localized = useLocalization()
@@ -70,6 +70,8 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const hostSignature = useMobxGetter(player, "hostMeter")
   // and so does the host's tempo (#468): null until its first snapshot
   const hostTempo = useMobxGetter(player, "hostTempo")
+  // the host's own play (#473): the sequence may play on native's clock
+  const hostPlaying = useMobxGetter(player, "hostPlaying")
   const { clock } = useMIDIDevice()
   const syncStatus = useMobxGetter(midiTransport, "status")
   const [selected] = useSelectedStep()
@@ -83,19 +85,19 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
     <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
       <ClockCounter phone={phone} />
       {hostTransport && (
-        // read only: the host's Play is the only one that starts it (#451)
+        // read only: the host's state; its Play takes over own play (#473)
         <Tooltip content={localized["sequencer-host-transport"]}>
           <output
             aria-label={localized["sequencer-host-transport"]}
             className="flex items-center gap-1 text-body text-fg-secondary"
           >
-            {isPlaying ? <PlayIcon size={16} /> : <StopIcon size={16} />}
+            {hostPlaying ? <PlayIcon size={16} /> : <StopIcon size={16} />}
             {/* a phone's bar has no room for the words at 320 px: icon
                 only, the state still read out */}
             <span className={cn(phone && "sr-only")}>
               {
                 localized[
-                  isPlaying
+                  hostPlaying
                     ? "sequencer-host-playing"
                     : "sequencer-host-stopped"
                 ]
@@ -115,6 +117,27 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
       )}
       {/* a phone's bar has no room for it at 320 px */}
       {HostOutputs !== null && !phone && <HostOutputs />}
+      {/* Own play (#473): with the host stopped, Play and Stop run the
+          sequence on native's clock; off while the host plays, and Play
+          while record is armed, as the host's Play is then */}
+      {hostTransport && ownPlay && !hostPlaying && isPlaying && (
+        <TransportButton
+          compact={compact}
+          icon={<StopIcon size={16} />}
+          label={localized["sequencer-stop"]}
+          onClick={stop}
+        />
+      )}
+      {hostTransport && ownPlay && !hostPlaying && !isPlaying && (
+        <TransportButton
+          compact={compact}
+          icon={<PlayIcon size={16} />}
+          label={localized["sequencer-play"]}
+          stateInLabel
+          disabled={isRecording}
+          onClick={() => play(step)}
+        />
+      )}
       {/* to Play's left, so Play stays where it was */}
       {!hostTransport && isPlaying && (
         <TransportButton

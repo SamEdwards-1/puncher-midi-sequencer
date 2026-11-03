@@ -53,6 +53,7 @@ export type Player = Pick<
   | "mutedVoices"
   | "hostMeter"
   | "hostTempo"
+  | "hostPlaying"
   | "setPatch"
   | "setActions"
   | "setAction"

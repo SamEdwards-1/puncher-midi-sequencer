@@ -121,6 +121,9 @@ struct TransportDisplay
   uint32_t meterDenominator = 0;
   double meterAnchor = 0.;       // a beat a bar starts on
   double meterBar = 1.;          // that bar's number, from 1
+  // #473: the host's own transport plays. `playing` is the sequence's (the
+  // host's or own play); the editor offers Play only while this is false
+  bool hostPlaying = false;
 };
 
 /**

@@ -11,9 +11,11 @@
 //   counts beats as quarter notes, 24 MIDI clocks each). Every block is
 //   anchored on the host's own position, so nothing accumulates: a block's
 //   events are placed relative to that block's start, never to a running sum.
-// - The webview is never in the timing path, and there is no second clock:
-//   with no ProcessContext, or with the host stopped, nothing is sequenced
-//   (L6: audition while stopped is #428's, not a transport).
+// - The webview is never in the timing path. With no ProcessContext, or
+//   with the host stopped, nothing is sequenced (L6: audition while stopped
+//   is #428's) unless the editor pressed Play: then EngineRunner::OwnTime
+//   (#473) hands this class a HostTime of its own clock, so own play follows
+//   the very same rules; this class knows nothing of it.
 //
 // Behaviour when the host leaves something out (plugin/README.md "Host
 // transport" is the user-facing version of this list):

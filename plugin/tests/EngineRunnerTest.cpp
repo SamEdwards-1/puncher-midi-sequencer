@@ -1288,6 +1288,54 @@ void audition_input_and_transport_still_work_after_a_restore()
   Check(played == want, "and the host's play starts the restored patch from the seed");
 }
 
+/** #473: own play with the host stopped plays what the host would from
+ *  beat 0, at the patch's tempo when the host reports none. */
+void own_play_with_the_host_stopped_plays_what_the_host_would()
+{
+  auto runner = NewRunner(gDemo);
+  Host host;
+  host.playing = false;
+  host.reportTempo = false;  // the patch's tempo (90) plays, not 120
+  host.Block(*runner, 512);
+  runner->PlayOwn(-1, 90.);
+  const int64_t at = host.samples;
+  host.Run(*runner, 2 * 24000, {512, 333, 1024});
+  const auto want = Oracle(gDemo, 0., 2 * 24000, 48000., 90.);
+  const std::vector<Ev> played = Window(host.events, at, host.samples);
+  if (!(played == want)) Diff(played, want);
+  Check(!want.empty() && played == want, "own play: the host's run from beat 0, sample for sample");
+  Check(host.ppq == 0., "own play: the host's position stays put");
+  // the host starting: own play's held notes off at its first sample
+  // (the demo's notes are short: often none), then the host's run from its
+  // position as a fresh start, exactly what the host alone plays there
+  const uint32_t held = runner->Stats().sounding.load();
+  host.reportTempo = true;
+  host.playing = true;
+  host.ppq = 16.;
+  const int64_t takeAt = host.samples;
+  host.Run(*runner, 24000, {512});
+  std::vector<Ev> taken = Window(host.events, takeAt, host.samples);
+  uint32_t leadingOffs = 0;
+  while (leadingOffs < taken.size() && taken[leadingOffs].sample == 0 &&
+         (taken[leadingOffs].status & 0xF0) == 0x80)
+    leadingOffs++;
+  taken.erase(taken.begin(), taken.begin() + leadingOffs);
+  const auto hostRun = Oracle(gDemo, 16., 24000, 48000., 120.);
+  if (!(taken == hostRun)) Diff(taken, hostRun);
+  Check(leadingOffs == held && !hostRun.empty() && taken == hostRun &&
+          runner->Stats().ownTakeovers.load() == 1 && !runner->Stats().ownPlaying.load(),
+        "own play: the host starting releases its notes, then plays the host's run from its position");
+  host.playing = false;
+  host.Run(*runner, 24000, {512});
+  Check(runner->Stats().sounding.load() == 0 && !runner->Stats().sequencing.load(),
+        "own play: the host stopping doesn't bring it back");
+  runner->SetArmed(true);
+  runner->PlayOwn(-1, 120.);
+  host.Run(*runner, 4096, {512});
+  Check(!runner->Stats().ownPlaying.load() && runner->Stats().ownRefused.load() == 1,
+        "own play: refused while record is armed");
+}
+
 /** One export round as OnIdle runs it: request, a block, take. */
 std::vector<uint8_t> ExportRuntime(EngineRunner& runner, Host& host)
 {
@@ -2047,6 +2095,7 @@ int main(int argc, char** argv)
   a_restored_project_plays_from_its_seed_not_from_its_saved_runtime();
   a_restore_while_playing_releases_held_notes_then_plays_the_restored_patch();
   audition_input_and_transport_still_work_after_a_restore();
+  own_play_with_the_host_stopped_plays_what_the_host_would();
   the_saved_runtime_is_the_last_stopped_state_and_round_trips_through_a_restore();
   a_host_start_while_the_engine_is_lent_takes_it_back_and_keeps_the_downbeat();
   an_offline_render_never_waits_for_a_loan_the_idle_timer_hasnt_returned();

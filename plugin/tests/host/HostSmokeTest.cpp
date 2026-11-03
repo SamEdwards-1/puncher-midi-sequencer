@@ -312,6 +312,7 @@ int main(int argc, char** argv)
     const char* documents = argc >= 6 ? argv[5] : nullptr;
     RunTransportChecks(*module, host, argv[3], documents);
     RunHostMidiChecks(*module, host, argv[3], documents);
+    RunOwnPlayChecks(*module, host, argv[3], documents);
     RunParameterChecks(*module, host, argv[3], documents);
     RunVoiceOutputChecks(*module, host, argv[3], documents);
     RunAuditionChecks(*module, host, argv[3], documents);

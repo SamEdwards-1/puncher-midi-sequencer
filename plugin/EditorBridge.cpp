@@ -36,6 +36,9 @@ const char* const kCapabilities[] = {
   // time through the shared buffer's slots (`auditionAudio`), plays on the
   // stereo output; `auditionMidi` says whether it also goes out as MIDI
   "auditionAudio",
+  // #473: Play and Stop (`transport`) run the sequence on native's own clock
+  // while the host is stopped; the host starting takes over
+  "ownPlay",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -609,11 +612,35 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     const bool ok = command && command->is_string() &&
                     (*command == "play" || *command == "pause" || *command == "stop") && from &&
                     (from->is_null() || IsIndex(*from, kMaxSteps));
-    // Host-follow (#427): the plug-in can't start, stop or locate the DAW,
-    // and runs no clock of its own, so these stay unsupported (and the
-    // "transportCommands" capability unadvertised).
+    // The plug-in can't start, stop or locate the DAW (#427, so no
+    // "transportCommands"), but Play and Stop run the sequence on native's
+    // own clock while the host is stopped (#473, "ownPlay";
+    // EngineRunner::PlayOwn). The runner refuses a Play while the host
+    // plays (counted; the snapshot shows it didn't start), and the host
+    // starting takes over. There is no pause: a host can't hold one either.
     if (!ok) Reject(requestId, "malformed", "command must be play/pause/stop; from null or 0 to 63", out);
-    else Reject(requestId, "unsupported", "The transport follows the host: play and stop it in the DAW", out);
+    else if (*command == "pause") Reject(requestId, "unsupported", "Own play has no pause: stop it", out);
+    else if (!mRunner) Reject(requestId, "unsupported", "No engine to play", out);
+    else if (*command == "play" && mRecording.armed)
+      Reject(requestId, "unsupported", "Record is armed: the sequence doesn't play", out);
+    else
+    {
+      if (*command == "play")
+      {
+        // the patch's tempo, played when the host reports none
+        double tempo = 0.;
+        if (mPatch.is_object())
+        {
+          const auto t = mPatch.find("tempo");
+          if (t != mPatch.end() && IsFiniteNumber(*t)) tempo = t->get<double>();
+        }
+        mRunner->PlayOwn(from->is_null() ? -1 : static_cast<int>(Count(*from)), tempo);
+      }
+      else
+        mRunner->StopOwn();
+      mCounters.accepted++;
+      out.push_back(Ack(requestId));
+    }
   }
   else if (type == "queueStep")
   {
@@ -1076,6 +1103,7 @@ std::string EditorBridge::TransportMessage(bool playing, int step, double beat,
   t["epoch"] = mEpoch;
   t["playing"] = playing;
   t["paused"] = false;  // a host transport is playing or stopped, never paused
+  t["host"] = display.hostPlaying;  // #473: playing may be own play
   t["step"] = step >= 0 && step < static_cast<int>(kMaxSteps) ? Json(step) : Json();
   t["beat"] = std::isfinite(beat) ? beat : 0.;
   // #428: the engine's dots as the browser's player shows them (voiceDots:

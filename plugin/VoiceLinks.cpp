@@ -26,6 +26,10 @@ struct Mirror
   std::atomic<bool> bypassed{false};
   std::atomic<bool> playing{false};
   std::atomic<bool> armed{false};
+  std::atomic<bool> ownPlaying{false};  // #473
+  std::atomic<uint64_t> ownRuns{0};
+  std::atomic<int> ownFrom{-1};
+  std::atomic<double> ownTempo{120.};
   std::atomic<uint64_t> blocks{0};
   // BlockPosition: the main runner's transport, not the host's play flag
   // (a bypassed main follows none)
@@ -202,7 +206,8 @@ std::vector<int> Mains()
 
 void PublishMain(int number, uint64_t owner, const LiveControls& live, bool sendModulation,
                  uint64_t panics, uint64_t queued, bool bypassed, bool playing, bool armed,
-                 const BlockPosition& position)
+                 const BlockPosition& position, bool ownPlaying, uint64_t ownRuns, int ownFrom,
+                 double ownTempo)
 {
   if (!Valid(number) || owner == 0) return;
   Mirror& m = gMirrors[number - 1];
@@ -219,6 +224,10 @@ void PublishMain(int number, uint64_t owner, const LiveControls& live, bool send
   m.bypassed.store(bypassed, std::memory_order_relaxed);
   m.playing.store(playing, std::memory_order_relaxed);
   m.armed.store(armed, std::memory_order_relaxed);
+  m.ownPlaying.store(ownPlaying, std::memory_order_relaxed);
+  m.ownRuns.store(ownRuns, std::memory_order_relaxed);
+  m.ownFrom.store(ownFrom, std::memory_order_relaxed);
+  m.ownTempo.store(ownTempo, std::memory_order_relaxed);
   m.positionPlaying.store(position.playing, std::memory_order_relaxed);
   m.restarted.store(position.restarted, std::memory_order_relaxed);
   m.startBeat.store(position.startBeat, std::memory_order_relaxed);
@@ -244,6 +253,10 @@ bool ReadMain(int number, MainView& out)
     out.bypassed = m.bypassed.load(std::memory_order_relaxed);
     out.playing = m.playing.load(std::memory_order_relaxed);
     out.armed = m.armed.load(std::memory_order_relaxed);
+    out.ownPlaying = m.ownPlaying.load(std::memory_order_relaxed);
+    out.ownRuns = m.ownRuns.load(std::memory_order_relaxed);
+    out.ownFrom = m.ownFrom.load(std::memory_order_relaxed);
+    out.ownTempo = m.ownTempo.load(std::memory_order_relaxed);
     out.blocks = m.blocks.load(std::memory_order_relaxed);
     out.position.playing = m.positionPlaying.load(std::memory_order_relaxed);
     out.position.restarted = m.restarted.load(std::memory_order_relaxed);

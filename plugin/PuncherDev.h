@@ -328,6 +328,8 @@ private:
   uint64_t mSeenOwner = 0;
   uint64_t mSeenPanics = 0;
   uint64_t mSeenQueued = 0;
+  uint64_t mSeenOwnRuns = 0;      // #473: the main's own play, last seen
+  bool mSeenOwnPlaying = false;
   bool mOutputLive = false;
   uint64_t mSeenMainBlocks = 0;
   int mStaleBlocks = 0;              // output blocks since the main's heartbeat moved

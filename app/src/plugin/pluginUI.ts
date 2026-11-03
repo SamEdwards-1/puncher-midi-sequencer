@@ -18,7 +18,8 @@ import type { VoiceOutputsStore } from "./VoiceOutputsStore"
  * setting. Where native doesn't advertise "transportCommands" (the VST3
  * shell never does: a plug-in can't start the DAW, EditorBridge.cpp rejects
  * them), the transport is the host's: shown, never pressed, with a panic in
- * Stop's place (#451).
+ * Stop's place (#451); with "ownPlay" (#473) Play and Stop come back
+ * while the host is stopped, running the sequence on native's own clock.
  * With `voiceOutputs` (#464), the transport bar shows a main's linked voices.
  */
 export const pluginUI = (
@@ -35,6 +36,7 @@ export const pluginUI = (
     : {}),
   MIDISettings: HostMIDISettings,
   hostTransport: !connection.has("transportCommands"),
+  ownPlay: connection.has("ownPlay"),
   HostOutputs:
     voiceOutputs !== undefined && connection.has("voiceOutputs")
       ? () => createElement(LinkedVoices, { store: voiceOutputs })

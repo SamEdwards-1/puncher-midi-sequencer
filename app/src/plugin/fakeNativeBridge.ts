@@ -101,6 +101,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "dragFiles",
   "voiceOutputs",
   "auditionAudio",
+  "ownPlay",
 ]
 
 /** The rate the fake's host runs at (#466). */
@@ -421,7 +422,19 @@ export class FakeNativeBridge implements NativeBridge {
         ack()
         return
       case "transport":
-        if (!this.capabilities.includes("transportCommands")) break
+        if (this.capabilities.includes("transportCommands")) {
+          this.transport(message.command, message.from)
+          ack()
+          return
+        }
+        if (!this.capabilities.includes("ownPlay")) break
+        // as native's own play (#473): the fake's host never plays, so
+        // play and stop always run; no pause, and none while armed
+        if (message.command === "pause") break
+        if (message.command === "play" && this.recording.armed) {
+          this.error(message.requestId, "unsupported", "Record is armed")
+          return
+        }
         this.transport(message.command, message.from)
         ack()
         return
@@ -650,6 +663,8 @@ export class FakeNativeBridge implements NativeBridge {
       // as native: armed, the sequence isn't playing whatever the host does
       playing: this.playing && !this.recording.armed,
       paused: this.paused,
+      // the fake's host never plays: its play is the fake's own (#473)
+      host: false,
       step: this.step,
       beat: this.beat,
       voiceDots: null,

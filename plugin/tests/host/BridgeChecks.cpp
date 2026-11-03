@@ -395,7 +395,7 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           // EngineRunner (#427)
                           "sounding", "starts", "restartsUnseeded", "seeks",
                           "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",
-                          "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing",
+                          "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing", "ownPlaying", "ownStarts", "ownRefused", "ownTakeovers",
                           // host MIDI (#428)
                           "inputNotes", "inputCCs", "inputIgnored", "inputDiscarded",
                           "inputNotesStopped", "inputNotesPlaying",  // #472
@@ -573,9 +573,9 @@ void RunBridgeChecks(VST3::Hosting::Module& module, HostApplication& host, const
                              {"engine", "not base64!"}}),
                 "malformed"),
         "an engine message that is not base64 -> malformed");
-  Check(IsError(client.Send({{"type", "transport"}, {"command", "play"}, {"from", nullptr}}),
+  Check(IsError(client.Send({{"type", "transport"}, {"command", "pause"}, {"from", nullptr}}),
                 "unsupported"),
-        "transport commands: unsupported until #427");
+        "transport pause: unsupported (own play has none, #473)");
   Check(IsError(client.Send({{"type", "queueStep"}, {"step", 3}, {"epoch", 999999}}), "stale"),
         "a step queued in an old transport epoch -> stale");
   auto s = Status(host, a);

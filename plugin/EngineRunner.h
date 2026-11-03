@@ -96,6 +96,10 @@
 //   keep it silent, holding nothing, until it can start where the main's
 //   run started. A main's runner hands out PlayedLive, PanicsApplied and
 //   QueuedApplied for its outputs; none of it changes what a main plays.
+// - Own play (#473, PlayOwn): while the host is stopped the runner may play
+//   a clock of its own, a synthesized HostTime (OwnTime) from beat 0, so
+//   there is one transport path. The host starting always wins: a fresh
+//   start at the host's position, never a continuation of the own run.
 // - Ack semantics: a patch handed over here is in effect from the start of
 //   the process thread's next block (as panic is, EditorBridge.h).
 // - The saved runtime (#429's RUNT) is exported by the control side from
@@ -286,6 +290,12 @@ struct RunnerStats
   // HostMeterFollower): numerator 0 while the patch's own play. Separate
   // relaxed stores like stepBeat: a snapshot torn across a change is right
   // by the next one.
+  // Own play (#473): the runner's own clock while the host is stopped
+  std::atomic<bool> ownPlaying{false};
+  std::atomic<double> ownTempo{0.};           // the tempo it plays at, BPM
+  std::atomic<uint64_t> ownStarts{0};
+  std::atomic<uint64_t> ownRefused{0};        // asked while the host played, armed, at a panic/reset
+  std::atomic<uint64_t> ownTakeovers{0};      // the host started while it played
   std::atomic<uint32_t> meterNumerator{0};
   std::atomic<uint32_t> meterDenominator{0};
   std::atomic<double> meterAnchor{0.};
@@ -440,7 +450,7 @@ public:
    * within an offset note-offs go ahead of other channels' note-ons and
    * other keys' (#455, OffMayPass in the .cpp). Returns the count.
    */
-  int Process(const HostTime& time, int frames, bool offline, MidiOut* out, int capacity);
+  int Process(const HostTime& hostTime, int frames, bool offline, MidiOut* out, int capacity);
   /** A block the host processed bypassed (ProcessBlock not called): releases
    *  every note at offset 0 and forgets the transport. */
   int ReleaseForBypass(MidiOut* out, int capacity);
@@ -502,6 +512,27 @@ public:
   void SetArmed(bool armed) { mArmed.store(armed, std::memory_order_relaxed); }
   bool Armed() const { return mArmed.load(std::memory_order_relaxed); }
 
+  /**
+   * Own play (#473): the editor's Play while the host is stopped. From the
+   * next block the runner plays a clock of its own, fed to HostTransport as
+   * a host playing from beat 0 at the host's tempo (else `tempo`, the
+   * patch's) and signature, so everything host-follow does holds; its first
+   * start is from `fromStep` (-1: the first playable step). Refused
+   * (counted) while the host plays, record is armed, or a panic or reset is
+   * pending. Ends at StopOwn, the host starting (notes off, then the host's
+   * run from the host's position as a fresh start), arming, a panic, a reset
+   * or a bypassed block; the host stopping never restarts it. Lock-free, any
+   * thread; the last call before a block wins.
+   */
+  void PlayOwn(int fromStep, double tempo);
+  void StopOwn();
+  /** Process thread, for a main's voice outputs: +1 at every own start,
+   *  whether it plays, the run's first step and tempo. */
+  uint64_t OwnRuns() const { return mOwnRuns; }
+  bool OwnPlaying() const { return mOwnPlaying; }
+  int OwnFrom() const { return mOwnFromRun == MIDISEQ_NONE ? -1 : mOwnFromRun; }
+  double OwnTempo() const { return mOwnTempo; }
+
 private:
   struct Pending
   {
@@ -548,6 +579,8 @@ private:
   };
 
   // process thread
+  /** The time this block plays: the host's, or own play's (#473). */
+  const HostTime& OwnTime(const HostTime& host, int frames);
   void AdoptPending();
   /** Takes the editor's field sets into mLive (block start, flush blocks). */
   void TakeControlEdits();
@@ -608,6 +641,10 @@ private:
   // voice outputs (#464): voice | (channel - 1) << 8, -1 none; join at restart
   std::atomic<int32_t> mVoiceFilterWord{-1};
   std::atomic<bool> mJoinAtRestart{false};
+  // own play (#473): 0 none, kOwnStop, or kOwnPlay | from step << 8
+  static constexpr uint32_t kOwnStop = 1, kOwnPlay = 2;
+  std::atomic<uint32_t> mOwnCommand{0};
+  std::atomic<double> mOwnTempoShared{120.};
   std::atomic<uint64_t> mQueued{0};              // 0 none, else (epoch + 1) << 8 | step
   std::atomic<bool> mPanicRequested{false};
   std::atomic<bool> mResetRequested{false};
@@ -669,6 +706,15 @@ private:
   bool mWasDetached = false;
   std::atomic<bool> mArmed{false};   // SetArmed (#472)
   bool mWasArmed = false;            // the last block was armed
+  // own play (#473, OwnTime)
+  bool mOwnPlaying = false;
+  double mOwnBeat = 0.;              // the next block's first beat
+  int64_t mOwnSamples = 0;
+  double mOwnTempo = 120.;           // the patch's, taken at the start
+  uint8_t mOwnFrom = MIDISEQ_NONE;   // the next Start's step, then none
+  uint8_t mOwnFromRun = MIDISEQ_NONE; // this run's step, for voice outputs
+  uint64_t mOwnRuns = 0;
+  HostTime mOwnTime;
   int mFilterVoice = -1;             // SetVoiceFilter, taken at the block start
   int mFilterChannel = 0;            // 0-based
   uint64_t mPanicsApplied = 0;

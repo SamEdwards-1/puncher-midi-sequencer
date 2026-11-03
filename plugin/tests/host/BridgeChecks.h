@@ -34,6 +34,10 @@ std::map<std::string, Steinberg::int64> ProbeStatus(Steinberg::Vst::HostApplicat
  *  `documents`: native-engine-patches-v1.json (the demo patch document). */
 void RunTransportChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                         const char* fixture, const char* documents);
+/** HostSmokeTest's own play checks (#473): Play with the host stopped, Stop,
+ *  the host taking over, armed; in TransportChecks.cpp. */
+void RunOwnPlayChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                      const char* fixture, const char* documents);
 /** HostSmokeTest's host MIDI checks (#428): input, audition, ownership,
  *  panic; in TransportChecks.cpp, which owns the simulated host. */
 void RunHostMidiChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,

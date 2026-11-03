@@ -29,6 +29,7 @@ export const BROWSER_UI: PlatformUI = {
   settingsTabs: SETTINGS_TABS,
   instrumentLabels: true,
   hostTransport: false,
+  ownPlay: false,
   HostOutputs: null,
   AuditionSettings: null,
   MIDISettings: null,

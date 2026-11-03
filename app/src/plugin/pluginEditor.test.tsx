@@ -342,7 +342,7 @@ describe("the plugin editor", () => {
   it("doesn't offer a Play button that can't start the host", async () => {
     const { bridge } = await renderEditor({
       capabilities: FAKE_CAPABILITIES.filter(
-        (each) => each !== "transportCommands",
+        (each) => each !== "transportCommands" && each !== "ownPlay",
       ),
     })
     expect(
@@ -355,6 +355,70 @@ describe("the plugin editor", () => {
     expect(bridge.sent).toContainEqual(
       expect.objectContaining({ type: "panic" }),
     )
+  })
+
+  // #473: with the host stopped, Play and Stop run the sequence on native's
+  // own clock; off while the host plays, Play off while record is armed
+  describe("own play", () => {
+    const ownPlay = () =>
+      renderEditor({
+        capabilities: FAKE_CAPABILITIES.filter(
+          (each) => each !== "transportCommands",
+        ),
+      })
+    const hostReports = (playing: boolean) =>
+      act(() =>
+        bridge?.push({
+          type: "transport",
+          epoch: 9,
+          playing,
+          paused: false,
+          host: playing,
+          step: null,
+          beat: 0,
+        }),
+      )
+
+    it("offers Play with the host stopped, from the selected step, then Stop", async () => {
+      const { store, bridge } = await ownPlay()
+      fireEvent.click(screen.getByRole("button", { name: "Play" }))
+      expect(bridge.sent).toContainEqual(
+        expect.objectContaining({
+          type: "transport",
+          command: "play",
+          from: 0,
+        }),
+      )
+      expect(store.player.isPlaying).toBe(true)
+      // the host's state stays shown: it is still stopped
+      expect(
+        screen.getByRole("status", { name: /press Play in your DAW/ }),
+      ).toHaveTextContent("Host stopped")
+      fireEvent.click(screen.getByRole("button", { name: "Stop" }))
+      expect(bridge.sent).toContainEqual(
+        expect.objectContaining({ type: "transport", command: "stop" }),
+      )
+      expect(screen.getByRole("button", { name: "Play" })).toBeEnabled()
+    })
+
+    it("has no Play or Stop while the host plays", async () => {
+      await ownPlay()
+      await hostReports(true)
+      expect(
+        screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
+      ).toBeNull()
+      expect(
+        screen.getByRole("status", { name: /press Play in your DAW/ }),
+      ).toHaveTextContent("Host playing")
+      await hostReports(false)
+      expect(screen.getByRole("button", { name: "Play" })).toBeEnabled()
+    })
+
+    it("turns Play off while record is armed", async () => {
+      await ownPlay()
+      fireEvent.click(screen.getByRole("button", { name: "Record" }))
+      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled()
+    })
   })
 })
 

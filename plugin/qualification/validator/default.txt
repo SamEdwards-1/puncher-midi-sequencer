@@ -1,7 +1,7 @@
 # Headless checks for <repo>\plugin\build\default\out\PuncherDev.vst3 (variant default)
-# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 6351e34227f0
+# VST 3 SDK tag v3.8.1_build_84; repo HEAD at validation: 19bd0afeba2d
 # Steinberg validator: exit 0
-# HostSmokeTest: exit 1
+# HostSmokeTest: exit 0
 # Absence check: exit 0
 
 ===== Steinberg validator =====
@@ -364,7 +364,7 @@ ok   transport: the engine plays the patch from the host's play
 ok   transport: probe says sequencing
 ok   transport: the snapshot's beat is the host's PPQ
 ok   transport: the snapshot says how long ago that PPQ was read
-transport: snapshot beat 3.9893, step beat 4.0000, age 0.4 ms
+transport: snapshot beat 3.9893, step beat 4.0000, age 0.5 ms
 ok   transport: the snapshot says where the engine's step began
 ok   transport: no loop reported, none in the snapshot
 ok   transport: stop sends one note-off per sounding note, at offset 0
@@ -401,10 +401,34 @@ ok   host MIDI: the snapshot says an audition is playing
 ok   host MIDI: an audition's shared key: one note-on, one note-off when the last voice lets go
 ok   host MIDI: stopPreview releases the audition at the next block
 ok   host MIDI: an audition asked while the host plays is refused
+ok   record armed: stopped, input reaches the editor on no step
+ok   record armed: the host plays, the sequence sends nothing
+ok   record armed: the host plays, input is on no step and the editor sees no playhead
+ok   record armed: disarming while the host plays joins at the host's position
+ok   record armed: no note left hanging after the take
+ok   record armed: the report splits input notes by transport state
 ok   host MIDI: armed, input while the editor is closed waits, and the next editor re-arms then gets it
 ok   host MIDI: not armed, input while the editor is closed is dropped
 ok   host MIDI: no note stuck, offsets in block, no forced note-off
 host MIDI: input notes 2, CCs 1, ignored 0; auditions 2 (refused 1); deduped 1, retriggers 0, orphan note-offs 0
+--- own play (#473) ---
+ok   own play: setupProcessing 48 kHz, active
+ok   own play: the demo patch is acked
+ok   own play: Play is acked while the host is stopped
+own play: 27 note-ons in 4 beats (the host's run: 27)
+ok   own play: the sequence's events at the host's samples for the host's tempo
+ok   own play: the host's position never moved
+ok   own play: the snapshot plays, not the host, at own play's beat and tempo
+ok   own play: Stop sends one note-off per sounding note, at offset 0, then nothing
+ok   own play: nothing sounding after Stop
+ok   own play: the host starting sends own play's note-offs first, then plays the host's run
+ok   own play: the host's start ends own play (counted)
+ok   own play: the snapshot says the host plays
+ok   own play: the host stopping doesn't restart own play
+ok   own play: Play is refused while record is armed
+ok   own play: armed, nothing plays
+ok   own play: no note hanging or doubled over the whole run
+ok   own play: no forced note-off, engine error or unseeded restart
 --- host parameters (#430) ---
 ok   params A: setupProcessing 48 kHz, active
 ok   params A: the demo patch is acked
@@ -535,7 +559,7 @@ ok   a non-boolean action -> malformed
 ok   a patch the engine's validators refuse -> invalid
 ok   a refused edit on the current revision resyncs even after an earlier resync there
 ok   an engine message that is not base64 -> malformed
-ok   transport commands: unsupported until #427
+ok   transport pause: unsupported (own play has none, #473)
 ok   a step queued in an old transport epoch -> stale
 ok   malformed messages change nothing
 ok   a key name longer than 4 bytes is forwarded safely
@@ -543,7 +567,7 @@ ok   a key name longer than 4 bytes is forwarded safely
 ok   a message over 16 MiB -> limit
 ok   1 MiB of nesting -> limit, no stack overflow
 ok   a reopened editor gets native's solo, mutes and actions
-editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 229->230 (cycle 2 -> 20)
+editor cycles: 20 handshakes, 20 clean closes of 20; USER 8->8, GDI 0->0, handles 231->233 (cycle 2 -> 20)
 ok   20 editor open/close cycles each load and shake hands
 ok   every close leaves no webview, session or child window
 ok   reopened editors adopt native's patch and send nothing back (no feedback loop)
@@ -587,23 +611,23 @@ ok   every refused chunk left the instance as it was, and was counted
 --- stress (#431) ---
 ok   stress: both instances take the demo patch
 ok   stress: the real editor opens on A and says hello
-FAIL stress: the editor's WebView2 processes are suspended (0 processes, 0 threads)
-stalled editor: 4825 blocks with 8 host notes each; scripts in flight 0, outbox queued 0, dropped 0
-FAIL stress: the stalled page stopped reading (scripts in flight at the cap)
-FAIL stress: what waits behind it is bounded: the outbox dropped and owes one resync
+ok   stress: the editor's WebView2 processes are suspended (6 processes, 139 threads)
+stalled editor: 549 blocks with 8 host notes each; scripts in flight 16, outbox queued 1, dropped 1
+ok   stress: the stalled page stopped reading (scripts in flight at the cap)
+ok   stress: what waits behind it is bounded: the outbox dropped and owes one resync
 ok   stress: resumed, the editor catches up and stays connected
 ok   stress: closing the recovered editor leaves no webview, session or child window
-stall lockstep: 4865 blocks, 930 with MIDI, 0 diverged
+stall lockstep: 589 blocks, 114 with MIDI, 0 diverged
 ok   stress: A plays exactly as B while its editor is stalled, flooded with input and recovers
 bypass: 2 notes held when processing stopped
 ok   stress: a host bypass (process not called) leaves no note stuck when processing resumes
 --- unload and reload (#431) ---
-reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 228 -> 228
+reload: 5 loads, 5 unloaded after release, 5 played as the first; handles 229 -> 229
 ok   reload: the bundle loads, restores the saved chunk and plays the same notes 5 times over
 ok   reload: releasing the module unloads the DLL each time
 ok   reload: handles do not grow across reloads
-FAILED: 3 failure(s)
+PASSED: 0 failure(s)
 
 ===== Absence check =====
-absence: 64 files, 1 binary, 31 editor code files
+absence: 66 files, 1 binary, 32 editor code files
 ok   no audio export, Web Audio or native synth, and no SoundFont or synth but the auditions' own, in the bundle, its binary or the editor's code
