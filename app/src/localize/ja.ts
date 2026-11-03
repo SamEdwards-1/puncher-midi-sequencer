@@ -664,6 +664,13 @@ const ja: Translation = {
     "チェックした入力に届いたクロックでテンポを設定します。スタートとストップは無視され、再生と停止はこちらで操作します。",
   "sequencer-filter": "入力フィルター",
   "sequencer-filter-hint": "チェックした入力から受け付ける内容です。",
+  "sequencer-host-input-section": "入力",
+  "sequencer-host-input":
+    "録音には、ホスト内のこのトラックに入ってくる MIDI を使います。",
+  "sequencer-host-input-hint":
+    "Live では、トラックの MIDI From をキーボードに、Monitor を In にするか、トラックをアームしてください。",
+  "sequencer-host-filter-hint":
+    "ホストのトラックの MIDI から受け付ける内容です。",
   "sequencer-filter-channels": "チャンネル",
   "sequencer-filter-none": "なし",
   "sequencer-filter-all": "すべて",

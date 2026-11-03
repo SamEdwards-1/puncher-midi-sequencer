@@ -193,6 +193,26 @@ describe("the settings dialog", () => {
     expect(instrument()).toBeEnabled()
   })
 
+  // the plug-in's MIDI tab (#470) is its own; the browser's keeps its Web
+  // MIDI sections and its words
+  it("keeps the browser's MIDI tab to its ports, outputs, clock and filter", async () => {
+    const dialog = await openMIDI()
+    expect(
+      dialog
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Inputs",
+      "Outputs",
+      "Voice outputs",
+      "Modulation",
+      "Clock",
+      "Input filter",
+    ])
+    expect(dialog.getByText(/What the ticked inputs are allowed/)).toBeVisible()
+    expect(dialog.queryByText(/coming into this track/)).toBeNull()
+  })
+
   it("keeps a port of its own for a voice", async () => {
     const dialog = await openMIDI()
 

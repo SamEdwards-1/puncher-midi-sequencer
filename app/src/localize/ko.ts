@@ -659,6 +659,12 @@ const ko: Translation = {
     "체크한 입력으로 들어오는 클럭이 템포를 정합니다. 시작과 정지는 무시되며, 재생과 정지는 직접 조작합니다.",
   "sequencer-filter": "입력 필터",
   "sequencer-filter-hint": "체크한 입력에서 받아들일 내용입니다.",
+  "sequencer-host-input-section": "입력",
+  "sequencer-host-input":
+    "녹음은 호스트에서 이 트랙으로 들어오는 MIDI를 사용합니다.",
+  "sequencer-host-input-hint":
+    "Live에서는 트랙의 MIDI From을 키보드로, Monitor를 In으로 설정하거나 트랙을 Arm하세요.",
+  "sequencer-host-filter-hint": "호스트 트랙의 MIDI에서 받아들일 내용입니다.",
   "sequencer-filter-channels": "채널",
   "sequencer-filter-none": "선택 해제",
   "sequencer-filter-all": "전체 선택",

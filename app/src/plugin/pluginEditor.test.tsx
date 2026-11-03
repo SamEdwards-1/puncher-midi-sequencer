@@ -195,6 +195,38 @@ describe("the plugin editor", () => {
     expect(screen.queryByText(/Nothing is routed|no output/i)).toBeNull()
   })
 
+  // #470: the plug-in records what reaches the host track; Web MIDI inputs
+  // are not a thing it has, so telling the user to tick one is false
+  it("never tells the user to tick a MIDI input while armed to record", async () => {
+    const { bridge } = await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "Record" }))
+    expect(store?.recorder.isRecording).toBe(true)
+    expect(document.body.textContent).not.toMatch(/Tick a MIDI input/)
+
+    // and a note from the host track lands in the armed step
+    act(() => bridge.input([[0x90, 67, 100]]))
+    expect(store?.sequencerStore.patch.steps[0].notes).toEqual([67])
+    expect(document.body.textContent).not.toMatch(/Tick a MIDI input/)
+  })
+
+  it("has a MIDI tab that names the host track as the input, with only what applies in a host", async () => {
+    await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    const dialog = within(await opened("Settings"))
+    fireEvent.click(dialog.getByRole("button", { name: "MIDI" }))
+
+    const headings = dialog
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent)
+    // no Web MIDI enable, ports, outputs, voice outputs, modulation or clock
+    expect(headings).toEqual(["Input", "Input filter"])
+    expect(dialog.getByText(/MIDI coming into this track/)).toBeVisible()
+    expect(dialog.getByText(/Monitor to In/)).toBeVisible()
+    expect(dialog.queryByRole("checkbox", { name: /Built-in/ })).toBeNull()
+    expect(dialog.queryByRole("button", { name: /Enable MIDI/ })).toBeNull()
+    expect(dialog.queryByText(/ticked/)).toBeNull()
+  })
+
   // WebView2 can't carry a DownloadURL file out of the page, so the drag
   // goes over the bridge and native starts the system drag
   it("drags a step out through native, not the page's DownloadURL", async () => {

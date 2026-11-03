@@ -673,6 +673,13 @@ const en = {
     "A clock arriving at a ticked input sets the tempo. Start and stop are ignored — playing and stopping stay yours.",
   "sequencer-filter": "Input filter",
   "sequencer-filter-hint": "What the ticked inputs are allowed to send in.",
+  "sequencer-host-input-section": "Input",
+  "sequencer-host-input":
+    "Recording uses the MIDI coming into this track in the host.",
+  "sequencer-host-input-hint":
+    "In Live, set the track's MIDI From to your keyboard and Monitor to In, or arm the track.",
+  "sequencer-host-filter-hint":
+    "What the host track's MIDI is allowed to send in.",
   "sequencer-filter-channels": "Channels",
   "sequencer-filter-none": "None",
   "sequencer-filter-all": "All",

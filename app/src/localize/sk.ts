@@ -680,6 +680,12 @@ const sk: Translation = {
     "Hodiny prichádzajúce na zaškrtnutý vstup nastavujú tempo. Štart a stop sa ignorujú — prehrávanie a zastavenie ostávajú na vás.",
   "sequencer-filter": "Vstupný filter",
   "sequencer-filter-hint": "Čo môžu zaškrtnuté vstupy posielať.",
+  "sequencer-host-input-section": "Vstup",
+  "sequencer-host-input":
+    "Nahrávanie používa MIDI, ktoré prichádza na túto stopu v hostiteľovi.",
+  "sequencer-host-input-hint":
+    "V Live nastavte MIDI From stopy na svoju klávesnicu a Monitor na In, alebo stopu aktivujte na nahrávanie.",
+  "sequencer-host-filter-hint": "Čo môže MIDI zo stopy hostiteľa posielať.",
   "sequencer-filter-channels": "Kanály",
   "sequencer-filter-none": "Žiadne",
   "sequencer-filter-all": "Všetky",

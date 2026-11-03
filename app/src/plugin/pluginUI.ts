@@ -2,6 +2,7 @@ import { createElement } from "react"
 import { NO_AUDIO_UI, PlatformUI } from "../platform/PlatformUI"
 import { AuditionSettings } from "./AuditionSettings"
 import type { BridgePlayer } from "./BridgePlayer"
+import { HostMIDISettings } from "./HostMIDISettings"
 import { LinkedVoices } from "./LinkedVoices"
 import type { BridgeConnection } from "./nativeBridge"
 import { PluginInstrumentField } from "./PluginInstrumentField"
@@ -9,8 +10,9 @@ import type { VoiceOutputsStore } from "./VoiceOutputsStore"
 
 /**
  * The plugin editor's UI slots: no SoundFont settings or audio render, and
- * no MIDI settings tab — the host routes the plugin's MIDI and drives its
- * clock, and there is no Web MIDI to set up. Where native takes audition
+ * a MIDI settings tab that is only about the host track's input (#470) —
+ * the host routes the plugin's MIDI and drives its clock, and there is no
+ * Web MIDI to set up. Where native takes audition
  * sound (#466), each voice's instrument picker is back (the built-in sound
  * plays it for auditions) and Settings → General has the auditions'
  * setting. Where native doesn't advertise "transportCommands" (the VST3
@@ -31,7 +33,7 @@ export const pluginUI = (
         AuditionSettings: () => createElement(AuditionSettings, { player }),
       }
     : {}),
-  settingsTabs: NO_AUDIO_UI.settingsTabs.filter((tab) => tab !== "midi"),
+  MIDISettings: HostMIDISettings,
   hostTransport: !connection.has("transportCommands"),
   HostOutputs:
     voiceOutputs !== undefined && connection.has("voiceOutputs")

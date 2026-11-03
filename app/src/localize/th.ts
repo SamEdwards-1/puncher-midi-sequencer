@@ -639,6 +639,11 @@ const th: Translation = {
     "คล็อกที่เข้ามาทางอินพุตที่เลือกไว้จะกำหนดเทมโป ส่วนสัญญาณเริ่มและหยุดจะถูกละเว้น — คุณยังเป็นผู้สั่งเล่นและหยุดเอง",
   "sequencer-filter": "ตัวกรองอินพุต",
   "sequencer-filter-hint": "สิ่งที่อินพุตที่เลือกไว้ได้รับอนุญาตให้ส่งเข้ามา",
+  "sequencer-host-input-section": "อินพุต",
+  "sequencer-host-input": "การอัดใช้ MIDI ที่เข้ามายังแทร็กนี้ในโฮสต์",
+  "sequencer-host-input-hint":
+    "ใน Live ให้ตั้ง MIDI From ของแทร็กเป็นคีย์บอร์ดของคุณ และตั้ง Monitor เป็น In หรือจะอาร์มแทร็กก็ได้",
+  "sequencer-host-filter-hint": "สิ่งที่ MIDI จากแทร็กของโฮสต์ได้รับอนุญาตให้ส่งเข้ามา",
   "sequencer-filter-channels": "ช่อง",
   "sequencer-filter-none": "ไม่มี",
   "sequencer-filter-all": "ทั้งหมด",

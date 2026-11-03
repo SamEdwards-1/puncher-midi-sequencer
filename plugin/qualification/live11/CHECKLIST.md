@@ -432,7 +432,24 @@ RESULTS.md.
    "Voice 2 · Voice 2". Change voice 2's Channel to 5: its name stays
    "Voice 2".
 
-## 21. Decisions this pass informs
+## 21. Recording from the track's input (#470)
+
+Track A's Puncher with the editor open, a keyboard routed to track A.
+Record what you see in RESULTS.md.
+
+1. **R1 Keyboard on the track**: set track A's **MIDI From** to the
+   keyboard and **Monitor** to In (or arm the track). In the editor press
+   **Record**: no "Tick a MIDI input in Settings" toast appears. Play a
+   note: it lands in the armed step (step 1 at first) and the pad shows it.
+   Play three more: they fill the following steps as in the browser.
+2. **R2 Settings says where input comes from**: Settings › **MIDI** shows an
+   Input section saying recording uses the MIDI coming into this track, with
+   the Live hint, and the Input filter below it. No Enable MIDI button, port
+   ticks, outputs, voice outputs, modulation or clock. In the filter, turn
+   off the channel the keyboard sends on: its notes stop being recorded;
+   turn it on again: they record.
+
+## 22. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

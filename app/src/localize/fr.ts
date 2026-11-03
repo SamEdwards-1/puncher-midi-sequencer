@@ -681,6 +681,13 @@ const fr: Translation = {
     "Une horloge reçue sur une entrée cochée règle le tempo. Le départ et l’arrêt sont ignorés — lancer et arrêter la lecture restent entre vos mains.",
   "sequencer-filter": "Filtre d’entrée",
   "sequencer-filter-hint": "Ce que les entrées cochées ont le droit d’envoyer.",
+  "sequencer-host-input-section": "Entrée",
+  "sequencer-host-input":
+    "L’enregistrement utilise le MIDI qui arrive sur cette piste dans l’hôte.",
+  "sequencer-host-input-hint":
+    "Dans Live, réglez le MIDI From de la piste sur votre clavier et Monitor sur In, ou armez la piste.",
+  "sequencer-host-filter-hint":
+    "Ce que le MIDI de la piste de l’hôte a le droit d’envoyer.",
   "sequencer-filter-channels": "Canaux",
   "sequencer-filter-none": "Aucun",
   "sequencer-filter-all": "Tous",

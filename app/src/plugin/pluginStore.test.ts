@@ -426,6 +426,22 @@ describe("host MIDI through the bridge (#428)", () => {
     ])
   })
 
+  // the plug-in's MIDI settings offer the input filter for the host's
+  // input (#470), so it has to apply to it
+  it("holds host input to the input filter, as it does a Web MIDI input's", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    store.recorder.setRecording(true)
+    store.midiDeviceStore.setFilter({ channels: [2] })
+
+    // channel 1 is filtered out, channel 2 is let through
+    bridge.input([[0x90, 67, 100]])
+    expect(store.sequencerStore.patch.steps[0].notes).toEqual([])
+    bridge.input([[0x91, 69, 100]])
+    expect(store.sequencerStore.patch.steps[0].notes).toEqual([69])
+  })
+
   it("keeps a take armed across the editor closing: notes played while closed land once it reopens", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), { storage: null })

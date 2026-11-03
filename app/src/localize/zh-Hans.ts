@@ -635,6 +635,11 @@ const zhHans: Translation = {
     "已勾选的输入收到的时钟会设定速度。开始和停止消息会被忽略，播放和停止仍由你控制。",
   "sequencer-filter": "输入过滤",
   "sequencer-filter-hint": "已勾选的输入允许传入哪些内容。",
+  "sequencer-host-input-section": "输入",
+  "sequencer-host-input": "录制使用宿主中进入此轨道的 MIDI。",
+  "sequencer-host-input-hint":
+    "在 Live 中，将轨道的 MIDI From 设为你的键盘并将 Monitor 设为 In，或将轨道设为录音待命。",
+  "sequencer-host-filter-hint": "宿主轨道的 MIDI 允许传入哪些内容。",
   "sequencer-filter-channels": "通道",
   "sequencer-filter-none": "全不选",
   "sequencer-filter-all": "全选",

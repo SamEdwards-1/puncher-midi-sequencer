@@ -279,9 +279,14 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
   // General the first time, then the group that was open last
   const { settingsTab } = useStores()
   const saved = useMobxGetter(settingsTab, "tab")
-  // the platform's tabs: the plugin has no SoundFont or Web MIDI ones, so a
-  // tab saved by the browser that it lacks opens on the first
-  const { settingsTabs, SoundFontSettings } = usePlatformUI()
+  // the platform's tabs: the plugin has no SoundFont tab, so a tab saved by
+  // the browser that it lacks opens on the first; its MIDI tab is the host's
+  // (#470), a slot rather than a platform check
+  const {
+    settingsTabs,
+    SoundFontSettings,
+    MIDISettings: PlatformMIDISettings,
+  } = usePlatformUI()
   const tab = settingsTabs.includes(saved) ? saved : settingsTabs[0]
   const setTab = settingsTab.set
   const localized = useLocalization()
@@ -321,7 +326,11 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
         ) : tab === "theme" ? (
           <ThemeSettings />
         ) : tab === "midi" ? (
-          <MIDISettings />
+          PlatformMIDISettings !== null ? (
+            <PlatformMIDISettings />
+          ) : (
+            <MIDISettings />
+          )
         ) : tab === "soundfont" && SoundFontSettings !== null ? (
           <SoundFontSettings />
         ) : tab === "export" ? (

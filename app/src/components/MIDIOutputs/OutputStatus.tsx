@@ -27,7 +27,8 @@ const browserSupportUrl = (language: Language) =>
  */
 export const OutputStatus: FC = () => {
   const { synthStore, recorder, settingsTab, platform } = useStores()
-  // the plugin's MIDI is the host's: no Web MIDI to lack, nothing to route
+  // the plugin's MIDI is the host's: no Web MIDI to lack, nothing to route,
+  // and its recording input is the host track's, not a port to tick (#470)
   const browser = platform === "browser"
   const state = useMobxGetter(synthStore ?? undefined, "state")
   const error = useMobxGetter(synthStore ?? undefined, "error")
@@ -57,7 +58,7 @@ export const OutputStatus: FC = () => {
       ? "midi-unsupported"
       : recordingError !== null
         ? "recording-error"
-        : isRecording && inputNames.length === 0
+        : browser && isRecording && inputNames.length === 0
           ? "no-input"
           : state === "loading"
             ? "synth-loading"

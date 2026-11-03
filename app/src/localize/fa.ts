@@ -659,6 +659,12 @@ const fa: Translation = {
     "کلاکی که به یک ورودی انتخاب‌شده می‌رسد تمپو را تعیین می‌کند. پیام‌های شروع و توقف نادیده گرفته می‌شوند — پخش و توقف همچنان در اختیار شماست.",
   "sequencer-filter": "فیلتر ورودی",
   "sequencer-filter-hint": "آنچه ورودی‌های انتخاب‌شده اجازه دارند بفرستند.",
+  "sequencer-host-input-section": "ورودی",
+  "sequencer-host-input":
+    "ضبط از MIDI‌ای استفاده می‌کند که در میزبان به این تراک می‌رسد.",
+  "sequencer-host-input-hint":
+    "در Live، MIDI From تراک را روی کیبورد خود و Monitor را روی In بگذارید، یا تراک را آرم کنید.",
+  "sequencer-host-filter-hint": "آنچه MIDI تراک میزبان اجازه دارد بفرستد.",
   "sequencer-filter-channels": "کانال‌ها",
   "sequencer-filter-none": "هیچ‌کدام",
   "sequencer-filter-all": "همه",

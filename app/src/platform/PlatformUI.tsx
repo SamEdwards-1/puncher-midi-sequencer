@@ -49,6 +49,12 @@ export interface PlatformUI {
   readonly HostOutputs: FC | null
   /** Settings → General: how the plug-in's step auditions sound (#466) */
   readonly AuditionSettings: FC | null
+  /**
+   * Settings → MIDI in place of the Web MIDI one (#470): the plug-in's input
+   * is the host track's, so it has no ports, outputs or clock to set up.
+   * Null is the browser's own MIDISettings.
+   */
+  readonly MIDISettings: FC | null
 }
 
 /** No audio UI: what the plugin editor shows, and the context's default. */
@@ -61,6 +67,7 @@ export const NO_AUDIO_UI: PlatformUI = {
   hostTransport: false,
   HostOutputs: null,
   AuditionSettings: null,
+  MIDISettings: null,
 }
 
 export const PlatformUIContext = createContext<PlatformUI>(NO_AUDIO_UI)
