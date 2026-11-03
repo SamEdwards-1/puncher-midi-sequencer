@@ -93,6 +93,7 @@ struct MainView
   uint64_t queued = 0;  // count << 8 | the last queued step
   bool bypassed = false;
   bool playing = false;
+  bool armed = false;  // record armed: outputs go quiet too (#472)
   uint64_t blocks = 0;  // the heartbeat
   BlockPosition position;  // where its last block played (the join gate)
 };
@@ -137,7 +138,7 @@ std::vector<int> Mains();
 
 /** Main `number`, after each block (and each bypassed one). */
 void PublishMain(int number, uint64_t owner, const LiveControls& live, bool sendModulation,
-                 uint64_t panics, uint64_t queued, bool bypassed, bool playing,
+                 uint64_t panics, uint64_t queued, bool bypassed, bool playing, bool armed,
                  const BlockPosition& position);
 /** Main `number`'s state; false when no main holds the number. Any thread. */
 bool ReadMain(int number, MainView& out);

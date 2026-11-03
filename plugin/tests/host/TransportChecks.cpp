@@ -368,6 +368,43 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
   const auto end = ProbeStatus(host, *sim.connection);
   Check(end.at("auditionsRefused") == 1, "host MIDI: an audition asked while the host plays is refused");
 
+  // --- armed (#472): recording works the same whether the host plays -------
+  // Stopped, input reaches the editor on no step (the recorder's target).
+  // Playing, the sequence sits it out: nothing sent, input still on no step,
+  // the snapshot not playing. Disarmed while playing, it joins, and stopping
+  // leaves nothing hanging.
+  post({{"type", "recording"}, {"armed", true}, {"target", 1}});
+  sim.in.addEvent(noteOn(30, 66, 0.8f));
+  Block(sim);
+  sim.in.clear();
+  drain(input, transport);
+  Check(input.is_array() && input.size() == 1 && input[0]["data"][1] == 66 && input[0]["step"].is_null(),
+        "record armed: stopped, input reaches the editor on no step");
+  SetPlaying(sim, true);
+  sim.ctx.projectTimeMusic = 0.;
+  const int64 armedAt = sim.timeline;
+  Blocks(sim, 40);
+  sim.in.addEvent(noteOn(10, 67, 0.8f));
+  Block(sim);
+  sim.in.clear();
+  drain(input, transport);
+  Check(Slice(sim.events, armedAt, sim.timeline).empty(), "record armed: the host plays, the sequence sends nothing");
+  Check(input.is_array() && input.size() == 1 && input[0]["step"].is_null() &&
+          (transport.is_null() || !transport.value("playing", true)),
+        "record armed: the host plays, input is on no step and the editor sees no playhead");
+  post({{"type", "recording"}, {"armed", false}, {"target", 1}});
+  const int64 disarmAt = sim.timeline;
+  Blocks(sim, 40);
+  Check(NoteOns(Slice(sim.events, disarmAt, sim.timeline)) > 0,
+        "record armed: disarming while the host plays joins at the host's position");
+  SetPlaying(sim, false);
+  Block(sim);
+  const auto armedEnd = ProbeStatus(host, *sim.connection);
+  Check(Stuck(sim.events) == 0 && ProbeStatus(host, *sim.connection)["sounding"] == 0,
+        "record armed: no note left hanging after the take");
+  Check(armedEnd.at("inputNotesStopped") >= 1 && armedEnd.at("inputNotesPlaying") >= 1,
+        "record armed: the report splits input notes by transport state");
+
   // --- the editor closes mid-take: input waits for the next editor ---------
   // (a hello in another protocol ends the session, as CloseWindow does)
   const auto hello = [&](int protocol) {

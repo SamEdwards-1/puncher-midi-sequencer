@@ -80,6 +80,8 @@ const ko: Translation = {
   "sequencer-step-jump-to": "점프 {jump}: 스텝 {step}(으)로",
   "sequencer-step-jump-from": "점프 {jump}: 스텝 {step}에서",
   "sequencer-step-recording-target": "녹음 대상",
+  "sequencer-step-recording-count": "{total}음 중 {count}음",
+  "sequencer-step-recording-last": "마지막 {note}",
   "sequencer-voice-dot-beyond": "패턴 끝을 넘었습니다.",
   "sequencer-voice-dot-selected": "선택됨.",
   "sequencer-voice-dot-opens-on": "켜짐. 보이스를 엽니다.",

@@ -25,6 +25,7 @@ struct Mirror
   std::atomic<uint64_t> queued{0};
   std::atomic<bool> bypassed{false};
   std::atomic<bool> playing{false};
+  std::atomic<bool> armed{false};
   std::atomic<uint64_t> blocks{0};
   // BlockPosition: the main runner's transport, not the host's play flag
   // (a bypassed main follows none)
@@ -200,7 +201,7 @@ std::vector<int> Mains()
 // === Process side ===========================================================
 
 void PublishMain(int number, uint64_t owner, const LiveControls& live, bool sendModulation,
-                 uint64_t panics, uint64_t queued, bool bypassed, bool playing,
+                 uint64_t panics, uint64_t queued, bool bypassed, bool playing, bool armed,
                  const BlockPosition& position)
 {
   if (!Valid(number) || owner == 0) return;
@@ -217,6 +218,7 @@ void PublishMain(int number, uint64_t owner, const LiveControls& live, bool send
   m.queued.store(queued, std::memory_order_relaxed);
   m.bypassed.store(bypassed, std::memory_order_relaxed);
   m.playing.store(playing, std::memory_order_relaxed);
+  m.armed.store(armed, std::memory_order_relaxed);
   m.positionPlaying.store(position.playing, std::memory_order_relaxed);
   m.restarted.store(position.restarted, std::memory_order_relaxed);
   m.startBeat.store(position.startBeat, std::memory_order_relaxed);
@@ -241,6 +243,7 @@ bool ReadMain(int number, MainView& out)
     out.queued = m.queued.load(std::memory_order_relaxed);
     out.bypassed = m.bypassed.load(std::memory_order_relaxed);
     out.playing = m.playing.load(std::memory_order_relaxed);
+    out.armed = m.armed.load(std::memory_order_relaxed);
     out.blocks = m.blocks.load(std::memory_order_relaxed);
     out.position.playing = m.positionPlaying.load(std::memory_order_relaxed);
     out.position.restarted = m.restarted.load(std::memory_order_relaxed);

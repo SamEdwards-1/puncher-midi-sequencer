@@ -76,6 +76,8 @@ const th: Translation = {
   "sequencer-step-jump-to": "กระโดด {jump} ไปสเต็ป {step}",
   "sequencer-step-jump-from": "กระโดด {jump} จากสเต็ป {step}",
   "sequencer-step-recording-target": "เป้าหมายการอัด",
+  "sequencer-step-recording-count": "{count} จาก {total} โน้ต",
+  "sequencer-step-recording-last": "ล่าสุด {note}",
   "sequencer-voice-dot-beyond": "เลยท้ายแพทเทิร์น",
   "sequencer-voice-dot-selected": "เลือกอยู่",
   "sequencer-voice-dot-opens-on": "เปิดอยู่ เปิดวอยซ์",

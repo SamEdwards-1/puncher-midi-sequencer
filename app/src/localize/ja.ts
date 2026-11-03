@@ -80,6 +80,8 @@ const ja: Translation = {
   "sequencer-step-jump-to": "ジャンプ {jump}：ステップ {step} へ",
   "sequencer-step-jump-from": "ジャンプ {jump}：ステップ {step} から",
   "sequencer-step-recording-target": "録音先",
+  "sequencer-step-recording-count": "{total}音中{count}音",
+  "sequencer-step-recording-last": "最後 {note}",
   "sequencer-voice-dot-beyond": "パターンの終わりより後。",
   "sequencer-voice-dot-selected": "選択中。",
   "sequencer-voice-dot-opens-on": "オン。ボイスを開きます。",

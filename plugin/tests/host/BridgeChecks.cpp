@@ -398,6 +398,7 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           "patchesAdopted", "lateEvents", "overloadBlocks", "sequencing",
                           // host MIDI (#428)
                           "inputNotes", "inputCCs", "inputIgnored", "inputDiscarded",
+                          "inputNotesStopped", "inputNotesPlaying",  // #472
                           "auditionsStarted", "auditionsRefused", "auditionsEnded",
                           "allNotesOffSent", "dedupedNoteOns", "retriggers", "orphanNoteOffs",
                           "auditioning",

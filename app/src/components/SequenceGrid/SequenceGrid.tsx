@@ -1,4 +1,4 @@
-import { gridWidth, stepCount } from "@midiseq/core"
+import { gridWidth, noteNumberToName, stepCount } from "@midiseq/core"
 import {
   CSSProperties,
   FC,
@@ -55,6 +55,7 @@ import {
   gridPlacement,
 } from "./gridScroll"
 import { PatchName } from "./PatchName"
+import { RecordArc, RecordFill, useRecordFill } from "./RecordArc"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { StepMenu } from "./StepMenu"
@@ -426,7 +427,12 @@ export const SequenceGrid: FC<{
    * the name holds the visible label (2.5.3). Playing is left out: it moves
    * every step, and the name would be announced again at each.
    */
-  const stepName = (lead: string, mark: StepMark, recordingTarget: boolean) => {
+  const stepName = (
+    lead: string,
+    mark: StepMark,
+    recordingTarget: boolean,
+    fill: RecordFill,
+  ) => {
     const parts = [
       mark.state === "skip"
         ? localized["sequencer-step-state-skip"]
@@ -449,8 +455,23 @@ export const SequenceGrid: FC<{
           step: padStep(jump.from),
         }),
       ),
+      // the record indicator's count and last note (#472), said with the
+      // name rather than announced as each note lands
       ...(recordingTarget
-        ? [localized["sequencer-step-recording-target"]]
+        ? [
+            localized["sequencer-step-recording-target"],
+            format("sequencer-step-recording-count", {
+              count: fill.count,
+              total: fill.total,
+            }),
+            ...(fill.last === null
+              ? []
+              : [
+                  format("sequencer-step-recording-last", {
+                    note: noteNumberToName(fill.last),
+                  }),
+                ]),
+          ]
         : []),
     ]
     return parts.reduce(
@@ -463,6 +484,7 @@ export const SequenceGrid: FC<{
   const sounding = useMobxGetter(player, "step")
   const target = useMobxGetter(recorder, "target")
   const isRecording = useMobxGetter(recorder, "isRecording")
+  const fill = useRecordFill()
   // Audition step is off while the sequence plays, paused or not, until it
   // is stopped: a click then picks the step to play next rather than
   // sounding it over the sequence
@@ -852,6 +874,7 @@ export const SequenceGrid: FC<{
           playing={!isPlaying && auditioned === shownStep}
           recordingTarget={isRecording && target === shownStep}
           playbackIndicator={<StepArc />}
+          recordingIndicator={<RecordArc />}
           jumpSource={source}
           jumpDestination={dests.length > 0 ? dests : undefined}
           autoRest={autoRest}
@@ -859,6 +882,7 @@ export const SequenceGrid: FC<{
             format("sequencer-preview-step", { step: padStep(shownStep) }),
             marks[shownStep],
             isRecording && target === shownStep,
+            fill,
           )}
           title={format("sequencer-preview-step", { step: padStep(shownStep) })}
           // with no `selected`, a button that sounds the step, not one
@@ -1084,6 +1108,7 @@ export const SequenceGrid: FC<{
                     playing={active}
                     recordingTarget={isRecording && target === index}
                     playbackIndicator={<StepArc />}
+                    recordingIndicator={<RecordArc />}
                     fluid
                     aria-label={stepName(
                       format("sequencer-step-number", {
@@ -1091,6 +1116,7 @@ export const SequenceGrid: FC<{
                       }),
                       marks[index],
                       isRecording && target === index,
+                      fill,
                     )}
                     // one Tab stop for the grid, on the step selected; the
                     // arrows move between the rest

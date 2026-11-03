@@ -81,6 +81,9 @@ const en = {
   "sequencer-step-jump-to": "jump {jump} to step {step}",
   "sequencer-step-jump-from": "jump {jump} from step {step}",
   "sequencer-step-recording-target": "recording target",
+  "sequencer-step-recording-count":
+    "{count} of {total, plural, one {# note} other {# notes}}",
+  "sequencer-step-recording-last": "last {note}",
   "sequencer-voice-dot-beyond": "Past the pattern's end.",
   "sequencer-voice-dot-selected": "Selected.",
   "sequencer-voice-dot-opens-on": "On. Opens the voice.",

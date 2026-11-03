@@ -80,6 +80,9 @@ const fr: Translation = {
   "sequencer-step-jump-to": "saut {jump} vers le pas {step}",
   "sequencer-step-jump-from": "saut {jump} depuis le pas {step}",
   "sequencer-step-recording-target": "cible de l'enregistrement",
+  "sequencer-step-recording-count":
+    "{count} sur {total, plural, one {# note} other {# notes}}",
+  "sequencer-step-recording-last": "dernière {note}",
   "sequencer-voice-dot-beyond": "Après la fin du motif.",
   "sequencer-voice-dot-selected": "Sélectionnée.",
   "sequencer-voice-dot-opens-on": "Active. Ouvre la voix.",

@@ -611,6 +611,7 @@ int PuncherDev::ProcessVoiceOutput(int frames, puncher::MidiOut* out, int capaci
     runner->MirrorLive(view.live);
     runner->SetSendModulationCCs(view.sendModulation);
   }
+  runner->SetArmed(live && view.armed);  // #472: an armed main's outputs go quiet too
   mSeenLinkGeneration = generation;
   mOutputLive = live;
   mOutputPlaying.store(live, std::memory_order_relaxed);
@@ -626,7 +627,7 @@ void PuncherDev::PublishMainMirror(bool bypassed)
   puncher::voicelinks::PublishMain(mInstanceNumber, owner, mRunner.PlayedLive(), mRunner.SendsModulation(),
                                    mRunner.PanicsApplied(),
                                    mRunner.QueuedApplied() << 8 | mRunner.LastQueuedStep(), bypassed,
-                                   mPlayingThisBlock, mRunner.LastBlock());
+                                   mPlayingThisBlock, mRunner.Armed(), mRunner.LastBlock());
 }
 #endif
 
@@ -930,11 +931,11 @@ std::string PuncherDev::StatusJson() const
   snprintf(buf, sizeof(buf),
     ",\"ccNumbersSent\":\"%s\",\"allNotesOffSent\":%llu,\"dedupedNoteOns\":%llu,\"retriggers\":%llu,"
     "\"orphanNoteOffs\":%llu,\"filteredEvents\":%llu,\"inputNotes\":%llu,\"inputCCs\":%llu,"
-    "\"inputIgnored\":%llu,\"inputOverflow\":%llu,\"inputDiscarded\":%llu,\"inputUndelivered\":%llu,"
+    "\"inputNotesStopped\":%llu,\"inputNotesPlaying\":%llu,\"inputIgnored\":%llu,\"inputOverflow\":%llu,\"inputDiscarded\":%llu,\"inputUndelivered\":%llu,"
     "\"auditionsStarted\":%llu,\"auditionsRefused\":%llu,\"auditionsEnded\":%llu,"
     "\"paramChanges\":%llu,\"paramSplits\":%llu,\"paramLate\":%llu,\"hostGestures\":%llu}",
     ccs.c_str(), r(e.allNotesOffSent), r(e.dedupedNoteOns), r(e.retriggers), r(e.orphanNoteOffs),
-    r(e.filteredEvents), r(e.inputNotes), r(e.inputCCs), r(e.inputIgnored), r(e.inputOverflow),
+    r(e.filteredEvents), r(e.inputNotes), r(e.inputCCs), r(e.inputNotesStopped), r(e.inputNotesPlaying), r(e.inputIgnored), r(e.inputOverflow),
     r(e.inputDiscarded), static_cast<unsigned long long>(mInputUndelivered), r(e.auditionsStarted),
     r(e.auditionsRefused), r(e.auditionsEnded), r(e.paramChanges), r(e.paramSplits), r(e.paramLate),
     static_cast<unsigned long long>(mHostGestures));
@@ -1152,7 +1153,10 @@ std::string PuncherDev::TransportSnapshot() const
   display.cycle = (flags & kLoop) == kLoop;
   display.cycleStart = mStats.cycleStart.load(std::memory_order_relaxed);
   display.cycleEnd = mStats.cycleEnd.load(std::memory_order_relaxed);
-  return mBridge.TransportMessage(mStats.playing.load(std::memory_order_relaxed),
+  // #472: armed, the sequence isn't playing whatever the host does, so the
+  // editor shows no playhead or arc and records as it does while stopped
+  return mBridge.TransportMessage(mStats.playing.load(std::memory_order_relaxed) &&
+                                    !mBridge.Recording().armed,
                                   e.step.load(std::memory_order_relaxed), ppq, display);
 }
 
@@ -1274,6 +1278,8 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
     }
     mBridge.SetOutputs(OutputsNow());  // what a `ready` carries (#464)
     mBridge.Receive(*body, out);
+    // #472: armed, the sequence stays silent (EngineRunner::SetArmed)
+    mRunner.SetArmed(mBridge.Recording().armed);
     puncher::OutputRequest request;
     if (mBridge.TakeOutputRequest(request))
     {
@@ -1592,6 +1598,8 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     // #428
     count("inputNotes", e.inputNotes);
     count("inputCCs", e.inputCCs);
+    count("inputNotesStopped", e.inputNotesStopped);  // #472
+    count("inputNotesPlaying", e.inputNotesPlaying);
     count("inputIgnored", e.inputIgnored);
     count("inputDiscarded", e.inputDiscarded);
     count("auditionsStarted", e.auditionsStarted);

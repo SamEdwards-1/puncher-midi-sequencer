@@ -448,6 +448,25 @@ Record what you see in RESULTS.md.
    ticks, outputs, voice outputs, modulation or clock. In the filter, turn
    off the channel the keyboard sends on: its notes stop being recorded;
    turn it on again: they record.
+3. **R3 Record while Live is stopped, from another track's plug-in**
+   (#472): on track C put a MIDI effect or instrument plug-in that sends
+   MIDI on its own (an arpeggiator held, or a second Puncher) and route
+   track C to track A's MIDI From. With Live stopped, arm Record in track
+   A's editor: the notes arriving record into the target step, and its pad
+   shows the ring filling and the last note. Then save a host report and
+   note `inputNotesStopped`. If nothing records and it stays 0, the source
+   sent nothing while stopped: note which plug-in it was.
+4. **R4 Record while Live plays: Puncher stays silent** (#472): with a
+   pattern in track A and track B recording A's output, arm Record and
+   press Live's Play. Track B gets nothing from A, A's grid shows no
+   playhead or arc, and notes played on track A's input record into the
+   target step (not the step the song is at), filling it and moving on.
+   An audition (click a step) still sounds.
+5. **R5 Disarm while playing: it joins** (#472): with Live still playing,
+   press Record again to disarm. Puncher starts playing at Live's position
+   within a beat, as after a seek; track B shows no hanging note across
+   the arm and disarm. A voice output linked to A goes quiet while armed
+   and plays again by the next loop at the latest.
 
 ## 22. Decisions this pass informs
 

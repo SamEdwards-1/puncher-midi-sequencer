@@ -469,6 +469,32 @@ describe("host MIDI through the bridge (#428)", () => {
     ])
   })
 
+  // #472: armed, native keeps the sequence silent while the host plays and
+  // stamps input with no step, so it all lands on the record target
+  it("records into the target, not the step the host's play reached, while armed", async () => {
+    const patch = createDefaultPatch()
+    const bridge = new FakeNativeBridge({
+      patch,
+      deliver: (run) => run(),
+      setInterval: () => null,
+      clearInterval: () => {},
+    })
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    store.player.play()
+    expect(store.player.isPlaying).toBe(true)
+    store.recorder.setTarget(3)
+    store.recorder.setRecording(true)
+
+    bridge.input([[0x90, 67, 100]])
+    bridge.input([[0xb0, 74, 64]], 0.25)
+
+    expect(store.sequencerStore.patch.steps[3].notes).toEqual([67])
+    expect(store.recorder.recordedLane).toMatchObject({ step: 3, cc: 74 })
+    // and the editor shows no playhead while the take is armed
+    expect(store.player.isPlaying).toBe(false)
+  })
+
   it("records a knob on the step native was playing at the knob's sample, not the record target", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), { storage: null })

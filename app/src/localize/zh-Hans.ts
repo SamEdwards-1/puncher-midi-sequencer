@@ -75,6 +75,8 @@ const zhHans: Translation = {
   "sequencer-step-jump-to": "跳转 {jump} 到第 {step} 步",
   "sequencer-step-jump-from": "跳转 {jump} 来自第 {step} 步",
   "sequencer-step-recording-target": "录音目标",
+  "sequencer-step-recording-count": "{total} 个音中的 {count} 个",
+  "sequencer-step-recording-last": "最后 {note}",
   "sequencer-voice-dot-beyond": "在节奏型结尾之后。",
   "sequencer-voice-dot-selected": "已选中。",
   "sequencer-voice-dot-opens-on": "开。打开声部。",

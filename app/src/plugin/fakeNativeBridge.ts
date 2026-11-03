@@ -208,10 +208,13 @@ export class FakeNativeBridge implements NativeBridge {
    * fake transport's step while it plays (`beatInStep` given), else on none.
    */
   input(data: [number, number, number][], beatInStep = 0) {
+    // as native (#472): armed, the sequence sits out the host's play, so
+    // input is on no step and the recorder uses its target
+    const sequencing = this.playing && !this.recording.armed
     const events: InputWireEvent[] = data.map((bytes) => ({
       data: bytes,
-      step: this.playing ? this.step : null,
-      beatInStep: this.playing ? beatInStep : 0,
+      step: sequencing ? this.step : null,
+      beatInStep: sequencing ? beatInStep : 0,
       beat: this.beat,
       epoch: this.epoch,
     }))
@@ -521,6 +524,7 @@ export class FakeNativeBridge implements NativeBridge {
         }
         this.recording = { armed: message.armed, target: message.target }
         ack()
+        if (this.playing) this.report() // armed hides the playhead (#472)
         return
       case "dragMidi":
         if (!this.capabilities.includes("dragFiles")) break
@@ -643,7 +647,8 @@ export class FakeNativeBridge implements NativeBridge {
     this.push({
       type: "transport",
       epoch: this.epoch,
-      playing: this.playing,
+      // as native: armed, the sequence isn't playing whatever the host does
+      playing: this.playing && !this.recording.armed,
       paused: this.paused,
       step: this.step,
       beat: this.beat,

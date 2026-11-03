@@ -80,6 +80,8 @@ const fa: Translation = {
   "sequencer-step-jump-to": "پرش {jump} به استپ {step}",
   "sequencer-step-jump-from": "پرش {jump} از استپ {step}",
   "sequencer-step-recording-target": "مقصد ضبط",
+  "sequencer-step-recording-count": "{count} از {total} نت",
+  "sequencer-step-recording-last": "آخرین {note}",
   "sequencer-voice-dot-beyond": "فراتر از پایان پترن.",
   "sequencer-voice-dot-selected": "انتخاب‌شده.",
   "sequencer-voice-dot-opens-on": "روشن. وویس را باز می‌کند.",

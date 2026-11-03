@@ -81,6 +81,9 @@ const sk: Translation = {
   "sequencer-step-jump-to": "skok {jump} na krok {step}",
   "sequencer-step-jump-from": "skok {jump} z kroku {step}",
   "sequencer-step-recording-target": "cieľ nahrávania",
+  "sequencer-step-recording-count":
+    "{count} z {total, plural, one {# noty} few {# nôt} other {# nôt}}",
+  "sequencer-step-recording-last": "posledná {note}",
   "sequencer-voice-dot-beyond": "Za koncom vzoru.",
   "sequencer-voice-dot-selected": "Vybraná.",
   "sequencer-voice-dot-opens-on": "Zapnutá. Otvorí hlas.",

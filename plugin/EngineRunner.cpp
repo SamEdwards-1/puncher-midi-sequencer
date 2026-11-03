@@ -681,10 +681,14 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     // host's own start or jump stands
   }
 
+  // Armed (#472, SetArmed): the sequence sits out the host's play, so the
+  // host playing isn't sequencing and an audition may sound.
+  const bool armed = mArmed.load(std::memory_order_relaxed);
+
   // Audition first: it ends before anything the transport does releases, so
   // its notes are its own note-offs, never counted as forced. It only plays
   // while the engine isn't sequencing (the browser starts none while playing).
-  const bool transportRunning = plan.segmentCount > 0;
+  const bool transportRunning = plan.segmentCount > 0 && !armed;
   const bool stopAudition = mAuditionStop.exchange(false, std::memory_order_acquire);
   if ((mAuditioning && (stopAudition || reset || panic || transportRunning)) || mAuditionReleaseOwed)
     EndAudition(0);
@@ -723,6 +727,29 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     mWasDetached = false;
     mSuspended = plan.segmentCount > 0 && !plan.segments[0].restart;
   }
+  // Armed (#472): as detached, notes off and nothing starts. Disarmed, it
+  // joins where the host is (the segment loop starts a stopped engine that
+  // isn't suspended), as after a seek: a new epoch, and a restart its voice
+  // outputs may join (their join gate). A voice output joins only if its
+  // main rejoined on this block (joinable), else at the next restart: run
+  // after its main reads the main's disarm a block late (README "Voice
+  // outputs"). A panic while armed doesn't outlast the take.
+  if (armed)
+  {
+    if (mStarted || mSoundingTotal > 0 || mPendingCount > 0) ReleaseAt(0, false);
+    mSuspended = true;
+    mWasArmed = true;
+  }
+  else if (mWasArmed)
+  {
+    mWasArmed = false;
+    mSuspended = mDetached || (mJoinAtRestart.load(std::memory_order_relaxed) && !joinable);
+    if (plan.segmentCount > 0 && !mSuspended)
+    {
+      mStats.epoch.fetch_add(1, std::memory_order_acq_rel);
+      mLastBlock.restarted = true;
+    }
+  }
   // A restart in the first segment is a discontinuity at the block start,
   // even when pre-roll moved the segment's first sample later.
   const bool releaseFirst = plan.release || mReleaseOwed ||
@@ -753,7 +780,7 @@ int EngineRunner::Process(const HostTime& time, int frames, bool offline, MidiOu
     {
       if (i > 0) ReleaseAt(segment.from, false);  // the loop wrap's sample
       // a loop wrap inside the block is the host's for every track
-      mSuspended = mDetached || (i == 0 && !joinable);
+      mSuspended = mDetached || armed || (i == 0 && !joinable);
       if (!mSuspended) Start(segment.beat - segment.lead);
     }
     else if (!mStarted && !mSuspended)
@@ -1369,7 +1396,12 @@ void EngineRunner::StampInputs(const TransportPlan& plan)
     if (!mInputRing.Push(event))
       mStats.inputOverflow.fetch_add(1, std::memory_order_relaxed);
     else
+    {
       (note ? mStats.inputNotes : mStats.inputCCs).fetch_add(1, std::memory_order_relaxed);
+      if (note)
+        (mTransport.Playing() ? mStats.inputNotesPlaying : mStats.inputNotesStopped)
+          .fetch_add(1, std::memory_order_relaxed);
+    }
   }
   mInputCount = 0;
   // what the next block's input before its first mark is on: this block's

@@ -241,6 +241,10 @@ struct RunnerStats
   std::atomic<uint64_t> allNotesOffSent{0};   // CC 123 at a panic, one per used channel
   std::atomic<uint64_t> inputNotes{0};        // host MIDI in, handed to the editor
   std::atomic<uint64_t> inputCCs{0};
+  // #472: inputNotes split by the host transport at the note's block, so a
+  // host report shows whether stopped input arrived at all
+  std::atomic<uint64_t> inputNotesStopped{0};
+  std::atomic<uint64_t> inputNotesPlaying{0};
   std::atomic<uint64_t> inputIgnored{0};      // pitch bend, aftertouch, program, other
   std::atomic<uint64_t> inputOverflow{0};     // over kMaxBlockInputs, or the ring full
   std::atomic<uint64_t> inputDiscarded{0};    // arrived in a bypassed block
@@ -486,6 +490,18 @@ public:
    */
   void SetDetached(bool detached) { mDetached = detached; }
 
+  /**
+   * Record armed (#472), from the editor's `recording` messages (a main) or
+   * its main's (a voice output). Armed, the sequence doesn't play whatever
+   * the host does: its notes off at once, nothing starts, and input is
+   * stamped with no step, so the editor records into its target. Auditions
+   * still sound. Disarmed while the host plays, it joins at the host's
+   * position, as after a seek (a new epoch), with nothing left sounding.
+   * Any thread; read once at each block start.
+   */
+  void SetArmed(bool armed) { mArmed.store(armed, std::memory_order_relaxed); }
+  bool Armed() const { return mArmed.load(std::memory_order_relaxed); }
+
 private:
   struct Pending
   {
@@ -651,6 +667,8 @@ private:
   bool mSendMod = false;
   bool mDetached = false;            // SetDetached (#464)
   bool mWasDetached = false;
+  std::atomic<bool> mArmed{false};   // SetArmed (#472)
+  bool mWasArmed = false;            // the last block was armed
   int mFilterVoice = -1;             // SetVoiceFilter, taken at the block start
   int mFilterChannel = 0;            // 0-based
   uint64_t mPanicsApplied = 0;
