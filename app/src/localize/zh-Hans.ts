@@ -508,6 +508,7 @@ const zhHans: Translation = {
   "sequencer-dots-selected":
     "已选中声部 {voice} 的 {count} 个点：预设和点的选项只改变这些点",
   "sequencer-voice-name": "声部 {voice} · {instrument}",
+  "sequencer-voice-number": "声部 {voice}",
   "sequencer-voice-settings-close": "关闭设置",
   "sequencer-dot-of-length": "第 {dot} 点 · 共 {length}",
   "sequencer-dot-on": "第 {dot} 点开启",

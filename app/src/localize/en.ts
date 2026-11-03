@@ -538,6 +538,7 @@ const en = {
   "sequencer-dots-selected":
     "{count, plural, one {# dot} other {# dots}} of voice {voice} selected: Presets and the dot options change only these",
   "sequencer-voice-name": "Voice {voice} · {instrument}",
+  "sequencer-voice-number": "Voice {voice}",
   "sequencer-voice-settings-close": "Close the settings",
   "sequencer-dot-of-length": "Dot {dot} · of {length}",
   "sequencer-dot-on": "Dot {dot} on",

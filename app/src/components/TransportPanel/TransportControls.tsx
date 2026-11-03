@@ -47,6 +47,10 @@ const TransportButton: FC<
     </ToolbarButton>
   )
 
+// A host's tempo is fractional (123.45): two decimals at most, none for a
+// whole number (120, not 120.00).
+const shownTempo = (bpm: number) => Number(bpm.toFixed(2))
+
 // On a `phone`, closer together, the tempo a bare number, its field the
 // narrower for it, so the bar fits a 320 px window while playing.
 export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
@@ -64,6 +68,8 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   const { player, recorder, midiTransport } = useStores()
   // inside a host, the host's signature plays (#457): shown, not edited
   const hostSignature = useMobxGetter(player, "hostMeter")
+  // and so does the host's tempo (#468): null until its first snapshot
+  const hostTempo = useMobxGetter(player, "hostTempo")
   const { clock } = useMIDIDevice()
   const syncStatus = useMobxGetter(midiTransport, "status")
   const [selected] = useSelectedStep()
@@ -177,7 +183,21 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
         }}
       />
       <div className={phone ? "w-[4.75rem] [&_input]:px-0" : "w-32"}>
-        {clock.followTempo ? (
+        {hostTransport ? (
+          // The host's tempo plays, so editing the patch's would do nothing.
+          // Until the first snapshot, the patch's (a file keeps it for the
+          // browser app; this never writes it).
+          <output
+            aria-label={localized["sequencer-tempo"]}
+            className="flex h-full items-center justify-center font-mono text-body text-fg-secondary"
+          >
+            {phone
+              ? shownTempo(hostTempo ?? tempo)
+              : format("sequencer-bpm-value", {
+                  bpm: shownTempo(hostTempo ?? tempo),
+                })}
+          </output>
+        ) : clock.followTempo ? (
           <output
             aria-label={localized["sequencer-tempo"]}
             title={localized[`sequencer-sync-${syncStatus}`]}

@@ -532,6 +532,7 @@ const ja: Translation = {
   "sequencer-dots-selected":
     "ボイス {voice} の {count} ドットを選択。プリセットとドットのオプションはこれらだけを変えます",
   "sequencer-voice-name": "ボイス {voice} · {instrument}",
+  "sequencer-voice-number": "ボイス {voice}",
   "sequencer-voice-settings-close": "設定を閉じる",
   "sequencer-dot-of-length": "ドット {dot} · 全 {length}",
   "sequencer-dot-on": "ドット {dot} をオン",

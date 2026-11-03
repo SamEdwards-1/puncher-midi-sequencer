@@ -543,6 +543,7 @@ const fr: Translation = {
   "sequencer-dots-selected":
     "{count, plural, one {# pastille sélectionnée} other {# pastilles sélectionnées}} dans la voix {voice} : Préréglages et les options de pastille ne changent que celles-ci",
   "sequencer-voice-name": "Voix {voice} · {instrument}",
+  "sequencer-voice-number": "Voix {voice}",
   "sequencer-voice-settings-close": "Fermer les réglages",
   "sequencer-dot-of-length": "Pastille {dot} · sur {length}",
   "sequencer-dot-on": "Pastille {dot} active",

@@ -103,7 +103,7 @@ const useDotSummary = (at: VoiceDot | null) => {
             dot: patch.voices[at.voice].pattern[at.dot] as PatternStepJSON,
             velocity: patch.voices[at.voice].velocity,
             program: patch.voices[at.voice].program,
-            channel: patch.voices[at.voice].channel,
+            voice: at.voice,
           },
     [at?.voice, at?.dot],
     comparer.shallow,
@@ -130,7 +130,7 @@ const useDotSummary = (at: VoiceDot | null) => {
   ]
   return {
     dot,
-    instrument: voiceLabel(found),
+    instrument: voiceLabel(found, found.voice),
     summary: parts.filter((part) => part !== null).join(" · "),
   }
 }

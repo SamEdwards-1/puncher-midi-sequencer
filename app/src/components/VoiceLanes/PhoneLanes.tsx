@@ -68,7 +68,7 @@ const VoiceButton: FC<{
   onSelect: (voice: VoiceIndex) => void
 }> = ({ voiceIndex, voice, selected, open, summary, onSelect }) => {
   const format = useFormat()
-  const instrument = useVoiceLabel()(voice)
+  const instrument = useVoiceLabel()(voice, voiceIndex)
   return (
     <button
       type="button"

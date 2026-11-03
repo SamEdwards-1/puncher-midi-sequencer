@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { opened } from "../test/dialogs"
 import { immediateStepWork } from "../test/fakes"
 import { stepName } from "../test/names"
@@ -101,13 +101,92 @@ describe("the plugin editor", () => {
     ).toBeInTheDocument()
   })
 
-  it("names voices by MIDI channel, not by a GM instrument nothing plays", async () => {
+  // #468: "ch 1" read as the MIDI channel, which the voice settings set
+  it("names voices Voice N, not by a GM instrument nothing plays or a MIDI channel", async () => {
     await renderEditor()
     // the first patch's first voice is a violin in the browser
     expect(screen.queryByText("Violin")).toBeNull()
     expect(
-      screen.getByRole("button", { name: /^1 ch \d+, select voice$/ }),
+      screen.getByRole("button", { name: "1 Voice 1, select voice" }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "2 Voice 2, select voice" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/\bch \d+/)).toBeNull()
+  })
+
+  // #468: the phone's voice sheet adds "Voice {n}" before the instrument; the
+  // plug-in's whole name is that already
+  it("names a voice once in a phone's voice sheet and dot title", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 375,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    await renderEditor()
+    fireEvent.click(screen.getByRole("tab", { name: "Step" }))
+    const lanes = within(screen.getByRole("region", { name: "Patterns" }))
+    const head = lanes.getByRole("button", { name: /^1 .*, select voice$/ })
+    if (head.getAttribute("aria-expanded") !== "true") fireEvent.click(head)
+    fireEvent.click(lanes.getByRole("button", { name: "Voice 1 settings" }))
+    const sheet = screen.getByRole("dialog", { name: "Voice 1 settings" })
+    expect(within(sheet).getByText("Voice 1")).toBeVisible()
+    expect(within(sheet).queryByText(/Voice 1 · /)).toBeNull()
+    expect(sheet).not.toHaveTextContent(/\bch \d+/)
+  })
+
+  // #468: the sequence plays at the host's tempo, so the field shows it
+  describe("the tempo field", () => {
+    // as native's transport snapshot: tempo 0 is "not known"
+    const snapshot = (bridge: FakeNativeBridge, tempo: number) =>
+      bridge.push({
+        type: "transport",
+        epoch: 0,
+        playing: false,
+        paused: false,
+        step: null,
+        beat: 0,
+        voiceDots: null,
+        playingDots: null,
+        tempo,
+        auditioning: false,
+        age: 0,
+        stepBeat: null,
+        cycle: null,
+        meter: null,
+      })
+    const field = () => screen.getByRole("status", { name: "Tempo" })
+
+    it("shows the host's tempo read only, following Live's changes", async () => {
+      // as in the plug-in, which can't start the host (hostTransport)
+      const { store, bridge } = await renderEditor({
+        capabilities: FAKE_CAPABILITIES.filter(
+          (each) => each !== "transportCommands",
+        ),
+      })
+      const saved = store.sequencerStore.patch.tempo
+      // before the first snapshot: the patch's, still not editable
+      expect(field()).toHaveTextContent(`${saved} BPM`)
+      expect(screen.queryByRole("spinbutton", { name: "Tempo" })).toBeNull()
+      const sent = bridge.sent.length
+
+      act(() => snapshot(bridge, 87))
+      expect(field()).toHaveTextContent("87 BPM")
+      act(() => snapshot(bridge, 123.456))
+      expect(field()).toHaveTextContent("123.46 BPM")
+      act(() => snapshot(bridge, 90.5))
+      expect(field()).toHaveTextContent("90.5 BPM")
+      // the host sends none: back to the patch's
+      act(() => snapshot(bridge, 0))
+      expect(field()).toHaveTextContent(`${saved} BPM`)
+      // never the patch's to change: the file keeps it for the browser app
+      expect(store.sequencerStore.patch.tempo).toBe(saved)
+      expect(bridge.sent.length).toBe(sent)
+    })
   })
 
   it("doesn't warn that Web MIDI is missing or nothing is routed", async () => {

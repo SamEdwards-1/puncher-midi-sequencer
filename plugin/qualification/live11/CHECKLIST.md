@@ -414,7 +414,25 @@ section 16. Record what you see in RESULTS.md.
    before the setting's note says the sound is ready: the step plays on
    B as MIDI (the old audition), not on A.
 
-## 20. Decisions this pass informs
+## 20. Host tempo and voice names (#468)
+
+Track A's Puncher with the editor open, any pattern. Record what you see in
+RESULTS.md.
+
+1. **T1 Tempo follows Live**: the transport bar's tempo is a read-only
+   number (no stepper, no typing). Set Live's tempo to 97, then 140.5,
+   then 123.456: it shows 97 BPM, 140.5 BPM, 123.46 BPM within a moment,
+   and the bar clock and the audible tempo agree with it. Automate the
+   tempo with a ramp: the number follows (it needn't be smooth).
+2. **T2 Saved tempo untouched**: save the set, change Live's tempo, reopen
+   it: the number is Live's, not an older one. (The patch keeps its own
+   tempo for the browser app; nothing in Live shows it.)
+3. **V1 Voice names**: the voice lanes read "Voice 1" to "Voice 4", never
+   "ch 1". Open voice 2's settings: the title is "Voice 2", not
+   "Voice 2 · Voice 2". Change voice 2's Channel to 5: its name stays
+   "Voice 2".
+
+## 21. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

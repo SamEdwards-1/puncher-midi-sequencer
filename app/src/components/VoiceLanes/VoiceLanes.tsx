@@ -62,7 +62,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
-import { useVoiceLabel } from "../../platform/PlatformUI"
+import { usePlatformUI, useVoiceLabel } from "../../platform/PlatformUI"
 import { conditionLabel } from "../Modulation/labels"
 import { Sheet } from "../Sheet/Sheet"
 import { positionLabel } from "../StepEditor/rulerView"
@@ -325,6 +325,7 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
   const { exportPatterns, importPatterns } = usePatternFileActions()
   const localized = useLocalization()
   const voiceLabel = useVoiceLabel()
+  const { instrumentLabels } = usePlatformUI()
   const format = useFormat()
   // what a closed voice's dot does, and that a dot is past its pattern's
   // end, described once for all of them
@@ -1148,10 +1149,16 @@ export const VoiceLanes: FC<{ phone?: boolean }> = ({ phone = false }) => {
               voice: settingsOf + 1,
             })}
             voice={settingsOf}
-            title={format("sequencer-voice-name", {
-              voice: settingsOf + 1,
-              instrument: voiceLabel(voices[settingsOf]),
-            })}
+            // "Voice 2 · Violin"; without instrument names the label is
+            // already "Voice 2", which "Voice 2 · Voice 2" must not repeat
+            title={
+              instrumentLabels
+                ? format("sequencer-voice-name", {
+                    voice: settingsOf + 1,
+                    instrument: voiceLabel(voices[settingsOf], settingsOf),
+                  })
+                : voiceLabel(voices[settingsOf], settingsOf)
+            }
             summary={summaryOf(settingsOf)}
             closeLabel={localized["sequencer-voice-settings-close"]}
             onClose={closeSettings}

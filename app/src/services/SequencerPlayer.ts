@@ -189,6 +189,8 @@ export class SequencerPlayer {
   // a host's time signature, which plays in the patch's place (#457):
   // never here, where the patch's own play; BridgePlayer has one
   readonly hostMeter: HostMeterInfo | null = null
+  // likewise a host's tempo (#468): the patch's own plays here
+  readonly hostTempo: number | null = null
   // how the scheduling keeps up, and playing the rounds ahead, for reading
   // from the console
   readonly stats = new SchedulerStats()

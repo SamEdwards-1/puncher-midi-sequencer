@@ -138,6 +138,10 @@ export class BridgePlayer implements Player {
   /** the host's time signature, which plays in the patch's place (#457);
    * null while the host sends none, or from a native without it */
   hostMeter: HostMeterInfo | null = null
+  /** the host's tempo in BPM, which plays in the patch's place and which the
+   * transport bar shows read only (#468); null while the host sends none
+   * (native sends 0), or from a native without it */
+  hostTempo: number | null = null
   /** the last error native reported, for the editor to show */
   bridgeError: string | null = null
   /** native's latest diagnostics snapshot, for the console */
@@ -217,6 +221,7 @@ export class BridgePlayer implements Player {
       soloVoice: observable,
       mutedVoices: observable.ref,
       hostMeter: observable.ref,
+      hostTempo: observable,
       accentAmount: observable,
       auditionMidi: observable,
       setAuditionMidi: action,
@@ -270,6 +275,12 @@ export class BridgePlayer implements Player {
         this.showDots(message.voiceDots ?? null, message.playingDots ?? null)
         if (message.tempo !== undefined && message.tempo > 0)
           this.tempo = message.tempo
+        // unlike `tempo` (kept for auditions), this goes back to null when
+        // the host stops reporting one
+        this.hostTempo =
+          message.tempo !== undefined && message.tempo > 0
+            ? message.tempo
+            : null
         if (message.sampleRate !== undefined)
           this.sampleRate = message.sampleRate
         // an audition native ended (ran out, cut by the transport, panic)

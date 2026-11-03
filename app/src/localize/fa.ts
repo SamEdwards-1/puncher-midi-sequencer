@@ -527,6 +527,7 @@ const fa: Translation = {
   "sequencer-dots-selected":
     "{count} نقطه از وویس {voice} انتخاب شده: پریست‌ها و گزینه‌های نقطه فقط همین‌ها را تغییر می‌دهند",
   "sequencer-voice-name": "وویس {voice} · {instrument}",
+  "sequencer-voice-number": "وویس {voice}",
   "sequencer-voice-settings-close": "بستن تنظیمات",
   "sequencer-dot-of-length": "نقطهٔ {dot} · از {length}",
   "sequencer-dot-on": "نقطهٔ {dot} روشن",

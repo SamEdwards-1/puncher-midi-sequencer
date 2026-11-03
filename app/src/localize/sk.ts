@@ -542,6 +542,7 @@ const sk: Translation = {
   "sequencer-dots-selected":
     "{count, plural, one {# vybraná bodka} few {# vybrané bodky} other {# vybraných bodiek}} hlasu {voice}: Predvoľby a možnosti bodky menia len tieto",
   "sequencer-voice-name": "Hlas {voice} · {instrument}",
+  "sequencer-voice-number": "Hlas {voice}",
   "sequencer-voice-settings-close": "Zavrieť nastavenia",
   "sequencer-dot-of-length": "Bodka {dot} · z {length}",
   "sequencer-dot-on": "Bodka {dot} zapnutá",

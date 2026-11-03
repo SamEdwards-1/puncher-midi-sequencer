@@ -66,16 +66,23 @@ export const NO_AUDIO_UI: PlatformUI = {
 export const PlatformUIContext = createContext<PlatformUI>(NO_AUDIO_UI)
 export const usePlatformUI = () => useContext(PlatformUIContext)
 
-/** A voice's name after its number: its instrument, or its MIDI channel. */
+/**
+ * A voice's name: its instrument, or without instrument names (the plug-in,
+ * #468) "Voice N" by its place in the patch. That is a whole name where the
+ * instrument is only the part after "Voice N" (sequencer-voice-name), so a
+ * caller that adds "Voice N" itself must skip it when `instrumentLabels` is
+ * false. Not the MIDI channel: that is sequencer-channel-short, which the
+ * MIDI import and export keep.
+ */
 export const useVoiceLabel = () => {
   const { instrumentLabels } = usePlatformUI()
   const localized = useLocalization()
   const format = useFormat()
   return useCallback(
-    (voice: { program: number; channel: number }) =>
+    (voice: { program: number }, index: number) =>
       instrumentLabels
         ? instrumentName(localized, voice.program)
-        : format("sequencer-channel-short", { channel: voice.channel }),
+        : format("sequencer-voice-number", { voice: index + 1 }),
     [instrumentLabels, localized, format],
   )
 }

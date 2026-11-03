@@ -528,6 +528,7 @@ const ko: Translation = {
   "sequencer-dots-selected":
     "보이스 {voice}의 도트 {count}개 선택됨: 프리셋과 도트 옵션은 이 도트만 바꿉니다",
   "sequencer-voice-name": "보이스 {voice} · {instrument}",
+  "sequencer-voice-number": "보이스 {voice}",
   "sequencer-voice-settings-close": "설정 닫기",
   "sequencer-dot-of-length": "도트 {dot} / {length}",
   "sequencer-dot-on": "도트 {dot} 켜짐",

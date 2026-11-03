@@ -513,6 +513,7 @@ const th: Translation = {
   "sequencer-dots-selected":
     "เลือก {count} จุดของวอยซ์ {voice}: พรีเซ็ตและตัวเลือกของจุดจะเปลี่ยนเฉพาะจุดเหล่านี้",
   "sequencer-voice-name": "วอยซ์ {voice} · {instrument}",
+  "sequencer-voice-number": "วอยซ์ {voice}",
   "sequencer-voice-settings-close": "ปิดการตั้งค่า",
   "sequencer-dot-of-length": "จุด {dot} · จาก {length}",
   "sequencer-dot-on": "จุด {dot} เปิดอยู่",

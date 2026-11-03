@@ -251,7 +251,7 @@ export const VoiceLane: FC<VoiceLaneProps> = ({
   const format = useFormat()
   const size: DotSize = open === null ? "pip" : "big"
   const marks = MARKS[size]
-  const instrument = useVoiceLabel()(voice)
+  const instrument = useVoiceLabel()(voice, voiceIndex)
   const close = format("sequencer-voice-close", { voice: voiceIndex + 1 })
   const expand = format(
     open?.expanded ? "sequencer-voice-collapse" : "sequencer-voice-expand",
