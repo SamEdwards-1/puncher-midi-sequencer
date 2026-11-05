@@ -482,7 +482,9 @@ instance's output stays all voices combined. Live 11 merges a plug-in's
 MIDI out into one stream per device, with no channel or bus choice on the
 receiving track, so the split happens in the plug-in: an instance is a
 **main** (the default: the editor's pattern, every voice out) or a **voice
-output**, which plays one voice of a main.
+output**, which plays one voice of a main. Don't add per-voice event output
+ports instead: a build offering five had Live 11.3.43 list one name and
+never activate the other four (`qualification/live11/RESULTS.md`).
 
 **Set-up, Live 11**
 

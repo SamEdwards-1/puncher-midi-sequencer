@@ -174,6 +174,15 @@ Steps: [HOST-MATRIX.md](../HOST-MATRIX.md), B1-B4 (Live). E8 (checklist §14.8) 
 | B3 | Set closed and reopened 3 times: state back, no crash, memory not climbing | **Pass** (2026-10-26). The 3-copy set (one with damaged state) saved and reopened 3 times: no crash; after each reopen the copies restored (`stateRestores: 1`, failures 0 for the good ones). Live's private memory: 947 MB before, then 949 and 956 MB. Editors weren't opened in between. |
 | B4 | Eight instances for 5 minutes: no dropout or stuck note; CPU meter | awaiting user pass |
 
+## Choosing a voice from another track (MIDI From)
+
+| # | Check | Result |
+| --- | --- | --- |
+| Port test | Five event output ports ("Puncher All", "Puncher Voice 1" to "4", branch `vst3/port-test`, build 693884406fc8) appear in the second MIDI From menu | **Fail** (2026-11-05, Live 11.3.43). The menu lists only "Puncher (dev)". The report shows Live was offered the ports and used one: `eventOutputBuses: 5`; `eventBus0` active, 82346 events; `eventBus1` to `eventBus4` never activated, 0 events. The ports weren't merged into the stream; they were left unused. Not merged. |
+| Channel filter | A track set to Ch. 4 gets only voice 4 | **Fail** (2026-11-05). All voices still arrived. With a track chosen in MIDI From, the second menu names the device and offers no channel; the channel menu belongs to All Ins, which is external ports. Puncher can't change this. |
+
+To get one voice on a track in Live 11, use a voice output (README, "Voice outputs").
+
 ## Decisions
 
 | Decision | Answer |
