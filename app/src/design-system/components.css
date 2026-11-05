@@ -150,9 +150,11 @@
   /* Centered on the digits, its inner edge clear of their corners. */
   .ds-step-progress { top: 50%; left: 50%; width: 2.2em; height: 2.2em; transform: translate(-50%, -50%); color: var(--midiseq-step-progress, currentColor); stroke-dashoffset: 7.5; }
   .ds-step-progress[data-animated="true"] { animation: ds-step-progress var(--midiseq-step-duration, 2000ms) linear infinite; }
-  /* #472: the record target's fill and last note (RecordArc), centred in the pad, in place of the playing arc */
-  .ds-record-arc { position: absolute; top: 60%; left: 58%; height: 58%; aspect-ratio: 1; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; color: var(--midiseq-step-ring, var(--midiseq-focus, var(--midiseq-theme))); pointer-events: none; container-type: size; }
-  [data-toolbar-step] .ds-record-arc { left: auto; right: 6%; transform: translateY(-50%); }
+  /* #472: the record target's fill and last note (RecordArc), centred in the pad, in place of the playing arc; small enough on width alone to clear the corner label (pads are wider than tall) */
+  .ds-record-arc { position: absolute; top: 50%; left: 50%; height: max(42%, 16px); aspect-ratio: 1; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; color: var(--midiseq-step-ring, var(--midiseq-focus, var(--midiseq-theme))); pointer-events: none; container-type: size; }
+  /* A centred ring can't clear the number at its usual size on the smallest pads (the number reaches past the middle), so there the armed pad's number shrinks with the pad's width: 19cqw keeps it left of a 16px ring. */
+  .midiseq .ds-step[data-recording-target="true"] { container-type: inline-size; }
+  .midiseq .ds-step[data-recording-target="true"] .ds-step-label { font-size: min(var(--step-number-size), 19cqw); }
   .ds-record-arc > svg { inset: 0; width: 100%; height: 100%; }
   .ds-record-note { position: relative; font: 700 max(0.5rem, 34cqh)/1 var(--midiseq-mono-font); white-space: nowrap; color: inherit; }
   .midiseq .ds-step:enabled:hover { filter: brightness(1.12); }
