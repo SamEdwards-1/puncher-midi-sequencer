@@ -1,0 +1,177 @@
+import {
+  ChordQuality,
+  ChordVoicing,
+  chordName,
+  chordProgression,
+  progressionChords,
+  voiceProgression,
+} from "../entities/chordProgressions"
+import { sequencerScale } from "../entities/modulation"
+import { PaceId } from "../entities/paces"
+import { inScale, ScaleJSON } from "../entities/scale"
+import { MAX_STEPS, PatchJSON, StepIndex } from "../entities/types"
+
+/**
+ * Writing a chord progression into a patch's steps (#478). Everything here
+ * reads and writes only the patch it is given, so the dialog can show or sound
+ * a candidate without touching the real one. The import is built from the
+ * plan, so what the dialog says and what happens can't disagree.
+ */
+
+export interface ChordImportOptions {
+  // a CHORD_PROGRESSIONS id
+  progression: string
+  // 0 to 11
+  tonic: number
+  fromStep: StepIndex
+  // 1 to 4
+  notesPerStep: number
+  voicing: ChordVoicing
+  // 2 to 6
+  octave: number
+  pace: PaceId
+  // turn on voices for the whole chord
+  wholeChord: boolean
+}
+
+export interface ChordImportStep {
+  step: StepIndex
+  name: string
+  quality: ChordQuality
+  notes: number[]
+}
+
+export interface ChordImportPlan {
+  steps: ChordImportStep[]
+  size: number
+  // how many of the written steps already hold notes
+  replaces: number
+  scale: ScaleJSON | null
+  scaleChanges: boolean
+}
+
+/**
+ * The step a progression starts on by default: the one after the last holding
+ * notes within the sequence, so the default can't overwrite anything.
+ */
+export const firstFreeStep = (patch: PatchJSON): StepIndex => {
+  for (let step = patch.size - 1; step >= 0; step--) {
+    if (patch.steps[step].notes.length > 0) {
+      return step + 1
+    }
+  }
+  return 0
+}
+
+/**
+ * The highest From step, from 0, for a progression of `length` chords. Past
+ * the end of the sequence, growing it to fit would reveal whatever old notes
+ * the steps in the gap hide; past MAX_STEPS - length, the progression would be
+ * cut, and a progression is never cut.
+ */
+export const chordImportStepLimit = (
+  patch: PatchJSON,
+  length: number,
+): StepIndex => Math.max(0, Math.min(patch.size, MAX_STEPS - length))
+
+// The patch's scale if it holds every note written, because replacing it would
+// re-fit the notes in other steps. Otherwise the progression's scale, since a
+// voice would bend these notes to one that doesn't hold them; none if no listed
+// scale can hold them.
+const scaleAfter = (
+  patch: PatchJSON,
+  scaleName: string | null,
+  tonic: number,
+  notes: readonly number[],
+): ScaleJSON | null => {
+  const current = patch.scale
+  if (current !== null && notes.every((note) => inScale(current, note))) {
+    return current
+  }
+  return scaleName === null
+    ? null
+    : sequencerScale({ tonic, name: scaleName }, current?.fit ?? "up")
+}
+
+/**
+ * What an import would do, for the dialog to show before anything changes;
+ * null for an unknown progression. A From step past its limit is brought back
+ * to it.
+ */
+export const chordImportPlan = (
+  patch: PatchJSON,
+  options: ChordImportOptions,
+): ChordImportPlan | null => {
+  const progression = chordProgression(options.progression)
+  if (progression === undefined) {
+    return null
+  }
+  const chords = progressionChords(progression)
+  const voiced = voiceProgression(chords, options)
+  const limit = chordImportStepLimit(patch, chords.length)
+  const from = Math.min(limit, Math.max(0, Math.round(options.fromStep)))
+  const steps = chords.map((chord, index) => ({
+    step: from + index,
+    name: chordName(options.tonic, chord),
+    quality: chord.quality,
+    notes: voiced[index],
+  }))
+  const scale = scaleAfter(
+    patch,
+    progression.scale,
+    options.tonic,
+    voiced.flat(),
+  )
+  return {
+    steps,
+    size: Math.max(patch.size, from + chords.length),
+    replaces: steps.filter(({ step }) => patch.steps[step].notes.length > 0)
+      .length,
+    scale,
+    // scaleAfter hands back the patch's own scale whenever it keeps it, and a
+    // replacement always differs: the same scale would have held the notes
+    scaleChanges: scale !== patch.scale,
+  }
+}
+
+/**
+ * The patch with a progression written in; the patch itself for an unknown
+ * one. A written step's notes are replaced and it plays, keeping its jump and
+ * envelopes, because a chord says nothing about them. The size only grows; a
+ * Custom loop ending before the last chord is moved out to it. Sets the pace
+ * and Notes per step too: a default patch's 8th would flash chords by.
+ */
+export const importChordProgression = (
+  patch: PatchJSON,
+  options: ChordImportOptions,
+): PatchJSON => {
+  const plan = chordImportPlan(patch, options)
+  if (plan === null) {
+    return patch
+  }
+  const steps = [...patch.steps]
+  for (const { step, notes } of plan.steps) {
+    steps[step] = { ...steps[step], notes, state: "normal" }
+  }
+  const last = plan.steps[plan.steps.length - 1].step
+  const notesPerStep = plan.steps[0].notes.length
+  return {
+    ...patch,
+    size: plan.size,
+    loop:
+      patch.loop.mode === "custom" && patch.loop.end < last
+        ? { ...patch.loop, end: last }
+        : patch.loop,
+    maxNotesPerStep: notesPerStep,
+    pace: options.pace,
+    scale: plan.scale,
+    steps,
+    voices: options.wholeChord
+      ? patch.voices.map((voice, index) =>
+          index < notesPerStep
+            ? { ...voice, enabled: true, rule: "nth" as const }
+            : voice,
+        )
+      : patch.voices,
+  }
+}
