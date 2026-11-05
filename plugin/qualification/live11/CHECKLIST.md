@@ -484,7 +484,22 @@ Record what you see in RESULTS.md.
    Puncher's Play makes the output's track play its voice, in time with
    the main (at most one block apart).
 
-## 23. Decisions this pass informs
+## 23. Scale tags (#476)
+
+At the default window size (1024 x 720), with a sequence of notes:
+
+1. **T1 64 steps**: set Size to 64. The scale tags ("C major", "G
+   mixolydian"...) stay on one line each and inside their pills, under the
+   keys. Nothing touches or overlaps a step.
+2. **T2 16 steps**: set Size to 16. The tags sit beside the keys, well
+   clear of the steps.
+3. **T3 Long names**: play or type notes of A# minor pentatonic (A#, C#, D#,
+   F, G#). "A# minor pentatonic" fits whole; the grid is unchanged.
+4. **T4 Resize**: drag the window narrower with 64 steps. The tags never
+   reach a step; below about 880 px they go and only the keys stay (the
+   Scale field in the toolbar still sets the scale).
+
+## 24. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

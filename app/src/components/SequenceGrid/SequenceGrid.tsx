@@ -37,7 +37,7 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { SCALE_KEYS_WIDTH } from "../Scale/ScaleKeys"
-import { SequenceScale } from "../Scale/SequenceScale"
+import { SCALE_TAGS_WIDTH, SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
@@ -272,6 +272,11 @@ const PHI = 1.618034
 export const GRID_GAP = 6
 export const GRID_BREATHING = 42
 export const GRID_BREATHING_BELOW = 16
+// The room each side of the grid keeps for the notes the sequence uses (the
+// keys over the scale tags, the tags' column as wide as they want): the grid
+// gives up width to leave it, down to its smallest steps. Where the window
+// is narrower than that, the panel itself gives way (SequenceScale).
+const SCALE_ROOM = SCALE_TAGS_WIDTH + GRID_GAP
 const GAP = "var(--midiseq-space-group)"
 const BREATHING = "var(--midiseq-space-grid)"
 const BREATHING_BELOW = "var(--midiseq-space-panel)"
@@ -716,8 +721,11 @@ export const SequenceGrid: FC<{
     smallestLayer,
     Math.min(
       layerAtWidth(
-        ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
-          (columns - 1) * GRID_GAP,
+        Math.min(
+          ((width - (columns - 1) * GRID_GAP) / (columns + 2 / PHI)) * columns +
+            (columns - 1) * GRID_GAP,
+          sequenceRow ? width - 2 * SCALE_ROOM : Number.POSITIVE_INFINITY,
+        ),
       ),
       below * START_SHARE,
       editorsHeight > 0 ? below - editorsHeight : Number.POSITIVE_INFINITY,
@@ -1200,14 +1208,17 @@ export const SequenceGrid: FC<{
                 with the grid's; in from the side as far as the name's text
                 (the chip's inset, then the name button's padding and
                 border), or less where the room left of the grid is
-                narrower */}
+                narrower. Never into the room the keys and the tags want
+                side by side: the inset goes first, then the panel stacks
+                the tags under the keys (SequenceScale). Its box ends a gap
+                short of the grid either way. A container, for the tags to
+                go where the panel is narrower than the shortest of them. */}
             {sequenceRow && (
               <div
-                className="pointer-events-auto absolute"
+                className="@container pointer-events-auto absolute"
                 style={{
                   top: BREATHING,
-                  left: `max(0px, min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH}px - ${GAP}))`,
-                  // the tags beside the keys end a gap short of the grid
+                  left: `max(var(--midiseq-space-label), min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH + GRID_GAP + SCALE_TAGS_WIDTH}px - ${GAP}))`,
                   right: `calc((100% + ${gridSpan}) / 2 + ${GAP})`,
                 }}
               >

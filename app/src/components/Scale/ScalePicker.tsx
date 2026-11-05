@@ -224,6 +224,7 @@ export const ScaleGuesses: FC<{
   className?: string
 }> = ({ guesses, scale, onScale, className }) => {
   const format = useFormat()
+  const localized = useLocalization()
   return (
     <div
       className={cn("flex min-w-0 flex-wrap gap-1", className)}
@@ -239,6 +240,8 @@ export const ScaleGuesses: FC<{
             size="pill"
             active={on}
             aria-pressed={on}
+            title={label}
+            className="max-w-full"
             onClick={() => {
               const next = makeScale(
                 guess.tonic,
@@ -250,7 +253,9 @@ export const ScaleGuesses: FC<{
               }
             }}
           >
-            {label}
+            {/* a name never wraps (it would spill out of its pill); one
+                longer than the room is cut short, its title the whole */}
+            <span className="min-w-0 truncate">{label}</span>
           </Button>
         )
       })}
@@ -259,9 +264,13 @@ export const ScaleGuesses: FC<{
         size="pill"
         active={scale === null}
         aria-pressed={scale === null}
+        title={localized["sequencer-scale-chromatic"]}
+        className="max-w-full"
         onClick={() => onScale(null)}
       >
-        <Localized name="sequencer-scale-chromatic" />
+        <span className="min-w-0 truncate">
+          <Localized name="sequencer-scale-chromatic" />
+        </span>
       </Button>
     </div>
   )
