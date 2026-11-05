@@ -133,14 +133,15 @@ function fetchGit(dir, repo, commit) {
 }
 
 function applySourceEdits(root) {
+  // Start from the pinned upstream bytes every time. A matching HEAD skips the
+  // refetch, so the tree may still carry an older version of an edit, and every
+  // `replace` contains its own `find`: editing in place would nest the new edit
+  // inside the old one. The whole tree, not just the files listed below: an
+  // edit dropped from SOURCE_EDITS (the port test's five buses) would otherwise
+  // stay in a file no longer listed, and every later build would keep it.
+  git(["checkout", "--", "."], root)
   for (const name of new Set(SOURCE_EDITS.map((edit) => edit.file))) {
     const file = join(root, name)
-    // Start from the pinned upstream bytes every time. A matching HEAD skips
-    // the refetch, so the file may still carry an older version of an edit,
-    // and every `replace` contains its own `find`: editing in place would nest
-    // the new edit inside the old one. Once per file, so its edits then apply
-    // in turn, none undoing another.
-    git(["checkout", "--", name], root)
     let text = readFileSync(file, "utf8")
     // some upstream files are committed with CRLF; keep each file's own EOL
     const eol = text.includes("\r\n") ? "\r\n" : "\n"
