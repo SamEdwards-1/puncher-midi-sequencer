@@ -62,7 +62,7 @@ export const RecordArc: FC = () => {
         <circle
           cx={20}
           cy={20}
-          r={16}
+          r={19}
           fill="none"
           stroke="currentColor"
           strokeWidth={2}
@@ -72,7 +72,7 @@ export const RecordArc: FC = () => {
           <circle
             cx={20}
             cy={20}
-            r={16}
+            r={19}
             transform="rotate(-90 20 20)"
             fill="none"
             stroke="currentColor"
@@ -85,7 +85,11 @@ export const RecordArc: FC = () => {
         )}
       </svg>
       {last !== null && (
-        <span className="ds-record-note" aria-hidden="true">
+        <span
+          className="ds-record-note"
+          data-note-length={noteNumberToName(last).length}
+          aria-hidden="true"
+        >
           {noteNumberToName(last)}
         </span>
       )}
