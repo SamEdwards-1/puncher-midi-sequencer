@@ -269,6 +269,18 @@ PuncherDev::~PuncherDev()
 // === Process thread =========================================================
 
 #ifdef VST3_API
+Steinberg::tresult PLUGIN_API PuncherDev::activateBus(Steinberg::Vst::MediaType type,
+                                                      Steinberg::Vst::BusDirection dir,
+                                                      Steinberg::int32 index, Steinberg::TBool state)
+{
+  if (type == Steinberg::Vst::kEvent && dir == Steinberg::Vst::kOutput && index >= 0 && index < 5)
+  {
+    mStats.busActive[index].store(state != 0, std::memory_order_relaxed);
+    if (state) mStats.busActivations[index].fetch_add(1, std::memory_order_relaxed);
+  }
+  return IPlugVST3::activateBus(type, dir, index, state);
+}
+
 Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& data)
 {
   using Steinberg::Vst::ProcessContext;
@@ -519,6 +531,13 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
     const auto& e = events[i];
     // IMidiQueue::Add keeps the queue sorted by offset
     IMidiMsg msg(e.offset, e.status, e.data1, e.data2);
+    // port test: a voice output's own buses stay quiet (bus 0 is its stream)
+    if (!mBlockOutput && e.bus > 0 && mStats.busActive[e.bus].load(std::memory_order_relaxed))
+    {
+      msg.mPuncherBus = e.bus;
+      mStats.busEvents[e.bus].fetch_add(1, std::memory_order_relaxed);
+    }
+    mStats.busEvents[0].fetch_add(1, std::memory_order_relaxed);
     SendMidiMsg(msg);
     switch (e.status & 0xF0)
     {
@@ -985,6 +1004,13 @@ std::string PuncherDev::ReportText() const
     line += c;
   }
   out += line + "\n";
+  // port test: what the Live run needs to show
+  out += "eventOutputBuses: 5\n";
+  for (int bus = 0; bus < 5; bus++)
+    out += "eventBus" + std::to_string(bus) + ": active " +
+           (mStats.busActive[bus].load(std::memory_order_relaxed) ? "yes" : "no") + ", activated " +
+           std::to_string(mStats.busActivations[bus].load(std::memory_order_relaxed)) + " times, events " +
+           std::to_string(mStats.busEvents[bus].load(std::memory_order_relaxed)) + "\n";
   return out;
 }
 

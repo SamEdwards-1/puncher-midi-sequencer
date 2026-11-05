@@ -140,6 +140,7 @@ struct MidiOut
   uint8_t status;  // channel in the low nibble
   uint8_t data1;
   uint8_t data2;
+  uint8_t bus = 0;  // port test: the voice's event bus, 1..4; 0 the combined bus alone
 };
 
 /**
@@ -729,6 +730,11 @@ private:
   uint64_t mOnSample[16][128] = {};     // where its last note-on went, on mClock
   uint64_t mClock = 0;                  // samples processed: this block's offset 0
   uint16_t mUsedChannels = 0;           // channels sent on since the last panic
+  // port test: a note-off goes on its note-on's bus, so no voice's bus holds a
+  // note; a CC, which has no voice, on the bus of the channel's latest note
+  uint8_t mPushBus = 0;                 // the event Emit is writing
+  uint8_t mNoteBus[16][128] = {};
+  uint8_t mChannelBus[16] = {};
   uint16_t mAllNotesOffOwed = 0;        // channels whose panic CC 123 didn't fit yet
   uint32_t mVoiceDots = 0xFFFFFFFFu;
   uint32_t mPlayingDots = 0xFFFFFFFFu;

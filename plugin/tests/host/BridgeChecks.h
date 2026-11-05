@@ -56,6 +56,8 @@ void RunAuditionChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplic
 
 /** HostSmokeTest's voice-output checks (#464): a main and two linked voice
  *  outputs in both process orders; VoiceOutputChecks.cpp. */
+void RunEventBusChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                       const char* fixturePath, const char* documentsPath);
 void RunVoiceOutputChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                           const char* fixture, const char* documents);
 

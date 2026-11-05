@@ -202,7 +202,7 @@ int main(int argc, char** argv)
   Check(audioOut == 1 && audioOutChannels == 2 && expectedAudioOuts == 2,
         "exactly one stereo audio output bus (L1: Live 11 refuses zero buses)");
   BusInfo ev{};
-  Check(eventIn == 1 && eventOut == 1, "one event input and one event output bus");
+  Check(eventIn == 1 && eventOut == 5, "one event input and five event output buses (port test)");
   component->getBusInfo(kEvent, kOutput, 0, ev);
   Check(ev.channelCount == 16, "event output bus carries 16 channels");
   component->activateBus(kEvent, kInput, 0, true);
@@ -315,6 +315,7 @@ int main(int argc, char** argv)
     RunOwnPlayChecks(*module, host, argv[3], documents);
     RunParameterChecks(*module, host, argv[3], documents);
     RunVoiceOutputChecks(*module, host, argv[3], documents);
+    RunEventBusChecks(*module, host, argv[3], documents);
     RunAuditionChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }

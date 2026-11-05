@@ -103,6 +103,45 @@ const SOURCE_EDITS = [
       "            mIWebView->OnWebViewReady();",
     ].join("\n"),
   },
+  // Port test (branch vst3/port-test, an experiment): five named event output
+  // buses, to see whether Live 11 lists them. IMidiMsg's spare byte (its size
+  // doesn't change) says which voice bus a message also goes out on: the
+  // copy is written right after bus 0's, so the list stays in offset order
+  // and the queue's 512-message bound still holds.
+  {
+    file: "IPlug/VST3/IPlugVST3_ProcessorBase.h",
+    find: '      pPlug->addEventOutput(STR16("MIDI Output"), VST3_NUM_MIDI_OUT_CHANS);',
+    replace: [
+      "    {",
+      '      pPlug->addEventOutput(STR16("Puncher All"), VST3_NUM_MIDI_OUT_CHANS);',
+      '      pPlug->addEventOutput(STR16("Puncher Voice 1"), VST3_NUM_MIDI_OUT_CHANS);',
+      '      pPlug->addEventOutput(STR16("Puncher Voice 2"), VST3_NUM_MIDI_OUT_CHANS);',
+      '      pPlug->addEventOutput(STR16("Puncher Voice 3"), VST3_NUM_MIDI_OUT_CHANS);',
+      '      pPlug->addEventOutput(STR16("Puncher Voice 4"), VST3_NUM_MIDI_OUT_CHANS);',
+      "    }",
+    ].join("\n"),
+  },
+  {
+    file: "IPlug/IPlugMidi.h",
+    find: "  uint8_t mStatus, mData1, mData2;",
+    replace: [
+      "  uint8_t mStatus, mData1, mData2;",
+      "  uint8_t mPuncherBus = 0; // edit by puncher scripts/vst3/fetch.mjs: also send on this event bus (0 none)",
+    ].join("\n"),
+  },
+  {
+    file: "IPlug/VST3/IPlugVST3_ProcessorBase.cpp",
+    find: "      mMidiOutputQueue.Remove();",
+    replace: [
+      "      if (msg.mPuncherBus > 0) // edit by puncher scripts/vst3/fetch.mjs (port test)",
+      "      {",
+      "        toAdd.busIndex = msg.mPuncherBus;",
+      "        pOutputEvents->addEvent(toAdd);",
+      "        toAdd.busIndex = 0;",
+      "      }",
+      "      mMidiOutputQueue.Remove();",
+    ].join("\n"),
+  },
 ]
 
 function fetchGit(dir, repo, commit) {

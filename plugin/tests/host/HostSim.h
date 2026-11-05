@@ -38,6 +38,7 @@ struct Ev
   int64 sample;  // on the capture timeline (continuous across stops)
   int type;      // Event::kNoteOnEvent / kNoteOffEvent / kLegacyMIDICCOutEvent
   int channel, data1, data2;
+  int bus = 0;  // Event::busIndex; not part of ==, which compares across instances and buses
   bool operator==(const Ev& o) const
   {
     return sample == o.sample && type == o.type && channel == o.channel && data1 == o.data1 &&
@@ -94,6 +95,7 @@ inline void Block(Sim& sim)
       ev = {ev.sample, e.type, e.noteOff.channel, e.noteOff.pitch, 0};
     else if (e.type == Event::kLegacyMIDICCOutEvent)
       ev = {ev.sample, e.type, e.midiCCOut.channel, e.midiCCOut.controlNumber, e.midiCCOut.value};
+    ev.bus = e.busIndex;
     sim.events.push_back(ev);
   }
   const bool playing = (sim.ctx.state & ProcessContext::kPlaying) != 0;

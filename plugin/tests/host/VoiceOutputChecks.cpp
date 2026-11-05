@@ -251,3 +251,67 @@ void RunVoiceOutputChecks(VST3::Hosting::Module& module, HostApplication& host, 
   RunOrder(module, host, engine, document, true);
   RunOrder(module, host, engine, document, false);
 }
+
+// Port test (branch vst3/port-test): does Live list five MIDI output ports?
+// Bus 0 stays the combined stream; buses 1-4 repeat one voice each, once the
+// host activates them. The demo patch gives voice v channel v + 1, so a voice's
+// bus must equal bus 0's events on that channel, sample for sample.
+void RunEventBusChecks(VST3::Hosting::Module& module, HostApplication& host, const char* fixturePath,
+                       const char* documentsPath)
+{
+  std::printf("--- event output buses (port test) ---\n");
+  const Json fixture = Json::parse(ReadFile(fixturePath), nullptr, false);
+  if (!fixture.is_object() || !fixture.contains("cases"))
+  {
+    Check(false, "event buses: engine fixture read");
+    return;
+  }
+  Sim sim;
+  if (!StartInstance(module, host, sim, fixture["cases"][0].value("message", ""),
+                     DemoDocument(documentsPath), "event buses"))
+    return;
+  const char* const names[5] = {"Puncher All", "Puncher Voice 1", "Puncher Voice 2",
+                                "Puncher Voice 3", "Puncher Voice 4"};
+  Check(sim.component->getBusCount(kEvent, kOutput) == 5, "event buses: five event outputs");
+  for (int32 i = 0; i < 5; i++)
+  {
+    BusInfo info{};
+    sim.component->getBusInfo(kEvent, kOutput, i, info);
+    char name[128] = {};
+    for (int c = 0; c < 127 && info.name[c]; c++) name[c] = static_cast<char>(info.name[c]);
+    char what[160];
+    snprintf(what, sizeof(what), "event buses: bus %d is named \"%s\" (got \"%s\")", i, names[i], name);
+    Check(std::string(name) == names[i], what);
+  }
+
+  // not yet activated: bus 0 alone, as every other check in this test relies on
+  SetPlaying(sim, true);
+  Blocks(sim, 100);
+  int stray = 0;
+  for (const Ev& e : sim.events) stray += e.bus != 0 ? 1 : 0;
+  Check(NoteOns(sim.events) > 0 && stray == 0, "event buses: nothing on a bus the host hasn't activated");
+
+  for (int32 i = 1; i < 5; i++) sim.component->activateBus(kEvent, kOutput, i, true);
+  const int64 from = sim.timeline;
+  Blocks(sim, 800);
+  SetPlaying(sim, false);
+  Blocks(sim, 2);
+  std::vector<Ev> byBus[5];
+  for (const Ev& e : sim.events)
+    if (e.sample >= from && e.bus >= 0 && e.bus < 5) byBus[e.bus].push_back(e);
+  int playingVoices = 0;
+  for (int voice = 0; voice < 4; voice++)
+  {
+    const std::vector<Ev> expected = OnChannel(byBus[0], voice);
+    const std::vector<Ev>& got = byBus[voice + 1];
+    std::printf("event buses: voice %d: %zu events on its bus, %zu on its channel of bus 0\n", voice + 1,
+                got.size(), expected.size());
+    char what[160];
+    snprintf(what, sizeof(what), "event buses: voice %d's bus is bus 0's channel %d, sample for sample",
+             voice + 1, voice + 1);
+    Check(got == expected, what);
+    if (NoteOns(expected) >= 4) playingVoices++;
+  }
+  Check(playingVoices >= 3, "event buses: the demo patch played at least three voices");
+  StopInstance(sim);
+}

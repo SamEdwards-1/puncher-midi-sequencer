@@ -106,6 +106,9 @@ struct HostStats
   std::atomic<uint64_t> pitchBends{0};
   std::atomic<uint64_t> aftertouches{0};
   std::atomic<uint64_t> midiIn{0};
+  std::atomic<uint64_t> busEvents[5] = {};   // port test: events out per event output bus
+  std::atomic<uint64_t> busActivations[5] = {};  // port test: activateBus(.., true) calls
+  std::atomic<bool> busActive[5] = {};       // port test: as the host last set it
   std::atomic<uint64_t> skippedSteps{0};
   std::atomic<uint64_t> transportEpoch{0};  // EngineRunner's: +1 on start/stop/seek/loop
   std::atomic<bool> playing{false};
@@ -128,6 +131,10 @@ public:
   // Captures the raw ProcessContext (L6, L7) before iPlug2 converts it; the
   // ITimeInfo it builds drops the validity flags.
   Steinberg::tresult PLUGIN_API process(Steinberg::Vst::ProcessData& data) override;
+  // Port test: records which event outputs the host activates; a voice bus
+  // gets events only once activated (the VST3 rule for an inactive bus).
+  Steinberg::tresult PLUGIN_API activateBus(Steinberg::Vst::MediaType type, Steinberg::Vst::BusDirection dir,
+                                            Steinberg::int32 index, Steinberg::TBool state) override;
   // The pinned iPlug2 reports success even when UnserializeState() rejects
   // the chunk (IPlugVST3State::SetState ignores a -1); tell the host instead.
   Steinberg::tresult PLUGIN_API setState(Steinberg::IBStream* pState) override;
