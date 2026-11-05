@@ -1,4 +1,6 @@
 import {
+  CHORD_PROGRESSION_GROUPS,
+  CHORD_PROGRESSIONS,
   GM_PROGRAMS,
   PACE_LABELS,
   PACES,
@@ -160,6 +162,24 @@ describe("languages", () => {
       ...RHYTHM_PRESET_GROUPS.map((group) => `sequencer-preset-group-${group}`),
       ...RHYTHM_PRESET_SECTIONS.map(
         ({ id }) => `sequencer-preset-section-${id}`,
+      ),
+    ]
+    expect(keys.filter((key) => !table[key]?.trim())).toEqual([])
+  })
+
+  // these keys are built from the core's ids too, so the compiler can't catch
+  // a progression added without its name
+  it.each(
+    LANGUAGES,
+  )("every language names every progression and group: %s", async (language) => {
+    await loadLanguage(language)
+    const table: Record<string, string | undefined> = localization[language]
+    const keys = [
+      ...CHORD_PROGRESSIONS.map(
+        ({ id }) => `sequencer-chord-progression-name-${id}`,
+      ),
+      ...CHORD_PROGRESSION_GROUPS.map(
+        (group) => `sequencer-chord-progression-group-${group}`,
       ),
     ]
     expect(keys.filter((key) => !table[key]?.trim())).toEqual([])
