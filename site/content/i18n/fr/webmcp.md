@@ -27,7 +27,7 @@ PUNCHER offre dix-neuf outils pour lire toute la séquence et changer presque to
 | `set_euclidean` | Répartit régulièrement les frappes et tourne le motif comme Frappes, Longueur, Rotation |
 | `transform_pattern` | Inverser l’ordre, inverser, miroir, doubler, réduire, aléatoire, effacer, remplir |
 | `list_chord_progressions` | Liste les progressions d’accords, avec groupe, gamme, accords et longueur |
-| `import_chord_progression` | Comme **Fichier → Importer une progression d'accords…** : écrit une progression dans les pas, en une annulation |
+| `import_chord_progression` | Comme **Fichier → Insérer une progression d'accords…** : écrit une progression dans les pas, en une annulation |
 | `set_sequencer` | Tempo, taille, cadence, direction, boucle, gamme et autres réglages |
 | `set_modulations` | Lie un réglage à un CC pour le [moduler](/docs/modulation) |
 | `step_menu` | Copier, coller, insérer avant ou après, effacer, supprimer |

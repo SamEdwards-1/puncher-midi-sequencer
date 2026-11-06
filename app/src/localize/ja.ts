@@ -74,7 +74,7 @@ const ja: Translation = {
   "sequencer-file-save-as": "名前を付けて保存…",
   "sequencer-file-export-midi": "MIDI を書き出す…",
   "sequencer-file-import-midi": "MIDI を読み込む…",
-  "sequencer-file-import-chord-progression": "コード進行を読み込む…",
+  "sequencer-file-import-chord-progression": "コード進行を挿入…",
   "sequencer-file-render-audio": "オーディオをレンダリング…",
   "sequencer-file-recent-patches": "最近使ったパッチ",
   "sequencer-file-recent-midi": "最近読み込んだ MIDI",
@@ -426,7 +426,7 @@ const ja: Translation = {
   "sequencer-preset-group-phrases": "フレーズ",
   "sequencer-preset-group-polymeters": "ポリメーター",
   "sequencer-preset-group-variations": "バリエーション",
-  "sequencer-chord-import-title": "コード進行を読み込む",
+  "sequencer-chord-import-title": "コード進行を挿入",
   "sequencer-chord-import-progression": "進行",
   "sequencer-chord-import-key": "キー",
   "sequencer-chord-import-voicing": "ボイシング",
@@ -435,7 +435,12 @@ const ja: Translation = {
   "sequencer-chord-import-octave": "オクターブ",
   "sequencer-chord-import-lasts": "各コードの長さ",
   "sequencer-chord-import-whole-chord": "コード全体のボイスをオンにする",
-  "sequencer-chord-import-import": "読み込む",
+  "sequencer-chord-import-import": "挿入",
+  "sequencer-chord-import-after": "ステップ {step} の後",
+  "sequencer-chord-import-summary-insert":
+    "{count} ステップ追加 · 1 ステップ {notes} ノート · 各 {pace}",
+  "sequencer-chord-import-no-room":
+    "空きがありません:{count} ステップ必要ですが、残りは {room} です。",
   "sequencer-chord-import-summary":
     "ステップ {from}–{to} を埋める · 1 ステップ {notes} ノート · 各 {pace}",
   "sequencer-chord-import-replaces": "{count} ステップのノートを置き換えます。",

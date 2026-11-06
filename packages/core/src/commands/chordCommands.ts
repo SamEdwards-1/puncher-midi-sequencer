@@ -16,6 +16,8 @@ import {
   StepIndex,
 } from "../entities/types"
 
+import { insertSteps } from "./patchCommands"
+
 /**
  * Writing a chord progression into a patch's steps (#478). Everything here
  * reads and writes only the patch it is given, so the dialog can show or sound
@@ -37,6 +39,9 @@ export interface ChordImportOptions {
   pace: PaceId
   // turn on voices for the whole chord
   wholeChord: boolean
+  // Goes in after this step, the later steps moving along to make room, rather
+  // than over the steps from `fromStep`, which it then ignores (#505).
+  insertAfter?: StepIndex
 }
 
 export interface ChordImportStep {
@@ -53,6 +58,8 @@ export interface ChordImportPlan {
   replaces: number
   scale: ScaleJSON | null
   scaleChanges: boolean
+  // whether it all goes in: false only for an insert with too little room left
+  fits: boolean
 }
 
 /**
@@ -107,6 +114,19 @@ export const chordImportStepLimit = (
   length: number,
 ): StepIndex => Math.max(0, Math.min(patch.size, MAX_STEPS - length))
 
+// Empty steps after `after`, with jumps and the loop following what moves, and
+// the sequence that much longer. Steps hidden past its end move along too, so
+// none comes into view. MAX_STEPS caps the size for a plan that doesn't fit,
+// whose insert never happens.
+const withRoom = (
+  patch: PatchJSON,
+  after: StepIndex,
+  count: number,
+): PatchJSON => ({
+  ...insertSteps(patch, after + 1, count),
+  size: Math.min(MAX_STEPS, patch.size + count),
+})
+
 // The patch's scale if it holds every note written, because replacing it would
 // re-fit the notes in other steps. Otherwise the progression's scale, since a
 // voice would bend these notes to one that doesn't hold them; none if no listed
@@ -140,6 +160,13 @@ export const chordImportPlan = (
     return null
   }
   const chords = progressionChords(progression)
+  if (options.insertAfter !== undefined) {
+    const inner = chordImportPlan(
+      withRoom(patch, options.insertAfter, chords.length),
+      { ...options, insertAfter: undefined, fromStep: options.insertAfter + 1 },
+    )
+    return inner && { ...inner, fits: patch.size + chords.length <= MAX_STEPS }
+  }
   const voiced = voiceProgression(chords, options)
   const limit = chordImportStepLimit(patch, chords.length)
   const from = Math.min(limit, Math.max(0, Math.round(options.fromStep)))
@@ -164,6 +191,7 @@ export const chordImportPlan = (
     // scaleAfter hands back the patch's own scale whenever it keeps it, and a
     // replacement always differs: the same scale would have held the notes
     scaleChanges: scale !== patch.scale,
+    fits: true,
   }
 }
 
@@ -179,8 +207,14 @@ export const importChordProgression = (
   options: ChordImportOptions,
 ): PatchJSON => {
   const plan = chordImportPlan(patch, options)
-  if (plan === null) {
+  if (plan === null || !plan.fits) {
     return patch
+  }
+  if (options.insertAfter !== undefined) {
+    return importChordProgression(
+      withRoom(patch, options.insertAfter, plan.steps.length),
+      { ...options, insertAfter: undefined, fromStep: options.insertAfter + 1 },
+    )
   }
   const steps = [...patch.steps]
   for (const { step, notes } of plan.steps) {

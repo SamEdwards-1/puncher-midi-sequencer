@@ -105,13 +105,13 @@ describe("chord progressions", () => {
 
     start(structuredClone(from))
     render(createElement(App, { rootStore }))
-    const item = fileItem("Import chord progression…")
+    const item = fileItem("Insert chord progression…")
     await act(async () => {
       fireEvent.click(item)
     })
-    await opened("Import chord progression")
+    await opened("Insert chord progression")
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Import" }))
+      fireEvent.click(screen.getByRole("button", { name: "Insert" }))
     })
     expect(patch()).toEqual(byTool)
     expect(patch()).not.toEqual(from)

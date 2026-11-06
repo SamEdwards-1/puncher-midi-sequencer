@@ -74,7 +74,7 @@ const fa: Translation = {
   "sequencer-file-save-as": "ذخیره با نام…",
   "sequencer-file-export-midi": "صادر کردن MIDI…",
   "sequencer-file-import-midi": "وارد کردن MIDI…",
-  "sequencer-file-import-chord-progression": "وارد کردن توالی آکورد…",
+  "sequencer-file-import-chord-progression": "درج توالی آکورد…",
   "sequencer-file-render-audio": "رندر صوتی…",
   "sequencer-file-recent-patches": "پچ‌های اخیر",
   "sequencer-file-recent-midi": "فایل‌های MIDI اخیراً واردشده",
@@ -423,7 +423,7 @@ const fa: Translation = {
   "sequencer-preset-group-phrases": "عبارت‌ها",
   "sequencer-preset-group-polymeters": "پلی‌متر",
   "sequencer-preset-group-variations": "واریاسیون‌ها",
-  "sequencer-chord-import-title": "وارد کردن توالی آکورد",
+  "sequencer-chord-import-title": "درج توالی آکورد",
   "sequencer-chord-import-progression": "توالی",
   "sequencer-chord-import-key": "کلید",
   "sequencer-chord-import-voicing": "چیدمان",
@@ -432,7 +432,12 @@ const fa: Translation = {
   "sequencer-chord-import-octave": "اکتاو",
   "sequencer-chord-import-lasts": "مدت هر آکورد",
   "sequencer-chord-import-whole-chord": "روشن کردن صداها برای کل آکورد",
-  "sequencer-chord-import-import": "وارد کردن",
+  "sequencer-chord-import-import": "درج",
+  "sequencer-chord-import-after": "پس از استپ {step}",
+  "sequencer-chord-import-summary-insert":
+    "{count} استپ اضافه می‌کند · {notes} نت در هر استپ · هر کدام {pace}",
+  "sequencer-chord-import-no-room":
+    "جا نیست: {count} استپ لازم است و {room} استپ مانده.",
   "sequencer-chord-import-summary":
     "استپ‌های {from}–{to} را پر می‌کند · {notes} نت در هر استپ · هر کدام {pace}",
   "sequencer-chord-import-replaces": "نت‌های {count} استپ را جایگزین می‌کند.",

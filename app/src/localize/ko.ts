@@ -74,7 +74,7 @@ const ko: Translation = {
   "sequencer-file-save-as": "다른 이름으로 저장…",
   "sequencer-file-export-midi": "MIDI 내보내기…",
   "sequencer-file-import-midi": "MIDI 가져오기…",
-  "sequencer-file-import-chord-progression": "코드 진행 가져오기…",
+  "sequencer-file-import-chord-progression": "코드 진행 삽입…",
   "sequencer-file-render-audio": "오디오 렌더링…",
   "sequencer-file-recent-patches": "최근 패치",
   "sequencer-file-recent-midi": "최근 가져온 MIDI",
@@ -423,7 +423,7 @@ const ko: Translation = {
   "sequencer-preset-group-phrases": "프레이즈",
   "sequencer-preset-group-polymeters": "폴리미터",
   "sequencer-preset-group-variations": "변주",
-  "sequencer-chord-import-title": "코드 진행 가져오기",
+  "sequencer-chord-import-title": "코드 진행 삽입",
   "sequencer-chord-import-progression": "진행",
   "sequencer-chord-import-key": "키",
   "sequencer-chord-import-voicing": "보이싱",
@@ -432,7 +432,12 @@ const ko: Translation = {
   "sequencer-chord-import-octave": "옥타브",
   "sequencer-chord-import-lasts": "코드당 길이",
   "sequencer-chord-import-whole-chord": "코드 전체에 맞춰 보이스 켜기",
-  "sequencer-chord-import-import": "가져오기",
+  "sequencer-chord-import-import": "삽입",
+  "sequencer-chord-import-after": "스텝 {step} 뒤",
+  "sequencer-chord-import-summary-insert":
+    "스텝 {count}개 추가 · 스텝당 노트 {notes}개 · 각 {pace}",
+  "sequencer-chord-import-no-room":
+    "자리가 부족합니다: {count}스텝이 필요한데 {room}스텝 남았습니다.",
   "sequencer-chord-import-summary":
     "스텝 {from}–{to} 채움 · 스텝당 노트 {notes}개 · 각 {pace}",
   "sequencer-chord-import-replaces": "스텝 {count}개의 노트를 바꿉니다.",

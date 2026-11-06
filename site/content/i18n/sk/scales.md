@@ -27,7 +27,7 @@ Na počítači druhá klaviatúra pod názvom sekvencie vľavo od mriežky rozsv
 
 MIDI import má vlastné nastavenie a náhľad.
 
-Import akordického postupu ponechá stupnicu, ak obsahuje všetky noty akordov, inak ju nahradí stupnicou postupu a zruší ju, ak ich žiadna z ponúkaných neobsahuje, lebo hlas by inak akord ohol.
+Vloženie akordického postupu ponechá stupnicu, ak obsahuje všetky noty akordov, inak ju nahradí stupnicou postupu a zruší ju, ak ich žiadna z ponúkaných neobsahuje, lebo hlas by inak akord ohol.
 
 ## Transpozícia hlasov alebo sekvencie {#transpose}
 

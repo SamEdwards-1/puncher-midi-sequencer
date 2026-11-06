@@ -57,7 +57,8 @@ import {
 import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
-import { StepMenu } from "./StepMenu"
+import { InsertChordsDialog, StepMenu } from "./StepMenu"
+
 import { useGridFeedback } from "./useGridFeedback"
 
 const JUMP_COLOURS = 8
@@ -559,6 +560,8 @@ export const SequenceGrid: FC<{
 
   // where a right-click opened the menu of the steps selected
   const [menu, setMenu] = useState<Point | null>(null)
+  // the step a chord progression is going in after, while its dialog is open
+  const [chordsAfter, setChordsAfter] = useState<number | null>(null)
   // A step held on a touch screen opens it there, as a right-click does;
   // iOS has no context menu for it. A finger can't drag a step out of the
   // browser as MIDI, so where the pointer is one the steps aren't
@@ -1213,7 +1216,17 @@ export const SequenceGrid: FC<{
           )}
         </div>
       </div>
-      {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}
+      {menu !== null && (
+        <StepMenu
+          at={menu}
+          onClose={() => setMenu(null)}
+          onInsertChords={setChordsAfter}
+        />
+      )}
+      <InsertChordsDialog
+        after={chordsAfter}
+        onClose={() => setChordsAfter(null)}
+      />
     </Panel>
   )
 }

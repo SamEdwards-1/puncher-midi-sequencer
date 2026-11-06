@@ -20,11 +20,11 @@ const setup = (edit: (patch: PatchJSON) => PatchJSON = (patch) => patch) => {
 }
 
 const open = async () => {
-  const item = fileItem("Import chord progression…")
+  const item = fileItem("Insert chord progression…")
   await act(async () => {
     fireEvent.click(item)
   })
-  return opened("Import chord progression")
+  return opened("Insert chord progression")
 }
 
 const press = (dialog: HTMLElement, name: string) =>
@@ -47,7 +47,7 @@ describe("the chord progression dialog", () => {
   it("import lands as one undo", async () => {
     setup((patch) => ({ ...patch, size: 2 }))
     const before = rootStore.sequencerStore.patch
-    await press(await open(), "Import")
+    await press(await open(), "Insert")
     const after = rootStore.sequencerStore.patch
     expect(after.steps[3].notes).toHaveLength(after.maxNotesPerStep)
     expect(after.size).toBe(4)
@@ -76,7 +76,7 @@ describe("the chord progression dialog", () => {
 
   it("a fresh sequence starts on one bar with its voices turned on", async () => {
     setup((patch) => ({ ...patch, maxNotesPerStep: 3 }))
-    await press(await open(), "Import")
+    await press(await open(), "Insert")
     const patch = rootStore.sequencerStore.patch
     expect(patch.pace).toBe("1bar")
     expect(patch.steps[0].notes).toHaveLength(3)
@@ -91,7 +91,7 @@ describe("the chord progression dialog", () => {
   it("a sequence with notes keeps its pace and voices and starts after its last note", async () => {
     setup(withNotes)
     const { voices } = rootStore.sequencerStore.patch
-    await press(await open(), "Import")
+    await press(await open(), "Insert")
     const patch = rootStore.sequencerStore.patch
     expect(patch.pace).toBe("16th")
     expect(patch.voices).toBe(voices)

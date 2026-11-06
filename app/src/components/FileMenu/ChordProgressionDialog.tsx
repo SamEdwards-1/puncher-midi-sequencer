@@ -7,6 +7,7 @@ import {
   chordImportStepLimit,
   chordName,
   chordProgression,
+  MAX_STEPS,
   NOTES_PER_STEP,
   PaceId,
   parseChord,
@@ -95,14 +96,17 @@ const ChordCell: FC<{
 )
 
 /**
- * File → Import chord progression…: pick a progression, a key and how it lands,
+ * File → Insert chord progression…, or a step's menu: pick a progression, a key and how it lands,
  * see what it will do, and import it as one undo (#478). Its defaults are
  * worked out once, on opening. What it shows comes from `chordImportPlan`, the
  * same plan the import follows, so the summary can't disagree with the result.
+ * From the File menu it fills steps from From step, since making room would grow
+ * an empty patch; from a step's menu (`insertAfter`) later steps move along.
  */
-export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
-  onClose,
-}) => {
+export const ChordProgressionDialog: FC<{
+  onClose: () => void
+  insertAfter?: number
+}> = ({ onClose, insertAfter }) => {
   const localized = useLocalization()
   const format = useFormat()
   const patch = usePatch()
@@ -132,6 +136,7 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
     octave,
     pace,
     wholeChord,
+    insertAfter,
   }
   const plan = chordImportPlan(patch, options)
   const audition = useProgressionAudition(options)
@@ -180,6 +185,7 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
           <Button
             type="button"
             primary
+            disabled={plan?.fits === false}
             onClick={() => {
               importChordProgression(options)
               onClose()
@@ -252,13 +258,27 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
           {plan !== null && (
             <>
               <p className="m-0">
-                {format("sequencer-chord-import-summary", {
-                  from: plan.steps[0].step + 1,
-                  to: plan.steps[plan.steps.length - 1].step + 1,
-                  notes: notesPerStep,
-                  pace: paceLabel(format, pace),
-                })}
+                {insertAfter === undefined
+                  ? format("sequencer-chord-import-summary", {
+                      from: plan.steps[0].step + 1,
+                      to: plan.steps[plan.steps.length - 1].step + 1,
+                      notes: notesPerStep,
+                      pace: paceLabel(format, pace),
+                    })
+                  : format("sequencer-chord-import-summary-insert", {
+                      count: plan.steps.length,
+                      notes: notesPerStep,
+                      pace: paceLabel(format, pace),
+                    })}
               </p>
+              {!plan.fits && (
+                <p className="m-0 text-error" data-chord-no-room>
+                  {format("sequencer-chord-import-no-room", {
+                    count: plan.steps.length,
+                    room: MAX_STEPS - patch.size,
+                  })}
+                </p>
+              )}
               {plan.replaces > 0 && (
                 <p className="m-0">
                   {format("sequencer-chord-import-replaces", {
@@ -275,7 +295,7 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
                       })}
                 </p>
               )}
-              {plan.size > patch.size && (
+              {plan.fits && plan.size > patch.size && (
                 <p className="m-0">
                   {format("sequencer-chord-import-grows", {
                     count: plan.size,
@@ -298,15 +318,21 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
             ))}
           </Select>
         </Row>
-        <Row label={localized["sequencer-import-from-step"]}>
-          <Stepper
-            label={localized["sequencer-import-from-step"]}
-            value={fromStep + 1}
-            min={1}
-            max={limit + 1}
-            onChange={(value) => setFromStep(value - 1)}
-          />
-        </Row>
+        {insertAfter === undefined ? (
+          <Row label={localized["sequencer-import-from-step"]}>
+            <Stepper
+              label={localized["sequencer-import-from-step"]}
+              value={fromStep + 1}
+              min={1}
+              max={limit + 1}
+              onChange={(value) => setFromStep(value - 1)}
+            />
+          </Row>
+        ) : (
+          <p className="m-0 text-small" data-chord-insert-after>
+            {format("sequencer-chord-import-after", { step: insertAfter + 1 })}
+          </p>
+        )}
         <Row label={localized["sequencer-import-notes-per-step"]}>
           <Stepper
             label={localized["sequencer-import-notes-per-step"]}

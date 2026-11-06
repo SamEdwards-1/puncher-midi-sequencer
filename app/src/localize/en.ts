@@ -75,7 +75,7 @@ const en = {
   "sequencer-file-save-as": "Save as…",
   "sequencer-file-export-midi": "Export MIDI…",
   "sequencer-file-import-midi": "Import MIDI…",
-  "sequencer-file-import-chord-progression": "Import chord progression…",
+  "sequencer-file-import-chord-progression": "Insert chord progression…",
   "sequencer-file-render-audio": "Render Audio…",
   "sequencer-file-recent-patches": "Recent patches",
   "sequencer-file-recent-midi": "Recent MIDI imports",
@@ -431,7 +431,7 @@ const en = {
   "sequencer-preset-group-phrases": "Phrases",
   "sequencer-preset-group-polymeters": "Polymeters",
   "sequencer-preset-group-variations": "Variations",
-  "sequencer-chord-import-title": "Import chord progression",
+  "sequencer-chord-import-title": "Insert chord progression",
   "sequencer-chord-import-progression": "Progression",
   "sequencer-chord-import-key": "Key",
   "sequencer-chord-import-voicing": "Voicing",
@@ -440,7 +440,12 @@ const en = {
   "sequencer-chord-import-octave": "Octave",
   "sequencer-chord-import-lasts": "Each chord lasts",
   "sequencer-chord-import-whole-chord": "Turn on voices for the whole chord",
-  "sequencer-chord-import-import": "Import",
+  "sequencer-chord-import-import": "Insert",
+  "sequencer-chord-import-after": "After step {step}",
+  "sequencer-chord-import-summary-insert":
+    "Adds {count, plural, one {# step} other {# steps}} · {notes, plural, one {# note} other {# notes}} per step · {pace} each",
+  "sequencer-chord-import-no-room":
+    "No room: this needs {count} steps and the patch has {room} left.",
   "sequencer-chord-import-summary":
     "Fills steps {from}–{to} · {notes, plural, one {# note} other {# notes}} per step · {pace} each",
   "sequencer-chord-import-replaces":

@@ -31,9 +31,9 @@ Vyplnené kroky nahradia pôvodný obsah. Počet nôt sa stane **Noty na krok**,
 
 Jedno Späť obnoví stav. Predvoľby sú v **Nastavenia → MIDI import**.
 
-## Import akordického postupu {#chord-progressions}
+## Vloženie akordického postupu {#chord-progressions}
 
-Cez **Súbor → Importovať akordický postup…** dáte sekvencii harmonický základ jedným krokom. Vyberte postup, **Tóninu** a spôsob vloženia, prípadne si ho vypočujte, a stlačte **Importovať**. Vráti sa jedným späť; zrušenie nič nezmení.
+Cez **Súbor → Vložiť akordický postup…** dáte sekvencii harmonický základ jedným krokom. Vyberte postup, **Tóninu** a spôsob vloženia, prípadne si ho vypočujte, a stlačte **Vložiť**. Vráti sa jedným späť; zrušenie nič nezmení.
 
 Noty idú na kroky, nie na hlas: každý akord vyplní jeden krok a hlasy si z jeho nôt vyberajú podľa svojho [pravidla](/docs/voices#note-rules). Potom siahnite po pravidlách a [rytmických predvoľbách](/docs/voices#rhythm-presets), ktoré z akordov urobia arpeggiá alebo basovú linku.
 
@@ -47,9 +47,11 @@ Noty idú na kroky, nie na hlas: každý akord vyplní jeden krok a hlasy si z j
 
 Zapísané kroky stratia noty a hrajú, aj keď boli pauzy alebo preskočené, no ponechajú si skoky a CC obálky. Ostatné kroky sa nemenia. Sekvencia sa predĺži a nikdy neskráti a vlastná slučka končiaca pred posledným akordom sa k nemu posunie. Môže sa zmeniť aj [stupnica](/docs/scales#scale-fit); dialóg to povie vopred.
 
-Kliknutím na akord v páse ho začujete a **Prehrať** prejde všetky tak, ako by znel import. Počas prehrávania sekvencie sú oba vypnuté.
+Kliknutím na akord v páse ho začujete a **Prehrať** prejde všetky tak, ako by zneli. Počas prehrávania sekvencie sú oba vypnuté.
 
-![Dialóg na Popovej osi v C s pásom akordov a tým, čo import urobí.](/screenshots/chord-progression.png)
+Kliknite pravým tlačidlom na krok a zvoľte **Vložiť akordický postup…**, čím ho vložíte hneď zaň alebo za posledný z viacerých vybraných krokov. Ďalšie kroky sa posunú aj so skokmi, ktoré k nim vedú, takže sa žiadne noty nenahradia, a funguje to aj za posledným krokom mriežky. Dialóg potom namiesto **Od kroku** ukáže miesto a povie, koľko krokov pridá. Ak patchu zostáva príliš málo krokov, povie to a **Vložiť** je vypnuté, kým nezvolíte kratší postup. Z ponuky **Súbor** sa nič neposúva: vyplní kroky od **Od kroku** a nahradí noty, ktoré tam sú.
+
+![Dialóg na Popovej osi v C s pásom akordov a tým, čo vloženie urobí.](/screenshots/chord-progression.png)
 
 ## Akordické postupy {#progression-list}
 

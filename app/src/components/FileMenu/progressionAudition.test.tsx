@@ -17,11 +17,11 @@ const open = async () => {
   })
   rootStore.sequencerStore.patch = createDefaultPatch()
   render(<App rootStore={rootStore} />)
-  const item = fileItem("Import chord progression…")
+  const item = fileItem("Insert chord progression…")
   await act(async () => {
     fireEvent.click(item)
   })
-  return opened("Import chord progression")
+  return opened("Insert chord progression")
 }
 
 const click = (dialog: HTMLElement, name: string) =>
@@ -71,7 +71,7 @@ describe("hearing a progression in the dialog", () => {
 
   it.each([
     "Cancel",
-    "Import",
+    "Insert",
     "Escape",
   ])("closing the dialog stops the sound: %s", async (how) => {
     const dialog = await open()

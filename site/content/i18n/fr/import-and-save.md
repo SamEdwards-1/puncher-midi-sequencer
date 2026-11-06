@@ -31,9 +31,9 @@ Les pas remplis remplacent leur contenu précédent. Le nombre choisi devient **
 
 Une annulation restaure l’état précédent. Réglez les options par défaut dans **Réglages → Import MIDI**.
 
-## Importer une progression d’accords {#chord-progressions}
+## Insérer une progression d’accords {#chord-progressions}
 
-Choisissez **Fichier → Importer une progression d'accords…** pour donner d’un coup une base harmonique à une séquence. Choisissez une progression, une **Tonalité** et la façon dont elle se place, écoutez si vous voulez, puis cliquez sur **Importer**. Une seule annulation suffit ; **Annuler** ne change rien.
+Choisissez **Fichier → Insérer une progression d'accords…** pour donner d’un coup une base harmonique à une séquence. Choisissez une progression, une **Tonalité** et la façon dont elle se place, écoutez si vous voulez, puis cliquez sur **Insérer**. Une seule annulation suffit ; **Annuler** ne change rien.
 
 Les notes vont sur les pas, pas sur une voix : chaque accord remplit un pas, et les voix choisissent parmi ses notes selon leur [règle](/docs/voices#note-rules). Tournez-vous ensuite vers les règles et les [presets de rythme](/docs/voices#rhythm-presets) pour en faire des arpèges ou une basse.
 
@@ -47,9 +47,11 @@ Les notes vont sur les pas, pas sur une voix : chaque accord remplit un pas, et 
 
 Les pas écrits perdent leurs notes et jouent, même s’ils étaient des silences ou sautés, mais gardent leurs sauts et enveloppes CC. Les autres ne changent pas. La séquence s’allonge si besoin et ne raccourcit jamais, et une boucle personnalisée finissant avant le dernier accord s’étend jusqu’à lui. La [gamme](/docs/scales#scale-fit) peut aussi changer ; la boîte de dialogue le dit d’abord.
 
-Cliquez sur un accord de la bande pour l’entendre, ou sur **Lire** pour les parcourir tous, tels que l’import les ferait sonner. Les deux sont inactifs pendant la lecture de la séquence.
+Cliquez sur un accord de la bande pour l’entendre, ou sur **Lire** pour les parcourir tous, tels qu’ils sonneraient. Les deux sont inactifs pendant la lecture de la séquence.
 
-![La boîte de dialogue sur Axe pop en do, avec la bande d’accords et ce que fera l’import.](/screenshots/chord-progression.png)
+Faites un clic droit sur un pas et choisissez **Insérer une progression d'accords…** pour la placer juste après, ou après le dernier de plusieurs pas sélectionnés. Les pas suivants se décalent, avec les sauts qui y mènent : aucune note n’est remplacée, et cela marche aussi après le dernier pas de la grille. La boîte de dialogue indique alors l’endroit à la place de **Pas de départ** et le nombre de pas ajoutés. S’il reste trop peu de pas au patch, elle le dit et **Insérer** reste inactif jusqu’au choix d’une progression plus courte. Depuis le menu **Fichier**, rien ne se décale : elle remplit les pas depuis **Pas de départ** en remplaçant les notes présentes.
+
+![La boîte de dialogue sur Axe pop en do, avec la bande d’accords et ce que fera l’insertion.](/screenshots/chord-progression.png)
 
 ## Les progressions d’accords {#progression-list}
 

@@ -29,7 +29,7 @@ Two fit settings decide what happens to notes outside the scale, at different ti
 
 MIDI import has its own fit choice and previews the affected notes before you apply it.
 
-Importing a chord progression keeps the scale if it holds every chord note, replaces it with the progression's scale if not, and clears it when no listed scale holds them, because a voice would otherwise bend the chord.
+Inserting a chord progression keeps the scale if it holds every chord note, replaces it with the progression's scale if not, and clears it when no listed scale holds them, because a voice would otherwise bend the chord.
 
 ## Transpose voices or the sequence {#transpose}
 

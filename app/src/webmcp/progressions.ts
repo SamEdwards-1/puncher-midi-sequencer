@@ -134,7 +134,7 @@ export const progressionTools = ({ stores, edit }: ToolContext) => {
       name: "import_chord_progression",
       title: "Import a chord progression",
       description:
-        "Writes a chord progression into the steps, as File → Import chord progression… does: one chord to a step, replacing those steps' notes and making them play, keeping their jumps and envelopes. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps already held notes (replaced), and whether there is anything to undo.",
+        "Writes a chord progression into the steps, as File → Insert chord progression… does: one chord to a step, replacing those steps' notes and making them play, keeping their jumps and envelopes. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps already held notes (replaced), and whether there is anything to undo.",
       input: IMPORT,
       run: (input) => {
         const patch = sequencerStore.patch

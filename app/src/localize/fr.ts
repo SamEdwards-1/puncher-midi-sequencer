@@ -75,7 +75,7 @@ const fr: Translation = {
   "sequencer-file-export-midi": "Exporter en MIDI…",
   "sequencer-file-import-midi": "Importer du MIDI…",
   "sequencer-file-import-chord-progression":
-    "Importer une progression d'accords…",
+    "Insérer une progression d'accords…",
   "sequencer-file-render-audio": "Rendu audio…",
   "sequencer-file-recent-patches": "Patchs récents",
   "sequencer-file-recent-midi": "Imports MIDI récents",
@@ -435,7 +435,7 @@ const fr: Translation = {
   "sequencer-preset-group-phrases": "Phrases",
   "sequencer-preset-group-polymeters": "Polymétries",
   "sequencer-preset-group-variations": "Variations",
-  "sequencer-chord-import-title": "Importer une progression d'accords",
+  "sequencer-chord-import-title": "Insérer une progression d'accords",
   "sequencer-chord-import-progression": "Progression",
   "sequencer-chord-import-key": "Tonalité",
   "sequencer-chord-import-voicing": "Voicing",
@@ -444,7 +444,12 @@ const fr: Translation = {
   "sequencer-chord-import-octave": "Octave",
   "sequencer-chord-import-lasts": "Durée de chaque accord",
   "sequencer-chord-import-whole-chord": "Activer des voix pour tout l'accord",
-  "sequencer-chord-import-import": "Importer",
+  "sequencer-chord-import-import": "Insérer",
+  "sequencer-chord-import-after": "Après le pas {step}",
+  "sequencer-chord-import-summary-insert":
+    "Ajoute {count, plural, one {# pas} other {# pas}} · {notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
+  "sequencer-chord-import-no-room":
+    "Pas assez de place : il faut {count} pas et il en reste {room}.",
   "sequencer-chord-import-summary":
     "Remplit les pas {from}–{to} · {notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
   "sequencer-chord-import-replaces":

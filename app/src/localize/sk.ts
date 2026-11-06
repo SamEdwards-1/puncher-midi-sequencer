@@ -76,7 +76,7 @@ const sk: Translation = {
   "sequencer-file-save-as": "Uložiť ako…",
   "sequencer-file-export-midi": "Exportovať MIDI…",
   "sequencer-file-import-midi": "Importovať MIDI…",
-  "sequencer-file-import-chord-progression": "Importovať akordický postup…",
+  "sequencer-file-import-chord-progression": "Vložiť akordický postup…",
   "sequencer-file-render-audio": "Renderovať zvuk…",
   "sequencer-file-recent-patches": "Nedávne patche",
   "sequencer-file-recent-midi": "Nedávne importy MIDI",
@@ -435,7 +435,7 @@ const sk: Translation = {
   "sequencer-preset-group-phrases": "Frázy",
   "sequencer-preset-group-polymeters": "Polymetre",
   "sequencer-preset-group-variations": "Variácie",
-  "sequencer-chord-import-title": "Importovať akordický postup",
+  "sequencer-chord-import-title": "Vložiť akordický postup",
   "sequencer-chord-import-progression": "Postup",
   "sequencer-chord-import-key": "Tónina",
   "sequencer-chord-import-voicing": "Voicing",
@@ -444,7 +444,12 @@ const sk: Translation = {
   "sequencer-chord-import-octave": "Oktáva",
   "sequencer-chord-import-lasts": "Dĺžka každého akordu",
   "sequencer-chord-import-whole-chord": "Zapnúť hlasy pre celý akord",
-  "sequencer-chord-import-import": "Importovať",
+  "sequencer-chord-import-import": "Vložiť",
+  "sequencer-chord-import-after": "Za krok {step}",
+  "sequencer-chord-import-summary-insert":
+    "Pridá {count, plural, one {# krok} few {# kroky} other {# krokov}} · {notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
+  "sequencer-chord-import-no-room":
+    "Nie je miesto: treba {count} krokov a zostáva {room}.",
   "sequencer-chord-import-summary":
     "Vyplní kroky {from}–{to} · {notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
   "sequencer-chord-import-replaces":

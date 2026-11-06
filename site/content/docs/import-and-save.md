@@ -31,9 +31,9 @@ The filled steps replace their previous contents. The selected note count become
 
 One undo restores the state before the import. Set default import options in **Settings → MIDI Import**.
 
-## Import a chord progression {#chord-progressions}
+## Insert a chord progression {#chord-progressions}
 
-Choose **File → Import chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Import**. It is one undo; **Cancel** changes nothing.
+Choose **File → Insert chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Insert**. It is one undo; **Cancel** changes nothing.
 
 Notes go on steps, not on a voice: each chord fills one step, and the voices choose from its notes by their [rule](/docs/voices#note-rules). Reach for the rules and [rhythm presets](/docs/voices#rhythm-presets) next, to turn the chords into arpeggios or a bass line.
 
@@ -47,9 +47,11 @@ Notes go on steps, not on a voice: each chord fills one step, and the voices cho
 
 Written steps lose their notes and play, even if they were rests or skips, but keep their jumps and CC envelopes. Other steps are untouched. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. A progression's [scale](/docs/scales#scale-fit) may change too; the dialog says so first.
 
-Click a chord in the strip to hear it, or press **Play** to go through them all, as the import would sound. Both are off while the sequence plays.
+Click a chord in the strip to hear it, or press **Play** to go through them all, as they would sound. Both are off while the sequence plays.
 
-![The chord progression dialog at Pop axis in C, with the chord strip and what the import will do.](/screenshots/chord-progression.png)
+Right-click a step and choose **Insert chord progression…** to put one in straight after it, or after the last of several selected steps. Later steps move along to make room, with the jumps that lead to them, so no notes are replaced, and it works after the grid's last step too. The dialog then shows where it goes in place of **From step**, and says how many steps it adds. If the patch has too few steps left, it says so and **Insert** is off until you choose a shorter progression. From the **File** menu nothing moves: it fills the steps from **From step**, replacing notes already there, and adds only what it needs.
+
+![The chord progression dialog at Pop axis in C, with the chord strip and what the insert will do.](/screenshots/chord-progression.png)
 
 ## The chord progressions {#progression-list}
 

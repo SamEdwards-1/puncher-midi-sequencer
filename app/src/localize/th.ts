@@ -72,7 +72,7 @@ const th: Translation = {
   "sequencer-file-save-as": "บันทึกเป็น…",
   "sequencer-file-export-midi": "ส่งออก MIDI…",
   "sequencer-file-import-midi": "นำเข้า MIDI…",
-  "sequencer-file-import-chord-progression": "นำเข้าทางเดินคอร์ด…",
+  "sequencer-file-import-chord-progression": "แทรกทางเดินคอร์ด…",
   "sequencer-file-render-audio": "เรนเดอร์เสียง…",
   "sequencer-file-recent-patches": "แพตช์ล่าสุด",
   "sequencer-file-recent-midi": "MIDI ที่นำเข้าล่าสุด",
@@ -413,7 +413,7 @@ const th: Translation = {
   "sequencer-preset-group-phrases": "วลี",
   "sequencer-preset-group-polymeters": "โพลีมิเตอร์",
   "sequencer-preset-group-variations": "รูปแบบแปรผัน",
-  "sequencer-chord-import-title": "นำเข้าทางเดินคอร์ด",
+  "sequencer-chord-import-title": "แทรกทางเดินคอร์ด",
   "sequencer-chord-import-progression": "ทางเดินคอร์ด",
   "sequencer-chord-import-key": "คีย์",
   "sequencer-chord-import-voicing": "การวางเสียง",
@@ -422,7 +422,12 @@ const th: Translation = {
   "sequencer-chord-import-octave": "อ็อกเทฟ",
   "sequencer-chord-import-lasts": "ความยาวแต่ละคอร์ด",
   "sequencer-chord-import-whole-chord": "เปิดเสียงให้ครบทั้งคอร์ด",
-  "sequencer-chord-import-import": "นำเข้า",
+  "sequencer-chord-import-import": "แทรก",
+  "sequencer-chord-import-after": "หลังสเต็ป {step}",
+  "sequencer-chord-import-summary-insert":
+    "เพิ่ม {count} สเต็ป · {notes} โน้ตต่อสเต็ป · คอร์ดละ {pace}",
+  "sequencer-chord-import-no-room":
+    "ที่ไม่พอ: ต้องใช้ {count} สเต็ป แต่เหลือ {room} สเต็ป",
   "sequencer-chord-import-summary":
     "เติมสเต็ป {from}–{to} · {notes} โน้ตต่อสเต็ป · คอร์ดละ {pace}",
   "sequencer-chord-import-replaces": "แทนที่โน้ตใน {count} สเต็ป",
