@@ -48,9 +48,6 @@ const ko: Translation = {
     "호스트의 트랜스포트를 따릅니다 — DAW에서 재생을 누르세요",
   "sequencer-host-playing": "호스트 재생 중",
   "sequencer-host-stopped": "호스트 정지",
-  "plugin-outputs-linked": "Puncher {instance} · 보이스 출력: {voices}",
-  "plugin-outputs-none": "Puncher {instance} · 보이스 출력: 없음",
-  "plugin-outputs-make": "이 인스턴스를 보이스 출력으로 사용",
   "plugin-output-title": "Puncher {instance}: 보이스 출력",
   "plugin-output-main": "메인",
   "plugin-output-main-option": "Puncher {number}",
@@ -62,9 +59,8 @@ const ko: Translation = {
   "plugin-output-main-missing": "메인 없음",
   "plugin-output-main-stopped": "메인 정지",
   "plugin-output-make-main": "메인으로 사용",
-  "plugin-audition-midi": "미리 듣기를 MIDI로도 보내기",
-  "plugin-audition-midi-note":
-    "스텝 미리 듣기는 내장 사운드로 이 플러그인의 출력에서 재생됩니다. 켜면 트랙이 보내는 곳으로 MIDI로도 나갑니다.",
+  "plugin-audition-sound-ready":
+    "스텝 미리 듣기는 내장 사운드로 이 플러그인의 출력에서 재생되고, 트랙이 보내는 곳으로 MIDI로도 나갑니다.",
   "plugin-audition-sound-loading":
     "내장 사운드를 불러오는 중입니다. 준비될 때까지 미리 듣기는 MIDI로 나갑니다.",
   "plugin-audition-sound-failed":

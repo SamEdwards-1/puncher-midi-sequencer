@@ -48,9 +48,6 @@ const fr: Translation = {
     "Suit le transport de l’hôte — lancez la lecture dans votre DAW",
   "sequencer-host-playing": "Hôte en lecture",
   "sequencer-host-stopped": "Hôte à l’arrêt",
-  "plugin-outputs-linked": "Puncher {instance} · sorties de voix : {voices}",
-  "plugin-outputs-none": "Puncher {instance} · sorties de voix : aucune",
-  "plugin-outputs-make": "Utiliser cette instance comme sortie de voix",
   "plugin-output-title": "Puncher {instance} : sortie de voix",
   "plugin-output-main": "Principale",
   "plugin-output-main-option": "Puncher {number}",
@@ -62,9 +59,8 @@ const fr: Translation = {
   "plugin-output-main-missing": "Principale absente",
   "plugin-output-main-stopped": "Principale à l’arrêt",
   "plugin-output-make-main": "Utiliser comme principale",
-  "plugin-audition-midi": "Envoyer les écoutes en MIDI",
-  "plugin-audition-midi-note":
-    "L’écoute d’un pas se joue sur la sortie de ce plug-in avec le son intégré. Activé, elle part aussi en MIDI vers ce que la piste alimente.",
+  "plugin-audition-sound-ready":
+    "L’écoute d’un pas se joue sur la sortie de ce plug-in avec le son intégré et part aussi en MIDI vers ce que la piste alimente.",
   "plugin-audition-sound-loading":
     "Le son intégré se charge : en attendant, les écoutes partent en MIDI.",
   "plugin-audition-sound-failed":

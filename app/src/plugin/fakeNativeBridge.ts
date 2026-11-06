@@ -19,8 +19,8 @@
  * and `setOutputs` for a change made elsewhere (an output linking to it).
  * Audition sound (#466): it hands the editor a shared buffer of its own, as
  * native posts one, takes `auditionAudio` chunks out of it with native's
- * checks (`auditionSound` keeps what it took, silent), and keeps
- * `auditionMidi`; a snapshot after `ready` carries the sample rate, as
+ * checks (`auditionSound` keeps what it took, silent); a snapshot after
+ * `ready` carries the sample rate, as
  * native's first one does.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
@@ -145,7 +145,6 @@ export class FakeNativeBridge implements NativeBridge {
     solo: null,
     muted: [],
     accentAmount: 20,
-    auditionMidi: false,
   }
   /** the role and links native pushes (#464) */
   outputs: OutputsInfo
@@ -517,15 +516,6 @@ export class FakeNativeBridge implements NativeBridge {
         ack()
         return
       }
-      case "auditionMidi":
-        if (!this.capabilities.includes("auditionAudio")) break
-        if (typeof message.send !== "boolean") {
-          this.error(message.requestId, "malformed", "send must be a boolean")
-          return
-        }
-        this.controls = { ...this.controls, auditionMidi: message.send }
-        ack()
-        return
       case "recording":
         if (!this.capabilities.includes("input")) break
         if (

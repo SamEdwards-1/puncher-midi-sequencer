@@ -41,7 +41,7 @@ const renderEditor = async ({
   render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.voiceOutputs, store.player)}
+      ui={pluginUI(handshake.connection, store.player)}
     />,
   )
   return { store, bridge }
@@ -82,17 +82,14 @@ describe("the plugin editor", () => {
     expect(voiceSettings(1).queryByLabelText("Instrument")).toBeNull()
   })
 
-  // #466: off by default, so a listening instrument doesn't double the
-  // built-in sound; native keeps (and saves) it for the next editor
-  it("keeps Send auditions as MIDI natively, off by default", async () => {
-    const { store, bridge } = await renderEditor()
+  // #499: auditions always send MIDI, so nothing chooses that any more
+  it("has no Send auditions as MIDI setting, and says when the built-in sound failed", async () => {
+    await renderEditor()
     fireEvent.click(screen.getByRole("button", { name: "Settings" }))
     await opened("Settings")
-    const box = screen.getByRole("checkbox", { name: "Send auditions as MIDI" })
-    expect(box).not.toBeChecked()
-    fireEvent.click(box)
-    expect(bridge.controls.auditionMidi).toBe(true)
-    expect(store.player.auditionMidi).toBe(true)
+    expect(
+      screen.queryByRole("checkbox", { name: "Send auditions as MIDI" }),
+    ).toBeNull()
     // no synth in the test page: the note says auditions are MIDI only
     expect(
       screen.getByText(
@@ -422,47 +419,32 @@ describe("the plugin editor", () => {
   })
 })
 
-// #464: each voice on its own DAW track, through linked voice outputs
+// #464: each voice on its own DAW track, through linked voices. The
+// transport bar menu that made an instance a voice output is gone (#513).
 describe("voice outputs", () => {
-  it("shows a main which of its voices a voice output plays", async () => {
-    const { bridge } = await renderEditor()
-    expect(
-      screen.getByRole("button", { name: /voice outputs: none/ }),
-    ).toBeInTheDocument()
-    // a voice output elsewhere in the set links to voices 1 and 3
-    act(() => bridge.setOutputs({ linkedVoices: [0, 2] }))
-    expect(
-      screen.getByRole("button", { name: "Puncher 1 · voice outputs: 1, 3" }),
-    ).toBeInTheDocument()
-  })
-
-  it("becomes a voice output of another main, then a main again", async () => {
+  it("has no voice outputs menu in a normal Puncher's transport bar", async () => {
     const { bridge } = await renderEditor({
       outputs: { instance: 2, mains: [1, 2] },
     })
-    fireEvent.click(screen.getByRole("button", { name: /voice outputs: none/ }))
-    fireEvent.click(
-      screen.getByRole("menuitem", {
-        name: "Use this instance as a voice output",
-      }),
-    )
-    // never its own main: the first other one, voice 1
-    expect(bridge.sent).toContainEqual(
-      expect.objectContaining({
-        type: "voiceOutput",
-        role: "voiceOutput",
-        main: 1,
-        voice: 0,
-      }),
-    )
-    // the panel in the sequencer's place, showing what native answered
+    expect(screen.queryByRole("button", { name: /voice outputs/ })).toBeNull()
+    // still none once a voice output elsewhere links to this main
+    act(() => bridge.setOutputs({ linkedVoices: [0, 2] }))
+    expect(screen.queryByRole("button", { name: /voice outputs/ })).toBeNull()
+    expect(screen.queryByText(/^Puncher 2/)).toBeNull()
+  })
+
+  it("gives a saved voice output's panel a way back to a main", async () => {
+    const { bridge } = await renderEditor({
+      outputs: { instance: 2, role: "voiceOutput", main: 1, mains: [1, 2] },
+    })
     expect(
       screen.getByRole("heading", { name: "Puncher 2: voice output" }),
     ).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: stepName(1) })).toBeNull()
-    expect(screen.getByLabelText("Main")).toHaveValue("1")
-    expect(screen.getByRole("status")).toHaveTextContent("Main stopped")
     fireEvent.click(screen.getByRole("button", { name: "Use as a main" }))
+    expect(bridge.sent).toContainEqual(
+      expect.objectContaining({ type: "voiceOutput", role: "main" }),
+    )
     expect(screen.queryByRole("heading", { name: /voice output/ })).toBeNull()
     expect(
       screen.getByRole("button", { name: stepName(1) }),

@@ -248,8 +248,8 @@ the same ownership, and releases every audition note at the step's end (at
 most 64 beats), at `stopPreview`, panic, reset, bypass and when the
 transport starts. It needs the host to call `process` while stopped (L6);
 where it doesn't, audition is silent. Queued steps apply only while playing,
-as in the browser. With the audition sound ready (below), the events are
-sent only with "Send auditions as MIDI" on.
+as in the browser. The events go out whether or not the audition sound
+(below) is ready (#499), so an instrument on another track hears the step.
 
 **Audition sound** (#466, `AuditionSound.h`). The editor renders a step's
 audition with the browser app's synth (`app/src/audio/audition.worker.ts`:
@@ -268,7 +268,7 @@ calls no `process` at all, so nothing can fade there; when processing comes
 back after more than 250 ms, what was left of the audition fades out rather
 than resuming. While the
 SoundFont loads (or if it fails, or the WebView2 runtime has no shared
-buffers), an audition is MIDI only, as before. Click to sound: the first
+buffers), an audition is MIDI only. Click to sound: the first
 chunk leaves the editor 15–22 ms after the click (38 ms on the first
 audition after the editor opens; each voice's instrument is decoded ahead
 of it), then at most one host block (5–11 ms at 256–512 samples, 48 kHz).
@@ -488,17 +488,24 @@ never activate the other four (`qualification/live11/RESULTS.md`). OS
 virtual MIDI ports failed too: Live renames them "MIDI-out (Port N)", and
 no MIDI reached it (same file).
 
-**Set-up, Live 11**
+**Not reachable from the editor right now (#513)**: the transport bar menu
+that made an instance a voice output (*Puncher 1 · voice outputs: none*,
+*Use this instance as a voice output*) is gone, because one Puncher is to
+split voices on its own. Everything else below is still in place: a saved
+set whose instance is a voice output opens to its panel, which has **Use
+as a main** to go back. Nothing in the editor sets the role now, so the
+steps below can't be followed until a way in comes back or the code goes.
 
-1. Track A: Puncher as today. Its transport bar shows its number and its
-   linked voices, e.g. *Puncher 1 · voice outputs: none*.
-2. Track B (a MIDI track): another Puncher. In its editor open that menu
-   and choose *Use this instance as a voice output*. The window becomes
+**Set-up, Live 11** (as it was when the menu existed)
+
+1. Track A: Puncher as today.
+2. Track B (a MIDI track): another Puncher, made a voice output (this was
+   the transport bar menu). The window becomes
    the voice-output panel: pick **Main** (*Puncher 1*) and **Voice**.
 3. Track C: the voice's instrument, with *MIDI From* set to track B and
    *Puncher*, monitoring *In*. (Puncher is an instrument, so Live won't
    put another instrument after it on track B.)
-4. Repeat 2-3 per voice. Track A's menu title lists the linked voices.
+4. Repeat 2-3 per voice.
 
 **Own play (#473)**: an output plays its voice of its main's own play on
 its own clock too, started when it reads the main's start. That is sample

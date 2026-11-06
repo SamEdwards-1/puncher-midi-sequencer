@@ -46,9 +46,6 @@ const th: Translation = {
   "sequencer-host-transport": "ตามทรานสปอร์ตของโฮสต์ — กดเล่นใน DAW ของคุณ",
   "sequencer-host-playing": "โฮสต์กำลังเล่น",
   "sequencer-host-stopped": "โฮสต์หยุดอยู่",
-  "plugin-outputs-linked": "Puncher {instance} · เอาต์พุตเสียง: {voices}",
-  "plugin-outputs-none": "Puncher {instance} · เอาต์พุตเสียง: ไม่มี",
-  "plugin-outputs-make": "ใช้อินสแตนซ์นี้เป็นเอาต์พุตเสียง",
   "plugin-output-title": "Puncher {instance}: เอาต์พุตเสียง",
   "plugin-output-main": "หลัก",
   "plugin-output-main-option": "Puncher {number}",
@@ -60,9 +57,8 @@ const th: Translation = {
   "plugin-output-main-missing": "ไม่พบตัวหลัก",
   "plugin-output-main-stopped": "ตัวหลักหยุดอยู่",
   "plugin-output-make-main": "ใช้เป็นตัวหลัก",
-  "plugin-audition-midi": "ส่งการลองฟังเป็น MIDI ด้วย",
-  "plugin-audition-midi-note":
-    "การลองฟังสเต็ปจะเล่นออกทางเอาต์พุตของปลั๊กอินนี้ด้วยเสียงในตัว เมื่อเปิด จะส่งเป็น MIDI ไปยังปลายทางของแทร็กด้วย",
+  "plugin-audition-sound-ready":
+    "การลองฟังสเต็ปจะเล่นออกทางเอาต์พุตของปลั๊กอินนี้ด้วยเสียงในตัว และส่งเป็น MIDI ไปยังปลายทางของแทร็กด้วย",
   "plugin-audition-sound-loading":
     "กำลังโหลดเสียงในตัว: ระหว่างนี้การลองฟังจะส่งเป็น MIDI",
   "plugin-audition-sound-failed": "โหลดเสียงในตัวไม่สำเร็จ: การลองฟังจะส่งเป็น MIDI",

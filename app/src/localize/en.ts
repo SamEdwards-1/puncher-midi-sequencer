@@ -49,9 +49,6 @@ const en = {
     "Follows the host's transport — press Play in your DAW",
   "sequencer-host-playing": "Host playing",
   "sequencer-host-stopped": "Host stopped",
-  "plugin-outputs-linked": "Puncher {instance} · voice outputs: {voices}",
-  "plugin-outputs-none": "Puncher {instance} · voice outputs: none",
-  "plugin-outputs-make": "Use this instance as a voice output",
   "plugin-output-title": "Puncher {instance}: voice output",
   "plugin-output-main": "Main",
   "plugin-output-main-option": "Puncher {number}",
@@ -63,9 +60,8 @@ const en = {
   "plugin-output-main-missing": "Main missing",
   "plugin-output-main-stopped": "Main stopped",
   "plugin-output-make-main": "Use as a main",
-  "plugin-audition-midi": "Send auditions as MIDI",
-  "plugin-audition-midi-note":
-    "A step's audition plays on this plug-in's own output with the built-in sound. On, it also goes out as MIDI, to whatever the track feeds.",
+  "plugin-audition-sound-ready":
+    "A step's audition plays on this plug-in's own output with the built-in sound, and also goes out as MIDI to whatever the track feeds.",
   "plugin-audition-sound-loading":
     "The built-in sound is loading: until it is ready, auditions go out as MIDI.",
   "plugin-audition-sound-failed":

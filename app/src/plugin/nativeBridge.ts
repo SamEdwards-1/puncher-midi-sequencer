@@ -53,7 +53,8 @@
  *   alone. The editor asks with `voiceOutput`; native acks, then pushes
  *   `outputs` (also in `ready`) whenever the role, the link's state or a
  *   main's linked voices change. A voice output's editor is the small
- *   VoiceOutputPanel, a main's shows its linked voices (LinkedVoices).
+ *   VoiceOutputPanel, a main has no editor of its own for it
+ *   (the transport bar menu that made one was removed, #513).
  * - Audition sound (#466, plugin/AuditionSound.h): with "auditionAudio",
  *   the editor renders a step's audition with the browser's built-in sound
  *   (audio/auditionRender.ts) and native plays it on the stereo output. The
@@ -62,8 +63,7 @@
  *   the editor writes a chunk into a free slot and sends `auditionAudio`
  *   naming it, and reuses the slot once that message is answered
  *   (./auditionStream.ts). `previewStep.audio` says which audition's chunks
- *   follow; its `events` are sent as MIDI only when the editor wants MIDI
- *   (`auditionMidi`, a saved setting, or while the SoundFont loads).
+ *   follow; its `events` always go out as MIDI as well (#499).
  * - Instruments: a patch's `voice.program` is the voice's instrument for
  *   auditions (#466) and round-trips with the browser app. The plugin emits
  *   no program or bank changes as MIDI for it (issue #425).
@@ -120,7 +120,7 @@ export type BridgeCapability =
   | "dragFiles"
   /** `voiceOutput` and `outputs` (#464): mains and their voice outputs */
   | "voiceOutputs"
-  /** `auditionAudio`, `previewStep.audio` and `auditionMidi` (#466) */
+  /** `auditionAudio` and `previewStep.audio` (#466) */
   | "auditionAudio"
   /**
    * play and stop (no pause) run the sequence on native's own clock while
@@ -165,7 +165,7 @@ export type EditorMessage =
       step: number
       /** the step's length in beats; native cuts the audition there (max 64) */
       lengthBeats: number
-      /** at most AUDITION_MAX_EVENTS; sent as MIDI (none: a sound-only one) */
+      /** at most AUDITION_MAX_EVENTS; sent as MIDI */
       events: AuditionWireEvent[]
       /** the audition whose sound follows in `auditionAudio` chunks (#466) */
       audio?: number
@@ -184,8 +184,6 @@ export type EditorMessage =
       total: number
       sampleRate: number
     }
-  /** whether an audition also goes out as MIDI (#466), kept and saved natively */
-  | { type: "auditionMidi"; send: boolean }
   | { type: "stopPreview" }
   /** the MIDIRecorder's arm state and target, kept natively (RecordState) */
   | { type: "recording"; armed: boolean; target: number }
@@ -338,8 +336,6 @@ export interface NativeControls {
   muted: VoiceIndex[]
   /** 0 to 64; absent from a native before #430 */
   accentAmount?: number
-  /** an audition also goes out as MIDI (#466); absent before it */
-  auditionMidi?: boolean
 }
 
 export interface ReadyMessage {
@@ -511,8 +507,7 @@ const isControls = (value: unknown): value is NativeControls =>
     (typeof value.accentAmount === "number" &&
       Number.isFinite(value.accentAmount) &&
       value.accentAmount >= 0 &&
-      value.accentAmount <= 64)) &&
-  (value.auditionMidi === undefined || typeof value.auditionMidi === "boolean")
+      value.accentAmount <= 64))
 
 const isByte = (value: unknown) => isCount(value) && value <= 255
 const isInputEvent = (value: unknown) =>

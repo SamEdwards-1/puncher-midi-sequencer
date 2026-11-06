@@ -58,7 +58,7 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   phone = false,
 }) => {
   const { isPlaying, isPaused, play, pause, stop, panic } = usePlayer()
-  const { hostTransport, ownPlay, HostOutputs } = usePlatformUI()
+  const { hostTransport, ownPlay } = usePlatformUI()
   const { isRecording, toggleRecording } = useRecorder()
   const { editSequencer } = usePatchEditor()
   const localized = useLocalization()
@@ -115,8 +115,6 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           onClick={panic}
         />
       )}
-      {/* a phone's bar has no room for it at 320 px */}
-      {HostOutputs !== null && !phone && <HostOutputs />}
       {/* Own play (#473): with the host stopped, Play and Stop run the
           sequence on native's clock; off while the host plays, and Play
           while record is armed, as the host's Play is then */}

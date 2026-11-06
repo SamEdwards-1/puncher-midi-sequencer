@@ -293,9 +293,7 @@ each step (section 9).
 4. **R4 Recording the plug-in's output onto B**: arm B, record 4 bars while
    playing. The recorded clip matches what R1 played: same notes, channels
    and CC lanes; no hanging notes at the clip end.
-5. **R5 Audition while stopped (L6)**: with "Send auditions as MIDI" on
-   (Settings → General; since #466 an audition is otherwise heard on A's
-   own output only, section 19) and the transport stopped, click a
+5. **R5 Audition while stopped (L6)**: with the transport stopped, click a
    step's audition in the editor. B plays the step's notes once and stops
    at the step's end. Click another step quickly: the first is cut. Start
    the transport mid-audition: it stops at once. If nothing sounds while
@@ -356,14 +354,19 @@ two-track set and the pattern from section 16, without
 
 ## 18. Voice outputs (#464)
 
+**Not reachable right now (#513)**: the editor has no way to make an
+instance a voice output (the transport bar menu was removed), so V1-V7
+can't be run from a fresh set; skip them unless a saved set that already
+has voice outputs is at hand.
+
 Set up as `plugin/README.md` says ("Voice outputs"): track A Puncher with
 the pattern from section 16, tracks B and C Puncher voice outputs of
 Puncher 1 for voices 1 and 3, tracks D and E an instrument each with *MIDI
 From* B and C. Record what you see in RESULTS.md.
 
-1. **V1 Linking**: track A's transport bar reads *Puncher 1 · voice
-   outputs: 1, 3*; B's and C's panels say *Main stopped* while stopped and
-   *Linked* while playing.
+1. **V1 Linking**: B's and C's panels say *Main stopped* while stopped and
+   *Linked* while playing; track A's transport bar shows nothing about
+   them (the menu is gone, #513).
 2. **V2 Each voice alone**: play. D plays only voice 1 and E only voice 3,
    in time with track A's combined output (record A's MIDI on another
    track and B's alongside: the notes line up to the sample). Loop a
@@ -398,7 +401,7 @@ section 16. Record what you see in RESULTS.md.
    stopped, click a step's audition: you hear the step on **track A**,
    through the voices' instruments (violin and pianos in the default
    pattern), soon after the click (target under 100 ms: note whether it
-   feels instant). B plays nothing (Send auditions as MIDI is off).
+   feels instant). B plays it too, through MIDI (#499).
 2. **A2 Instruments**: change voice 1's instrument (the voice's Instrument
    field) and audition again: you hear the new one. Save, close, reopen
    the set: the instrument is still the new one.
@@ -407,11 +410,12 @@ section 16. Record what you see in RESULTS.md.
    the transport, closing the editor. Each time the sound stops at once,
    with no click or pop; while the transport plays, auditions are silent
    on A. Bypass the device (its on/off switch) mid-audition: also no click.
-4. **A4 Send auditions as MIDI**: turn it on: an audition plays on A and,
-   through MIDI, on B (both). Turn it off, save and reopen the set: still
-   off; on again, save and reopen: still on.
+4. **A4 Old sets send MIDI**: Settings → General has no "Send auditions as
+   MIDI". Open a set saved before #499, with that setting off and one with it
+   on, if you have them: both load, and an audition plays on A and, through
+   MIDI, on B.
 5. **A5 While the sound loads**: reopen the editor and audition at once,
-   before the setting's note says the sound is ready: the step plays on
+   before the note in Settings → General says the sound is ready: the step plays on
    B as MIDI (the old audition), not on A.
 
 ## 20. Host tempo and voice names (#468)

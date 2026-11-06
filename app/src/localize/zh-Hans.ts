@@ -44,9 +44,6 @@ const zhHans: Translation = {
   "sequencer-host-transport": "跟随宿主的走带 — 请在 DAW 中按播放",
   "sequencer-host-playing": "宿主播放中",
   "sequencer-host-stopped": "宿主已停止",
-  "plugin-outputs-linked": "Puncher {instance} · 声部输出：{voices}",
-  "plugin-outputs-none": "Puncher {instance} · 声部输出：无",
-  "plugin-outputs-make": "将此实例用作声部输出",
   "plugin-output-title": "Puncher {instance}：声部输出",
   "plugin-output-main": "主实例",
   "plugin-output-main-option": "Puncher {number}",
@@ -58,9 +55,8 @@ const zhHans: Translation = {
   "plugin-output-main-missing": "找不到主实例",
   "plugin-output-main-stopped": "主实例已停止",
   "plugin-output-make-main": "用作主实例",
-  "plugin-audition-midi": "试听同时以 MIDI 发送",
-  "plugin-audition-midi-note":
-    "步进的试听会用内置音色从本插件自己的输出播放。打开后，也会以 MIDI 发送到音轨所连接的地方。",
+  "plugin-audition-sound-ready":
+    "步进的试听会用内置音色从本插件自己的输出播放，同时也会以 MIDI 发送到音轨所连接的地方。",
   "plugin-audition-sound-loading":
     "内置音色正在加载：加载完成前，试听以 MIDI 发送。",
   "plugin-audition-sound-failed": "内置音色未能加载：试听以 MIDI 发送。",

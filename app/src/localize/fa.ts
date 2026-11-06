@@ -48,9 +48,6 @@ const fa: Translation = {
     "از ترانسپورت میزبان پیروی می‌کند — در DAW خود پخش را بزنید",
   "sequencer-host-playing": "میزبان در حال پخش",
   "sequencer-host-stopped": "میزبان متوقف",
-  "plugin-outputs-linked": "Puncher {instance} · خروجی‌های صدا: {voices}",
-  "plugin-outputs-none": "Puncher {instance} · خروجی‌های صدا: هیچ",
-  "plugin-outputs-make": "استفاده از این نمونه به‌عنوان خروجی صدا",
   "plugin-output-title": "Puncher {instance}: خروجی صدا",
   "plugin-output-main": "اصلی",
   "plugin-output-main-option": "Puncher {number}",
@@ -62,9 +59,8 @@ const fa: Translation = {
   "plugin-output-main-missing": "اصلی پیدا نشد",
   "plugin-output-main-stopped": "اصلی متوقف",
   "plugin-output-make-main": "استفاده به‌عنوان اصلی",
-  "plugin-audition-midi": "ارسال پیش‌شنوی‌ها به‌صورت MIDI",
-  "plugin-audition-midi-note":
-    "پیش‌شنوی هر گام با صدای داخلی از خروجی خود این افزونه پخش می‌شود. اگر روشن باشد، به‌صورت MIDI هم به مقصد این ترک فرستاده می‌شود.",
+  "plugin-audition-sound-ready":
+    "پیش‌شنوی هر گام با صدای داخلی از خروجی خود این افزونه پخش می‌شود و به‌صورت MIDI هم به مقصد این ترک فرستاده می‌شود.",
   "plugin-audition-sound-loading":
     "صدای داخلی در حال بارگذاری است: تا آماده شود، پیش‌شنوی‌ها به‌صورت MIDI فرستاده می‌شوند.",
   "plugin-audition-sound-failed":

@@ -48,11 +48,6 @@ export interface PlatformUI {
    * beside the host's state and off while the host plays or record is armed.
    */
   readonly ownPlay: boolean
-  /**
-   * The plugin's voice outputs (#464), beside the host's transport state: a
-   * main's linked voices and the switch to being a voice output.
-   */
-  readonly HostOutputs: FC | null
   /** Settings → General: how the plug-in's step auditions sound (#466) */
   readonly AuditionSettings: FC | null
   /**
@@ -72,7 +67,6 @@ export const NO_AUDIO_UI: PlatformUI = {
   instrumentLabels: false,
   hostTransport: false,
   ownPlay: false,
-  HostOutputs: null,
   AuditionSettings: null,
   MIDISettings: null,
 }

@@ -48,9 +48,6 @@ const sk: Translation = {
     "Riadi sa transportom hostiteľa — stlačte Prehrať vo svojom DAW",
   "sequencer-host-playing": "Hostiteľ hrá",
   "sequencer-host-stopped": "Hostiteľ stojí",
-  "plugin-outputs-linked": "Puncher {instance} · výstupy hlasov: {voices}",
-  "plugin-outputs-none": "Puncher {instance} · výstupy hlasov: žiadne",
-  "plugin-outputs-make": "Použiť túto inštanciu ako výstup hlasu",
   "plugin-output-title": "Puncher {instance}: výstup hlasu",
   "plugin-output-main": "Hlavná",
   "plugin-output-main-option": "Puncher {number}",
@@ -62,9 +59,8 @@ const sk: Translation = {
   "plugin-output-main-missing": "Hlavná chýba",
   "plugin-output-main-stopped": "Hlavná stojí",
   "plugin-output-make-main": "Použiť ako hlavnú",
-  "plugin-audition-midi": "Posielať vypočutia aj ako MIDI",
-  "plugin-audition-midi-note":
-    "Vypočutie kroku hrá na vlastnom výstupe tohto pluginu so vstavaným zvukom. Zapnuté ide aj ako MIDI tam, kam stopa posiela.",
+  "plugin-audition-sound-ready":
+    "Vypočutie kroku hrá na vlastnom výstupe tohto pluginu so vstavaným zvukom a ide aj ako MIDI tam, kam stopa posiela.",
   "plugin-audition-sound-loading":
     "Vstavaný zvuk sa načítava: kým nie je pripravený, vypočutia idú ako MIDI.",
   "plugin-audition-sound-failed":

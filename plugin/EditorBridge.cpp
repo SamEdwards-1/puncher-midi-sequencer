@@ -34,7 +34,7 @@ const char* const kCapabilities[] = {
   "voiceOutputs",
   // #466: an audition's sound, rendered by the editor and sent a chunk at a
   // time through the shared buffer's slots (`auditionAudio`), plays on the
-  // stereo output; `auditionMidi` says whether it also goes out as MIDI
+  // stereo output, and its `previewStep` events still go out as MIDI (#499)
   "auditionAudio",
   // #473: Play and Stop (`transport`) run the sequence on native's own clock
   // while the host is stopped; the host starting takes over
@@ -580,20 +580,6 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
-  else if (type == "auditionMidi")
-  {
-    // #466: kept, and saved, for the editor to read back; the editor decides
-    // which events a previewStep carries, so native plays what it is sent
-    const Json* send = field("send");
-    if (!send || !send->is_boolean())
-    {
-      Reject(requestId, "malformed", "send must be a boolean", out);
-      return;
-    }
-    mControls.auditionMidi = send->get<bool>();
-    mCounters.accepted++;
-    out.push_back(Ack(requestId));
-  }
   else if (type == "auditionAudio")
   {
     HandleAuditionAudio(body, requestId, out);
@@ -1081,7 +1067,6 @@ Json EditorBridge::ControlsJson() const
     if (mControls.mutedMask & (1u << v)) muted.push_back(v);
   c["muted"] = std::move(muted);
   c["accentAmount"] = mControls.accentAmount;  // #430: a host parameter too
-  c["auditionMidi"] = mControls.auditionMidi;  // #466
   return c;
 }
 
