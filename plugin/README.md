@@ -485,8 +485,9 @@ receiving track, so the split happens in the plug-in: an instance is a
 output**, which plays one voice of a main. Don't add per-voice event output
 ports instead: a build offering five had Live 11.3.43 list one name and
 never activate the other four (`qualification/live11/RESULTS.md`). OS
-virtual MIDI ports failed too: Live renames them "MIDI-out (Port N)", and
-no MIDI reached it (same file).
+virtual MIDI ports failed too: Live renames every teVirtualMIDI port
+"MIDI-out (Port N)". No MIDI reached it in that test, but ports without
+Puncher's code went silent the same way, so delivery isn't settled (same file).
 
 **Set-up, Live 11**
 
