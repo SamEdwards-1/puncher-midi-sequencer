@@ -53,7 +53,8 @@
  *   alone. The editor asks with `voiceOutput`; native acks, then pushes
  *   `outputs` (also in `ready`) whenever the role, the link's state or a
  *   main's linked voices change. A voice output's editor is the small
- *   VoiceOutputPanel, a main's shows its linked voices (LinkedVoices).
+ *   VoiceOutputPanel, a main has no editor of its own for it
+ *   (the transport bar menu that made one was removed, #513).
  * - Audition sound (#466, plugin/AuditionSound.h): with "auditionAudio",
  *   the editor renders a step's audition with the browser's built-in sound
  *   (audio/auditionRender.ts) and native plays it on the stereo output. The

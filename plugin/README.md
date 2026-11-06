@@ -486,17 +486,24 @@ output**, which plays one voice of a main. Don't add per-voice event output
 ports instead: a build offering five had Live 11.3.43 list one name and
 never activate the other four (`qualification/live11/RESULTS.md`).
 
-**Set-up, Live 11**
+**Not reachable from the editor right now (#513)**: the transport bar menu
+that made an instance a voice output (*Puncher 1 · voice outputs: none*,
+*Use this instance as a voice output*) is gone, because one Puncher is to
+split voices on its own. Everything else below is still in place: a saved
+set whose instance is a voice output opens to its panel, which has **Use
+as a main** to go back. Nothing in the editor sets the role now, so the
+steps below can't be followed until a way in comes back or the code goes.
 
-1. Track A: Puncher as today. Its transport bar shows its number and its
-   linked voices, e.g. *Puncher 1 · voice outputs: none*.
-2. Track B (a MIDI track): another Puncher. In its editor open that menu
-   and choose *Use this instance as a voice output*. The window becomes
+**Set-up, Live 11** (as it was when the menu existed)
+
+1. Track A: Puncher as today.
+2. Track B (a MIDI track): another Puncher, made a voice output (this was
+   the transport bar menu). The window becomes
    the voice-output panel: pick **Main** (*Puncher 1*) and **Voice**.
 3. Track C: the voice's instrument, with *MIDI From* set to track B and
    *Puncher*, monitoring *In*. (Puncher is an instrument, so Live won't
    put another instrument after it on track B.)
-4. Repeat 2-3 per voice. Track A's menu title lists the linked voices.
+4. Repeat 2-3 per voice.
 
 **Own play (#473)**: an output plays its voice of its main's own play on
 its own clock too, started when it reads the main's start. That is sample

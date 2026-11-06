@@ -356,14 +356,19 @@ two-track set and the pattern from section 16, without
 
 ## 18. Voice outputs (#464)
 
+**Not reachable right now (#513)**: the editor has no way to make an
+instance a voice output (the transport bar menu was removed), so V1-V7
+can't be run from a fresh set; skip them unless a saved set that already
+has voice outputs is at hand.
+
 Set up as `plugin/README.md` says ("Voice outputs"): track A Puncher with
 the pattern from section 16, tracks B and C Puncher voice outputs of
 Puncher 1 for voices 1 and 3, tracks D and E an instrument each with *MIDI
 From* B and C. Record what you see in RESULTS.md.
 
-1. **V1 Linking**: track A's transport bar reads *Puncher 1 · voice
-   outputs: 1, 3*; B's and C's panels say *Main stopped* while stopped and
-   *Linked* while playing.
+1. **V1 Linking**: B's and C's panels say *Main stopped* while stopped and
+   *Linked* while playing; track A's transport bar shows nothing about
+   them (the menu is gone, #513).
 2. **V2 Each voice alone**: play. D plays only voice 1 and E only voice 3,
    in time with track A's combined output (record A's MIDI on another
    track and B's alongside: the notes line up to the sample). Loop a
