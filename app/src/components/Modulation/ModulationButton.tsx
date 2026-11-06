@@ -90,16 +90,16 @@ const parseNumber = (text: string) => {
   return Number.isFinite(number) ? number : null
 }
 
-// A modulated setting's gear, bright enough to find among the rest: in its
-// voice's colour for a voice's setting or a dot's, otherwise, for the
-// sequencer's settings and the actions, the colour of the selected step's ring.
-const modulatedGearColour = (target: ModulationTarget, blocked: boolean) => {
-  const colour =
-    "voice" in target
-      ? `var(--midiseq-voice-${target.voice})`
-      : "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))"
-  return blocked ? `color-mix(in srgb, ${colour} 50%, transparent)` : colour
-}
+// A modulated setting's name and gear, bright enough to find among the rest: the
+// theme's colour for the selected step's ring, on every setting. Not a voice's
+// colour on a voice's setting, which falls short on light themes: the ring has
+// text floors on every ground a setting's name is set on (theme/contrast.ts).
+const MODULATED_COLOUR =
+  "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))"
+const modulatedGearColour = (blocked: boolean) =>
+  blocked
+    ? `color-mix(in srgb, ${MODULATED_COLOUR} 50%, transparent)`
+    : MODULATED_COLOUR
 
 /**
  * The colour of a setting's name and gear while it is modulated, so the name
@@ -112,7 +112,7 @@ export const useModulatedColour = (
     (patch) => modulationOf(patch, target) !== undefined,
     [JSON.stringify(target)],
   )
-  return modulated ? modulatedGearColour(target, false) : undefined
+  return modulated ? modulatedGearColour(false) : undefined
 }
 
 /**
@@ -225,7 +225,7 @@ export const ModulationButton: FC<{
         style={
           modulation === undefined
             ? undefined
-            : { color: modulatedGearColour(target, blocked !== undefined) }
+            : { color: modulatedGearColour(blocked !== undefined) }
         }
         className={cn(
           // blocked, it is the gear without its hover, faded; big, in a
