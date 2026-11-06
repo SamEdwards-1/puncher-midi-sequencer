@@ -434,13 +434,13 @@ const fa: Translation = {
   "sequencer-chord-import-whole-chord": "روشن کردن صداها برای کل آکورد",
   "sequencer-chord-import-import": "درج",
   "sequencer-chord-import-after": "پس از استپ {step}",
-  "sequencer-chord-import-summary-insert":
-    "{count} استپ اضافه می‌کند · {notes} نت در هر استپ · هر کدام {pace}",
+  "sequencer-chord-import-at-start": "در آغاز",
+  "sequencer-chord-import-stays": "سکانس {count} استپ می‌ماند.",
+  "sequencer-chord-import-shrinks": "سکانس به {count} استپ کوتاه می‌شود.",
   "sequencer-chord-import-no-room":
     "جا نیست: {count} استپ لازم است و {room} استپ مانده.",
-  "sequencer-chord-import-summary":
-    "استپ‌های {from}–{to} را پر می‌کند · {notes} نت در هر استپ · هر کدام {pace}",
-  "sequencer-chord-import-replaces": "نت‌های {count} استپ را جایگزین می‌کند.",
+  "sequencer-chord-import-summary": "{notes} نت در هر استپ · هر کدام {pace}",
+  "sequencer-chord-import-replaces": "جایگزینی استپ‌های {from}–{to}",
   "sequencer-chord-import-scale-becomes": "گام {scale} می‌شود.",
   "sequencer-chord-import-scale-cleared":
     "گام پاک می‌شود: این آکوردها در یک گام نمی‌گنجند.",

@@ -437,13 +437,13 @@ const ja: Translation = {
   "sequencer-chord-import-whole-chord": "コード全体のボイスをオンにする",
   "sequencer-chord-import-import": "挿入",
   "sequencer-chord-import-after": "ステップ {step} の後",
-  "sequencer-chord-import-summary-insert":
-    "{count} ステップ追加 · 1 ステップ {notes} ノート · 各 {pace}",
+  "sequencer-chord-import-at-start": "先頭",
+  "sequencer-chord-import-stays": "シーケンスは {count} ステップのままです。",
+  "sequencer-chord-import-shrinks": "シーケンスは {count} ステップに縮みます。",
   "sequencer-chord-import-no-room":
     "空きがありません:{count} ステップ必要ですが、残りは {room} です。",
-  "sequencer-chord-import-summary":
-    "ステップ {from}–{to} を埋める · 1 ステップ {notes} ノート · 各 {pace}",
-  "sequencer-chord-import-replaces": "{count} ステップのノートを置き換えます。",
+  "sequencer-chord-import-summary": "1 ステップ {notes} ノート · 各 {pace}",
+  "sequencer-chord-import-replaces": "ステップ {from}–{to} を置き換え",
   "sequencer-chord-import-scale-becomes": "スケールは {scale} になります。",
   "sequencer-chord-import-scale-cleared":
     "スケールは解除されます:これらのコードは 1 つのスケールに収まりません。",

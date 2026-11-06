@@ -49,8 +49,8 @@ describe("the chord progression dialog", () => {
     const before = rootStore.sequencerStore.patch
     await press(await open(), "Insert")
     const after = rootStore.sequencerStore.patch
-    expect(after.steps[3].notes).toHaveLength(after.maxNotesPerStep)
-    expect(after.size).toBe(4)
+    expect(after.steps[4].notes).toHaveLength(after.maxNotesPerStep)
+    expect(after.size).toBe(6)
     expect(after.scale?.name).toBe("major")
     expect(after.pace).toBe("1bar")
     act(() => rootStore.history.undo())
@@ -79,7 +79,7 @@ describe("the chord progression dialog", () => {
     await press(await open(), "Insert")
     const patch = rootStore.sequencerStore.patch
     expect(patch.pace).toBe("1bar")
-    expect(patch.steps[0].notes).toHaveLength(3)
+    expect(patch.steps[1].notes).toHaveLength(3)
     expect(patch.voices.slice(0, 4).map(({ enabled }) => enabled)).toEqual([
       true,
       true,
@@ -88,28 +88,46 @@ describe("the chord progression dialog", () => {
     ])
   })
 
-  it("a sequence with notes keeps its pace and voices and starts after its last note", async () => {
+  it("a sequence with notes keeps its pace and voices", async () => {
     setup(withNotes)
     const { voices } = rootStore.sequencerStore.patch
     await press(await open(), "Insert")
     const patch = rootStore.sequencerStore.patch
     expect(patch.pace).toBe("16th")
     expect(patch.voices).toBe(voices)
-    expect(patch.steps[1].notes).toEqual([60])
-    expect(patch.steps[2].notes).not.toEqual([])
   })
 
-  it("the summary says when an import will replace notes", async () => {
-    setup(withNotes)
+  it("enter inserts, from the list too, but a button keeps its own Enter", async () => {
+    setup()
+    const before = rootStore.sequencerStore.patch
     const dialog = await open()
-    expect(summary()).not.toContain("Replaces")
-    const from = within(dialog).getByRole("spinbutton", { name: "From step" })
-    for (const _ of [1, 2]) {
-      await act(async () => {
-        fireEvent.keyDown(from, { key: "ArrowDown" })
-      })
-    }
-    expect(summary()).toContain("Replaces the notes on 2 steps.")
+    fireEvent.keyDown(within(dialog).getByRole("button", { name: "Cancel" }), {
+      key: "Enter",
+    })
+    await act(async () => {})
+    expect(rootStore.sequencerStore.patch).toBe(before)
+    await act(async () => {
+      fireEvent.keyDown(within(dialog).getByRole("listbox"), { key: "Enter" })
+    })
+    expect(rootStore.sequencerStore.patch).not.toBe(before)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("enter does nothing while Insert is disabled", async () => {
+    setup((patch) => ({
+      ...patch,
+      size: 62,
+      steps: patch.steps.map((step, index) =>
+        index === 61 ? { ...step, notes: [60] } : step,
+      ),
+    }))
+    const before = rootStore.sequencerStore.patch
+    const dialog = await open()
+    await act(async () => {
+      fireEvent.keyDown(within(dialog).getByRole("listbox"), { key: "Enter" })
+    })
+    expect(rootStore.sequencerStore.patch).toBe(before)
+    expect(screen.queryByRole("dialog")).not.toBeNull()
   })
 
   it("the summary says when an import will change the scale", async () => {

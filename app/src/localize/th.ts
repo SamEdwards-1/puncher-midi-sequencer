@@ -424,13 +424,13 @@ const th: Translation = {
   "sequencer-chord-import-whole-chord": "เปิดเสียงให้ครบทั้งคอร์ด",
   "sequencer-chord-import-import": "แทรก",
   "sequencer-chord-import-after": "หลังสเต็ป {step}",
-  "sequencer-chord-import-summary-insert":
-    "เพิ่ม {count} สเต็ป · {notes} โน้ตต่อสเต็ป · คอร์ดละ {pace}",
+  "sequencer-chord-import-at-start": "ที่จุดเริ่มต้น",
+  "sequencer-chord-import-stays": "ซีเควนซ์ยังคง {count} สเต็ป",
+  "sequencer-chord-import-shrinks": "ซีเควนซ์จะสั้นลงเป็น {count} สเต็ป",
   "sequencer-chord-import-no-room":
     "ที่ไม่พอ: ต้องใช้ {count} สเต็ป แต่เหลือ {room} สเต็ป",
-  "sequencer-chord-import-summary":
-    "เติมสเต็ป {from}–{to} · {notes} โน้ตต่อสเต็ป · คอร์ดละ {pace}",
-  "sequencer-chord-import-replaces": "แทนที่โน้ตใน {count} สเต็ป",
+  "sequencer-chord-import-summary": "{notes} โน้ตต่อสเต็ป · คอร์ดละ {pace}",
+  "sequencer-chord-import-replaces": "แทนที่สเต็ป {from}–{to}",
   "sequencer-chord-import-scale-becomes": "สเกลจะเป็น {scale}",
   "sequencer-chord-import-scale-cleared":
     "สเกลจะถูกล้าง: คอร์ดเหล่านี้ไม่อยู่ในสเกลเดียว",

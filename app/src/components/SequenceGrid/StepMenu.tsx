@@ -26,13 +26,11 @@ const ChordProgressionDialog = lazy(() =>
  * beside the menu, because the dialog outlives the menu that opens it.
  */
 export const InsertChordsDialog: FC<{
-  after: number | null
+  open: boolean
   onClose: () => void
-}> = ({ after, onClose }) => (
+}> = ({ open, onClose }) => (
   <Suspense fallback={null}>
-    {after !== null && (
-      <ChordProgressionDialog insertAfter={after} onClose={onClose} />
-    )}
+    {open && <ChordProgressionDialog onClose={onClose} />}
   </Suspense>
 )
 
@@ -55,8 +53,8 @@ export const InsertChordsDialog: FC<{
 export const StepMenu: FC<{
   at: Point
   onClose: () => void
-  // opens the chord progression dialog, to insert after this step
-  onInsertChords: (after: number) => void
+  // opens the chord progression dialog, which follows the selection
+  onInsertChords: () => void
 }> = ({ at, onClose, onInsertChords }) => {
   const patch = usePatch()
   const [copied] = useCopiedSteps()
@@ -144,7 +142,7 @@ export const StepMenu: FC<{
           >
             <Localized name="sequencer-step-insert-after" />
           </MenuItem>
-          <MenuItem close={close} onSelect={() => onInsertChords(last)}>
+          <MenuItem close={close} onSelect={onInsertChords}>
             <Localized name="sequencer-file-import-chord-progression" />
           </MenuItem>
           <MenuDivider />

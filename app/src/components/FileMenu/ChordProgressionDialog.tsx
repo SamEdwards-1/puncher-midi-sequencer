@@ -4,8 +4,8 @@ import {
   ChordVoicing,
   chordImportDefaults,
   chordImportPlan,
-  chordImportStepLimit,
   chordName,
+  chordPlacement,
   chordProgression,
   MAX_STEPS,
   NOTES_PER_STEP,
@@ -13,9 +13,18 @@ import {
   parseChord,
   progressionChords,
 } from "@midiseq/core"
-import { FC, ReactNode, useId, useMemo, useState } from "react"
+import {
+  FC,
+  ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatch } from "../../hooks/usePatch"
+import { useStepSelection } from "../../hooks/useSequencerView"
 import {
   Format,
   LocalizationKey,
@@ -80,7 +89,7 @@ const ChordCell: FC<{
       className={cn(
         "flex min-h-11 min-w-12 flex-col items-center rounded-sm px-2 py-1 disabled:opacity-60",
         sounding
-          ? "bg-theme font-semibold text-on-surface ring-2 ring-fg"
+          ? "bg-theme font-semibold text-on-surface ring-2 ring-fg ring-inset"
           : "bg-highlight text-fg",
       )}
       onClick={onSound}
@@ -96,17 +105,16 @@ const ChordCell: FC<{
 )
 
 /**
- * File → Insert chord progression…, or a step's menu: pick a progression, a key and how it lands,
- * see what it will do, and import it as one undo (#478). Its defaults are
- * worked out once, on opening. What it shows comes from `chordImportPlan`, the
- * same plan the import follows, so the summary can't disagree with the result.
- * From the File menu it fills steps from From step, since making room would grow
- * an empty patch; from a step's menu (`insertAfter`) later steps move along.
+ * File → Insert chord progression… or a step's menu, which do the same thing:
+ * pick a progression, a key and how it sounds, see what it will do, and insert
+ * it as one undo (#478, #505). Where it goes follows the selection, see
+ * chordCommands. The selection and defaults are read once, on opening. What it
+ * shows comes from `chordImportPlan`, the same plan the insert follows, so the
+ * summary can't disagree with the result.
  */
-export const ChordProgressionDialog: FC<{
-  onClose: () => void
-  insertAfter?: number
-}> = ({ onClose, insertAfter }) => {
+export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
+  onClose,
+}) => {
   const localized = useLocalization()
   const format = useFormat()
   const patch = usePatch()
@@ -114,13 +122,10 @@ export const ChordProgressionDialog: FC<{
   const listLabel = useId()
 
   const [progression, setProgression] = useState("pop-axis")
-  const length = (id: string) => {
-    const found = chordProgression(id)
-    return found === undefined ? 0 : progressionChords(found).length
-  }
-  const [defaults] = useState(() => chordImportDefaults(patch, progression))
+  const [defaults] = useState(() => chordImportDefaults(patch))
+  const current = useStepSelection(patch.size)
+  const [selection] = useState(current)
   const [tonic, setTonic] = useState(defaults.tonic)
-  const [fromStep, setFromStep] = useState(defaults.fromStep)
   const [notesPerStep, setNotesPerStep] = useState(defaults.notesPerStep)
   const [voicing, setVoicing] = useState<ChordVoicing>(defaults.voicing)
   const [octave, setOctave] = useState(defaults.octave)
@@ -130,13 +135,12 @@ export const ChordProgressionDialog: FC<{
   const options: ChordImportOptions = {
     progression,
     tonic,
-    fromStep,
+    selection,
     notesPerStep,
     voicing,
     octave,
     pace,
     wholeChord,
-    insertAfter,
   }
   const plan = chordImportPlan(patch, options)
   const audition = useProgressionAudition(options)
@@ -145,7 +149,35 @@ export const ChordProgressionDialog: FC<{
     : undefined
   const found = chordProgression(progression)
   const chords = found === undefined ? [] : progressionChords(found)
-  const limit = chordImportStepLimit(patch, length(progression))
+  const placement = chordPlacement(patch, selection)
+
+  const insert = () => {
+    if (plan === null || !plan.fits) return
+    importChordProgression(options)
+    onClose()
+  }
+  const latestInsert = useRef(insert)
+  latestInsert.current = insert
+  // Enter anywhere in the dialog inserts, list included. A button keeps its own
+  // Enter, and a list open in a field has used it (preventDefault). Run after
+  // this event so a stepper's typed value, committed by the same Enter, counts.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as Element | null
+      if (
+        event.key !== "Enter" ||
+        event.repeat ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        target?.closest("button, a") ||
+        !target?.closest("[role=dialog]")
+      )
+        return
+      queueMicrotask(() => latestInsert.current())
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   // what the patch's pace was on opening stays offered, whatever is chosen
   const [openingPace] = useState(patch.pace)
@@ -186,10 +218,7 @@ export const ChordProgressionDialog: FC<{
             type="button"
             primary
             disabled={plan?.fits === false}
-            onClick={() => {
-              importChordProgression(options)
-              onClose()
-            }}
+            onClick={insert}
           >
             <Localized name="sequencer-chord-import-import" />
           </Button>
@@ -207,18 +236,13 @@ export const ChordProgressionDialog: FC<{
           selected={progression}
           labelledBy={listLabel}
           spoken={spoken}
-          onSelect={(id) => {
-            setProgression(id)
-            setFromStep((from) =>
-              Math.min(from, chordImportStepLimit(patch, length(id))),
-            )
-          }}
+          onSelect={setProgression}
         />
       </section>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
         <div className="flex items-start gap-3">
           <ol
-            className="m-0 flex min-w-0 flex-1 list-none flex-wrap gap-1 p-0"
+            className="m-0 flex min-w-0 flex-1 list-none flex-wrap gap-1 p-1"
             data-chord-strip
           >
             {plan?.steps.map(({ step, name }, index) => (
@@ -258,31 +282,16 @@ export const ChordProgressionDialog: FC<{
           {plan !== null && (
             <>
               <p className="m-0">
-                {insertAfter === undefined
-                  ? format("sequencer-chord-import-summary", {
-                      from: plan.steps[0].step + 1,
-                      to: plan.steps[plan.steps.length - 1].step + 1,
-                      notes: notesPerStep,
-                      pace: paceLabel(format, pace),
-                    })
-                  : format("sequencer-chord-import-summary-insert", {
-                      count: plan.steps.length,
-                      notes: notesPerStep,
-                      pace: paceLabel(format, pace),
-                    })}
+                {format("sequencer-chord-import-summary", {
+                  notes: notesPerStep,
+                  pace: paceLabel(format, pace),
+                })}
               </p>
               {!plan.fits && (
                 <p className="m-0 text-error" data-chord-no-room>
                   {format("sequencer-chord-import-no-room", {
                     count: plan.steps.length,
                     room: MAX_STEPS - patch.size,
-                  })}
-                </p>
-              )}
-              {plan.replaces > 0 && (
-                <p className="m-0">
-                  {format("sequencer-chord-import-replaces", {
-                    count: plan.replaces,
                   })}
                 </p>
               )}
@@ -295,11 +304,16 @@ export const ChordProgressionDialog: FC<{
                       })}
                 </p>
               )}
-              {plan.fits && plan.size > patch.size && (
+              {plan.fits && (
                 <p className="m-0">
-                  {format("sequencer-chord-import-grows", {
-                    count: plan.size,
-                  })}
+                  {format(
+                    plan.size > patch.size
+                      ? "sequencer-chord-import-grows"
+                      : plan.size < patch.size
+                        ? "sequencer-chord-import-shrinks"
+                        : "sequencer-chord-import-stays",
+                    { count: plan.size },
+                  )}
                 </p>
               )}
             </>
@@ -318,21 +332,16 @@ export const ChordProgressionDialog: FC<{
             ))}
           </Select>
         </Row>
-        {insertAfter === undefined ? (
-          <Row label={localized["sequencer-import-from-step"]}>
-            <Stepper
-              label={localized["sequencer-import-from-step"]}
-              value={fromStep + 1}
-              min={1}
-              max={limit + 1}
-              onChange={(value) => setFromStep(value - 1)}
-            />
-          </Row>
-        ) : (
-          <p className="m-0 text-small" data-chord-insert-after>
-            {format("sequencer-chord-import-after", { step: insertAfter + 1 })}
-          </p>
-        )}
+        <p className="m-0 text-small" data-chord-place>
+          {placement.removed.length > 0
+            ? format("sequencer-chord-import-replaces", {
+                from: placement.removed[0] + 1,
+                to: placement.removed[placement.removed.length - 1] + 1,
+              })
+            : placement.at === 0
+              ? localized["sequencer-chord-import-at-start"]
+              : format("sequencer-chord-import-after", { step: placement.at })}
+        </p>
         <Row label={localized["sequencer-import-notes-per-step"]}>
           <Stepper
             label={localized["sequencer-import-notes-per-step"]}

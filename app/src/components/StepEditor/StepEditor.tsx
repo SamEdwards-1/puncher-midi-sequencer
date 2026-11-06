@@ -163,7 +163,7 @@ export const StepEditor: FC<{
   const [open, setOpen] = useStepEditorOpen(phone)
   // where the step's menu is open, under its button
   const [menu, setMenu] = useState<Point | null>(null)
-  const [chordsAfter, setChordsAfter] = useState<number | null>(null)
+  const [insertingChords, setInsertingChords] = useState(false)
   const selection = useSelectionActions()
   const localized = useLocalization()
   const format = useFormat()
@@ -759,12 +759,12 @@ export const StepEditor: FC<{
         <StepMenu
           at={menu}
           onClose={() => setMenu(null)}
-          onInsertChords={setChordsAfter}
+          onInsertChords={() => setInsertingChords(true)}
         />
       )}
       <InsertChordsDialog
-        after={chordsAfter}
-        onClose={() => setChordsAfter(null)}
+        open={insertingChords}
+        onClose={() => setInsertingChords(false)}
       />
     </>
   )

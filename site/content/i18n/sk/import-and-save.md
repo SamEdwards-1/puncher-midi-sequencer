@@ -38,18 +38,15 @@ Cez **Súbor → Vložiť akordický postup…** dáte sekvencii harmonický zá
 Noty idú na kroky, nie na hlas: každý akord vyplní jeden krok a hlasy si z jeho nôt vyberajú podľa svojho [pravidla](/docs/voices#note-rules). Potom siahnite po pravidlách a [rytmických predvoľbách](/docs/voices#rhythm-presets), ktoré z akordov urobia arpeggiá alebo basovú linku.
 
 - **Tónina** začína na tonike patchu alebo na C. Či sú akordy durové alebo molové, určuje postup.
-- **Od kroku** začína za posledným krokom s notami. Nemôže presiahnuť koniec sekvencie ani miesto, kde by sa postup už nezmestil.
 - **Noty na krok** dá každému akordu toľko rôznych nôt a stane sa hodnotou patchu: 1 je základ, 2 pridá terciu, 3 pridá kvintu (septakord namiesto nej septimu), 4 pridá septimu alebo pri trojzvuku jeho najnižšiu notu o oktávu vyššie.
 - **Voicing**: **Plynulý** berie každý akord v obrate, ktorý sa najmenej pohne od predchádzajúceho. **Základný tvar** drží základ dole, takže akordy skáču, ale hlas 1 hrá basovú linku.
 - **Oktáva** nastaví oktávu toniky. Najnižšie noty zostávajú blízko nej, takže dlhý postup nestúpa.
 - **Dĺžka každého akordu** nastaví tempo krokov sekvencéra, lebo pri osminách akordy preletia. Platí pre celú sekvenciu, preto ak v nej už noty sú, začína na súčasnej hodnote, inak na 1 takte.
 - **Zapnúť hlasy pre celý akord** zapne hlasy 1 až po počet nôt s pravidlom Nth, takže každý hrá svoju notu. Vopred je zaškrtnuté len pri prázdnej sekvencii.
 
-Zapísané kroky stratia noty a hrajú, aj keď boli pauzy alebo preskočené, no ponechajú si skoky a CC obálky. Ostatné kroky sa nemenia. Sekvencia sa predĺži a nikdy neskráti a vlastná slučka končiaca pred posledným akordom sa k nemu posunie. Môže sa zmeniť aj [stupnica](/docs/scales#scale-fit); dialóg to povie vopred.
+**Vložiť akordický postup…** je v ponuke **Súbor** aj v kontextovej ponuke kroku a obe sa riadia výberom. Pri jednom vybranom kroku pôjde hneď zaň a ďalšie kroky sa posunú aj so skokmi, ktoré k nim vedú, takže sa žiadne noty nenahradia. Pri viacerých ich nahradí: pôjde na miesto prvého a ďalšie sa posunú, takže kratší postup sekvenciu skráti. Funguje to aj za posledným krokom mriežky a sekvencia sa môže predĺžiť v každom prípade, aj prázdna. Dialóg povie, kam pôjde a čo sa stane s dĺžkou. Ak by výsledok mal priveľa krokov, povie to a **Vložiť** je vypnuté, kým nezvolíte kratší postup. Nový krok s akordom hrá a nemá skok ani CC obálky.
 
 Kliknutím na akord v páse ho začujete a **Prehrať** prejde všetky tak, ako by zneli. Počas prehrávania sekvencie sú oba vypnuté.
-
-Kliknite pravým tlačidlom na krok a zvoľte **Vložiť akordický postup…**, čím ho vložíte hneď zaň alebo za posledný z viacerých vybraných krokov. Ďalšie kroky sa posunú aj so skokmi, ktoré k nim vedú, takže sa žiadne noty nenahradia, a funguje to aj za posledným krokom mriežky. Dialóg potom namiesto **Od kroku** ukáže miesto a povie, koľko krokov pridá. Ak patchu zostáva príliš málo krokov, povie to a **Vložiť** je vypnuté, kým nezvolíte kratší postup. Z ponuky **Súbor** sa nič neposúva: vyplní kroky od **Od kroku** a nahradí noty, ktoré tam sú.
 
 ![Dialóg na Popovej osi v C s pásom akordov a tým, čo vloženie urobí.](/screenshots/chord-progression.png)
 

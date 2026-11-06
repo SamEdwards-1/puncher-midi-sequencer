@@ -434,13 +434,13 @@ const ko: Translation = {
   "sequencer-chord-import-whole-chord": "코드 전체에 맞춰 보이스 켜기",
   "sequencer-chord-import-import": "삽입",
   "sequencer-chord-import-after": "스텝 {step} 뒤",
-  "sequencer-chord-import-summary-insert":
-    "스텝 {count}개 추가 · 스텝당 노트 {notes}개 · 각 {pace}",
+  "sequencer-chord-import-at-start": "맨 앞",
+  "sequencer-chord-import-stays": "시퀀스는 {count}스텝 그대로입니다.",
+  "sequencer-chord-import-shrinks": "시퀀스가 {count}스텝으로 줄어듭니다.",
   "sequencer-chord-import-no-room":
     "자리가 부족합니다: {count}스텝이 필요한데 {room}스텝 남았습니다.",
-  "sequencer-chord-import-summary":
-    "스텝 {from}–{to} 채움 · 스텝당 노트 {notes}개 · 각 {pace}",
-  "sequencer-chord-import-replaces": "스텝 {count}개의 노트를 바꿉니다.",
+  "sequencer-chord-import-summary": "스텝당 노트 {notes}개 · 각 {pace}",
+  "sequencer-chord-import-replaces": "스텝 {from}–{to} 바꾸기",
   "sequencer-chord-import-scale-becomes": "스케일이 {scale}(으)로 바뀝니다.",
   "sequencer-chord-import-scale-cleared":
     "스케일이 해제됩니다: 이 코드들은 한 스케일에 맞지 않습니다.",

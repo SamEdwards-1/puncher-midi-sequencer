@@ -38,18 +38,15 @@ Choisissez **Fichier → Insérer une progression d'accords…** pour donner d�
 Les notes vont sur les pas, pas sur une voix : chaque accord remplit un pas, et les voix choisissent parmi ses notes selon leur [règle](/docs/voices#note-rules). Tournez-vous ensuite vers les règles et les [presets de rythme](/docs/voices#rhythm-presets) pour en faire des arpèges ou une basse.
 
 - **Tonalité** part de la tonique du patch, ou de do. Le caractère majeur ou mineur vient de la progression.
-- **Pas de départ** part après le dernier pas contenant des notes. Il ne peut dépasser ni la fin de la séquence, ni le point où la progression ne tiendrait plus.
 - **Notes par pas** donne à chaque accord ce nombre de notes différentes et devient la valeur du patch : 1 donne la fondamentale, 2 ajoute la tierce, 3 ajoute la quinte (un accord de septième prend plutôt sa septième), 4 ajoute la septième, ou pour une triade sa note la plus grave à l’octave.
 - **Voicing** : **Fluide** prend chaque accord dans le renversement qui bouge le moins depuis le précédent. **État fondamental** garde la fondamentale en bas : les accords sautent, mais la voix 1 joue une basse.
 - **Octave** règle l’octave de la tonique. Les notes les plus graves restent près d’elle, pour qu’une longue progression ne monte pas.
 - **Durée de chaque accord** règle la vitesse du séquenceur, car à la croche les accords défilent trop vite. Elle vaut pour toute la séquence : s’il y a déjà des notes, elle part de la valeur actuelle, sinon d’une mesure.
 - **Activer des voix pour tout l'accord** active les voix 1 jusqu’au nombre de notes, avec la règle Nth, pour que chacune joue sa note. Coché d’emblée seulement pour une séquence vide.
 
-Les pas écrits perdent leurs notes et jouent, même s’ils étaient des silences ou sautés, mais gardent leurs sauts et enveloppes CC. Les autres ne changent pas. La séquence s’allonge si besoin et ne raccourcit jamais, et une boucle personnalisée finissant avant le dernier accord s’étend jusqu’à lui. La [gamme](/docs/scales#scale-fit) peut aussi changer ; la boîte de dialogue le dit d’abord.
+**Insérer une progression d'accords…** se trouve dans le menu **Fichier** et dans le menu contextuel d’un pas, et les deux suivent la sélection. Avec un pas sélectionné, elle se place juste après, et les pas suivants se décalent avec les sauts qui y mènent : aucune note n’est remplacée. Avec plusieurs pas, elle les remplace : elle prend la place du premier et les suivants se décalent, donc la séquence raccourcit si la progression est plus courte. Cela marche aussi après le dernier pas de la grille, et une séquence peut s’allonger dans tous ces cas, même vide. La boîte de dialogue indique l’endroit et ce qu’il advient de la longueur. Si le résultat a trop de pas, elle le dit et **Insérer** reste inactif jusqu’au choix d’une progression plus courte. Un nouveau pas d’accord joue et n’a ni saut ni enveloppe CC.
 
 Cliquez sur un accord de la bande pour l’entendre, ou sur **Lire** pour les parcourir tous, tels qu’ils sonneraient. Les deux sont inactifs pendant la lecture de la séquence.
-
-Faites un clic droit sur un pas et choisissez **Insérer une progression d'accords…** pour la placer juste après, ou après le dernier de plusieurs pas sélectionnés. Les pas suivants se décalent, avec les sauts qui y mènent : aucune note n’est remplacée, et cela marche aussi après le dernier pas de la grille. La boîte de dialogue indique alors l’endroit à la place de **Pas de départ** et le nombre de pas ajoutés. S’il reste trop peu de pas au patch, elle le dit et **Insérer** reste inactif jusqu’au choix d’une progression plus courte. Depuis le menu **Fichier**, rien ne se décale : elle remplit les pas depuis **Pas de départ** en remplaçant les notes présentes.
 
 ![La boîte de dialogue sur Axe pop en do, avec la bande d’accords et ce que fera l’insertion.](/screenshots/chord-progression.png)
 

@@ -1,9 +1,17 @@
 import { createDefaultPatch, MAX_STEPS, PatchJSON } from "@midiseq/core"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { opened } from "../../test/dialogs"
 import { ManualTicker } from "../../test/fakes"
+import { fileItem } from "../../test/menus"
 import { stepName } from "../../test/names"
 import { App } from "../App/App"
 
@@ -21,7 +29,7 @@ const filled = (): PatchJSON => {
   return { ...base, size: 8, steps }
 }
 
-const openFrom = async (from: PatchJSON, step: number) => {
+const start = (from: PatchJSON) => {
   rootStore = new RootStore({
     requestMIDIAccess: null,
     ticker: new ManualTicker(),
@@ -29,14 +37,35 @@ const openFrom = async (from: PatchJSON, step: number) => {
   })
   rootStore.sequencerStore.patch = from
   render(<App rootStore={rootStore} />)
-  fireEvent.contextMenu(screen.getByRole("button", { name: stepName(step) }))
-  const item = screen.getByRole("menuitem", {
-    name: "Insert chord progression…",
-  })
+}
+
+const step = (number: number) =>
+  screen.getByRole("button", { name: stepName(number) })
+
+const openDialog = async (item: () => HTMLElement) => {
+  const chosen = item()
   await act(async () => {
-    fireEvent.click(item)
+    fireEvent.click(chosen)
   })
   return opened("Insert chord progression")
+}
+
+const fromStepMenu = (number: number) => {
+  fireEvent.contextMenu(step(number))
+  return openDialog(() =>
+    screen.getByRole("menuitem", { name: "Insert chord progression…" }),
+  )
+}
+
+const openFrom = (from: PatchJSON, number: number) => {
+  start(from)
+  return fromStepMenu(number)
+}
+
+// steps 3 to 6 selected, as a click and a shift-click do
+const selectThreeToSix = () => {
+  fireEvent.click(step(3))
+  fireEvent.click(step(6), { shiftKey: true })
 }
 
 const insertButton = (dialog: HTMLElement) =>
@@ -54,7 +83,6 @@ describe("insert chord progression from a step's menu", () => {
     expect(
       within(dialog).queryByRole("spinbutton", { name: "From step" }),
     ).toBeNull()
-    expect(dialog.textContent).toContain("Adds 4 steps")
     expect(dialog.textContent).toContain("Sequence grows to 12 steps.")
     await insert(dialog)
     const after = patch()
@@ -85,7 +113,10 @@ describe("insert chord progression from a step's menu", () => {
   })
 
   it("disables Insert when it wouldn't fit, until a shorter one is chosen", async () => {
-    const before = { ...filled(), size: MAX_STEPS - 3 }
+    const base = filled()
+    const steps = [...base.steps]
+    steps[60] = { ...steps[60], notes: [60] }
+    const before = { ...base, size: MAX_STEPS - 3, steps }
     const dialog = await openFrom(before, 4)
     expect(insertButton(dialog).disabled).toBe(true)
     expect(dialog.textContent).toContain("this needs 4 steps")
@@ -95,6 +126,58 @@ describe("insert chord progression from a step's menu", () => {
       )
     })
     expect(insertButton(dialog).disabled).toBe(false)
+  })
+
+  it("replaces steps 3 to 6 when they are selected, a longer progression growing the sequence", async () => {
+    start(filled())
+    selectThreeToSix()
+    const dialog = await fromStepMenu(4)
+    expect(within(dialog).getByText("Replaces steps 3–6")).toBeTruthy()
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("option", { name: /^Falling eight/ }),
+      )
+    })
+    expect(dialog.textContent).toContain("Sequence grows to 12 steps.")
+    await insert(dialog)
+    expect(patch().size).toBe(12)
+    expect(
+      patch()
+        .steps.slice(10, 12)
+        .map(({ notes }) => notes),
+    ).toEqual([[46], [47]])
+  })
+
+  it("replaces steps 3 to 6 with a shorter progression, shrinking the sequence", async () => {
+    start(filled())
+    selectThreeToSix()
+    const dialog = await fromStepMenu(4)
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("option", { name: /^Dorian vamp/ }),
+      )
+    })
+    expect(dialog.textContent).toContain("Sequence shrinks to 6 steps.")
+    await insert(dialog)
+    expect(patch().size).toBe(6)
+    expect(
+      patch()
+        .steps.slice(4, 6)
+        .map(({ notes }) => notes),
+    ).toEqual([[46], [47]])
+  })
+
+  it("the File menu and the step menu give the same result for the same selection", async () => {
+    start(filled())
+    selectThreeToSix()
+    await insert(await fromStepMenu(4))
+    const byStepMenu = patch()
+    cleanup()
+
+    start(filled())
+    selectThreeToSix()
+    await insert(await openDialog(() => fileItem("Insert chord progression…")))
+    expect(patch()).toEqual(byStepMenu)
   })
 
   it("comes back whole with one undo", async () => {

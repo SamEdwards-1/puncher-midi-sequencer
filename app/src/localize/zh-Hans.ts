@@ -419,12 +419,12 @@ const zhHans: Translation = {
   "sequencer-chord-import-whole-chord": "为整个和弦开启声部",
   "sequencer-chord-import-import": "插入",
   "sequencer-chord-import-after": "第 {step} 步之后",
-  "sequencer-chord-import-summary-insert":
-    "增加 {count} 步 · 每步 {notes} 个音符 · 每个 {pace}",
+  "sequencer-chord-import-at-start": "开头",
+  "sequencer-chord-import-stays": "序列保持 {count} 步。",
+  "sequencer-chord-import-shrinks": "序列缩短到 {count} 步。",
   "sequencer-chord-import-no-room": "空间不足:需要 {count} 步,只剩 {room} 步。",
-  "sequencer-chord-import-summary":
-    "填充第 {from}–{to} 步 · 每步 {notes} 个音符 · 每个 {pace}",
-  "sequencer-chord-import-replaces": "将替换 {count} 步上的音符。",
+  "sequencer-chord-import-summary": "每步 {notes} 个音符 · 每个 {pace}",
+  "sequencer-chord-import-replaces": "替换第 {from}–{to} 步",
   "sequencer-chord-import-scale-becomes": "音阶变为 {scale}。",
   "sequencer-chord-import-scale-cleared":
     "音阶将被清除:这些和弦无法放入同一音阶。",

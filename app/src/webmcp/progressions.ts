@@ -11,7 +11,6 @@ import {
   ChordVoicing,
   chordImportDefaults,
   chordImportPlan,
-  chordImportStepLimit,
   chordProgression,
   importChordProgression,
   MAX_STEPS,
@@ -55,8 +54,8 @@ const IMPORT = object(
     key: text(
       "The key note, a note name without an octave, such as C#; the patch's tonic, or C, unless given",
     ),
-    from_step: integer(
-      "The step the first chord goes on, from 1; no further than the step after the sequence's last, and where the whole progression still fits. The step after the last holding notes unless given",
+    after_step: integer(
+      "The step it goes in after, from 1, later steps moving along. The step selected unless given",
       1,
       MAX_STEPS,
     ),
@@ -106,7 +105,7 @@ const readVoicing = (value: unknown): ChordVoicing => {
   return value as ChordVoicing
 }
 
-export const progressionTools = ({ stores, edit }: ToolContext) => {
+export const progressionTools = ({ stores, view, edit }: ToolContext) => {
   const { sequencerStore, recorder, history } = stores
 
   return [
@@ -134,28 +133,21 @@ export const progressionTools = ({ stores, edit }: ToolContext) => {
       name: "import_chord_progression",
       title: "Import a chord progression",
       description:
-        "Writes a chord progression into the steps, as File → Insert chord progression… does: one chord to a step, replacing those steps' notes and making them play, keeping their jumps and envelopes. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps already held notes (replaced), and whether there is anything to undo.",
+        "Inserts a chord progression, as File → Insert chord progression… does: one new step to a chord, later steps moving along with the jumps that lead to them, so no notes are replaced. The sequence grows by that many steps. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps it replaced that held notes (replaced), and whether there is anything to undo.",
       input: IMPORT,
       run: (input) => {
         const patch = sequencerStore.patch
         const progression = readProgression(input.progression)
-        const defaults = chordImportDefaults(patch, progression.id)
-        const limit = chordImportStepLimit(
-          patch,
-          progressionChords(progression).length,
-        )
-        if (present(input.from_step)) {
-          // read against the limit: the command would bring it back instead
-          readNumber(input.from_step, "from_step", 1, limit + 1)
-        }
+        const defaults = chordImportDefaults(patch)
+        const after = present(input.after_step)
+          ? readNumber(input.after_step, "after_step", 1, patch.size) - 1
+          : view.selectedStep()
         const options: ChordImportOptions = {
           ...defaults,
           progression: progression.id,
+          selection: [after],
           ...(present(input.key) && {
             tonic: readTonicName(input.key, "key"),
-          }),
-          ...(present(input.from_step) && {
-            fromStep: Number(input.from_step) - 1,
           }),
           ...(present(input.notes_per_step) && {
             notesPerStep: readNumber(
@@ -179,6 +171,11 @@ export const progressionTools = ({ stores, edit }: ToolContext) => {
         const plan = chordImportPlan(patch, options)
         if (plan === null) {
           throw new InputError(`There is no progression ${progression.id}`)
+        }
+        if (!plan.fits) {
+          throw new InputError(
+            `${progression.id} needs ${plan.steps.length} steps and the patch has ${MAX_STEPS - patch.size} left`,
+          )
         }
         recorder.setRecording(false)
         edit(importChordProgression(sequencerStore.patch, options))

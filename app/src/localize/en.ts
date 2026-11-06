@@ -442,14 +442,14 @@ const en = {
   "sequencer-chord-import-whole-chord": "Turn on voices for the whole chord",
   "sequencer-chord-import-import": "Insert",
   "sequencer-chord-import-after": "After step {step}",
-  "sequencer-chord-import-summary-insert":
-    "Adds {count, plural, one {# step} other {# steps}} · {notes, plural, one {# note} other {# notes}} per step · {pace} each",
+  "sequencer-chord-import-at-start": "At the start",
+  "sequencer-chord-import-stays": "Sequence stays at {count} steps.",
+  "sequencer-chord-import-shrinks": "Sequence shrinks to {count} steps.",
   "sequencer-chord-import-no-room":
     "No room: this needs {count} steps and the patch has {room} left.",
   "sequencer-chord-import-summary":
-    "Fills steps {from}–{to} · {notes, plural, one {# note} other {# notes}} per step · {pace} each",
-  "sequencer-chord-import-replaces":
-    "Replaces the notes on {count, plural, one {# step} other {# steps}}.",
+    "{notes, plural, one {# note} other {# notes}} per step · {pace} each",
+  "sequencer-chord-import-replaces": "Replaces steps {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Scale becomes {scale}.",
   "sequencer-chord-import-scale-cleared":
     "Scale is cleared: these chords don't fit one scale.",

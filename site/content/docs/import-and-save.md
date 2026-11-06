@@ -38,18 +38,15 @@ Choose **File → Insert chord progression…** to give a sequence a harmonic st
 Notes go on steps, not on a voice: each chord fills one step, and the voices choose from its notes by their [rule](/docs/voices#note-rules). Reach for the rules and [rhythm presets](/docs/voices#rhythm-presets) next, to turn the chords into arpeggios or a bass line.
 
 - **Key** starts at the patch's tonic, or C. Whether the chords are major or minor comes from the progression.
-- **From step** starts after the last step holding notes. It can't go past the end of the sequence, or so far that the progression stops fitting.
 - **Notes a step** gives each chord that many different notes, and becomes the patch's **Notes per step**: 1 is the root, 2 adds the third, 3 adds the fifth (a seventh chord takes its seventh instead), and 4 adds the seventh, or a triad's lowest note an octave up.
 - **Voicing**: **Smooth** takes each chord in the inversion that moves least from the one before. **Root position** keeps the root lowest, so chords jump but voice 1 plays a bass line.
 - **Octave** sets the key note's octave. Lowest notes stay near the key note, so a long progression doesn't climb.
 - **Each chord lasts** sets the sequencer's pace, because at an 8th chords flash by. Pace belongs to the whole sequence, so with notes already there it starts at the current pace, and otherwise at 1 Bar.
 - **Turn on voices for the whole chord** enables voices 1 up to the note count with the Nth rule, so each plays its own note. It starts ticked only for an empty sequence.
 
-Written steps lose their notes and play, even if they were rests or skips, but keep their jumps and CC envelopes. Other steps are untouched. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. A progression's [scale](/docs/scales#scale-fit) may change too; the dialog says so first.
+**Insert chord progression…** is on the **File** menu and on a step's right-click menu, and both follow the selection. With one step selected it goes in straight after it, and later steps move along with the jumps that lead to them, so no notes are replaced. With several selected it replaces them: it goes where the first was, and later steps move to fit, so the sequence shrinks if the progression is shorter. This works after the grid's last step too, and a sequence can grow from any of these, even an empty one. The dialog says where it will go and what happens to the length. If the result would have too many steps, it says so and **Insert** is off until you choose a shorter progression. A new chord step plays and has no jump or CC envelopes of its own.
 
 Click a chord in the strip to hear it, or press **Play** to go through them all, as they would sound. Both are off while the sequence plays.
-
-Right-click a step and choose **Insert chord progression…** to put one in straight after it, or after the last of several selected steps. Later steps move along to make room, with the jumps that lead to them, so no notes are replaced, and it works after the grid's last step too. The dialog then shows where it goes in place of **From step**, and says how many steps it adds. If the patch has too few steps left, it says so and **Insert** is off until you choose a shorter progression. From the **File** menu nothing moves: it fills the steps from **From step**, replacing notes already there, and adds only what it needs.
 
 ![The chord progression dialog at Pop axis in C, with the chord strip and what the insert will do.](/screenshots/chord-progression.png)
 

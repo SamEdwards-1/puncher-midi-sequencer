@@ -446,14 +446,14 @@ const fr: Translation = {
   "sequencer-chord-import-whole-chord": "Activer des voix pour tout l'accord",
   "sequencer-chord-import-import": "Insérer",
   "sequencer-chord-import-after": "Après le pas {step}",
-  "sequencer-chord-import-summary-insert":
-    "Ajoute {count, plural, one {# pas} other {# pas}} · {notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
+  "sequencer-chord-import-at-start": "Au début",
+  "sequencer-chord-import-stays": "La séquence reste à {count} pas.",
+  "sequencer-chord-import-shrinks": "La séquence passe à {count} pas.",
   "sequencer-chord-import-no-room":
     "Pas assez de place : il faut {count} pas et il en reste {room}.",
   "sequencer-chord-import-summary":
-    "Remplit les pas {from}–{to} · {notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
-  "sequencer-chord-import-replaces":
-    "Remplace les notes de {count, plural, one {# pas} other {# pas}}.",
+    "{notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
+  "sequencer-chord-import-replaces": "Remplace les pas {from}–{to}",
   "sequencer-chord-import-scale-becomes": "La gamme devient {scale}.",
   "sequencer-chord-import-scale-cleared":
     "La gamme est retirée : ces accords ne tiennent pas dans une seule gamme.",

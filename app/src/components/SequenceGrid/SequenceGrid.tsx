@@ -560,8 +560,7 @@ export const SequenceGrid: FC<{
 
   // where a right-click opened the menu of the steps selected
   const [menu, setMenu] = useState<Point | null>(null)
-  // the step a chord progression is going in after, while its dialog is open
-  const [chordsAfter, setChordsAfter] = useState<number | null>(null)
+  const [insertingChords, setInsertingChords] = useState(false)
   // A step held on a touch screen opens it there, as a right-click does;
   // iOS has no context menu for it. A finger can't drag a step out of the
   // browser as MIDI, so where the pointer is one the steps aren't
@@ -1220,12 +1219,12 @@ export const SequenceGrid: FC<{
         <StepMenu
           at={menu}
           onClose={() => setMenu(null)}
-          onInsertChords={setChordsAfter}
+          onInsertChords={() => setInsertingChords(true)}
         />
       )}
       <InsertChordsDialog
-        after={chordsAfter}
-        onClose={() => setChordsAfter(null)}
+        open={insertingChords}
+        onClose={() => setInsertingChords(false)}
       />
     </Panel>
   )

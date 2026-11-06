@@ -137,26 +137,39 @@ describe("chord progressions", () => {
     expect(patch()).toBe(before)
   })
 
-  it("a from_step that would cut the progression is refused, not cut short", async () => {
-    start({ ...createDefaultPatch(), size: 64 })
+  it("a progression too long for the room left is refused, not cut short", async () => {
+    const crowded = { ...createDefaultPatch(), size: 62 }
+    crowded.steps = crowded.steps.map((step, index) =>
+      index === 61 ? { ...step, notes: [60] } : step,
+    )
+    start(crowded)
     const before = patch()
     const { error } = await call("import_chord_progression", {
       progression: "pop-axis",
-      from_step: 62,
     })
-    expect(error).toContain("from 1 to 61")
+    expect(error).toContain("needs 4 steps")
     expect(patch()).toBe(before)
   })
 
-  it("a from_step past the sequence's end is refused, not bringing hidden notes in", async () => {
+  it("an after_step past the sequence's end is refused", async () => {
     start({ ...createDefaultPatch(), size: 8 })
     const before = patch()
     const { error } = await call("import_chord_progression", {
       progression: "pop-axis",
-      from_step: 10,
+      after_step: 9,
     })
-    expect(error).toContain("from 1 to 9")
+    expect(error).toContain("from 1 to 8")
     expect(patch()).toBe(before)
+  })
+
+  it("a caller naming a step gets an insert after it", async () => {
+    start({ ...createDefaultPatch(), size: 16 })
+    const { steps } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      after_step: 4,
+    })
+    expect(steps[0].step).toBe(5)
+    expect(patch().size).toBe(20)
   })
 
   it("an import from a tool is one undo, ends a take, and says what it wrote", async () => {
@@ -171,7 +184,7 @@ describe("chord progressions", () => {
     })
     expect(rootStore.recorder.isRecording).toBe(false)
     expect(result.steps[0]).toEqual({
-      step: 1,
+      step: 2,
       chord: "D",
       notes: ["D4", "F#4", "A4"],
     })

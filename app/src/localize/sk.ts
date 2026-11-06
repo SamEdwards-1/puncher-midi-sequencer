@@ -446,14 +446,14 @@ const sk: Translation = {
   "sequencer-chord-import-whole-chord": "Zapnúť hlasy pre celý akord",
   "sequencer-chord-import-import": "Vložiť",
   "sequencer-chord-import-after": "Za krok {step}",
-  "sequencer-chord-import-summary-insert":
-    "Pridá {count, plural, one {# krok} few {# kroky} other {# krokov}} · {notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
+  "sequencer-chord-import-at-start": "Na začiatku",
+  "sequencer-chord-import-stays": "Sekvencia zostane na {count} krokoch.",
+  "sequencer-chord-import-shrinks": "Sekvencia sa skráti na {count} krokov.",
   "sequencer-chord-import-no-room":
     "Nie je miesto: treba {count} krokov a zostáva {room}.",
   "sequencer-chord-import-summary":
-    "Vyplní kroky {from}–{to} · {notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
-  "sequencer-chord-import-replaces":
-    "Nahradí noty na {count, plural, one {# kroku} other {# krokoch}}.",
+    "{notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
+  "sequencer-chord-import-replaces": "Nahradí kroky {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Stupnica bude {scale}.",
   "sequencer-chord-import-scale-cleared":
     "Stupnica sa zruší: tieto akordy sa nezmestia do jednej stupnice.",
