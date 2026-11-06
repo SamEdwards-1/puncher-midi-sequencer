@@ -235,14 +235,14 @@ describe("a group's menu", () => {
     expect(clear()).toBeEnabled()
   })
 
-  it("has nothing to copy or delete on an empty step, unless it is a rest", () => {
+  it("has nothing to copy on an empty step, unless it is a rest", () => {
     setup()
     const item = (name: string) =>
       within(screen.getByRole("menu")).getByRole("menuitem", { name })
     // step 10 holds nothing, and nothing is between notes
     fireEvent.contextMenu(step(10))
     expect(item("Copy")).toBeDisabled()
-    expect(item("Delete")).toBeDisabled()
+    expect(item("Delete")).toBeEnabled()
     expect(item("Convert to rest")).toBeEnabled()
     expect(item("Insert before")).toBeEnabled()
     fireEvent.keyDown(window, { key: "Escape" })
@@ -470,5 +470,50 @@ describe("the grid from the keyboard", () => {
 
     fireEvent.keyDown(step(5), { key: "Home" })
     expect(selected()).toEqual([1])
+  })
+})
+
+describe("Delete and Backspace in the grid", () => {
+  const size = () => patch().size
+  const press = (number: number, key = "Delete") =>
+    fireEvent.keyDown(step(number), { key })
+  const selectLast = (from: number) => {
+    // the last step is step `size`; Shift-click reaches it from `from`
+    fireEvent.click(step(from))
+    shiftClick(size())
+  }
+
+  it("removes steps before the end and shortens the sequence, as one undo", () => {
+    setup()
+    fireEvent.click(step(2))
+    shiftClick(3)
+    press(2)
+    expect(notes().slice(0, 5)).toEqual([60, 63, 64, 65, 66])
+    expect(size()).toBe(62)
+    // the selection is the step now where the first removed one was
+    expect(selected()).toEqual([2])
+
+    rootStore.history.undo()
+    expect(notes().slice(0, 5)).toEqual([60, 61, 62, 63, 64])
+    expect(size()).toBe(64)
+  })
+
+  it("clears steps at the end and keeps the length, with Backspace too", () => {
+    setup()
+    rootStore.sequencerStore.patch = setStepNotes(patch(), 63, [90])
+    selectLast(64)
+    press(64, "Backspace")
+    expect(patch().steps[63].notes).toEqual([])
+    expect(size()).toBe(64)
+  })
+
+  it("leaves the steps alone when Delete is typed in a text field", () => {
+    setup()
+    const field = document.createElement("input")
+    document.body.append(field)
+    fireEvent.keyDown(field, { key: "Delete" })
+    expect(size()).toBe(64)
+    expect(notes().slice(0, 4)).toEqual([60, 61, 62, 63])
+    field.remove()
   })
 })

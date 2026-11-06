@@ -13,6 +13,7 @@ import {
   useState,
 } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useSelectionActions } from "../../actions/selection"
 import { jumpLetter, StepPad } from "../../design-system/SequencerPrimitives"
 import { useAuditioned } from "../../hooks/useAuditioned"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
@@ -473,6 +474,7 @@ export const SequenceGrid: FC<{
   const [selected, setSelected] = useSelectedStep()
   const selectThrough = useSelectThrough()
   const selectGroup = useSelectGroup()
+  const selection = useSelectionActions()
   const collapseSelection = useCollapseSelection()
   const group = useStepSelection(size)
   const grouped = useMemo(() => new Set(group), [group])
@@ -526,6 +528,19 @@ export const SequenceGrid: FC<{
    */
   const onStepKey = (index: number, event: KeyboardEvent<HTMLElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) {
+      return
+    }
+    // The same as the step menu's Delete. Only a step in the grid gets here,
+    // so Delete in a text field or the envelope editor never reaches it.
+    if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault()
+      selection.remove()
+      // the step focused may be gone; focus follows the grid's tab stop
+      requestAnimationFrame(() =>
+        grid.current
+          ?.querySelector<HTMLElement>('[data-step-index][tabindex="0"]')
+          ?.focus(),
+      )
       return
     }
     const next =
