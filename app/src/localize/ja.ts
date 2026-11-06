@@ -219,10 +219,6 @@ const ja: Translation = {
   "sequencer-modulation-from": "開始値",
   "sequencer-modulation-to": "終了値",
   "sequencer-modulation-values": "{count} 段階",
-  "sequencer-modulation-hint":
-    "この CC のエンベロープがあるステップでは、再生中にこの設定が変わります。それ以外のステップでは、この欄自体の値が使われます。エンベロープの値は「開始値」から「終了値」までの範囲に対応します。",
-  "sequencer-modulation-action-hint":
-    "この CC のエンベロープがあるステップでは、ボタンの状態にかかわらずアクションをオン/オフします。「ホールド」と「フリップ」はステップの終わりに、「同期」はステップの開始時に、「移調」は各ノートで切り替わります。それ以外のステップではボタンの状態に従います。",
   "sequencer-modulation-taken":
     "CC {cc}: すでに {target} をモジュレーションしています",
   "sequencer-modulation-on-steps":

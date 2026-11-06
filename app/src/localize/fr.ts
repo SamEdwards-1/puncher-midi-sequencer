@@ -225,10 +225,6 @@ const fr: Translation = {
   "sequencer-modulation-to": "À",
   "sequencer-modulation-values":
     "{count, plural, one {# valeur} other {# valeurs}}",
-  "sequencer-modulation-hint":
-    "Un pas doté d’une enveloppe pour ce CC règle ce paramètre pendant qu’il joue ; tout autre pas garde la valeur propre du champ. Les valeurs de l’enveloppe sont celles comprises entre De et À.",
-  "sequencer-modulation-action-hint":
-    "Un pas doté d’une enveloppe pour ce CC active ou désactive l’action, quel que soit l’état de son bouton : Maintenir et Retourner à la fin du pas, Sync à son arrivée, Transposer à chaque note. Tout autre pas s’en remet au bouton.",
   "sequencer-modulation-taken": "CC {cc} : module déjà {target}",
   "sequencer-modulation-on-steps": "CC {cc} : déjà présent sur {count} pas",
   "sequencer-modulation-on":

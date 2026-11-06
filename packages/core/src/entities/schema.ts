@@ -1,5 +1,10 @@
 import { bySlot, CUSTOM_PRESET_IDS, presetNameOf } from "./customPresets"
-import { choiceIndex, modulationChoices, sameTarget } from "./modulation"
+import {
+  choiceIndex,
+  modulationChoices,
+  risingModulation,
+  sameTarget,
+} from "./modulation"
 import { MAX_PACE_BEATS, migratePace, PACE_BEATS, PaceId } from "./paces"
 import { normalizeSteps, SCALE_FITS, ScaleJSON } from "./scale"
 import {
@@ -297,7 +302,10 @@ const ModulationValueSchema: Check<ModulationValue> = union(
  * offers, say — as the setting's first or last value. A Preset range's ends
  * are preset ids, a custom preset's slot among them: every slot is one of
  * Preset's choices whether the patch holds it or not (customPresets.ts), so
- * a range ending on one survives the load.
+ * a range ending on one survives the load. From is always the low end by
+ * here: a file saved before version 12 had its falling ranges turned over,
+ * envelopes and all, before this check (renames.ts), so a pair still the
+ * wrong way round is a file edited by hand, and only its ends are swapped.
  */
 export const ModulationSchema: Check<ModulationJSON> = after(
   object({
@@ -312,11 +320,11 @@ export const ModulationSchema: Check<ModulationJSON> = after(
       const at = choiceIndex(choices, value)
       return at === -1 ? otherwise : choices[at]
     }
-    return {
+    return risingModulation({
       ...modulation,
       from: read(modulation.from, choices[0]),
       to: read(modulation.to, choices[choices.length - 1]),
-    }
+    })
   },
 )
 

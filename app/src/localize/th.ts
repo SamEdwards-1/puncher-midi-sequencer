@@ -215,10 +215,6 @@ const th: Translation = {
   "sequencer-modulation-from": "จาก",
   "sequencer-modulation-to": "ถึง",
   "sequencer-modulation-values": "{count} ค่า",
-  "sequencer-modulation-hint":
-    "สเต็ปที่มีเอนเวโลปของ CC นี้จะปรับค่านี้ขณะเล่น ส่วนสเต็ปอื่นทั้งหมดจะใช้ค่าที่ตั้งไว้ตามปกติ ค่าของเอนเวโลปคือค่าระหว่าง “จาก” และ “ถึง”",
-  "sequencer-modulation-action-hint":
-    "สเต็ปที่มีเอนเวโลปของ CC นี้จะเปิดหรือปิดแอ็กชันโดยไม่สนสถานะของปุ่ม: “ค้าง” และ “พลิก” เมื่อสเต็ปจบ “ซิงค์” เมื่อสเต็ปเริ่ม “ย้ายคีย์” ที่โน้ตแต่ละตัว ส่วนสเต็ปอื่นจะเป็นไปตามปุ่ม",
   "sequencer-modulation-taken": "CC {cc}: โมดูเลต {target} อยู่แล้ว",
   "sequencer-modulation-on-steps": "CC {cc}: มีอยู่แล้วใน {count} สเต็ป",
   "sequencer-modulation-on": "ใช้ในสเต็ป {steps}",

@@ -81,10 +81,10 @@ describe("modulation as the sequence plays", () => {
       {
         target: { kind: "voice", voice: 0, setting: "pace" },
         cc: 3,
-        from: "4th",
-        to: "8th",
+        from: "8th",
+        to: "4th",
       },
-      [0, at(127)],
+      [0, at(0)],
     )
     const notes = noteOns(play(patch, 7.9))
     // eighths on the first step, quarters on the second
@@ -224,10 +224,10 @@ describe("modulation as the sequence plays", () => {
       {
         target: { kind: "sequencer", setting: "pace" },
         cc: 3,
-        from: "1bar",
-        to: "4th",
+        from: "4th",
+        to: "1bar",
       },
-      [0, at(127)],
+      [0, at(0)],
     )
     // a quarter for the first step, a bar for the second, then round again
     expect(stepBeats(play(patch, 6))).toEqual([0, 1, 5, 6])
@@ -356,13 +356,13 @@ describe("a step's length where the sequencer's pace is modulated", () => {
           {
             target: { kind: "sequencer", setting: "pace" },
             cc: 3,
-            from: "1bar",
-            to: "4th",
+            from: "4th",
+            to: "1bar",
           },
         ],
       },
       1,
-      { cc: 3, channel: 1, points: [{ time: 0, value: 0 }] },
+      { cc: 3, channel: 1, points: [{ time: 0, value: 127 }] },
     )
   })
 
