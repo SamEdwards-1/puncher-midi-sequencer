@@ -579,7 +579,7 @@ describe("modulating an action", () => {
     expect(gear("Actions · Flip")).toHaveAttribute("data-modulated", "true")
   })
 
-  it("keeps a modulated gear from fading into the page: the voice's colour, or the selected step's", () => {
+  it("keeps a modulated gear from fading into the page, in the theme's selected step ring on every target", () => {
     setup((each) => ({
       ...each,
       modulations: [
@@ -603,9 +603,11 @@ describe("modulating an action", () => {
         },
       ],
     }))
-    // the colours count from 0: Voice 1's is voice-0
-    expect(gear("Voice 1 · Rule").style.color).toBe("var(--midiseq-voice-0)")
-    for (const name of ["Sequencer · Pace", "Actions · Flip"]) {
+    for (const name of [
+      "Voice 1 · Rule",
+      "Sequencer · Pace",
+      "Actions · Flip",
+    ]) {
       expect(gear(name).style.color).toBe(
         "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))",
       )
@@ -629,7 +631,9 @@ describe("modulating an action", () => {
     const name = (setting: string) =>
       gear(setting).previousElementSibling as HTMLElement
     expect(name("Voice 1 · Rule")).toHaveTextContent("Rule")
-    expect(name("Voice 1 · Rule").style.color).toBe("var(--midiseq-voice-0)")
+    expect(name("Voice 1 · Rule").style.color).toBe(
+      gear("Voice 1 · Rule").style.color,
+    )
     expect(name("Voice 1 · Pace")).toHaveTextContent("Pace")
     expect(name("Voice 1 · Pace").style.color).toBe("")
     expect(name("Sequencer · Pace")).toHaveTextContent("Pace")
