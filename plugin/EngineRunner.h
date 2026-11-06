@@ -140,6 +140,8 @@ struct MidiOut
   uint8_t status;  // channel in the low nibble
   uint8_t data1;
   uint8_t data2;
+  // virtual-port experiment (VirtualPorts.h): bit v = voice port v + 1
+  uint8_t voicePorts = 0;
 };
 
 /**
@@ -729,6 +731,12 @@ private:
   uint64_t mOnSample[16][128] = {};     // where its last note-on went, on mClock
   uint64_t mClock = 0;                  // samples processed: this block's offset 0
   uint16_t mUsedChannels = 0;           // channels sent on since the last panic
+  // virtual-port experiment: a note-off goes to its note-on's voice port, so no
+  // port holds a note; a CC, which belongs to a channel, to the port of every
+  // voice now on that channel (what SetVoiceFilter gives a voice output)
+  uint8_t mPushPorts = 0;               // the voice of the event Emit is writing
+  uint8_t mNotePorts[16][128] = {};
+  uint8_t mChannelPorts[16] = {};
   uint16_t mAllNotesOffOwed = 0;        // channels whose panic CC 123 didn't fit yet
   uint32_t mVoiceDots = 0xFFFFFFFFu;
   uint32_t mPlayingDots = 0xFFFFFFFFu;

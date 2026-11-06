@@ -392,6 +392,10 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           // saved state (#429)
                           "bridgeRestores", "stateRestores", "stateRestoreFailures",
                           "runtimeExports", "restoresAdopted",
+                          // the virtual-port experiment (plugin/VirtualPorts.h)
+                          "vportsDriverFound", "vportsDriverMissing", "vportsHeldHere", "vportsHeldElsewhere",
+                          "vportsOpened", "vportsDrops", "vportsSent0", "vportsSent1", "vportsSent2",
+                          "vportsSent3", "vportsSent4",
                           // EngineRunner (#427)
                           "sounding", "starts", "restartsUnseeded", "seeks",
                           "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",

@@ -55,6 +55,7 @@
 #include "VoiceLinks.h"
 #ifndef PUNCHER_RELEASE_BUILD
 #include "TestGenerator.h"
+#include "VirtualPorts.h"  // experiment, never in a release: see its header
 #endif
 
 #include <atomic>
@@ -226,6 +227,11 @@ private:
   // Declared before mBridge, which holds pointers to them.
   puncher::EngineRunner mRunner;
   puncher::AuditionSound mAuditionSound;  // #466
+#ifndef PUNCHER_RELEASE_BUILD
+  // Experiment: OS virtual MIDI ports, one combined and one per voice
+  puncher::VirtualPorts mVirtualPorts;
+  uint64_t mLastPortsTryMs = 0;
+#endif
 
   // process thread only
   bool mPlayingThisBlock = false;
@@ -233,6 +239,9 @@ private:
   puncher::HostTime mHostTime;      // this block's ProcessContext, from process()
   bool mOfflineThisBlock = false;
   bool mBlockRan = false;           // ProcessBlock ran in this process() (not bypassed)
+#ifndef PUNCHER_RELEASE_BUILD
+  bool mPortsThisBlock = false;     // a main in real time feeds the virtual ports
+#endif
   int64_t mLastProcessUs = 0;       // steady-clock us of the last process() (#466)
 #ifndef PUNCHER_RELEASE_BUILD
   bool mGeneratorActive = true;     // until the engine takes over

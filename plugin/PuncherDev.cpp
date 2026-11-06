@@ -294,6 +294,11 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   mTempoThisBlock = 0.;
   mHostTime = puncher::HostTime{};
   mOfflineThisBlock = data.processMode == Steinberg::Vst::kOffline;
+#ifndef PUNCHER_RELEASE_BUILD
+  // an export runs faster than real time: nothing for a live port to pace
+  mPortsThisBlock = !mBlockOutput && !mOfflineThisBlock;
+  if (mPortsThisBlock) mVirtualPorts.BeginBlock(mSampleRate.load(std::memory_order_relaxed));
+#endif
   mStats.offline.store(mOfflineThisBlock, std::memory_order_relaxed);
   if (!ctx)
   {
@@ -407,6 +412,9 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
       e.noteOff.noteId = -1;
       data.outputEvents->addEvent(e);
       mStats.notesOff.fetch_add(1, std::memory_order_relaxed);
+#ifndef PUNCHER_RELEASE_BUILD
+      if (mPortsThisBlock) mVirtualPorts.Push(out[i].offset, out[i].status, out[i].data1, out[i].data2, out[i].voicePorts);
+#endif
     }
   }
   // Bypassed, an audition's sound still fades rather than stopping dead
@@ -520,6 +528,9 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
     // IMidiQueue::Add keeps the queue sorted by offset
     IMidiMsg msg(e.offset, e.status, e.data1, e.data2);
     SendMidiMsg(msg);
+#ifndef PUNCHER_RELEASE_BUILD
+    if (mPortsThisBlock) mVirtualPorts.Push(e.offset, e.status, e.data1, e.data2, e.voicePorts);
+#endif
     switch (e.status & 0xF0)
     {
       case 0x90: mStats.notesOn.fetch_add(1, std::memory_order_relaxed); break;
@@ -574,6 +585,10 @@ void PuncherDev::OnActivate(bool active)
   // a plug-in that is never processed again.
   if (active)
   {
+#ifndef PUNCHER_RELEASE_BUILD
+    // not the constructor: a host's scan makes instances it never activates
+    if (!IsVoiceOutput()) mVirtualPorts.TryOpen();
+#endif
     mResetPending.store(true, std::memory_order_release);
     mAuditionCutPending.store(true, std::memory_order_release);
     mRunner.RequestReset(GetSampleRate());
@@ -666,6 +681,9 @@ void PuncherDev::SetRole(bool voiceOutput, int main, int voice)
       links::AddOutput(&mOutputLink);
       mVoiceRunnerLive.store(mVoiceRunner.get(), std::memory_order_release);
     }
+#ifndef PUNCHER_RELEASE_BUILD
+    mVirtualPorts.Close();  // only a main holds the ports; another main can claim them
+#endif
     if (mMainOwner)
     {
       // no output may link to an output: stop being a main first
@@ -985,6 +1003,9 @@ std::string PuncherDev::ReportText() const
     line += c;
   }
   out += line + "\n";
+#ifndef PUNCHER_RELEASE_BUILD
+  out += mVirtualPorts.ReportLines();
+#endif
   return out;
 }
 
@@ -1081,6 +1102,15 @@ void PuncherDev::OnIdle()
         {"outboxDropped", static_cast<double>(mOutbox.Dropped())},
       }));
     }
+  }
+#endif
+#ifndef PUNCHER_RELEASE_BUILD
+  // the instance holding the ports went away, or a main was a voice output when
+  // it activated; every 5 s because a name another process holds may come free
+  if (!IsVoiceOutput() && !mVirtualPorts.IsOpen() && !mVirtualPorts.WontOpen() && now - mLastPortsTryMs >= 5000)
+  {
+    mLastPortsTryMs = now;
+    mVirtualPorts.TryOpen();
   }
 #endif
   if (now - mLastReportMs >= 1000)
@@ -1583,6 +1613,19 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
                   static_cast<int64>(mRunner.Stats().runtimeExports.load(std::memory_order_relaxed)));
     attrs->setInt("restoresAdopted",
                   static_cast<int64>(mRunner.Stats().restoresAdopted.load(std::memory_order_relaxed)));
+#ifndef PUNCHER_RELEASE_BUILD
+    {
+      const auto ports = mVirtualPorts.GetStatus();
+      attrs->setInt("vportsDriverFound", ports.driver == puncher::VirtualPorts::Driver::Found ? 1 : 0);
+      attrs->setInt("vportsDriverMissing", ports.driver == puncher::VirtualPorts::Driver::Missing ? 1 : 0);
+      attrs->setInt("vportsHeldHere", ports.holder == puncher::VirtualPorts::Holder::ThisInstance ? 1 : 0);
+      attrs->setInt("vportsHeldElsewhere", ports.holder == puncher::VirtualPorts::Holder::OtherInstance ? 1 : 0);
+      attrs->setInt("vportsOpened", ports.opened);
+      attrs->setInt("vportsDrops", static_cast<int64>(ports.drops));
+      for (int p = 0; p < puncher::VirtualPorts::kPorts; p++)
+        attrs->setInt(("vportsSent" + std::to_string(p)).c_str(), static_cast<int64>(ports.sent[p]));
+    }
+#endif
     attrs->setInt("webviewsOpen", mWebViewsOpen);
     attrs->setInt("webviewsOpened", mWebViewsOpened);
     // a stalled editor (#431 stress): scripts the webview hasn't finished,

@@ -143,6 +143,16 @@ int main(int argc, char** argv)
     return 2;
   }
   setvbuf(stdout, nullptr, _IONBF, 0);
+  // The virtual-port experiment's timing tools (VirtualPortChecks.cpp)
+  if (std::string(argv[1]) == "--port-read") return PortRead(argc, argv);
+  if (std::string(argv[1]) == "--port-drive")
+  {
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    return PortDrive(argc, argv);
+  }
+  // Off for every check but RunVirtualPortChecks: an instance that opens ports
+  // changes the OS device list under whatever else is running (Live, say).
+  SetEnvironmentVariableA("PUNCHER_VIRTUAL_PORTS", "0");
   // WebView2 (the editor cycles) needs an STA thread with a message pump
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
   // The #422 test generator is a dev switch since #427 (PuncherDev.h); the
@@ -315,6 +325,7 @@ int main(int argc, char** argv)
     RunOwnPlayChecks(*module, host, argv[3], documents);
     RunParameterChecks(*module, host, argv[3], documents);
     RunVoiceOutputChecks(*module, host, argv[3], documents);
+    RunVirtualPortChecks(*module, host, argv[3], documents);
     RunAuditionChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }

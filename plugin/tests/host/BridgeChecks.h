@@ -59,6 +59,13 @@ void RunAuditionChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplic
 void RunVoiceOutputChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                           const char* fixture, const char* documents);
 
+/** The virtual-port experiment, VirtualPortChecks.cpp: its checks, and the timing
+ *  tools behind `HostSmokeTest --port-read` and `--port-drive`. */
+void RunVirtualPortChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                          const char* fixture, const char* documents);
+int PortRead(int argc, char** argv);
+int PortDrive(int argc, char** argv);
+
 /**
  * Runs the bridge checks against two fresh instances from `module`.
  * `fixture` is packages/core/src/wasm/fixtures/native-events-v1.json (real

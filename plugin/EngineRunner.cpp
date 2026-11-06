@@ -1196,6 +1196,13 @@ bool EngineRunner::Defer(const MidiseqEvent& event, bool immediate)
 bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
 {
   const uint8_t channel = static_cast<uint8_t>((e.channel >= 1 && e.channel <= 16 ? e.channel : 1) - 1);
+  mPushPorts = static_cast<uint8_t>(e.voice < 4 ? 1u << e.voice : 0);
+  if (mPushPorts && (e.kind == MIDISEQ_EVENT_NOTE_ON || e.kind == MIDISEQ_EVENT_NOTE_OFF || e.kind == MIDISEQ_EVENT_CC))
+  {
+    // a voice is on one channel: a patch moving it leaves the old one's CCs
+    for (uint8_t& ports : mChannelPorts) ports = static_cast<uint8_t>(ports & ~mPushPorts);
+    mChannelPorts[channel] = static_cast<uint8_t>(mChannelPorts[channel] | mPushPorts);
+  }
   // a voice output (#464): its voice's notes and its channel's CCs only
   if (mFilterVoice >= 0)
   {
@@ -1320,7 +1327,13 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
 void EngineRunner::Push(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2)
 {
   mUsedChannels = static_cast<uint16_t>(mUsedChannels | (1u << (status & 0x0F)));
-  mOut[mOutCount++] = {offset, status, data1, data2};
+  const uint8_t channel = status & 0x0F;
+  uint8_t ports = mChannelPorts[channel];
+  if ((status & 0xF0) == 0x90)
+    ports = mNotePorts[channel][data1 & 127] = mPushPorts;
+  else if ((status & 0xF0) == 0x80)
+    ports = mNotePorts[channel][data1 & 127];
+  mOut[mOutCount++] = {offset, status, data1, data2, ports};
 }
 
 void EngineRunner::SendAllNotesOff(int32_t offset)
@@ -1330,7 +1343,7 @@ void EngineRunner::SendAllNotesOff(int32_t offset)
     if (!(mAllNotesOffOwed & (1u << channel))) continue;
     if (OutFree() <= 0) return;  // the rest at the next block's start
     // straight to the list: not a use of the channel
-    mOut[mOutCount++] = {offset, static_cast<uint8_t>(0xB0 | channel), 123, 0};
+    mOut[mOutCount++] = {offset, static_cast<uint8_t>(0xB0 | channel), 123, 0, mChannelPorts[channel]};
     mAllNotesOffOwed = static_cast<uint16_t>(mAllNotesOffOwed & ~(1u << channel));
     mStats.allNotesOffSent.fetch_add(1, std::memory_order_relaxed);
   }
