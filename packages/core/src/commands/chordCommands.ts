@@ -9,7 +9,12 @@ import {
 import { sequencerScale } from "../entities/modulation"
 import { PaceId } from "../entities/paces"
 import { inScale, ScaleJSON } from "../entities/scale"
-import { MAX_STEPS, PatchJSON, StepIndex } from "../entities/types"
+import {
+  MAX_STEPS,
+  NOTES_PER_STEP,
+  PatchJSON,
+  StepIndex,
+} from "../entities/types"
 
 /**
  * Writing a chord progression into a patch's steps (#478). Everything here
@@ -61,6 +66,34 @@ export const firstFreeStep = (patch: PatchJSON): StepIndex => {
     }
   }
   return 0
+}
+
+/**
+ * What an import starts from, for the dialog and WebMCP alike, so a click and
+ * a call with nothing chosen leave a patch the same. A sequence with notes
+ * keeps its pace and voices, because they retime and rearrange what is there;
+ * an empty one gets a bar a chord and its voices on, so chords sound as chords.
+ * Only steps within the sequence count: hidden ones play no part.
+ */
+export const chordImportDefaults = (
+  patch: PatchJSON,
+  progression: string,
+): Omit<ChordImportOptions, "progression"> => {
+  const found = chordProgression(progression)
+  const length = found === undefined ? 0 : progressionChords(found).length
+  const empty = firstFreeStep(patch) === 0
+  return {
+    tonic: patch.scale?.tonic ?? 0,
+    fromStep: Math.min(
+      firstFreeStep(patch),
+      chordImportStepLimit(patch, length),
+    ),
+    notesPerStep: Math.min(NOTES_PER_STEP, patch.maxNotesPerStep),
+    voicing: "smooth",
+    octave: 4,
+    pace: empty ? "1bar" : patch.pace,
+    wholeChord: empty,
+  }
 }
 
 /**

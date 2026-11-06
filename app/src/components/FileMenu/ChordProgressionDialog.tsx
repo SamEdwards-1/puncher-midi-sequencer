@@ -2,14 +2,13 @@ import {
   Chord,
   ChordImportOptions,
   ChordVoicing,
+  chordImportDefaults,
   chordImportPlan,
   chordImportStepLimit,
   chordName,
   chordProgression,
-  firstFreeStep,
   NOTES_PER_STEP,
   PaceId,
-  PatchJSON,
   parseChord,
   progressionChords,
 } from "@midiseq/core"
@@ -42,10 +41,6 @@ import { useProgressionAudition } from "./useProgressionAudition"
 const MIN_OCTAVE = 2
 const MAX_OCTAVE = 6
 const OFFERED_PACES: PaceId[] = ["2bar", "1bar", "2nd", "4th", "8th"]
-
-// hidden steps don't count: they play no part until the sequence grows
-const holdsNotes = (patch: PatchJSON) =>
-  patch.steps.slice(0, patch.size).some(({ notes }) => notes.length > 0)
 
 // "A minor": a chord's plain root name, then its type as it is said aloud
 const spokenChord = (tonic: number, chord: Chord, say: Format) =>
@@ -119,22 +114,14 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
     const found = chordProgression(id)
     return found === undefined ? 0 : progressionChords(found).length
   }
-  const [tonic, setTonic] = useState(() => patch.scale?.tonic ?? 0)
-  const [fromStep, setFromStep] = useState(() =>
-    Math.min(
-      firstFreeStep(patch),
-      chordImportStepLimit(patch, length(progression)),
-    ),
-  )
-  const [notesPerStep, setNotesPerStep] = useState(() =>
-    Math.min(NOTES_PER_STEP, patch.maxNotesPerStep),
-  )
-  const [voicing, setVoicing] = useState<ChordVoicing>("smooth")
-  const [octave, setOctave] = useState(4)
-  const [pace, setPace] = useState<PaceId>(() =>
-    holdsNotes(patch) ? patch.pace : "1bar",
-  )
-  const [wholeChord, setWholeChord] = useState(() => !holdsNotes(patch))
+  const [defaults] = useState(() => chordImportDefaults(patch, progression))
+  const [tonic, setTonic] = useState(defaults.tonic)
+  const [fromStep, setFromStep] = useState(defaults.fromStep)
+  const [notesPerStep, setNotesPerStep] = useState(defaults.notesPerStep)
+  const [voicing, setVoicing] = useState<ChordVoicing>(defaults.voicing)
+  const [octave, setOctave] = useState(defaults.octave)
+  const [pace, setPace] = useState<PaceId>(defaults.pace)
+  const [wholeChord, setWholeChord] = useState(defaults.wholeChord)
 
   const options: ChordImportOptions = {
     progression,

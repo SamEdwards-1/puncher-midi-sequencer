@@ -8,11 +8,16 @@ import {
   StepJSON,
   VoiceIndex,
 } from "@midiseq/core"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { createElement } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { App } from "../components/App/App"
 import localization, { loadLanguage } from "../localize/localization"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import RootStore from "../stores/RootStore"
+import { opened } from "../test/dialogs"
 import { ManualTicker, noOutputsChosen } from "../test/fakes"
+import { fileItem } from "../test/menus"
 import { describeVoice, soundStatus } from "./describe"
 import {
   ModelContext,
@@ -75,6 +80,110 @@ const start = (from: PatchJSON = createDemoPatch()) => {
 
 beforeEach(() => start())
 
+describe("chord progressions", () => {
+  it("lists every progression with its notation and length", async () => {
+    const { progressions } = await call("list_chord_progressions")
+    expect(progressions).toHaveLength(36)
+    expect(progressions[0]).toEqual({
+      id: "pop-axis",
+      name: "Pop axis",
+      group: "pop",
+      scale: "major",
+      chords: "I V vi IV",
+      steps: 4,
+    })
+  })
+
+  it.each([
+    ["an empty patch", createDefaultPatch],
+    ["a patch with notes", createDemoPatch],
+  ])("an import from a tool and from the dialog leave the same patch: %s", async (_, make) => {
+    const from = make()
+    start(structuredClone(from))
+    await call("import_chord_progression", { progression: "pop-axis" })
+    const byTool = patch()
+
+    start(structuredClone(from))
+    render(createElement(App, { rootStore }))
+    const item = fileItem("Import chord progression…")
+    await act(async () => {
+      fireEvent.click(item)
+    })
+    await opened("Import chord progression")
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Import" }))
+    })
+    expect(patch()).toEqual(byTool)
+    expect(patch()).not.toEqual(from)
+  })
+
+  it("an unknown progression changes nothing and says which ids exist", async () => {
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "wonderwall",
+    })
+    expect(error).toContain("pop-axis")
+    expect(error).toContain("suspended")
+    expect(patch()).toBe(before)
+  })
+
+  it("a key that isn't a note name changes nothing and says which exist", async () => {
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      key: "H",
+    })
+    expect(error).toContain("F#")
+    expect(patch()).toBe(before)
+  })
+
+  it("a from_step that would cut the progression is refused, not cut short", async () => {
+    start({ ...createDefaultPatch(), size: 64 })
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      from_step: 62,
+    })
+    expect(error).toContain("from 1 to 61")
+    expect(patch()).toBe(before)
+  })
+
+  it("a from_step past the sequence's end is refused, not bringing hidden notes in", async () => {
+    start({ ...createDefaultPatch(), size: 8 })
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      from_step: 10,
+    })
+    expect(error).toContain("from 1 to 9")
+    expect(patch()).toBe(before)
+  })
+
+  it("an import from a tool is one undo, ends a take, and says what it wrote", async () => {
+    start(createDefaultPatch())
+    const before = patch()
+    rootStore.recorder.setRecording(true)
+    const result = await call("import_chord_progression", {
+      progression: "pop-axis",
+      key: "D",
+      notes_per_step: 3,
+      voicing: "root",
+    })
+    expect(rootStore.recorder.isRecording).toBe(false)
+    expect(result.steps[0]).toEqual({
+      step: 1,
+      chord: "D",
+      notes: ["D4", "F#4", "A4"],
+    })
+    expect(result.size).toBe(patch().size)
+    expect(result.scale).toBe("D major")
+    expect(result.replaced).toBe(0)
+    expect(result.can_undo).toBe(true)
+    rootStore.history.undo()
+    expect(patch()).toEqual(before)
+  })
+})
+
 describe("the tools", () => {
   it("each have a name WebMCP allows, a description and an object schema", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
@@ -85,6 +194,8 @@ describe("the tools", () => {
       "apply_rhythm_preset",
       "set_euclidean",
       "transform_pattern",
+      "list_chord_progressions",
+      "import_chord_progression",
       "set_sequencer",
       "set_modulations",
       "step_menu",
