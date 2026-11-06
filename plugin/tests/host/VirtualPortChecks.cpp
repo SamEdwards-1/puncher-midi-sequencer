@@ -304,33 +304,57 @@ bool Exists(const std::string& path) { return GetFileAttributesA(path.c_str()) !
 
 }  // namespace
 
-// HostSmokeTest --port-read <out.csv>: waits for the ports, opens them, touches
-// <out.csv>.reader and logs arrivals until <out.csv>.done appears.
+// HostSmokeTest --port-read <out.csv> [limitSeconds]: waits for the ports, opens them,
+// touches <out.csv>.reader and logs arrivals until <out.csv>.done appears or the limit
+// passes (default 300 s; exit 3, with what arrived still written).
+//
+// Guard: this ends by TerminateProcess, never by returning. A normal exit runs
+// wdmaud2's atexit (CMidiPorts::~CMidiPorts -> CM_Unregister_Notification), which can
+// wait forever if a device notification is in flight, and the driver closes its ports
+// just as this exits. One run hung that way for ten hours with its CSV complete (stack
+// read with cdb, 2026-11-06). The watchdog covers midiInClose hanging the same way.
 int PortRead(int argc, char** argv)
 {
   if (argc < 3) return 2;
   const std::string out = argv[2];
-  if (!winmmcapture::WaitForPorts(true, 60000))
+  const ULONGLONG limitSeconds = argc >= 4 ? std::strtoull(argv[3], nullptr, 10) : 300;
+  const ULONGLONG giveUp = GetTickCount64() + limitSeconds * 1000;
+  const auto finish = [](int code) {
+    std::fflush(stdout);
+    TerminateProcess(GetCurrentProcess(), static_cast<UINT>(code));
+    return code;
+  };
+  std::thread([limitSeconds, finish] {
+    Sleep(static_cast<DWORD>((limitSeconds + 15) * 1000));
+    std::printf("reader: stuck past the limit, nothing written\n");
+    finish(4);
+  }).detach();
+
+  if (!winmmcapture::WaitForPorts(true, static_cast<int>(std::min<ULONGLONG>(60, limitSeconds) * 1000)))
   {
     std::printf("the ports never appeared\n");
-    return 1;
+    return finish(1);
   }
-  Port ports[5];
+  static Port ports[5];  // static: never destroyed, the process ends by TerminateProcess
   for (int p = 0; p < 5; p++)
     if (!ports[p].Open(kPortNames[p]))
     {
       std::printf("cannot open port %d\n", p);
-      return 1;
+      return finish(1);
     }
   std::ofstream(out + ".reader") << "ready\n";
-  while (!Exists(out + ".done")) Sleep(50);
+  while (!Exists(out + ".done") && GetTickCount64() < giveUp) Sleep(50);
+  const bool timedOut = !Exists(out + ".done");
   for (Port& port : ports) port.Close();
-  std::ofstream csv(out);
-  csv << "port,qpc,status,data1,data2\n";
-  for (int p = 0; p < 5; p++)
-    for (const auto& m : ports[p].Taken())
-      csv << p << ',' << m.qpc << ',' << int(m.status) << ',' << int(m.data1) << ',' << int(m.data2) << '\n';
-  return 0;
+  {
+    std::ofstream csv(out);
+    csv << "port,qpc,status,data1,data2\n";
+    for (int p = 0; p < 5; p++)
+      for (const auto& m : ports[p].Taken())
+        csv << p << ',' << m.qpc << ',' << int(m.status) << ',' << int(m.data1) << ',' << int(m.data2) << '\n';
+  }
+  if (timedOut) std::printf("reader: no .done within %llu s\n", limitSeconds);
+  return finish(timedOut ? 3 : 0);
 }
 
 // HostSmokeTest --port-drive <bundle> <engine fixture> <documents> <block> <seconds>
