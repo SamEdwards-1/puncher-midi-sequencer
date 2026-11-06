@@ -579,6 +579,62 @@ describe("modulating an action", () => {
     expect(gear("Actions · Flip")).toHaveAttribute("data-modulated", "true")
   })
 
+  it("keeps a modulated gear from fading into the page: the voice's colour, or the selected step's", () => {
+    setup((each) => ({
+      ...each,
+      modulations: [
+        {
+          target: { kind: "voice", voice: 0, setting: "rule" },
+          cc: 3,
+          from: "nth",
+          to: "up",
+        },
+        {
+          target: { kind: "sequencer", setting: "pace" },
+          cc: 9,
+          from: "1bar",
+          to: "4th",
+        },
+        {
+          target: { kind: "action", setting: "flip" },
+          cc: 14,
+          from: false,
+          to: true,
+        },
+      ],
+    }))
+    // the colours count from 0: Voice 1's is voice-0
+    expect(gear("Voice 1 · Rule").style.color).toBe("var(--midiseq-voice-0)")
+    for (const name of ["Sequencer · Pace", "Actions · Flip"]) {
+      expect(gear(name).style.color).toBe(
+        "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))",
+      )
+    }
+    // one not modulated keeps the quiet colour
+    expect(gear("Voice 1 · Pace").style.color).toBe("")
+  })
+
+  it("keeps a gear right after its setting's name, the name in the gear's colour when modulated", () => {
+    setup((each) => ({
+      ...each,
+      modulations: [
+        {
+          target: { kind: "voice", voice: 0, setting: "rule" },
+          cc: 3,
+          from: "nth",
+          to: "up",
+        },
+      ],
+    }))
+    const name = (setting: string) =>
+      gear(setting).previousElementSibling as HTMLElement
+    expect(name("Voice 1 · Rule")).toHaveTextContent("Rule")
+    expect(name("Voice 1 · Rule").style.color).toBe("var(--midiseq-voice-0)")
+    expect(name("Voice 1 · Pace")).toHaveTextContent("Pace")
+    expect(name("Voice 1 · Pace").style.color).toBe("")
+    expect(name("Sequencer · Pace")).toHaveTextContent("Pace")
+  })
+
   it("gives Sync to the voice selected, so each voice has its own", () => {
     setup()
     fireEvent.click(gear("Voice 1 · Sync"))
