@@ -63,9 +63,8 @@ const en = {
   "plugin-output-main-missing": "Main missing",
   "plugin-output-main-stopped": "Main stopped",
   "plugin-output-make-main": "Use as a main",
-  "plugin-audition-midi": "Send auditions as MIDI",
-  "plugin-audition-midi-note":
-    "A step's audition plays on this plug-in's own output with the built-in sound. On, it also goes out as MIDI, to whatever the track feeds.",
+  "plugin-audition-sound-ready":
+    "A step's audition plays on this plug-in's own output with the built-in sound, and also goes out as MIDI to whatever the track feeds.",
   "plugin-audition-sound-loading":
     "The built-in sound is loading: until it is ready, auditions go out as MIDI.",
   "plugin-audition-sound-failed":

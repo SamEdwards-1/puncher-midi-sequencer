@@ -62,9 +62,8 @@ const sk: Translation = {
   "plugin-output-main-missing": "Hlavná chýba",
   "plugin-output-main-stopped": "Hlavná stojí",
   "plugin-output-make-main": "Použiť ako hlavnú",
-  "plugin-audition-midi": "Posielať vypočutia aj ako MIDI",
-  "plugin-audition-midi-note":
-    "Vypočutie kroku hrá na vlastnom výstupe tohto pluginu so vstavaným zvukom. Zapnuté ide aj ako MIDI tam, kam stopa posiela.",
+  "plugin-audition-sound-ready":
+    "Vypočutie kroku hrá na vlastnom výstupe tohto pluginu so vstavaným zvukom a ide aj ako MIDI tam, kam stopa posiela.",
   "plugin-audition-sound-loading":
     "Vstavaný zvuk sa načítava: kým nie je pripravený, vypočutia idú ako MIDI.",
   "plugin-audition-sound-failed":

@@ -248,8 +248,8 @@ the same ownership, and releases every audition note at the step's end (at
 most 64 beats), at `stopPreview`, panic, reset, bypass and when the
 transport starts. It needs the host to call `process` while stopped (L6);
 where it doesn't, audition is silent. Queued steps apply only while playing,
-as in the browser. With the audition sound ready (below), the events are
-sent only with "Send auditions as MIDI" on.
+as in the browser. The events go out whether or not the audition sound
+(below) is ready (#499), so an instrument on another track hears the step.
 
 **Audition sound** (#466, `AuditionSound.h`). The editor renders a step's
 audition with the browser app's synth (`app/src/audio/audition.worker.ts`:
@@ -268,7 +268,7 @@ calls no `process` at all, so nothing can fade there; when processing comes
 back after more than 250 ms, what was left of the audition fades out rather
 than resuming. While the
 SoundFont loads (or if it fails, or the WebView2 runtime has no shared
-buffers), an audition is MIDI only, as before. Click to sound: the first
+buffers), an audition is MIDI only. Click to sound: the first
 chunk leaves the editor 15–22 ms after the click (38 ms on the first
 audition after the editor opens; each voice's instrument is decoded ahead
 of it), then at most one host block (5–11 ms at 256–512 samples, 48 kHz).

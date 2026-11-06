@@ -82,7 +82,7 @@ class FakeSound implements AuditionRenderer {
 /** A store whose patch has notes on step 1, its audition synth `sound`, and
  * native's first snapshot (the sample rate) seen. Native's messages reach
  * the editor at once, or never while `lost.answers` is set. */
-const soundStore = async (sound: FakeSound) => {
+const soundStore = async (sound: FakeSound, savedControls: object = {}) => {
   const patch = createDefaultPatch()
   patch.steps[0] = { ...patch.steps[0], notes: [60, 64] }
   const lost = { answers: false }
@@ -92,6 +92,7 @@ const soundStore = async (sound: FakeSound) => {
       if (!lost.answers) run()
     },
   })
+  Object.assign(bridge.controls, savedControls)
   store = new PluginStore(await connected(bridge), {
     storage: null,
     auditionSynth: () => sound,
@@ -584,7 +585,7 @@ describe("the plugin editor's audition sound", () => {
     expect(sound.renders).toHaveLength(0)
   })
 
-  it("auditions on the built-in sound alone once it is ready, and native takes the samples", async () => {
+  it("auditions on the built-in sound once it is ready, and native takes the samples", async () => {
     const sound = new FakeSound()
     const { bridge, store, patch } = await soundStore(sound)
     runInAction(() => {
@@ -594,7 +595,7 @@ describe("the plugin editor's audition sound", () => {
     store.player.previewStep(0)
 
     const [sent] = previewsSent(bridge)
-    expect(sent).toMatchObject({ step: 0, events: [], audio: 1 })
+    expect(sent).toMatchObject({ step: 0, audio: 1 })
     expect(sound.renders).toHaveLength(1)
     const { request, onChunk } = sound.renders[0]
     const seconds = (paceBeats(stepPace(patch, 0)) * 60) / 120
@@ -622,17 +623,19 @@ describe("the plugin editor's audition sound", () => {
     expect([...bridge.auditionSound[0].samples]).toEqual([...samples])
   })
 
-  it("also sends an audition as MIDI with Send auditions as MIDI on, kept natively", async () => {
+  // #499: an instrument on another track hears the audition too
+  it.each([
+    ["with the built-in sound ready", {}],
+    ["in a set saved with auditionMidi off", { auditionMidi: false }],
+  ])("sends an audition's MIDI %s", async (_, savedControls) => {
     const sound = new FakeSound()
-    const { bridge, store } = await soundStore(sound)
+    const { bridge, store } = await soundStore(sound, savedControls)
     runInAction(() => {
       sound.state = "ready"
     })
 
-    store.player.setAuditionMidi(true)
     store.player.previewStep(0)
 
-    expect(bridge.controls.auditionMidi).toBe(true)
     const [sent] = previewsSent(bridge)
     expect(sent).toMatchObject({ audio: 1 })
     expect(

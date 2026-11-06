@@ -293,9 +293,7 @@ each step (section 9).
 4. **R4 Recording the plug-in's output onto B**: arm B, record 4 bars while
    playing. The recorded clip matches what R1 played: same notes, channels
    and CC lanes; no hanging notes at the clip end.
-5. **R5 Audition while stopped (L6)**: with "Send auditions as MIDI" on
-   (Settings → General; since #466 an audition is otherwise heard on A's
-   own output only, section 19) and the transport stopped, click a
+5. **R5 Audition while stopped (L6)**: with the transport stopped, click a
    step's audition in the editor. B plays the step's notes once and stops
    at the step's end. Click another step quickly: the first is cut. Start
    the transport mid-audition: it stops at once. If nothing sounds while
@@ -398,7 +396,7 @@ section 16. Record what you see in RESULTS.md.
    stopped, click a step's audition: you hear the step on **track A**,
    through the voices' instruments (violin and pianos in the default
    pattern), soon after the click (target under 100 ms: note whether it
-   feels instant). B plays nothing (Send auditions as MIDI is off).
+   feels instant). B plays it too, through MIDI (#499).
 2. **A2 Instruments**: change voice 1's instrument (the voice's Instrument
    field) and audition again: you hear the new one. Save, close, reopen
    the set: the instrument is still the new one.
@@ -407,11 +405,12 @@ section 16. Record what you see in RESULTS.md.
    the transport, closing the editor. Each time the sound stops at once,
    with no click or pop; while the transport plays, auditions are silent
    on A. Bypass the device (its on/off switch) mid-audition: also no click.
-4. **A4 Send auditions as MIDI**: turn it on: an audition plays on A and,
-   through MIDI, on B (both). Turn it off, save and reopen the set: still
-   off; on again, save and reopen: still on.
+4. **A4 Old sets send MIDI**: Settings → General has no "Send auditions as
+   MIDI". Open a set saved before #499, with that setting off and one with it
+   on, if you have them: both load, and an audition plays on A and, through
+   MIDI, on B.
 5. **A5 While the sound loads**: reopen the editor and audition at once,
-   before the setting's note says the sound is ready: the step plays on
+   before the note in Settings → General says the sound is ready: the step plays on
    B as MIDI (the old audition), not on A.
 
 ## 20. Host tempo and voice names (#468)

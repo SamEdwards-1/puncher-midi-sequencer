@@ -62,9 +62,8 @@ const ja: Translation = {
   "plugin-output-main-missing": "メインが見つかりません",
   "plugin-output-main-stopped": "メイン停止中",
   "plugin-output-make-main": "メインとして使う",
-  "plugin-audition-midi": "試聴を MIDI でも送る",
-  "plugin-audition-midi-note":
-    "ステップの試聴は内蔵サウンドでこのプラグイン自身の出力から鳴ります。オンにすると、トラックの送り先へ MIDI でも送られます。",
+  "plugin-audition-sound-ready":
+    "ステップの試聴は内蔵サウンドでこのプラグイン自身の出力から鳴り、トラックの送り先へ MIDI でも送られます。",
   "plugin-audition-sound-loading":
     "内蔵サウンドを読み込み中です。準備ができるまで試聴は MIDI で送られます。",
   "plugin-audition-sound-failed":

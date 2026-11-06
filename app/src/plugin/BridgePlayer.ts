@@ -24,9 +24,9 @@
  * Audition sound (#466): with the audition synth ready (audio/AuditionSynth.ts,
  * its SoundFont loaded) and native's shared buffer there, an audition is
  * also rendered here, at the host's sample rate, and streamed to native
- * (./auditionStream.ts), which plays it on the stereo output. Its events then
- * go out as MIDI only with `auditionMidi` on (a saved plug-in setting);
- * until the synth is ready, an audition is MIDI only, as before.
+ * (./auditionStream.ts), which plays it on the stereo output. Its events always
+ * go out as MIDI as well (#499), so an instrument on another track hears it;
+ * until the synth is ready, an audition is MIDI only.
  *
  * Host parameters (#430): the controls are also the DAW's automatable
  * parameters. Native pushes the host's automation as `controls`; this
@@ -149,8 +149,6 @@ export class BridgePlayer implements Player {
   bridgeError: string | null = null
   /** native's latest diagnostics snapshot, for the console */
   diagnostics: Record<string, number> = {}
-  /** an audition also goes out as MIDI (#466; saved natively) */
-  auditionMidi = false
 
   // the native revision the next edit builds on
   private base: number
@@ -212,7 +210,6 @@ export class BridgePlayer implements Player {
       this.accentAmount = editorAccent(ready.controls.accentAmount)
       this.skipStartupAccent = true
     }
-    this.auditionMidi = ready.controls.auditionMidi ?? false
     makeObservable<BridgePlayer, "receive">(this, {
       isPlaying: observable,
       isPaused: observable,
@@ -227,8 +224,6 @@ export class BridgePlayer implements Player {
       hostTempo: observable,
       hostPlaying: observable,
       accentAmount: observable,
-      auditionMidi: observable,
-      setAuditionMidi: action,
       bridgeError: observable,
       diagnostics: observable.ref,
       setSoloVoice: action,
@@ -354,8 +349,6 @@ export class BridgePlayer implements Player {
       this.mutedVoices = [...controls.muted]
     if (controls.accentAmount !== undefined)
       this.accentAmount = editorAccent(controls.accentAmount)
-    if (controls.auditionMidi !== undefined)
-      this.auditionMidi = controls.auditionMidi
   }
 
   // === Settings: patch, actions, outputs, step ===
@@ -424,9 +417,9 @@ export class BridgePlayer implements Player {
 
   /**
    * Sounds one step (native plays it while the host is stopped, if the host
-   * calls process then: plugin/PLAN.md L6): on the plug-in's own output
-   * through the built-in sound when it can (#466), else, and also with
-   * `auditionMidi`, through the host's MIDI out. The events are the core's
+   * calls process then: plugin/PLAN.md L6): through the host's MIDI out
+   * (#499), and on the plug-in's own output through the built-in sound when
+   * it can (#466). The events are the core's
    * stepEvents, the browser player's fallback when it has no worker;
    * programs, steps and dots aren't sent as MIDI.
    */
@@ -448,8 +441,7 @@ export class BridgePlayer implements Player {
       type: "previewStep",
       step,
       lengthBeats: Math.min(64, lengthBeats),
-      // heard on the built-in sound alone unless asked for as MIDI too
-      events: sound && !this.auditionMidi ? [] : events,
+      events,
       ...(audio === undefined ? {} : { audio }),
     })
     if (audio !== undefined)
@@ -567,13 +559,6 @@ export class BridgePlayer implements Player {
   setSendModulationCCs = (send: boolean) => {
     this.modulationCCs = send
     this.connection.send({ type: "sendModulationCCs", send })
-  }
-
-  /** Whether an audition also goes out as MIDI (#466): kept natively. */
-  setAuditionMidi = (send: boolean) => {
-    if (send === this.auditionMidi) return
-    this.auditionMidi = send
-    this.connection.send({ type: "auditionMidi", send })
   }
 
   // === Host-synced: clock and transport sync belong to the host ===

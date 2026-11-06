@@ -199,5 +199,35 @@ void RunAuditionChecks(VST3::Hosting::Module& module, HostApplication& host, con
   Check(tail.AllZero(kFadeFrames), "audition sound: silent after the cut");
   status = ProbeStatus(host, *sim.connection);
   Check(status["auditionSounding"] == 0, "audition sound: nothing left sounding");
+
+  // --- #499: its MIDI goes out with the sound -------------------------------
+  {
+    const Json note = {{"beat", 0}, {"type", "noteOn"}, {"voice", 0}, {"channel", 2}, {"number", 72}, {"value", 90}};
+    const Json off = {{"beat", 0.5}, {"type", "noteOff"}, {"voice", 0}, {"channel", 2}, {"number", 72}, {"value", 0}};
+    audition++;
+    const int64 at = sim.timeline;
+    post({{"type", "previewStep"}, {"step", 0}, {"lengthBeats", 1}, {"events", Json::array({note, off})},
+          {"audio", audition}});
+    chunk(audition, 0, flat, 0, 4096, 4096);
+    Out both;
+    Capture(sim, both, 24000 / sim.block + 2);
+    const std::vector<Ev> wantNote = {{0, Event::kNoteOnEvent, 1, 72, 90}, {12000, Event::kNoteOffEvent, 1, 72, 0}};
+    Check(both.left[0] == 0.5f && Slice(sim.events, at, sim.timeline) == wantNote,
+          "audition sound: a step's MIDI goes out with its sound, its note released at its note-off");
+
+    audition++;
+    const int64 cutAt = sim.timeline;
+    post({{"type", "previewStep"}, {"step", 0}, {"lengthBeats", 8}, {"events", Json::array({note})},
+          {"audio", audition}});
+    chunk(audition, 0, flat, 0, 4096, kLong);
+    Out playing;
+    Capture(sim, playing, 2);
+    post({{"type", "stopPreview"}});
+    Out cut;
+    Capture(sim, cut, 2);
+    const auto heldThenCut = Slice(sim.events, cutAt, sim.timeline);
+    Check(playing.left[0] == 0.5f && heldThenCut.size() == 2 && heldThenCut[1].type == Event::kNoteOffEvent,
+          "audition sound: stopPreview releases the note of an audition with sound");
+  }
   StopInstance(sim);
 }

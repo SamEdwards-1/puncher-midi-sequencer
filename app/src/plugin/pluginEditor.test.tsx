@@ -82,17 +82,14 @@ describe("the plugin editor", () => {
     expect(voiceSettings(1).queryByLabelText("Instrument")).toBeNull()
   })
 
-  // #466: off by default, so a listening instrument doesn't double the
-  // built-in sound; native keeps (and saves) it for the next editor
-  it("keeps Send auditions as MIDI natively, off by default", async () => {
-    const { store, bridge } = await renderEditor()
+  // #499: auditions always send MIDI, so nothing chooses that any more
+  it("has no Send auditions as MIDI setting, and says when the built-in sound failed", async () => {
+    await renderEditor()
     fireEvent.click(screen.getByRole("button", { name: "Settings" }))
     await opened("Settings")
-    const box = screen.getByRole("checkbox", { name: "Send auditions as MIDI" })
-    expect(box).not.toBeChecked()
-    fireEvent.click(box)
-    expect(bridge.controls.auditionMidi).toBe(true)
-    expect(store.player.auditionMidi).toBe(true)
+    expect(
+      screen.queryByRole("checkbox", { name: "Send auditions as MIDI" }),
+    ).toBeNull()
     // no synth in the test page: the note says auditions are MIDI only
     expect(
       screen.getByText(

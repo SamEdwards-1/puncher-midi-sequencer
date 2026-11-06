@@ -89,8 +89,6 @@ struct BridgeControls
   int selectedVoice = 0;
   double accentAmount = 20.;  // the browser default
   bool sendModulationCCs = false;
-  // #466: an audition also goes out as MIDI, not only on the built-in sound
-  bool auditionMidi = false;
 };
 
 /** Host parameter `id`'s plain value in `c` (HostParams.h ranges, #430). */
