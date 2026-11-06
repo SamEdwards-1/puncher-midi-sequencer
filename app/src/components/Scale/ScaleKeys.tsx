@@ -2,6 +2,7 @@ import { inScale, ScaleJSON } from "@midiseq/core"
 import { FC } from "react"
 import { useFormat } from "../../localize/useLocalization"
 import { scaleLabel, TONICS } from "../../theory/scales"
+import { cn } from "../ui/cn"
 
 // a keyboard on its side, as beside a piano roll: the notes rise up it and
 // the black keys reach in from the left
@@ -35,19 +36,22 @@ const OUTSIDE_FILL = "var(--midiseq-record)"
  * in the scale lit and its tonic marked with a dot. With `label`, the scale
  * is one without a tonic, named by it, and no key is marked. With
  * `declared`, the keys lit that it leaves out are lit in the error colour.
+ * With no scale, the whole keyboard is greyed, none lit, and `label` names it,
+ * so what sits beside it doesn't move when a scale comes or goes.
  */
 export const ScaleKeys: FC<{
-  scale: ScaleJSON
+  scale: ScaleJSON | null
   label?: string
   declared?: ScaleJSON | null
 }> = ({ scale, label, declared = null }) => {
-  const lit = (pitch: number) => inScale(scale, pitch)
+  const lit = (pitch: number) => scale !== null && inScale(scale, pitch)
   const outside = (pitch: number) =>
     lit(pitch) && declared !== null && !inScale(declared, pitch)
   const names = TONICS.filter((_, pitch) => lit(pitch)).join(" ")
   const outsideNames = TONICS.filter((_, pitch) => outside(pitch)).join(" ")
   const format = useFormat()
-  const keys = `${label ?? scaleLabel(scale, format)}: ${names}`
+  const name = label ?? (scale === null ? "" : scaleLabel(scale, format))
+  const keys = names === "" ? name : `${name}: ${names}`
 
   // `y` is the key's top edge
   const key = (pitch: number, y: number, black: boolean) => {
@@ -91,7 +95,7 @@ export const ScaleKeys: FC<{
             strokeLinecap="round"
           />
         )}
-        {label === undefined && pitch === scale.tonic && (
+        {label === undefined && pitch === scale?.tonic && (
           <circle
             data-tonic
             cx={length - 5}
@@ -110,6 +114,7 @@ export const ScaleKeys: FC<{
   return (
     <svg
       data-scale-keys
+      data-muted={scale === null || undefined}
       role="img"
       aria-label={
         outsideNames === ""
@@ -121,7 +126,10 @@ export const ScaleKeys: FC<{
       }
       width={WHITE_LENGTH}
       height={HEIGHT}
-      className="block flex-none select-none"
+      className={cn(
+        "block flex-none select-none",
+        scale === null && "opacity-40",
+      )}
     >
       {WHITES.map((pitch, index) => key(pitch, whiteY(index), false))}
       {/* over the whites, straddling the line between two */}
