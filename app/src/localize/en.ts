@@ -224,10 +224,6 @@ const en = {
   "sequencer-modulation-to": "To",
   "sequencer-modulation-values":
     "{count, plural, one {# value} other {# values}}",
-  "sequencer-modulation-hint":
-    "A step with an envelope for this CC sets this as it plays; every other step keeps the field's own value. The envelope's values are the ones between From and To.",
-  "sequencer-modulation-action-hint":
-    "A step with an envelope for this CC turns the action on or off, whatever its button says: Hold and Flip as the step ends, Sync as it lands, Transpose at each note. Every other step leaves it to the button.",
   "sequencer-modulation-taken": "CC {cc}: Already modulates {target}",
   "sequencer-modulation-on-steps":
     "CC {cc}: Already on {count, plural, one {# step} other {# steps}}",

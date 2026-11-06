@@ -362,13 +362,13 @@ describe("previews kept to share", () => {
       {
         target: { kind: "voice", voice: 0, setting: "pace" },
         cc: 30,
-        from: "4th",
-        to: "8th",
+        from: "8th",
+        to: "4th",
       },
     ]
     // quarters rather than eighths across the step before
-    const slow = withStep(patch, 1, { envelopes: [envelope(30, 0)] })
-    const fast = withStep(patch, 1, { envelopes: [envelope(30, 127)] })
+    const slow = withStep(patch, 1, { envelopes: [envelope(30, 127)] })
+    const fast = withStep(patch, 1, { envelopes: [envelope(30, 0)] })
     const slowPreview = previews.get(slow, 3)
     const fastPreview = previews.get(fast, 3)
     expect(fastPreview).toEqual(previewStep(fast, 3))
@@ -725,8 +725,8 @@ describe("the sequencer's next round", () => {
         {
           target: { kind: "voice", voice: 0, setting: "pace" },
           cc: 30,
-          from: "4th",
-          to: "16th",
+          from: "16th",
+          to: "4th",
         },
       ],
     }

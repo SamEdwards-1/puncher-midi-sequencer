@@ -272,8 +272,9 @@ export type ModulationValue = number | string | boolean | null
  * A setting driven by a CC. Where a step has an envelope for `cc`, the
  * setting follows it across that step; elsewhere it keeps its own value.
  * The CC's 0 stands for `from` and its 127 for `to`, with the setting's
- * values between them spread evenly across the rest, in the order its
- * field lists them — backwards when `from` comes after `to`.
+ * values between them spread evenly across the rest. `from` is the low end
+ * and `to` the high (modulationChoices), so an envelope's line goes up as
+ * the value does.
  */
 export interface ModulationJSON {
   target: ModulationTarget

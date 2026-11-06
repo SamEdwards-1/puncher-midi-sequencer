@@ -1090,16 +1090,16 @@ describe("set_modulations", () => {
         voice: 2,
         label: "Voice 2 · Pace",
         cc,
-        from: "16bar",
-        to: "32ndT",
+        from: "32ndT",
+        to: "16bar",
         steps: [],
       }),
     ])
     // every pace, the first at the CC's 0 and the last at its 127
     const { values } = result.modulations[0]
     expect(values).toHaveLength(24)
-    expect(values[0]).toEqual({ value: "16bar", cc: 0 })
-    expect(values[23]).toEqual({ value: "32ndT", cc: 127 })
+    expect(values[0]).toEqual({ value: "32ndT", cc: 0 })
+    expect(values[23]).toEqual({ value: "16bar", cc: 127 })
     expect(result.note).toMatch(/^No step has an envelope for Voice 2 · Pace/)
     // shown in its card, where its gear is
     expect(view.voice).toBe(1)
@@ -1107,8 +1107,8 @@ describe("set_modulations", () => {
       {
         target: { kind: "voice", voice: 1, setting: "pace" },
         cc,
-        from: "16bar",
-        to: "32ndT",
+        from: "32ndT",
+        to: "16bar",
       },
     ])
 
@@ -1126,8 +1126,8 @@ describe("set_modulations", () => {
         voice: 3,
         label: "Voice 3 · Enable",
         values: [
-          { value: true, cc: 0 },
-          { value: false, cc: 127 },
+          { value: false, cc: 0 },
+          { value: true, cc: 127 },
         ],
       }),
     ])
@@ -1193,7 +1193,7 @@ describe("set_modulations", () => {
         }) => [label, from, to],
       ),
     ).toEqual([
-      ["Sequencer · Pace", "16bar", "32ndT"],
+      ["Sequencer · Pace", "32ndT", "16bar"],
       ["Sequencer · Sync voices", false, true],
       ["Sequencer · Notes per step", 1, 3],
       ["Voice 2 · Dot 5 · Condition", "always", "8:8"],

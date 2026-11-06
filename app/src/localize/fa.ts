@@ -217,10 +217,6 @@ const fa: Translation = {
   "sequencer-modulation-from": "از",
   "sequencer-modulation-to": "تا",
   "sequencer-modulation-values": "{count} مقدار",
-  "sequencer-modulation-hint":
-    "استپی که برای این CC انولوپ دارد، هنگام پخش این تنظیم را تعیین می‌کند؛ بقیهٔ استپ‌ها مقدار خود فیلد را نگه می‌دارند. مقادیر انولوپ همان مقادیر بین «از» و «تا» هستند.",
-  "sequencer-modulation-action-hint":
-    "استپی که برای این CC انولوپ دارد، کنش را بدون توجه به وضعیت دکمه‌اش روشن یا خاموش می‌کند: «نگه‌داشت» و «جابه‌جایی سطر و ستون» در پایان استپ، «همگام» هنگام رسیدن به استپ و «ترانسپوز» در هر نت. بقیهٔ استپ‌ها آن را به دکمه واگذار می‌کنند.",
   "sequencer-modulation-taken": "‏CC {cc}: از قبل {target} را مدوله می‌کند",
   "sequencer-modulation-on-steps": "‏CC {cc}: از قبل روی {count} استپ وجود دارد",
   "sequencer-modulation-on":

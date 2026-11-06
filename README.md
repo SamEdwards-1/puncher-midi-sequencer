@@ -419,7 +419,9 @@ direction, loop mode, transpose amount, recording fit, notes per step and scale.
 Hover a setting's label and a gear appears beside it. Click
 it to choose the CC — it offers the next one MIDI leaves undefined that
 nothing in the patch uses yet — and the range the CC's 0 to 127 runs across,
-from one of the setting's values to another, then **Modulate**. The CC's tab
+from one of the setting's values to another, then **Modulate**. From is the
+low end and To the high, so the envelope's line goes up as the value does; a
+longer pace counts as higher. The CC's tab
 opens on the step in the editor, scrolled into view, with an envelope starting
 at the setting's own value, so nothing changes until it is drawn on. A step
 with an envelope for that CC plays the setting as the envelope has it; every
@@ -448,7 +450,7 @@ well, unless **Send modulation CCs** is off in Settings → MIDI; an export
 leaves them out when its **Modulation CCs** box is cleared, and names the
 setting beside each one.
 
-![Voice 1's Pace modulated by CC 3: its gear open, from 8th to 32nd, on steps 5 and 8; in the envelope editor, the Pace 1 tab reading paces down its right side, a dashed line at the field's own 16th](screenshots/modulation.png)
+![Voice 1's Pace modulated by CC 3, from 32nd to 8th: in the envelope editor, the Pace 1 tab reading paces up its right side, the line falling as the pace shortens, a dashed line at the field's own 16th](screenshots/modulation.png)
 
 The actions can be driven the same way. Hover **Hold**, **Sync**, **Flip** or
 **Transpose** under the grid and a gear appears at its corner; the title bar's

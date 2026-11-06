@@ -3,6 +3,7 @@ import { saveCustomPreset, setStepNotes } from "../commands/patchCommands"
 import { Engine } from "../engine/Engine"
 import { createDefaultPatch } from "../entities/defaults"
 import { createDemoPatch } from "../entities/demoPatch"
+import { modulationValueAt } from "../entities/modulation"
 import { PatchJSON, StepJSON, VoiceJSON } from "../entities/types"
 import { createFile, FILE_VERSION, parseFile, serializeFile } from "./file"
 
@@ -85,20 +86,20 @@ const everySettingChanged = (): PatchJSON => {
       {
         target: { kind: "voice", voice: 2, setting: "pace" },
         cc: 3,
-        from: "4th",
-        to: "32nd",
+        from: "32nd",
+        to: "4th",
       },
       {
         target: { kind: "voice", voice: 0, setting: "gate" },
         cc: 9,
-        from: 0.85,
-        to: 0.2,
+        from: 0.2,
+        to: 0.85,
       },
       {
         target: { kind: "sequencer", setting: "pace" },
         cc: 14,
-        from: "4th",
-        to: "16th",
+        from: "16th",
+        to: "4th",
       },
       {
         target: { kind: "action", setting: "sync", voice: 1 },
@@ -109,8 +110,8 @@ const everySettingChanged = (): PatchJSON => {
       {
         target: { kind: "action", setting: "flip" },
         cc: 20,
-        from: true,
-        to: false,
+        from: false,
+        to: true,
       },
     ],
   }
@@ -247,6 +248,130 @@ describe("the file format", () => {
         probability: 100,
       })
     }
+  })
+
+  describe("in a file from before modulations ran low to high", () => {
+    const VOICE_PACE = { kind: "voice", voice: 0, setting: "pace" } as const
+    const PROBABILITY = {
+      kind: "dot",
+      voice: 0,
+      dot: 0,
+      setting: "probability",
+    } as const
+    const GATE = { kind: "voice", voice: 0, setting: "gate" } as const
+    const points = [
+      { time: 0, value: 0 },
+      { time: 0.5, value: 40 },
+    ]
+
+    const saved = (
+      modulations: unknown[],
+      envelopes: { cc: number }[],
+    ): string => {
+      const file = JSON.parse(serializeFile(createFile(createDefaultPatch())))
+      file.version = 11
+      file.patch.modulations = modulations
+      file.patch.steps[0].envelopes = envelopes.map(({ cc }, id) => ({
+        id,
+        cc,
+        channel: 1,
+        points,
+      }))
+      return JSON.stringify(file)
+    }
+
+    it("turns a falling Pace over, so each step plays the pace it played", () => {
+      const result = parseFile(
+        saved(
+          [{ target: VOICE_PACE, cc: 3, from: "1bar", to: "16th" }],
+          [{ cc: 3 }],
+        ),
+      )
+      if (!result.ok) {
+        throw new Error(result.error)
+      }
+      const [modulation] = result.patch.modulations
+      expect(modulation).toMatchObject({ from: "16th", to: "1bar" })
+      const turned = result.patch.steps[0].envelopes[0].points
+      expect(turned.map(({ value }) => value)).toEqual([127, 87])
+      // what the old range played at CC 0 and CC 40, counting down from 1 bar
+      expect(modulationValueAt(modulation, turned[0].value)).toBe("1bar")
+      expect(modulationValueAt(modulation, turned[1].value)).toBe("4thD")
+    })
+
+    it("turns a falling Probability over, and leaves other CCs' envelopes", () => {
+      const result = parseFile(
+        saved(
+          [{ target: PROBABILITY, cc: 9, from: 100, to: 10 }],
+          [{ cc: 9 }, { cc: 74 }],
+        ),
+      )
+      if (!result.ok) {
+        throw new Error(result.error)
+      }
+      expect(result.patch.modulations[0]).toMatchObject({ from: 10, to: 100 })
+      const [probability, other] = result.patch.steps[0].envelopes
+      expect(probability.points[0].value).toBe(127)
+      expect(other.points).toEqual(points)
+    })
+
+    it("leaves a range that already rises as it was", () => {
+      const result = parseFile(
+        saved(
+          [
+            { target: GATE, cc: 14, from: 0.2, to: 0.9 },
+            { target: VOICE_PACE, cc: 3, from: "32ndT", to: "16bar" },
+          ],
+          [{ cc: 14 }, { cc: 3 }],
+        ),
+      )
+      if (!result.ok) {
+        throw new Error(result.error)
+      }
+      expect(result.patch.modulations).toMatchObject([
+        { from: 0.2, to: 0.9 },
+        { from: "32ndT", to: "16bar" },
+      ])
+      for (const envelope of result.patch.steps[0].envelopes) {
+        expect(envelope.points).toEqual(points)
+      }
+    })
+
+    it("refuses a modulation of a setting no version knows, not throwing", () => {
+      const result = parseFile(
+        saved(
+          [
+            {
+              target: { kind: "voice", voice: 0, setting: "nonsense" },
+              cc: 3,
+              from: 1,
+              to: 0,
+            },
+          ],
+          [{ cc: 3 }],
+        ),
+      )
+      expect(result.ok).toBe(false)
+    })
+
+    it("doesn't turn a current file's points over", () => {
+      const file = JSON.parse(
+        saved(
+          [{ target: VOICE_PACE, cc: 3, from: "1bar", to: "16th" }],
+          [{ cc: 3 }],
+        ),
+      )
+      file.version = FILE_VERSION
+      const result = parseFile(JSON.stringify(file))
+      if (!result.ok) {
+        throw new Error(result.error)
+      }
+      expect(result.patch.modulations[0]).toMatchObject({
+        from: "16th",
+        to: "1bar",
+      })
+      expect(result.patch.steps[0].envelopes[0].points).toEqual(points)
+    })
   })
 
   it("drops modulations of the sequencer's size, direction, loop, scale, tonic, transpose and fit, in a file from before they were set once and left, keeping the others", () => {

@@ -94,7 +94,10 @@ export const sequencerScale = (
     : { tonic, name, steps: [...scale.steps], fit }
 }
 
-// what each field can be set to, in the order it lists them
+// What each setting can be set to, lowest first, so an envelope's line goes up
+// as the value does. A pace counts by how long it is. A setting with no such
+// order keeps the one its field lists it in.
+const PACES_RISING: readonly PaceId[] = [...PACES].reverse()
 const GATES = Array.from({ length: 19 }, (_, index) => (10 + index * 5) / 100)
 const TRANSPOSE_AMOUNTS = Array.from({ length: 49 }, (_, index) => index - 24)
 const NOTE_COUNTS = Array.from(
@@ -111,9 +114,9 @@ const CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1)
 const PROGRAMS = Array.from({ length: 128 }, (_, program) => program)
 const ARTICULATIONS: Articulation[] = ["none", "hold", "tie"]
 const RATCHETS: Ratchet[] = [1, 2, 3, 4]
-const PROBABILITIES: Probability[] = [100, 90, 75, 67, 50, 33, 25, 10]
+const PROBABILITIES: Probability[] = [10, 25, 33, 50, 67, 75, 90, 100]
 
-// a dot's options, as its options list each of them
+// a dot's options
 const DOT_CHOICES: Record<DotSetting, readonly ModulationValue[]> = {
   articulation: ARTICULATIONS,
   ratchet: RATCHETS,
@@ -122,9 +125,12 @@ const DOT_CHOICES: Record<DotSetting, readonly ModulationValue[]> = {
 }
 
 /**
- * Every value a setting can take, in the order its field lists them — a
- * modulation's range is a run of these. No setting has more than a CC has
- * values, so each can be reached.
+ * Every value a setting can take, lowest first where the values have an
+ * order: not always as its field lists them, the Pace field's slowest pace
+ * coming first and a dot's Probability's highest. A modulation's range is a
+ * run of these, its From the low end and its To the high, so an envelope's
+ * line goes up as the value does. No setting has more than a CC has values,
+ * so each can be reached.
  */
 export const modulationChoices = (
   target: ModulationTarget,
@@ -134,7 +140,7 @@ export const modulationChoices = (
   }
   switch (target.setting) {
     case "pace":
-      return PACES
+      return PACES_RISING
     case "gate":
       return GATES
     case "rule":
@@ -200,9 +206,11 @@ export const choiceIndex = (
   )
 }
 
-// A modulation's ends as indexes into its setting's choices, kept for as
-// long as the modulation is: the engine reads them at every note. An end
-// the setting hasn't stands for its first or last value.
+// A modulation's ends as indexes into its setting's choices, low then high,
+// kept for as long as the modulation is: the engine reads them at every note.
+// An end the setting hasn't stands for its first or last value. A pair given
+// the wrong way round reads the same as the right way (risingModulation), so
+// no range can run backwards and draw an envelope upside down.
 const ends = new WeakMap<ModulationJSON, [number, number]>()
 
 const rangeEnds = (modulation: ModulationJSON): [number, number] => {
@@ -213,18 +221,34 @@ const rangeEnds = (modulation: ModulationJSON): [number, number] => {
   const choices = modulationChoices(modulation.target)
   const from = choiceIndex(choices, modulation.from)
   const to = choiceIndex(choices, modulation.to)
-  const found: [number, number] = [
-    from === -1 ? 0 : from,
-    to === -1 ? choices.length - 1 : to,
-  ]
+  const first = from === -1 ? 0 : from
+  const last = to === -1 ? choices.length - 1 : to
+  const found: [number, number] = [Math.min(first, last), Math.max(first, last)]
   ends.set(modulation, found)
   return found
 }
 
+/**
+ * A modulation with its From the low end of its range and its To the high;
+ * the same object if it has them so already. Its CC values aren't touched:
+ * a saved range that really ran the other way has its envelopes turned over
+ * too, when the file is brought up to date (renames.ts).
+ */
+export const risingModulation = (
+  modulation: ModulationJSON,
+): ModulationJSON => {
+  const choices = modulationChoices(modulation.target)
+  const from = choiceIndex(choices, modulation.from)
+  const to = choiceIndex(choices, modulation.to)
+  return from !== -1 && to !== -1 && from > to
+    ? { ...modulation, from: modulation.to, to: modulation.from }
+    : modulation
+}
+
 /** How many of its setting's values a modulation moves through. */
 export const modulationCount = (modulation: ModulationJSON): number => {
-  const [from, to] = rangeEnds(modulation)
-  return Math.abs(to - from) + 1
+  const [low, high] = rangeEnds(modulation)
+  return high - low + 1
 }
 
 /**
@@ -235,12 +259,8 @@ export const modulationRange = (
   modulation: ModulationJSON,
 ): ModulationValue[] => {
   const choices = modulationChoices(modulation.target)
-  const [from, to] = rangeEnds(modulation)
-  const direction = to >= from ? 1 : -1
-  return Array.from(
-    { length: modulationCount(modulation) },
-    (_, index) => choices[from + index * direction],
-  )
+  const [low, high] = rangeEnds(modulation)
+  return choices.slice(low, high + 1)
 }
 
 const clampCC = (value: number) => Math.min(127, Math.max(0, value))
@@ -259,10 +279,9 @@ export const modulationValueAt = (
   modulation: ModulationJSON,
   cc: number,
 ): ModulationValue => {
-  const [from, to] = rangeEnds(modulation)
-  const place = placeOf(cc, modulationCount(modulation))
+  const [low] = rangeEnds(modulation)
   return modulationChoices(modulation.target)[
-    from + (to >= from ? place : -place)
+    low + placeOf(cc, modulationCount(modulation))
   ]
 }
 
@@ -274,12 +293,10 @@ export const modulationCC = (
   modulation: ModulationJSON,
   value: ModulationValue,
 ): number => {
-  const [from, to] = rangeEnds(modulation)
+  const [low, high] = rangeEnds(modulation)
   const at = choiceIndex(modulationChoices(modulation.target), value)
-  const low = Math.min(from, to)
-  const high = Math.max(from, to)
-  const within = at === -1 ? from : Math.min(high, Math.max(low, at))
-  return ccOfPlace(Math.abs(within - from), modulationCount(modulation))
+  const within = at === -1 ? low : Math.min(high, Math.max(low, at))
+  return ccOfPlace(within - low, modulationCount(modulation))
 }
 
 /** A CC value moved to the nearest that stands for a value exactly. */
@@ -385,9 +402,9 @@ export const inModulationRange = (
   modulation: ModulationJSON,
   value: ModulationValue,
 ): boolean => {
-  const [from, to] = rangeEnds(modulation)
+  const [low, high] = rangeEnds(modulation)
   const at = choiceIndex(modulationChoices(modulation.target), value)
-  return at >= Math.min(from, to) && at <= Math.max(from, to)
+  return at >= low && at <= high
 }
 
 /**

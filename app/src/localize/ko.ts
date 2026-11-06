@@ -219,10 +219,6 @@ const ko: Translation = {
   "sequencer-modulation-from": "시작",
   "sequencer-modulation-to": "끝",
   "sequencer-modulation-values": "값 {count}개",
-  "sequencer-modulation-hint":
-    "이 CC의 엔벨로프가 있는 스텝은 재생되는 동안 이 설정을 바꿉니다. 나머지 스텝에서는 이 필드 자체의 값이 유지됩니다. 엔벨로프의 값은 ‘시작’과 ‘끝’ 사이의 값에 해당합니다.",
-  "sequencer-modulation-action-hint":
-    "이 CC의 엔벨로프가 있는 스텝은 버튼 상태와 상관없이 액션을 켜거나 끕니다. 홀드와 플립은 스텝이 끝날 때, 싱크는 스텝이 시작될 때, 조옮김은 노트마다 적용됩니다. 나머지 스텝에서는 버튼 상태를 따릅니다.",
   "sequencer-modulation-taken": "CC {cc}: 이미 {target}의 모듈레이션에 사용 중",
   "sequencer-modulation-on-steps": "CC {cc}: 이미 스텝 {count}개에 있음",
   "sequencer-modulation-on": "적용 스텝: {steps}",

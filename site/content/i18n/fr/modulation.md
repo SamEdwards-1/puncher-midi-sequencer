@@ -9,9 +9,9 @@ order: 10
 
 Survolez l’étiquette d’un réglage et cliquez sur son **engrenage**. Choisissez un CC et la plage de valeurs qu’il doit couvrir, puis appuyez sur **Moduler**. PUNCHER propose un numéro de contrôleur MIDI inutilisé et sans fonction définie. Deux réglages ne peuvent pas partager un CC.
 
-L’enveloppe s’ouvre sur le pas sélectionné, à la valeur actuelle du réglage. Dessinez un changement pour entendre la modulation. Son axe vertical montre les vraies valeurs du réglage, comme des cadences de notes ou des règles, au lieu des valeurs brutes de CC.
+L’enveloppe s’ouvre sur le pas sélectionné, à la valeur actuelle du réglage. Dessinez un changement pour entendre la modulation. Son axe vertical montre les vraies valeurs du réglage, comme des cadences de notes ou des règles, au lieu des valeurs brutes de CC. **De** est le bas de la plage et **À** le haut, de sorte que la ligne de l’enveloppe monte quand la valeur augmente. Une cadence plus longue compte comme plus haute : 1/16 est donc sous 1 mesure.
 
-![La cadence de la voix 1 est pilotée par une enveloppe de CC, sur une plage allant de la croche à la triple croche.](/screenshots/modulation.png)
+![La cadence de la voix 1 est pilotée par une enveloppe de CC, sur une plage allant de la triple croche à la croche.](/screenshots/modulation.png)
 
 ## Valeurs de base et valeurs de lecture {#base-values}
 

@@ -431,6 +431,11 @@ const ModulationPopover: FC<{
 
   const title = modulationTargetLabel(target, localized)
   const count = modulationCount(shown)
+  // From stays the low end and To the high, so each offers only its own side
+  // of the other, and an envelope's line goes up as the value does
+  const choices = modulationChoices(target)
+  const fromAt = Math.max(0, choiceIndex(choices, shown.from))
+  const toAt = Math.max(0, choiceIndex(choices, shown.to))
 
   return (
     <div
@@ -480,6 +485,7 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-from"]}
           target={target}
           value={shown.from}
+          offers={(index) => index <= toAt}
           custom={patch.customPresets}
           onChange={(from) => change({ ...shown, from })}
         />
@@ -487,6 +493,7 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-to"]}
           target={target}
           value={shown.to}
+          offers={(index) => index >= fromAt}
           custom={patch.customPresets}
           onChange={(to) => change({ ...shown, to })}
         />
@@ -524,15 +531,6 @@ const ModulationPopover: FC<{
           })}
         </div>
       )}
-      <p className="m-0 text-small text-fg-tertiary">
-        <Localized
-          name={
-            target.kind === "action"
-              ? "sequencer-modulation-action-hint"
-              : "sequencer-modulation-hint"
-          }
-        />
-      </p>
 
       <div className="flex items-center gap-group pt-label">
         {existing === undefined ? (
@@ -590,9 +588,11 @@ const RangeSelect: FC<{
   label: string
   target: ModulationTarget
   value: ModulationJSON["from"]
+  // which of the setting's choices, by index, this end may be
+  offers: (index: number) => boolean
   custom: readonly CustomPresetJSON[] | undefined
   onChange: (value: ModulationJSON["from"]) => void
-}> = ({ label, target, value, custom, onChange }) => {
+}> = ({ label, target, value, offers, custom, onChange }) => {
   const localized = useLocalization()
   const format = useFormat()
   const choices = modulationChoices(target)
@@ -616,7 +616,9 @@ const RangeSelect: FC<{
         onChange={(event) => onChange(choices[Number(event.target.value)])}
       >
         {choices.map((choice, index) =>
-          index === at || offered.includes(choice) ? option(index) : null,
+          index === at || (offers(index) && offered.includes(choice))
+            ? option(index)
+            : null,
         )}
       </Select>
     </>

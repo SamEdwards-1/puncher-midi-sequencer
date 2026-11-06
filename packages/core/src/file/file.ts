@@ -20,11 +20,12 @@ import {
   withoutDotAccentOrVelocity,
   withoutEuclidBesidePreset,
   withoutSequencerAutomation,
+  withRisingModulations,
   withScaleNames,
 } from "./renames"
 
 export const FILE_FORMAT = "midiseq"
-export const FILE_VERSION = 11
+export const FILE_VERSION = 12
 export const FILE_EXTENSION = ".midiseq.json"
 
 export interface FileView {
@@ -133,6 +134,14 @@ export type ParseResult =
  * and recording fit can no longer be modulated: set once and left. Any
  * modulation of them is dropped before the check, their CCs' envelopes
  * staying as plain CC envelopes (renames.ts).
+ *
+ * 11 → 12: every modulation runs low to high, its From at the CC's 0 and its
+ * To at its 127, so an envelope's line goes up as the value does. A range
+ * that fell has its ends swapped and its CC's points turned over before the
+ * check, so each step plays what it played (renames.ts). That includes every
+ * Pace and Probability range made by default, which ran from the longest pace
+ * and the highest probability. The version keeps a version-11 app from
+ * reading the turned-over points the old way up.
  */
 const migrate = (file: MidiseqFile): MidiseqFile => {
   if (file.version >= FILE_VERSION) {
@@ -179,6 +188,9 @@ const brought = (json: unknown): unknown => {
   }
   if (savedBefore(json, 11)) {
     patch = withoutSequencerAutomation(patch ?? json.patch)
+  }
+  if (savedBefore(json, 12)) {
+    patch = withRisingModulations(patch ?? json.patch)
   }
   return patch === undefined ? json : { ...(json as object), patch }
 }
