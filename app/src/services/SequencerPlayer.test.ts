@@ -201,6 +201,37 @@ describe("SequencerPlayer", () => {
     )
   })
 
+  it("doesn't play a finished preview again when Solo or Mute is toggled", () => {
+    player.setPatch(makePatch())
+    player.previewStep(0)
+    runFor(60_000)
+    expect(player.sounding()).toBe(false)
+    all.sent.length = 0
+
+    player.setSoloVoice(1)
+    runFor(500)
+    player.setSoloVoice(null)
+    runFor(500)
+    player.setVoiceMuted(1, true)
+    runFor(500)
+    player.setVoiceMuted(1, false)
+    runFor(500)
+    expect(all.ofType(0x90)).toHaveLength(0)
+  })
+
+  it("plays a preview still sounding again when Solo is toggled, to hear the change", () => {
+    player.setPatch(makePatch())
+    player.previewStep(0)
+    runFor(50)
+    expect(player.sounding()).toBe(true)
+    all.sent.length = 0
+    player.setSoloVoice(0)
+    runFor(500)
+    expect(new Set(all.ofType(0x90).map(({ data }) => data[0] & 15))).toEqual(
+      new Set([0]),
+    )
+  })
+
   it("temporarily mutes a voice without changing Enable and blocks its Enable automation", () => {
     let patch = makePatch()
     patch.modulations = [
