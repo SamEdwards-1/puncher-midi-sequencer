@@ -146,6 +146,7 @@ export function useFileActions() {
     autoSave,
     recorder,
     recentFiles,
+    player,
   } = useStores()
 
   /**
@@ -223,10 +224,13 @@ export function useFileActions() {
     newPatch: useCallback(() => {
       if (confirmDiscard()) {
         endTake()
+        // The new patch starts stopped. stop() also releases every sounding
+        // note; it runs after the discard prompt so cancelling keeps playing.
+        player.stop()
         load(withPatchName(createDefaultPatch()), null)
         track("patch_new")
       }
-    }, [confirmDiscard, endTake, load]),
+    }, [confirmDiscard, endTake, load, player]),
 
     open: useCallback(async () => {
       if (!confirmDiscard()) {
