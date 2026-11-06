@@ -29,6 +29,7 @@ constexpr uint32_t kParm = Tag('P', 'A', 'R', 'M');
 constexpr uint32_t kRunt = Tag('R', 'U', 'N', 'T');
 constexpr uint32_t kVout = Tag('V', 'O', 'U', 'T');  // #464
 constexpr size_t kVoutBytes = 8;
+constexpr uint32_t kVprt = Tag('V', 'P', 'R', 'T');  // #516
 constexpr size_t kHeadBytes = 12;
 constexpr size_t kCtrlBytes = 16;
 constexpr size_t kMaxParameters = 4096;  // far past #430's few dozen
@@ -129,6 +130,20 @@ std::vector<uint8_t> EncodeStateChunk(const SavedState& state)
     PutSection(payload, kVout, vout.data(), vout.size());
   }
 
+  bool anyPort = false;
+  for (const std::string& name : state.voicePorts) anyPort = anyPort || !name.empty();
+  if (anyPort)
+  {
+    std::vector<uint8_t> vprt;
+    for (const std::string& name : state.voicePorts)
+    {
+      vprt.push_back(static_cast<uint8_t>(name.size()));
+      vprt.push_back(static_cast<uint8_t>(name.size() >> 8));
+      vprt.insert(vprt.end(), name.begin(), name.end());
+    }
+    PutSection(payload, kVprt, vprt.data(), vprt.size());
+  }
+
   std::vector<uint8_t> out(kMagic, kMagic + 4);
   PutU32(out, kStateChunkVersion);
   PutU32(out, static_cast<uint32_t>(payload.size()));
@@ -215,7 +230,7 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     return false;
   }
 
-  bool seen[6] = {};
+  bool seen[7] = {};
   size_t at = 0;
   while (at < payloadSize)
   {
@@ -234,9 +249,9 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     }
     const uint8_t* p = payload + at;
     at += length;
-    const uint32_t known[6] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout};
+    const uint32_t known[7] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout, kVprt};
     int index = -1;
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 7; i++)
       if (tag == known[i]) index = i;
     if (index < 0) continue;  // a later minor addition: skipped
     if (seen[index])
@@ -291,6 +306,26 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
       out.voiceOutput = p[0] == 1;
       out.outputVoice = p[1];
       out.outputMain = main;
+    }
+    else if (tag == kVprt)
+    {
+      size_t read = 0;
+      for (std::string& name : out.voicePorts)
+      {
+        const size_t bytes = length - read >= 2 ? p[read] | size_t{p[read + 1]} << 8 : kMaxPortNameBytes + 1;
+        if (bytes > kMaxPortNameBytes || length - read - 2 < bytes)
+        {
+          error = "the voice ports section is malformed";
+          return false;
+        }
+        name.assign(reinterpret_cast<const char*>(p + read + 2), bytes);
+        read += 2 + bytes;
+      }
+      if (read != length)
+      {
+        error = "the voice ports section is malformed";
+        return false;
+      }
     }
     else  // kRunt
     {
@@ -427,6 +462,7 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
   out.voiceOutput = state.voiceOutput;
   out.outputMain = state.outputMain;
   out.outputVoice = state.outputVoice;
+  out.voicePorts = state.voicePorts;
   return true;
 }
 

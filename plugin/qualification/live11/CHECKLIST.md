@@ -503,7 +503,29 @@ At the default window size (1024 x 720), with a sequence of notes:
    reach a step; below about 880 px they go and only the keys stay (the
    Scale field in the toolbar still sets the scale).
 
-## 24. Decisions this pass informs
+## 24. Voice ports (#516)
+
+Set up as `plugin/README.md` says ("Voice ports"), with **two new loopMIDI
+ports** added for this. Not the ones the LK surface uses, and none feeding
+Puncher's own track. Track A Puncher with the pattern from section 16, tracks B
+and C an instrument each, *MIDI From* the two ports. If nothing arrives, check
+the port from another app first: delivery on this PC has stopped with no
+plug-in loaded.
+
+| Row | Do | Expect | Saw |
+| --- | --- | --- | --- |
+| P1 Rows | Settings → MIDI | Voice 1 to 4, each None, listing the new ports by their real names | |
+| P2 New port | Add a port in loopMIDI, reopen the MIDI tab | It's listed with no reload | |
+| P3 Each voice alone | Voice 1 to one port, voice 3 to the other, play | B plays only voice 1, C only voice 3, in time with A's own output, which still has every voice | |
+| P4 CCs and auditions | A step with a CC on voice 1; click a step while stopped | The CC and the audition reach B | |
+| P5 Nothing hangs | Stop, panic, bypass, device off, delete Puncher, each with notes sounding | B and C fall silent each time | |
+| P6 Export | Freeze or export track A | Nothing plays on B or C during it | |
+| P7 Save and reopen | Save, close, reopen | Same mapping, by name, and P3 plays the same | |
+| P8 Missing port | Close Live, remove a port, reopen | Its menu says *(disconnected)*, nothing else breaks. Add it back: it plays again within seconds | |
+| P9 Two Punchers | A second Puncher's voice 2 to B's port | Both are heard on B | |
+| P10 Quit | Quit Live with ports chosen, several times | Live exits every time. If it stays in Task Manager, note whether ports were changing | |
+
+## 25. Decisions this pass informs
 
 - **Dev install location**: per-user custom folder (option A) or system
   folder (option B) for the daily loop.

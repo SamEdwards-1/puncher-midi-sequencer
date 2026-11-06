@@ -21,7 +21,10 @@
  * native posts one, takes `auditionAudio` chunks out of it with native's
  * checks (`auditionSound` keeps what it took, silent); a snapshot after
  * `ready` carries the sample rate, as
- * native's first one does.
+ * native's first one does. Voice ports (#516): `voicePorts` options stand in
+ * for the computer's MIDI ports and the saved choices, and `setAvailablePorts`
+ * for a port added or removed; as native, it pushes `voicePorts` after a choice
+ * and after a refresh that found something different.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -54,6 +57,7 @@ import {
   NativeControls,
   NativeMessage,
   OutputsInfo,
+  VoicePortsInfo,
 } from "./nativeBridge"
 
 export interface FakeNativeBridgeOptions {
@@ -75,9 +79,17 @@ export interface FakeNativeBridgeOptions {
   clearInterval?: (handle: unknown) => void
   /** this instance's role and links, and the set's other mains (#464) */
   outputs?: Partial<OutputsInfo>
+  /** the computer's MIDI ports and the saved choices (#516) */
+  voicePorts?: Partial<VoicePortsInfo>
 }
 
 /** A fresh instance as native has it: main 1, nothing linked. */
+/** A computer with two ports (#516). */
+export const FAKE_VOICE_PORTS: VoicePortsInfo = {
+  available: ["Port A", "Port B"],
+  voices: [null, null, null, null],
+}
+
 export const FAKE_OUTPUTS: OutputsInfo = {
   instance: 1,
   role: "main",
@@ -102,6 +114,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "voiceOutputs",
   "auditionAudio",
   "ownPlay",
+  "voicePorts",
 ]
 
 /** The rate the fake's host runs at (#466). */
@@ -148,6 +161,10 @@ export class FakeNativeBridge implements NativeBridge {
   }
   /** the role and links native pushes (#464) */
   outputs: OutputsInfo
+  /** the ports and choices native pushes (#516) */
+  voicePorts: VoicePortsInfo
+  /** what a refresh finds: `setAvailablePorts` */
+  private computerPorts: string[]
   /** the host gestures native would have sent the DAW (#430), in order */
   readonly hostGestures: string[] = []
   private session = ""
@@ -173,6 +190,8 @@ export class FakeNativeBridge implements NativeBridge {
     this.claimedProtocol = options.protocol ?? BRIDGE_PROTOCOL
     this.silent = options.silent ?? false
     this.outputs = { ...FAKE_OUTPUTS, ...options.outputs }
+    this.voicePorts = { ...FAKE_VOICE_PORTS, ...options.voicePorts }
+    this.computerPorts = this.voicePorts.available
     this.audioBuffer = this.capabilities.includes("auditionAudio")
       ? new ArrayBuffer(AUDITION_SLOTS * AUDITION_SLOT_FRAMES * 2 * 4)
       : null
@@ -287,6 +306,11 @@ export class FakeNativeBridge implements NativeBridge {
   }
 
   /** a voice output's link as native works it out (VoiceLinks StateOf) */
+  /** A port added or removed on the computer: seen at the next refresh (#516). */
+  setAvailablePorts(ports: string[]) {
+    this.computerPorts = ports
+  }
+
   private linkState(main: number | null): OutputsInfo["link"] {
     if (main === null || !this.outputs.mains.includes(main))
       return "mainMissing"
@@ -321,6 +345,9 @@ export class FakeNativeBridge implements NativeBridge {
         recording: { ...this.recording },
         ...(this.capabilities.includes("voiceOutputs")
           ? { outputs: this.outputs }
+          : {}),
+        ...(this.capabilities.includes("voicePorts")
+          ? { voicePorts: this.voicePorts }
           : {}),
       })
       // native's first snapshot, with the rate an audition renders at
@@ -578,6 +605,43 @@ export class FakeNativeBridge implements NativeBridge {
         this.push({ type: "outputs", outputs: this.outputs })
         return
       }
+      case "voicePort":
+        if (!this.capabilities.includes("voicePorts")) break
+        // EditorBridge.cpp's checks
+        if (
+          !isInteger(message.voice, 0, 3) ||
+          !(
+            message.port === null ||
+            (typeof message.port === "string" &&
+              message.port !== "" &&
+              new TextEncoder().encode(message.port).length <= 128)
+          )
+        ) {
+          this.error(message.requestId, "malformed", "Bad voicePort")
+          return
+        }
+        ack()
+        this.voicePorts = {
+          ...this.voicePorts,
+          voices: this.voicePorts.voices.map((each, voice) =>
+            voice === message.voice ? message.port : each,
+          ),
+        }
+        this.push({ type: "voicePorts", ports: this.voicePorts })
+        return
+      case "refreshVoicePorts":
+        if (!this.capabilities.includes("voicePorts")) break
+        ack()
+        if (
+          this.computerPorts.join("\n") !== this.voicePorts.available.join("\n")
+        ) {
+          this.voicePorts = {
+            ...this.voicePorts,
+            available: this.computerPorts,
+          }
+          this.push({ type: "voicePorts", ports: this.voicePorts })
+        }
+        return
       case "panic":
         if (this.playing) this.transport("stop", null)
         this.expectAudio = 0

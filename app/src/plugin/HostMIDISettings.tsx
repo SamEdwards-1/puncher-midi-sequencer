@@ -3,17 +3,84 @@
  * tab (a PlatformUI slot, see pluginUI.ts). The plug-in's recording input is
  * the MIDI that reaches its track in the host, which native forwards as
  * `input` messages through the editor's MIDIInput, so the input filter
- * applies to it as it does to a port. Left out on purpose: Web MIDI access
- * and ports (none to tick), outputs and voice outputs (the host routes them,
- * #464), modulation CCs and clock sync (the host's transport drives it).
- * Must import no Web MIDI or audio module (the plugin bundle check).
+ * applies to it as it does to a port. With a native that has voice ports
+ * (#516), each voice can also go to a MIDI output port already on the
+ * computer: Puncher lists and opens them natively (plugin/VoicePorts.h), for
+ * Live 11, where one Puncher can't otherwise reach a track per voice. Left
+ * out on purpose: Web MIDI access and ports (none to tick), the combined
+ * outputs (the host routes them), modulation CCs and clock sync (the host's
+ * transport drives it). Must import no Web MIDI or audio module (the plugin
+ * bundle check).
  */
-import { FC } from "react"
+import { VoiceIndex } from "@midiseq/core"
+import { FC, useEffect } from "react"
 import { MIDIFilterSettings } from "../components/Settings/MIDIFilterSettings"
 import { Section } from "../components/Settings/Section"
-import { Localized, useLocalization } from "../localize/useLocalization"
+import { Select } from "../components/ui/Select"
+import { useMobxGetter } from "../hooks/useMobxSelector"
+import {
+  Localized,
+  useFormat,
+  useLocalization,
+} from "../localize/useLocalization"
+import type { VoicePortsStore } from "./VoicePortsStore"
 
-export const HostMIDISettings: FC = () => {
+const VOICES: VoiceIndex[] = [0, 1, 2, 3]
+
+/** The browser's voice rows (MIDISettings), on ports native reports. */
+const VoicePortRows: FC<{ store: VoicePortsStore }> = ({ store }) => {
+  const localized = useLocalization()
+  const format = useFormat()
+  const ports = useMobxGetter(store, "ports")
+  // a port added in loopMIDI shows up without reloading the plug-in
+  useEffect(() => store.refresh(), [store])
+  if (ports === null) return null
+  const chosen = ports.voices.filter((name): name is string => name !== null)
+  // a saved port that isn't on the computer stays listed, so it can be seen
+  // and changed; native doesn't send to it until it's back
+  const listed = [
+    ...ports.available,
+    ...new Set(chosen.filter((name) => !ports.available.includes(name))),
+  ]
+  return (
+    <Section name={localized["sequencer-host-voice-ports"]}>
+      <p className="m-0 pb-1 text-tiny text-fg-tertiary">
+        <Localized name="sequencer-host-voice-ports-hint" />
+      </p>
+      {VOICES.map((voice) => (
+        // biome-ignore lint/a11y/noLabelWithoutControl: the select is the row
+        <label
+          key={voice}
+          className="grid grid-cols-[5rem_1fr] items-center py-[0.2rem] text-body text-fg-secondary"
+        >
+          {`${localized["sequencer-output-voice"]} ${voice + 1}`}
+          <Select
+            value={ports.voices[voice] ?? ""}
+            onChange={(event) =>
+              store.choose(
+                voice,
+                event.target.value === "" ? null : event.target.value,
+              )
+            }
+          >
+            <option value="">{localized["sequencer-output-none"]}</option>
+            {listed.map((name) => (
+              <option key={name} value={name}>
+                {ports.available.includes(name)
+                  ? name
+                  : format("sequencer-output-disconnected", { name })}
+              </option>
+            ))}
+          </Select>
+        </label>
+      ))}
+    </Section>
+  )
+}
+
+export const HostMIDISettings: FC<{ voicePorts?: VoicePortsStore }> = ({
+  voicePorts,
+}) => {
   const localized = useLocalization()
   return (
     <div className="flex flex-col">
@@ -25,6 +92,7 @@ export const HostMIDISettings: FC = () => {
           <Localized name="sequencer-host-input-hint" />
         </p>
       </Section>
+      {voicePorts !== undefined && <VoicePortRows store={voicePorts} />}
       <MIDIFilterSettings hint="sequencer-host-filter-hint" />
     </div>
   )

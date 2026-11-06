@@ -76,6 +76,16 @@ standalone app, MPE, hardware multiport routing, and any host not named in
 the release matrix. Ableton Live 12 is not claimed until it is qualified
 separately.
 
+### Platform dependencies
+
+What a macOS build has to replace, not only recompile. Add to this list when a
+feature takes on a new one.
+
+- **Voice ports (#516)**: `VoicePorts.cpp` sends through WinMM (`midiOut*`, and
+  the `winmm` link in `CMakeLists.txt`). macOS needs CoreMIDI behind the same
+  `VoicePorts.h` interface, and the set-up text in `README.md` "Voice ports"
+  rewritten around the IAC Driver in place of loopMIDI.
+
 ## Target host: Ableton Live 11
 
 Live 11 is the host the user works in, so it decides what "works" means.

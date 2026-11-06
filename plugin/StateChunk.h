@@ -41,6 +41,11 @@
 //     'AUDN' (retired, #499): written by builds with "Send auditions as MIDI"
 //            on. Now skipped as an unknown tag, as auditions always send MIDI,
 //            and never written. Don't reuse the tag: saved sets still hold it.
+//     'VPRT' (optional, #516): each voice's MIDI port by name, four times u16
+//            byte length (0 none, at most kMaxPortNameBytes) then UTF-8 bytes.
+//            Absent when no voice has one. A name, never a device ID: IDs shift
+//            as ports come and go. An older build skips it. The mapping belongs
+//            to the instance, not to a pattern: pages (#485) keep one per voice.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -60,6 +65,7 @@
 
 #include "EditorBridge.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -91,6 +97,8 @@ struct SavedState
   bool voiceOutput = false;
   uint32_t outputMain = 0;
   uint8_t outputVoice = 0;
+  // VPRT (#516): each voice's port; empty for none
+  std::array<std::string, kVoiceCount> voicePorts;
 };
 
 /** The chunk bytes for `state` (header and payload). */
@@ -137,6 +145,7 @@ struct PreparedRestore
   bool voiceOutput = false;             // VOUT (#464), as SavedState
   uint32_t outputMain = 0;
   uint8_t outputVoice = 0;
+  std::array<std::string, kVoiceCount> voicePorts;  // VPRT (#516), as SavedState
 };
 
 /**

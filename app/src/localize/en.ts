@@ -675,6 +675,9 @@ const en = {
   "sequencer-host-input-section": "Input",
   "sequencer-host-input":
     "Recording uses the MIDI coming into this track in the host.",
+  "sequencer-host-voice-ports": "Voice MIDI ports",
+  "sequencer-host-voice-ports-hint":
+    "A voice can also go to a MIDI port already on this computer, such as one made in loopMIDI, for another track to record or play. This track still gets every voice.",
   "sequencer-host-input-hint":
     "In Live, set the track's MIDI From to your keyboard and Monitor to In, or arm the track.",
   "sequencer-host-filter-hint":

@@ -660,6 +660,9 @@ const fa: Translation = {
   "sequencer-host-input-section": "ورودی",
   "sequencer-host-input":
     "ضبط از MIDI‌ای استفاده می‌کند که در میزبان به این تراک می‌رسد.",
+  "sequencer-host-voice-ports": "پورت‌های MIDI وویس‌ها",
+  "sequencer-host-voice-ports-hint":
+    "یک وویس می‌تواند به پورت MIDI موجود در این رایانه هم برود، مثلاً پورتی که در loopMIDI ساخته شده، تا ترک دیگری آن را ضبط یا پخش کند. این ترک همچنان همهٔ وویس‌ها را می‌گیرد.",
   "sequencer-host-input-hint":
     "در Live، MIDI From تراک را روی کیبورد خود و Monitor را روی In بگذارید، یا تراک را آرم کنید.",
   "sequencer-host-filter-hint": "آنچه MIDI تراک میزبان اجازه دارد بفرستد.",

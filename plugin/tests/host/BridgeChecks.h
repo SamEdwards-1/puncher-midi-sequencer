@@ -59,6 +59,10 @@ void RunAuditionChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplic
 void RunVoiceOutputChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
                           const char* fixture, const char* documents);
 
+/** Voices to existing MIDI ports (#516), VoicePortChecks.cpp. */
+void RunVoicePortChecks(VST3::Hosting::Module& module, Steinberg::Vst::HostApplication& host,
+                        const char* fixture, const char* documents);
+
 /**
  * Runs the bridge checks against two fresh instances from `module`.
  * `fixture` is packages/core/src/wasm/fixtures/native-events-v1.json (real

@@ -639,6 +639,9 @@ const th: Translation = {
   "sequencer-filter-hint": "สิ่งที่อินพุตที่เลือกไว้ได้รับอนุญาตให้ส่งเข้ามา",
   "sequencer-host-input-section": "อินพุต",
   "sequencer-host-input": "การอัดใช้ MIDI ที่เข้ามายังแทร็กนี้ในโฮสต์",
+  "sequencer-host-voice-ports": "พอร์ต MIDI ของวอยซ์",
+  "sequencer-host-voice-ports-hint":
+    "วอยซ์สามารถส่งไปยังพอร์ต MIDI ที่มีอยู่แล้วในคอมพิวเตอร์นี้ได้ด้วย เช่น พอร์ตที่สร้างใน loopMIDI เพื่อให้แทร็กอื่นบันทึกหรือเล่น แทร็กนี้ยังคงได้รับทุกวอยซ์",
   "sequencer-host-input-hint":
     "ใน Live ให้ตั้ง MIDI From ของแทร็กเป็นคีย์บอร์ดของคุณ และตั้ง Monitor เป็น In หรือจะอาร์มแทร็กก็ได้",
   "sequencer-host-filter-hint": "สิ่งที่ MIDI จากแทร็กของโฮสต์ได้รับอนุญาตให้ส่งเข้ามา",

@@ -682,6 +682,9 @@ const sk: Translation = {
   "sequencer-host-input-section": "Vstup",
   "sequencer-host-input":
     "Nahrávanie používa MIDI, ktoré prichádza na túto stopu v hostiteľovi.",
+  "sequencer-host-voice-ports": "Porty MIDI hlasov",
+  "sequencer-host-voice-ports-hint":
+    "Hlas môže ísť aj na port MIDI, ktorý už v tomto počítači je, napríklad vytvorený v loopMIDI, aby ho iná stopa nahrala alebo prehrala. Táto stopa stále dostáva všetky hlasy.",
   "sequencer-host-input-hint":
     "V Live nastavte MIDI From stopy na svoju klávesnicu a Monitor na In, alebo stopu aktivujte na nahrávanie.",
   "sequencer-host-filter-hint": "Čo môže MIDI zo stopy hostiteľa posielať.",

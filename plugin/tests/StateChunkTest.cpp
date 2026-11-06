@@ -200,6 +200,25 @@ static void a_saved_audition_midi_section_loads_and_is_dropped_on_the_next_save(
   Check(std::search(next.begin(), next.end(), audn, audn + 4) == next.end(), "the next save has no AUDN section");
 }
 
+static void voice_ports_survive_a_save_by_name_and_a_malformed_section_is_refused(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.voicePorts = {"Port A", "", u8"Caf\u00e9 3", "Port A"};
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.voicePorts == saved.voicePorts && Same(saved, back),
+        "each voice's port comes back by name, beside the rest");
+  SavedState none = Sample(Case(documents, "demo")["patch"]);
+  const std::vector<uint8_t> plain = EncodeStateChunk(none);
+  const uint8_t tag[4] = {'V', 'P', 'R', 'T'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end() && Decodes(plain, back, error) &&
+          back.voicePorts[0].empty(),
+        "no port chosen writes no section, so a chunk stays as it was");
+  SavedState tooLong = saved;
+  tooLong.voicePorts[1] = std::string(kMaxPortNameBytes + 1, 'x');
+  Check(!Decodes(EncodeStateChunk(tooLong), back, error), "a port name past the bound is refused");
+}
+
 static void a_voice_outputs_link_survives_a_save_and_a_malformed_one_is_refused(const Json& documents)
 {
   SavedState saved = Sample(Case(documents, "demo")["patch"]);
@@ -717,6 +736,7 @@ int main()
   }
   a_saved_state_comes_back_with_every_section_intact(documents);
   a_voice_outputs_link_survives_a_save_and_a_malformed_one_is_refused(documents);
+  voice_ports_survive_a_save_by_name_and_a_malformed_section_is_refused(documents);
   a_saved_audition_midi_section_loads_and_is_dropped_on_the_next_save(documents);
   a_chunk_from_the_422_stub_restores_as_nothing_saved();
   a_corrupted_byte_anywhere_is_refused_by_the_checksum(documents);

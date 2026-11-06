@@ -6,7 +6,12 @@ import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
 import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
 import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
-import { BridgeCapability, connect, OutputsInfo } from "./nativeBridge"
+import {
+  BridgeCapability,
+  connect,
+  OutputsInfo,
+  VoicePortsInfo,
+} from "./nativeBridge"
 import { pluginUI } from "./pluginUI"
 import { PluginEditor } from "./startEditor"
 
@@ -22,14 +27,17 @@ afterEach(() => {
 const renderEditor = async ({
   capabilities = FAKE_CAPABILITIES,
   outputs,
+  voicePorts,
   ...options
 }: PluginStoreOptions & {
   capabilities?: BridgeCapability[]
   outputs?: Partial<OutputsInfo>
+  voicePorts?: Partial<VoicePortsInfo>
 } = {}) => {
   bridge = new FakeNativeBridge({
     capabilities,
     outputs,
+    voicePorts,
     deliver: (run) => run(),
     setInterval: () => null,
     clearInterval: () => {},
@@ -41,7 +49,7 @@ const renderEditor = async ({
   render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.player)}
+      ui={pluginUI(handshake.connection, store.player, store.voicePorts)}
     />,
   )
   return { store, bridge }
@@ -215,13 +223,76 @@ describe("the plugin editor", () => {
     const headings = dialog
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent)
-    // no Web MIDI enable, ports, outputs, voice outputs, modulation or clock
-    expect(headings).toEqual(["Input", "Input filter"])
+    // no Web MIDI enable, ports, combined outputs, modulation or clock
+    expect(headings).toEqual(["Input", "Voice MIDI ports", "Input filter"])
     expect(dialog.getByText(/MIDI coming into this track/)).toBeVisible()
     expect(dialog.getByText(/Monitor to In/)).toBeVisible()
     expect(dialog.queryByRole("checkbox", { name: /Built-in/ })).toBeNull()
     expect(dialog.queryByRole("button", { name: /Enable MIDI/ })).toBeNull()
     expect(dialog.queryByText(/ticked/)).toBeNull()
+  })
+
+  // #516: one Puncher can reach a Live track per voice only through ports
+  const voicePortsTab = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+    const dialog = within(await opened("Settings"))
+    fireEvent.click(dialog.getByRole("button", { name: "MIDI" }))
+    return dialog
+  }
+  const optionsOf = (select: HTMLElement) =>
+    within(select)
+      .getAllByRole("option")
+      .map((option) => option.textContent)
+
+  it("lists the ports native reports in a row per voice, None by default, and sends a choice to native by name", async () => {
+    const { bridge } = await renderEditor()
+    const dialog = await voicePortsTab()
+    for (const voice of [1, 2, 3, 4]) {
+      const row = dialog.getByRole("combobox", { name: `Voice ${voice}` })
+      expect(optionsOf(row)).toEqual(["None", "Port A", "Port B"])
+      expect(row).toHaveValue("")
+    }
+    fireEvent.change(dialog.getByRole("combobox", { name: "Voice 2" }), {
+      target: { value: "Port B" },
+    })
+    expect(bridge.voicePorts.voices).toEqual([null, "Port B", null, null])
+    expect(dialog.getByRole("combobox", { name: "Voice 2" })).toHaveValue(
+      "Port B",
+    )
+    fireEvent.change(dialog.getByRole("combobox", { name: "Voice 2" }), {
+      target: { value: "" },
+    })
+    expect(bridge.voicePorts.voices).toEqual([null, null, null, null])
+  })
+
+  it("keeps a saved port that's missing in its menu, marked disconnected", async () => {
+    await renderEditor({
+      voicePorts: {
+        available: ["Port A"],
+        voices: ["Gone", null, "Gone", null],
+      },
+    })
+    const dialog = await voicePortsTab()
+    const row = dialog.getByRole("combobox", { name: "Voice 1" })
+    expect(row).toHaveValue("Gone")
+    expect(optionsOf(row)).toEqual(["None", "Port A", "Gone (disconnected)"])
+  })
+
+  it("shows a port added since the plug-in loaded when the settings open", async () => {
+    const { bridge } = await renderEditor()
+    bridge.setAvailablePorts(["Port A", "Port B", "Added in loopMIDI"])
+    const dialog = await voicePortsTab()
+    expect(
+      optionsOf(dialog.getByRole("combobox", { name: "Voice 1" })),
+    ).toEqual(["None", "Port A", "Port B", "Added in loopMIDI"])
+  })
+
+  it("has no voice port rows with a native that has no voice ports", async () => {
+    await renderEditor({
+      capabilities: FAKE_CAPABILITIES.filter((each) => each !== "voicePorts"),
+    })
+    const dialog = await voicePortsTab()
+    expect(dialog.queryByRole("combobox", { name: "Voice 1" })).toBeNull()
   })
 
   // WebView2 can't carry a DownloadURL file out of the page, so the drag

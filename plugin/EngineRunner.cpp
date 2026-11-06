@@ -51,6 +51,12 @@ uint8_t Clamp7(double value)
 // Off, Reset All Controllers, ...). It passes other CCs on its channel: the
 // engine sends a voice's random-mod CC on channel 1 right after its note-on,
 // which would otherwise keep channel 1's note-off behind it.
+// The voices an mOwners byte names: bits 0..3 the engine's, 4..7 an audition's.
+uint8_t OwnerVoices(uint8_t owners)
+{
+  return static_cast<uint8_t>((owners | owners >> 4) & 0x0F);
+}
+
 bool OffMayPass(const MidiOut& off, const MidiOut& other)
 {
   const uint8_t kind = other.status & 0xF0;
@@ -681,6 +687,7 @@ int EngineRunner::Process(const HostTime& hostTime, int frames, bool offline, Mi
   mOut = out;
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
+  mPortCount = 0;
   mOffline = offline;
   mBlockFrames = frames;
   mStats.blocks.fetch_add(1, std::memory_order_relaxed);
@@ -943,6 +950,7 @@ int EngineRunner::ReleaseForBypass(MidiOut* out, int capacity)
   mOut = out;
   mOutCapacity = capacity < kMaxBlockEvents ? capacity : kMaxBlockEvents;
   mOutCount = 0;
+  mPortCount = 0;
   mStats.bypassedBlocks.fetch_add(1, std::memory_order_relaxed);
   // bypassed, own play ends (#473) as the host's run is forgotten
   mOwnPlaying = false;
@@ -988,6 +996,21 @@ void EngineRunner::Finish()
       j--;
     }
     mOut[j + 1] = item;
+  }
+  // the same order for the ports' list
+  for (int i = 1; i < mPortCount; i++)
+  {
+    const PortEvent item = mPortOut[i];
+    const bool off = (item.message.status & 0xF0) == 0x80;
+    int j = i - 1;
+    while (j >= 0 && (mPortOut[j].message.offset > item.message.offset ||
+                      (off && mPortOut[j].message.offset == item.message.offset &&
+                       OffMayPass(item.message, mPortOut[j].message))))
+    {
+      mPortOut[j + 1] = mPortOut[j];
+      j--;
+    }
+    mPortOut[j + 1] = item;
   }
   mStats.sounding.store(mSoundingTotal, std::memory_order_relaxed);
   mStats.sequencing.store(mStarted, std::memory_order_relaxed);
@@ -1079,6 +1102,8 @@ void EngineRunner::ReleaseAt(int32_t offset, bool panic)
       if (mOwners[channel][note] == 0) continue;
       if (OutFree() <= 0) { fitted = false; break; }
       mStats.forcedNoteOffs.fetch_add(1, std::memory_order_relaxed);
+      PushPort(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0,
+               OwnerVoices(mOwners[channel][note]));
       mOwners[channel][note] = 0;
       mSoundingTotal--;
       Push(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0);
@@ -1230,18 +1255,25 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
         mOnSample[channel][note] = at;
         mSoundingTotal++;
         Push(offset, static_cast<uint8_t>(0x90 | channel), note, velocity);
+        PushPort(offset, static_cast<uint8_t>(0x90 | channel), note, velocity, OwnerVoices(owner));
       }
       else if (mOnSample[channel][note] == at && (owners & owner) == 0)
       {
         // two owners starting the key together: one note-on
         owners |= owner;
         mStats.dedupedNoteOns.fetch_add(1, std::memory_order_relaxed);
+        // one note-on for the host, but this voice's port has heard none
+        PushPort(offset, static_cast<uint8_t>(0x90 | channel), note, velocity, OwnerVoices(owner));
       }
       else
       {
         // a held key started again: note-off first, so the instrument sees
         // a new note and the key's one note-off later still matches
         if (OutFree() < 2) return false;
+        // on a port, only this voice's own held key is started again
+        if (OwnerVoices(owners) & OwnerVoices(owner))
+          PushPort(offset, static_cast<uint8_t>(0x80 | channel), note, 0, OwnerVoices(owner));
+        PushPort(offset, static_cast<uint8_t>(0x90 | channel), note, velocity, OwnerVoices(owner));
         owners |= owner;
         mOnSample[channel][note] = at;
         mStats.retriggers.fetch_add(1, std::memory_order_relaxed);
@@ -1263,12 +1295,17 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
       if (owners != owner)
       {
         owners = static_cast<uint8_t>(owners & ~owner);
+        // no message for the host yet, but this voice lets go on its port,
+        // unless it also holds the key through an audition
+        if (!(OwnerVoices(owners) & OwnerVoices(owner)))
+          PushPort(offset, static_cast<uint8_t>(0x80 | channel), note, 0, OwnerVoices(owner));
         return true;
       }
       if (OutFree() <= 0) return false;
       owners = 0;
       mSoundingTotal--;
       Push(offset, static_cast<uint8_t>(0x80 | channel), note, 0);
+      PushPort(offset, static_cast<uint8_t>(0x80 | channel), note, 0, OwnerVoices(owner));
       return true;
     }
     case MIDISEQ_EVENT_PROGRAM:
@@ -1288,6 +1325,7 @@ bool EngineRunner::Emit(const MidiseqEvent& e, int32_t offset, uint8_t owner)
       // OR; the report lists them)
       mStats.ccNumbersSent[number >> 5].fetch_or(1u << (number & 31), std::memory_order_relaxed);
       Push(offset, static_cast<uint8_t>(0xB0 | channel), number, Clamp7(e.value));
+      PushPort(offset, static_cast<uint8_t>(0xB0 | channel), number, Clamp7(e.value), VoicesOnChannel(channel));
       return true;
     }
     case MIDISEQ_EVENT_STEP:
@@ -1323,6 +1361,26 @@ void EngineRunner::Push(int32_t offset, uint8_t status, uint8_t data1, uint8_t d
   mOut[mOutCount++] = {offset, status, data1, data2};
 }
 
+void EngineRunner::PushPort(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2, uint8_t voices)
+{
+  if (!mPortEventsOn || voices == 0) return;
+  if (mPortCount >= kMaxPortEvents)
+  {
+    mStats.portEventsDropped.fetch_add(1, std::memory_order_relaxed);
+    return;
+  }
+  mPortOut[mPortCount++] = {{offset, status, data1, data2}, voices};
+}
+
+uint8_t EngineRunner::VoicesOnChannel(uint8_t channel) const
+{
+  const uint32_t channels = mVoiceChannels.load(std::memory_order_relaxed);
+  uint8_t voices = 0;
+  for (int v = 0; v < 4; v++)
+    if (((channels >> (8 * v)) & 0xFF) == channel + 1u) voices = static_cast<uint8_t>(voices | 1u << v);
+  return voices;
+}
+
 void EngineRunner::SendAllNotesOff(int32_t offset)
 {
   for (int channel = 0; channel < 16 && mAllNotesOffOwed; channel++)
@@ -1331,6 +1389,7 @@ void EngineRunner::SendAllNotesOff(int32_t offset)
     if (OutFree() <= 0) return;  // the rest at the next block's start
     // straight to the list: not a use of the channel
     mOut[mOutCount++] = {offset, static_cast<uint8_t>(0xB0 | channel), 123, 0};
+    PushPort(offset, static_cast<uint8_t>(0xB0 | channel), 123, 0, VoicesOnChannel(static_cast<uint8_t>(channel)));
     mAllNotesOffOwed = static_cast<uint16_t>(mAllNotesOffOwed & ~(1u << channel));
     mStats.allNotesOffSent.fetch_add(1, std::memory_order_relaxed);
   }
@@ -1410,7 +1469,11 @@ void EngineRunner::EndAudition(int32_t offset)
       if ((owners & kAuditionOwners) == 0) continue;
       if ((owners & ~kAuditionOwners) != 0)
       {
-        owners = static_cast<uint8_t>(owners & ~kAuditionOwners);
+        // the voices that held it only through the audition let go on their ports
+        const uint8_t rest = static_cast<uint8_t>(owners & ~kAuditionOwners);
+        PushPort(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0,
+                 static_cast<uint8_t>(OwnerVoices(owners) & ~OwnerVoices(rest)));
+        owners = rest;
         continue;
       }
       if (OutFree() <= 0)
@@ -1418,6 +1481,7 @@ void EngineRunner::EndAudition(int32_t offset)
         fitted = false;
         continue;
       }
+      PushPort(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0, OwnerVoices(owners));
       owners = 0;
       mSoundingTotal--;
       Push(offset, static_cast<uint8_t>(0x80 | channel), static_cast<uint8_t>(note), 0);

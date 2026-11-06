@@ -635,6 +635,9 @@ const zhHans: Translation = {
   "sequencer-filter-hint": "已勾选的输入允许传入哪些内容。",
   "sequencer-host-input-section": "输入",
   "sequencer-host-input": "录制使用宿主中进入此轨道的 MIDI。",
+  "sequencer-host-voice-ports": "声部 MIDI 端口",
+  "sequencer-host-voice-ports-hint":
+    "声部也可以发送到这台电脑上已有的 MIDI 端口(例如在 loopMIDI 中创建的端口),供其他轨道录制或播放。此轨道仍会收到所有声部。",
   "sequencer-host-input-hint":
     "在 Live 中，将轨道的 MIDI From 设为你的键盘并将 Monitor 设为 In，或将轨道设为录音待命。",
   "sequencer-host-filter-hint": "宿主轨道的 MIDI 允许传入哪些内容。",

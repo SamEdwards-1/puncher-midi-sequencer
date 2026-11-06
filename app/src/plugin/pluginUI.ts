@@ -5,12 +5,14 @@ import type { BridgePlayer } from "./BridgePlayer"
 import { HostMIDISettings } from "./HostMIDISettings"
 import type { BridgeConnection } from "./nativeBridge"
 import { PluginInstrumentField } from "./PluginInstrumentField"
+import type { VoicePortsStore } from "./VoicePortsStore"
 
 /**
  * The plugin editor's UI slots: no SoundFont settings or audio render, and
- * a MIDI settings tab that is only about the host track's input (#470) —
- * the host routes the plugin's MIDI and drives its clock, and there is no
- * Web MIDI to set up. Where native takes audition
+ * a MIDI settings tab about the host track's input (#470) and, where native
+ * has them, each voice's own MIDI port (#516) — the host routes the rest of
+ * the plugin's MIDI and drives its clock, and there is no Web MIDI to set
+ * up. Where native takes audition
  * sound (#466), each voice's instrument picker is back (the built-in sound
  * plays it for auditions) and Settings → General has the auditions'
  * setting. Where native doesn't advertise "transportCommands" (the VST3
@@ -22,6 +24,7 @@ import { PluginInstrumentField } from "./PluginInstrumentField"
 export const pluginUI = (
   connection: Pick<BridgeConnection, "has">,
   player?: BridgePlayer,
+  voicePorts?: VoicePortsStore,
 ): PlatformUI => ({
   ...NO_AUDIO_UI,
   ...(connection.has("auditionAudio") && player !== undefined
@@ -30,7 +33,10 @@ export const pluginUI = (
         AuditionSettings: () => createElement(AuditionSettings, { player }),
       }
     : {}),
-  MIDISettings: HostMIDISettings,
+  MIDISettings:
+    voicePorts !== undefined && connection.has("voicePorts")
+      ? () => createElement(HostMIDISettings, { voicePorts })
+      : HostMIDISettings,
   hostTransport: !connection.has("transportCommands"),
   ownPlay: connection.has("ownPlay"),
 })

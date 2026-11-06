@@ -485,8 +485,10 @@ receiving track, so the split happens in the plug-in: an instance is a
 output**, which plays one voice of a main. Don't add per-voice event output
 ports instead: a build offering five had Live 11.3.43 list one name and
 never activate the other four (`qualification/live11/RESULTS.md`). OS
-virtual MIDI ports failed too: Live renames them "MIDI-out (Port N)", and
-no MIDI reached it (same file).
+virtual MIDI ports made by the plug-in failed too: Live renames them
+"MIDI-out (Port N)", and no MIDI reached it (same file). What one Puncher
+uses instead is [Voice ports](#voice-ports-516), ports already on the
+computer.
 
 **Not reachable from the editor right now (#513)**: the transport bar menu
 that made an instance a voice output (*Puncher 1 · voice outputs: none*,
@@ -570,6 +572,80 @@ which widens the window to that many blocks.
 - Out of scope: separate VST3 event output buses (Live 11 doesn't route
   them to separate tracks) and per-voice audio.
 
+## Voice ports (#516)
+
+Each voice of one Puncher can also go to a MIDI output port already on the
+computer, chosen in the plug-in's Settings → MIDI. In Live 11 this is how one
+Puncher reaches a track per voice. It is not a voice output (#464), which is an
+instance's role. **Puncher creates no port** and ships no driver: it opens what
+it finds through WinMM (`VoicePorts.h` has the threads and the reasoning). That
+makes this feature Windows only until it has a CoreMIDI sender
+([PLAN.md](PLAN.md), "Platform dependencies").
+
+**Set-up, Live 11**
+
+1. In [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html), add
+   one port per voice you want apart. **Use ports nothing else uses.** One a
+   control surface listens to (the LK surface, say) would get Puncher's notes as
+   commands.
+2. In Live's Preferences → Link/Tempo/MIDI, turn **Track** on for each port's
+   input.
+3. In Puncher: Settings → MIDI → Voice MIDI ports, give each voice its port.
+4. On each instrument track, set *MIDI From* to that port and monitoring to In.
+
+**Don't choose a port that feeds Puncher's own track**: its notes would come
+back in as host input. Live 11 shows every loopMIDI port as "MIDI-out (Port N)"
+in *MIDI From* (it builds that name itself, for this driver's ports), while
+Puncher's menu shows the real names; N is the port's position in loopMIDI's list.
+
+**What goes to a port**: everything the voice sends, the same events the main
+output gets: notes, the CCs on the voice's channel and step auditions. The main
+output doesn't change and still carries every voice. Latency is about 1.5 ms
+behind the block's timing and varied by 1.3 ms at worst in two paced runs,
+outside Live; nothing has been measured inside it.
+
+- **Note-offs**: a stop, a bypass and a panic send theirs through the same
+  path. Puncher also ends a voice's notes itself when the voice changes port,
+  when the plug-in is removed, and 250 ms after the host stops calling it.
+- **Offline**: an export or freeze sends nothing to a port.
+- **Saved by name** with the plug-in's state (`VPRT` in `StateChunk.h`), one
+  port per voice, not per pattern, so pages (#485) keep them. A saved port
+  that's missing stays in its menu as *(disconnected)*, and Puncher sends
+  nothing to it. It's looked for every 2 s and picked up when it's back.
+- **The list** refreshes when the settings' MIDI tab opens.
+- **Two Punchers** can use one port: within a host they share one handle, so a
+  driver that refuses a second open doesn't matter. Their notes merge there.
+- **Names**: WinMM's, 31 characters at most. Of two ports with one name, the
+  first in WinMM's order is used.
+- **A voice output** (#464) sends nothing to ports, whatever it has saved.
+- **The host report** lists each voice's port, whether it's open and what was
+  sent, with drops and send failures. A full ring (8192 events) drops the event
+  and counts it.
+
+**Closing ports and hangs**: WinMM can leave a process stuck at exit
+(`ExitProcess` → wdmaud2's `CMidiPorts::~CMidiPorts` →
+`CM_Unregister_Notification`, waiting for ever; 3 of 13 runs on
+`vst3/virtual-ports-test`, which created and closed ports). That stack is
+Windows', at process exit, and no plug-in code can reach it. In those tests it
+needed the device list to change around the exit, and Puncher no longer changes
+the device list. Opening and closing an existing port (Microsoft GS Wavetable
+Synth, with the same worker threads) and exiting at once left 0 of 50 processes
+stuck, 25 of them while another process opened and closed the same port. That's
+a scratch test of the WinMM calls, not of Live quitting (checklist row P10).
+What the plug-in can control it does: no `midiOutClose` on a thread the host
+waits for. The destructor waits at most 1 s for the sender's note-offs, each
+close runs on its own thread, and every such thread pins the DLL, so one stuck
+in a driver is abandoned rather than joined. Changing ports in loopMIDI while
+the host is quitting could still trigger Windows' hang; that one isn't ours to
+prevent.
+
+**Checking**: `HostSmokeTest` runs the delivery checks only on a port named
+*Puncher Test* (or `PUNCHER_TEST_PORT`) that is both an input and an output, and
+says it skipped them otherwise. It never picks a port by itself, since it sends
+real notes. MIDI delivery on the test PC has stopped and restarted with no known
+cause, with no plug-in code loaded, so a silent port with sends counted needs
+checking from a separate process before it's blamed on this code.
+
 ## Tests
 
 | Test | Runs in | Proves |
@@ -584,6 +660,7 @@ which widens the window to that many blocks.
 | `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the ten listed as frozen; a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
 | `tests/HostParityTest.cpp` | `vst3:build` (CTest) | #431: TypeScript's events (`native-host-parity-v1.json`, from `hostParityFixture.test.ts`, equal to WASM) against the plug-in's own MIDI from `EngineRunner` + `HostTransport`, sample by sample: 32 patches covering [qualification/feature-inventory.md](qualification/feature-inventory.md), 5 host configurations (44.1/48/96 kHz, blocks 1–2048, fixed and ramped tempos, real time and offline; one-sample blocks put every loop wrap and beat-0 crossing on a block boundary), plain/loop/seek/count-in and host automation; exact samples. Tolerances: [qualification/budgets.md](qualification/budgets.md) |
 | `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); an instance made an output while playing stays silent until the next seek, then plays the main's notes; a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
+| `tests/host/VoicePortChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice ports (#516): `ready` and a refresh list the computer's ports; a missing port is kept by name and sent nothing; the choice survives getState/setState. With a loopback port (skipped, and says so, without one), read through WinMM: one voice's notes and no other's, the main output unchanged, note-offs on stop, panic, a process gap and removal, nothing from an offline render, two Punchers on one port. EngineRunnerTest covers each voice's own stream (shared keys, CCs by channel, auditions, stop and bypass); StateChunkTest `VPRT` |
 | `tests/BudgetBench.cpp` | `vst3:build` (CTest `--quick`); by hand for [qualification/budgets.md](qualification/budgets.md) | #431: callback time (mean, p99, worst) and memory, dense and maximum patches, 1 and 8 instances, ten minutes of audio a row by hand |
 | `tests/host/BridgeChecks.cpp` "Stress" | `vst3:validate` (in HostSmokeTest) | #431: the open editor's WebView2 suspended under a host-MIDI flood (playback identical to an untouched instance; scripts in flight capped; outbox drops and resyncs; the editor recovers); host bypass leaves no stuck note; with main's module released, 5 load → restore → play → unload cycles play the same notes and unload the DLL |
 | `tests/host/AuditionChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Audition sound (#466): PCM written through the probe's stand-in for the shared buffer comes out of the stereo output sample for sample from the block after its first chunk, silent before and after, no underrun; chunks of a played-out or cut audition, or at another rate, are stale; stopPreview, another audition, panic, the host starting and processing resuming after a gap each fade it out over 3 ms and leave silence |
@@ -651,6 +728,9 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   same notes. Anything that makes two engines over one patch diverge (a
   clock, a second RNG source, state carried across starts) breaks them;
   `VoiceOutputChecks.cpp` fails on it.
+- **Voice port threads aren't joined on purpose** (#516, `VoicePorts.h`): a
+  joined thread or a `midiOutClose` in a destructor would turn a stuck driver
+  call into the host hanging on unload. The process thread makes no WinMM call.
 - **The bridge has three ends that change together**: `nativeBridge.ts`,
   `fakeNativeBridge.ts` and `EditorBridge.cpp`. A rule changed in one and
   not the others makes the browser loop lie.

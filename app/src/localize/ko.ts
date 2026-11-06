@@ -660,6 +660,9 @@ const ko: Translation = {
   "sequencer-host-input-section": "입력",
   "sequencer-host-input":
     "녹음은 호스트에서 이 트랙으로 들어오는 MIDI를 사용합니다.",
+  "sequencer-host-voice-ports": "보이스 MIDI 포트",
+  "sequencer-host-voice-ports-hint":
+    "보이스를 loopMIDI에서 만든 포트처럼 이 컴퓨터에 이미 있는 MIDI 포트로도 보낼 수 있으며, 다른 트랙에서 녹음하거나 연주할 수 있습니다. 이 트랙은 계속 모든 보이스를 받습니다.",
   "sequencer-host-input-hint":
     "Live에서는 트랙의 MIDI From을 키보드로, Monitor를 In으로 설정하거나 트랙을 Arm하세요.",
   "sequencer-host-filter-hint": "호스트 트랙의 MIDI에서 받아들일 내용입니다.",

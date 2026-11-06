@@ -683,6 +683,9 @@ const fr: Translation = {
   "sequencer-host-input-section": "Entrée",
   "sequencer-host-input":
     "L’enregistrement utilise le MIDI qui arrive sur cette piste dans l’hôte.",
+  "sequencer-host-voice-ports": "Ports MIDI des voix",
+  "sequencer-host-voice-ports-hint":
+    "Une voix peut aussi aller vers un port MIDI déjà présent sur cet ordinateur, par exemple créé dans loopMIDI, pour qu'une autre piste l'enregistre ou la joue. Cette piste reçoit toujours toutes les voix.",
   "sequencer-host-input-hint":
     "Dans Live, réglez le MIDI From de la piste sur votre clavier et Monitor sur In, ou armez la piste.",
   "sequencer-host-filter-hint":

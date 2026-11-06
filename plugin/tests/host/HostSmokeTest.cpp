@@ -315,6 +315,7 @@ int main(int argc, char** argv)
     RunOwnPlayChecks(*module, host, argv[3], documents);
     RunParameterChecks(*module, host, argv[3], documents);
     RunVoiceOutputChecks(*module, host, argv[3], documents);
+    RunVoicePortChecks(*module, host, argv[3], documents);
     RunAuditionChecks(*module, host, argv[3], documents);
     RunBridgeChecks(*module, host, argv[3], std::atoi(argv[4]), argc >= 6 ? argv[5] : nullptr);
   }

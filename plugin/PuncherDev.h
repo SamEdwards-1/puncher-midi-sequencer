@@ -37,6 +37,10 @@
 // process thread samples once per process call; a switch releases what the
 // other side held. A main publishes its controls as played after every
 // block (voicelinks::PublishMain); a voice output mirrors them before its own.
+// Voice ports (#516, VoicePorts.h): a main's voices also go to MIDI ports
+// already on the computer, by name, saved with the state. The process thread
+// only pushes to a fixed ring (never in an offline render); no WinMM on it or
+// in the editor's message handling.
 // - Main (control/UI) thread: WebView2 messages, OnIdle() and notify(). It
 //   owns EditorBridge (all bridge validation and state), which prepares
 //   patches into EngineRunner; OnIdle runs EngineRunner::Service (frees what
@@ -53,6 +57,7 @@
 #include "HostTransport.h"
 #include "StateChunk.h"
 #include "VoiceLinks.h"
+#include "VoicePorts.h"
 #ifndef PUNCHER_RELEASE_BUILD
 #include "TestGenerator.h"
 #endif
@@ -215,6 +220,16 @@ private:
   /** A main's mirror for its outputs, after each process call. */
   void PublishMainMirror(bool bypassed);
 
+  // === Voice ports (#516) ===
+  /** The list and choices native holds, pushed to a connected editor when
+   *  they changed (OnIdle, and after an editor's `voicePort`). */
+  void ServiceVoicePorts();
+  puncher::VoicePortsInfo VoicePortsNow() const;
+  /** What a block's main runner sent, for the ports. Process thread. */
+  void PushPortEvents();
+  /** The patch's voice channels to the runner, for its CCs' ports. */
+  void SyncVoiceChannels();
+
   std::string StatusJson() const;
   std::string ReportText() const;
   void WriteReport(const std::string& text);
@@ -226,6 +241,9 @@ private:
   // Declared before mBridge, which holds pointers to them.
   puncher::EngineRunner mRunner;
   puncher::AuditionSound mAuditionSound;  // #466
+  puncher::VoicePorts mVoicePorts;        // #516
+  uint64_t mVoicePortChanges = 0;
+  uint64_t mPublishedVoicePortChanges = 0;
 
   // process thread only
   bool mPlayingThisBlock = false;
@@ -233,6 +251,7 @@ private:
   puncher::HostTime mHostTime;      // this block's ProcessContext, from process()
   bool mOfflineThisBlock = false;
   bool mBlockRan = false;           // ProcessBlock ran in this process() (not bypassed)
+  bool mPortsThisBlock = false;     // real time: the ports get this block's events (#516)
   int64_t mLastProcessUs = 0;       // steady-clock us of the last process() (#466)
 #ifndef PUNCHER_RELEASE_BUILD
   bool mGeneratorActive = true;     // until the engine takes over

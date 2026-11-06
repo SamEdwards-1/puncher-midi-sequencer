@@ -665,6 +665,9 @@ const ja: Translation = {
   "sequencer-host-input-section": "入力",
   "sequencer-host-input":
     "録音には、ホスト内のこのトラックに入ってくる MIDI を使います。",
+  "sequencer-host-voice-ports": "ボイスの MIDI ポート",
+  "sequencer-host-voice-ports-hint":
+    "ボイスは、loopMIDI で作成したものなど、このコンピューターにすでにある MIDI ポートにも送れます。別のトラックで録音や再生ができます。このトラックには引き続きすべてのボイスが届きます。",
   "sequencer-host-input-hint":
     "Live では、トラックの MIDI From をキーボードに、Monitor を In にするか、トラックをアームしてください。",
   "sequencer-host-filter-hint":

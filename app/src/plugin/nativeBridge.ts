@@ -64,6 +64,12 @@
  *   naming it, and reuses the slot once that message is answered
  *   (./auditionStream.ts). `previewStep.audio` says which audition's chunks
  *   follow; its `events` always go out as MIDI as well (#499).
+ * - Voice ports (#516, plugin/VoicePorts.h): with "voicePorts", each voice can
+ *   also go to a MIDI output port already on the computer, by name; Puncher
+ *   opens them and creates none. The editor asks with `voicePort` and
+ *   `refreshVoicePorts` (when its settings open); native acks, then pushes
+ *   `voicePorts` (also in `ready`) when the choices or the ports change. Not
+ *   the #464 "voice output", an instance's role: the two are unrelated.
  * - Instruments: a patch's `voice.program` is the voice's instrument for
  *   auditions (#466) and round-trips with the browser app. The plugin emits
  *   no program or bank changes as MIDI for it (issue #425).
@@ -129,6 +135,8 @@ export type BridgeCapability =
    * says whose play it is.
    */
   | "ownPlay"
+  /** `voicePort`, `refreshVoicePorts` and `voicePorts` (#516) */
+  | "voicePorts"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -212,6 +220,10 @@ export type EditorMessage =
       main: number | null
       voice: VoiceIndex
     }
+  /** voice `voice` also goes to MIDI port `port`, by name; null for none (#516) */
+  | { type: "voicePort"; voice: VoiceIndex; port: string | null }
+  /** asks native to read the computer's MIDI output ports again (#516) */
+  | { type: "refreshVoicePorts" }
 
 export type OutputRole = "main" | "voiceOutput"
 /** A voice output's link: playing, its main gone (or never there), or its
@@ -234,6 +246,14 @@ export interface OutputsInfo {
   linkedVoices: VoiceIndex[]
   /** every main's number, ascending: what a voice output can link to */
   mains: number[]
+}
+
+/** The computer's MIDI ports and each voice's choice, as native pushes them
+ * (#516). A choice that isn't in `available` is a saved port that's missing. */
+export interface VoicePortsInfo {
+  available: string[]
+  /** voice 1 to 4's port, by name; null for none */
+  voices: (string | null)[]
 }
 
 /** The largest .mid a `dragMidi` carries (EditorBridge.h kMaxDragBytes). */
@@ -357,6 +377,8 @@ export interface ReadyMessage {
   recording?: { armed: boolean; target: number }
   /** this instance's role and links (#464; absent without "voiceOutputs") */
   outputs?: OutputsInfo
+  /** the MIDI ports and each voice's (#516; absent without "voicePorts") */
+  voicePorts?: VoicePortsInfo
 }
 
 export type NativeMessage =
@@ -408,6 +430,8 @@ export type NativeMessage =
   | { type: "controls"; controls: NativeControls }
   /** the role or links changed (#464) */
   | { type: "outputs"; outputs: OutputsInfo }
+  /** the computer's MIDI ports or a voice's choice changed (#516) */
+  | { type: "voicePorts"; ports: VoicePortsInfo }
   | {
       type: "error"
       requestId: number | null
@@ -539,6 +563,14 @@ const isOutputs = (value: unknown): value is OutputsInfo =>
   Array.isArray(value.mains) &&
   value.mains.every(isInstance)
 
+const isVoicePorts = (value: unknown): value is VoicePortsInfo =>
+  isObject(value) &&
+  Array.isArray(value.available) &&
+  value.available.every((each) => typeof each === "string") &&
+  Array.isArray(value.voices) &&
+  value.voices.length === 4 &&
+  value.voices.every((each) => each === null || typeof each === "string")
+
 /**
  * `message` as a NativeMessage, or null when it isn't one. Native is
  * trusted code, but a malformed message must not reach the stores: one
@@ -562,7 +594,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
             typeof m.recording.armed === "boolean" &&
             isCount(m.recording.target) &&
             m.recording.target <= 63)) &&
-        (m.outputs === undefined || isOutputs(m.outputs))
+        (m.outputs === undefined || isOutputs(m.outputs)) &&
+        (m.voicePorts === undefined || isVoicePorts(m.voicePorts))
         ? (m as unknown as ReadyMessage)
         : null
     case "ack":
@@ -612,6 +645,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
       return isControls(m.controls) ? (m as unknown as NativeMessage) : null
     case "outputs":
       return isOutputs(m.outputs) ? (m as unknown as NativeMessage) : null
+    case "voicePorts":
+      return isVoicePorts(m.ports) ? (m as unknown as NativeMessage) : null
     case "error":
       return (m.requestId === null || isCount(m.requestId)) &&
         typeof m.code === "string" &&

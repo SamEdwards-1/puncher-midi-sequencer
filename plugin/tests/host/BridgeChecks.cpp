@@ -392,6 +392,10 @@ std::map<std::string, int64> ProbeStatus(HostApplication& host, IConnectionPoint
                           // saved state (#429)
                           "bridgeRestores", "stateRestores", "stateRestoreFailures",
                           "runtimeExports", "restoresAdopted",
+                          // voice ports (#516)
+                          "voicePortsAvailable", "voicePortOpen0", "voicePortOpen1", "voicePortOpen2",
+                          "voicePortOpen3", "voicePortSent0", "voicePortSent1", "voicePortSent2",
+                          "voicePortSent3", "voicePortDrops", "voicePortFailures", "voicePortReleased",
                           // EngineRunner (#427)
                           "sounding", "starts", "restartsUnseeded", "seeks",
                           "loopWraps", "loopJumps", "stops", "forcedNoteOffs", "engineErrors",

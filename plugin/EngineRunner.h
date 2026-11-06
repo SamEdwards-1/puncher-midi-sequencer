@@ -143,6 +143,17 @@ struct MidiOut
 };
 
 /**
+ * One message of the voices' own streams, for ports (#516, VoicePorts.h). The
+ * host's list is the all-voices output, deduped by key; these aren't: a voice
+ * sharing a key with another still has its own note-on and note-off here.
+ */
+struct PortEvent
+{
+  MidiOut message;
+  uint8_t voices;  // bit v = voice v; a CC, every voice on its channel
+};
+
+/**
  * One host MIDI input message, stamped on the process thread at its sample
  * (#428). What the browser's MIDIRecorder reads from its player at the
  * moment a message arrives (SequencerPlayer.stepProgress) is fixed here
@@ -264,6 +275,7 @@ struct RunnerStats
   std::atomic<bool> auditioning{false};
   std::atomic<uint64_t> orphanNoteOffs{0};    // note-offs for notes never sent: not sent
   std::atomic<uint64_t> forcedNoteOffs{0};    // sent for notes the engine had lost track of
+  std::atomic<uint64_t> portEventsDropped{0};  // kMaxPortEvents was full (#516)
   std::atomic<uint64_t> patchesAdopted{0};
   std::atomic<uint64_t> adoptionsDeferred{0};
   std::atomic<uint64_t> restoresAdopted{0};   // engines a restore replaced (#429)
@@ -306,6 +318,9 @@ class EngineRunner
 {
 public:
   static constexpr int kMaxBlockEvents = 512;
+  // A port event per host message and more where voices share a key (#516);
+  // one that doesn't fit is dropped and counted (portEventsDropped).
+  static constexpr int kMaxPortEvents = 1024;
   static constexpr uint32_t kEngineEvents = 4096;  // engine reservation and render scratch
   static constexpr int kPendingEvents = 4096;
   static constexpr int kReleaseReserve = 64;       // out slots kept for note-offs
@@ -456,6 +471,22 @@ public:
   int ReleaseForBypass(MidiOut* out, int capacity);
   bool HasActiveEngine() const { return mActive != nullptr; }
 
+  // --- Voices' own streams, for ports (#516) --------------------------------
+  /** A main's runner keeps PortEvents; a voice output's has no ports. Before
+   *  the first block. */
+  void EnablePortEvents() { mPortEventsOn = true; }
+  /** Each voice's MIDI channel (1..16; byte v = voice v, 0 unknown): the
+   *  engine's CCs belong to no voice, so they go to the voices on their
+   *  channel, as SetVoiceFilter's do. Lock-free, any thread. */
+  void SetVoiceChannels(uint32_t channels) { mVoiceChannels.store(channels, std::memory_order_relaxed); }
+  /** The last Process or ReleaseForBypass's port events, in the host list's
+   *  order; valid until the next. Process thread. */
+  int PortEvents(const PortEvent*& events) const
+  {
+    events = mPortOut;
+    return mPortCount;
+  }
+
   // --- What a main hands its voice outputs (#464, VoiceLinks.h) -------------
   /** The controls as played at the end of the last block. */
   const LiveControls& PlayedLive() const { return mLive; }
@@ -604,6 +635,10 @@ private:
   /** `owner` 0 = the engine's own bit for the event's voice. */
   bool Emit(const MidiseqEvent& event, int32_t offset, uint8_t owner = 0);
   void Push(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2);
+  /** One message for the ports of `voices` (#516); nothing when kept off. */
+  void PushPort(int32_t offset, uint8_t status, uint8_t data1, uint8_t data2, uint8_t voices);
+  /** The voices on MIDI channel `channel` (0..15), as a PortEvent's bits. */
+  uint8_t VoicesOnChannel(uint8_t channel) const;
   void SendAllNotesOff(int32_t offset);
   void TakeAudition(bool sequencing);
   void RenderAudition(int frames, double beatsPerSample);
@@ -730,6 +765,11 @@ private:
   uint64_t mClock = 0;                  // samples processed: this block's offset 0
   uint16_t mUsedChannels = 0;           // channels sent on since the last panic
   uint16_t mAllNotesOffOwed = 0;        // channels whose panic CC 123 didn't fit yet
+  // the voices' own streams (#516): off for a voice output's runner
+  bool mPortEventsOn = false;
+  std::atomic<uint32_t> mVoiceChannels{0};
+  PortEvent mPortOut[kMaxPortEvents] = {};
+  int mPortCount = 0;
   uint32_t mVoiceDots = 0xFFFFFFFFu;
   uint32_t mPlayingDots = 0xFFFFFFFFu;
   bool mDotsValid = false;

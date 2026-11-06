@@ -185,6 +185,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 
   mBridge.AttachRunner(&mRunner);
   mBridge.AttachAudition(&mAuditionSound);  // #466
+  mRunner.EnablePortEvents();  // #516; a voice runner has no ports
   // a main until told otherwise (#464): voice outputs can link to it
   mMainOwner = puncher::voicelinks::ClaimMain(mInstanceNumber);
   mPublishOwner.store(mMainOwner, std::memory_order_release);
@@ -295,6 +296,10 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
   mHostTime = puncher::HostTime{};
   mOfflineThisBlock = data.processMode == Steinberg::Vst::kOffline;
   mStats.offline.store(mOfflineThisBlock, std::memory_order_relaxed);
+  // #516: an export runs faster than real time and isn't a performance, so
+  // nothing of it reaches a port; the sender lets go of held notes meanwhile
+  mPortsThisBlock = !mOfflineThisBlock;
+  if (mPortsThisBlock) mVoicePorts.BeginBlock(mSampleRate.load(std::memory_order_relaxed));
   if (!ctx)
   {
     mStats.callsNoContext.fetch_add(1, std::memory_order_relaxed);
@@ -394,6 +399,7 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
     else if (!mBlockOutput)
     {
       count = mRunner.ReleaseForBypass(out, 64);
+      PushPortEvents();
     }
     for (int i = 0; i < count; i++)
     {
@@ -470,7 +476,10 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
     mWasOutput = mBlockOutput;
     puncher::EngineRunner* voiceRunner = mVoiceRunnerLive.load(std::memory_order_acquire);
     if (mBlockOutput)
+    {
       count = mRunner.ReleaseForBypass(events, 64);
+      PushPortEvents();
+    }
     else if (voiceRunner)
     {
       voiceRunner->SetDetached(true);
@@ -486,10 +495,12 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
   {
 #ifdef PUNCHER_RELEASE_BUILD
   count += mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events + count, kCapacity - count);
+  PushPortEvents();
 #else
   constexpr int kGeneratorCapacity = 64;
   count += mRunner.Process(mHostTime, nFrames, mOfflineThisBlock, events + count,
                            kCapacity - count - (mGeneratorEnabled ? kGeneratorCapacity : 0));
+  PushPortEvents();
 
   // The #422 generator (dev switch): until the engine has a patch. Its own
   // reset and panic flags, as before #427; the engine's come through mRunner.
@@ -552,6 +563,18 @@ void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
   // feedback loop. L2 still counts it as proof clip MIDI arrives.
   mStats.midiIn.fetch_add(1, std::memory_order_relaxed);
   if (!mBlockOutput) mRunner.QueueInput(msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
+}
+
+void PuncherDev::PushPortEvents()
+{
+  if (!mPortsThisBlock) return;
+  const puncher::PortEvent* events = nullptr;
+  const int count = mRunner.PortEvents(events);
+  for (int i = 0; i < count; i++)
+  {
+    const puncher::MidiOut& m = events[i].message;
+    mVoicePorts.Push(m.offset, m.status, m.data1, m.data2, events[i].voices);
+  }
 }
 
 void PuncherDev::OnReset()
@@ -722,6 +745,51 @@ void PuncherDev::ServiceOutputs()
   if (mBridge.Connected()) SendToEditor(mBridge.OutputsMessage());
 }
 
+// === Voice ports (#516) =====================================================
+// The contract is in VoicePorts.h.
+
+puncher::VoicePortsInfo PuncherDev::VoicePortsNow() const
+{
+  puncher::VoicePortsInfo info;
+  info.available = mVoicePorts.Available();
+  for (int v = 0; v < puncher::VoicePorts::kVoices; v++) info.voices[v] = mVoicePorts.Ports()[v];
+  return info;
+}
+
+void PuncherDev::ServiceVoicePorts()
+{
+  const puncher::VoicePortsInfo info = VoicePortsNow();
+  if (info == mBridge.VoicePorts()) return;
+  mBridge.SetVoicePorts(info);
+  if (mBridge.Connected()) SendToEditor(mBridge.VoicePortsMessage());
+}
+
+void PuncherDev::SyncVoiceChannels()
+{
+  // Byte v = voice v's channel, 0 for one the patch doesn't say. A channel
+  // changing moves its CCs from the next block; the patch adopted at that same
+  // block start plays on it.
+  uint32_t channels = 0;
+  const auto& patch = mBridge.Patch();
+  if (patch.is_object())
+  {
+    const auto voices = patch.find("voices");
+    if (voices != patch.end() && voices->is_array())
+    {
+      for (size_t v = 0; v < voices->size() && v < 4; v++)
+      {
+        const auto& voice = (*voices)[v];
+        if (!voice.is_object()) continue;
+        const auto channel = voice.find("channel");
+        if (channel == voice.end() || !channel->is_number_integer()) continue;
+        const int value = channel->get<int>();
+        if (value >= 1 && value <= 16) channels |= static_cast<uint32_t>(value) << (8 * v);
+      }
+    }
+  }
+  mRunner.SetVoiceChannels(channels);
+}
+
 // === State chunk ============================================================
 // The format and its invariants: StateChunk.h (#429). iPlug2 appends its own
 // int32 bypass word after this chunk (IPlugVST3State). The threading rule is
@@ -802,6 +870,15 @@ void PuncherDev::ApplyPendingRestore()
   // the restored role and link (VOUT, #464); a chunk without one is a main's
   SetRole(restore->voiceOutput, static_cast<int>(restore->outputMain), restore->outputVoice);
   ServiceOutputs();
+  // #516: a chunk without VPRT clears them. The ports open off this thread.
+  puncher::VoicePorts::Names ports;
+  for (int v = 0; v < puncher::VoicePorts::kVoices; v++) ports[v] = restore->voicePorts[v];
+  if (ports != mVoicePorts.Ports())
+  {
+    mVoicePorts.ChoosePorts(ports);
+    mVoicePortChanges++;
+  }
+  ServiceVoicePorts();
   PublishSavedState();
 }
 
@@ -813,8 +890,9 @@ void PuncherDev::PublishSavedState()
   if (mPublishedOnce && mBridge.Revision() == mPublishedRevision &&
       c.accepted == mPublishedAccepted && c.restores == mPublishedRestores &&
       mBridge.RuntimeChanges() == mPublishedRuntime && c.hostChanges == mPublishedHostChanges &&
-      mRoleChanges == mPublishedRoleChanges)
+      mRoleChanges == mPublishedRoleChanges && mVoicePortChanges == mPublishedVoicePortChanges)
     return;
+  mPublishedVoicePortChanges = mVoicePortChanges;
   mPublishedRoleChanges = mRoleChanges;
   mPublishedHostChanges = c.hostChanges;
   mPublishedOnce = true;
@@ -826,6 +904,8 @@ void PuncherDev::PublishSavedState()
   state.voiceOutput = IsVoiceOutput();
   state.outputMain = static_cast<uint32_t>(state.voiceOutput ? mOutputLink.main : 0);
   state.outputVoice = static_cast<uint8_t>(state.voiceOutput ? mOutputLink.voice : 0);
+  for (int v = 0; v < puncher::VoicePorts::kVoices; v++) state.voicePorts[v] = mVoicePorts.Ports()[v];
+  SyncVoiceChannels();  // every change of the patch comes through here
   // a main's voice outputs play its document (#464); unchanged, nothing is sent
   if (mMainOwner)
     puncher::voicelinks::PublishDocument(mInstanceNumber, mMainOwner, state.document, state.seed);
@@ -985,6 +1065,7 @@ std::string PuncherDev::ReportText() const
     line += c;
   }
   out += line + "\n";
+  out += mVoicePorts.ReportLines();
   return out;
 }
 
@@ -1011,6 +1092,8 @@ void PuncherDev::OnIdle()
   mAuditionSound.Service();  // #466
   if (mVoiceRunner) puncher::voicelinks::ServiceOutput(&mOutputLink);  // #464
   ServiceOutputs();
+  mVoicePorts.Service(now);  // #516: never waits for WinMM
+  ServiceVoicePorts();
   // the saved runtime: an export from the engine the runner lends while
   // the host is stopped, then what a getState saves (#429)
   if (mBridge.ServiceRuntime()) PublishSavedState();
@@ -1302,6 +1385,7 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       return;
     }
     mBridge.SetOutputs(OutputsNow());  // what a `ready` carries (#464)
+    mBridge.SetVoicePorts(VoicePortsNow());  // and #516
     mBridge.Receive(*body, out);
     // #472: armed, the sequence stays silent (EngineRunner::SetArmed)
     mRunner.SetArmed(mBridge.Recording().armed);
@@ -1313,6 +1397,16 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
       mBridge.SetOutputs(OutputsNow());
       if (mBridge.Connected()) out.push_back(mBridge.OutputsMessage());
     }
+    puncher::VoicePortRequest portRequest;
+    if (mBridge.TakeVoicePortRequest(portRequest))
+    {
+      mVoicePorts.ChoosePort(portRequest.voice, portRequest.port);
+      mVoicePortChanges++;
+      // after the ack, as `outputs`: native's answer to what the editor asked
+      mBridge.SetVoicePorts(VoicePortsNow());
+      if (mBridge.Connected()) out.push_back(mBridge.VoicePortsMessage());
+    }
+    if (mBridge.TakeVoicePortRefresh()) mVoicePorts.Refresh();
     SendHostGestures(mBridge.TakeEditedParams());  // #430: Live records these
     PublishSavedState();  // what a getState saves now (#429)
     // not body->value("type", ""): it throws when type isn't a string
@@ -1600,6 +1694,20 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
       attrs->setInt("role", outputs.voiceOutput ? 1 : 0);
       attrs->setInt("linkState", outputs.voiceOutput ? outputs.linkState : -1);
       attrs->setInt("linkedVoices", outputs.linkedVoices);
+    }
+    // #516: the voice ports
+    {
+      mVoicePorts.Service(NowMs());  // the probe's bridge may run with no idle tick
+      const auto ports = mVoicePorts.GetStatus();
+      attrs->setInt("voicePortsAvailable", static_cast<int64>(mVoicePorts.Available().size()));
+      for (int v = 0; v < puncher::VoicePorts::kVoices; v++)
+      {
+        attrs->setInt(("voicePortOpen" + std::to_string(v)).c_str(), ports.voices[v].open ? 1 : 0);
+        attrs->setInt(("voicePortSent" + std::to_string(v)).c_str(), static_cast<int64>(ports.voices[v].sent));
+      }
+      attrs->setInt("voicePortDrops", static_cast<int64>(ports.drops));
+      attrs->setInt("voicePortFailures", static_cast<int64>(ports.sendFailures));
+      attrs->setInt("voicePortReleased", static_cast<int64>(ports.notesReleased));
     }
     // EngineRunner (#427): counted on the process thread, read here; a
     // voice output's are its voice runner's

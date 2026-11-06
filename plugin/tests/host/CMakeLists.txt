@@ -26,12 +26,13 @@ add_executable(HostSmokeTest
   TransportChecks.cpp
   ParameterChecks.cpp
   VoiceOutputChecks.cpp
+  VoicePortChecks.cpp
   AuditionChecks.cpp
   "${VST3_SDK_DIR}/public.sdk/source/common/memorystream.cpp"
   # sdk_hosting leaves the platform module loader to each host (as validator does)
   "${VST3_SDK_DIR}/public.sdk/source/vst/hosting/module_win32.cpp"
 )
-target_link_libraries(HostSmokeTest PRIVATE sdk_hosting user32 ole32)
+target_link_libraries(HostSmokeTest PRIVATE sdk_hosting user32 ole32 winmm)
 target_include_directories(HostSmokeTest PRIVATE "${VST3_SDK_DIR}" "${NLOHMANN_DIR}")
 target_compile_features(HostSmokeTest PRIVATE cxx_std_17)
 # the bridge checks' source holds UTF-8 test strings (Unicode patch names)

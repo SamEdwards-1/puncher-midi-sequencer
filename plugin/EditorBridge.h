@@ -40,6 +40,7 @@
 #include "json.hpp"
 #include "midiseq_engine.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -165,6 +166,25 @@ struct OutputRequest
 };
 constexpr uint64_t kMaxOutputMain = 64;  // StateChunk.h kMaxInstanceNumber
 
+/** Voices to MIDI ports (#516, VoicePorts.h): what `voicePorts` and
+ *  `ready.voicePorts` carry. Names only: Puncher makes no port. */
+struct VoicePortsInfo
+{
+  std::vector<std::string> available;  // the computer's output ports now
+  std::array<std::string, kVoiceCount> voices;  // each voice's choice; empty for none
+  bool operator==(const VoicePortsInfo& o) const { return available == o.available && voices == o.voices; }
+  bool operator!=(const VoicePortsInfo& o) const { return !(*this == o); }
+};
+/** An accepted `voicePort` message. */
+struct VoicePortRequest
+{
+  int voice = 0;
+  std::string port;  // empty for none
+};
+// A port's name in UTF-8 bytes. WinMM's are 31 UTF-16 units at most, so this
+// is only a bound on what an editor or a saved set can hand native.
+constexpr size_t kMaxPortNameBytes = 128;
+
 /** Counters for diagnostics and tests; they only grow. */
 struct BridgeCounters
 {
@@ -251,6 +271,14 @@ public:
   void SetOutputs(const OutputsInfo& outputs) { mOutputs = outputs; }
   const OutputsInfo& Outputs() const { return mOutputs; }
   std::string OutputsMessage() const;
+  /** The last accepted `voicePort` (#516), once; PuncherDev applies it. */
+  bool TakeVoicePortRequest(VoicePortRequest& out);
+  /** True once per `refreshVoicePorts`; PuncherDev asks for a new list. */
+  bool TakeVoicePortRefresh();
+  /** What `ready.voicePorts` and the `voicePorts` push carry (PuncherDev). */
+  void SetVoicePorts(const VoicePortsInfo& ports) { mVoicePorts = ports; }
+  const VoicePortsInfo& VoicePorts() const { return mVoicePorts; }
+  std::string VoicePortsMessage() const;
   /** The last accepted `dragMidi`, once; PuncherDev starts the system drag
    *  after the replies are sent (plugin/FileDrag.h). */
   bool TakeDrag(DragFile& out);
@@ -327,6 +355,7 @@ private:
   std::string Ack(const Json& requestId) const;
   Json ControlsJson() const;
   Json OutputsJson() const;
+  Json VoicePortsJson() const;
   static std::string Dump(const Json& value);
 
   std::string mSession;  // empty: no editor connected
@@ -340,6 +369,10 @@ private:
   bool mOutputRequestPending = false;
   OutputRequest mOutputRequest;
   OutputsInfo mOutputs;
+  bool mVoicePortPending = false;
+  VoicePortRequest mVoicePortRequest;
+  bool mVoicePortRefresh = false;
+  VoicePortsInfo mVoicePorts;
   bool mDragPending = false;
   DragFile mDrag;  // TakeDrag
   uint32_t mEditedParams = 0;  // TakeEditedParams

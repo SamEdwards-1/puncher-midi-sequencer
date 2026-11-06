@@ -39,6 +39,9 @@ const char* const kCapabilities[] = {
   // #473: Play and Stop (`transport`) run the sequence on native's own clock
   // while the host is stopped; the host starting takes over
   "ownPlay",
+  // #516: each voice can also go to a MIDI port already on the computer
+  // (`voicePort`, `refreshVoicePorts`), and native pushes `voicePorts`
+  "voicePorts",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -330,6 +333,42 @@ std::string EditorBridge::OutputsMessage() const
   return Dump(m);
 }
 
+bool EditorBridge::TakeVoicePortRequest(VoicePortRequest& out)
+{
+  if (!mVoicePortPending) return false;
+  mVoicePortPending = false;
+  out = std::move(mVoicePortRequest);
+  mVoicePortRequest = {};
+  return true;
+}
+
+bool EditorBridge::TakeVoicePortRefresh()
+{
+  const bool pending = mVoicePortRefresh;
+  mVoicePortRefresh = false;
+  return pending;
+}
+
+Json EditorBridge::VoicePortsJson() const
+{
+  Json available = Json::array();
+  for (const std::string& name : mVoicePorts.available) available.push_back(name);
+  Json voices = Json::array();
+  for (const std::string& name : mVoicePorts.voices) voices.push_back(name.empty() ? Json() : Json(name));
+  Json m = Json::object();
+  m["available"] = std::move(available);
+  m["voices"] = std::move(voices);
+  return m;
+}
+
+std::string EditorBridge::VoicePortsMessage() const
+{
+  Json m = Json::object();
+  m["type"] = "voicePorts";
+  m["ports"] = VoicePortsJson();
+  return Dump(m);
+}
+
 bool EditorBridge::TakePanic()
 {
   const bool pending = mPanicPending;
@@ -403,6 +442,7 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   ready["recording"] = {{"armed", mRecording.armed}, {"target", mRecording.target}};
   // #464: so a voice output's editor opens as one, with no main editor first
   ready["outputs"] = OutputsJson();
+  ready["voicePorts"] = VoicePortsJson();  // #516
   out.push_back(Dump(ready));
 }
 
@@ -741,6 +781,31 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     mOutputRequest = {output, main->is_null() ? 0 : static_cast<int>(Count(*main)),
                       static_cast<int>(Count(*voice))};
     mOutputRequestPending = true;
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
+  }
+  else if (type == "voicePort")
+  {
+    // #516: a voice's port by name, which need not be on the computer now (a
+    // saved one that's missing); PuncherDev applies it (TakeVoicePortRequest),
+    // and opening it happens on the port worker, not here
+    const Json* voice = field("voice");
+    const Json* port = field("port");
+    if (!voice || !IsIndex(*voice, kVoiceCount) || !port ||
+        !(port->is_null() || (port->is_string() && !port->get_ref<const std::string&>().empty() &&
+                              port->get_ref<const std::string&>().size() <= kMaxPortNameBytes)))
+    {
+      Reject(requestId, "malformed", "voicePort needs a voice 0 to 3 and a port (null or a name)", out);
+      return;
+    }
+    mVoicePortRequest = {static_cast<int>(Count(*voice)), port->is_null() ? std::string() : port->get<std::string>()};
+    mVoicePortPending = true;
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
+  }
+  else if (type == "refreshVoicePorts")
+  {
+    mVoicePortRefresh = true;
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }

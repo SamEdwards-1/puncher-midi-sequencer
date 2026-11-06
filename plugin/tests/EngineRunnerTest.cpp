@@ -1504,6 +1504,167 @@ void two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off()
   if (!(got == want)) Diff(got, want);
 }
 
+// === Voices' own streams, for ports (#516) ==================================
+
+struct PortRun
+{
+  std::vector<puncher::PortEvent> events;
+  std::vector<Ev> host;
+};
+
+/** An audition as Audition() plays it, keeping each block's port events. */
+PortRun AuditionPorts(const std::vector<MidiseqEvent>& events, double length, int64_t samples, uint32_t channels = 0)
+{
+  auto owned = std::make_unique<EngineRunner>();
+  EngineRunner& runner = *owned;
+  runner.EnablePortEvents();
+  runner.SetVoiceChannels(channels);
+  runner.RequestReset(48000.);
+  Host host;
+  host.playing = false;
+  host.Block(runner, 512);
+  host.events.clear();
+  runner.SubmitAudition(events.data(), static_cast<int>(events.size()), length);
+  PortRun run;
+  for (int64_t done = 0; done < samples; done += 512)
+  {
+    host.Block(runner, 512);
+    const puncher::PortEvent* list = nullptr;
+    const int count = runner.PortEvents(list);
+    run.events.insert(run.events.end(), list, list + count);
+  }
+  run.host = host.events;
+  return run;
+}
+
+int PortCount(const PortRun& run, uint8_t kind, uint8_t voices)
+{
+  int n = 0;
+  for (const auto& e : run.events) n += (e.message.status & 0xF0) == kind && e.voices == voices ? 1 : 0;
+  return n;
+}
+
+void a_voice_sharing_a_key_still_gets_its_own_note_on_and_off_on_its_port()
+{
+  // The host hears one note-on and one note-off (AllOutDedupe), but voice 1's
+  // port would otherwise never hear the note at all.
+  const PortRun run = AuditionPorts({Note(0., true, 0, 60), Note(0., true, 1, 60), Note(1., false, 0, 60),
+                                     Note(2., false, 1, 60)},
+                                    4., 4 * 24000);
+  Check(run.host.size() == 2, "shared key: the host still gets one note-on and one note-off");
+  Check(PortCount(run, 0x90, 1) == 1 && PortCount(run, 0x90, 2) == 1,
+        "shared key: each voice's port gets its own note-on");
+  Check(PortCount(run, 0x80, 1) == 1 && PortCount(run, 0x80, 2) == 1,
+        "shared key: each voice's port gets its own note-off, when that voice lets go");
+}
+
+void another_voices_retrigger_of_a_key_sends_nothing_to_this_voices_port()
+{
+  // Voice 1 takes voice 0's held key: the host's retrigger is off + on, but
+  // voice 0 is still holding, so its port must not lose its note.
+  const PortRun run = AuditionPorts({Note(0., true, 0, 62), Note(0.5, true, 1, 62), Note(1., false, 1, 62),
+                                     Note(2., false, 0, 62)},
+                                    4., 4 * 24000);
+  Check(PortCount(run, 0x90, 1) == 1 && PortCount(run, 0x80, 1) == 1,
+        "retrigger by another voice: this voice's port has one note, off when this voice lets go");
+  Check(PortCount(run, 0x90, 2) == 1 && PortCount(run, 0x80, 2) == 1,
+        "retrigger by another voice: that voice's port gets a plain note");
+}
+
+void a_cc_reaches_the_ports_of_the_voices_on_its_channel_not_the_others()
+{
+  // The engine's CCs belong to no voice (MIDISEQ_NO_VOICE). Voices 0 and 2 on
+  // channel 1, voice 1 on channel 2, voice 3 on channel 3.
+  MidiseqEvent cc{};
+  cc.beat = 0.;
+  cc.kind = MIDISEQ_EVENT_CC;
+  cc.voice = MIDISEQ_NO_VOICE;
+  cc.channel = 1;
+  cc.number = 74;
+  cc.value = 90;
+  cc.detail = MIDISEQ_CC_SOURCE_STEP;
+  const uint32_t channels = 1u | 2u << 8 | 1u << 16 | 3u << 24;
+  const PortRun run = AuditionPorts({cc}, 1., 24000, channels);
+  Check(PortCount(run, 0xB0, 0b0101) == 1 && run.events.size() == 1,
+        "a CC goes to the voices on its channel, as one event");
+}
+
+void an_audition_cut_off_at_its_length_ends_on_the_port_too()
+{
+  const PortRun run = AuditionPorts({Note(0., true, 3, 64)}, 1., 2 * 24000);
+  Check(PortCount(run, 0x90, 8) == 1 && PortCount(run, 0x80, 8) == 1,
+        "a step audition reaches the voice's port, and its release does");
+}
+
+void a_stop_and_a_bypass_end_each_voices_notes_on_its_port()
+{
+  for (const bool bypass : {false, true})
+  {
+    auto runner = NewRunner(gDemo);
+    runner->EnablePortEvents();
+    Host host;
+    int held[4][16][128] = {};
+    const auto take = [&] {
+      const puncher::PortEvent* list = nullptr;
+      const int count = runner->PortEvents(list);
+      for (int i = 0; i < count; i++)
+      {
+        const uint8_t kind = list[i].message.status & 0xF0;
+        for (int v = 0; v < 4; v++)
+        {
+          if (!(list[i].voices & (1u << v))) continue;
+          if (kind == 0x90) held[v][list[i].message.status & 15][list[i].message.data1 & 127] = 1;
+          if (kind == 0x80) held[v][list[i].message.status & 15][list[i].message.data1 & 127] = 0;
+        }
+      }
+    };
+    const auto sounding = [&] {
+      int n = 0;
+      for (auto& voice : held)
+        for (auto& channel : voice)
+          for (int key : channel) n += key;
+      return n;
+    };
+    int most = 0;
+    for (int i = 0; i < 400 && (i < 20 || most == 0); i++)
+    {
+      host.Block(*runner, 512);
+      take();
+      most = sounding();
+    }
+    Check(most > 0, "a voice holds a note on its port when the transport ends");
+    if (bypass)
+    {
+      MidiOut out[64];
+      runner->ReleaseForBypass(out, 64);
+    }
+    else
+    {
+      host.playing = false;
+      host.Block(*runner, 512);
+    }
+    take();
+    Check(sounding() == 0, bypass ? "a bypass ends every voice's notes on its port"
+                                  : "a stop ends every voice's notes on its port");
+  }
+}
+
+void a_voice_outputs_runner_keeps_no_port_events()
+{
+  // #464's runner is a copy of a main's: it has no ports, and its notes must
+  // not be sent a second time.
+  auto runner = NewRunner(gDemo);
+  Host host;
+  int count = 0;
+  for (int i = 0; i < 200; i++)
+  {
+    host.Block(*runner, 512);
+    const puncher::PortEvent* list = nullptr;
+    count += runner->PortEvents(list);
+  }
+  Check(count == 0 && Count(host.events, IsOn) > 0, "a runner without port events keeps none, and still plays");
+}
+
 void a_held_key_started_again_sends_its_note_off_first()
 {
   // a retrigger by another voice (later sample), or by the same voice: the
@@ -2101,6 +2262,12 @@ int main(int argc, char** argv)
   an_offline_render_never_waits_for_a_loan_the_idle_timer_hasnt_returned();
   a_loan_from_the_engine_a_restore_replaced_is_never_exported();
   two_voices_on_one_key_send_one_note_on_and_wait_for_the_last_note_off();
+  a_voice_sharing_a_key_still_gets_its_own_note_on_and_off_on_its_port();
+  another_voices_retrigger_of_a_key_sends_nothing_to_this_voices_port();
+  a_cc_reaches_the_ports_of_the_voices_on_its_channel_not_the_others();
+  an_audition_cut_off_at_its_length_ends_on_the_port_too();
+  a_stop_and_a_bypass_end_each_voices_notes_on_its_port();
+  a_voice_outputs_runner_keeps_no_port_events();
   a_held_key_started_again_sends_its_note_off_first();
   a_note_off_sharing_a_sample_with_another_channels_note_on_goes_first();
   a_note_off_passes_a_modulation_cc_on_its_channel_to_reach_another_channels_note_on();

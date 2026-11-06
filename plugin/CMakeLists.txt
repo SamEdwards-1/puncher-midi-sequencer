@@ -112,6 +112,8 @@ iplug_add_plugin(${PUNCHER_PLUGIN_NAME}
     StateChunk.h
     VoiceLinks.cpp
     VoiceLinks.h
+    VoicePorts.cpp
+    VoicePorts.h
     TestGenerator.h
     config.h
   UI WEBVIEW
@@ -122,7 +124,7 @@ target_include_directories(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE "${_gen_dir}" "${
 # the Rust static library and the system libraries it needs (rustc's
 # native-static-libs for midiseq-native; scripts/test-engine-native.mjs prints them)
 set(_engine_libs "${MIDISEQ_NATIVE_LIB}" kernel32 ntdll userenv ws2_32 dbghelp)
-target_link_libraries(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE shell32 ole32 ${_engine_libs})
+target_link_libraries(${PUNCHER_PLUGIN_NAME}-vst3 PRIVATE shell32 ole32 winmm ${_engine_libs})
 if(PUNCHER_RELEASE)
   # Symbols for crash triage, kept OUT of the bundle (symbols/, packaged
   # apart by scripts/vst3/package.mjs). package-check.mjs also reads the PDB

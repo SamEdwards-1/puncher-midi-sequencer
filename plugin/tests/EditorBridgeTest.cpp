@@ -155,6 +155,53 @@ static void a_stalled_editor_cannot_grow_the_outbox_without_bound()
   Check(bytes.Empty() && bytes.TakeOverflow(), "a byte cap overflows the same way");
 }
 
+static void a_voice_port_choice_is_checked_and_taken_once()
+{
+  EditorBridge bridge;
+  std::vector<std::string> out;
+  bridge.Receive(Json{{"type", "hello"}, {"protocol", 1}}, out);
+  const std::string session = Json::parse(out.at(0), nullptr, false).value("session", "");
+  const auto send = [&](int id, Json body) {
+    body["session"] = session;
+    body["requestId"] = id;
+    out.clear();
+    bridge.Receive(body, out);
+    return out.empty() ? Json() : Json::parse(out[0], nullptr, false);
+  };
+  puncher::VoicePortRequest request;
+  Check(send(9001, {{"type", "voicePort"}, {"voice", 1}, {"port", "Port A"}}).value("type", "") == "ack" &&
+          bridge.TakeVoicePortRequest(request) && request.voice == 1 && request.port == "Port A",
+        "voicePort: a voice and a name are taken");
+  Check(!bridge.TakeVoicePortRequest(request), "voicePort: taken once");
+  Check(send(9002, {{"type", "voicePort"}, {"voice", 1}, {"port", nullptr}}).value("type", "") == "ack" &&
+          bridge.TakeVoicePortRequest(request) && request.port.empty(),
+        "voicePort: null is none");
+  int id = 9003;
+  const auto refused = [&](int voice, Json port) {
+    Json bad = Json::object();
+    bad["type"] = "voicePort";
+    bad["voice"] = voice;
+    bad["port"] = std::move(port);
+    return send(id++, std::move(bad)).value("code", "") == "malformed" && !bridge.TakeVoicePortRequest(request);
+  };
+  Check(refused(4, "x"), "voicePort: a voice past the last changes nothing");
+  Check(refused(0, ""), "voicePort: an empty name changes nothing");
+  Check(refused(0, 3), "voicePort: a port that isn't a name changes nothing");
+  Check(refused(0, std::string(puncher::kMaxPortNameBytes + 1, 'x')), "voicePort: a name past the bound changes nothing");
+  Check(send(9020, {{"type", "refreshVoicePorts"}}).value("type", "") == "ack" && bridge.TakeVoicePortRefresh() &&
+          !bridge.TakeVoicePortRefresh(),
+        "refreshVoicePorts: taken once");
+  puncher::VoicePortsInfo info;
+  info.available = {"Port A", "Caf\xC3\xA9"};
+  info.voices[2] = "Gone";
+  bridge.SetVoicePorts(info);
+  const Json pushed = Json::parse(bridge.VoicePortsMessage(), nullptr, false);
+  Check(pushed.value("type", "") == "voicePorts" && pushed["ports"]["available"].size() == 2 &&
+          pushed["ports"]["voices"].size() == 4 && pushed["ports"]["voices"][2] == "Gone" &&
+          pushed["ports"]["voices"][0].is_null(),
+        "voicePorts: the push names the ports and each voice's");
+}
+
 int main()
 {
   setvbuf(stdout, nullptr, _IONBF, 0);  // a crash still shows how far it got
@@ -167,6 +214,7 @@ int main()
   a_nameless_patch_never_becomes_what_a_reopened_editor_reads();
   a_dragged_name_can_never_leave_the_drag_folder();
   a_stalled_editor_cannot_grow_the_outbox_without_bound();
+  a_voice_port_choice_is_checked_and_taken_once();
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }
