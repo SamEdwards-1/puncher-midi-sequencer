@@ -65,6 +65,15 @@ describe("the chord progression dialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("escape closes the dialog though its list is always open", async () => {
+    setup()
+    await open()
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "Escape" })
+    })
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
   it("a fresh sequence starts on one bar with its voices turned on", async () => {
     setup((patch) => ({ ...patch, maxNotesPerStep: 3 }))
     await press(await open(), "Import")

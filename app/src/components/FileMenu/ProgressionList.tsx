@@ -93,6 +93,8 @@ export const ProgressionList: FC<{
       tabIndex={0}
       aria-labelledby={labelledBy}
       aria-activedescendant={`${base}-${selected}`}
+      // always there, so not a popup the dialog's Escape waits for (modal.ts)
+      data-sheet-list=""
       className="min-h-0 flex-1 overflow-y-auto rounded-sm outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--midiseq-theme)]"
       onKeyDown={onKeyDown}
       onFocus={() => setFocused(true)}
@@ -117,7 +119,6 @@ export const ProgressionList: FC<{
             {CHORD_PROGRESSIONS.filter((each) => each.group === group).map(
               ({ id, chords }) => (
                 // biome-ignore lint/a11y/useFocusableInteractive: the list keeps the focus, and names the chosen option as its active descendant
-                // biome-ignore lint/a11y/useKeyWithClickEvents: the list has the keys
                 <div
                   key={id}
                   id={`${base}-${id}`}
