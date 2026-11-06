@@ -644,7 +644,10 @@ prevent.
 says it skipped them otherwise. It never picks a port by itself, since it sends
 real notes. MIDI delivery on the test PC has stopped and restarted with no known
 cause, with no plug-in code loaded, so a silent port with sends counted needs
-checking from a separate process before it's blamed on this code.
+checking from a separate process before it's blamed on this code. When a separate
+process gets nothing either, an elevated `Restart-Service midisrv` has brought it
+back: on 2026-11-06 a process with no Puncher code went from 0 of 40 messages
+received to 40 of 40, and these checks went from nothing arriving to passing.
 
 ## Tests
 

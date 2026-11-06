@@ -510,7 +510,8 @@ ports** added for this. Not the ones the LK surface uses, and none feeding
 Puncher's own track. Track A Puncher with the pattern from section 16, tracks B
 and C an instrument each, *MIDI From* the two ports. If nothing arrives, check
 the port from another app first: delivery on this PC has stopped with no
-plug-in loaded.
+plug-in loaded. With Live closed, an elevated `Restart-Service midisrv` has
+brought it back.
 
 | Row | Do | Expect | Saw |
 | --- | --- | --- | --- |

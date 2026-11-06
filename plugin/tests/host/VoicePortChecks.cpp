@@ -15,7 +15,7 @@
 // With none, the checks say they were skipped. A silent port with sends counted
 // isn't necessarily this code: MIDI delivery on the test PC has stopped with no
 // plug-in loaded (plugin/README.md "Voice ports"), so check it with a separate
-// process first.
+// process first; an elevated Restart-Service midisrv has brought it back.
 #include "HostSim.h"
 #include "WinmmCapture.h"
 
@@ -142,7 +142,6 @@ void RunWithPort(VST3::Hosting::Module& module, HostApplication& host, const std
   SetPlaying(sim, false);
   Blocks(sim, 2);
   const int wantOn = NoteOnsOn(sim.events, 0);
-  auto status = ProbeStatus(host, *sim.connection);
   Check(wantOn > 0, "voice ports: voice 1 plays notes in the demo (oracle)");
   Check(NoteOnsOn(sim.events, 1) > 0, "voice ports: the plug-in's own output still carries voice 2");
   const bool arrived = WaitFor([&] {
@@ -150,6 +149,8 @@ void RunWithPort(VST3::Hosting::Module& module, HostApplication& host, const std
     return NoteOnsOn(m, 0) >= wantOn && StuckOn(m) == 0;
   });
   auto got = reader.Taken();
+  // after the wait: the sender paces by due time, so the count lags the blocks
+  auto status = ProbeStatus(host, *sim.connection);
   std::printf("voice ports: voice 1 note-ons: host %d, port %d; events sent %lld; drops %lld; failures %lld\n", wantOn,
               NoteOnsOn(got, 0), static_cast<long long>(status["voicePortSent0"]),
               static_cast<long long>(status["voicePortDrops"]), static_cast<long long>(status["voicePortFailures"]));
@@ -158,7 +159,7 @@ void RunWithPort(VST3::Hosting::Module& module, HostApplication& host, const std
     // WinMM took every send and nothing came back: the delivery fault this PC
     // has shown with no plug-in loaded. Say so rather than failing this code.
     std::printf("voice ports: SKIPPED the delivery checks, sends were accepted and nothing arrived: "
-                "check \"%s\" with a separate process\n", name.c_str());
+                "check \"%s\" with a separate process, and try restarting midisrv\n", name.c_str());
     CloseInstance(sim);
     return;
   }
@@ -236,7 +237,12 @@ void RunWithPort(VST3::Hosting::Module& module, HostApplication& host, const std
   const ULONGLONG before = GetTickCount64();
   CloseInstance(sim);
   std::printf("voice ports: removing the plug-in took %llu ms\n", GetTickCount64() - before);
-  Check(WaitFor([&] { return StuckOn(reader.Taken()) == 0; }), "voice ports: removing the plug-in ends the port's note");
+  const bool ended = WaitFor([&] { return StuckOn(reader.Taken()) == 0; });
+  const ULONGLONG endedAfter = GetTickCount64() - before;
+  std::printf("voice ports: the note ended %llu ms after removal began\n", endedAfter);
+  // under the sender's 250 ms process-gap release, which would otherwise pass this
+  // with a destructor that did nothing
+  Check(ended && endedAfter < 150, "voice ports: removing the plug-in ends the port's note");
 }
 
 }  // namespace
