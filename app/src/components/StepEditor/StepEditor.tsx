@@ -440,7 +440,15 @@ export const StepEditor: FC<{
                   {/* the scale's keys, and how many notes the step has of those
                 the voices can play */}
                   <div className="flex flex-col items-start gap-strip border-e border-divider px-panel py-strip @min-[36rem]:flex-row">
-                    {scale !== null && <ScaleKeys scale={scale} />}
+                    <ScaleKeys
+                      scale={scale}
+                      label={
+                        scale === null
+                          ? localized["sequencer-scale-none"]
+                          : undefined
+                      }
+                    />
+
                     <dl className="m-0 flex flex-col gap-label">
                       <dt className={LABEL}>
                         {localized["sequencer-step-notes"]}
