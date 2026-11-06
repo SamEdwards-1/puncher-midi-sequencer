@@ -592,8 +592,8 @@ describe("modulating an action", () => {
         {
           target: { kind: "sequencer", setting: "pace" },
           cc: 9,
-          from: "1bar",
-          to: "4th",
+          from: "4th",
+          to: "1bar",
         },
         {
           target: { kind: "action", setting: "flip" },
