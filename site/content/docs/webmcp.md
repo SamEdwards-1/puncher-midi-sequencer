@@ -26,6 +26,8 @@ PUNCHER offers nineteen tools. With them an agent can read the whole sequence an
 | `apply_rhythm_preset` | Puts a named rhythm on a voice, as choosing it in the **Presets** panel does |
 | `set_euclidean` | Spreads a number of hits as evenly as they go over a pattern, then turns it, as the panel's **Hits**, **Length**, and **Rotate** do |
 | `transform_pattern` | What the panel's **Edit** bar does: reverse, invert, mirror, double, halve, random, clear, or fill |
+| `list_chord_progressions` | Lists the chord progressions, each with its group, scale, chords, and length |
+| `import_chord_progression` | What **File → Import chord progression…** does: writes a progression into the steps, as one undo |
 | `set_sequencer` | Tempo, size, pace, direction, loop, scale, and the rest of the sequencer's settings |
 | `set_modulations` | Binds a setting to a CC, as its gear does, so step envelopes [modulate](/docs/modulation) it |
 | `step_menu` | What right-clicking a step offers: copy, paste, insert before or after, clear, delete |

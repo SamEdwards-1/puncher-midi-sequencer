@@ -1,4 +1,5 @@
 import envelope from "../public/screenshots/cc-envelope.png"
+import chordProgression from "../public/screenshots/chord-progression.png"
 import collisionDots from "../public/screenshots/collision-dots.png"
 import collisions from "../public/screenshots/collisions.png"
 import controlMovement from "../public/screenshots/control-movement.png"
@@ -34,6 +35,7 @@ export const screenshots = {
   "grid.png": grid,
   "homepage.png": homepage,
   "import-midi.png": importMidi,
+  "chord-progression.png": chordProgression,
   "midiseq.png": workspace,
   "modulation.png": modulation,
   "pace-bands.png": paceBands,

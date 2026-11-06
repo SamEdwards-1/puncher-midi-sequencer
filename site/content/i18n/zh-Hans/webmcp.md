@@ -25,6 +25,8 @@ PUNCHER提供十九个工具，读取全序列并修改几乎所有手动可改�
 | `apply_rhythm_preset` | 像面板一样应用命名节奏 |
 | `set_euclidean` | 均匀分布击数并旋转，如击数／长度／旋转控件 |
 | `transform_pattern` | 反向、反转、镜像、加倍、减半、随机、清空、填满 |
+| `list_chord_progressions` | 列出和弦进行及其分组、音阶、和弦和长度 |
+| `import_chord_progression` | 与「**文件 → 导入和弦进行…**」相同:把进行写入步,一次撤销 |
 | `set_sequencer` | 速度、大小、步速、方向、循环、音阶等 |
 | `set_modulations` | 像齿轮一样将设置绑定CC以[调制](/docs/modulation) |
 | `step_menu` | 复制、粘贴、前后插入、清空、删除 |

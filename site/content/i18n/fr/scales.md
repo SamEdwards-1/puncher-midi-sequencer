@@ -28,6 +28,8 @@ Deux réglages agissent à des moments différents :
 
 L’import MIDI a son propre réglage et prévisualise les notes touchées.
 
+Importer une progression d’accords garde la gamme si elle contient toutes les notes, la remplace sinon par celle de la progression, et la retire si aucune gamme de la liste ne les contient, car une voix déformerait sinon l’accord.
+
 ## Transposer les voix ou la séquence {#transpose}
 
 Chaque voix peut décaler ses notes grâce à son propre réglage **Transp.**, de **24 demi-tons** au plus dans un sens ou dans l’autre. La valeur **Transp.** du séquenceur s’applique aux nouvelles notes tant que l’action Transposer est maintenue ou verrouillée.

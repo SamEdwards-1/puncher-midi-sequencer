@@ -27,6 +27,8 @@ Na počítači druhá klaviatúra pod názvom sekvencie vľavo od mriežky rozsv
 
 MIDI import má vlastné nastavenie a náhľad.
 
+Import akordického postupu ponechá stupnicu, ak obsahuje všetky noty akordov, inak ju nahradí stupnicou postupu a zruší ju, ak ich žiadna z ponúkaných neobsahuje, lebo hlas by inak akord ohol.
+
 ## Transpozícia hlasov alebo sekvencie {#transpose}
 
 Každý hlas môže vlastným nastavením **Transpozícia** posunúť svoje noty až o **24 poltónov** oboma smermi. Hodnota **Transpozícia** sekvencéra platí pre nové noty, kým je akcia Transponovať podržaná alebo zaaretovaná.
