@@ -192,7 +192,7 @@ describe("step editor", () => {
     ).toHaveLength(1)
   })
 
-  it("shows no scale's keys without a scale", () => {
+  it("keeps the keys in place, greyed with none lit, without a scale", () => {
     setup([61])
     // a scale is found from the notes at first; chromatic takes it away
     choose(
@@ -201,9 +201,13 @@ describe("step editor", () => {
       ),
       "Chromatic",
     )
-    expect(
-      document.querySelector(":not([data-sequence-scale]) > [data-scale-keys]"),
-    ).toBeNull()
+    const keys = document.querySelector(
+      ":not([data-sequence-scale]) > [data-scale-keys]",
+    )
+    expect(keys).toHaveAttribute("data-muted", "true")
+    expect(keys).toHaveAccessibleName("Chromatic")
+    expect(keys?.querySelector('[data-in-scale="true"]')).toBeNull()
+    expect(keys?.querySelector("[data-tonic]")).toBeNull()
     expect(screen.queryByRole("img", { name: "Not in the scale" })).toBeNull()
   })
 
