@@ -49,6 +49,14 @@ const GEAR =
   "flex size-6 flex-none items-center justify-center ds-round-ring rounded-control transition-opacity duration-100 [--midiseq-ring-gap:-2px] hover:bg-highlight"
 
 /**
+ * A gear in line after its control's name (StripRow). The name's line is
+ * 12 px tall with 4 px under it, so the 24 px box hangs up from the control's
+ * top edge without covering the control (2.5.8), adding nothing to the line's
+ * height; the padding brings the cog back level with the name.
+ */
+export const GEAR_AFTER_NAME = "relative -mt-2 -mb-1 flex-none pt-1"
+
+/**
  * Where the gear of one control among others goes: out of the control's
  * box, never over it or a neighbour (2.5.8 counts an overlapped target as
  * only what is left of it). Above the control, over its right end, in the
@@ -82,6 +90,31 @@ const parseNumber = (text: string) => {
   return Number.isFinite(number) ? number : null
 }
 
+// A modulated setting's gear, bright enough to find among the rest: in its
+// voice's colour for a voice's setting or a dot's, otherwise, for the
+// sequencer's settings and the actions, the colour of the selected step's ring.
+const modulatedGearColour = (target: ModulationTarget, blocked: boolean) => {
+  const colour =
+    "voice" in target
+      ? `var(--midiseq-voice-${target.voice})`
+      : "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))"
+  return blocked ? `color-mix(in srgb, ${colour} 50%, transparent)` : colour
+}
+
+/**
+ * The colour of a setting's name and gear while it is modulated, so the name
+ * says so too; undefined while it isn't.
+ */
+export const useModulatedColour = (
+  target: ModulationTarget,
+): string | undefined => {
+  const modulated = usePatchSelector(
+    (patch) => modulationOf(patch, target) !== undefined,
+    [JSON.stringify(target)],
+  )
+  return modulated ? modulatedGearColour(target, false) : undefined
+}
+
 /**
  * Gears a part of the page turns off, and why (#310): the Presets panel
  * turns off its Pace's while the voice's Preset is modulated, Pace keeping
@@ -99,8 +132,8 @@ export const GearBlocksContext = createContext<GearBlocks | null>(null)
 /**
  * The gear beside a setting's label, which opens its modulation: a CC that
  * drives the setting from the steps' envelopes. It shows while the label is
- * hovered, and stays, in the envelopes' colour, while the setting is
- * modulated. `className` places it. Blocked (GearBlocks), it stays in the
+ * hovered, and stays, in a brighter colour (modulatedGearColour), while the
+ * setting is modulated. `className` places it. Blocked (GearBlocks), it stays in the
  * tab order, dimmed and aria-disabled, its tooltip saying why, and opens
  * nothing.
  */
@@ -189,6 +222,11 @@ export const ModulationButton: FC<{
         }
         data-modulated={modulation !== undefined}
         data-blocked={blocked !== undefined}
+        style={
+          modulation === undefined
+            ? undefined
+            : { color: modulatedGearColour(target, blocked !== undefined) }
+        }
         className={cn(
           // blocked, it is the gear without its hover, faded; big, in a
           // sheet's row (the Presets list on a phone), 44 px, not 24
@@ -196,13 +234,10 @@ export const ModulationButton: FC<{
             ? GEAR
             : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
           ).replace("size-6", big ? "size-11" : "size-6"),
-          modulation !== undefined
-            ? blocked === undefined
-              ? "text-envelope"
-              : "text-envelope/50"
-            : blocked === undefined
+          modulation === undefined &&
+            (blocked === undefined
               ? "text-fg-tertiary hover:text-fg"
-              : "text-fg-tertiary/50",
+              : "text-fg-tertiary/50"),
           always || modulation !== undefined || open
             ? "opacity-100"
             : ofControl
