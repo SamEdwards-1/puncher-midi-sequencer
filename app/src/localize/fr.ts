@@ -455,6 +455,11 @@ const fr: Translation = {
   "sequencer-chord-import-grows": "La séquence passe à {count} pas.",
   "sequencer-chord-import-option-name": "{name}, {numerals} : {chords}",
   "sequencer-chord-progression-name-pop-axis": "Axe pop",
+  "sequencer-chord-import-play": "Lire",
+  "sequencer-chord-import-stop": "Arrêter",
+  "sequencer-chord-import-step": "Pas {step}, {chord}",
+  "sequencer-chord-import-off-playing":
+    "Arrêtez la séquence pour écouter un accord",
   "sequencer-chord-progression-name-axis-from-six": "Axe depuis vi",
   "sequencer-chord-progression-name-fifties": "Années 50",
   "sequencer-chord-progression-name-three-chord-rock": "Rock à trois accords",

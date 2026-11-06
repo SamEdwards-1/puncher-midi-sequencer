@@ -445,6 +445,11 @@ const ja: Translation = {
   "sequencer-chord-import-grows": "シーケンスは {count} ステップに伸びます。",
   "sequencer-chord-import-option-name": "{name}、{numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "ポップ軸",
+  "sequencer-chord-import-play": "再生",
+  "sequencer-chord-import-stop": "停止",
+  "sequencer-chord-import-step": "ステップ {step}、{chord}",
+  "sequencer-chord-import-off-playing":
+    "コードを聴くにはシーケンスを停止してください",
   "sequencer-chord-progression-name-axis-from-six": "vi から始まる軸",
   "sequencer-chord-progression-name-fifties": "50 年代進行",
   "sequencer-chord-progression-name-three-chord-rock": "3 コードロック",

@@ -389,6 +389,47 @@ describe("SequencerPlayer", () => {
     expect(velocities).toEqual([94, 94])
   })
 
+  it("an audition sounds the chord asked for, not the step already there", () => {
+    const patch = makePatch()
+    const prepare = vi.fn(async () => stepEvents(patch, 1))
+    const router = new OutputRouter()
+    const sink = new FakeSink()
+    const auditioned = new SequencerPlayer(patch, router, {
+      now: clock.now,
+      ticker: new ManualTicker(),
+      prepareStepEvents: prepare,
+    })
+    auditioned.setOutputs({ all: [sink], voices: [null, null, null, null] })
+    const candidate = structuredClone(patch)
+    candidate.steps[1].notes = [72]
+    auditioned.previewStep(1, candidate)
+    expect(sink.ofType(0x90).map((message) => message.data[1])).toEqual([72])
+    // no one-off patch reaches the worker, which keeps what it is sent
+    expect(prepare).not.toHaveBeenCalled()
+    auditioned.dispose()
+  })
+
+  it("an audition hears Mute, and a change to it doesn't replay the real step", () => {
+    const patch = makePatch()
+    const router = new OutputRouter()
+    const sink = new FakeSink()
+    const auditioned = new SequencerPlayer(patch, router, {
+      now: clock.now,
+      ticker: new ManualTicker(),
+    })
+    auditioned.setOutputs({ all: [sink], voices: [null, null, null, null] })
+    const candidate = structuredClone(patch)
+    candidate.steps[1].notes = [72]
+    auditioned.previewStep(1, candidate)
+    auditioned.setVoiceMuted(1, true)
+    expect(sink.ofType(0x90).map((message) => message.data[1])).toEqual([72])
+    expect(auditioned.preview).toBeNull()
+    auditioned.setVoiceMuted(0, true)
+    auditioned.previewStep(1, candidate)
+    expect(sink.ofType(0x90)).toHaveLength(1)
+    auditioned.dispose()
+  })
+
   it("anchors a prepared audition after the worker reply and ignores superseded clicks", async () => {
     const patch = makePatch()
     const requests: ((events: EngineEvent[] | null) => void)[] = []

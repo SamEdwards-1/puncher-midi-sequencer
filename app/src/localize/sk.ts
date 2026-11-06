@@ -455,6 +455,11 @@ const sk: Translation = {
   "sequencer-chord-import-grows": "Sekvencia sa predĺži na {count} krokov.",
   "sequencer-chord-import-option-name": "{name}, {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "Popová os",
+  "sequencer-chord-import-play": "Prehrať",
+  "sequencer-chord-import-stop": "Zastaviť",
+  "sequencer-chord-import-step": "Krok {step}, {chord}",
+  "sequencer-chord-import-off-playing":
+    "Na vypočutie akordu zastavte sekvenciu",
   "sequencer-chord-progression-name-axis-from-six": "Os od vi",
   "sequencer-chord-progression-name-fifties": "Päťdesiate roky",
   "sequencer-chord-progression-name-three-chord-rock": "Rock na tri akordy",

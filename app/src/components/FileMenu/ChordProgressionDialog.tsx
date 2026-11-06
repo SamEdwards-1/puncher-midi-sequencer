@@ -27,6 +27,7 @@ import { scaleLabel, TONICS } from "../../theory/scales"
 import { Button } from "../ui/Button"
 import { Checkbox } from "../ui/Checkbox"
 import { ComboBox } from "../ui/ComboBox"
+import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
 import { paceLabel, paceOptions } from "../ui/PaceIcon"
 import { Select } from "../ui/Select"
@@ -36,6 +37,7 @@ import {
   progressionNameKey,
   progressionNumerals,
 } from "./ProgressionList"
+import { useProgressionAudition } from "./useProgressionAudition"
 
 const MIN_OCTAVE = 2
 const MAX_OCTAVE = 6
@@ -62,12 +64,38 @@ const Row: FC<{ label: string; children: ReactNode }> = ({
 )
 
 // its own component because #481 makes it a button that sounds the chord
-const ChordCell: FC<{ number: number; name: string }> = ({ number, name }) => (
-  <li className="ds-chord-cell flex min-w-12 flex-col items-center rounded-sm bg-highlight px-2 py-1">
-    <span className="text-tiny text-fg-tertiary">{number}</span>
-    <span dir="ltr" className="text-body text-fg" data-chord-name>
-      {name}
-    </span>
+const ChordCell: FC<{
+  number: number
+  name: string
+  label: string
+  sounding: boolean
+  // why it can't be pressed, if it can't
+  off?: string
+  onSound: () => void
+}> = ({ number, name, label, sounding, off, onSound }) => (
+  <li>
+    <button
+      type="button"
+      aria-label={label}
+      // the strip's selected state: a ring and weight as well as the colour
+      aria-current={sounding ? "true" : undefined}
+      disabled={off !== undefined}
+      title={off}
+      className={cn(
+        "flex min-h-11 min-w-12 flex-col items-center rounded-sm px-2 py-1 disabled:opacity-60",
+        sounding
+          ? "bg-theme font-semibold text-on-surface ring-2 ring-fg"
+          : "bg-highlight text-fg",
+      )}
+      onClick={onSound}
+    >
+      <span className={cn("text-tiny", !sounding && "text-fg-tertiary")}>
+        {number}
+      </span>
+      <span dir="ltr" className="text-body" data-chord-name>
+        {name}
+      </span>
+    </button>
   </li>
 )
 
@@ -119,6 +147,12 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
     wholeChord,
   }
   const plan = chordImportPlan(patch, options)
+  const audition = useProgressionAudition(options)
+  const offReason = audition.disabled
+    ? localized["sequencer-chord-import-off-playing"]
+    : undefined
+  const found = chordProgression(progression)
+  const chords = found === undefined ? [] : progressionChords(found)
   const limit = chordImportStepLimit(patch, length(progression))
 
   // what the patch's pace was on opening stays offered, whatever is chosen
@@ -189,11 +223,41 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
         />
       </section>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <ol className="m-0 flex list-none flex-wrap gap-1 p-0" data-chord-strip>
-          {plan?.steps.map(({ step, name }, index) => (
-            <ChordCell key={step} number={index + 1} name={name} />
-          ))}
-        </ol>
+        <div className="flex items-start gap-3">
+          <ol
+            className="m-0 flex min-w-0 flex-1 list-none flex-wrap gap-1 p-0"
+            data-chord-strip
+          >
+            {plan?.steps.map(({ step, name }, index) => (
+              <ChordCell
+                key={step}
+                number={index + 1}
+                name={name}
+                label={format("sequencer-chord-import-step", {
+                  step: index + 1,
+                  chord: spokenChord(tonic, chords[index], format),
+                })}
+                sounding={audition.sounding === index}
+                off={offReason}
+                onSound={() => audition.soundChord(index)}
+              />
+            ))}
+          </ol>
+          <Button
+            type="button"
+            disabled={audition.disabled}
+            title={offReason}
+            onClick={audition.running ? audition.stop : audition.play}
+          >
+            <Localized
+              name={
+                audition.running
+                  ? "sequencer-chord-import-stop"
+                  : "sequencer-chord-import-play"
+              }
+            />
+          </Button>
+        </div>
         <output
           className="flex flex-col gap-[0.1rem] text-small text-fg-secondary"
           data-chord-summary
