@@ -442,8 +442,6 @@ const fr: Translation = {
   "sequencer-chord-import-voicing-smooth": "Fluide",
   "sequencer-chord-import-voicing-root": "État fondamental",
   "sequencer-chord-import-octave": "Octave",
-  "sequencer-chord-import-lasts": "Durée de chaque accord",
-  "sequencer-chord-import-whole-chord": "Activer des voix pour tout l'accord",
   "sequencer-chord-import-import": "Insérer",
   "sequencer-chord-import-after": "Après le pas {step}",
   "sequencer-chord-import-at-start": "Au début",
@@ -452,7 +450,7 @@ const fr: Translation = {
   "sequencer-chord-import-no-room":
     "Pas assez de place : il faut {count} pas et il en reste {room}.",
   "sequencer-chord-import-summary":
-    "{notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
+    "{notes, plural, one {# note} other {# notes}} par pas",
   "sequencer-chord-import-replaces": "Remplace les pas {from}–{to}",
   "sequencer-chord-import-scale-becomes": "La gamme devient {scale}.",
   "sequencer-chord-import-scale-cleared":

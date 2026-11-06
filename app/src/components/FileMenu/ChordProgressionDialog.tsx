@@ -9,19 +9,10 @@ import {
   chordProgression,
   MAX_STEPS,
   NOTES_PER_STEP,
-  PaceId,
   parseChord,
   progressionChords,
 } from "@midiseq/core"
-import {
-  FC,
-  ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { FC, ReactNode, useEffect, useId, useRef, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
 import { usePatch } from "../../hooks/usePatch"
 import { useStepSelection } from "../../hooks/useSequencerView"
@@ -34,11 +25,8 @@ import {
 } from "../../localize/useLocalization"
 import { scaleLabel, TONICS } from "../../theory/scales"
 import { Button } from "../ui/Button"
-import { Checkbox } from "../ui/Checkbox"
-import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
-import { paceLabel, paceOptions } from "../ui/PaceIcon"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import {
@@ -50,7 +38,6 @@ import { useProgressionAudition } from "./useProgressionAudition"
 
 const MIN_OCTAVE = 2
 const MAX_OCTAVE = 6
-const OFFERED_PACES: PaceId[] = ["2bar", "1bar", "2nd", "4th", "8th"]
 
 // "A minor": a chord's plain root name, then its type as it is said aloud
 const spokenChord = (tonic: number, chord: Chord, say: Format) =>
@@ -129,8 +116,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
   const [notesPerStep, setNotesPerStep] = useState(defaults.notesPerStep)
   const [voicing, setVoicing] = useState<ChordVoicing>(defaults.voicing)
   const [octave, setOctave] = useState(defaults.octave)
-  const [pace, setPace] = useState<PaceId>(defaults.pace)
-  const [wholeChord, setWholeChord] = useState(defaults.wholeChord)
 
   const options: ChordImportOptions = {
     progression,
@@ -139,8 +124,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
     notesPerStep,
     voicing,
     octave,
-    pace,
-    wholeChord,
   }
   const plan = chordImportPlan(patch, options)
   const audition = useProgressionAudition(options)
@@ -178,16 +161,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [])
-
-  // what the patch's pace was on opening stays offered, whatever is chosen
-  const [openingPace] = useState(patch.pace)
-  const paces = useMemo(
-    () =>
-      paceOptions(format).filter(
-        ({ value }) => OFFERED_PACES.includes(value) || value === openingPace,
-      ),
-    [format, openingPace],
-  )
 
   const spoken = (id: string) => {
     const found = chordProgression(id)
@@ -284,7 +257,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
               <p className="m-0">
                 {format("sequencer-chord-import-summary", {
                   notes: notesPerStep,
-                  pace: paceLabel(format, pace),
                 })}
               </p>
               {!plan.fits && (
@@ -374,19 +346,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
             onChange={setOctave}
           />
         </Row>
-        <Row label={localized["sequencer-chord-import-lasts"]}>
-          <ComboBox
-            aria-label={localized["sequencer-chord-import-lasts"]}
-            value={pace}
-            options={paces}
-            onChange={setPace}
-          />
-        </Row>
-        <Checkbox
-          label={localized["sequencer-chord-import-whole-chord"]}
-          checked={wholeChord}
-          onChange={setWholeChord}
-        />
       </section>
     </Dialog>
   )

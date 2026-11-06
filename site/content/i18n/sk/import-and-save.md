@@ -37,12 +37,12 @@ Cez **Súbor → Vložiť akordický postup…** dáte sekvencii harmonický zá
 
 Noty idú na kroky, nie na hlas: každý akord vyplní jeden krok a hlasy si z jeho nôt vyberajú podľa svojho [pravidla](/docs/voices#note-rules). Potom siahnite po pravidlách a [rytmických predvoľbách](/docs/voices#rhythm-presets), ktoré z akordov urobia arpeggiá alebo basovú linku.
 
+Vloženie nechá tempo krokov sekvencéra a hlasy tak, ako sú, takže ony určujú, ako dlho každý akord trvá a ktoré jeho noty počujete. Nový patch má zapnutý len hlas 1, takže hrá najnižšiu notu každého akordu, kým nezapnete ďalšie hlasy.
+
 - **Tónina** začína na tonike patchu alebo na C. Či sú akordy durové alebo molové, určuje postup.
 - **Noty na krok** dá každému akordu toľko rôznych nôt a stane sa hodnotou patchu: 1 je základ, 2 pridá terciu, 3 pridá kvintu (septakord namiesto nej septimu), 4 pridá septimu alebo pri trojzvuku jeho najnižšiu notu o oktávu vyššie.
 - **Voicing**: **Plynulý** berie každý akord v obrate, ktorý sa najmenej pohne od predchádzajúceho. **Základný tvar** drží základ dole, takže akordy skáču, ale hlas 1 hrá basovú linku.
 - **Oktáva** nastaví oktávu toniky. Najnižšie noty zostávajú blízko nej, takže dlhý postup nestúpa.
-- **Dĺžka každého akordu** nastaví tempo krokov sekvencéra, lebo pri osminách akordy preletia. Platí pre celú sekvenciu, preto ak v nej už noty sú, začína na súčasnej hodnote, inak na 1 takte.
-- **Zapnúť hlasy pre celý akord** zapne hlasy 1 až po počet nôt s pravidlom Nth, takže každý hrá svoju notu. Vopred je zaškrtnuté len pri prázdnej sekvencii.
 
 **Vložiť akordický postup…** je v ponuke **Súbor** aj v kontextovej ponuke kroku a obe sa riadia výberom. Pri jednom vybranom kroku pôjde hneď zaň a ďalšie kroky sa posunú aj so skokmi, ktoré k nim vedú, takže sa žiadne noty nenahradia. Pri viacerých ich nahradí: pôjde na miesto prvého a ďalšie sa posunú, takže kratší postup sekvenciu skráti. Funguje to aj za posledným krokom mriežky a sekvencia sa môže predĺžiť v každom prípade, aj prázdna. Dialóg povie, kam pôjde a čo sa stane s dĺžkou. Ak by výsledok mal priveľa krokov, povie to a **Vložiť** je vypnuté, kým nezvolíte kratší postup. Nový krok s akordom hrá a nemá skok ani CC obálky.
 

@@ -438,8 +438,6 @@ const en = {
   "sequencer-chord-import-voicing-smooth": "Smooth",
   "sequencer-chord-import-voicing-root": "Root position",
   "sequencer-chord-import-octave": "Octave",
-  "sequencer-chord-import-lasts": "Each chord lasts",
-  "sequencer-chord-import-whole-chord": "Turn on voices for the whole chord",
   "sequencer-chord-import-import": "Insert",
   "sequencer-chord-import-after": "After step {step}",
   "sequencer-chord-import-at-start": "At the start",
@@ -448,7 +446,7 @@ const en = {
   "sequencer-chord-import-no-room":
     "No room: this needs {count} steps and the patch has {room} left.",
   "sequencer-chord-import-summary":
-    "{notes, plural, one {# note} other {# notes}} per step · {pace} each",
+    "{notes, plural, one {# note} other {# notes}} per step",
   "sequencer-chord-import-replaces": "Replaces steps {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Scale becomes {scale}.",
   "sequencer-chord-import-scale-cleared":

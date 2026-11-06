@@ -16,8 +16,6 @@ const OPTIONS: ChordImportOptions = {
   notesPerStep: 3,
   voicing: "smooth",
   octave: 4,
-  pace: "4th",
-  wholeChord: false,
 }
 
 const sixteen = () => ({ ...createDefaultPatch(), size: 16 })
@@ -36,13 +34,12 @@ const major = (tonic: number) =>
   sequencerScale({ tonic, name: "major" }, "down")
 
 describe("importChordProgression", () => {
-  it("writes each chord to its own step, with the pace and Notes per step", () => {
+  it("writes each chord to its own step, with Notes per step", () => {
     const patch = importChordProgression(sixteen(), OPTIONS)
     expect(patch.steps.slice(0, 2).map(({ notes }) => notes)).toEqual([
       [60, 64, 67],
       [59, 62, 67],
     ])
-    expect(patch.pace).toBe("4th")
     expect(patch.maxNotesPerStep).toBe(3)
   })
 
@@ -181,27 +178,6 @@ describe("importChordProgression", () => {
       { ...OPTIONS, progression: "twelve-bar", notesPerStep: 4 },
     )
     expect(patch.scale).toBeNull()
-  })
-
-  it("whole chord off leaves the voices identical", () => {
-    const before = sixteen()
-    expect(importChordProgression(before, OPTIONS).voices).toBe(before.voices)
-  })
-
-  it("whole chord on turns on only as many voices as there are notes", () => {
-    const before = sixteen()
-    const patch = importChordProgression(before, {
-      ...OPTIONS,
-      notesPerStep: 2,
-      wholeChord: true,
-    })
-    expect(patch.voices.map(({ enabled }) => enabled).slice(0, 3)).toEqual([
-      true,
-      true,
-      false,
-    ])
-    expect(patch.voices[1].rule).toBe("nth")
-    expect(patch.voices[2]).toBe(before.voices[2])
   })
 })
 

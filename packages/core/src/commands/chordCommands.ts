@@ -8,7 +8,6 @@ import {
   voiceProgression,
 } from "../entities/chordProgressions"
 import { sequencerScale } from "../entities/modulation"
-import { PaceId } from "../entities/paces"
 import { inScale, ScaleJSON } from "../entities/scale"
 import {
   MAX_STEPS,
@@ -42,9 +41,6 @@ export interface ChordImportOptions {
   voicing: ChordVoicing
   // 2 to 6
   octave: number
-  pace: PaceId
-  // turn on voices for the whole chord
-  wholeChord: boolean
 }
 
 export interface ChordImportStep {
@@ -94,24 +90,16 @@ export const chordPlacement = (
 
 /**
  * What an insert starts from, for the dialog and WebMCP alike, so a click and
- * a call with nothing chosen leave a patch the same. A sequence with notes
- * keeps its pace and voices, because they retime and rearrange what is there;
- * an empty one gets a bar a chord and its voices on, so chords sound as chords.
- * Only steps within the sequence count: hidden ones play no part.
+ * a call with nothing chosen leave a patch the same.
  */
 export const chordImportDefaults = (
   patch: PatchJSON,
-): Omit<ChordImportOptions, "progression" | "selection"> => {
-  const empty = firstFreeStep(patch) === 0
-  return {
-    tonic: patch.scale?.tonic ?? 0,
-    notesPerStep: Math.min(NOTES_PER_STEP, patch.maxNotesPerStep),
-    voicing: "smooth",
-    octave: 4,
-    pace: empty ? "1bar" : patch.pace,
-    wholeChord: empty,
-  }
-}
+): Omit<ChordImportOptions, "progression" | "selection"> => ({
+  tonic: patch.scale?.tonic ?? 0,
+  notesPerStep: Math.min(NOTES_PER_STEP, patch.maxNotesPerStep),
+  voicing: "smooth",
+  octave: 4,
+})
 
 // The selection taken out and empty steps put in, with jumps and the loop
 // following what moves. Steps hidden past the end move by as much as the size
@@ -207,8 +195,12 @@ export const chordImportPlan = (
  * The patch with a progression put in; the patch itself for an unknown one or
  * one that doesn't fit. Each chord's step is new, so it plays and has no jump
  * or envelopes. A Custom loop ending before the last chord is moved out to it.
- * Sets the pace and Notes per step too: a default patch's 8th would flash
- * chords by.
+ * Sets Notes per step to match.
+ *
+ * Guard: the pace and voices stay as they are, even on a new patch, whose 8th
+ * pace and single voice play only each chord's lowest note, briefly. Those
+ * settings decide how long a chord lasts and which notes sound, by the user's
+ * decision on #478; the import options that overrode them were removed.
  */
 export const importChordProgression = (
   patch: PatchJSON,
@@ -228,23 +220,14 @@ export const importChordProgression = (
     steps[step] = { ...steps[step], notes, state: "normal" }
   }
   const last = plan.steps[plan.steps.length - 1].step
-  const notesPerStep = plan.steps[0].notes.length
   return {
     ...room,
     loop:
       room.loop.mode === "custom" && room.loop.end < last
         ? { ...room.loop, end: last }
         : room.loop,
-    maxNotesPerStep: notesPerStep,
-    pace: options.pace,
+    maxNotesPerStep: plan.steps[0].notes.length,
     scale: plan.scale,
     steps,
-    voices: options.wholeChord
-      ? room.voices.map((voice, index) =>
-          index < notesPerStep
-            ? { ...voice, enabled: true, rule: "nth" as const }
-            : voice,
-        )
-      : room.voices,
   }
 }

@@ -20,21 +20,12 @@ import {
 } from "@midiseq/core"
 import { formatInPage, LocalizationKey } from "../localize/messages"
 import { scaleLabel } from "../theory/scales"
+import { InputError, readNumber, readTonicName } from "./input"
 import {
-  InputError,
-  PACE_NAMES,
-  readBoolean,
-  readNumber,
-  readPace,
-  readTonicName,
-} from "./input"
-import {
-  boolean,
   integer,
   NO_INPUT,
   object,
   oneOf,
-  PACE_HINT,
   present,
   ToolContext,
   text,
@@ -72,12 +63,6 @@ const IMPORT = object(
       "The key note's octave, C4 being middle C; 4 unless given",
       2,
       6,
-    ),
-    pace: text(
-      `How long each chord lasts, one of ${PACE_NAMES.join(", ")} (${PACE_HINT}), which becomes the whole sequence's pace; 1bar if no step holds notes, else the patch's, unless given`,
-    ),
-    whole_chord: boolean(
-      "Whether to turn on voices 1 up to the number of notes, each with the Nth rule, so each plays its own note. True if no step holds notes, else false, unless given",
     ),
   },
   ["progression"],
@@ -133,7 +118,7 @@ export const progressionTools = ({ stores, view, edit }: ToolContext) => {
       name: "import_chord_progression",
       title: "Import a chord progression",
       description:
-        "Inserts a chord progression, as File → Insert chord progression… does: one new step to a chord, later steps moving along with the jumps that lead to them, so no notes are replaced. The sequence grows by that many steps. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps it replaced that held notes (replaced), and whether there is anything to undo.",
+        "Inserts a chord progression, as File → Insert chord progression… does: one new step to a chord, later steps moving along with the jumps that lead to them, so no notes are replaced. The sequence grows by that many steps. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. The sequencer's pace and the voices stay as they are, so they decide how long each chord lasts and which of its notes sound. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps it replaced that held notes (replaced), and whether there is anything to undo.",
       input: IMPORT,
       run: (input) => {
         const patch = sequencerStore.patch
@@ -162,10 +147,6 @@ export const progressionTools = ({ stores, view, edit }: ToolContext) => {
           }),
           ...(present(input.octave) && {
             octave: readNumber(input.octave, "octave", 2, 6),
-          }),
-          ...(present(input.pace) && { pace: readPace(input.pace) }),
-          ...(present(input.whole_chord) && {
-            wholeChord: readBoolean(input.whole_chord, "whole_chord"),
           }),
         }
         const plan = chordImportPlan(patch, options)

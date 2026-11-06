@@ -37,12 +37,12 @@ Choose **File → Insert chord progression…** to give a sequence a harmonic st
 
 Notes go on steps, not on a voice: each chord fills one step, and the voices choose from its notes by their [rule](/docs/voices#note-rules). Reach for the rules and [rhythm presets](/docs/voices#rhythm-presets) next, to turn the chords into arpeggios or a bass line.
 
+Inserting leaves the sequencer's pace and the voices as they are, so they decide how long each chord lasts and which of its notes you hear. A new patch has only voice 1 on, so it plays each chord's lowest note until you turn on more voices.
+
 - **Key** starts at the patch's tonic, or C. Whether the chords are major or minor comes from the progression.
 - **Notes a step** gives each chord that many different notes, and becomes the patch's **Notes per step**: 1 is the root, 2 adds the third, 3 adds the fifth (a seventh chord takes its seventh instead), and 4 adds the seventh, or a triad's lowest note an octave up.
 - **Voicing**: **Smooth** takes each chord in the inversion that moves least from the one before. **Root position** keeps the root lowest, so chords jump but voice 1 plays a bass line.
 - **Octave** sets the key note's octave. Lowest notes stay near the key note, so a long progression doesn't climb.
-- **Each chord lasts** sets the sequencer's pace, because at an 8th chords flash by. Pace belongs to the whole sequence, so with notes already there it starts at the current pace, and otherwise at 1 Bar.
-- **Turn on voices for the whole chord** enables voices 1 up to the note count with the Nth rule, so each plays its own note. It starts ticked only for an empty sequence.
 
 **Insert chord progression…** is on the **File** menu and on a step's right-click menu, and both follow the selection. With one step selected it goes in straight after it, and later steps move along with the jumps that lead to them, so no notes are replaced. With several selected it replaces them: it goes where the first was, and later steps move to fit, so the sequence shrinks if the progression is shorter. This works after the grid's last step too, and a sequence can grow from any of these, even an empty one. The dialog says where it will go and what happens to the length. If the result would have too many steps, it says so and **Insert** is off until you choose a shorter progression. A new chord step plays and has no jump or CC envelopes of its own.
 

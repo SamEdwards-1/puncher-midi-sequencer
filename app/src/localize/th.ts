@@ -420,8 +420,6 @@ const th: Translation = {
   "sequencer-chord-import-voicing-smooth": "ราบรื่น",
   "sequencer-chord-import-voicing-root": "ตำแหน่งราก",
   "sequencer-chord-import-octave": "อ็อกเทฟ",
-  "sequencer-chord-import-lasts": "ความยาวแต่ละคอร์ด",
-  "sequencer-chord-import-whole-chord": "เปิดเสียงให้ครบทั้งคอร์ด",
   "sequencer-chord-import-import": "แทรก",
   "sequencer-chord-import-after": "หลังสเต็ป {step}",
   "sequencer-chord-import-at-start": "ที่จุดเริ่มต้น",
@@ -429,7 +427,7 @@ const th: Translation = {
   "sequencer-chord-import-shrinks": "ซีเควนซ์จะสั้นลงเป็น {count} สเต็ป",
   "sequencer-chord-import-no-room":
     "ที่ไม่พอ: ต้องใช้ {count} สเต็ป แต่เหลือ {room} สเต็ป",
-  "sequencer-chord-import-summary": "{notes} โน้ตต่อสเต็ป · คอร์ดละ {pace}",
+  "sequencer-chord-import-summary": "{notes} โน้ตต่อสเต็ป",
   "sequencer-chord-import-replaces": "แทนที่สเต็ป {from}–{to}",
   "sequencer-chord-import-scale-becomes": "สเกลจะเป็น {scale}",
   "sequencer-chord-import-scale-cleared":

@@ -430,8 +430,6 @@ const fa: Translation = {
   "sequencer-chord-import-voicing-smooth": "نرم",
   "sequencer-chord-import-voicing-root": "حالت پایه",
   "sequencer-chord-import-octave": "اکتاو",
-  "sequencer-chord-import-lasts": "مدت هر آکورد",
-  "sequencer-chord-import-whole-chord": "روشن کردن صداها برای کل آکورد",
   "sequencer-chord-import-import": "درج",
   "sequencer-chord-import-after": "پس از استپ {step}",
   "sequencer-chord-import-at-start": "در آغاز",
@@ -439,7 +437,7 @@ const fa: Translation = {
   "sequencer-chord-import-shrinks": "سکانس به {count} استپ کوتاه می‌شود.",
   "sequencer-chord-import-no-room":
     "جا نیست: {count} استپ لازم است و {room} استپ مانده.",
-  "sequencer-chord-import-summary": "{notes} نت در هر استپ · هر کدام {pace}",
+  "sequencer-chord-import-summary": "{notes} نت در هر استپ",
   "sequencer-chord-import-replaces": "جایگزینی استپ‌های {from}–{to}",
   "sequencer-chord-import-scale-becomes": "گام {scale} می‌شود.",
   "sequencer-chord-import-scale-cleared":

@@ -442,8 +442,6 @@ const sk: Translation = {
   "sequencer-chord-import-voicing-smooth": "Plynulý",
   "sequencer-chord-import-voicing-root": "Základný tvar",
   "sequencer-chord-import-octave": "Oktáva",
-  "sequencer-chord-import-lasts": "Dĺžka každého akordu",
-  "sequencer-chord-import-whole-chord": "Zapnúť hlasy pre celý akord",
   "sequencer-chord-import-import": "Vložiť",
   "sequencer-chord-import-after": "Za krok {step}",
   "sequencer-chord-import-at-start": "Na začiatku",
@@ -452,7 +450,7 @@ const sk: Translation = {
   "sequencer-chord-import-no-room":
     "Nie je miesto: treba {count} krokov a zostáva {room}.",
   "sequencer-chord-import-summary":
-    "{notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
+    "{notes, plural, one {# nota} few {# noty} other {# nôt}} na krok",
   "sequencer-chord-import-replaces": "Nahradí kroky {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Stupnica bude {scale}.",
   "sequencer-chord-import-scale-cleared":

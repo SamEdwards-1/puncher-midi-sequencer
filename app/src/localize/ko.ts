@@ -430,8 +430,6 @@ const ko: Translation = {
   "sequencer-chord-import-voicing-smooth": "부드럽게",
   "sequencer-chord-import-voicing-root": "기본 위치",
   "sequencer-chord-import-octave": "옥타브",
-  "sequencer-chord-import-lasts": "코드당 길이",
-  "sequencer-chord-import-whole-chord": "코드 전체에 맞춰 보이스 켜기",
   "sequencer-chord-import-import": "삽입",
   "sequencer-chord-import-after": "스텝 {step} 뒤",
   "sequencer-chord-import-at-start": "맨 앞",
@@ -439,7 +437,7 @@ const ko: Translation = {
   "sequencer-chord-import-shrinks": "시퀀스가 {count}스텝으로 줄어듭니다.",
   "sequencer-chord-import-no-room":
     "자리가 부족합니다: {count}스텝이 필요한데 {room}스텝 남았습니다.",
-  "sequencer-chord-import-summary": "스텝당 노트 {notes}개 · 각 {pace}",
+  "sequencer-chord-import-summary": "스텝당 노트 {notes}개",
   "sequencer-chord-import-replaces": "스텝 {from}–{to} 바꾸기",
   "sequencer-chord-import-scale-becomes": "스케일이 {scale}(으)로 바뀝니다.",
   "sequencer-chord-import-scale-cleared":

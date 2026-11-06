@@ -433,8 +433,6 @@ const ja: Translation = {
   "sequencer-chord-import-voicing-smooth": "滑らか",
   "sequencer-chord-import-voicing-root": "基本形",
   "sequencer-chord-import-octave": "オクターブ",
-  "sequencer-chord-import-lasts": "各コードの長さ",
-  "sequencer-chord-import-whole-chord": "コード全体のボイスをオンにする",
   "sequencer-chord-import-import": "挿入",
   "sequencer-chord-import-after": "ステップ {step} の後",
   "sequencer-chord-import-at-start": "先頭",
@@ -442,7 +440,7 @@ const ja: Translation = {
   "sequencer-chord-import-shrinks": "シーケンスは {count} ステップに縮みます。",
   "sequencer-chord-import-no-room":
     "空きがありません:{count} ステップ必要ですが、残りは {room} です。",
-  "sequencer-chord-import-summary": "1 ステップ {notes} ノート · 各 {pace}",
+  "sequencer-chord-import-summary": "1 ステップ {notes} ノート",
   "sequencer-chord-import-replaces": "ステップ {from}–{to} を置き換え",
   "sequencer-chord-import-scale-becomes": "スケールは {scale} になります。",
   "sequencer-chord-import-scale-cleared":
