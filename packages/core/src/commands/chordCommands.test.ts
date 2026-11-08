@@ -107,6 +107,15 @@ describe("importChordProgression", () => {
     expect(patch.steps[6 + size - 16 + 2].notes).toEqual([52])
   })
 
+  it("an empty pattern fills from step 1, leaving no empty step before the chords", () => {
+    const empty = sixteen()
+    expect(chordPlacement(empty, [0])).toEqual({ at: 0, removed: [] })
+    expect(chordPlacement(empty, [2, 3])).toEqual({ at: 0, removed: [] })
+    const patch = importChordProgression(empty, { ...OPTIONS, selection: [0] })
+    expect(patch.steps[0].notes).toHaveLength(3)
+    expect(patch.steps[3].notes).toHaveLength(3)
+  })
+
   it("nothing selected: after the last step with notes, or at an empty sequence's start", () => {
     const empty = sixteen()
     expect(chordPlacement(empty, [])).toEqual({ at: 0, removed: [] })
@@ -126,7 +135,7 @@ describe("importChordProgression", () => {
     expect(fresh.size).toBe(MAX_STEPS)
     const patch = importChordProgression(fresh, { ...OPTIONS, selection: [0] })
     expect(patch.size).toBe(MAX_STEPS)
-    expect(patch.steps[1].notes).toHaveLength(3)
+    expect(patch.steps[0].notes).toHaveLength(3)
   })
 
   it("a progression too long for the room left changes nothing and says so", () => {
@@ -137,7 +146,10 @@ describe("importChordProgression", () => {
 
   it("a custom loop ending before the last chord is moved out to it", () => {
     const base = sixteen()
-    const before = { ...base, loop: { mode: "custom" as const, end: 1 } }
+    const before = {
+      ...withNotes(base, { 5: [60] }),
+      loop: { mode: "custom" as const, end: 1 },
+    }
     expect(
       importChordProgression(before, { ...OPTIONS, selection: [5] }).loop.end,
     ).toBe(9)

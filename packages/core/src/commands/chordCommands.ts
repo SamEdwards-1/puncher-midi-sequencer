@@ -26,7 +26,7 @@ import { deleteSteps, insertSteps } from "./patchCommands"
  *
  * Where it goes follows the selection, whichever way it was opened: after one
  * step, in place of several, or with none named after the last step holding
- * notes, or at the start of an empty sequence. Steps move rather than being
+ * notes. A sequence with nothing on it fills from its start either way. Steps move rather than being
  * written over, so the sequence's length changes by design.
  */
 
@@ -87,6 +87,11 @@ export const chordPlacement = (
   selection: readonly StepIndex[],
 ): ChordPlacement => {
   const steps = [...new Set(selection)].sort((a, b) => a - b)
+  // A pattern with nothing on it fills from step 1, whatever is selected: the
+  // selected step there is just where the cursor sits, and inserting after it
+  // would leave an empty step before the chords.
+  if (!patch.steps.slice(0, patch.size).some(hasContent))
+    return { at: 0, removed: [] }
   if (steps.length === 0) return { at: firstFreeStep(patch), removed: [] }
   if (steps.length === 1) return { at: steps[0] + 1, removed: [] }
   return { at: steps[0], removed: steps }

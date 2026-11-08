@@ -49,7 +49,7 @@ describe("the chord progression dialog", () => {
     const before = rootStore.sequencerStore.patch
     await press(await open(), "Insert")
     const after = rootStore.sequencerStore.patch
-    expect(after.steps[4].notes).toHaveLength(after.maxNotesPerStep)
+    expect(after.steps[3].notes).toHaveLength(after.maxNotesPerStep)
     expect(after.size).toBe(6)
     expect(after.scale?.name).toBe("major")
     expect(after.pace).toBe("1bar")
@@ -79,7 +79,7 @@ describe("the chord progression dialog", () => {
     await press(await open(), "Insert")
     const patch = rootStore.sequencerStore.patch
     expect(patch.pace).toBe("1bar")
-    expect(patch.steps[1].notes).toHaveLength(3)
+    expect(patch.steps[0].notes).toHaveLength(3)
     expect(patch.voices.slice(0, 4).map(({ enabled }) => enabled)).toEqual([
       true,
       true,
