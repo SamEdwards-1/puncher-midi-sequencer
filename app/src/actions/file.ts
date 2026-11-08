@@ -239,6 +239,9 @@ export function useFileActions() {
       endTake()
       const opened = await attempt("open a file", () => fileService.open())
       if (opened !== null) {
+        // a picked file replaces the patch, so it stops like File → New does;
+        // a cancelled picker (null) leaves playback alone
+        player.stop()
         loadText(opened, "picker")
       }
     }, [confirmDiscard, endTake, fileService, loadText]),
@@ -254,10 +257,11 @@ export function useFileActions() {
           fileService.reopen(recent.handle),
         )
         if (opened !== null) {
+          player.stop()
           loadText(opened, "recent")
         }
       },
-      [confirmDiscard, endTake, fileService, recentFiles, loadText],
+      [confirmDiscard, endTake, fileService, recentFiles, loadText, player],
     ),
 
     save: useCallback(async () => {
