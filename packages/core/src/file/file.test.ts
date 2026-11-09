@@ -251,6 +251,25 @@ describe("the file format", () => {
   })
 
   it.each([
+    ["__proto__", "sequencer"],
+    ["constructor", "sequencer"],
+    ["toString", "sequencer"],
+    ["__proto__", "voice"],
+    ["constructor", "voice"],
+    ["toString", "voice"],
+  ])("rejects inherited pace %s on the %s", (pace, location) => {
+    const file = JSON.parse(serializeFile(createFile(createDefaultPatch())))
+    if (location === "sequencer") file.patch.pace = pace
+    else file.patch.voices[0].pace = pace
+    expect(parseFile(JSON.stringify(file))).toMatchObject({
+      ok: false,
+      error: expect.stringContaining(
+        location === "sequencer" ? "patch.pace" : "patch.voices.0.pace",
+      ),
+    })
+  })
+
+  it.each([
     {
       target: { kind: "voice", voice: 0, setting: "pace" },
       from: { toString: null },
