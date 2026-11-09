@@ -25,12 +25,15 @@ function parseDoc(
   filename: string,
   dir = contentDir,
 ): { doc: Doc; order: number } {
-  const source = readFileSync(join(dir, filename), "utf8")
-  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
+  const source = readFileSync(join(dir, filename), "utf8").replaceAll(
+    "\r\n",
+    "\n",
+  )
+  const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
   if (!frontmatter) throw new Error(`${filename}: missing frontmatter`)
 
   const metadata = Object.fromEntries(
-    frontmatter[1].split(/\r?\n/).map((line) => {
+    frontmatter[1].split("\n").map((line) => {
       const separator = line.indexOf(":")
       if (separator < 0)
         throw new Error(`${filename}: invalid frontmatter line: ${line}`)
