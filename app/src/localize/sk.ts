@@ -449,8 +449,6 @@ const sk: Translation = {
   "sequencer-chord-import-shrinks": "Sekvencia sa skráti na {count} krokov.",
   "sequencer-chord-import-no-room":
     "Nie je miesto: treba {count} krokov a zostáva {room}.",
-  "sequencer-chord-import-summary":
-    "{notes, plural, one {# nota} few {# noty} other {# nôt}} na krok",
   "sequencer-chord-import-replaces": "Nahradí kroky {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Stupnica bude {scale}.",
   "sequencer-chord-import-scale-cleared":

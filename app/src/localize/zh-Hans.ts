@@ -421,7 +421,6 @@ const zhHans: Translation = {
   "sequencer-chord-import-stays": "序列保持 {count} 步。",
   "sequencer-chord-import-shrinks": "序列缩短到 {count} 步。",
   "sequencer-chord-import-no-room": "空间不足:需要 {count} 步,只剩 {room} 步。",
-  "sequencer-chord-import-summary": "每步 {notes} 个音符",
   "sequencer-chord-import-replaces": "替换第 {from}–{to} 步",
   "sequencer-chord-import-scale-becomes": "音阶变为 {scale}。",
   "sequencer-chord-import-scale-cleared":

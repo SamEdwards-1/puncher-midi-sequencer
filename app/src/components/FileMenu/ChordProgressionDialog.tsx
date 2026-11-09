@@ -254,11 +254,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
         >
           {plan !== null && (
             <>
-              <p className="m-0">
-                {format("sequencer-chord-import-summary", {
-                  notes: notesPerStep,
-                })}
-              </p>
               {!plan.fits && (
                 <p className="m-0 text-error" data-chord-no-room>
                   {format("sequencer-chord-import-no-room", {

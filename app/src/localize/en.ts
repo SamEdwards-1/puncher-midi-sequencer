@@ -445,8 +445,6 @@ const en = {
   "sequencer-chord-import-shrinks": "Sequence shrinks to {count} steps.",
   "sequencer-chord-import-no-room":
     "No room: this needs {count} steps and the patch has {room} left.",
-  "sequencer-chord-import-summary":
-    "{notes, plural, one {# note} other {# notes}} per step",
   "sequencer-chord-import-replaces": "Replaces steps {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Scale becomes {scale}.",
   "sequencer-chord-import-scale-cleared":

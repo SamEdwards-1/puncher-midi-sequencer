@@ -437,7 +437,6 @@ const fa: Translation = {
   "sequencer-chord-import-shrinks": "سکانس به {count} استپ کوتاه می‌شود.",
   "sequencer-chord-import-no-room":
     "جا نیست: {count} استپ لازم است و {room} استپ مانده.",
-  "sequencer-chord-import-summary": "{notes} نت در هر استپ",
   "sequencer-chord-import-replaces": "جایگزینی استپ‌های {from}–{to}",
   "sequencer-chord-import-scale-becomes": "گام {scale} می‌شود.",
   "sequencer-chord-import-scale-cleared":

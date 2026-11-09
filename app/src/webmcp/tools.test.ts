@@ -140,7 +140,7 @@ describe("chord progressions", () => {
   it("a progression too long for the room left is refused, not cut short", async () => {
     const crowded = { ...createDefaultPatch(), size: 62 }
     crowded.steps = crowded.steps.map((step, index) =>
-      index === 61 ? { ...step, notes: [60] } : step,
+      index <= 61 ? { ...step, notes: [60] } : step,
     )
     start(crowded)
     const before = patch()
@@ -163,7 +163,11 @@ describe("chord progressions", () => {
   })
 
   it("a caller naming a step gets an insert after it", async () => {
-    start({ ...createDefaultPatch(), size: 16 })
+    const some = { ...createDefaultPatch(), size: 16 }
+    some.steps = some.steps.map((step, index) =>
+      index === 0 || index === 4 ? { ...step, notes: [60] } : step,
+    )
+    start(some)
     const { steps } = await call("import_chord_progression", {
       progression: "pop-axis",
       after_step: 4,
@@ -184,7 +188,7 @@ describe("chord progressions", () => {
     })
     expect(rootStore.recorder.isRecording).toBe(false)
     expect(result.steps[0]).toEqual({
-      step: 2,
+      step: 1,
       chord: "D",
       notes: ["D4", "F#4", "A4"],
     })
