@@ -1,3 +1,4 @@
+import { ok, strictEqual } from "node:assert"
 import { describe, expect, it } from "vitest"
 import {
   CHORD_PROGRESSION_GROUPS,
@@ -17,26 +18,15 @@ const TONICS = Array.from({ length: 12 }, (_, tonic) => tonic)
 const VOICINGS: ChordVoicing[] = ["smooth", "root"]
 const OCTAVES = [2, 4, 6]
 
-// every progression, tonic, note count and voicing, at three octaves
-const everyVoicing = () =>
-  CHORD_PROGRESSIONS.flatMap((progression) =>
-    TONICS.flatMap((tonic) =>
-      [1, 2, 3, 4].flatMap((notesPerStep) =>
-        VOICINGS.flatMap((voicing) =>
-          OCTAVES.map((octave) => {
-            const options = { tonic, notesPerStep, voicing, octave }
-            return {
-              id: progression.id,
-              scale: progression.scale,
-              options,
-              key: 12 * (octave + 1) + tonic,
-              voiced: voiceProgression(progressionChords(progression), options),
-            }
-          }),
-        ),
-      ),
+// The complete option matrix, reused for each progression; voices are generated
+// inside its test so failures and the unchanged deadline belong to that case.
+const VOICING_OPTIONS = TONICS.flatMap((tonic) =>
+  [1, 2, 3, 4].flatMap((notesPerStep) =>
+    VOICINGS.flatMap((voicing) =>
+      OCTAVES.map((octave) => ({ tonic, notesPerStep, voicing, octave })),
     ),
-  )
+  ),
+)
 
 // the parent issue's "In C" column, the check on the numerals
 const IN_C: [string, string][] = [
@@ -97,19 +87,6 @@ describe("the progression table", () => {
     expect(chords.map((chord) => chordName(0, chord)).join(" ")).toBe(names)
   })
 
-  it("every progression's chord notes survive its own scale at every key", () => {
-    for (const { id, scale: name, options, voiced } of everyVoicing()) {
-      if (name === null) {
-        continue
-      }
-      const scale = sequencerScale({ tonic: options.tonic, name }, "up")
-      expect(scale, id).not.toBeNull()
-      for (const note of voiced.flat()) {
-        expect(voicedNote(scale, note, 0, "up"), id).toBe(note)
-      }
-    }
-  })
-
   it("a progression with no scale really fits none of the listed scales", () => {
     const scaleless = CHORD_PROGRESSIONS.filter(({ scale }) => scale === null)
     expect(scaleless.length).toBeGreaterThan(0)
@@ -167,11 +144,62 @@ describe("chord notation", () => {
 })
 
 describe("voicing", () => {
-  it("a step holds exactly as many different notes as Notes per step", () => {
-    for (const { id, options, voiced } of everyVoicing()) {
-      for (const notes of voiced) {
-        expect(new Set(notes).size, id).toBe(options.notesPerStep)
-        expect(notes, id).toEqual([...notes].sort((a, b) => a - b))
+  it.each(
+    CHORD_PROGRESSIONS,
+  )("$id preserves every voicing invariant", (progression) => {
+    const chords = progressionChords(progression)
+    const scales = TONICS.map((tonic) => {
+      if (progression.scale === null) return null
+      const scale = sequencerScale({ tonic, name: progression.scale }, "up")
+      ok(
+        scale,
+        `${progression.id}: tonic ${tonic}, unknown scale ${progression.scale}`,
+      )
+      return scale
+    })
+    for (const options of VOICING_OPTIONS) {
+      const voiced = voiceProgression(chords, options)
+      const key = 12 * (options.octave + 1) + options.tonic
+      const scale = scales[options.tonic]
+      const context = `${progression.id}: tonic ${options.tonic}, ${options.notesPerStep} notes, ${options.voicing}, octave ${options.octave}`
+      for (let step = 0; step < voiced.length; step++) {
+        const notes = voiced[step]
+        const where = `${context}, step ${step + 1}`
+        strictEqual(
+          new Set(notes).size,
+          options.notesPerStep,
+          `${where}: distinct note count`,
+        )
+        ok(
+          notes[0] - key >= -7 && notes[0] - key <= 5,
+          `${where}: lowest note ${notes[0]} outside key ${key} -7..+5`,
+        )
+        for (let place = 0; place < notes.length; place++) {
+          const note = notes[place]
+          const at = `${where}, note ${place + 1}`
+          if (place > 0)
+            ok(
+              notes[place - 1] <= note,
+              `${at}: notes are not in ascending order`,
+            )
+          if (scale !== null)
+            strictEqual(
+              voicedNote(scale, note, 0, "up"),
+              note,
+              `${at}: changed by scale fit`,
+            )
+          if (
+            step > 0 &&
+            options.voicing === "smooth" &&
+            options.notesPerStep > 1
+          ) {
+            const previous = voiced[step - 1][place]
+            ok(
+              Math.abs(note - previous) <= 7,
+              `${at}: smooth motion ${previous} -> ${note} exceeds 7 semitones`,
+            )
+          }
+        }
       }
     }
   })
@@ -184,25 +212,6 @@ describe("voicing", () => {
       octave: 4,
     })
     expect(notes).toEqual([55, 59, 65]) // G3 B3 F4
-  })
-
-  it("a long progression doesn't climb away from its key", () => {
-    for (const { id, options, key, voiced } of everyVoicing()) {
-      for (const notes of voiced) {
-        expect(notes[0] - key, id).toBeGreaterThanOrEqual(-7)
-        expect(notes[0] - key, id).toBeLessThanOrEqual(5)
-      }
-      if (options.voicing === "smooth" && options.notesPerStep > 1) {
-        voiced.slice(1).forEach((notes, index) => {
-          notes.forEach((note, place) => {
-            expect(
-              Math.abs(note - voiced[index][place]),
-              id,
-            ).toBeLessThanOrEqual(7)
-          })
-        })
-      }
-    }
   })
 
   it("root position keeps the root lowest, with V below the key note", () => {
