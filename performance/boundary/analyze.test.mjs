@@ -159,13 +159,42 @@ const currentServiceEvidence=()=>{
  for(const row of data.live)row.audit={schema:SERVICE_TRANSPORT_SCHEMA,sentMessages:1,receivedMessages:1,sentObjectJSONShapeBytes:0,receivedObjectJSONShapeBytes:0,sentArrayBufferBytes:0,receivedArrayBufferBytes:0,pendingRenderHighWater:0,pendingAtEnd:0,transport:{...transportCounters(),objectPackets:1,objectReplies:1,commandRecords:1,replyRecords:1,patchCommands:1,commandTags:{patch:1},replyTags:{batch:1}}}
  return data
 }
-const combine=(data)=>{
- const directory=mkdtempSync(join(tmpdir(),"midiseq-combine-guards-")),engine=join(directory,"engine.json"),live=join(directory,"live.json"),output=join(directory,"combined.json")
- try{
-  writeFileSync(engine,JSON.stringify({...data,live:[],appStress:[]}));writeFileSync(live,JSON.stringify({...data,engine:[],appStress:[]}))
-  return spawnSync(process.execPath,[join(root,"combine.mjs"),engine,live,output],{encoding:"utf8",timeout:30000,maxBuffer:2*1024*1024})
- }finally{for(const file of [engine,live,output])if(existsSync(file))unlinkSync(file);rmdirSync(directory)}
+const combine = (data, appEnvironment) => {
+ const directory = mkdtempSync(join(tmpdir(), "midiseq-combine-guards-"))
+ const engine = join(directory, "engine.json"), live = join(directory, "live.json"), output = join(directory, "combined.json"), app = join(directory, "app.json")
+ try {
+  writeFileSync(engine, JSON.stringify({ ...data, live: [], appStress: [] }))
+  writeFileSync(live, JSON.stringify({ ...data, engine: [], appStress: [] }))
+  if (appEnvironment) writeFileSync(app, JSON.stringify({ ...data, engine: [], live: [], environment: appEnvironment }))
+  const result = spawnSync(process.execPath, [join(root, "combine.mjs"), engine, live, output, ...(appEnvironment ? [app] : [])], { encoding: "utf8", timeout: 30000, maxBuffer: 2 * 1024 * 1024 })
+  return { ...result, output: existsSync(output) ? JSON.parse(readFileSync(output, "utf8")) : null }
+ } finally {
+  for (const file of [engine, live, output, app]) if (existsSync(file)) unlinkSync(file)
+  rmdirSync(directory)
+ }
 }
+
+test("rejects app phases from a different environment while preserving phase-specific flags", () => {
+ const environment = { ...baseline.environment, flags: "app phase focus and instrumentation flags" }
+ const accepted = combine(baseline, environment)
+ assert.equal(accepted.status, 0, accepted.stderr)
+ assert.equal(accepted.output.phases[2].flags, environment.flags)
+ assert.equal(accepted.output.environment.flags, baseline.environment.flags)
+ for (const [key, value] of [
+  ["platform", "other-platform"], ["osRelease", "other-release"],
+  ["logicalCPUs", baseline.environment.logicalCPUs + 1],
+  ["totalMemoryBytes", baseline.environment.totalMemoryBytes + 1],
+  ["node", "v99.0.0"], ["browser", "other-browser-path"],
+  ["browserVersion", { ...baseline.environment.browserVersion, jsVersion: "other-js-version" }],
+ ]) {
+  const rejected = combine(baseline, { ...environment, [key]: value })
+  assert.equal(rejected.error, undefined)
+  assert.equal(rejected.status, 1, `${key}: ${rejected.stderr}`)
+  assert.match(rejected.stderr, /Different app stress environment/, key)
+  assert.equal(rejected.output, null, `${key}: incompatible evidence was written`)
+ }
+})
+
 test("rejects inconsistent snapshot counter evidence before analyzer output",()=>{
  const data=currentServiceEvidence();data.live[0].audit.transport.replySnapshotFrames=1;data.live[0].audit.transport.replySnapshotRounds=1
  const result=compare(data,undefined,true);assert.equal(result.status,1,result.stderr);assert.match(result.stderr,/Inconsistent playback transport record counts/)
