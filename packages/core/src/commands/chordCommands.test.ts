@@ -5,21 +5,20 @@ import { EnvelopeJSON, MAX_STEPS, PatchJSON } from "../entities/types"
 import {
   ChordImportOptions,
   chordImportPlan,
-  chordImportStepLimit,
-  firstFreeStep,
+  chordPlacement,
   importChordProgression,
 } from "./chordCommands"
 
 const OPTIONS: ChordImportOptions = {
   progression: "pop-axis",
   tonic: 0,
-  fromStep: 0,
+  selection: [],
   notesPerStep: 3,
   voicing: "smooth",
   octave: 4,
-  pace: "4th",
-  wholeChord: false,
 }
+
+const sixteen = () => ({ ...createDefaultPatch(), size: 16 })
 
 const withNotes = (
   patch: PatchJSON,
@@ -35,25 +34,25 @@ const major = (tonic: number) =>
   sequencerScale({ tonic, name: "major" }, "down")
 
 describe("importChordProgression", () => {
-  it("writes each chord to its own step, with the pace and Notes per step", () => {
-    const patch = importChordProgression(createDefaultPatch(), OPTIONS)
+  it("writes each chord to its own step, with Notes per step", () => {
+    const patch = importChordProgression(sixteen(), OPTIONS)
     expect(patch.steps.slice(0, 2).map(({ notes }) => notes)).toEqual([
       [60, 64, 67],
       [59, 62, 67],
     ])
-    expect(patch.pace).toBe("4th")
     expect(patch.maxNotesPerStep).toBe(3)
   })
 
   it("returns the patch itself for an unknown progression", () => {
-    const patch = createDefaultPatch()
+    const patch = sixteen()
     const unknown = { ...OPTIONS, progression: "nope" }
     expect(importChordProgression(patch, unknown)).toBe(patch)
     expect(chordImportPlan(patch, unknown)).toBeNull()
   })
 
-  it("a jump and envelopes on a step survive the import", () => {
-    const before = createDefaultPatch()
+  it("a chord step is new, so it plays and has no jump or envelopes", () => {
+    const before = sixteen()
+    const steps = [...before.steps]
     const envelope: EnvelopeJSON = {
       id: 1,
       cc: 1,
@@ -61,65 +60,149 @@ describe("importChordProgression", () => {
       shape: "steps",
       points: [{ time: 0, value: 64 }],
     }
-    const jump = { ...before.steps[0].jump, dest: 3 }
-    const steps = [...before.steps]
-    steps[0] = { ...steps[0], jump, envelopes: [envelope] }
-    const patch = importChordProgression({ ...before, steps }, OPTIONS)
-    expect(patch.steps[0].jump).toEqual(jump)
-    expect(patch.steps[0].envelopes).toEqual([envelope])
-  })
-
-  it("a rest or a skip becomes a step that plays", () => {
-    const before = createDefaultPatch()
-    const steps = [...before.steps]
-    steps[0] = { ...steps[0], state: "rest" }
-    steps[1] = { ...steps[1], state: "skip" }
-    const patch = importChordProgression({ ...before, steps }, OPTIONS)
+    steps[0] = {
+      ...steps[0],
+      state: "skip",
+      envelopes: [envelope],
+      jump: { ...steps[0].jump, dest: 3 },
+    }
+    const patch = importChordProgression(
+      { ...before, steps },
+      { ...OPTIONS, selection: [0, 1] },
+    )
     expect(patch.steps[0].state).toBe("normal")
-    expect(patch.steps[1].state).toBe("normal")
+    expect(patch.steps[0].envelopes).toEqual([])
+    expect(patch.steps[0].jump.dest).toBeNull()
   })
 
-  it("the sequence grows to fit and never shrinks", () => {
-    const small = { ...createDefaultPatch(), size: 2 }
-    expect(importChordProgression(small, OPTIONS).size).toBe(4)
-    const big = { ...createDefaultPatch(), size: 32 }
-    expect(importChordProgression(big, OPTIONS).size).toBe(32)
+  it("one step selected: later notes move along, none replaced", () => {
+    const before = withNotes(sixteen(), { 3: [50], 4: [51] })
+    const patch = importChordProgression(before, {
+      ...OPTIONS,
+      selection: [3],
+    })
+    expect(patch.steps[3].notes).toEqual([50])
+    expect(patch.steps[4].notes).toHaveLength(3)
+    expect(patch.steps[8].notes).toEqual([51])
+    expect(patch.size).toBe(before.size + 4)
+  })
+
+  it("chords landing on empty steps fill them, not growing the sequence", () => {
+    const before = withNotes(sixteen(), {
+      0: [50],
+      1: [51],
+      2: [52],
+      3: [53],
+      4: [54],
+    })
+    const plan = chordImportPlan(before, { ...OPTIONS, selection: [4] })
+    expect(plan?.size).toBe(16)
+    const patch = importChordProgression(before, { ...OPTIONS, selection: [4] })
+    expect(patch.size).toBe(16)
+    expect(
+      patch.steps.slice(5, 9).every(({ notes }) => notes.length === 3),
+    ).toBe(true)
+  })
+
+  it("an empty selected step gets the first chord, not left as a gap the grid shows as a rest", () => {
+    const before = withNotes(sixteen(), { 0: [50], 1: [51] })
+    expect(chordPlacement(before, [3])).toEqual({ at: 3, removed: [] })
+    const patch = importChordProgression(before, { ...OPTIONS, selection: [3] })
+    expect(patch.steps[3].notes).toHaveLength(3)
+    expect(patch.steps[3].state).toBe("normal")
+    expect(patch.steps[2]).toEqual(before.steps[2])
+    expect(patch.size).toBe(16)
+  })
+
+  it("an empty run before content is filled, only the chords left over push it later", () => {
+    const before = withNotes(sixteen(), { 0: [50], 2: [52] })
+    const patch = importChordProgression(before, { ...OPTIONS, selection: [0] })
+    expect(patch.size).toBe(19)
+    expect(patch.steps[1].notes).toHaveLength(3)
+    expect(patch.steps[4].notes).toHaveLength(3)
+    expect(patch.steps[5].notes).toEqual([52])
+  })
+
+  it.each([
+    ["longer", [2, 3], 18],
+    ["as long", [2, 3, 4, 5], 16],
+    ["shorter", [2, 3, 4, 5, 6, 7], 14],
+  ])("several selected are replaced by a progression %s, later steps moved to fit", (_, selection, size) => {
+    const before = withNotes(sixteen(), {
+      2: [40],
+      3: [41],
+      8: [52],
+    })
+    const patch = importChordProgression(before, { ...OPTIONS, selection })
+    expect(patch.size).toBe(size)
+    expect(patch.steps[2].notes).toHaveLength(3)
+    expect(patch.steps[5].notes).toHaveLength(3)
+    expect(patch.steps[6 + size - 16 + 2].notes).toEqual([52])
+  })
+
+  it("an empty pattern fills from step 1, leaving no empty step before the chords", () => {
+    const empty = sixteen()
+    expect(chordPlacement(empty, [0])).toEqual({ at: 0, removed: [] })
+    expect(chordPlacement(empty, [2, 3])).toEqual({ at: 0, removed: [] })
+    const patch = importChordProgression(empty, { ...OPTIONS, selection: [0] })
+    expect(patch.steps[0].notes).toHaveLength(3)
+    expect(patch.steps[3].notes).toHaveLength(3)
+  })
+
+  it("nothing selected: after the last step with notes, or at an empty sequence's start", () => {
+    const empty = sixteen()
+    expect(chordPlacement(empty, [])).toEqual({ at: 0, removed: [] })
+    const filled = withNotes({ ...empty, size: 8 }, { 2: [60], 20: [60] })
+    expect(chordPlacement(filled, [])).toEqual({ at: 3, removed: [] })
   })
 
   it("growing never reveals old notes on a hidden step", () => {
-    const hidden = withNotes({ ...createDefaultPatch(), size: 4 }, { 5: [72] })
-    // asked to start past the end, it starts at the end instead
-    const patch = importChordProgression(hidden, { ...OPTIONS, fromStep: 8 })
+    const hidden = withNotes(
+      { ...sixteen(), size: 4 },
+      { 0: [60], 3: [63], 5: [72] },
+    )
+    const patch = importChordProgression(hidden, { ...OPTIONS, selection: [3] })
     expect(patch.size).toBe(8)
-    expect(patch.steps[4].notes).toHaveLength(3)
-    expect(patch.steps[5].notes).not.toEqual([72])
-    expect(patch.steps[8].notes).toEqual([])
+    expect(patch.steps[9].notes).toEqual([72])
   })
 
-  it("a progression too long for the room left is moved back, never cut", () => {
-    const full = { ...createDefaultPatch(), size: MAX_STEPS }
-    const patch = importChordProgression(full, {
-      ...OPTIONS,
-      fromStep: MAX_STEPS - 1,
-    })
-    expect(patch.steps[MAX_STEPS - 5].notes).toEqual([])
-    expect(patch.steps[MAX_STEPS - 4].notes).toHaveLength(3)
-    expect(patch.steps[MAX_STEPS - 1].notes).toHaveLength(3)
-    expect(patch.steps).toHaveLength(MAX_STEPS)
+  it("a new patch, full of empty steps, still takes one", () => {
+    const fresh = createDefaultPatch()
+    expect(fresh.size).toBe(MAX_STEPS)
+    const patch = importChordProgression(fresh, { ...OPTIONS, selection: [0] })
+    expect(patch.size).toBe(MAX_STEPS)
+    expect(patch.steps[0].notes).toHaveLength(3)
+  })
+
+  it("a progression too long for the room left changes nothing and says so", () => {
+    const full = withNotes({ ...sixteen(), size: MAX_STEPS - 3 }, { 60: [60] })
+    expect(chordImportPlan(full, OPTIONS)?.fits).toBe(false)
+    expect(importChordProgression(full, OPTIONS)).toBe(full)
   })
 
   it("a custom loop ending before the last chord is moved out to it", () => {
-    const base = createDefaultPatch()
-    const before = { ...base, loop: { mode: "custom" as const, end: 1 } }
-    expect(importChordProgression(before, OPTIONS).loop.end).toBe(3)
-    const longer = { ...base, loop: { mode: "custom" as const, end: 7 } }
-    expect(importChordProgression(longer, OPTIONS).loop.end).toBe(7)
+    const base = sixteen()
+    const before = {
+      ...withNotes(base, { 5: [60] }),
+      loop: { mode: "custom" as const, end: 1 },
+    }
+    expect(
+      importChordProgression(before, { ...OPTIONS, selection: [5] }).loop.end,
+    ).toBe(9)
+    const longer = {
+      ...withNotes(base, { 0: [60], 1: [61] }),
+      loop: { mode: "custom" as const, end: 7 },
+    }
+    // past the insert, it moves along with the steps
+    expect(
+      importChordProgression(longer, { ...OPTIONS, selection: [0] }).loop.end,
+    ).toBe(11)
     const all = { ...base, loop: { mode: "all" as const, end: 1 } }
     expect(importChordProgression(all, OPTIONS).loop).toEqual(all.loop)
   })
 
   it("a scale that holds every chord note is kept, otherwise it is replaced", () => {
-    const base = createDefaultPatch()
+    const base = sixteen()
     // A minor's chords are all in C major
     const kept = chordImportPlan(
       { ...base, scale: major(0) },
@@ -147,59 +230,20 @@ describe("importChordProgression", () => {
 
   it("a progression with no scale clears the patch's scale", () => {
     const patch = importChordProgression(
-      { ...createDefaultPatch(), scale: major(0) },
+      { ...sixteen(), scale: major(0) },
       { ...OPTIONS, progression: "twelve-bar", notesPerStep: 4 },
     )
     expect(patch.scale).toBeNull()
   })
-
-  it("whole chord off leaves the voices identical", () => {
-    const before = createDefaultPatch()
-    expect(importChordProgression(before, OPTIONS).voices).toBe(before.voices)
-  })
-
-  it("whole chord on turns on only as many voices as there are notes", () => {
-    const before = createDefaultPatch()
-    const patch = importChordProgression(before, {
-      ...OPTIONS,
-      notesPerStep: 2,
-      wholeChord: true,
-    })
-    expect(patch.voices.map(({ enabled }) => enabled).slice(0, 3)).toEqual([
-      true,
-      true,
-      false,
-    ])
-    expect(patch.voices[1].rule).toBe("nth")
-    expect(patch.voices[2]).toBe(before.voices[2])
-  })
 })
 
 describe("chordImportPlan", () => {
-  it("names the steps and counts what it replaces", () => {
-    const patch = withNotes(createDefaultPatch(), { 1: [60], 9: [60] })
-    const plan = chordImportPlan(patch, OPTIONS)
+  it("names the steps and counts the notes it replaces", () => {
+    const patch = withNotes(sixteen(), { 1: [60], 9: [60] })
+    const plan = chordImportPlan(patch, { ...OPTIONS, selection: [0, 1] })
     expect(plan?.steps.map(({ name }) => name)).toEqual(["C", "G", "Am", "F"])
     expect(plan?.steps[2].quality).toBe("minor")
     expect(plan?.replaces).toBe(1)
-    expect(plan?.size).toBe(patch.size)
-  })
-})
-
-describe("the From step", () => {
-  it("defaults to the step after the last holding notes within the sequence", () => {
-    const base = { ...createDefaultPatch(), size: 8 }
-    expect(firstFreeStep(base)).toBe(0)
-    expect(firstFreeStep(withNotes(base, { 2: [60], 5: [60] }))).toBe(6)
-    expect(firstFreeStep(withNotes(base, { 2: [60], 20: [60] }))).toBe(3)
-  })
-
-  it("stops at the end of the sequence and where the progression still fits", () => {
-    const base = createDefaultPatch()
-    expect(chordImportStepLimit({ ...base, size: 8 }, 4)).toBe(8)
-    expect(chordImportStepLimit({ ...base, size: MAX_STEPS }, 4)).toBe(
-      MAX_STEPS - 4,
-    )
-    expect(chordImportStepLimit({ ...base, size: 62 }, 12)).toBe(MAX_STEPS - 12)
+    expect(plan?.size).toBe(patch.size + 2)
   })
 })

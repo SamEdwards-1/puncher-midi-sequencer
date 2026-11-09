@@ -49,6 +49,14 @@ const GEAR =
   "flex size-6 flex-none items-center justify-center ds-round-ring rounded-control transition-opacity duration-100 [--midiseq-ring-gap:-2px] hover:bg-highlight"
 
 /**
+ * A gear in line after its control's name (StripRow). The name's line is
+ * 12 px tall with 4 px under it, so the 24 px box hangs up from the control's
+ * top edge without covering the control (2.5.8), adding nothing to the line's
+ * height; the padding brings the cog back level with the name.
+ */
+export const GEAR_AFTER_NAME = "relative -mt-2 -mb-1 flex-none pt-1"
+
+/**
  * Where the gear of one control among others goes: out of the control's
  * box, never over it or a neighbour (2.5.8 counts an overlapped target as
  * only what is left of it). Above the control, over its right end, in the
@@ -82,6 +90,31 @@ const parseNumber = (text: string) => {
   return Number.isFinite(number) ? number : null
 }
 
+// A modulated setting's name and gear, bright enough to find among the rest: the
+// theme's colour for the selected step's ring, on every setting. Not a voice's
+// colour on a voice's setting, which falls short on light themes: the ring has
+// text floors on every ground a setting's name is set on (theme/contrast.ts).
+const MODULATED_COLOUR =
+  "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))"
+const modulatedGearColour = (blocked: boolean) =>
+  blocked
+    ? `color-mix(in srgb, ${MODULATED_COLOUR} 50%, transparent)`
+    : MODULATED_COLOUR
+
+/**
+ * The colour of a setting's name and gear while it is modulated, so the name
+ * says so too; undefined while it isn't.
+ */
+export const useModulatedColour = (
+  target: ModulationTarget,
+): string | undefined => {
+  const modulated = usePatchSelector(
+    (patch) => modulationOf(patch, target) !== undefined,
+    [JSON.stringify(target)],
+  )
+  return modulated ? modulatedGearColour(false) : undefined
+}
+
 /**
  * Gears a part of the page turns off, and why (#310): the Presets panel
  * turns off its Pace's while the voice's Preset is modulated, Pace keeping
@@ -99,8 +132,8 @@ export const GearBlocksContext = createContext<GearBlocks | null>(null)
 /**
  * The gear beside a setting's label, which opens its modulation: a CC that
  * drives the setting from the steps' envelopes. It shows while the label is
- * hovered, and stays, in the envelopes' colour, while the setting is
- * modulated. `className` places it. Blocked (GearBlocks), it stays in the
+ * hovered, and stays, in a brighter colour (modulatedGearColour), while the
+ * setting is modulated. `className` places it. Blocked (GearBlocks), it stays in the
  * tab order, dimmed and aria-disabled, its tooltip saying why, and opens
  * nothing.
  */
@@ -189,6 +222,11 @@ export const ModulationButton: FC<{
         }
         data-modulated={modulation !== undefined}
         data-blocked={blocked !== undefined}
+        style={
+          modulation === undefined
+            ? undefined
+            : { color: modulatedGearColour(blocked !== undefined) }
+        }
         className={cn(
           // blocked, it is the gear without its hover, faded; big, in a
           // sheet's row (the Presets list on a phone), 44 px, not 24
@@ -196,13 +234,10 @@ export const ModulationButton: FC<{
             ? GEAR
             : GEAR.replace("hover:bg-highlight", "cursor-not-allowed")
           ).replace("size-6", big ? "size-11" : "size-6"),
-          modulation !== undefined
-            ? blocked === undefined
-              ? "text-envelope"
-              : "text-envelope/50"
-            : blocked === undefined
+          modulation === undefined &&
+            (blocked === undefined
               ? "text-fg-tertiary hover:text-fg"
-              : "text-fg-tertiary/50",
+              : "text-fg-tertiary/50"),
           always || modulation !== undefined || open
             ? "opacity-100"
             : ofControl
@@ -396,6 +431,11 @@ const ModulationPopover: FC<{
 
   const title = modulationTargetLabel(target, localized)
   const count = modulationCount(shown)
+  // From stays the low end and To the high, so each offers only its own side
+  // of the other, and an envelope's line goes up as the value does
+  const choices = modulationChoices(target)
+  const fromAt = Math.max(0, choiceIndex(choices, shown.from))
+  const toAt = Math.max(0, choiceIndex(choices, shown.to))
 
   return (
     <div
@@ -445,6 +485,7 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-from"]}
           target={target}
           value={shown.from}
+          offers={(index) => index <= toAt}
           custom={patch.customPresets}
           onChange={(from) => change({ ...shown, from })}
         />
@@ -452,6 +493,7 @@ const ModulationPopover: FC<{
           label={localized["sequencer-modulation-to"]}
           target={target}
           value={shown.to}
+          offers={(index) => index >= fromAt}
           custom={patch.customPresets}
           onChange={(to) => change({ ...shown, to })}
         />
@@ -489,15 +531,6 @@ const ModulationPopover: FC<{
           })}
         </div>
       )}
-      <p className="m-0 text-small text-fg-tertiary">
-        <Localized
-          name={
-            target.kind === "action"
-              ? "sequencer-modulation-action-hint"
-              : "sequencer-modulation-hint"
-          }
-        />
-      </p>
 
       <div className="flex items-center gap-group pt-label">
         {existing === undefined ? (
@@ -555,9 +588,11 @@ const RangeSelect: FC<{
   label: string
   target: ModulationTarget
   value: ModulationJSON["from"]
+  // which of the setting's choices, by index, this end may be
+  offers: (index: number) => boolean
   custom: readonly CustomPresetJSON[] | undefined
   onChange: (value: ModulationJSON["from"]) => void
-}> = ({ label, target, value, custom, onChange }) => {
+}> = ({ label, target, value, offers, custom, onChange }) => {
   const localized = useLocalization()
   const format = useFormat()
   const choices = modulationChoices(target)
@@ -581,7 +616,9 @@ const RangeSelect: FC<{
         onChange={(event) => onChange(choices[Number(event.target.value)])}
       >
         {choices.map((choice, index) =>
-          index === at || offered.includes(choice) ? option(index) : null,
+          index === at || (offers(index) && offered.includes(choice))
+            ? option(index)
+            : null,
         )}
       </Select>
     </>

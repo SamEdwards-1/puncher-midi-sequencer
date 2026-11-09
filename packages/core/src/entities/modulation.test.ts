@@ -24,6 +24,7 @@ import {
   modulationStops,
   modulationValueAt,
   nextModulationCC,
+  risingModulation,
   SEQUENCER_SCALES,
   snapToModulation,
   stepPace,
@@ -37,12 +38,12 @@ const VOICE_PACE: ModulationTarget = {
   setting: "pace",
 }
 
-// seven paces, 4th to 16th with the dotted and triplet ones between
+// seven paces, 16th to 4th with the dotted and triplet ones between
 const paces: ModulationJSON = {
   target: VOICE_PACE,
   cc: 3,
-  from: "4th",
-  to: "16th",
+  from: "16th",
+  to: "4th",
 }
 
 const withModulation = (
@@ -63,13 +64,13 @@ const withModulation = (
 describe("a modulation", () => {
   it("runs through the setting's values from its first to its last", () => {
     expect(modulationRange(paces)).toEqual([
-      "4th",
-      "8thD",
-      "4thT",
-      "8th",
-      "16thD",
-      "8thT",
       "16th",
+      "8thT",
+      "16thD",
+      "8th",
+      "4thT",
+      "8thD",
+      "4th",
     ])
   })
 
@@ -77,26 +78,45 @@ describe("a modulation", () => {
     expect(modulationStops(paces).map(({ cc }) => cc)).toEqual([
       0, 21, 42, 64, 85, 106, 127,
     ])
-    expect(modulationValueAt(paces, 0)).toBe("4th")
+    expect(modulationValueAt(paces, 0)).toBe("16th")
     expect(modulationValueAt(paces, 64)).toBe("8th")
-    expect(modulationValueAt(paces, 127)).toBe("16th")
+    expect(modulationValueAt(paces, 127)).toBe("4th")
   })
 
   it("takes a CC value between two values to the nearer", () => {
-    expect(modulationValueAt(paces, 10)).toBe("4th")
-    expect(modulationValueAt(paces, 11)).toBe("8thD")
+    expect(modulationValueAt(paces, 10)).toBe("16th")
+    expect(modulationValueAt(paces, 11)).toBe("8thT")
   })
 
-  it("runs backwards when it starts from the later value", () => {
+  it("draws an envelope's line up as a pace lengthens, not down", () => {
+    const all = defaultModulation(createDefaultPatch(), VOICE_PACE, 3)
+    expect(modulationCC(all, "1bar")).toBeGreaterThan(modulationCC(all, "16th"))
+  })
+
+  it("draws an envelope's line up as a dot's probability rises, not down", () => {
+    const all = defaultModulation(
+      createDefaultPatch(),
+      { kind: "dot", voice: 0, dot: 0, setting: "probability" },
+      3,
+    )
+    expect(all).toMatchObject({ from: 10, to: 100 })
+    expect(modulationCC(all, 100)).toBeGreaterThan(modulationCC(all, 10))
+  })
+
+  it("can't run backwards, whichever way round its ends are given", () => {
     const transposes: ModulationJSON = {
       target: { kind: "voice", voice: 1, setting: "transposeAmt" },
       cc: 3,
       from: 12,
       to: -12,
     }
-    expect(modulationValueAt(transposes, 0)).toBe(12)
-    expect(modulationValueAt(transposes, 127)).toBe(-12)
+    expect(modulationValueAt(transposes, 0)).toBe(-12)
+    expect(modulationValueAt(transposes, 127)).toBe(12)
     expect(modulationValueAt(transposes, 64)).toBe(0)
+    expect(modulationCC(transposes, -12)).toBe(0)
+    expect(modulationRange(transposes)[0]).toBe(-12)
+    expect(risingModulation(transposes)).toMatchObject({ from: -12, to: 12 })
+    expect(risingModulation(paces)).toBe(paces)
   })
 
   it("snaps a CC value to the nearest that stands for a value", () => {
@@ -107,9 +127,9 @@ describe("a modulation", () => {
 
   it("gives the CC value for a setting, or the nearer end for one it doesn't reach", () => {
     expect(modulationCC(paces, "8th")).toBe(64)
-    // slower than the range starts, and faster than it ends
-    expect(modulationCC(paces, "1bar")).toBe(0)
-    expect(modulationCC(paces, "32nd")).toBe(127)
+    // shorter than the range starts, and longer than it ends
+    expect(modulationCC(paces, "32nd")).toBe(0)
+    expect(modulationCC(paces, "1bar")).toBe(127)
     expect(inModulationRange(paces, "8th")).toBe(true)
     expect(inModulationRange(paces, "1bar")).toBe(false)
   })
@@ -157,8 +177,8 @@ describe("a modulation", () => {
     expect(defaultModulation(createDefaultPatch(), VOICE_PACE, 3)).toEqual({
       target: VOICE_PACE,
       cc: 3,
-      from: "16bar",
-      to: "32ndT",
+      from: "32ndT",
+      to: "16bar",
     })
   })
 })
@@ -184,7 +204,7 @@ describe("the CC a new modulation is offered", () => {
 
 describe("modulated settings", () => {
   it("follow the CC's envelope on a step that has one, and are their own elsewhere", () => {
-    const patch = withModulation(createDefaultPatch(), paces, [[2, 127]])
+    const patch = withModulation(createDefaultPatch(), paces, [[2, 0]])
     expect(modulatedVoice(patch, 0, 2, 0).pace).toBe("16th")
     expect(modulatedVoice(patch, 0, 3, 0).pace).toBe("8th")
     // another voice's pace is its own
@@ -202,8 +222,8 @@ describe("modulated settings", () => {
         { time: 1, value: 127 },
       ],
     })
-    expect(modulatedVoice(patch, 0, 0, 0.5).pace).toBe("4th")
-    expect(modulatedVoice(patch, 0, 0, 1).pace).toBe("16th")
+    expect(modulatedVoice(patch, 0, 0, 0.5).pace).toBe("16th")
+    expect(modulatedVoice(patch, 0, 0, 1).pace).toBe("4th")
   })
 
   it("make a step last as long as the sequencer's pace as it lands", () => {
@@ -212,10 +232,10 @@ describe("modulated settings", () => {
       {
         target: { kind: "sequencer", setting: "pace" },
         cc: 3,
-        from: "1bar",
-        to: "4th",
+        from: "4th",
+        to: "1bar",
       },
-      [[4, 0]],
+      [[4, 127]],
     )
     expect(stepPace(patch, 4)).toBe("1bar")
     expect(stepPace(patch, 5)).toBe("8th")
@@ -225,8 +245,8 @@ describe("modulated settings", () => {
     const sequencerPace: ModulationJSON = {
       target: { kind: "sequencer", setting: "pace" },
       cc: 9,
-      from: "1bar",
-      to: "4th",
+      from: "4th",
+      to: "1bar",
     }
     let patch = withModulation(
       withModulation(createDefaultPatch(), paces),
@@ -240,9 +260,9 @@ describe("modulated settings", () => {
     patch = addEnvelope(patch, 0, { cc: 9, channel: 1, points: ramp })
 
     expect(modulatedSettings(patch, 0, 1)).toEqual([
-      { target: VOICE_PACE, cc: 3, ccValue: 127, value: "16th" },
+      { target: VOICE_PACE, cc: 3, ccValue: 127, value: "4th" },
       // read only as the step lands, so as it was then
-      { target: sequencerPace.target, cc: 9, ccValue: 0, value: "1bar" },
+      { target: sequencerPace.target, cc: 9, ccValue: 0, value: "4th" },
     ])
     // a step without their envelopes modulates nothing
     expect(modulatedSettings(patch, 1, 0)).toEqual([])
