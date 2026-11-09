@@ -264,7 +264,11 @@ export const VoiceOptions: FC<{
         // gear left of it would sit on the first (2.5.8); in a sheet too
         // narrow for them side by side, one over the other
         return (
-          <StripRow label={localized["sequencer-transpose-amt"]} sheet={rows}>
+          <StripRow
+            label={localized["sequencer-transpose-amt"]}
+            sheet={rows}
+            target={target("transposeAmt")}
+          >
             <div
               className={
                 rows
@@ -278,6 +282,7 @@ export const VoiceOptions: FC<{
             >
               <StripPart
                 target={target("transposeAmt")}
+                gearInName
                 className={sheet ? "w-36 flex-none" : "w-[6.5rem]"}
               >
                 {(shown) => (
@@ -592,7 +597,11 @@ const ChannelInstrument: FC<{
   return (
     <>
       {part === "instrument" && (
-        <StripRow label={localized["sequencer-voice-instrument"]} sheet={rows}>
+        <StripRow
+          label={localized["sequencer-voice-instrument"]}
+          sheet={rows}
+          target={target("program")}
+        >
           <div
             className={cn(
               "flex min-w-0 items-center",
@@ -615,6 +624,7 @@ const ChannelInstrument: FC<{
             >
               <StripPart
                 target={target("program")}
+                gearInName
                 className={sheet ? "min-w-0 flex-1" : "w-[9.5rem]"}
               >
                 {(shown) => (

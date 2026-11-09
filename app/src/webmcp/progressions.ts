@@ -11,7 +11,6 @@ import {
   ChordVoicing,
   chordImportDefaults,
   chordImportPlan,
-  chordImportStepLimit,
   chordProgression,
   importChordProgression,
   MAX_STEPS,
@@ -21,21 +20,12 @@ import {
 } from "@midiseq/core"
 import { formatInPage, LocalizationKey } from "../localize/messages"
 import { scaleLabel } from "../theory/scales"
+import { InputError, readNumber, readTonicName } from "./input"
 import {
-  InputError,
-  PACE_NAMES,
-  readBoolean,
-  readNumber,
-  readPace,
-  readTonicName,
-} from "./input"
-import {
-  boolean,
   integer,
   NO_INPUT,
   object,
   oneOf,
-  PACE_HINT,
   present,
   ToolContext,
   text,
@@ -55,8 +45,8 @@ const IMPORT = object(
     key: text(
       "The key note, a note name without an octave, such as C#; the patch's tonic, or C, unless given",
     ),
-    from_step: integer(
-      "The step the first chord goes on, from 1; no further than the step after the sequence's last, and where the whole progression still fits. The step after the last holding notes unless given",
+    after_step: integer(
+      "The step it goes in after, from 1; an empty one takes the first chord itself. The step selected unless given",
       1,
       MAX_STEPS,
     ),
@@ -73,12 +63,6 @@ const IMPORT = object(
       "The key note's octave, C4 being middle C; 4 unless given",
       2,
       6,
-    ),
-    pace: text(
-      `How long each chord lasts, one of ${PACE_NAMES.join(", ")} (${PACE_HINT}), which becomes the whole sequence's pace; 1bar if no step holds notes, else the patch's, unless given`,
-    ),
-    whole_chord: boolean(
-      "Whether to turn on voices 1 up to the number of notes, each with the Nth rule, so each plays its own note. True if no step holds notes, else false, unless given",
     ),
   },
   ["progression"],
@@ -106,7 +90,7 @@ const readVoicing = (value: unknown): ChordVoicing => {
   return value as ChordVoicing
 }
 
-export const progressionTools = ({ stores, edit }: ToolContext) => {
+export const progressionTools = ({ stores, view, edit }: ToolContext) => {
   const { sequencerStore, recorder, history } = stores
 
   return [
@@ -134,28 +118,21 @@ export const progressionTools = ({ stores, edit }: ToolContext) => {
       name: "import_chord_progression",
       title: "Import a chord progression",
       description:
-        "Writes a chord progression into the steps, as File → Import chord progression… does: one chord to a step, replacing those steps' notes and making them play, keeping their jumps and envelopes. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps already held notes (replaced), and whether there is anything to undo.",
+        "Inserts a chord progression, as File → Insert chord progression… does: one step to a chord. Chords landing on empty steps fill them in place; only steps with something on them move along, with the jumps that lead to them, so no notes are replaced and the sequence grows only by the chords that push steps later. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. The sequencer's pace and the voices stay as they are, so they decide how long each chord lasts and which of its notes sound. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps it replaced that held notes (replaced), and whether there is anything to undo.",
       input: IMPORT,
       run: (input) => {
         const patch = sequencerStore.patch
         const progression = readProgression(input.progression)
-        const defaults = chordImportDefaults(patch, progression.id)
-        const limit = chordImportStepLimit(
-          patch,
-          progressionChords(progression).length,
-        )
-        if (present(input.from_step)) {
-          // read against the limit: the command would bring it back instead
-          readNumber(input.from_step, "from_step", 1, limit + 1)
-        }
+        const defaults = chordImportDefaults(patch)
+        const after = present(input.after_step)
+          ? readNumber(input.after_step, "after_step", 1, patch.size) - 1
+          : view.selectedStep()
         const options: ChordImportOptions = {
           ...defaults,
           progression: progression.id,
+          selection: [after],
           ...(present(input.key) && {
             tonic: readTonicName(input.key, "key"),
-          }),
-          ...(present(input.from_step) && {
-            fromStep: Number(input.from_step) - 1,
           }),
           ...(present(input.notes_per_step) && {
             notesPerStep: readNumber(
@@ -171,14 +148,15 @@ export const progressionTools = ({ stores, edit }: ToolContext) => {
           ...(present(input.octave) && {
             octave: readNumber(input.octave, "octave", 2, 6),
           }),
-          ...(present(input.pace) && { pace: readPace(input.pace) }),
-          ...(present(input.whole_chord) && {
-            wholeChord: readBoolean(input.whole_chord, "whole_chord"),
-          }),
         }
         const plan = chordImportPlan(patch, options)
         if (plan === null) {
           throw new InputError(`There is no progression ${progression.id}`)
+        }
+        if (!plan.fits) {
+          throw new InputError(
+            `${progression.id} needs ${plan.steps.length} steps and the patch has ${MAX_STEPS - patch.size} left`,
+          )
         }
         recorder.setRecording(false)
         edit(importChordProgression(sequencerStore.patch, options))

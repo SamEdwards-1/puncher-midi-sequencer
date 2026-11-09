@@ -31,25 +31,24 @@ The filled steps replace their previous contents. The selected note count become
 
 One undo restores the state before the import. Set default import options in **Settings → MIDI Import**.
 
-## Import a chord progression {#chord-progressions}
+## Insert a chord progression {#chord-progressions}
 
-Choose **File → Import chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Import**. It is one undo; **Cancel** changes nothing.
+Choose **File → Insert chord progression…** to give a sequence a harmonic start in one move. Pick a progression, a **Key** and how it should land, listen if you like, and press **Insert**. It is one undo; **Cancel** changes nothing.
 
 Notes go on steps, not on a voice: each chord fills one step, and the voices choose from its notes by their [rule](/docs/voices#note-rules). Reach for the rules and [rhythm presets](/docs/voices#rhythm-presets) next, to turn the chords into arpeggios or a bass line.
 
+Inserting leaves the sequencer's pace and the voices as they are, so they decide how long each chord lasts and which of its notes you hear. A new patch has only voice 1 on, so it plays each chord's lowest note until you turn on more voices.
+
 - **Key** starts at the patch's tonic, or C. Whether the chords are major or minor comes from the progression.
-- **From step** starts after the last step holding notes. It can't go past the end of the sequence, or so far that the progression stops fitting.
 - **Notes a step** gives each chord that many different notes, and becomes the patch's **Notes per step**: 1 is the root, 2 adds the third, 3 adds the fifth (a seventh chord takes its seventh instead), and 4 adds the seventh, or a triad's lowest note an octave up.
 - **Voicing**: **Smooth** takes each chord in the inversion that moves least from the one before. **Root position** keeps the root lowest, so chords jump but voice 1 plays a bass line.
 - **Octave** sets the key note's octave. Lowest notes stay near the key note, so a long progression doesn't climb.
-- **Each chord lasts** sets the sequencer's pace, because at an 8th chords flash by. Pace belongs to the whole sequence, so with notes already there it starts at the current pace, and otherwise at 1 Bar.
-- **Turn on voices for the whole chord** enables voices 1 up to the note count with the Nth rule, so each plays its own note. It starts ticked only for an empty sequence.
 
-Written steps lose their notes and play, even if they were rests or skips, but keep their jumps and CC envelopes. Other steps are untouched. The sequence grows to fit and never shrinks, and a Custom loop ending before the last chord moves out to it. A progression's [scale](/docs/scales#scale-fit) may change too; the dialog says so first.
+**Insert chord progression…** is on the **File** menu and on a step's right-click menu, and both follow the selection. With one step selected it goes in straight after it, and later steps move along with the jumps that lead to them, so no notes are replaced. With several selected it replaces them: it goes where the first was, and later steps move to fit, so the sequence shrinks if the progression is shorter. This works after the grid's last step too, and a sequence can grow from any of these, even an empty one. An empty sequence fills from step 1. Chords landing on empty steps fill them in place; only steps with something on them move along, so the sequence grows only then. An empty selected step takes the first chord itself. The dialog says where it will go and what happens to the length. If the result would have too many steps, it says so and **Insert** is off until you choose a shorter progression. A new chord step plays and has no jump or CC envelopes of its own.
 
-Click a chord in the strip to hear it, or press **Play** to go through them all, as the import would sound. Both are off while the sequence plays.
+Click a chord in the strip to hear it, or press **Play** to go through them all, as they would sound. Both are off while the sequence plays.
 
-![The chord progression dialog at Pop axis in C, with the chord strip and what the import will do.](/screenshots/chord-progression.png)
+![The chord progression dialog at Pop axis in C, with the chord strip and what the insert will do.](/screenshots/chord-progression.png)
 
 ## The chord progressions {#progression-list}
 

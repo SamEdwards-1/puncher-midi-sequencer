@@ -387,15 +387,20 @@ export class SequencerPlayer {
     }
   }
 
-  // The step to sound again after Solo or Mute changes. Never a candidate's:
-  // that step number on the real patch holds something else.
-  private get replayableStep() {
-    return this.previewOfCandidate ? undefined : this.preview?.step
-  }
+  // The step a click has sounding now, to hear again as Solo or Mute changes
+  // who plays. `preview` outlives the sound, until the next click or Stop, so
+  // going by it alone would play a step that finished long ago. Never a
+  // candidate's: that step number on the real patch holds something else.
+  private previewSoundingStep = (): number | undefined =>
+    !this.previewOfCandidate &&
+    this.preview !== null &&
+    this.now() < this.preview.end
+      ? this.preview.step
+      : undefined
 
   setSoloVoice = (voice: VoiceIndex | null) => {
     if (voice === this.soloVoice) return
-    const preview = this.replayableStep
+    const preview = this.previewSoundingStep()
     this.stopPreview()
     this.soloVoice = voice
     this.setPatch(this.sourcePatch)
@@ -404,7 +409,7 @@ export class SequencerPlayer {
 
   setVoiceMuted = (voice: VoiceIndex, muted: boolean) => {
     if (this.mutedVoices.includes(voice) === muted) return
-    const preview = this.replayableStep
+    const preview = this.previewSoundingStep()
     this.stopPreview()
     this.mutedVoices = muted
       ? [...this.mutedVoices, voice]

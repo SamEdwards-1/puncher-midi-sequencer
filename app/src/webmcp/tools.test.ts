@@ -105,13 +105,13 @@ describe("chord progressions", () => {
 
     start(structuredClone(from))
     render(createElement(App, { rootStore }))
-    const item = fileItem("Import chord progression…")
+    const item = fileItem("Insert chord progression…")
     await act(async () => {
       fireEvent.click(item)
     })
-    await opened("Import chord progression")
+    await opened("Insert chord progression")
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Import" }))
+      fireEvent.click(screen.getByRole("button", { name: "Insert" }))
     })
     expect(patch()).toEqual(byTool)
     expect(patch()).not.toEqual(from)
@@ -137,26 +137,45 @@ describe("chord progressions", () => {
     expect(patch()).toBe(before)
   })
 
-  it("a from_step that would cut the progression is refused, not cut short", async () => {
-    start({ ...createDefaultPatch(), size: 64 })
+  it("a progression too long for the room left is refused, not cut short", async () => {
+    const crowded = { ...createDefaultPatch(), size: 62 }
+    crowded.steps = crowded.steps.map((step, index) =>
+      index <= 61 ? { ...step, notes: [60] } : step,
+    )
+    start(crowded)
     const before = patch()
     const { error } = await call("import_chord_progression", {
       progression: "pop-axis",
-      from_step: 62,
     })
-    expect(error).toContain("from 1 to 61")
+    expect(error).toContain("needs 4 steps")
     expect(patch()).toBe(before)
   })
 
-  it("a from_step past the sequence's end is refused, not bringing hidden notes in", async () => {
+  it("an after_step past the sequence's end is refused", async () => {
     start({ ...createDefaultPatch(), size: 8 })
     const before = patch()
     const { error } = await call("import_chord_progression", {
       progression: "pop-axis",
-      from_step: 10,
+      after_step: 9,
     })
-    expect(error).toContain("from 1 to 9")
+    expect(error).toContain("from 1 to 8")
     expect(patch()).toBe(before)
+  })
+
+  it("a caller naming a step gets an insert after it", async () => {
+    const some = { ...createDefaultPatch(), size: 16 }
+    some.steps = some.steps.map((step, index) =>
+      index === 0 || index === 3 || index === 4
+        ? { ...step, notes: [60] }
+        : step,
+    )
+    start(some)
+    const { steps } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      after_step: 4,
+    })
+    expect(steps[0].step).toBe(5)
+    expect(patch().size).toBe(20)
   })
 
   it("an import from a tool is one undo, ends a take, and says what it wrote", async () => {
@@ -1201,16 +1220,16 @@ describe("set_modulations", () => {
         voice: 2,
         label: "Voice 2 · Pace",
         cc,
-        from: "16bar",
-        to: "32ndT",
+        from: "32ndT",
+        to: "16bar",
         steps: [],
       }),
     ])
     // every pace, the first at the CC's 0 and the last at its 127
     const { values } = result.modulations[0]
     expect(values).toHaveLength(24)
-    expect(values[0]).toEqual({ value: "16bar", cc: 0 })
-    expect(values[23]).toEqual({ value: "32ndT", cc: 127 })
+    expect(values[0]).toEqual({ value: "32ndT", cc: 0 })
+    expect(values[23]).toEqual({ value: "16bar", cc: 127 })
     expect(result.note).toMatch(/^No step has an envelope for Voice 2 · Pace/)
     // shown in its card, where its gear is
     expect(view.voice).toBe(1)
@@ -1218,8 +1237,8 @@ describe("set_modulations", () => {
       {
         target: { kind: "voice", voice: 1, setting: "pace" },
         cc,
-        from: "16bar",
-        to: "32ndT",
+        from: "32ndT",
+        to: "16bar",
       },
     ])
 
@@ -1237,8 +1256,8 @@ describe("set_modulations", () => {
         voice: 3,
         label: "Voice 3 · Enable",
         values: [
-          { value: true, cc: 0 },
-          { value: false, cc: 127 },
+          { value: false, cc: 0 },
+          { value: true, cc: 127 },
         ],
       }),
     ])
@@ -1304,7 +1323,7 @@ describe("set_modulations", () => {
         }) => [label, from, to],
       ),
     ).toEqual([
-      ["Sequencer · Pace", "16bar", "32ndT"],
+      ["Sequencer · Pace", "32ndT", "16bar"],
       ["Sequencer · Sync voices", false, true],
       ["Sequencer · Notes per step", 1, 3],
       ["Voice 2 · Dot 5 · Condition", "always", "8:8"],
