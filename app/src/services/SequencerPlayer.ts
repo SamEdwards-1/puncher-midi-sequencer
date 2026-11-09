@@ -364,17 +364,22 @@ export class SequencerPlayer {
     }
   }
 
+  isVoiceAudible(voice: VoiceIndex): boolean {
+    return (
+      (this.soloVoice === null || voice === this.soloVoice) &&
+      !this.mutedVoices.includes(voice)
+    )
+  }
+
   // A patch with Solo and Mute applied, which only change what is heard.
   private listenedTo(patch: PatchJSON): PatchJSON {
     if (this.soloVoice === null && this.mutedVoices.length === 0) return patch
-    const solo = this.soloVoice
-    const audible = (voice: number) =>
-      (solo === null || voice === solo) &&
-      !this.mutedVoices.includes(voice as VoiceIndex)
     return {
       ...patch,
       voices: patch.voices.map((voice, index) =>
-        audible(index) || !voice.enabled ? voice : { ...voice, enabled: false },
+        this.isVoiceAudible(index as VoiceIndex) || !voice.enabled
+          ? voice
+          : { ...voice, enabled: false },
       ),
       // Enable automation still controls the soloed voice, but cannot
       // bring another voice through the temporary listening isolation.
@@ -382,7 +387,7 @@ export class SequencerPlayer {
         ({ target }) =>
           target.kind !== "voice" ||
           target.setting !== "enabled" ||
-          audible(target.voice),
+          this.isVoiceAudible(target.voice),
       ),
     }
   }

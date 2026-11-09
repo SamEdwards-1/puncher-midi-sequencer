@@ -2,12 +2,14 @@ import {
   createDefaultPatch,
   ScaleJSON,
   setStepNotes,
+  setVoice,
   VoiceRule,
 } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { Provider } from "jotai"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
-import { ManualTicker } from "../../test/fakes"
+import { immediateStepWork, ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { stepName } from "../../test/names"
 import { makeScale } from "../../theory/scales"
@@ -21,16 +23,21 @@ const selectStep = (number: number) =>
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }))
 
-const setup = (notes: number[] = [], scale: ScaleJSON | null = null) => {
+const setup = (
+  notes: number[] = [],
+  scale: ScaleJSON | null = null,
+  stepWork?: ReturnType<typeof immediateStepWork>,
+) => {
   rootStore = new RootStore({
     requestMIDIAccess: null,
+    stepWork,
     ticker: new ManualTicker(),
   })
   rootStore.sequencerStore.patch = {
     ...setStepNotes(createDefaultPatch(), 0, notes),
     scale,
   }
-  render(<App rootStore={rootStore} />)
+  render(<App rootStore={rootStore} />, { wrapper: Provider })
   selectStep(1)
 }
 
@@ -174,54 +181,57 @@ describe("step editor", () => {
     expect(patch().steps[0].state).toBe("skip")
   })
 
-  it("shows the step's chord diagram, not the scale's keys", () => {
-    setup([57, 60, 64], makeScale(0, "major", "ignore"))
-    // every voice on, each playing a note of its own, so all three sound
+  it("lights the sounding pitches and marks their root in the step editor", () => {
+    setup([57, 60, 64], makeScale(0, "major"), immediateStepWork())
     act(() => {
-      const voices = patch().voices.map((voice) => ({
-        ...voice,
-        enabled: true,
-      }))
-      rootStore.sequencerStore.patch = { ...patch(), voices }
+      rootStore.sequencerStore.patch = setVoice(
+        setVoice(patch(), 1, { enabled: true }),
+        2,
+        { enabled: true },
+      )
     })
-    const editor = screen.getByRole("region", { name: "Step Editor" })
-    const keys = within(editor).getByRole("img", { name: "Am: A C E" })
-    expect(keys).toHaveAttribute("data-chord-keys")
-    expect(within(editor).queryByRole("img", { name: /^C major/ })).toBeNull()
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    const keys = editor.getByRole("img", { name: "Am: A C E" })
+    expect(editor.queryByRole("img", { name: /^C major/ })).toBeNull()
     expect(
-      [...keys.querySelectorAll('[data-lit="true"]')].map((key) =>
-        key.getAttribute("data-pitch"),
+      new Set(
+        [...keys.querySelectorAll('rect[fill="var(--midiseq-theme)"]')].map(
+          (key) => key.parentElement?.getAttribute("data-pitch"),
+        ),
       ),
-    ).toEqual(["0", "4", "9"])
+    ).toEqual(new Set(["0", "4", "9"]))
     expect(keys.querySelector("[data-mark]")?.parentElement).toHaveAttribute(
       "data-pitch",
       "9",
     )
-    expect(editor.querySelector("[data-chord-name]")).toHaveTextContent("Am")
+    expect(editor.getByText("Am", { selector: "dd" })).toBeVisible()
+    act(() => rootStore.player.setSoloVoice(1))
+    expect(editor.getByRole("img", { name: "C" })).toBeVisible()
+  })
 
-    // the lowest note under another root is the bass after a slash
+  it("names the fitted, transposed pitch from the only enabled voice", () => {
+    setup([60, 64, 67], makeScale(0, "major"), immediateStepWork())
     act(() => {
-      rootStore.sequencerStore.patch = setStepNotes(patch(), 0, [52, 55, 60])
+      rootStore.sequencerStore.patch = setVoice(patch(), 0, { transposeAmt: 1 })
     })
-    expect(within(editor).getByRole("img", { name: "C/E: C E G" })).toBe(
-      editor.querySelector("[data-chord-keys]"),
-    )
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    expect(editor.getByRole("img", { name: "D" })).toBeVisible()
+    expect(editor.getByText("D", { selector: "dd" })).toBeVisible()
+    act(() => rootStore.player.setVoiceMuted(0, true))
+    expect(editor.getByRole("img", { name: "No notes" })).toBeVisible()
   })
 
-  it("names only the notes the voices that are on play", () => {
-    // only the first voice is on, and it plays the lowest note
-    setup([57, 60, 64])
-    const editor = screen.getByRole("region", { name: "Step Editor" })
-    expect(editor.querySelector("[data-chord-keys]")).toHaveAccessibleName("A")
-  })
-
-  it("keeps the chord diagram in place, greyed with none lit, with no notes", () => {
-    setup([], makeScale(0, "major", "ignore"))
-    const keys = document.querySelector("[data-chord-keys]")
+  it("greys the diagram when the step becomes a rest with stored notes", () => {
+    setup([60], null, immediateStepWork())
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    expect(editor.getByRole("img", { name: "C" })).toBeVisible()
+    fireEvent.change(editor.getByLabelText("State"), {
+      target: { value: "rest" },
+    })
+    const keys = editor.getByRole("img", { name: "No notes" })
     expect(keys).toHaveAttribute("data-muted", "true")
-    expect(keys).toHaveAccessibleName("No notes")
-    expect(keys?.querySelector('[data-lit="true"]')).toBeNull()
-    expect(keys?.querySelector("[data-mark]")).toBeNull()
+    expect(keys.querySelector('[data-lit="true"], [data-mark]')).toBeNull()
+    expect(editor.getByText("No notes", { selector: "dd" })).toBeVisible()
   })
 
   it("marks the notes out of the scale", () => {

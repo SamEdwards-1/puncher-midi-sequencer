@@ -11,7 +11,7 @@ Toniku a stupnicu nastavte v riadku nad mriežkou. Zoznam začína najviac štyr
 
 Editor označí noty mimo stupnice červeno, ručné noty nemení; hlasy ich prispôsobia pri hraní. Klaviatúra obálok tiež označí stupnicu.
 
-Na počítači druhá klaviatúra pod názvom sekvencie vľavo od mriežky rozsvieti všetky použité výškové triedy, vlastnú stupnicu sekvencie. Tie mimo nastavenej stupnice sú červené.
+Na počítači klaviatúra pod názvom sekvencie vľavo od mriežky rozsvieti všetky použité výškové triedy, vlastnú stupnicu sekvencie. Tie mimo nastavenej stupnice sú červené.
 
 ## Prispôsobenie nôt {#scale-fit}
 

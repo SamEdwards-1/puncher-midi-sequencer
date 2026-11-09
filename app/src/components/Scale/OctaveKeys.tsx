@@ -10,9 +10,7 @@ import { cn } from "../ui/cn"
 // a keyboard on its side, as beside a piano roll: the notes rise up it and
 // the black keys reach in from the left
 const WHITE_SIZE = 11
-const WHITE_LENGTH = 44
-// how wide the keyboard is, for laying out around it
-export const OCTAVE_KEYS_WIDTH = WHITE_LENGTH
+export const OCTAVE_KEYS_WIDTH = 44
 const BLACK_SIZE = 7
 const BLACK_LENGTH = 27
 
@@ -49,25 +47,20 @@ export const OctaveKeys: FC<
     muted: boolean
     label: string
   } & Omit<SVGAttributes<SVGSVGElement>, "role">
-> = ({
-  lit,
-  outside = () => false,
-  mark,
-  muted,
-  label,
-  className,
-  ...props
-}) => {
+> = ({ lit, outside, mark, muted, label, className, ...props }) => {
   // `y` is the key's top edge
   const key = (pitch: number, y: number, black: boolean) => {
     const size = black ? BLACK_SIZE : WHITE_SIZE
-    const length = black ? BLACK_LENGTH : WHITE_LENGTH
-    const isOutside = outside(pitch)
+    const length = black ? BLACK_LENGTH : OCTAVE_KEYS_WIDTH
+    const isOutside = outside?.(pitch) ?? false
+    const isLit = lit(pitch)
+    const naturalFill = black ? BLACK_FILL : WHITE_FILL
+    const fill = isOutside ? OUTSIDE_FILL : isLit ? LIT_FILL : naturalFill
     return (
       <g
         key={pitch}
         data-pitch={pitch}
-        data-lit={lit(pitch)}
+        data-lit={isLit}
         data-outside={isOutside || undefined}
       >
         <rect
@@ -76,15 +69,7 @@ export const OctaveKeys: FC<
           width={length - 1}
           height={size - 1}
           rx={1.5}
-          fill={
-            isOutside
-              ? OUTSIDE_FILL
-              : lit(pitch)
-                ? LIT_FILL
-                : black
-                  ? BLACK_FILL
-                  : WHITE_FILL
-          }
+          fill={fill}
           stroke="var(--midiseq-piano-edge)"
         />
         {/* a key lit outside is struck across too, so it isn't told from
@@ -122,7 +107,7 @@ export const OctaveKeys: FC<
       data-muted={muted || undefined}
       role="img"
       aria-label={label}
-      width={WHITE_LENGTH}
+      width={OCTAVE_KEYS_WIDTH}
       height={HEIGHT}
       className={cn(
         "block flex-none select-none",

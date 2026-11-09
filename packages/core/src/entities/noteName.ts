@@ -26,10 +26,16 @@ const SEMITONES: Record<string, number> = {
 export const MIN_NOTE_NUMBER = 0
 export const MAX_NOTE_NUMBER = 127
 
+export const pitchClass = (note: number) => ((note % 12) + 12) % 12
+
+/** A pitch class's sharp name without its octave. */
+export const pitchClassName = (note: number): string =>
+  NOTE_NAMES[pitchClass(note)]
+
 // Scientific pitch notation: note number 60 is C4
 export const noteNumberToName = (noteNumber: number): string => {
   const octave = Math.floor(noteNumber / 12) - 1
-  return `${NOTE_NAMES[((noteNumber % 12) + 12) % 12]}${octave}`
+  return `${pitchClassName(noteNumber)}${octave}`
 }
 
 export const noteNameToNumber = (name: string): number | null => {
