@@ -43,16 +43,3 @@ export function useMobxGetter<T, K extends keyof T>(
 ): T[K] | undefined {
   return useMobxSelector(() => store?.[prop], [store], equals)
 }
-
-export function useMobxSetter<T, K extends keyof T>(
-  store: T,
-  prop: K,
-): (value: T[K]) => void {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: prop is static per call site
-  return useCallback(
-    (value: T[K]) => {
-      store[prop] = value
-    },
-    [store],
-  )
-}

@@ -366,30 +366,6 @@ export const readScale = (
   return makeScale(tonic, choice.name, fit)
 }
 
-/** One of the Scale field's scales without a tonic, "harmonic minor", or "none". */
-export const readScaleName = (
-  value: unknown,
-  what = "scale",
-): string | null => {
-  if (typeof value === "string" && /^\s*none\s*$/i.test(value)) {
-    return null
-  }
-  const choice =
-    typeof value === "string"
-      ? SEQUENCER_SCALE_CHOICES.find(
-          ({ name, label }) =>
-            scaleKey(name) === scaleKey(value) ||
-            scaleKey(label) === scaleKey(value),
-        )
-      : undefined
-  if (choice === undefined) {
-    throw new InputError(
-      `${what} can't be ${show(value)}; it is one of ${SCALE_NAMES.join(", ")}, or "none"`,
-    )
-  }
-  return choice.name
-}
-
 /**
  * A modulated Preset's value: a preset's id, as list_rhythm_presets gives
  * it, or "none" for the voice's own dots as drawn.
