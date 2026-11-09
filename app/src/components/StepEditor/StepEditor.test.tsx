@@ -7,7 +7,6 @@ import {
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
-import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { stepName } from "../../test/names"
@@ -95,7 +94,7 @@ describe("step editor", () => {
 
   it("adds, edits and removes notes", () => {
     setup()
-    expect(screen.getByText(/No notes/)).toBeInTheDocument()
+    expect(screen.getByText(/No notes\./)).toBeInTheDocument()
 
     click("Add note")
     expect(patch().steps[0].notes).toEqual([60])
@@ -175,13 +174,59 @@ describe("step editor", () => {
     expect(patch().steps[0].state).toBe("skip")
   })
 
-  it("shows the scale's keys and marks the notes out of it", () => {
+  it("shows the step's chord diagram, not the scale's keys", () => {
+    setup([57, 60, 64], makeScale(0, "major", "ignore"))
+    // every voice on, each playing a note of its own, so all three sound
+    act(() => {
+      const voices = patch().voices.map((voice) => ({
+        ...voice,
+        enabled: true,
+      }))
+      rootStore.sequencerStore.patch = { ...patch(), voices }
+    })
+    const editor = screen.getByRole("region", { name: "Step Editor" })
+    const keys = within(editor).getByRole("img", { name: "Am: A C E" })
+    expect(keys).toHaveAttribute("data-chord-keys")
+    expect(within(editor).queryByRole("img", { name: /^C major/ })).toBeNull()
+    expect(
+      [...keys.querySelectorAll('[data-lit="true"]')].map((key) =>
+        key.getAttribute("data-pitch"),
+      ),
+    ).toEqual(["0", "4", "9"])
+    expect(keys.querySelector("[data-mark]")?.parentElement).toHaveAttribute(
+      "data-pitch",
+      "9",
+    )
+    expect(editor.querySelector("[data-chord-name]")).toHaveTextContent("Am")
+
+    // the lowest note under another root is the bass after a slash
+    act(() => {
+      rootStore.sequencerStore.patch = setStepNotes(patch(), 0, [52, 55, 60])
+    })
+    expect(within(editor).getByRole("img", { name: "C/E: C E G" })).toBe(
+      editor.querySelector("[data-chord-keys]"),
+    )
+  })
+
+  it("names only the notes the voices that are on play", () => {
+    // only the first voice is on, and it plays the lowest note
+    setup([57, 60, 64])
+    const editor = screen.getByRole("region", { name: "Step Editor" })
+    expect(editor.querySelector("[data-chord-keys]")).toHaveAccessibleName("A")
+  })
+
+  it("keeps the chord diagram in place, greyed with none lit, with no notes", () => {
+    setup([], makeScale(0, "major", "ignore"))
+    const keys = document.querySelector("[data-chord-keys]")
+    expect(keys).toHaveAttribute("data-muted", "true")
+    expect(keys).toHaveAccessibleName("No notes")
+    expect(keys?.querySelector('[data-lit="true"]')).toBeNull()
+    expect(keys?.querySelector("[data-mark]")).toBeNull()
+  })
+
+  it("marks the notes out of the scale", () => {
     // a scale that only names the notes, so C# is kept as it is
     setup([61, 62], makeScale(0, "major", "ignore"))
-    expect(
-      screen.getByRole("img", { name: "C major: C D E F G A B" }),
-    ).toBeInTheDocument()
-
     expect(screen.getByLabelText("Note 1")).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -190,25 +235,6 @@ describe("step editor", () => {
     expect(
       screen.getAllByRole("img", { name: "Not in the scale" }),
     ).toHaveLength(1)
-  })
-
-  it("keeps the keys in place, greyed with none lit, without a scale", () => {
-    setup([61])
-    // a scale is found from the notes at first; chromatic takes it away
-    choose(
-      within(screen.getByRole("group", { name: "Sequencer" })).getByLabelText(
-        "Scale",
-      ),
-      "Chromatic",
-    )
-    const keys = document.querySelector(
-      ":not([data-sequence-scale]) > [data-scale-keys]",
-    )
-    expect(keys).toHaveAttribute("data-muted", "true")
-    expect(keys).toHaveAccessibleName("Chromatic")
-    expect(keys?.querySelector('[data-in-scale="true"]')).toBeNull()
-    expect(keys?.querySelector("[data-tonic]")).toBeNull()
-    expect(screen.queryByRole("img", { name: "Not in the scale" })).toBeNull()
   })
 
   it("marks notes past the limit and trims them on request", () => {

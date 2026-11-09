@@ -19,6 +19,8 @@ const ja: Translation = {
   "sequencer-step-editor-collapse": "ステップエディターを折りたたむ",
   "sequencer-step-editor-expand": "ステップエディターを展開する",
   "sequencer-step-notes": "ノート",
+  "sequencer-step-chord": "コード",
+  "sequencer-step-chord-none": "ノートなし",
   "sequencer-step-notes-of": "{count} / {limit}",
   "sequencer-voices": "ボイス",
   "sequencer-settings-panes": "設定パネル",

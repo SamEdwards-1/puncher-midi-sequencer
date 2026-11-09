@@ -33,7 +33,6 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { scaleLabel } from "../../theory/scales"
-import { ScaleKeys } from "../Scale/ScaleKeys"
 import { StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
@@ -54,6 +53,7 @@ import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { LANES_WIDTH } from "../VoiceLanes/VoiceLane"
 import { VoiceLanes } from "../VoiceLanes/VoiceLanes"
+import { ChordKeys, useChordLabel } from "./ChordKeys"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
@@ -212,6 +212,10 @@ export const StepEditor: FC<{
       outside: scale !== null && !inScale(scale, note),
     }
   })
+  // the notes the step plays: those some voice that's on comes to, for the
+  // chord diagram
+  const sounding = played.filter((_, rank) => voicesAt(rank).length > 0)
+  const chordLabel = useChordLabel(sounding)
 
   return (
     <>
@@ -437,17 +441,10 @@ export const StepEditor: FC<{
                   )}
                   data-step-editor-body
                 >
-                  {/* the scale's keys, and how many notes the step has of those
-                the voices can play */}
+                  {/* the step's chord diagram, how many notes the step has of
+                those the voices can play, and the chord's name */}
                   <div className="flex flex-col items-start gap-strip border-e border-divider px-panel py-strip @min-[36rem]:flex-row">
-                    <ScaleKeys
-                      scale={scale}
-                      label={
-                        scale === null
-                          ? localized["sequencer-scale-none"]
-                          : undefined
-                      }
-                    />
+                    <ChordKeys notes={sounding} />
 
                     <dl className="m-0 flex flex-col gap-label">
                       <dt className={LABEL}>
@@ -459,11 +456,11 @@ export const StepEditor: FC<{
                           limit: maxNotesPerStep,
                         })}
                       </dd>
-                      <dt className={LABEL}>{localized["sequencer-scale"]}</dt>
-                      <dd className={LABELLED}>
-                        {scale === null
-                          ? localized["sequencer-scale-none"]
-                          : scaleLabel(scale, format)}
+                      <dt className={LABEL}>
+                        {localized["sequencer-step-chord"]}
+                      </dt>
+                      <dd className={LABELLED} data-chord-name>
+                        {chordLabel}
                       </dd>
                     </dl>
                   </div>

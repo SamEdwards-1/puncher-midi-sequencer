@@ -20,6 +20,8 @@ const en = {
   "sequencer-step-editor-collapse": "Collapse the step editor",
   "sequencer-step-editor-expand": "Expand the step editor",
   "sequencer-step-notes": "Notes",
+  "sequencer-step-chord": "Chord",
+  "sequencer-step-chord-none": "No notes",
   "sequencer-step-notes-of": "{count} of {limit}",
   "sequencer-voices": "Voices",
   "sequencer-settings-panes": "Settings panes",

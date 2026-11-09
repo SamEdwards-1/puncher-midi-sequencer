@@ -19,6 +19,8 @@ const fr: Translation = {
   "sequencer-step-editor-collapse": "Replier l’éditeur de pas",
   "sequencer-step-editor-expand": "Déplier l’éditeur de pas",
   "sequencer-step-notes": "Notes",
+  "sequencer-step-chord": "Accord",
+  "sequencer-step-chord-none": "Aucune note",
   "sequencer-step-notes-of": "{count} sur {limit}",
   "sequencer-voices": "Voix",
   "sequencer-settings-panes": "Volets de réglages",

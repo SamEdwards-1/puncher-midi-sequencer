@@ -18,6 +18,8 @@ const zhHans: Translation = {
   "sequencer-step-editor-collapse": "收起步编辑器",
   "sequencer-step-editor-expand": "展开步编辑器",
   "sequencer-step-notes": "音符",
+  "sequencer-step-chord": "和弦",
+  "sequencer-step-chord-none": "没有音符",
   "sequencer-step-notes-of": "{count} / {limit}",
   "sequencer-voices": "声部",
   "sequencer-settings-panes": "设置面板",

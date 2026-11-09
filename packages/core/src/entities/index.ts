@@ -1,3 +1,4 @@
+export * from "./chordOfNotes"
 export * from "./customPresets"
 export * from "./defaults"
 export * from "./demoPatch"

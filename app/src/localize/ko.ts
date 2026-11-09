@@ -19,6 +19,8 @@ const ko: Translation = {
   "sequencer-step-editor-collapse": "스텝 편집기 접기",
   "sequencer-step-editor-expand": "스텝 편집기 펼치기",
   "sequencer-step-notes": "노트",
+  "sequencer-step-chord": "코드",
+  "sequencer-step-chord-none": "노트 없음",
   "sequencer-step-notes-of": "{limit}개 중 {count}개",
   "sequencer-voices": "보이스",
   "sequencer-settings-panes": "설정 패널",

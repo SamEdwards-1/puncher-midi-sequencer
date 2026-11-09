@@ -19,6 +19,8 @@ const fa: Translation = {
   "sequencer-step-editor-collapse": "بستن ویرایشگر استپ",
   "sequencer-step-editor-expand": "باز کردن ویرایشگر استپ",
   "sequencer-step-notes": "نت‌ها",
+  "sequencer-step-chord": "آکورد",
+  "sequencer-step-chord-none": "بدون نت",
   "sequencer-step-notes-of": "{count} از {limit}",
   "sequencer-voices": "وویس‌ها",
   "sequencer-settings-panes": "پنل‌های تنظیمات",
