@@ -142,7 +142,7 @@ describe("chord notation", () => {
 
   it("refuses a numeral in mixed case or an unknown type", () => {
     expect(() => parseChord("Iv")).toThrow()
-    expect(() => parseChord("I9")).toThrow()
+    expect(() => parseChord("Ixyz")).toThrow()
   })
 
   it.each([
@@ -173,6 +173,33 @@ describe("voicing", () => {
         expect(new Set(notes).size, id).toBe(options.notesPerStep)
         expect(notes, id).toEqual([...notes].sort((a, b) => a - b))
       }
+    }
+  })
+
+  it("keeps the extension in a four-note voicing and its inversions in pitch order", () => {
+    for (const [token, extension] of [
+      ["I9", 14],
+      ["I11", 17],
+      ["I13", 21],
+      ["I7b9", 13],
+      ["I7#9", 15],
+    ] as const) {
+      const chord = parseChord(token)
+      const options = {
+        tonic: 0,
+        notesPerStep: 4,
+        octave: 4,
+        voicing: "smooth" as const,
+      }
+      const [root, , inverted] = voiceProgression(
+        [chord, parseChord("vi"), chord],
+        options,
+      )
+      expect(root).toEqual([60, 64, 70, 60 + extension])
+      expect(inverted).toEqual([...inverted].sort((a, b) => a - b))
+      expect(new Set(inverted.map((n) => n % 12))).toEqual(
+        new Set(root.map((n) => n % 12)),
+      )
     }
   })
 

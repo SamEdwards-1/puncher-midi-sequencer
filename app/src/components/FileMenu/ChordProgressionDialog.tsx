@@ -64,7 +64,7 @@ const Row: FC<{ label: string; children: ReactNode }> = ({
 )
 
 /**
- * File → Insert chord progression… or a step's menu, which do the same thing:
+ * The toolbar's chord button or a step's menu, which do the same thing:
  * pick a progression, a key and how it sounds, see what it will do, and insert
  * it as one undo (#478, #505). Where it goes follows the selection, see
  * chordCommands. The selection and defaults are read once, on opening. What it

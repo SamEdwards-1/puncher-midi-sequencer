@@ -1,4 +1,4 @@
-import { FC, lazy, Suspense } from "react"
+import { FC, lazy, Suspense, useState } from "react"
 import { usePatternFileActions } from "../../actions/file"
 import mark from "../../assets/puncher-mark-colour.svg?raw"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
@@ -12,6 +12,7 @@ import {
 } from "../../localize/useLocalization"
 import { EditItems, EditMenu } from "../EditMenu/EditMenu"
 import { FileMenu, useFileMenu } from "../FileMenu/FileMenu"
+import { InsertChordsDialog } from "../FileMenu/InsertChordsDialog"
 import { Columns, TRANSPORT_NAMES } from "../SequencerEditor/layout"
 import { TransportControls } from "../TransportPanel/TransportControls"
 import { cn } from "../ui/cn"
@@ -38,6 +39,35 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
   const names = useMediaQuery(TRANSPORT_NAMES)
   const helpUrl = docsPath(useCurrentLanguage(), "/docs/introduction")
 
+  const [chordsOpen, setChordsOpen] = useState(false)
+  const chordLabel = useLocalization()["sequencer-chord-import-title"]
+  const chordButton = (
+    <button
+      type="button"
+      aria-label={chordLabel}
+      title={chordLabel}
+      aria-haspopup="dialog"
+      className="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-full border border-divider bg-background-secondary text-fg hover:bg-highlight"
+      onClick={() => setChordsOpen(true)}
+    >
+      <svg
+        aria-hidden="true"
+        width="23"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+      >
+        <path
+          d="M2 6h9M2 10h9M2 14h9"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <path d="M15 4.2a1 1 0 0 1 .8-1l6-1.2a.7.7 0 0 1 .8.7V7a.8.8 0 0 1-.6.8l-5 1v9c0 2.4-1.6 4.2-4.1 4.2-2.1 0-3.6-1.3-3.6-3.1 0-2.1 1.8-3.8 4.2-3.8.5 0 1 .1 1.5.3z" />
+      </svg>
+    </button>
+  )
   const menus = (
     <div className="flex items-center gap-label">
       {/* the logo's mark:
@@ -57,6 +87,7 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
       <MenuBarLink href={helpUrl}>
         <Localized name="sequencer-help" />
       </MenuBarLink>
+      {chordButton}
     </div>
   )
 
@@ -76,7 +107,10 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
     >
       {columns === "phone" ? (
         <>
-          <PhoneMenus />
+          <div className="flex items-center gap-label">
+            <PhoneMenus />
+            {chordButton}
+          </div>
           <TransportControls compact phone />
         </>
       ) : (
@@ -86,6 +120,10 @@ export const TopBar: FC<{ columns: Columns }> = ({ columns }) => {
           <TransportControls compact={!names} />
         </>
       )}
+      <InsertChordsDialog
+        open={chordsOpen}
+        onClose={() => setChordsOpen(false)}
+      />
       <Suspense fallback={null}>
         {settingsOpen && <SettingsDialog onClose={settingsTab.close} />}
       </Suspense>

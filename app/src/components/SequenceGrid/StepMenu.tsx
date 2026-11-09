@@ -1,5 +1,5 @@
 import { sequenceCCs } from "@midiseq/core"
-import { FC, lazy, Suspense } from "react"
+import { FC } from "react"
 import { exportOptionsFor, useMidiExport } from "../../actions/file"
 import { useSelectionActions } from "../../actions/selection"
 import { useExportSettings } from "../../hooks/useExportSettings"
@@ -13,26 +13,6 @@ import { isEmpty, showsAsRest } from "./restSteps"
 // the keys already bound in useKeyboardShortcuts, spelt the platform's way
 const COPY_KEYS = onMac ? "⌘C" : "Ctrl+C"
 const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
-
-// opened from the menu, so loaded the first time it is
-const ChordProgressionDialog = lazy(() =>
-  import("../FileMenu/ChordProgressionDialog").then(
-    ({ ChordProgressionDialog }) => ({ default: ChordProgressionDialog }),
-  ),
-)
-
-/**
- * The menu's chord progression dialog. Each place showing a StepMenu renders it
- * beside the menu, because the dialog outlives the menu that opens it.
- */
-export const InsertChordsDialog: FC<{
-  open: boolean
-  onClose: () => void
-}> = ({ open, onClose }) => (
-  <Suspense fallback={null}>
-    {open && <ChordProgressionDialog onClose={onClose} />}
-  </Suspense>
-)
 
 /**
  * What a right-click on a step offers, for the steps selected — the one

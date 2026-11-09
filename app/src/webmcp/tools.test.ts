@@ -17,7 +17,6 @@ import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import RootStore from "../stores/RootStore"
 import { opened } from "../test/dialogs"
 import { ManualTicker, noOutputsChosen } from "../test/fakes"
-import { fileItem } from "../test/menus"
 import { describeVoice, soundStatus } from "./describe"
 import {
   ModelContext,
@@ -105,7 +104,9 @@ describe("chord progressions", () => {
 
     start(structuredClone(from))
     render(createElement(App, { rootStore }))
-    const item = fileItem("Insert chord progression…")
+    const item = screen.getByRole("button", {
+      name: "Insert chord progression",
+    })
     await act(async () => {
       fireEvent.click(item)
     })

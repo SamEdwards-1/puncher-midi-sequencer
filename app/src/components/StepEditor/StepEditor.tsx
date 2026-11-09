@@ -33,7 +33,8 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { scaleLabel } from "../../theory/scales"
-import { InsertChordsDialog, StepMenu } from "../SequenceGrid/StepMenu"
+import { InsertChordsDialog } from "../FileMenu/InsertChordsDialog"
+import { StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"

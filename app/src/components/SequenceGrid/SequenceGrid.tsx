@@ -36,6 +36,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { InsertChordsDialog } from "../FileMenu/InsertChordsDialog"
 import { OCTAVE_KEYS_WIDTH } from "../Scale/OctaveKeys"
 import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
@@ -57,7 +58,7 @@ import {
 import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
-import { InsertChordsDialog, StepMenu } from "./StepMenu"
+import { StepMenu } from "./StepMenu"
 
 import { useGridFeedback } from "./useGridFeedback"
 
