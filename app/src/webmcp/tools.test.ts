@@ -8,11 +8,16 @@ import {
   StepJSON,
   VoiceIndex,
 } from "@midiseq/core"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { createElement } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { App } from "../components/App/App"
 import localization, { loadLanguage } from "../localize/localization"
 import { BUILTIN_OUTPUT } from "../stores/MIDIDeviceStore"
 import RootStore from "../stores/RootStore"
+import { opened } from "../test/dialogs"
 import { ManualTicker, noOutputsChosen } from "../test/fakes"
+import { fileItem } from "../test/menus"
 import { describeVoice, soundStatus } from "./describe"
 import {
   ModelContext,
@@ -75,6 +80,129 @@ const start = (from: PatchJSON = createDemoPatch()) => {
 
 beforeEach(() => start())
 
+describe("chord progressions", () => {
+  it("lists every progression with its notation and length", async () => {
+    const { progressions } = await call("list_chord_progressions")
+    expect(progressions).toHaveLength(36)
+    expect(progressions[0]).toEqual({
+      id: "pop-axis",
+      name: "Pop axis",
+      group: "pop",
+      scale: "major",
+      chords: "I V vi IV",
+      steps: 4,
+    })
+  })
+
+  it.each([
+    ["an empty patch", createDefaultPatch],
+    ["a patch with notes", createDemoPatch],
+  ])("an import from a tool and from the dialog leave the same patch: %s", async (_, make) => {
+    const from = make()
+    start(structuredClone(from))
+    await call("import_chord_progression", { progression: "pop-axis" })
+    const byTool = patch()
+
+    start(structuredClone(from))
+    render(createElement(App, { rootStore }))
+    const item = fileItem("Insert chord progression…")
+    await act(async () => {
+      fireEvent.click(item)
+    })
+    await opened("Insert chord progression")
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Insert" }))
+    })
+    expect(patch()).toEqual(byTool)
+    expect(patch()).not.toEqual(from)
+  })
+
+  it("an unknown progression changes nothing and says which ids exist", async () => {
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "wonderwall",
+    })
+    expect(error).toContain("pop-axis")
+    expect(error).toContain("suspended")
+    expect(patch()).toBe(before)
+  })
+
+  it("a key that isn't a note name changes nothing and says which exist", async () => {
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      key: "H",
+    })
+    expect(error).toContain("F#")
+    expect(patch()).toBe(before)
+  })
+
+  it("a progression too long for the room left is refused, not cut short", async () => {
+    const crowded = { ...createDefaultPatch(), size: 62 }
+    crowded.steps = crowded.steps.map((step, index) =>
+      index <= 61 ? { ...step, notes: [60] } : step,
+    )
+    start(crowded)
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "pop-axis",
+    })
+    expect(error).toContain("needs 4 steps")
+    expect(patch()).toBe(before)
+  })
+
+  it("an after_step past the sequence's end is refused", async () => {
+    start({ ...createDefaultPatch(), size: 8 })
+    const before = patch()
+    const { error } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      after_step: 9,
+    })
+    expect(error).toContain("from 1 to 8")
+    expect(patch()).toBe(before)
+  })
+
+  it("a caller naming a step gets an insert after it", async () => {
+    const some = { ...createDefaultPatch(), size: 16 }
+    some.steps = some.steps.map((step, index) =>
+      index === 0 || index === 3 || index === 4
+        ? { ...step, notes: [60] }
+        : step,
+    )
+    start(some)
+    const { steps } = await call("import_chord_progression", {
+      progression: "pop-axis",
+      after_step: 4,
+    })
+    expect(steps[0].step).toBe(5)
+    expect(patch().size).toBe(20)
+  })
+
+  it("an import from a tool is one undo, ends a take, and says what it wrote", async () => {
+    start(createDefaultPatch())
+    const before = patch()
+    rootStore.recorder.setRecording(true)
+    const result = await call("import_chord_progression", {
+      progression: "pop-axis",
+      key: "D",
+      notes_per_step: 3,
+      voicing: "root",
+    })
+    expect(rootStore.recorder.isRecording).toBe(false)
+    expect(result.steps[0]).toEqual({
+      step: 1,
+      chord: "D",
+      notes: ["D4", "F#4", "A4"],
+    })
+    expect(result.size).toBe(patch().size)
+    expect(result.scale).toBe("D major")
+    expect(result.replaced).toBe(0)
+    expect(result.can_undo).toBe(true)
+    rootStore.history.undo()
+    expect(patch()).toEqual(before)
+  })
+})
+
 describe("the tools", () => {
   it("each have a name WebMCP allows, a description and an object schema", () => {
     expect(tools.map((tool) => tool.name)).toEqual([
@@ -85,6 +213,8 @@ describe("the tools", () => {
       "apply_rhythm_preset",
       "set_euclidean",
       "transform_pattern",
+      "list_chord_progressions",
+      "import_chord_progression",
       "set_sequencer",
       "set_modulations",
       "step_menu",
@@ -1090,16 +1220,16 @@ describe("set_modulations", () => {
         voice: 2,
         label: "Voice 2 · Pace",
         cc,
-        from: "16bar",
-        to: "32ndT",
+        from: "32ndT",
+        to: "16bar",
         steps: [],
       }),
     ])
     // every pace, the first at the CC's 0 and the last at its 127
     const { values } = result.modulations[0]
     expect(values).toHaveLength(24)
-    expect(values[0]).toEqual({ value: "16bar", cc: 0 })
-    expect(values[23]).toEqual({ value: "32ndT", cc: 127 })
+    expect(values[0]).toEqual({ value: "32ndT", cc: 0 })
+    expect(values[23]).toEqual({ value: "16bar", cc: 127 })
     expect(result.note).toMatch(/^No step has an envelope for Voice 2 · Pace/)
     // shown in its card, where its gear is
     expect(view.voice).toBe(1)
@@ -1107,8 +1237,8 @@ describe("set_modulations", () => {
       {
         target: { kind: "voice", voice: 1, setting: "pace" },
         cc,
-        from: "16bar",
-        to: "32ndT",
+        from: "32ndT",
+        to: "16bar",
       },
     ])
 
@@ -1126,8 +1256,8 @@ describe("set_modulations", () => {
         voice: 3,
         label: "Voice 3 · Enable",
         values: [
-          { value: true, cc: 0 },
-          { value: false, cc: 127 },
+          { value: false, cc: 0 },
+          { value: true, cc: 127 },
         ],
       }),
     ])
@@ -1193,7 +1323,7 @@ describe("set_modulations", () => {
         }) => [label, from, to],
       ),
     ).toEqual([
-      ["Sequencer · Pace", "16bar", "32ndT"],
+      ["Sequencer · Pace", "32ndT", "16bar"],
       ["Sequencer · Sync voices", false, true],
       ["Sequencer · Notes per step", 1, 3],
       ["Voice 2 · Dot 5 · Condition", "always", "8:8"],

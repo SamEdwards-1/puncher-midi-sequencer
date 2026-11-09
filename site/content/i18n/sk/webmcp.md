@@ -25,6 +25,8 @@ PUNCHER má devätnásť nástrojov na čítanie celej sekvencie a takmer všetk
 | `apply_rhythm_preset` | Použije pomenovaný rytmus ako panel |
 | `set_euclidean` | Rovnomerne rozloží údery a otočí ich ako Údery, Dĺžka, Otočenie |
 | `transform_pattern` | Obrátiť, invertovať, zrkadliť, zdvojiť, polovica, náhodne, vyčistiť, vyplniť |
+| `list_chord_progressions` | Vypíše akordické postupy so skupinou, stupnicou, akordmi a dĺžkou |
+| `import_chord_progression` | To, čo **Súbor → Vložiť akordický postup…**: zapíše postup do krokov, ako jedno späť |
 | `set_sequencer` | Tempo, veľkosť, tempo krokov, smer, slučka, stupnica a ďalšie |
 | `set_modulations` | Zviaže nastavenie s CC pre [moduláciu](/docs/modulation) |
 | `step_menu` | Kopírovať, prilepiť, vložiť pred/za, vyčistiť, vymazať |

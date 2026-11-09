@@ -76,7 +76,7 @@ const sk: Translation = {
   "sequencer-file-save-as": "Uložiť ako…",
   "sequencer-file-export-midi": "Exportovať MIDI…",
   "sequencer-file-import-midi": "Importovať MIDI…",
-  "sequencer-file-import-chord-progression": "Importovať akordický postup…",
+  "sequencer-file-import-chord-progression": "Vložiť akordický postup…",
   "sequencer-file-render-audio": "Renderovať zvuk…",
   "sequencer-file-recent-patches": "Nedávne patche",
   "sequencer-file-recent-midi": "Nedávne importy MIDI",
@@ -229,10 +229,6 @@ const sk: Translation = {
   "sequencer-modulation-to": "Do",
   "sequencer-modulation-values":
     "{count, plural, one {# hodnota} few {# hodnoty} other {# hodnôt}}",
-  "sequencer-modulation-hint":
-    "Krok s obálkou pre toto CC toto nastavenie počas hrania mení; každý iný krok ponechá vlastnú hodnotu poľa. Hodnoty obálky sú tie medzi Od a Do.",
-  "sequencer-modulation-action-hint":
-    "Krok s obálkou pre toto CC akciu zapne alebo vypne bez ohľadu na jej tlačidlo: Držať a Otočiť na konci kroku, Sync na jeho začiatku, Transponovať pri každej note. Každý iný krok to nechá na tlačidlo.",
   "sequencer-modulation-taken": "CC {cc}: Už moduluje {target}",
   "sequencer-modulation-on-steps":
     "CC {cc}: Už je na {count, plural, one {# kroku} few {# krokoch} other {# krokoch}}",
@@ -435,24 +431,24 @@ const sk: Translation = {
   "sequencer-preset-group-phrases": "Frázy",
   "sequencer-preset-group-polymeters": "Polymetre",
   "sequencer-preset-group-variations": "Variácie",
-  "sequencer-chord-import-title": "Importovať akordický postup",
+  "sequencer-chord-import-title": "Vložiť akordický postup",
   "sequencer-chord-import-progression": "Postup",
   "sequencer-chord-import-key": "Tónina",
   "sequencer-chord-import-voicing": "Voicing",
   "sequencer-chord-import-voicing-smooth": "Plynulý",
   "sequencer-chord-import-voicing-root": "Základný tvar",
   "sequencer-chord-import-octave": "Oktáva",
-  "sequencer-chord-import-lasts": "Dĺžka každého akordu",
-  "sequencer-chord-import-whole-chord": "Zapnúť hlasy pre celý akord",
-  "sequencer-chord-import-import": "Importovať",
-  "sequencer-chord-import-summary":
-    "Vyplní kroky {from}–{to} · {notes, plural, one {# nota} few {# noty} other {# nôt}} na krok · každý {pace}",
-  "sequencer-chord-import-replaces":
-    "Nahradí noty na {count, plural, one {# kroku} other {# krokoch}}.",
+  "sequencer-chord-import-import": "Vložiť",
+  "sequencer-chord-import-after": "Za krok {step}",
+  "sequencer-chord-import-at-start": "Na začiatku",
+  "sequencer-chord-import-stays": "Sekvencia zostane na {count} krokoch.",
+  "sequencer-chord-import-shrinks": "Sekvencia sa skráti na {count} krokov.",
+  "sequencer-chord-import-no-room":
+    "Nie je miesto: treba {count} krokov a zostáva {room}.",
+  "sequencer-chord-import-replaces": "Nahradí kroky {from}–{to}",
   "sequencer-chord-import-scale-becomes": "Stupnica bude {scale}.",
   "sequencer-chord-import-scale-cleared":
     "Stupnica sa zruší: tieto akordy sa nezmestia do jednej stupnice.",
-  "sequencer-chord-import-grows": "Sekvencia sa predĺži na {count} krokov.",
   "sequencer-chord-import-option-name": "{name}, {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "Popová os",
   "sequencer-chord-import-play": "Prehrať",
