@@ -40,8 +40,10 @@ import { InsertChordsDialog } from "../FileMenu/InsertChordsDialog"
 import { OCTAVE_KEYS_WIDTH } from "../Scale/OctaveKeys"
 import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
-import { SequenceSummary } from "../SequenceRow/SequenceSummary"
+import { SequenceSummary, SUMMARY_ACTION } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
+import { StripRow } from "../Strip/Strip"
+import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { ChevronLeftIcon, ChevronRightIcon } from "../ui/mdi"
@@ -836,18 +838,21 @@ export const SequenceGrid: FC<{
     "flex w-6 flex-none items-center justify-center self-stretch border-0 bg-transparent p-0 text-fg-secondary hover:text-fg disabled:opacity-40"
   const chordLabel = localized["sequencer-chord-import-title"]
   const chordButton = (
-    <button
-      type="button"
+    <IconButton
       aria-label={chordLabel}
       title={chordLabel}
       aria-haspopup="dialog"
-      className="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-full border border-divider bg-background-secondary text-fg hover:bg-highlight"
+      className={
+        sequenceRow
+          ? "ds-field-button h-[var(--midiseq-control-height,1.7rem)]! w-full"
+          : SUMMARY_ACTION
+      }
       onClick={() => setInsertingChords(true)}
     >
       <svg
         aria-hidden="true"
-        width="23"
-        height="22"
+        width={sequenceRow ? 16 : 18}
+        height={sequenceRow ? 16 : 18}
         viewBox="0 0 24 24"
         fill="currentColor"
       >
@@ -860,7 +865,7 @@ export const SequenceGrid: FC<{
         />
         <path d="M15 4.2a1 1 0 0 1 .8-1l6-1.2a.7.7 0 0 1 .8.7V7a.8.8 0 0 1-.6.8l-5 1v9c0 2.4-1.6 4.2-4.1 4.2-2.1 0-3.6-1.3-3.6-3.1 0-2.1 1.8-3.8 4.2-3.8.5 0 1 .1 1.5.3z" />
       </svg>
-    </button>
+    </IconButton>
   )
 
   const toolbarStep = (() => {
@@ -982,8 +987,12 @@ export const SequenceGrid: FC<{
           {sequenceRow ? (
             <SequenceRow
               end={
-                <div className="flex items-center gap-strip">
-                  {chordButton}
+                <div className="flex items-end gap-strip">
+                  <StripRow
+                    label={localized["sequencer-chord-import-progression"]}
+                  >
+                    {chordButton}
+                  </StripRow>
                   {toolbarStep}
                 </div>
               }

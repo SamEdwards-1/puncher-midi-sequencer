@@ -39,6 +39,9 @@ import {
   useSequencerSettings,
 } from "./useSequencerSettings"
 
+export const SUMMARY_ACTION =
+  "flex h-11! w-11! flex-none items-center max-[24rem]:w-8! justify-center rounded-[10px] bg-background-secondary text-fg-secondary"
+
 // a transpose as the summary has it: +7, −3, 0
 const signed = (amount: number) =>
   amount > 0 ? `+${amount}` : amount < 0 ? `−${-amount}` : "0"
@@ -149,7 +152,7 @@ export const SequenceSummary: FC<{ end: ReactNode }> = ({ end }) => {
               <Part>{transpose}</Part>
             </span>
           </span>
-          <span className="flex size-11 flex-none items-center max-[24rem]:w-8 justify-center rounded-[10px] bg-background-secondary text-fg-secondary">
+          <span className={SUMMARY_ACTION}>
             <ChevronUpIcon size={18} aria-hidden="true" />
           </span>
         </button>
