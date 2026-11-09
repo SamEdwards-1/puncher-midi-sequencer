@@ -176,6 +176,31 @@ describe("files", () => {
 })
 
 describe("autosave", () => {
+  it("finishes startup and still autosaves when reading recovery storage is denied", () => {
+    const storage = memoryStorage()
+    const read = storage.getItem.bind(storage)
+    vi.spyOn(storage, "getItem").mockImplementation((key) => {
+      if (key === "midiseq.autosave")
+        throw new DOMException("blocked", "SecurityError")
+      return read(key)
+    })
+    const store = new RootStore({
+      requestMIDIAccess: null,
+      ticker: new ManualTicker(),
+      storage,
+    })
+    try {
+      store.init()
+      store.sequencerStore.patch = { ...createDefaultPatch(), tempo: 133 }
+      store.sequencerStore.isSaved = false
+      window.dispatchEvent(new Event("pagehide"))
+      const recovered = parseFile(read("midiseq.autosave") ?? "")
+      expect(recovered.ok && recovered.patch.tempo).toBe(133)
+    } finally {
+      store.dispose()
+    }
+  })
+
   it("keeps unsaved work and brings it back", () => {
     const storage = memoryStorage()
     const store = new RootStore({
