@@ -1,4 +1,4 @@
-import { ScaleJSON, stepCount } from "@midiseq/core"
+import { stepCount } from "@midiseq/core"
 import { comparer } from "mobx"
 import { FC, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
@@ -47,12 +47,6 @@ export const SequenceScale: FC = () => {
   if (used === "") {
     return null
   }
-  const scale: ScaleJSON = {
-    tonic: 0,
-    name: "custom",
-    steps: used.split(",").map(Number),
-    fit: "ignore",
-  }
   return (
     <div className="flex items-start gap-group">
       <Tooltip content={localized["sequencer-sequence-scale-hint"]}>
@@ -61,7 +55,7 @@ export const SequenceScale: FC = () => {
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a tooltip's trigger */}
         <div className="flex-none" data-sequence-scale tabIndex={0}>
           <ScaleKeys
-            scale={scale}
+            pitches={used.split(",").map(Number)}
             label={localized["sequencer-sequence-scale"]}
             declared={declared}
           />

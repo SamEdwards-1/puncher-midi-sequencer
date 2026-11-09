@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { Provider } from "jotai"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
-import { immediateStepWork, ManualTicker } from "../../test/fakes"
+import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { stepName } from "../../test/names"
 import { makeScale } from "../../theory/scales"
@@ -23,14 +23,9 @@ const selectStep = (number: number) =>
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }))
 
-const setup = (
-  notes: number[] = [],
-  scale: ScaleJSON | null = null,
-  stepWork?: ReturnType<typeof immediateStepWork>,
-) => {
+const setup = (notes: number[] = [], scale: ScaleJSON | null = null) => {
   rootStore = new RootStore({
     requestMIDIAccess: null,
-    stepWork,
     ticker: new ManualTicker(),
   })
   rootStore.sequencerStore.patch = {
@@ -181,14 +176,13 @@ describe("step editor", () => {
     expect(patch().steps[0].state).toBe("skip")
   })
 
-  it("lights the sounding pitches and marks their root in the step editor", () => {
-    setup([57, 60, 64], makeScale(0, "major"), immediateStepWork())
+  it("shows every stored pitch and its root even with all voices off and a one-note playback limit", () => {
+    setup([57, 60, 64], makeScale(0, "major"))
     act(() => {
-      rootStore.sequencerStore.patch = setVoice(
-        setVoice(patch(), 1, { enabled: true }),
-        2,
-        { enabled: true },
-      )
+      rootStore.sequencerStore.patch = {
+        ...setVoice(patch(), 0, { enabled: false }),
+        maxNotesPerStep: 1,
+      }
     })
     const editor = within(screen.getByRole("region", { name: "Step Editor" }))
     const keys = editor.getByRole("img", { name: "Am: A C E" })
@@ -205,29 +199,42 @@ describe("step editor", () => {
       "9",
     )
     expect(editor.getByText("Am", { selector: "dd" })).toBeVisible()
-    act(() => rootStore.player.setSoloVoice(1))
-    expect(editor.getByRole("img", { name: "C" })).toBeVisible()
   })
 
-  it("names the fitted, transposed pitch from the only enabled voice", () => {
-    setup([60, 64, 67], makeScale(0, "major"), immediateStepWork())
-    act(() => {
-      rootStore.sequencerStore.patch = setVoice(patch(), 0, { transposeAmt: 1 })
+  it("marks stored chord keys outside the selected scale and clears the mark when they fit", () => {
+    setup([62, 66, 69], makeScale(0, "major"))
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    const keys = editor.getByRole("img", {
+      name: "D: D F# A; outside the scale: F#",
     })
-    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
-    expect(editor.getByRole("img", { name: "D" })).toBeVisible()
-    expect(editor.getByText("D", { selector: "dd" })).toBeVisible()
-    act(() => rootStore.player.setVoiceMuted(0, true))
-    expect(editor.getByRole("img", { name: "No notes" })).toBeVisible()
+    const marked = keys.querySelectorAll("[data-outside-mark]")
+    expect(marked).toHaveLength(1)
+    expect(marked[0].parentElement).toHaveAttribute("data-pitch", "6")
+    expect(marked[0].parentElement?.querySelector("rect")).toHaveAttribute(
+      "fill",
+      "var(--midiseq-record)",
+    )
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch(),
+        scale: makeScale(2, "major"),
+      }
+    })
+    expect(
+      editor
+        .getByRole("img", { name: "D: D F# A" })
+        .querySelector("[data-outside-mark]"),
+    ).toBeNull()
   })
 
-  it("greys the diagram when the step becomes a rest with stored notes", () => {
-    setup([60], null, immediateStepWork())
+  it("keeps the chord on a rest and greys the diagram when the last stored note is removed", () => {
+    setup([60], null)
     const editor = within(screen.getByRole("region", { name: "Step Editor" }))
-    expect(editor.getByRole("img", { name: "C" })).toBeVisible()
     fireEvent.change(editor.getByLabelText("State"), {
       target: { value: "rest" },
     })
+    expect(editor.getByRole("img", { name: "C" })).toBeVisible()
+    click("Remove note 1")
     const keys = editor.getByRole("img", { name: "No notes" })
     expect(keys).toHaveAttribute("data-muted", "true")
     expect(keys.querySelector('[data-lit="true"], [data-mark]')).toBeNull()

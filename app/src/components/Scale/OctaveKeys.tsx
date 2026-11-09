@@ -1,10 +1,10 @@
 // The one drawing of an octave of keyboard, shared by the key diagram
 // (ScaleKeys: a scale's keys) and the step editor's chord diagram (ChordKeys:
-// a step's notes, #521). Each says what is lit, outside and marked; this only
-// draws it, so the two stay the same keyboard. The lit fill is the accent,
-// held to 3:1 on the background by `app/src/theme/contrast.ts`.
+// a step's notes, #521). Both diagrams use the same key fills and scale markings.
 
+import { inScale, pitchClassName, ScaleJSON } from "@midiseq/core"
 import { FC, SVGAttributes } from "react"
+import { useFormat } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 
 // a keyboard on its side, as beside a piano roll: the notes rise up it and
@@ -33,27 +33,32 @@ const LIT_FILL = "var(--midiseq-theme)"
 const OUTSIDE_FILL = "var(--midiseq-record)"
 
 /**
- * An octave of the keyboard, C at the bottom to B at the top, with the keys
- * `lit` says lit in the accent, those `outside` says in the error colour and
- * struck across, and `mark`'s key dotted. `muted` greys the whole keyboard,
+ * An octave of the keyboard, C at the bottom to B at the top. The given
+ * pitches are lit; those outside the declared scale use the error colour and
+ * a diagonal strike, and `mark`'s key is dotted. `muted` greys the keyboard,
  * kept in place so what sits beside it doesn't move. `label` is its
  * accessible name; other attributes go on the svg.
  */
 export const OctaveKeys: FC<
   {
-    lit: (pitch: number) => boolean
-    outside?: (pitch: number) => boolean
+    pitches: readonly number[]
+    declared: ScaleJSON | null
     mark: number | null
     muted: boolean
     label: string
   } & Omit<SVGAttributes<SVGSVGElement>, "role">
-> = ({ lit, outside, mark, muted, label, className, ...props }) => {
+> = ({ pitches, declared, mark, muted, label, className, ...props }) => {
+  const format = useFormat()
+  const outside =
+    declared === null
+      ? []
+      : pitches.filter((pitch) => !inScale(declared, pitch))
   // `y` is the key's top edge
   const key = (pitch: number, y: number, black: boolean) => {
     const size = black ? BLACK_SIZE : WHITE_SIZE
     const length = black ? BLACK_LENGTH : OCTAVE_KEYS_WIDTH
-    const isOutside = outside?.(pitch) ?? false
-    const isLit = lit(pitch)
+    const isOutside = outside.includes(pitch)
+    const isLit = pitches.includes(pitch)
     const naturalFill = black ? BLACK_FILL : WHITE_FILL
     const fill = isOutside ? OUTSIDE_FILL : isLit ? LIT_FILL : naturalFill
     return (
@@ -106,7 +111,14 @@ export const OctaveKeys: FC<
     <svg
       data-muted={muted || undefined}
       role="img"
-      aria-label={label}
+      aria-label={
+        outside.length
+          ? format("sequencer-scale-keys-outside", {
+              keys: label,
+              outside: outside.map(pitchClassName).join(" "),
+            })
+          : label
+      }
       width={OCTAVE_KEYS_WIDTH}
       height={HEIGHT}
       className={cn(

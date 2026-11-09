@@ -435,7 +435,8 @@ export const StepEditor: FC<{
                   data-step-editor-body
                 >
                   <ChordKeys
-                    step={selected}
+                    notes={step.notes}
+                    scale={scale}
                     noteCount={format("sequencer-step-notes-of", {
                       count: step.notes.length,
                       limit: maxNotesPerStep,
