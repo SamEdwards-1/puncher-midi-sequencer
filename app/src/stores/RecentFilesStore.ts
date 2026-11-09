@@ -30,6 +30,10 @@ export class RecentFilesStore {
   midi: RecentFile[] = []
   // what was kept, read in before anything is added over it
   private ready: Promise<void> = Promise.resolve()
+  private readonly updates: Record<RecentKind, Promise<void>> = {
+    patch: Promise.resolve(),
+    midi: Promise.resolve(),
+  }
 
   constructor(
     private readonly storage: RecentFilesStorage = defaultRecentFilesStorage(),
@@ -53,24 +57,36 @@ export class RecentFilesStore {
   }
 
   /** Puts a file at the top of its list, moving it there if it was below. */
-  add = async (kind: RecentKind, file: RecentFile) => {
-    await this.ready
-    const others: RecentFile[] = []
-    for (const each of this[kind]) {
-      if (!(await sameFile(each.handle, file.handle))) {
-        others.push(each)
+  add = (kind: RecentKind, file: RecentFile) =>
+    this.update(kind, async () => {
+      const others: RecentFile[] = []
+      for (const each of this[kind]) {
+        if (!(await sameFile(each.handle, file.handle))) {
+          others.push(each)
+        }
       }
-    }
-    await this.keep(kind, [file, ...others].slice(0, RECENT_FILES_LIMIT))
-  }
+      await this.keep(kind, [file, ...others].slice(0, RECENT_FILES_LIMIT))
+    })
 
   /** Takes a file off its list, as one that has gone. */
-  remove = async (kind: RecentKind, file: RecentFile) => {
-    await this.ready
-    await this.keep(
-      kind,
-      this[kind].filter((each) => each !== file),
+  remove = (kind: RecentKind, file: RecentFile) =>
+    this.update(kind, () =>
+      this.keep(
+        kind,
+        this[kind].filter((each) => each !== file),
+      ),
     )
+
+  // Comparing handles and saving both yield. Keep each list's entire mutation
+  // in order so a later update cannot commit a snapshot taken before this one.
+  private update(kind: RecentKind, change: () => Promise<void>) {
+    const next = this.updates[kind].then(async () => {
+      await this.ready
+      await change()
+    })
+    // A failed operation still rejects its caller, but cannot strand the queue.
+    this.updates[kind] = next.catch(() => undefined)
+    return next
   }
 
   private async keep(kind: RecentKind, files: RecentFile[]) {
