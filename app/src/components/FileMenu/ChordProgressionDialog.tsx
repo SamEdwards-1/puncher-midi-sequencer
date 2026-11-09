@@ -38,7 +38,7 @@ import { Checkbox } from "../ui/Checkbox"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
-import { paceLabel, paceOptions } from "../ui/PaceIcon"
+import { paceOptions } from "../ui/PaceIcon"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import {
@@ -281,12 +281,6 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
         >
           {plan !== null && (
             <>
-              <p className="m-0">
-                {format("sequencer-chord-import-summary", {
-                  notes: notesPerStep,
-                  pace: paceLabel(format, pace),
-                })}
-              </p>
               {!plan.fits && (
                 <p className="m-0 text-error" data-chord-no-room>
                   {format("sequencer-chord-import-no-room", {

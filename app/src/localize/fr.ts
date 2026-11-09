@@ -451,8 +451,6 @@ const fr: Translation = {
   "sequencer-chord-import-shrinks": "La séquence passe à {count} pas.",
   "sequencer-chord-import-no-room":
     "Pas assez de place : il faut {count} pas et il en reste {room}.",
-  "sequencer-chord-import-summary":
-    "{notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
   "sequencer-chord-import-replaces": "Remplace les pas {from}–{to}",
   "sequencer-chord-import-scale-becomes": "La gamme devient {scale}.",
   "sequencer-chord-import-scale-cleared":

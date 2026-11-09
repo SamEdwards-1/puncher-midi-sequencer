@@ -442,7 +442,6 @@ const ja: Translation = {
   "sequencer-chord-import-shrinks": "シーケンスは {count} ステップに縮みます。",
   "sequencer-chord-import-no-room":
     "空きがありません:{count} ステップ必要ですが、残りは {room} です。",
-  "sequencer-chord-import-summary": "1 ステップ {notes} ノート · 各 {pace}",
   "sequencer-chord-import-replaces": "ステップ {from}–{to} を置き換え",
   "sequencer-chord-import-scale-becomes": "スケールは {scale} になります。",
   "sequencer-chord-import-scale-cleared":

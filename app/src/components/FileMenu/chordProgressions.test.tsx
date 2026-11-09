@@ -50,7 +50,7 @@ describe("the chord progression dialog", () => {
     await press(await open(), "Insert")
     const after = rootStore.sequencerStore.patch
     expect(after.steps[3].notes).toHaveLength(after.maxNotesPerStep)
-    expect(after.size).toBe(6)
+    // the two empty steps fill, the other two chords extend it\n    expect(after.size).toBe(4)
     expect(after.scale?.name).toBe("major")
     expect(after.pace).toBe("1bar")
     act(() => rootStore.history.undo())
@@ -118,7 +118,7 @@ describe("the chord progression dialog", () => {
       ...patch,
       size: 62,
       steps: patch.steps.map((step, index) =>
-        index === 61 ? { ...step, notes: [60] } : step,
+        index <= 61 ? { ...step, notes: [60] } : step,
       ),
     }))
     const before = rootStore.sequencerStore.patch

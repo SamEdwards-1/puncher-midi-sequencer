@@ -140,7 +140,7 @@ describe("chord progressions", () => {
   it("a progression too long for the room left is refused, not cut short", async () => {
     const crowded = { ...createDefaultPatch(), size: 62 }
     crowded.steps = crowded.steps.map((step, index) =>
-      index === 61 ? { ...step, notes: [60] } : step,
+      index <= 61 ? { ...step, notes: [60] } : step,
     )
     start(crowded)
     const before = patch()
@@ -165,7 +165,7 @@ describe("chord progressions", () => {
   it("a caller naming a step gets an insert after it", async () => {
     const some = { ...createDefaultPatch(), size: 16 }
     some.steps = some.steps.map((step, index) =>
-      index === 0 ? { ...step, notes: [60] } : step,
+      index === 0 || index === 4 ? { ...step, notes: [60] } : step,
     )
     start(some)
     const { steps } = await call("import_chord_progression", {

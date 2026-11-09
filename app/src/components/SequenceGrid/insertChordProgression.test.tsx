@@ -96,6 +96,20 @@ describe("insert chord progression from a step's menu", () => {
     ])
   })
 
+  it("filling empty steps after step 5 doesn't say the sequence grows, nor list notes per step", async () => {
+    const base = createDefaultPatch()
+    const steps = base.steps.map((step, index) =>
+      index < 5 ? { ...step, notes: [60 + index] } : step,
+    )
+    const dialog = await openFrom({ ...base, size: 16, steps }, 5)
+    expect(dialog.textContent).not.toContain("grows")
+    expect(dialog.textContent).not.toContain("per step ·")
+    expect(dialog.textContent).toContain("Sequence stays at 16 steps.")
+    await insert(dialog)
+    expect(patch().size).toBe(16)
+    expect(patch().steps[5].notes.length).toBeGreaterThan(0)
+  })
+
   it("keeps a jump to a later step on that same step", async () => {
     const dialog = await openFrom(filled(), 4)
     await insert(dialog)

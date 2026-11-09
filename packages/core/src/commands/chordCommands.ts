@@ -118,14 +118,38 @@ export const chordImportDefaults = (
   }
 }
 
+// The steps an insert actually adds: chords landing on empty steps within the
+// sequence fill them in place, so only the rest push later steps along (#509:
+// filling empty steps never grows the sequence). A replacement adds them all.
+interface Room {
+  at: StepIndex
+  removed: StepIndex[]
+  count: number
+}
+
+const roomFor = (
+  patch: PatchJSON,
+  { at, removed }: ChordPlacement,
+  count: number,
+): Room => {
+  if (removed.length > 0) return { at, removed, count }
+  let free = 0
+  while (
+    free < count &&
+    at + free < patch.size &&
+    !hasContent(patch.steps[at + free])
+  )
+    free++
+  return { at: at + free, removed, count: count - free }
+}
+
 // The selection taken out and empty steps put in, with jumps and the loop
 // following what moves. Steps hidden past the end move by as much as the size
 // changes, so none comes into view. MAX_STEPS caps the size for a plan that
 // doesn't fit, whose insert never happens.
 const withRoom = (
   patch: PatchJSON,
-  { at, removed }: ChordPlacement,
-  count: number,
+  { at, removed, count }: Room,
 ): PatchJSON => ({
   ...insertSteps(deleteSteps(patch, removed), at, count),
   size: Math.min(MAX_STEPS, patch.size - removed.length + count),
@@ -136,8 +160,7 @@ const withRoom = (
 // insert into it, though the empty steps pushed off the end lose nothing.
 const stepsNeeded = (
   patch: PatchJSON,
-  { at, removed }: ChordPlacement,
-  count: number,
+  { at, removed, count }: Room,
 ): number => {
   let last = patch.size - 1
   while (last >= 0 && !hasContent(patch.steps[last])) last--
@@ -182,7 +205,8 @@ export const chordImportPlan = (
   const chords = progressionChords(progression)
   const voiced = voiceProgression(chords, options)
   const placement = chordPlacement(patch, options.selection)
-  const size = patch.size - placement.removed.length + chords.length
+  const room = roomFor(patch, placement, chords.length)
+  const size = patch.size - room.removed.length + room.count
   const scale = scaleAfter(
     patch,
     progression.scale,
@@ -204,14 +228,15 @@ export const chordImportPlan = (
     // scaleAfter hands back the patch's own scale whenever it keeps it, and a
     // replacement always differs: the same scale would have held the notes
     scaleChanges: scale !== patch.scale,
-    fits: stepsNeeded(patch, placement, chords.length) <= MAX_STEPS,
+    fits: stepsNeeded(patch, room) <= MAX_STEPS,
   }
 }
 
 /**
  * The patch with a progression put in; the patch itself for an unknown one or
- * one that doesn't fit. Each chord's step is new, so it plays and has no jump
- * or envelopes. A Custom loop ending before the last chord is moved out to it.
+ * one that doesn't fit. A chord's step plays; one put in or replacing a
+ * selection is new, with no jump or envelopes, and an empty one filled keeps
+ * its jump. A Custom loop ending before the last chord is moved out to it.
  * Sets the pace and Notes per step too: a default patch's 8th would flash
  * chords by.
  */
@@ -225,8 +250,7 @@ export const importChordProgression = (
   }
   const room = withRoom(
     patch,
-    chordPlacement(patch, options.selection),
-    plan.steps.length,
+    roomFor(patch, chordPlacement(patch, options.selection), plan.steps.length),
   )
   const steps = [...room.steps]
   for (const { step, notes } of plan.steps) {

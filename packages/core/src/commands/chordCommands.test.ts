@@ -90,6 +90,32 @@ describe("importChordProgression", () => {
     expect(patch.size).toBe(before.size + 4)
   })
 
+  it("chords landing on empty steps fill them, not growing the sequence", () => {
+    const before = withNotes(sixteen(), {
+      0: [50],
+      1: [51],
+      2: [52],
+      3: [53],
+      4: [54],
+    })
+    const plan = chordImportPlan(before, { ...OPTIONS, selection: [4] })
+    expect(plan?.size).toBe(16)
+    const patch = importChordProgression(before, { ...OPTIONS, selection: [4] })
+    expect(patch.size).toBe(16)
+    expect(
+      patch.steps.slice(5, 9).every(({ notes }) => notes.length === 3),
+    ).toBe(true)
+  })
+
+  it("an empty run before content is filled, only the chords left over push it later", () => {
+    const before = withNotes(sixteen(), { 0: [50], 2: [52] })
+    const patch = importChordProgression(before, { ...OPTIONS, selection: [0] })
+    expect(patch.size).toBe(19)
+    expect(patch.steps[1].notes).toHaveLength(3)
+    expect(patch.steps[4].notes).toHaveLength(3)
+    expect(patch.steps[5].notes).toEqual([52])
+  })
+
   it.each([
     ["longer", [2, 3], 18],
     ["as long", [2, 3, 4, 5], 16],
@@ -124,7 +150,7 @@ describe("importChordProgression", () => {
   })
 
   it("growing never reveals old notes on a hidden step", () => {
-    const hidden = withNotes({ ...sixteen(), size: 4 }, { 5: [72] })
+    const hidden = withNotes({ ...sixteen(), size: 4 }, { 0: [60], 5: [72] })
     const patch = importChordProgression(hidden, { ...OPTIONS, selection: [3] })
     expect(patch.size).toBe(8)
     expect(patch.steps[9].notes).toEqual([72])
@@ -153,9 +179,14 @@ describe("importChordProgression", () => {
     expect(
       importChordProgression(before, { ...OPTIONS, selection: [5] }).loop.end,
     ).toBe(9)
-    const longer = { ...base, loop: { mode: "custom" as const, end: 7 } }
+    const longer = {
+      ...withNotes(base, { 0: [60], 1: [61] }),
+      loop: { mode: "custom" as const, end: 7 },
+    }
     // past the insert, it moves along with the steps
-    expect(importChordProgression(longer, OPTIONS).loop.end).toBe(11)
+    expect(
+      importChordProgression(longer, { ...OPTIONS, selection: [0] }).loop.end,
+    ).toBe(11)
     const all = { ...base, loop: { mode: "all" as const, end: 1 } }
     expect(importChordProgression(all, OPTIONS).loop).toEqual(all.loop)
   })
