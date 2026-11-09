@@ -1,0 +1,177 @@
+/**
+ * Chord progressions as WebMCP tools. An import is the same patch command the
+ * dialog runs (importChordProgression in @midiseq/core), from the same defaults
+ * (chordImportDefaults), so a call and a click leave a patch alike, as one entry
+ * in the undo history. Refusals happen before anything changes.
+ */
+import {
+  CHORD_PROGRESSIONS,
+  ChordImportOptions,
+  ChordProgression,
+  ChordVoicing,
+  chordImportDefaults,
+  chordImportPlan,
+  chordProgression,
+  importChordProgression,
+  MAX_STEPS,
+  NOTES_PER_STEP,
+  noteNumberToName,
+  progressionChords,
+} from "@midiseq/core"
+import { formatInPage, LocalizationKey } from "../localize/messages"
+import { scaleLabel } from "../theory/scales"
+import { InputError, readNumber, readTonicName } from "./input"
+import {
+  integer,
+  NO_INPUT,
+  object,
+  oneOf,
+  present,
+  ToolContext,
+  text,
+  tool,
+} from "./tool"
+
+const VOICINGS: ChordVoicing[] = ["smooth", "root"]
+
+const NOTATION =
+  "Chords are separated by spaces. Each is an optional b or #, a Roman numeral, then an optional type. The numeral counts semitones from the major scale whatever the progression's mode, so bVI is 8 above the key note in major and minor alike. Upper case is major and lower case minor. The types are 7 (a dominant seventh on upper case, a minor seventh on lower), maj7, m7b5 (half-diminished), o (diminished) and sus4. Each chord takes one step, so one written twice lasts twice as long"
+
+const IMPORT = object(
+  {
+    progression: text(
+      "The progression's id, as list_chord_progressions gives it: pop-axis, twelve-bar",
+    ),
+    key: text(
+      "The key note, a note name without an octave, such as C#; the patch's tonic, or C, unless given",
+    ),
+    after_step: integer(
+      "The step it goes in after, from 1; an empty one takes the first chord itself. The step selected unless given",
+      1,
+      MAX_STEPS,
+    ),
+    notes_per_step: integer(
+      "How many different notes each chord has, which becomes the patch's Notes per step; the patch's unless given",
+      1,
+      NOTES_PER_STEP,
+    ),
+    voicing: oneOf(
+      VOICINGS,
+      "smooth takes each chord in the inversion moving least from the one before; root keeps every chord in root position. smooth unless given",
+    ),
+    octave: integer(
+      "The key note's octave, C4 being middle C; 4 unless given",
+      2,
+      6,
+    ),
+  },
+  ["progression"],
+)
+
+const readProgression = (value: unknown): ChordProgression => {
+  const id = typeof value === "string" ? value.trim().toLowerCase() : value
+  const found = typeof id === "string" ? chordProgression(id) : undefined
+  if (found === undefined) {
+    throw new InputError(
+      `progression can't be ${JSON.stringify(value)}; it is one of ${CHORD_PROGRESSIONS.map(
+        ({ id }) => id,
+      ).join(", ")}`,
+    )
+  }
+  return found
+}
+
+const readVoicing = (value: unknown): ChordVoicing => {
+  if (!VOICINGS.includes(value as ChordVoicing)) {
+    throw new InputError(
+      `voicing can't be ${JSON.stringify(value)}; it is one of ${VOICINGS.join(", ")}`,
+    )
+  }
+  return value as ChordVoicing
+}
+
+export const progressionTools = ({ stores, view, edit }: ToolContext) => {
+  const { sequencerStore, recorder, history } = stores
+
+  return [
+    tool({
+      name: "list_chord_progressions",
+      title: "List the chord progressions",
+      description: `Lists the chord progressions to import into the steps with import_chord_progression. Each has an id, its name as the app shows it, in the language it is in, its group (pop, minor, jazz, blues, modal), the scale that holds it (null where no listed scale does, which clears the patch's scale on import), its chords as notation, and how many steps it takes. ${NOTATION}.`,
+      input: NO_INPUT,
+      annotations: { readOnlyHint: true },
+      run: () => ({
+        progressions: CHORD_PROGRESSIONS.map((progression) => ({
+          id: progression.id,
+          name: formatInPage(
+            `sequencer-chord-progression-name-${progression.id}` as LocalizationKey,
+          ),
+          group: progression.group,
+          scale: progression.scale,
+          chords: progression.chords,
+          steps: progressionChords(progression).length,
+        })),
+      }),
+    }),
+
+    tool({
+      name: "import_chord_progression",
+      title: "Import a chord progression",
+      description:
+        "Inserts a chord progression, as File → Insert chord progression… does: one step to a chord. Chords landing on empty steps fill them in place; only steps with something on them move along, with the jumps that lead to them, so no notes are replaced and the sequence grows only by the chords that push steps later. The patch keeps a scale that holds every note written; otherwise it takes the progression's scale, or none where no listed scale holds it. The sequencer's pace and the voices stay as they are, so they decide how long each chord lasts and which of its notes sound. A take ends first. It is one entry in the undo history. Returns the steps written, each with its number from 1, chord name and note names, the size, the scale, how many steps it replaced that held notes (replaced), and whether there is anything to undo.",
+      input: IMPORT,
+      run: (input) => {
+        const patch = sequencerStore.patch
+        const progression = readProgression(input.progression)
+        const defaults = chordImportDefaults(patch)
+        const after = present(input.after_step)
+          ? readNumber(input.after_step, "after_step", 1, patch.size) - 1
+          : view.selectedStep()
+        const options: ChordImportOptions = {
+          ...defaults,
+          progression: progression.id,
+          selection: [after],
+          ...(present(input.key) && {
+            tonic: readTonicName(input.key, "key"),
+          }),
+          ...(present(input.notes_per_step) && {
+            notesPerStep: readNumber(
+              input.notes_per_step,
+              "notes_per_step",
+              1,
+              NOTES_PER_STEP,
+            ),
+          }),
+          ...(present(input.voicing) && {
+            voicing: readVoicing(input.voicing),
+          }),
+          ...(present(input.octave) && {
+            octave: readNumber(input.octave, "octave", 2, 6),
+          }),
+        }
+        const plan = chordImportPlan(patch, options)
+        if (plan === null) {
+          throw new InputError(`There is no progression ${progression.id}`)
+        }
+        if (!plan.fits) {
+          throw new InputError(
+            `${progression.id} needs ${plan.steps.length} steps and the patch has ${MAX_STEPS - patch.size} left`,
+          )
+        }
+        recorder.setRecording(false)
+        edit(importChordProgression(sequencerStore.patch, options))
+        return {
+          steps: plan.steps.map(({ step, name, notes }) => ({
+            step: step + 1,
+            chord: name,
+            notes: notes.map(noteNumberToName),
+          })),
+          size: plan.size,
+          scale: plan.scale === null ? null : scaleLabel(plan.scale),
+          replaced: plan.replaces,
+          can_undo: history.canUndo,
+        }
+      },
+    }),
+  ]
+}

@@ -101,6 +101,11 @@ Raw #343 captures live in a release asset, see
   `app/src/components/VoiceLanes/presetsTable.test.ts` from the core's
   `RHYTHM_PRESETS`, and the test fails when they differ. Don't hand-edit it:
   after changing a preset, rerun that test with `UPDATE_PRESETS_TABLE=1`.
+- **Generated progressions table.** The chord progressions table in
+  `site/content/docs/import-and-save.md` is written by
+  `app/src/components/FileMenu/progressionsTable.test.ts` from the core's
+  `CHORD_PROGRESSIONS`, and the test fails when they differ. Don't hand-edit it:
+  after changing a progression, rerun that test with `UPDATE_PROGRESSIONS_TABLE=1`.
 - **Contrast floors on every theme.** `app/src/theme/contrast.ts` lists the
   colour pairs held to WCAG 4.5:1 (text) and 3:1 (field edges, the accent).
   `pnpm theme --all` lifts the VS Code ones to them, and the build lifts each

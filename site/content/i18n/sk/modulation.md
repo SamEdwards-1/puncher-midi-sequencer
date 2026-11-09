@@ -9,9 +9,9 @@ order: 10
 
 Podržte ukazovateľ nad názvom nastavenia a kliknite na jeho **ozubené koliesko**. Zvoľte CC a rozsah hodnôt, ktorý má pokryť, a stlačte **Modulovať**. PUNCHER navrhne nepoužité, nedefinované číslo MIDI kontroléra. Dve nastavenia nemôžu zdieľať jedno CC.
 
-Obálka sa otvorí na vybranom kroku na aktuálnej hodnote nastavenia. Nakreslite zmenu a moduláciu budete počuť. Jej zvislá os ukazuje skutočné hodnoty nastavenia, napríklad rýchlosti nôt alebo pravidlá, a nie surové čísla CC.
+Obálka sa otvorí na vybranom kroku na aktuálnej hodnote nastavenia. Nakreslite zmenu a moduláciu budete počuť. Jej zvislá os ukazuje skutočné hodnoty nastavenia, napríklad rýchlosti nôt alebo pravidlá, a nie surové čísla CC. **Od** je spodný koniec rozsahu a **Do** horný, takže čiara obálky stúpa, keď hodnota rastie. Dlhšia rýchlosť sa počíta ako vyššia, takže 1/16 je pod 1 taktom.
 
-![Rýchlosť hlasu 1 riadi obálka CC s rozsahom od osminových po tridsaťdvojinové noty.](/screenshots/modulation.png)
+![Rýchlosť hlasu 1 riadi obálka CC s rozsahom od tridsaťdvojinových po osminové noty.](/screenshots/modulation.png)
 
 ## Základné hodnoty a hodnoty pri prehrávaní {#base-values}
 

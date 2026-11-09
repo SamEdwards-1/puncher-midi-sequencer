@@ -55,7 +55,9 @@ fn numbers(from: i32, to: i32) -> Vec<Value> {
 }
 fn choices(t: &Target) -> Vec<Value> {
     match t.setting.as_str() {
-        "pace" => strings(&PACES),
+        // shortest first, so an envelope's line goes up as the pace lengthens
+        // (entities/modulation.ts): PACES itself runs longest first
+        "pace" => strings(&PACES).into_iter().rev().collect(),
         "gate" => (0..19)
             .map(|i| json!((10 + i * 5) as f64 / 100.0))
             .collect(),
@@ -77,7 +79,7 @@ fn choices(t: &Target) -> Vec<Value> {
         "program" => numbers(0, 127),
         "articulation" => strings(&["none", "hold", "tie"]),
         "ratchet" => numbers(1, 4),
-        "probability" => [100, 90, 75, 67, 50, 33, 25, 10]
+        "probability" => [10, 25, 33, 50, 67, 75, 90, 100]
             .iter()
             .map(|i| json!(i))
             .collect(),
@@ -197,11 +199,8 @@ impl Index {
             let c = choices(&m.target);
             let from = choice_index(&c, &m.from).unwrap_or(0);
             let to = choice_index(&c, &m.to).unwrap_or(c.len() - 1);
-            let mut range = c[from.min(to)..=from.max(to)].to_vec();
-            if from > to {
-                range.reverse();
-            }
-            s.ranges.push(range);
+            // low to high whichever way round the ends are given
+            s.ranges.push(c[from.min(to)..=from.max(to)].to_vec());
         }
         s
     }

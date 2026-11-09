@@ -12,8 +12,14 @@ import { useCurrentLanguage } from "../../localize/useLocalization"
 import {
   ModulatedControl,
   Shown,
+  targetKey,
   useShownModulation,
 } from "../Modulation/ModulatedField"
+import {
+  GEAR_AFTER_NAME,
+  ModulationButton,
+  useModulatedColour,
+} from "../Modulation/ModulationButton"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { DotsHorizontalIcon } from "../ui/mdi"
@@ -51,10 +57,10 @@ export const STRIP_JOINED = "ds-joined flex min-w-0 items-end"
 // A strip laid out as a phone's sheet: a column of rows, every control 44 px
 // tall, a bar's buttons sharing its width, a stepper's buttons as wide as
 // they are tall, a slider's thumb as big as a fingertip, and the switch
-// scaled up to suit. A gear, 24 px at its control's left (GEAR_OFF_CONTROL),
-// takes a press 28 by 32 px, reaching up, down and left, never right onto
-// its control: 12 px off it, clear of a switch's own press, which reaches
-// 11 px out (2.5.8).
+// scaled up to suit. A gear, 24 px, after its control's name or at its
+// control's left (GEAR_OFF_CONTROL), takes a press 28 by 32 px, reaching up,
+// down and left, never right onto its control: 12 px off it, clear of a
+// switch's own press, which reaches 11 px out (2.5.8).
 export const STRIP_SHEET =
   "flex-col flex-nowrap items-stretch gap-label p-0 [--midiseq-control-height:2.75rem] [--midiseq-slider-thumb-size:1.5rem] [&_fieldset]:h-11 [&_fieldset]:w-full [&_fieldset>button]:flex-1 [&_.ds-stepper-button]:w-11 [&_.ds-stepper-value]:text-title [&_.slider]:h-11 [&_.ds-toggle]:origin-left [&_.ds-toggle]:scale-[1.4] [&_.ds-toggle_input]:-inset-2 [&_.ds-toggle_input]:size-auto [&_[data-modulated]]:before:absolute [&_[data-modulated]]:before:-inset-y-1 [&_[data-modulated]]:before:-left-1 [&_[data-modulated]]:before:right-0 [&_[data-modulated]]:before:content-['']"
 
@@ -70,36 +76,87 @@ export const Named: FC<{ name: string; value: ReactNode }> = ({
 )
 
 /**
+ * A name a CC can drive the setting of: its gear in line after it, which
+ * shows while the row is hovered, and it takes the gear's colour while the
+ * setting is modulated. The gear is outside the name, which is hidden from a
+ * screen reader. It is in the line's flow, so a name nearly as wide as its
+ * control widens the column rather than have the gear cover what is next to
+ * it (2.5.8).
+ */
+const ModulatedName: FC<{
+  label: ReactNode
+  target: ModulationTarget
+  className: string
+}> = ({ label, target, className }) => {
+  const colour = useModulatedColour(target)
+  return (
+    <div className="flex min-w-0 items-center gap-0.5">
+      <span
+        aria-hidden
+        className={className}
+        style={colour === undefined ? undefined : { color: colour }}
+      >
+        {label}
+      </span>
+      {/* another voice's gear is another gear, so one left open doesn't
+          carry over */}
+      <ModulationButton
+        key={targetKey(target)}
+        target={target}
+        ofControl
+        className={GEAR_AFTER_NAME}
+      />
+    </div>
+  )
+}
+
+/**
  * One of a strip's controls under its name; in a sheet, a row: the name,
  * then the control. `label` is what is drawn: a name the control has for
  * itself, as its aria-label, is what is read out. `className` is the row's.
+ * `target` is the setting a CC can drive there, whose gear goes after the name.
  */
 export const StripRow: FC<{
   label: ReactNode
   sheet?: boolean
+  target?: ModulationTarget
   className?: string
   children: ReactNode
-}> = ({ label, sheet = false, className, children }) => (
-  <div className={cn(sheet ? STRIP_SHEET_ROW : STRIP_NAMED, className)}>
-    <span aria-hidden className={sheet ? ROW_LABEL : STRIP_LABEL}>
-      {label}
-    </span>
-    {children}
-  </div>
-)
+}> = ({ label, sheet = false, target, className, children }) => {
+  const nameClass = sheet ? ROW_LABEL : STRIP_LABEL
+  return (
+    <div
+      className={cn(
+        sheet ? STRIP_SHEET_ROW : STRIP_NAMED,
+        target !== undefined && "group/control",
+        className,
+      )}
+    >
+      {target === undefined ? (
+        <span aria-hidden className={nameClass}>
+          {label}
+        </span>
+      ) : (
+        <ModulatedName label={label} target={target} className={nameClass} />
+      )}
+      {children}
+    </div>
+  )
+}
 
 /**
  * A control a CC can drive: with the gear for its setting off its box
  * while it is hovered, showing the value a step's envelope has the setting
  * at, in the envelopes' colour. One of several under a name, or the one.
- * `beside` is ModulatedControl's.
+ * `beside` and `gearInName` are ModulatedControl's.
  */
 export const StripPart: FC<{
   target: ModulationTarget
   className?: string
   beside?: boolean
+  gearInName?: boolean
   children: (shown: Shown) => ReactNode
-}> = ({ target, className, beside, children }) => {
+}> = ({ target, className, beside, gearInName, children }) => {
   const { showing, control } = useShownModulation(target)
   const shown: Shown = (own) =>
     showing === undefined ? own : (showing.value as typeof own)
@@ -110,6 +167,7 @@ export const StripPart: FC<{
       control={control}
       className={className}
       beside={beside}
+      gearInName={gearInName}
     >
       {children(shown)}
     </ModulatedControl>
@@ -136,6 +194,7 @@ export const StripControl: FC<{
     <StripRow
       label={typeof label === "function" ? label(shown) : label}
       sheet={sheet}
+      target={target}
       className={rowClassName}
     >
       <ModulatedControl
@@ -143,6 +202,7 @@ export const StripControl: FC<{
         live={showing !== undefined}
         control={control}
         className={className}
+        gearInName
       >
         {children(shown)}
       </ModulatedControl>

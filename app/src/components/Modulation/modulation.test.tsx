@@ -81,12 +81,12 @@ const setup = (change: (patch: PatchJSON) => PatchJSON = (each) => each) => {
   fireEvent.click(screen.getByRole("tab", { name: "Velocity 1" }))
 }
 
-// Voice 1's pace over seven paces, 4th to 16th: CC 64 is an 8th, the
+// Voice 1's pace over seven paces, 16th to 4th: CC 64 is an 8th, the
 // voice's own pace.
 const modulatePace = () => {
   fireEvent.click(gear("Voice 1 · Pace"))
-  choose("Voice 1 · Pace From", "4th")
-  choose("Voice 1 · Pace To", "16th")
+  choose("Voice 1 · Pace From", "16th")
+  choose("Voice 1 · Pace To", "4th")
   fireEvent.click(
     popover("Voice 1 · Pace").getByRole("button", { name: "Modulate" }),
   )
@@ -188,12 +188,38 @@ describe("modulating a setting", () => {
     expect(shown.getByLabelText("Voice 1 · Pace CC")).toHaveValue("3")
     expect(shown.getByText("Undefined (MSB)")).toBeInTheDocument()
     expect(shown.getByLabelText("Voice 1 · Pace From")).toHaveDisplayValue(
-      "16 Bars",
-    )
-    expect(shown.getByLabelText("Voice 1 · Pace To")).toHaveDisplayValue(
       "32nd T",
     )
+    expect(shown.getByLabelText("Voice 1 · Pace To")).toHaveDisplayValue(
+      "16 Bars",
+    )
     expect(shown.getByText(/24 values/)).toBeInTheDocument()
+  })
+
+  it("doesn't let From go above To, or To below From", () => {
+    setup()
+    modulatePace()
+    const shown = popover("Voice 1 · Pace")
+    const offered = (label: string) =>
+      within(shown.getByLabelText(label))
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    const from = offered("Voice 1 · Pace From")
+    expect(from).toContain("16th")
+    expect(from).toContain("4th")
+    expect(from).not.toContain("2nd")
+    const to = offered("Voice 1 · Pace To")
+    expect(to).toContain("4th")
+    expect(to).toContain("16th")
+    expect(to).not.toContain("32nd")
+  })
+
+  it("explains nothing in a paragraph under the range", () => {
+    setup()
+    fireEvent.click(gear("Voice 1 · Pace"))
+    expect(
+      document.querySelector("[data-modulation-popover] p"),
+    ).not.toBeInTheDocument()
   })
 
   it("skips a CC the patch already uses", () => {
@@ -220,8 +246,8 @@ describe("modulating a setting", () => {
       {
         target: { kind: "voice", voice: 0, setting: "pace" },
         cc: 3,
-        from: "4th",
-        to: "16th",
+        from: "16th",
+        to: "4th",
       },
     ])
     // starting at the voice's own pace, so nothing changes yet
@@ -244,13 +270,13 @@ describe("modulating a setting", () => {
     setup()
     modulatePace()
     expect(axis()).toEqual([
-      "4th",
-      "8th D",
-      "4th T",
-      "8th",
-      "16th D",
-      "8th T",
       "16th",
+      "8th T",
+      "16th D",
+      "8th",
+      "4th T",
+      "8th D",
+      "4th",
     ])
     // and the setting's own value, which a step without the envelope plays
     expect(svg().querySelector("[data-own-value]")).toHaveAttribute(
@@ -282,7 +308,7 @@ describe("modulating a setting", () => {
     })
     fireEvent.mouseMove(document, { clientX: X(0), clientY: Y(30) })
     fireEvent.mouseUp(document, { clientX: X(0), clientY: Y(30) })
-    // 30 lies nearest the 8th D's 21
+    // 30 lies nearest the 8th T's 21
     expect(patch().steps[4].envelopes[0].points).toEqual([
       { time: 0, value: 21 },
     ])
@@ -301,13 +327,13 @@ describe("modulating a setting", () => {
   it("changes as it is edited once it drives the setting, its envelopes kept where they were", () => {
     setup()
     modulatePace()
-    // the popover stays open: 4th to 8th now, where the 8th is the last
+    // the popover stays open: 16th to 8th now, where the 8th is the last
     choose("Voice 1 · Pace To", "8th")
     expect(patch().modulations[0].to).toBe("8th")
     expect(patch().steps[4].envelopes[0].points).toEqual([
       { time: 0, value: 127 },
     ])
-    expect(axis()).toEqual(["4th", "8th D", "4th T", "8th"])
+    expect(axis()).toEqual(["16th", "8th T", "16th D", "8th"])
   })
 
   it("won't drive two settings from one CC", () => {
@@ -415,14 +441,14 @@ describe("a modulated setting while the sequence plays", () => {
   const PACE_BY_CC: ModulationJSON = {
     target: { kind: "voice", voice: 0, setting: "pace" },
     cc: 3,
-    from: "4th",
-    to: "16th",
+    from: "16th",
+    to: "4th",
   }
   const modulated = (each: PatchJSON): PatchJSON => {
     const next = addEnvelope({ ...each, modulations: [PACE_BY_CC] }, 0, {
       cc: 3,
       channel: 1,
-      points: [{ time: 0, value: 0 }],
+      points: [{ time: 0, value: 127 }],
     })
     next.steps[0].notes = [60]
     next.steps[1].notes = [64]
@@ -551,6 +577,66 @@ describe("modulating an action", () => {
     expect(selectedTab()).toEqual(["Flip"])
     expect(axis()).toEqual(["Off", "On"])
     expect(gear("Actions · Flip")).toHaveAttribute("data-modulated", "true")
+  })
+
+  it("keeps a modulated gear from fading into the page, in the theme's selected step ring on every target", () => {
+    setup((each) => ({
+      ...each,
+      modulations: [
+        {
+          target: { kind: "voice", voice: 0, setting: "rule" },
+          cc: 3,
+          from: "nth",
+          to: "up",
+        },
+        {
+          target: { kind: "sequencer", setting: "pace" },
+          cc: 9,
+          from: "4th",
+          to: "1bar",
+        },
+        {
+          target: { kind: "action", setting: "flip" },
+          cc: 14,
+          from: false,
+          to: true,
+        },
+      ],
+    }))
+    for (const name of [
+      "Voice 1 · Rule",
+      "Sequencer · Pace",
+      "Actions · Flip",
+    ]) {
+      expect(gear(name).style.color).toBe(
+        "var(--midiseq-step-ring, var(--midiseq-step-selected, var(--midiseq-theme)))",
+      )
+    }
+    // one not modulated keeps the quiet colour
+    expect(gear("Voice 1 · Pace").style.color).toBe("")
+  })
+
+  it("keeps a gear right after its setting's name, the name in the gear's colour when modulated", () => {
+    setup((each) => ({
+      ...each,
+      modulations: [
+        {
+          target: { kind: "voice", voice: 0, setting: "rule" },
+          cc: 3,
+          from: "nth",
+          to: "up",
+        },
+      ],
+    }))
+    const name = (setting: string) =>
+      gear(setting).previousElementSibling as HTMLElement
+    expect(name("Voice 1 · Rule")).toHaveTextContent("Rule")
+    expect(name("Voice 1 · Rule").style.color).toBe(
+      gear("Voice 1 · Rule").style.color,
+    )
+    expect(name("Voice 1 · Pace")).toHaveTextContent("Pace")
+    expect(name("Voice 1 · Pace").style.color).toBe("")
+    expect(name("Sequencer · Pace")).toHaveTextContent("Pace")
   })
 
   it("gives Sync to the voice selected, so each voice has its own", () => {
