@@ -250,6 +250,41 @@ describe("the file format", () => {
     }
   })
 
+  it.each([
+    {
+      target: { kind: "voice", voice: 0, setting: "pace" },
+      from: { toString: null },
+      to: "4th",
+    },
+    {
+      target: { kind: "voice", voice: 0, setting: "pace" },
+      from: "32nd",
+      to: { toString: null },
+    },
+    {
+      target: { kind: "dot", voice: 0, dot: 0, setting: { toString: null } },
+      from: 0,
+      to: 1,
+    },
+    {
+      target: { kind: "dot", voice: 0, dot: 0, setting: "__proto__" },
+      from: 0,
+      to: 1,
+    },
+    {
+      target: { kind: "dot", voice: 0, dot: 0, setting: "constructor" },
+      from: 0,
+      to: 1,
+    },
+  ])("returns a parse error for malformed legacy modulation %j", (modulation) => {
+    const file = { ...createFile(createDefaultPatch()), version: 11 }
+    const patch = { ...file.patch, modulations: [{ cc: 74, ...modulation }] }
+    expect(parseFile(JSON.stringify({ ...file, patch }))).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("patch.modulations.0"),
+    })
+  })
+
   describe("in a file from before modulations ran low to high", () => {
     const VOICE_PACE = { kind: "voice", voice: 0, setting: "pace" } as const
     const PROBABILITY = {
