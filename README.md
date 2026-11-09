@@ -710,6 +710,7 @@ On a Mac, `⌘` stands in for `Ctrl`.
 | `pnpm build` | production build |
 | `pnpm test` | the quick tests: all but the app's whole-app ones |
 | `pnpm test:all` | all tests |
+| `pnpm --dir packages/core test:performance:midi-import` | the 150,000-note MIDI import with its five-second performance gate |
 | `pnpm typecheck` | `tsc --noEmit` everywhere |
 | `pnpm check` | Biome lint and format |
 | `pnpm format` | Biome format, rewriting files |
@@ -724,6 +725,14 @@ half a second each and make up most of the time, so `pnpm test` leaves them
 out. Run the ones for what you've changed with, say,
 `pnpm --dir app test:all src/components/StepEditor`, and all of them with
 `pnpm test:all`.
+
+The normal MIDI import suite keeps the full 150,000-note correctness case,
+with a 30-second runner guard. Its five-second interactive target is checked
+only by `pnpm --dir packages/core test:performance:midi-import`, which runs
+the same case directly without Turbo caching and prints the elapsed time.
+The measured window is unchanged: after generating the events, through MIDI
+serialization/read, preparation and import planning, including the existing
+functional checks. Run it on a quiet machine when assessing that target.
 
 - `packages/core` — the sequencer itself: entities, the engine, patch
   commands, the file format, and MIDI files and messages. No React, no MobX,
