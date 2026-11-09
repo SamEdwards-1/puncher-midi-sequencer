@@ -60,10 +60,10 @@ const MODULATION = object(
       119,
     ),
     from: text(
-      'The setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a gate in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a preset\'s id ("tresillo", or "none" for the voice\'s own dots), Euclidean hits (0 to 16), length (1 to 16) or rotate (0 to 15), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
+      'The low end of the range, the setting\'s value the CC\'s 0 stands for, as its field takes it: a pace ("16th"), a gate in percent (35), a rule ("updown"), semitones (-7), a fit ("up"), a pattern length (8), a preset\'s id ("tresillo", or "none" for the voice\'s own dots), Euclidean hits (0 to 16), length (1 to 16) or rotate (0 to 15), a channel (1 to 16), an instrument ("Vibraphone"), a tonic ("F#"), a scale without its tonic ("minor", or "none"), a dot\'s articulation ("hold"), ratchet (1 to 4), probability (50) or condition ("3:3"), or on or off for an action, a voice\'s enabled or sync_voices. A new modulation runs across all of the setting\'s values unless given, or for a scale the patch has, its ten scales without none',
     ),
     to: text(
-      "The value the CC's 127 stands for. The values between from and to spread evenly across the CC's, in the order the setting's field lists them, backwards when from comes after to",
+      "The high end of the range, the value the CC's 127 stands for. The values between from and to spread evenly across the CC's, lowest first, so an envelope goes up as the value does: a longer pace and a higher probability are higher, and a setting with no such order goes as its field lists it. From and to given the other way round are swapped",
     ),
     remove: boolean(
       "Stops the CC driving the setting. The steps' envelopes for it stay, as plain CCs",

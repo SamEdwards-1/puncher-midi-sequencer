@@ -229,10 +229,6 @@ const sk: Translation = {
   "sequencer-modulation-to": "Do",
   "sequencer-modulation-values":
     "{count, plural, one {# hodnota} few {# hodnoty} other {# hodnôt}}",
-  "sequencer-modulation-hint":
-    "Krok s obálkou pre toto CC toto nastavenie počas hrania mení; každý iný krok ponechá vlastnú hodnotu poľa. Hodnoty obálky sú tie medzi Od a Do.",
-  "sequencer-modulation-action-hint":
-    "Krok s obálkou pre toto CC akciu zapne alebo vypne bez ohľadu na jej tlačidlo: Držať a Otočiť na konci kroku, Sync na jeho začiatku, Transponovať pri každej note. Každý iný krok to nechá na tlačidlo.",
   "sequencer-modulation-taken": "CC {cc}: Už moduluje {target}",
   "sequencer-modulation-on-steps":
     "CC {cc}: Už je na {count, plural, one {# kroku} few {# krokoch} other {# krokoch}}",

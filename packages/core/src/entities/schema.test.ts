@@ -123,10 +123,17 @@ describe("PatchSchema", () => {
       const pace = { kind: "voice", voice: 0, setting: "pace" }
       expect(
         read([
-          { target: pace, cc: 3, from: "4th", to: "8th" },
-          { target: pace, cc: 9, from: "1bar", to: "16th" },
+          { target: pace, cc: 3, from: "8th", to: "4th" },
+          { target: pace, cc: 9, from: "16th", to: "1bar" },
         ]),
-      ).toEqual([{ target: pace, cc: 3, from: "4th", to: "8th" }])
+      ).toEqual([{ target: pace, cc: 3, from: "8th", to: "4th" }])
+    })
+
+    it("swaps ends the wrong way round, so From is the low end", () => {
+      const pace = { kind: "voice", voice: 0, setting: "pace" }
+      expect(read([{ target: pace, cc: 3, from: "4th", to: "8th" }])).toEqual([
+        { target: pace, cc: 3, from: "8th", to: "4th" },
+      ])
     })
 
     it("rejects a setting that can't be modulated", () => {

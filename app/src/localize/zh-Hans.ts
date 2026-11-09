@@ -213,10 +213,6 @@ const zhHans: Translation = {
   "sequencer-modulation-from": "起始",
   "sequencer-modulation-to": "结束",
   "sequencer-modulation-values": "{count} 个值",
-  "sequencer-modulation-hint":
-    "带有此 CC 包络的步在播放时会设定此项；其他步保持该字段自身的值。包络的取值为「起始」到「结束」之间的值。",
-  "sequencer-modulation-action-hint":
-    "带有此 CC 包络的步会开启或关闭该动作，不论其按钮状态如何：「保持」和「翻转」在该步结束时生效，「同步」在该步开始时生效，「移调」在每个音符上生效。其他步由按钮决定。",
   "sequencer-modulation-taken": "CC {cc}：已用于调制 {target}",
   "sequencer-modulation-on-steps": "CC {cc}：已在 {count} 步上使用",
   "sequencer-modulation-on": "所在步：{steps}",
