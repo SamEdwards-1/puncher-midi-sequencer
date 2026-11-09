@@ -124,4 +124,4 @@ const GOLDEN_BEATS: Record<string, number> = {
 
 /** What a pace id from an older file means now. */
 export const migratePace = (id: string): string =>
-  id in GOLDEN_BEATS ? nearestPace(GOLDEN_BEATS[id]) : id
+  Object.hasOwn(GOLDEN_BEATS, id) ? nearestPace(GOLDEN_BEATS[id]) : id
