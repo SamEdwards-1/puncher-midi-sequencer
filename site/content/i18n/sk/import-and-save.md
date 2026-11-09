@@ -33,7 +33,7 @@ Jedno Späť obnoví stav. Predvoľby sú v **Nastavenia → MIDI import**.
 
 ## Vloženie akordického postupu {#chord-progressions}
 
-Cez **Panel nástrojov → Vložiť akordický postup…** dáte sekvencii harmonický základ jedným krokom. Vyberte postup, **Tóninu** a spôsob vloženia, prípadne si ho vypočujte, a stlačte **Vložiť**. Vráti sa jedným späť; zrušenie nič nezmení.
+Cez **Panel nástrojov sekvencie → Vložiť akordický postup…** dáte sekvencii harmonický základ jedným krokom. Vyberte postup, **Tóninu** a spôsob vloženia, prípadne si ho vypočujte, a stlačte **Vložiť**. Vráti sa jedným späť; zrušenie nič nezmení.
 
 Noty idú na kroky, nie na hlas: každý akord vyplní jeden krok a hlasy si z jeho nôt vyberajú podľa svojho [pravidla](/docs/voices#note-rules). Potom siahnite po pravidlách a [rytmických predvoľbách](/docs/voices#rhythm-presets), ktoré z akordov urobia arpeggiá alebo basovú linku.
 
@@ -44,7 +44,7 @@ Vloženie nechá tempo krokov sekvencéra a hlasy tak, ako sú, takže ony urču
 - **Voicing**: **Plynulý** berie každý akord v obrate, ktorý sa najmenej pohne od predchádzajúceho. **Základný tvar** drží základ dole, takže akordy skáču, ale hlas 1 hrá basovú linku.
 - **Oktáva** nastaví oktávu toniky. Najnižšie noty zostávajú blízko nej, takže dlhý postup nestúpa.
 
-**Vložiť akordický postup…** je na hornom paneli nástrojov aj v kontextovej ponuke kroku a obe sa riadia výberom. Pri jednom vybranom kroku pôjde hneď zaň a ďalšie kroky sa posunú aj so skokmi, ktoré k nim vedú, takže sa žiadne noty nenahradia. Pri viacerých ich nahradí: pôjde na miesto prvého a ďalšie sa posunú, takže kratší postup sekvenciu skráti. Funguje to aj za posledným krokom mriežky a sekvencia sa môže predĺžiť v každom prípade, aj prázdna. Prázdna sekvencia sa vyplní od kroku 1. Akordy, ktoré pripadnú na prázdne kroky, ich vyplnia na mieste; posunú sa len kroky, na ktorých niečo je, a len vtedy sa sekvencia predĺži. Prázdny vybraný krok dostane prvý akord sám. Dialóg povie, kam pôjde a čo sa stane s dĺžkou. Ak by výsledok mal priveľa krokov, povie to a **Vložiť** je vypnuté, kým nezvolíte kratší postup. Nový krok s akordom hrá a nemá skok ani CC obálky.
+**Vložiť akordický postup…** je na paneli nástrojov sekvencie aj v kontextovej ponuke kroku a obe sa riadia výberom. Pri jednom vybranom kroku pôjde hneď zaň a ďalšie kroky sa posunú aj so skokmi, ktoré k nim vedú, takže sa žiadne noty nenahradia. Pri viacerých ich nahradí: pôjde na miesto prvého a ďalšie sa posunú, takže kratší postup sekvenciu skráti. Funguje to aj za posledným krokom mriežky a sekvencia sa môže predĺžiť v každom prípade, aj prázdna. Prázdna sekvencia sa vyplní od kroku 1. Akordy, ktoré pripadnú na prázdne kroky, ich vyplnia na mieste; posunú sa len kroky, na ktorých niečo je, a len vtedy sa sekvencia predĺži. Prázdny vybraný krok dostane prvý akord sám. Dialóg povie, kam pôjde a čo sa stane s dĺžkou. Ak by výsledok mal priveľa krokov, povie to a **Vložiť** je vypnuté, kým nezvolíte kratší postup. Nový krok s akordom hrá a nemá skok ani CC obálky.
 
 Kliknutím na akord v páse ho začujete a **Prehrať** prejde všetky tak, ako by zneli. Počas prehrávania sekvencie sú oba vypnuté.
 

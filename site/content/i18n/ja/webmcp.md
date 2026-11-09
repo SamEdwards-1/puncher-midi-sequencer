@@ -26,7 +26,7 @@ PUNCHERは19ツールを提供し、全体の読み取りと手操作のほぼ�
 | `set_euclidean` | ヒットを均等配置して回転 |
 | `transform_pattern` | 逆順、反転、ミラー、倍化、半分、ランダム、クリア、全埋め |
 | `list_chord_progressions` | コード進行を、グループ、スケール、コード、長さとともに一覧します |
-| `import_chord_progression` | **ツールバー → コード進行を挿入…** と同じく、進行をステップに書き込みます。取り消しは 1 回です |
+| `import_chord_progression` | **シーケンスツールバー → コード進行を挿入…** と同じく、進行をステップに書き込みます。取り消しは 1 回です |
 | `set_sequencer` | テンポ、サイズ、ペース、方向、ループ、音階など |
 | `set_modulations` | 歯車同様、設定をCCに結び[変調](/docs/modulation) |
 | `step_menu` | コピー、貼り付け、前後挿入、クリア、削除 |

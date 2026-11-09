@@ -19,7 +19,10 @@ const setup = (edit: (patch: PatchJSON) => PatchJSON = (patch) => patch) => {
 }
 
 const open = async () => {
-  const item = screen.getByRole("button", { name: "Insert chord progression" })
+  const row = screen.getByRole("group", { name: "Sequencer" })
+  const item = within(row).getByRole("button", {
+    name: "Insert chord progression",
+  })
   await act(async () => {
     fireEvent.click(item)
   })

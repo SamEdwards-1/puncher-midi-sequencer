@@ -834,6 +834,35 @@ export const SequenceGrid: FC<{
   }
   const STEP_NAV =
     "flex w-6 flex-none items-center justify-center self-stretch border-0 bg-transparent p-0 text-fg-secondary hover:text-fg disabled:opacity-40"
+  const chordLabel = localized["sequencer-chord-import-title"]
+  const chordButton = (
+    <button
+      type="button"
+      aria-label={chordLabel}
+      title={chordLabel}
+      aria-haspopup="dialog"
+      className="inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-full border border-divider bg-background-secondary text-fg hover:bg-highlight"
+      onClick={() => setInsertingChords(true)}
+    >
+      <svg
+        aria-hidden="true"
+        width="23"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+      >
+        <path
+          d="M2 6h9M2 10h9M2 14h9"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <path d="M15 4.2a1 1 0 0 1 .8-1l6-1.2a.7.7 0 0 1 .8.7V7a.8.8 0 0 1-.6.8l-5 1v9c0 2.4-1.6 4.2-4.1 4.2-2.1 0-3.6-1.3-3.6-3.1 0-2.1 1.8-3.8 4.2-3.8.5 0 1 .1 1.5.3z" />
+      </svg>
+    </button>
+  )
+
   const toolbarStep = (() => {
     const { source, dests, autoRest, state, hasNotes } = drawn(marks[shownStep])
     return (
@@ -951,9 +980,16 @@ export const SequenceGrid: FC<{
           className="sticky top-0 z-20 bg-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-[linear-gradient(to_bottom,rgb(0_0_0/0.3),transparent)] after:content-['']"
         >
           {sequenceRow ? (
-            <SequenceRow end={toolbarStep} />
+            <SequenceRow
+              end={
+                <div className="flex items-center gap-strip">
+                  {chordButton}
+                  {toolbarStep}
+                </div>
+              }
+            />
           ) : (
-            <SequenceSummary />
+            <SequenceSummary end={chordButton} />
           )}
         </div>
         {/* the grid's layer: its full height in the layout, see-through and
