@@ -462,17 +462,19 @@ export const pasteStep = (
   patch: PatchJSON,
   index: StepIndex,
   source: StepJSON,
-): PatchJSON =>
-  setStep(patch, index, {
+): PatchJSON => {
+  const firstId = source.envelopes.length === 0 ? 0 : nextEnvelopeId(patch)
+  return setStep(patch, index, {
     notes: [...source.notes],
     envelopes: source.envelopes.map((envelope, offset) => ({
       ...envelope,
-      id: nextEnvelopeId(patch) + offset,
+      id: firstId + offset,
       points: envelope.points.map((point) => ({ ...point })),
     })),
     state: source.state,
     jump: { ...source.jump },
   })
+}
 
 /**
  * The steps rearranged to make or close a gap at `index`, their jumps and a
@@ -801,21 +803,18 @@ export const addModulationEnvelope = (
 // It keeps the lowest ones, which are the notes the engine was playing.
 export const trimStepsToLimit = (patch: PatchJSON): PatchJSON => ({
   ...patch,
-  steps: patch.steps.map((step) =>
-    step.notes.length > patch.maxNotesPerStep
-      ? {
-          ...step,
-          notes: step.notes
-            .filter((note) =>
-              [...step.notes]
-                .sort((a, b) => a - b)
-                .slice(0, patch.maxNotesPerStep)
-                .includes(note),
-            )
-            .slice(0, patch.maxNotesPerStep),
-        }
-      : step,
-  ),
+  steps: patch.steps.map((step) => {
+    if (step.notes.length <= patch.maxNotesPerStep) return step
+    const lowest = [...step.notes]
+      .sort((a, b) => a - b)
+      .slice(0, patch.maxNotesPerStep)
+    return {
+      ...step,
+      notes: step.notes
+        .filter((note) => lowest.includes(note))
+        .slice(0, patch.maxNotesPerStep),
+    }
+  }),
 })
 
 /**
