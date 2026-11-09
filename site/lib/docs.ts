@@ -85,9 +85,6 @@ export const docs: Doc[] = readdirSync(contentDir)
   .sort((a, b) => a.order - b.order)
   .map(({ doc }) => doc)
 
-export const groups = [...new Set(docs.map((doc) => doc.group))]
-export const getDoc = (slug: string) => docs.find((doc) => doc.slug === slug)
-
 /**
  * The guides as a language has them (content/i18n/<language>/<slug>.md):
  * the English ones' slugs, order and section IDs, with any guide not yet
