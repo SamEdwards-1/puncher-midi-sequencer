@@ -18,6 +18,8 @@ const th: Translation = {
   "sequencer-step-editor-collapse": "ย่อตัวแก้ไขสเต็ป",
   "sequencer-step-editor-expand": "ขยายตัวแก้ไขสเต็ป",
   "sequencer-step-notes": "โน้ต",
+  "sequencer-step-chord": "คอร์ด",
+  "sequencer-step-chord-none": "ไม่มีโน้ต",
   "sequencer-step-notes-of": "{count} จาก {limit}",
   "sequencer-voices": "วอยซ์",
   "sequencer-settings-panes": "แผงการตั้งค่า",

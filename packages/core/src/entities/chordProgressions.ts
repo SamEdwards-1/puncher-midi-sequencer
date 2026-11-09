@@ -1,4 +1,5 @@
-import { noteNumberToName } from "./noteName"
+import { chordDefinitions } from "./chordDefinitions"
+import { pitchClass, pitchClassName } from "./noteName"
 
 /**
  * The chord progressions a sequence can be given in one move (#478), the
@@ -164,17 +165,6 @@ const NUMERALS = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
 const CHORD_NOTATION =
   /^(b|#)?(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(maj7|m7b5|7|o|sus4)?$/
 
-const INTERVALS: Record<ChordQuality, number[]> = {
-  major: [0, 4, 7],
-  minor: [0, 3, 7],
-  dominant7: [0, 4, 7, 10],
-  minor7: [0, 3, 7, 10],
-  major7: [0, 4, 7, 11],
-  halfDiminished7: [0, 3, 6, 10],
-  diminished: [0, 3, 6],
-  sus4: [0, 5, 7],
-}
-
 const notation = (text: string): RegExpExecArray => {
   const match = CHORD_NOTATION.exec(text)
   if (match === null) {
@@ -213,7 +203,7 @@ export const parseChord = (text: string): Chord => {
   const quality = qualityOf(type, numeral !== lower)
   return {
     root: (DEGREE_SEMITONES[degree] + shift + 12) % 12,
-    intervals: [...INTERVALS[quality]],
+    intervals: [...chordDefinitions[quality].intervals],
     quality,
     degree,
   }
@@ -230,26 +220,9 @@ export const chordNumeral = (text: string): string => {
   return `${accidental === "b" ? "♭" : (accidental ?? "")}${numeral}${shown}`
 }
 
-const pitchClass = (note: number) => ((note % 12) + 12) % 12
-
-// the sharp spelling noteNumberToName gives, without its octave
-const plainNote = (semitones: number) =>
-  noteNumberToName(60 + pitchClass(semitones)).replace(/-?\d+$/, "")
-
 const LETTERS = ["C", "D", "E", "F", "G", "A", "B"]
 const LETTER_SEMITONES = [0, 2, 4, 5, 7, 9, 11]
 const AVOIDED_SPELLINGS = new Set(["E#", "B#", "Cb", "Fb"])
-
-const SUFFIXES: Record<ChordQuality, string> = {
-  major: "",
-  minor: "m",
-  dominant7: "7",
-  minor7: "m7",
-  major7: "maj7",
-  halfDiminished7: "m7b5",
-  diminished: "dim",
-  sus4: "sus4",
-}
 
 /**
  * A chord's name in a key, in ASCII: `Bb`, `F#m7`, `Ddim`. The letter comes
@@ -261,16 +234,16 @@ export const chordName = (tonic: number, chord: Chord): string => {
   const target = pitchClass(tonic + chord.root)
   // the tonic's letter is its plain name's, as the app's TONICS spell it
   const letter =
-    (LETTERS.indexOf(plainNote(tonic)[0]) + chord.degree) % LETTERS.length
+    (LETTERS.indexOf(pitchClassName(tonic)[0]) + chord.degree) % LETTERS.length
   // -6 to 5, how far the degree's letter is from the note
   const offset = pitchClass(target - LETTER_SEMITONES[letter] + 6) - 6
   const spelled =
     LETTERS[letter] + (offset === 1 ? "#" : offset === -1 ? "b" : "")
   const name =
     Math.abs(offset) > 1 || AVOIDED_SPELLINGS.has(spelled)
-      ? plainNote(target)
+      ? pitchClassName(target)
       : spelled
-  return name + SUFFIXES[chord.quality]
+  return name + chordDefinitions[chord.quality].suffix
 }
 
 export type ChordVoicing = "smooth" | "root"

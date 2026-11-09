@@ -19,6 +19,8 @@ const sk: Translation = {
   "sequencer-step-editor-collapse": "Zbaliť editor kroku",
   "sequencer-step-editor-expand": "Rozbaliť editor kroku",
   "sequencer-step-notes": "Noty",
+  "sequencer-step-chord": "Akord",
+  "sequencer-step-chord-none": "Žiadne noty",
   "sequencer-step-notes-of": "{count} z {limit}",
   "sequencer-voices": "Hlasy",
   "sequencer-settings-panes": "Panely nastavení",

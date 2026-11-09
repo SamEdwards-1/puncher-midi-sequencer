@@ -33,7 +33,6 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { scaleLabel } from "../../theory/scales"
-import { ScaleKeys } from "../Scale/ScaleKeys"
 import { InsertChordsDialog, StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
@@ -54,6 +53,7 @@ import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
 import { LANES_WIDTH } from "../VoiceLanes/VoiceLane"
 import { VoiceLanes } from "../VoiceLanes/VoiceLanes"
+import { ChordKeys } from "./ChordKeys"
 import { EnvelopeEditor } from "./EnvelopeEditor"
 import { Column } from "./graphHeight"
 import { hasJump, JumpPatcher } from "./JumpPatcher"
@@ -88,10 +88,6 @@ const PHONE_GUTTER = "@min-[36rem]:grid-cols-[184px_minmax(0,1fr)]"
 // where the lanes' headers do.
 const BOX_GUTTER = "@min-[36rem]:grid-cols-[184px_minmax(0,1fr)]"
 
-// a gutter's label, over its value
-const LABEL = "text-tiny uppercase tracking-[0.06em] text-fg-tertiary"
-const LABELLED = "m-0 text-small font-semibold text-fg"
-
 // a dot in each voice's colour, as its lane's number has it, for the
 // voices that can play a note
 const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
@@ -117,7 +113,7 @@ const VoiceDots: FC<{ voices: VoiceIndex[] }> = ({ voices }) => {
  * The step in the editor, under the grid's actions: a header that is always
  * there — the step, its scale and pace, its notes as chips, and its state —
  * and under it, unless it is folded away, the notes to edit beside the
- * scale's keys, transposing, and the step's jump. Folded or not is
+ * chord diagram, transposing, and the step's jump. Folded or not is
  * remembered. The voice lanes and the envelope editor follow it.
  *
  * `column` is the one the editor scrolls in, for the lanes and the roll to
@@ -438,36 +434,14 @@ export const StepEditor: FC<{
                   )}
                   data-step-editor-body
                 >
-                  {/* the scale's keys, and how many notes the step has of those
-                the voices can play */}
-                  <div className="flex flex-col items-start gap-strip border-e border-divider px-panel py-strip @min-[36rem]:flex-row">
-                    <ScaleKeys
-                      scale={scale}
-                      label={
-                        scale === null
-                          ? localized["sequencer-scale-none"]
-                          : undefined
-                      }
-                    />
-
-                    <dl className="m-0 flex flex-col gap-label">
-                      <dt className={LABEL}>
-                        {localized["sequencer-step-notes"]}
-                      </dt>
-                      <dd className={LABELLED} data-note-count>
-                        {format("sequencer-step-notes-of", {
-                          count: step.notes.length,
-                          limit: maxNotesPerStep,
-                        })}
-                      </dd>
-                      <dt className={LABEL}>{localized["sequencer-scale"]}</dt>
-                      <dd className={LABELLED}>
-                        {scale === null
-                          ? localized["sequencer-scale-none"]
-                          : scaleLabel(scale, format)}
-                      </dd>
-                    </dl>
-                  </div>
+                  <ChordKeys
+                    notes={step.notes}
+                    scale={scale}
+                    noteCount={format("sequencer-step-notes-of", {
+                      count: step.notes.length,
+                      limit: maxNotesPerStep,
+                    })}
+                  />
 
                   <div
                     ref={noteList}

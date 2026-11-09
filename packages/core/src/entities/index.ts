@@ -1,3 +1,4 @@
+export * from "./chordOfNotes"
 export * from "./chordProgressions"
 export * from "./customPresets"
 export * from "./defaults"
