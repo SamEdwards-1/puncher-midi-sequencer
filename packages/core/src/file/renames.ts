@@ -3,6 +3,9 @@
 // is read under the new names before it is checked — and only such a file,
 // so the old names are free for settings of their own.
 
+import { modulationChoices, risingModulation } from "../entities/modulation"
+import { ModulationJSON } from "../entities/types"
+
 type Names = ReadonlyMap<string, string>
 
 const SEQUENCER: Names = new Map([
@@ -253,3 +256,66 @@ export const withoutSequencerAutomation = (patch: unknown): unknown =>
         ),
       }
     : patch
+
+// Version 12 of a patch file made every modulation run low to high, From at
+// the CC's 0 and To at its 127, so an envelope's line goes up as the value
+// does. A pace counts by its length and a probability by its number, both of
+// which used to run the other way, as their fields list them. A range from
+// before that falls in this order has its ends swapped and each of its CC's
+// points turned over, so every step plays the value it played.
+const fallingRange = (modulation: unknown): boolean => {
+  if (!isObject(modulation) || !isObject(modulation.target)) {
+    return false
+  }
+  const json = modulation as unknown as ModulationJSON
+  // Not checked yet, so its setting may be one no version knows, which has no
+  // choices. The check drops it after this.
+  if (modulationChoices(json.target) === undefined) {
+    return false
+  }
+  return risingModulation(json) !== json
+}
+
+/** A patch from a file before version 12, each modulation running low to high. */
+export const withRisingModulations = (patch: unknown): unknown => {
+  if (
+    !isObject(patch) ||
+    !Array.isArray(patch.modulations) ||
+    !patch.modulations.some(fallingRange)
+  ) {
+    return patch
+  }
+  const turned = new Set(
+    (patch.modulations as unknown[])
+      .filter(fallingRange)
+      .map((modulation) => (modulation as ModulationJSON).cc),
+  )
+  const turnedOver = (envelope: unknown): unknown =>
+    isObject(envelope) &&
+    turned.has(envelope.cc as number) &&
+    Array.isArray(envelope.points)
+      ? {
+          ...envelope,
+          points: envelope.points.map((point) =>
+            isObject(point) && typeof point.value === "number"
+              ? { ...point, value: 127 - point.value }
+              : point,
+          ),
+        }
+      : envelope
+  return {
+    ...patch,
+    modulations: patch.modulations.map((modulation) =>
+      fallingRange(modulation)
+        ? risingModulation(modulation as ModulationJSON)
+        : modulation,
+    ),
+    steps: Array.isArray(patch.steps)
+      ? patch.steps.map((step) =>
+          isObject(step) && Array.isArray(step.envelopes)
+            ? { ...step, envelopes: step.envelopes.map(turnedOver) }
+            : step,
+        )
+      : patch.steps,
+  }
+}

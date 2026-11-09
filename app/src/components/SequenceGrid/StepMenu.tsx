@@ -1,5 +1,5 @@
 import { sequenceCCs } from "@midiseq/core"
-import { FC } from "react"
+import { FC, lazy, Suspense } from "react"
 import { exportOptionsFor, useMidiExport } from "../../actions/file"
 import { useSelectionActions } from "../../actions/selection"
 import { useExportSettings } from "../../hooks/useExportSettings"
@@ -14,6 +14,26 @@ import { isEmpty, showsAsRest } from "./restSteps"
 const COPY_KEYS = onMac ? "⌘C" : "Ctrl+C"
 const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
 
+// opened from the menu, so loaded the first time it is
+const ChordProgressionDialog = lazy(() =>
+  import("../FileMenu/ChordProgressionDialog").then(
+    ({ ChordProgressionDialog }) => ({ default: ChordProgressionDialog }),
+  ),
+)
+
+/**
+ * The menu's chord progression dialog. Each place showing a StepMenu renders it
+ * beside the menu, because the dialog outlives the menu that opens it.
+ */
+export const InsertChordsDialog: FC<{
+  open: boolean
+  onClose: () => void
+}> = ({ open, onClose }) => (
+  <Suspense fallback={null}>
+    {open && <ChordProgressionDialog onClose={onClose} />}
+  </Suspense>
+)
+
 /**
  * What a right-click on a step offers, for the steps selected — the one
  * clicked, or the group it is in: copy, paste and clear, turning them into
@@ -22,7 +42,8 @@ const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
  * moving back to close the gap. A group pastes in as a run, shifting the
  * steps from there on along. The selection goes to the steps inserted, so
  * the editor shows the room made. There is no inserting after the grid's
- * last step: the room would be past its end, out of sight.
+ * last step: the room would be past its end, out of sight. A chord progression
+ * can go there, since it makes the sequence longer as it goes in.
  *
  * A single step also exports as a MIDI file: the step as the voices play
  * it, a track each, as the sequence's export has them, with the export
@@ -32,7 +53,9 @@ const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
 export const StepMenu: FC<{
   at: Point
   onClose: () => void
-}> = ({ at, onClose }) => {
+  // opens the chord progression dialog, which follows the selection
+  onInsertChords: () => void
+}> = ({ at, onClose, onInsertChords }) => {
   const patch = usePatch()
   const [copied] = useCopiedSteps()
   const selected = useStepSelection(patch.size)
@@ -118,6 +141,9 @@ export const StepMenu: FC<{
             onSelect={actions.insertAfter}
           >
             <Localized name="sequencer-step-insert-after" />
+          </MenuItem>
+          <MenuItem close={close} onSelect={onInsertChords}>
+            <Localized name="sequencer-file-import-chord-progression" />
           </MenuItem>
           <MenuDivider />
           <MenuItem close={close} disabled={resting} onSelect={actions.clear}>

@@ -44,6 +44,11 @@ export const FLOORS: Floor[] = [
   ["envelope", "background", TEXT],
   ["envelope", "background-secondary", TEXT],
   ["yellow", "background", TEXT],
+  // the name of a modulated setting (ModulationButton), wherever a setting's
+  // name is set: the strips, the voice cards and the panels
+  ["step-ring", "background-dark", TEXT],
+  ["step-ring", "background-secondary", TEXT],
+  ["step-ring", "background", TEXT],
   // the only edge of a field (Select, Stepper, ComboBox, checkbox), of an
   // empty step pad, and of an off pattern dot
   ["divider", "background-dark", NON_TEXT],

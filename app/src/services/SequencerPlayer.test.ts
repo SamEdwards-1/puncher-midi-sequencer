@@ -152,7 +152,7 @@ describe("SequencerPlayer", () => {
         {
           ...patch.modulations[0],
           target: { kind: "voice", voice: 1, setting: "enabled" },
-          from: true,
+          from: false,
           to: false,
         },
       ],
@@ -198,6 +198,37 @@ describe("SequencerPlayer", () => {
     runFor(2000)
     expect(new Set(all.ofType(0x90).map(({ data }) => data[0] & 15))).toEqual(
       new Set([0, 1]),
+    )
+  })
+
+  it("doesn't play a finished preview again when Solo or Mute is toggled", () => {
+    player.setPatch(makePatch())
+    player.previewStep(0)
+    runFor(60_000)
+    expect(player.sounding()).toBe(false)
+    all.sent.length = 0
+
+    player.setSoloVoice(1)
+    runFor(500)
+    player.setSoloVoice(null)
+    runFor(500)
+    player.setVoiceMuted(1, true)
+    runFor(500)
+    player.setVoiceMuted(1, false)
+    runFor(500)
+    expect(all.ofType(0x90)).toHaveLength(0)
+  })
+
+  it("plays a preview still sounding again when Solo is toggled, to hear the change", () => {
+    player.setPatch(makePatch())
+    player.previewStep(0)
+    runFor(50)
+    expect(player.sounding()).toBe(true)
+    all.sent.length = 0
+    player.setSoloVoice(0)
+    runFor(500)
+    expect(new Set(all.ofType(0x90).map(({ data }) => data[0] & 15))).toEqual(
+      new Set([0]),
     )
   })
 
@@ -387,6 +418,47 @@ describe("SequencerPlayer", () => {
     runFor(100)
     const velocities = all.ofType(0x90).map((message) => message.data[2])
     expect(velocities).toEqual([94, 94])
+  })
+
+  it("an audition sounds the chord asked for, not the step already there", () => {
+    const patch = makePatch()
+    const prepare = vi.fn(async () => stepEvents(patch, 1))
+    const router = new OutputRouter()
+    const sink = new FakeSink()
+    const auditioned = new SequencerPlayer(patch, router, {
+      now: clock.now,
+      ticker: new ManualTicker(),
+      prepareStepEvents: prepare,
+    })
+    auditioned.setOutputs({ all: [sink], voices: [null, null, null, null] })
+    const candidate = structuredClone(patch)
+    candidate.steps[1].notes = [72]
+    auditioned.previewStep(1, candidate)
+    expect(sink.ofType(0x90).map((message) => message.data[1])).toEqual([72])
+    // no one-off patch reaches the worker, which keeps what it is sent
+    expect(prepare).not.toHaveBeenCalled()
+    auditioned.dispose()
+  })
+
+  it("an audition hears Mute, and a change to it doesn't replay the real step", () => {
+    const patch = makePatch()
+    const router = new OutputRouter()
+    const sink = new FakeSink()
+    const auditioned = new SequencerPlayer(patch, router, {
+      now: clock.now,
+      ticker: new ManualTicker(),
+    })
+    auditioned.setOutputs({ all: [sink], voices: [null, null, null, null] })
+    const candidate = structuredClone(patch)
+    candidate.steps[1].notes = [72]
+    auditioned.previewStep(1, candidate)
+    auditioned.setVoiceMuted(1, true)
+    expect(sink.ofType(0x90).map((message) => message.data[1])).toEqual([72])
+    expect(auditioned.preview).toBeNull()
+    auditioned.setVoiceMuted(0, true)
+    auditioned.previewStep(1, candidate)
+    expect(sink.ofType(0x90)).toHaveLength(1)
+    auditioned.dispose()
   })
 
   it("anchors a prepared audition after the worker reply and ignores superseded clicks", async () => {
@@ -1259,8 +1331,8 @@ describe("SequencerPlayer", () => {
             {
               target: { kind: "voice", voice: 0, setting: "pace" },
               cc: 3,
-              from: "4th",
-              to: "16th",
+              from: "16th",
+              to: "4th",
             },
           ],
         }
@@ -1596,13 +1668,13 @@ describe("SequencerPlayer", () => {
 
   describe("modulation", () => {
     const PACE: ModulationTarget = { kind: "voice", voice: 0, setting: "pace" }
-    // Voice 1's pace from a 4th to a 16th, on CC 3, which the second step
+    // Voice 1's pace from a 16th to a 4th, on CC 3, which the second step
     // ramps from the one to the other across its beat; that step sends
     // brightness as well.
     const modulated = () => {
       let patch: PatchJSON = {
         ...makePatch(),
-        modulations: [{ target: PACE, cc: 3, from: "4th", to: "16th" }],
+        modulations: [{ target: PACE, cc: 3, from: "16th", to: "4th" }],
       }
       patch = addEnvelope(patch, 1, {
         cc: 3,
@@ -1631,7 +1703,7 @@ describe("SequencerPlayer", () => {
       // the second lands at 1550 ms: a twentieth of the way along its ramp
       runFor(500)
       expect(player.modulated).toEqual([
-        { target: PACE, cc: 3, ccValue: 6, value: "4th" },
+        { target: PACE, cc: 3, ccValue: 6, value: "16th" },
       ])
       // and past halfway, an 8th
       runFor(250)

@@ -75,7 +75,7 @@ const fr: Translation = {
   "sequencer-file-export-midi": "Exporter en MIDI…",
   "sequencer-file-import-midi": "Importer du MIDI…",
   "sequencer-file-import-chord-progression":
-    "Importer une progression d'accords…",
+    "Insérer une progression d'accords…",
   "sequencer-file-render-audio": "Rendu audio…",
   "sequencer-file-recent-patches": "Patchs récents",
   "sequencer-file-recent-midi": "Imports MIDI récents",
@@ -227,10 +227,6 @@ const fr: Translation = {
   "sequencer-modulation-to": "À",
   "sequencer-modulation-values":
     "{count, plural, one {# valeur} other {# valeurs}}",
-  "sequencer-modulation-hint":
-    "Un pas doté d’une enveloppe pour ce CC règle ce paramètre pendant qu’il joue ; tout autre pas garde la valeur propre du champ. Les valeurs de l’enveloppe sont celles comprises entre De et À.",
-  "sequencer-modulation-action-hint":
-    "Un pas doté d’une enveloppe pour ce CC active ou désactive l’action, quel que soit l’état de son bouton : Maintenir et Retourner à la fin du pas, Sync à son arrivée, Transposer à chaque note. Tout autre pas s’en remet au bouton.",
   "sequencer-modulation-taken": "CC {cc} : module déjà {target}",
   "sequencer-modulation-on-steps": "CC {cc} : déjà présent sur {count} pas",
   "sequencer-modulation-on":
@@ -435,26 +431,31 @@ const fr: Translation = {
   "sequencer-preset-group-phrases": "Phrases",
   "sequencer-preset-group-polymeters": "Polymétries",
   "sequencer-preset-group-variations": "Variations",
-  "sequencer-chord-import-title": "Importer une progression d'accords",
+  "sequencer-chord-import-title": "Insérer une progression d'accords",
   "sequencer-chord-import-progression": "Progression",
   "sequencer-chord-import-key": "Tonalité",
   "sequencer-chord-import-voicing": "Voicing",
   "sequencer-chord-import-voicing-smooth": "Fluide",
   "sequencer-chord-import-voicing-root": "État fondamental",
   "sequencer-chord-import-octave": "Octave",
-  "sequencer-chord-import-lasts": "Durée de chaque accord",
-  "sequencer-chord-import-whole-chord": "Activer des voix pour tout l'accord",
-  "sequencer-chord-import-import": "Importer",
-  "sequencer-chord-import-summary":
-    "Remplit les pas {from}–{to} · {notes, plural, one {# note} other {# notes}} par pas · {pace} chacun",
-  "sequencer-chord-import-replaces":
-    "Remplace les notes de {count, plural, one {# pas} other {# pas}}.",
+  "sequencer-chord-import-import": "Insérer",
+  "sequencer-chord-import-after": "Après le pas {step}",
+  "sequencer-chord-import-at-start": "Au début",
+  "sequencer-chord-import-stays": "La séquence reste à {count} pas.",
+  "sequencer-chord-import-shrinks": "La séquence passe à {count} pas.",
+  "sequencer-chord-import-no-room":
+    "Pas assez de place : il faut {count} pas et il en reste {room}.",
+  "sequencer-chord-import-replaces": "Remplace les pas {from}–{to}",
   "sequencer-chord-import-scale-becomes": "La gamme devient {scale}.",
   "sequencer-chord-import-scale-cleared":
     "La gamme est retirée : ces accords ne tiennent pas dans une seule gamme.",
-  "sequencer-chord-import-grows": "La séquence passe à {count} pas.",
   "sequencer-chord-import-option-name": "{name}, {numerals} : {chords}",
   "sequencer-chord-progression-name-pop-axis": "Axe pop",
+  "sequencer-chord-import-play": "Lire",
+  "sequencer-chord-import-stop": "Arrêter",
+  "sequencer-chord-import-step": "Pas {step}, {chord}",
+  "sequencer-chord-import-off-playing":
+    "Arrêtez la séquence pour écouter un accord",
   "sequencer-chord-progression-name-axis-from-six": "Axe depuis vi",
   "sequencer-chord-progression-name-fifties": "Années 50",
   "sequencer-chord-progression-name-three-chord-rock": "Rock à trois accords",
