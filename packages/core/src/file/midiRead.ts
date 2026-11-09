@@ -75,7 +75,7 @@ class Reader {
   }
 
   skip(count: number) {
-    if (this.at + count > this.end) {
+    if (count < 0 || this.at + count > this.end) {
       throw new Error("The file ends partway through.")
     }
     this.at += count
@@ -246,6 +246,9 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
       return { ok: false, error: "That isn't a MIDI file." }
     }
     const headerLength = reader.word(4)
+    if (headerLength < 6) {
+      throw new Error("The MIDI header is too short.")
+    }
     const format = reader.word(2)
     const count = reader.word(2)
     const division = reader.word(2)
@@ -262,20 +265,27 @@ export const readMidiFile = (bytes: Uint8Array): MidiReadResult => {
         error: "This file is timed in SMPTE frames rather than beats.",
       }
     }
+    if (count === 0) {
+      throw new Error("The MIDI file has no tracks.")
+    }
+    if (division === 0) {
+      throw new Error("The MIDI timing must have ticks per beat.")
+    }
     const ppq = division
 
     const raw: RawTrack[] = []
-    while (raw.length < count && !reader.done) {
+    while (raw.length < count) {
       const id = reader.text(4)
       const length = reader.word(4)
-      const end = reader.at + length
+      const start = reader.at
+      // Validate every declared chunk before reading it, including unknown ones.
+      reader.skip(length)
       if (id === "MTrk") {
         // a reader of its own, so a track can't read into the next
-        const track = new Reader(bytes, Math.min(end, bytes.length))
-        track.at = reader.at
+        const track = new Reader(bytes, reader.at)
+        track.at = start
         raw.push(readTrack(track))
       }
-      reader.at = end
     }
 
     const beats = (tick: number) => tick / ppq
