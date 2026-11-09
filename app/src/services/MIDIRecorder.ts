@@ -7,7 +7,6 @@ import {
   envelopeShape,
   fitToScale,
   isControlPosition,
-  loopEndIndex,
   modulationForCC,
   nextEnvelopeId,
   paceBeats,

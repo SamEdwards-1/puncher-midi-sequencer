@@ -7,7 +7,6 @@ import type {
   VoiceIndex,
 } from "@midiseq/core"
 
-export const PLAYBACK_PROTOCOL = 1
 export type PlaybackCommand =
   | { kind: "init"; patch: PatchJSON; seed: number }
   | { kind: "patch"; patch: PatchJSON }
