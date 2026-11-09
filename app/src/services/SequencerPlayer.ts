@@ -270,6 +270,8 @@ export class SequencerPlayer {
   private previewSounding = new Map<string, NoteOnEvent>()
   private previewScheduled = 0
   private previewUntil = 0
+  // what is sounding came from a patch given to previewStep
+  private previewOfCandidate = false
   private lastScheduledTime = 0
   private sendClock = false
   private sendTransport = false
@@ -351,28 +353,7 @@ export class SequencerPlayer {
    */
   setPatch(patch: PatchJSON) {
     this.sourcePatch = patch
-    if (this.soloVoice !== null || this.mutedVoices.length > 0) {
-      const solo = this.soloVoice
-      const audible = (voice: number) =>
-        (solo === null || voice === solo) &&
-        !this.mutedVoices.includes(voice as VoiceIndex)
-      patch = {
-        ...patch,
-        voices: patch.voices.map((voice, index) =>
-          audible(index) || !voice.enabled
-            ? voice
-            : { ...voice, enabled: false },
-        ),
-        // Enable automation still controls the soloed voice, but cannot
-        // bring another voice through the temporary listening isolation.
-        modulations: patch.modulations.filter(
-          ({ target }) =>
-            target.kind !== "voice" ||
-            target.setting !== "enabled" ||
-            audible(target.voice),
-        ),
-      }
-    }
+    patch = this.listenedTo(patch)
     this.patch = patch
     this.command({ kind: "patch", patch })
     const heard = !previewsAlike(this.roundPatch, patch)
@@ -383,11 +364,37 @@ export class SequencerPlayer {
     }
   }
 
+  // A patch with Solo and Mute applied, which only change what is heard.
+  private listenedTo(patch: PatchJSON): PatchJSON {
+    if (this.soloVoice === null && this.mutedVoices.length === 0) return patch
+    const solo = this.soloVoice
+    const audible = (voice: number) =>
+      (solo === null || voice === solo) &&
+      !this.mutedVoices.includes(voice as VoiceIndex)
+    return {
+      ...patch,
+      voices: patch.voices.map((voice, index) =>
+        audible(index) || !voice.enabled ? voice : { ...voice, enabled: false },
+      ),
+      // Enable automation still controls the soloed voice, but cannot
+      // bring another voice through the temporary listening isolation.
+      modulations: patch.modulations.filter(
+        ({ target }) =>
+          target.kind !== "voice" ||
+          target.setting !== "enabled" ||
+          audible(target.voice),
+      ),
+    }
+  }
+
   // The step a click has sounding now, to hear again as Solo or Mute changes
   // who plays. `preview` outlives the sound, until the next click or Stop, so
-  // going by it alone would play a step that finished long ago.
+  // going by it alone would play a step that finished long ago. Never a
+  // candidate's: that step number on the real patch holds something else.
   private previewSoundingStep = (): number | undefined =>
-    this.preview !== null && this.now() < this.preview.end
+    !this.previewOfCandidate &&
+    this.preview !== null &&
+    this.now() < this.preview.end
       ? this.preview.step
       : undefined
 
@@ -444,16 +451,31 @@ export class SequencerPlayer {
    * voices play it at their own paces, patterns and rules, from wherever
    * they have come round to when the sequence first reaches it. It goes out
    * a little ahead at a time, as the sequence does, so clicking another
-   * step or stopping cuts it short however long the step is.
+   * step or stopping cuts it short however long the step is. `candidate` is a
+   * patch to hear the step from instead of the real one, which stays as it is.
    */
-  previewStep = (step: number) => {
-    const patch = this.patch
+  previewStep = (step: number, candidate?: PatchJSON) => {
+    const patch =
+      candidate === undefined ? this.patch : this.listenedTo(candidate)
     if (patch.steps[step] === undefined || this.disposed) {
       return
     }
 
     this.endPreview(this.now())
     const request = ++this.previewRequest
+    // Guard: a patch that isn't the real one never goes to the step worker.
+    // Its engine keeps the patch it was last sent as its resident one, and a
+    // one-off there would be what later requests are measured against. So a
+    // candidate takes the synchronous route, which holds on to nothing.
+    if (candidate !== undefined) {
+      this.startStepPreview(
+        step,
+        patch,
+        stepEvents(patch, step, { accentAmount: this.accentAmount }),
+      )
+      this.previewOfCandidate = true
+      return
+    }
     if (this.prepareStepEvents !== undefined) {
       void this.prepareStepEvents(patch, step, this.accentAmount).then(
         (events) => {
@@ -570,6 +592,7 @@ export class SequencerPlayer {
     this.previewPending = []
     this.previewSounding.clear()
     this.preview = null
+    this.previewOfCandidate = false
   }
 
   // === Rounds ===

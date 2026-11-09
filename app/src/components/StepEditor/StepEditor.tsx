@@ -33,7 +33,7 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { scaleLabel } from "../../theory/scales"
-import { StepMenu } from "../SequenceGrid/StepMenu"
+import { InsertChordsDialog, StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
@@ -163,6 +163,7 @@ export const StepEditor: FC<{
   const [open, setOpen] = useStepEditorOpen(phone)
   // where the step's menu is open, under its button
   const [menu, setMenu] = useState<Point | null>(null)
+  const [insertingChords, setInsertingChords] = useState(false)
   const selection = useSelectionActions()
   const localized = useLocalization()
   const format = useFormat()
@@ -759,7 +760,17 @@ export const StepEditor: FC<{
           )}
         </div>
       </div>
-      {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}
+      {menu !== null && (
+        <StepMenu
+          at={menu}
+          onClose={() => setMenu(null)}
+          onInsertChords={() => setInsertingChords(true)}
+        />
+      )}
+      <InsertChordsDialog
+        open={insertingChords}
+        onClose={() => setInsertingChords(false)}
+      />
     </>
   )
 })
