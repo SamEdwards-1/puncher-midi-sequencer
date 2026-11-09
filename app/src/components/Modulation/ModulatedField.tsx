@@ -128,7 +128,8 @@ export const ModulatedField: FC<{
  * as an action button's does. `live` and `control` are from useShownModulation for the
  * same target, which the row reads to show the step's value. `beside` puts
  * the gear after the control, in the row's flow, where nothing above it has
- * the room (a phone's open voice's head).
+ * the room (a phone's open voice's head). `gearInName` leaves the gear out,
+ * for a StripRow given the same target to draw after the name.
  */
 export const ModulatedControl: FC<{
   target: ModulationTarget
@@ -136,8 +137,17 @@ export const ModulatedControl: FC<{
   control: HTMLAttributes<HTMLElement>
   className?: string
   beside?: boolean
+  gearInName?: boolean
   children: ReactNode
-}> = ({ target, live, control, className, beside = false, children }) => (
+}> = ({
+  target,
+  live,
+  control,
+  className,
+  beside = false,
+  gearInName = false,
+  children,
+}) => (
   <div
     className={cn(
       "group/control relative min-w-0",
@@ -155,11 +165,13 @@ export const ModulatedControl: FC<{
     {/* Off the control, not at its corner, where it covered the control
         and its neighbour (2.5.8): over its right end in the name row, so
         in a joined bar (ds-joined) clear of the next field's name too. */}
-    <ModulationButton
-      key={targetKey(target)}
-      target={target}
-      ofControl
-      className={beside ? "bg-background" : GEAR_OFF_CONTROL}
-    />
+    {!gearInName && (
+      <ModulationButton
+        key={targetKey(target)}
+        target={target}
+        ofControl
+        className={beside ? "bg-background" : GEAR_OFF_CONTROL}
+      />
+    )}
   </div>
 )
