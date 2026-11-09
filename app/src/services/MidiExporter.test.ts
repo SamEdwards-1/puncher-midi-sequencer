@@ -8,11 +8,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { playbackFixture, SEED } from "../performance/fixtures"
 import { BatchPatchReceiver } from "./BatchTransport"
+import { BatchWorkerEndpoint } from "./BatchWorkerEndpoint"
 import { FileService, FileStream } from "./FileService"
 import { MidiExportCancelled, MidiExporter } from "./MidiExporter"
-import type {
-  MidiExportRequest,
-  MidiExportWireReply,
+import {
+  type MidiExportRequest,
+  type MidiExportWireReply,
+  wrapMidiExportReply,
 } from "./midiExportProtocol"
 import { runMidiExport } from "./midiExportRunner"
 
@@ -361,12 +363,33 @@ describe("menu MIDI export worker", () => {
     }
   })
 
+  it("preserves the worker render error message and aborts without saving MIDI bytes", async () => {
+    const s = setup()
+    const saved = s.exporter.save(s.fileService, "song.mid", request())
+    const rejected = expect(saved).rejects.toThrow("render failure")
+    await s.waitForDispatch()
+    const endpoint = new BatchWorkerEndpoint(
+      async () => {
+        throw new Error("render failure")
+      },
+      (data) =>
+        s.worker.onmessage?.({ data } as MessageEvent<MidiExportWireReply>),
+      { wrap: wrapMidiExportReply },
+    )
+    await endpoint.receive(s.packets[0])
+    await rejected
+    expect(s.stream.abort).toHaveBeenCalledOnce()
+    expect(s.stream.write).not.toHaveBeenCalled()
+    expect(s.stream.close).not.toHaveBeenCalled()
+    expect(s.worker.terminate).toHaveBeenCalledOnce()
+    expect(s.exporter.snapshot()).toBeNull()
+  })
+
   it.each([
     "runtime",
     "message",
     "post",
     "start",
-    "render",
     "write",
   ] as const)("settles %s failures and aborts without a synchronous fallback", async (failure) => {
     const s = setup()
@@ -389,10 +412,6 @@ describe("menu MIDI export worker", () => {
         message: "runtime failure",
       } as ErrorEvent)
     if (failure === "message") s.worker.onmessageerror?.()
-    if (failure === "render")
-      s.worker.onmessage?.({
-        data: { kind: "error", message: "render failure" },
-      } as unknown as MessageEvent<MidiExportWireReply>)
     if (failure === "write") s.reply()
     await rejected
     expect(s.stream.abort).toHaveBeenCalledOnce()
