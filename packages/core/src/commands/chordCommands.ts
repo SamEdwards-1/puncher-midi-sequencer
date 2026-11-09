@@ -89,7 +89,13 @@ export const chordPlacement = (
   if (!patch.steps.slice(0, patch.size).some(hasContent))
     return { at: 0, removed: [] }
   if (steps.length === 0) return { at: firstFreeStep(patch), removed: [] }
-  if (steps.length === 1) return { at: steps[0] + 1, removed: [] }
+  // An empty selected step takes the first chord (#509): going in after it
+  // would leave it as a gap between chords, which the grid shows as a rest.
+  if (steps.length === 1)
+    return {
+      at: hasContent(patch.steps[steps[0]]) ? steps[0] + 1 : steps[0],
+      removed: [],
+    }
   return { at: steps[0], removed: steps }
 }
 

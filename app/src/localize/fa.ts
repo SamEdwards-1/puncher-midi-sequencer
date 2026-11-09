@@ -441,7 +441,6 @@ const fa: Translation = {
   "sequencer-chord-import-scale-becomes": "گام {scale} می‌شود.",
   "sequencer-chord-import-scale-cleared":
     "گام پاک می‌شود: این آکوردها در یک گام نمی‌گنجند.",
-  "sequencer-chord-import-grows": "سکانس به {count} استپ می‌رسد.",
   "sequencer-chord-import-option-name": "{name}، {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "محور پاپ",
   "sequencer-chord-import-play": "پخش",

@@ -425,7 +425,6 @@ const zhHans: Translation = {
   "sequencer-chord-import-scale-becomes": "音阶变为 {scale}。",
   "sequencer-chord-import-scale-cleared":
     "音阶将被清除:这些和弦无法放入同一音阶。",
-  "sequencer-chord-import-grows": "序列增长到 {count} 步。",
   "sequencer-chord-import-option-name": "{name},{numerals}:{chords}",
   "sequencer-chord-progression-name-pop-axis": "流行轴",
   "sequencer-chord-import-play": "播放",

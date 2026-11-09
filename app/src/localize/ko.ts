@@ -441,7 +441,6 @@ const ko: Translation = {
   "sequencer-chord-import-scale-becomes": "스케일이 {scale}(으)로 바뀝니다.",
   "sequencer-chord-import-scale-cleared":
     "스케일이 해제됩니다: 이 코드들은 한 스케일에 맞지 않습니다.",
-  "sequencer-chord-import-grows": "시퀀스가 {count}스텝으로 늘어납니다.",
   "sequencer-chord-import-option-name": "{name}, {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "팝 축",
   "sequencer-chord-import-play": "재생",

@@ -19,11 +19,11 @@ let rootStore: RootStore
 
 const patch = () => rootStore.sequencerStore.patch
 
-// Notes on steps 5 to 8, from 1, and step 1 jumping to step 6.
+// Notes on steps 4 to 8, from 1, and step 1 jumping to step 6.
 const filled = (): PatchJSON => {
   const base = createDefaultPatch()
   const steps = base.steps.map((step, index) =>
-    index >= 4 && index < 8 ? { ...step, notes: [40 + index] } : step,
+    index >= 3 && index < 8 ? { ...step, notes: [40 + index] } : step,
   )
   steps[0] = { ...steps[0], jump: { ...steps[0].jump, dest: 5 } }
   return { ...base, size: 8, steps }
@@ -83,7 +83,7 @@ describe("insert chord progression from a step's menu", () => {
     expect(
       within(dialog).queryByRole("spinbutton", { name: "From step" }),
     ).toBeNull()
-    expect(dialog.textContent).toContain("Sequence grows to 12 steps.")
+    expect(dialog.textContent).not.toContain("grows")
     await insert(dialog)
     const after = patch()
     expect(after.size).toBe(12)
@@ -152,7 +152,7 @@ describe("insert chord progression from a step's menu", () => {
         within(dialog).getByRole("option", { name: /^Falling eight/ }),
       )
     })
-    expect(dialog.textContent).toContain("Sequence grows to 12 steps.")
+    expect(dialog.textContent).not.toContain("grows")
     await insert(dialog)
     expect(patch().size).toBe(12)
     expect(

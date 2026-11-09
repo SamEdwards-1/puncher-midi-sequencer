@@ -453,7 +453,6 @@ const sk: Translation = {
   "sequencer-chord-import-scale-becomes": "Stupnica bude {scale}.",
   "sequencer-chord-import-scale-cleared":
     "Stupnica sa zruší: tieto akordy sa nezmestia do jednej stupnice.",
-  "sequencer-chord-import-grows": "Sekvencia sa predĺži na {count} krokov.",
   "sequencer-chord-import-option-name": "{name}, {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "Popová os",
   "sequencer-chord-import-play": "Prehrať",

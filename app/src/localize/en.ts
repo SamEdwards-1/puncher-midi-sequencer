@@ -449,7 +449,6 @@ const en = {
   "sequencer-chord-import-scale-becomes": "Scale becomes {scale}.",
   "sequencer-chord-import-scale-cleared":
     "Scale is cleared: these chords don't fit one scale.",
-  "sequencer-chord-import-grows": "Sequence grows to {count} steps.",
   "sequencer-chord-import-option-name": "{name}, {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "Pop axis",
   "sequencer-chord-import-play": "Play",

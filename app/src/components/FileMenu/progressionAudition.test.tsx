@@ -15,7 +15,8 @@ const open = async () => {
     ticker: new ManualTicker(),
     storage: null,
   })
-  rootStore.sequencerStore.patch = createDefaultPatch()
+  // a bar a chord, which the timings below count in
+  rootStore.sequencerStore.patch = { ...createDefaultPatch(), pace: "1bar" }
   render(<App rootStore={rootStore} />)
   const item = fileItem("Insert chord progression…")
   await act(async () => {

@@ -453,7 +453,6 @@ const fr: Translation = {
   "sequencer-chord-import-scale-becomes": "La gamme devient {scale}.",
   "sequencer-chord-import-scale-cleared":
     "La gamme est retirée : ces accords ne tiennent pas dans une seule gamme.",
-  "sequencer-chord-import-grows": "La séquence passe à {count} pas.",
   "sequencer-chord-import-option-name": "{name}, {numerals} : {chords}",
   "sequencer-chord-progression-name-pop-axis": "Axe pop",
   "sequencer-chord-import-play": "Lire",

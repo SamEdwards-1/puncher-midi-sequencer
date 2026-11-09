@@ -444,7 +444,6 @@ const ja: Translation = {
   "sequencer-chord-import-scale-becomes": "スケールは {scale} になります。",
   "sequencer-chord-import-scale-cleared":
     "スケールは解除されます:これらのコードは 1 つのスケールに収まりません。",
-  "sequencer-chord-import-grows": "シーケンスは {count} ステップに伸びます。",
   "sequencer-chord-import-option-name": "{name}、{numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "ポップ軸",
   "sequencer-chord-import-play": "再生",

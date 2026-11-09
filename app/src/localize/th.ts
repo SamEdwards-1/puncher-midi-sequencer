@@ -431,7 +431,6 @@ const th: Translation = {
   "sequencer-chord-import-scale-becomes": "สเกลจะเป็น {scale}",
   "sequencer-chord-import-scale-cleared":
     "สเกลจะถูกล้าง: คอร์ดเหล่านี้ไม่อยู่ในสเกลเดียว",
-  "sequencer-chord-import-grows": "ซีเควนซ์จะยาวขึ้นเป็น {count} สเต็ป",
   "sequencer-chord-import-option-name": "{name}, {numerals}: {chords}",
   "sequencer-chord-progression-name-pop-axis": "แกนป๊อป",
   "sequencer-chord-import-play": "เล่น",

@@ -104,6 +104,16 @@ describe("importChordProgression", () => {
     ).toBe(true)
   })
 
+  it("an empty selected step gets the first chord, not left as a gap the grid shows as a rest", () => {
+    const before = withNotes(sixteen(), { 0: [50], 1: [51] })
+    expect(chordPlacement(before, [3])).toEqual({ at: 3, removed: [] })
+    const patch = importChordProgression(before, { ...OPTIONS, selection: [3] })
+    expect(patch.steps[3].notes).toHaveLength(3)
+    expect(patch.steps[3].state).toBe("normal")
+    expect(patch.steps[2]).toEqual(before.steps[2])
+    expect(patch.size).toBe(16)
+  })
+
   it("an empty run before content is filled, only the chords left over push it later", () => {
     const before = withNotes(sixteen(), { 0: [50], 2: [52] })
     const patch = importChordProgression(before, { ...OPTIONS, selection: [0] })
@@ -147,7 +157,10 @@ describe("importChordProgression", () => {
   })
 
   it("growing never reveals old notes on a hidden step", () => {
-    const hidden = withNotes({ ...sixteen(), size: 4 }, { 0: [60], 5: [72] })
+    const hidden = withNotes(
+      { ...sixteen(), size: 4 },
+      { 0: [60], 3: [63], 5: [72] },
+    )
     const patch = importChordProgression(hidden, { ...OPTIONS, selection: [3] })
     expect(patch.size).toBe(8)
     expect(patch.steps[9].notes).toEqual([72])

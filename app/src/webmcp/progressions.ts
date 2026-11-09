@@ -46,7 +46,7 @@ const IMPORT = object(
       "The key note, a note name without an octave, such as C#; the patch's tonic, or C, unless given",
     ),
     after_step: integer(
-      "The step it goes in after, from 1, later steps moving along. The step selected unless given",
+      "The step it goes in after, from 1; an empty one takes the first chord itself. The step selected unless given",
       1,
       MAX_STEPS,
     ),

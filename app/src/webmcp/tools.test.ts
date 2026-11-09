@@ -165,7 +165,9 @@ describe("chord progressions", () => {
   it("a caller naming a step gets an insert after it", async () => {
     const some = { ...createDefaultPatch(), size: 16 }
     some.steps = some.steps.map((step, index) =>
-      index === 0 || index === 4 ? { ...step, notes: [60] } : step,
+      index === 0 || index === 3 || index === 4
+        ? { ...step, notes: [60] }
+        : step,
     )
     start(some)
     const { steps } = await call("import_chord_progression", {

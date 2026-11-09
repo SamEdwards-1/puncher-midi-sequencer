@@ -24,11 +24,13 @@ import {
   useLocalization,
 } from "../../localize/useLocalization"
 import { scaleLabel, TONICS } from "../../theory/scales"
-import { Button } from "../ui/Button"
+import { Button, ToolbarButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { Dialog } from "../ui/Dialog"
+import { PlayIcon, StopIcon } from "../ui/mdi"
 import { Select } from "../ui/Select"
 import { Stepper } from "../ui/Stepper"
+import { Tooltip } from "../ui/Tooltip"
 import {
   ProgressionList,
   progressionNameKey,
@@ -133,6 +135,12 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
   const found = chordProgression(progression)
   const chords = found === undefined ? [] : progressionChords(found)
   const placement = chordPlacement(patch, selection)
+  const playLabel =
+    localized[
+      audition.running
+        ? "sequencer-chord-import-stop"
+        : "sequencer-chord-import-play"
+    ]
 
   const insert = () => {
     if (plan === null || !plan.fits) return
@@ -213,7 +221,7 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
         />
       </section>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-3">
           <ol
             className="m-0 flex min-w-0 flex-1 list-none flex-wrap gap-1 p-1"
             data-chord-strip
@@ -233,20 +241,25 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
               />
             ))}
           </ol>
-          <Button
-            type="button"
-            disabled={audition.disabled}
-            title={offReason}
-            onClick={audition.running ? audition.stop : audition.play}
-          >
-            <Localized
-              name={
-                audition.running
-                  ? "sequencer-chord-import-stop"
-                  : "sequencer-chord-import-play"
-              }
-            />
-          </Button>
+          {/* Play as the transport bar's compact one is: its icon alone, named
+              for screen readers; title carries why it's off while playing */}
+          <Tooltip content={offReason ?? playLabel}>
+            <ToolbarButton
+              type="button"
+              round
+              aria-label={playLabel}
+              active={audition.running}
+              stateInLabel
+              disabled={audition.disabled}
+              onClick={audition.running ? audition.stop : audition.play}
+            >
+              {audition.running ? (
+                <StopIcon size={16} />
+              ) : (
+                <PlayIcon size={16} />
+              )}
+            </ToolbarButton>
+          </Tooltip>
         </div>
         <output
           className="flex flex-col gap-[0.1rem] text-small text-fg-secondary"
@@ -271,14 +284,13 @@ export const ChordProgressionDialog: FC<{ onClose: () => void }> = ({
                       })}
                 </p>
               )}
-              {plan.fits && (
+              {/* never a line saying the sequence grows, by the user's call on #509 */}
+              {plan.fits && plan.size <= patch.size && (
                 <p className="m-0">
                   {format(
-                    plan.size > patch.size
-                      ? "sequencer-chord-import-grows"
-                      : plan.size < patch.size
-                        ? "sequencer-chord-import-shrinks"
-                        : "sequencer-chord-import-stays",
+                    plan.size < patch.size
+                      ? "sequencer-chord-import-shrinks"
+                      : "sequencer-chord-import-stays",
                     { count: plan.size },
                   )}
                 </p>
