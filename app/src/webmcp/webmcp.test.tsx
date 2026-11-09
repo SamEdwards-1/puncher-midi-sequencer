@@ -41,7 +41,7 @@ afterEach(() => {
   delete (document as { modelContext?: ModelContext }).modelContext
 })
 
-const TOOLS = 19
+const TOOLS = 21
 
 const show = async () => {
   const rootStore = new RootStore({
