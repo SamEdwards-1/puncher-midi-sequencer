@@ -116,7 +116,10 @@ export function usePatchEditor() {
         apply(importChordProgression(sequencerStore.patch, options))
         landGrid()
         track("chord_progression_import", {
-          progression: options.progression,
+          progression:
+            typeof options.progression === "string"
+              ? options.progression
+              : "custom",
         })
       },
       [apply, recorder, sequencerStore, landGrid],

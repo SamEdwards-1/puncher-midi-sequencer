@@ -44,6 +44,37 @@ const summary = () =>
   document.querySelector("[data-chord-summary]")?.textContent ?? ""
 
 describe("the chord progression dialog", () => {
+  it("inserts the edited custom order after visiting presets and undoes it together", async () => {
+    setup()
+    const before = rootStore.sequencerStore.patch
+    const dialog = await open()
+    await press(dialog, "Custom")
+    const insert = within(dialog).getByRole<HTMLButtonElement>("button", {
+      name: "Insert",
+    })
+    expect(insert.disabled).toBe(true)
+    await press(dialog, "Add C")
+    await press(dialog, "Add G")
+    await press(dialog, "Move earlier")
+    await press(dialog, "Presets")
+    await press(dialog, "Custom")
+    const names = () =>
+      Array.from(
+        dialog.querySelectorAll("[data-chord-name]"),
+        (el) => el.textContent,
+      )
+    expect(names()).toEqual(["G", "C"])
+    await press(dialog, "Remove")
+    expect(names()).toEqual(["C"])
+    await press(dialog, "Add Am")
+    await press(dialog, "Insert")
+    const after = rootStore.sequencerStore.patch
+    expect(after.steps[0].notes).toContain(60)
+    expect(after.steps[1].notes.map((note) => note % 12)).toContain(9)
+    act(() => rootStore.history.undo())
+    expect(rootStore.sequencerStore.patch).toEqual(before)
+  })
+
   it("import lands as one undo", async () => {
     setup((patch) => ({ ...patch, size: 2 }))
     const before = rootStore.sequencerStore.patch
