@@ -62,6 +62,11 @@ const setup = () => {
   const jobs: MidiExportRequest[] = []
   const packets: ArrayBuffer[] = []
   const receiver = new BatchPatchReceiver()
+  let dispatch = deferred<void>()
+  const waitForDispatch = async () => {
+    await dispatch.promise
+    dispatch = deferred<void>()
+  }
   const worker = {
     onmessage: null as
       | ((event: MessageEvent<MidiExportWireReply>) => void)
@@ -70,6 +75,7 @@ const setup = () => {
     onmessageerror: null as (() => void) | null,
     postMessage: vi.fn((packet: ArrayBuffer) => {
       packets.push(packet)
+      dispatch.resolve()
       const { patch, operation } = receiver.accept(packet)
       if (operation.kind !== "export") throw new Error("Expected export")
       jobs.push({
@@ -130,7 +136,17 @@ const setup = () => {
       },
     } as MessageEvent<MidiExportWireReply>)
   }
-  return { exporter, worker, stream, fileService, pick, jobs, packets, reply }
+  return {
+    exporter,
+    worker,
+    stream,
+    fileService,
+    pick,
+    jobs,
+    packets,
+    reply,
+    waitForDispatch,
+  }
 }
 
 describe("menu MIDI export worker", () => {
@@ -138,8 +154,7 @@ describe("menu MIDI export worker", () => {
     const s = setup()
     for (let i = 0; i < 2; i++) {
       const saved = s.exporter.save(s.fileService, "song.mid", request())
-      await Promise.resolve()
-      await Promise.resolve()
+      await s.waitForDispatch()
       expect(s.packets[i]).toBeInstanceOf(ArrayBuffer)
       expect(s.worker.postMessage.mock.calls[i][0]).toBe(s.packets[i])
       s.reply()
@@ -155,8 +170,7 @@ describe("menu MIDI export worker", () => {
     try {
       const s = setup()
       const saved = s.exporter.save(s.fileService, "song.mid", request())
-      await Promise.resolve()
-      await Promise.resolve()
+      await s.waitForDispatch()
       s.reply()
       await saved
       await vi.advanceTimersByTimeAsync(29_999)
@@ -204,8 +218,7 @@ describe("menu MIDI export worker", () => {
     job.patch.name = "changed while choosing"
     job.options.passes = 99
     picker.resolve(s.stream)
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     expect(s.jobs[0]).toEqual(original)
     s.reply()
     expect(await saved).toBe("kept.mid")
@@ -215,8 +228,7 @@ describe("menu MIDI export worker", () => {
     const s = setup()
     const saved = s.exporter.save(s.fileService, "song.mid", request())
     const rejected = expect(saved).rejects.toBeInstanceOf(MidiExportCancelled)
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     s.exporter.cancel()
     s.reply()
     await rejected
@@ -262,8 +274,7 @@ describe("menu MIDI export worker", () => {
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {})
     const saved = s.exporter.save(files, "download.mid", request())
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     expect(click).not.toHaveBeenCalled()
     s.reply()
     expect(await saved).toBe("download.mid")
@@ -288,8 +299,7 @@ describe("menu MIDI export worker", () => {
     const s = setup()
     const saved = s.exporter.save(s.fileService, "song.mid", request())
     const rejected = expect(saved).rejects.toThrow("Invalid MIDI export reply")
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     s.worker.onmessage?.({
       data: { kind: "done" },
     } as unknown as MessageEvent<MidiExportWireReply>)
@@ -298,56 +308,56 @@ describe("menu MIDI export worker", () => {
     expect(s.stream.abort).toHaveBeenCalledOnce()
   })
 
-  it("settles cancellation even while the file adapter is still opening its writable", async () => {
+  it("settles cancellation while the native writable is still opening", async () => {
     const s = setup()
-    const cleanup = deferred<void>()
-    vi.mocked(s.stream.abort).mockReturnValue(cleanup.promise)
-    const saved = s.exporter.save(s.fileService, "song.mid", request())
-    await Promise.resolve()
-    await Promise.resolve()
+    const opening = deferred<void>()
+    const opened = deferred<FileSystemWritableFileStream>()
+    const aborted = deferred<void>()
+    const handle = {
+      name: "song.mid",
+      createWritable() {
+        opening.resolve()
+        return opened.promise
+      },
+    } as FileSystemFileHandle
+    const files = new FileService({ showSaveFilePicker: async () => handle })
+    const saved = s.exporter.save(files, handle.name, request())
+    await s.waitForDispatch()
+    s.reply()
+    await opening.promise
     s.exporter.cancel()
-    const result = await Promise.race([
-      saved.then(
-        () => "saved",
-        () => "cancelled",
-      ),
-      new Promise<string>((resolve) =>
-        setTimeout(() => resolve("cleanup blocked cancellation"), 30),
-      ),
-    ])
-    cleanup.resolve()
-    expect(result).toBe("cancelled")
-    expect(s.stream.write).not.toHaveBeenCalled()
+    try {
+      await expect(saved).rejects.toBeInstanceOf(MidiExportCancelled)
+    } finally {
+      opened.resolve({
+        write: vi.fn().mockResolvedValue(undefined),
+        abort: () => {
+          aborted.resolve()
+          return Promise.resolve()
+        },
+      } as unknown as FileSystemWritableFileStream)
+    }
+    await aborted.promise
   })
 
   it("settles cancellation during failed-export cleanup instead of waiting for abort", async () => {
     const s = setup()
-    const cleanup = deferred<void>()
+    const abortStarted = deferred<void>()
+    const cleaned = deferred<void>()
     vi.mocked(s.stream.write).mockRejectedValue(new Error("write failed"))
-    vi.mocked(s.stream.abort).mockReturnValue(cleanup.promise)
+    vi.mocked(s.stream.abort).mockImplementation(() => {
+      abortStarted.resolve()
+      return cleaned.promise
+    })
     const saved = s.exporter.save(s.fileService, "song.mid", request())
-    const outcome = saved.then(
-      () => "saved",
-      (error) =>
-        error instanceof MidiExportCancelled ? "cancelled" : "failed",
-    )
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     s.reply()
-    await vi.waitFor(() => expect(s.stream.abort).toHaveBeenCalledOnce())
+    await abortStarted.promise
     s.exporter.cancel()
     try {
-      expect(
-        await Promise.race([
-          outcome,
-          new Promise<string>((resolve) =>
-            setTimeout(() => resolve("cleanup blocked cancellation"), 30),
-          ),
-        ]),
-      ).toBe("cancelled")
+      await expect(saved).rejects.toBeInstanceOf(MidiExportCancelled)
     } finally {
-      cleanup.resolve()
-      await outcome
+      cleaned.resolve()
     }
   })
 
@@ -372,8 +382,7 @@ describe("menu MIDI export worker", () => {
       vi.mocked(s.stream.write).mockRejectedValue(new Error("write failure"))
     const saved = s.exporter.save(s.fileService, "song.mid", request())
     const rejected = expect(saved).rejects.toThrow()
-    await Promise.resolve()
-    await Promise.resolve()
+    if (failure !== "start" && failure !== "post") await s.waitForDispatch()
     if (failure === "runtime")
       s.worker.onerror?.({
         preventDefault() {},
@@ -401,14 +410,12 @@ it("does not cache a caller patch mutated while the MIDI destination was pending
   const first = s.exporter.save(s.fileService, "first.mid", job)
   job.patch.voices[0].velocity = initialVelocity === 101 ? 102 : 101
   picker.resolve(s.stream)
-  await Promise.resolve()
-  await Promise.resolve()
+  await s.waitForDispatch()
   expect(s.jobs[0].patch.voices[0].velocity).toBe(initialVelocity)
   s.reply()
   await first
   const next = s.exporter.save(s.fileService, "next.mid", job)
-  await Promise.resolve()
-  await Promise.resolve()
+  await s.waitForDispatch()
   try {
     expect(s.jobs[1].patch.voices[0].velocity).toBe(
       job.patch.voices[0].velocity,
@@ -418,15 +425,13 @@ it("does not cache a caller patch mutated while the MIDI destination was pending
     job.patch.steps[0].notes[0] = 72
     job.patch.steps[0].envelopes[0].points[0].value = 99
     const nested = s.exporter.save(s.fileService, "nested.mid", job)
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     expect(s.jobs[2].patch.steps[0].notes[0]).toBe(72)
     expect(s.jobs[2].patch.steps[0].envelopes[0].points[0].value).toBe(99)
     s.reply()
     await nested
     const warm = s.exporter.save(s.fileService, "warm.mid", job)
-    await Promise.resolve()
-    await Promise.resolve()
+    await s.waitForDispatch()
     expect(decodeBinaryMessage(s.packets[3]).records).toHaveLength(1)
     s.reply()
     await warm
