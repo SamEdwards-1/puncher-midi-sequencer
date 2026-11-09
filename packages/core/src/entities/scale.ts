@@ -1,4 +1,4 @@
-import { MAX_NOTE_NUMBER, MIN_NOTE_NUMBER } from "./noteName"
+import { MAX_NOTE_NUMBER, MIN_NOTE_NUMBER, pitchClass } from "./noteName"
 
 /**
  * A patch's scale: its tonic as a pitch class, 0 for C to 11 for B; its
@@ -24,8 +24,6 @@ export interface ScaleJSON {
  */
 export type ScaleFit = "up" | "down" | "exclude" | "ignore"
 export const SCALE_FITS: ScaleFit[] = ["up", "down", "exclude", "ignore"]
-
-const pitchClass = (note: number) => ((note % 12) + 12) % 12
 
 export const inScale = (scale: ScaleJSON, note: number) =>
   scale.steps.includes(pitchClass(note - scale.tonic))

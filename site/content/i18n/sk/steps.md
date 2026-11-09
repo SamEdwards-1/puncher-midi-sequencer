@@ -33,6 +33,8 @@ Prázdny krok medzi krokmi s notami má namiesto čísla ikonu pomlčky. Mení s
 
 Hlavička ukazuje krok a noty; šípka vľavo zbalí editor na hlavičku alebo ho otvorí.
 
+Klaviatúra zvýrazní všetky tóny uložené v kroku, aj keď je ich hlas vypnutý alebo počet tónov prekračuje limit prehrávania. Tóny z rôznych oktáv zobrazí v jednej oktáve. Tón mimo vybranej stupnice označí červenou farbou a šikmou čiarou. Bodka označuje základný tón. Pod označením **Akord** sa zobrazí napríklad **Am** alebo **C/E**, ak je najnižším tónom E. Ak tóny netvoria známy akord, zobrazia sa ich názvy. Keď krok neobsahuje žiadne tóny, klaviatúra zosivie.
+
 **+ Pridať notu** umožní zadanie či krokovanie názvu. `G#5` určí výšku i oktávu, `D` ponechá oktávu. Transponujte notu alebo akord o poltón či oktávu. Kopírovať, Prilepiť, Vyčistiť sa týkajú vybraného kroku.
 
 **Noty na krok**, 1–4, obmedzí aktívne noty. Zníženie nadbytočné iba stlmí a zosivie; **Orezať na limit** ich odstráni.

@@ -10,6 +10,7 @@ describe("chordOfNotes", () => {
     ["augmented", [60, 64, 68], "Caug", 0],
     ["sus2", [62, 64, 69], "Dsus2", 2],
     ["sus4", [62, 67, 69], "Dsus4", 2],
+    ["neither root on the bass", [52, 55, 60, 69], "Am7/E", 9],
     ["6", [60, 64, 67, 69], "C6", 0],
     ["m6", [57, 60, 64, 66], "Am6", 9],
     ["7", [55, 59, 62, 65], "G7", 7],
@@ -26,15 +27,11 @@ describe("chordOfNotes", () => {
   })
 
   it("adds a bass that isn't the root after a slash", () => {
-    expect(chordOfNotes([64, 67, 72])?.name).toBe("C/E")
-    expect(chordOfNotes([64, 67, 72])?.root).toBe(0)
-  })
-
-  it("prefers the reading rooted on the lowest note when two fit", () => {
-    // C E G A is both C6 and Am7; so is a sus2 also a sus4
-    expect(chordOfNotes([57, 60, 64, 67])?.name).toBe("Am7")
-    expect(chordOfNotes([60, 64, 67, 69])?.name).toBe("C6")
-    expect(chordOfNotes([67, 69, 74])?.name).toBe("Gsus2")
+    expect(chordOfNotes([64, 67, 72])).toMatchObject({
+      name: "C/E",
+      root: 0,
+      bass: 4,
+    })
   })
 
   it("names notes that make no chord by their note names, from the lowest", () => {

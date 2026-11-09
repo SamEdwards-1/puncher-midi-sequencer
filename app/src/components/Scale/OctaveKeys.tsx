@@ -1,18 +1,16 @@
 // The one drawing of an octave of keyboard, shared by the key diagram
 // (ScaleKeys: a scale's keys) and the step editor's chord diagram (ChordKeys:
-// a step's notes, #521). Each says what is lit, outside and marked; this only
-// draws it, so the two stay the same keyboard. The lit fill is the accent,
-// held to 3:1 on the background by `app/src/theme/contrast.ts`.
+// a step's notes, #521). Both diagrams use the same key fills and scale markings.
 
+import { inScale, pitchClassName, ScaleJSON } from "@midiseq/core"
 import { FC, SVGAttributes } from "react"
+import { useFormat } from "../../localize/useLocalization"
 import { cn } from "../ui/cn"
 
 // a keyboard on its side, as beside a piano roll: the notes rise up it and
 // the black keys reach in from the left
 const WHITE_SIZE = 11
-const WHITE_LENGTH = 44
-// how wide the keyboard is, for laying out around it
-export const OCTAVE_KEYS_WIDTH = WHITE_LENGTH
+export const OCTAVE_KEYS_WIDTH = 44
 const BLACK_SIZE = 7
 const BLACK_LENGTH = 27
 
@@ -35,39 +33,39 @@ const LIT_FILL = "var(--midiseq-theme)"
 const OUTSIDE_FILL = "var(--midiseq-record)"
 
 /**
- * An octave of the keyboard, C at the bottom to B at the top, with the keys
- * `lit` says lit in the accent, those `outside` says in the error colour and
- * struck across, and `mark`'s key dotted. `muted` greys the whole keyboard,
+ * An octave of the keyboard, C at the bottom to B at the top. The given
+ * pitches are lit; those outside the declared scale use the error colour and
+ * a diagonal strike, and `mark`'s key is dotted. `muted` greys the keyboard,
  * kept in place so what sits beside it doesn't move. `label` is its
  * accessible name; other attributes go on the svg.
  */
 export const OctaveKeys: FC<
   {
-    lit: (pitch: number) => boolean
-    outside?: (pitch: number) => boolean
+    pitches: readonly number[]
+    declared: ScaleJSON | null
     mark: number | null
     muted: boolean
     label: string
   } & Omit<SVGAttributes<SVGSVGElement>, "role">
-> = ({
-  lit,
-  outside = () => false,
-  mark,
-  muted,
-  label,
-  className,
-  ...props
-}) => {
+> = ({ pitches, declared, mark, muted, label, className, ...props }) => {
+  const format = useFormat()
+  const outside =
+    declared === null
+      ? []
+      : pitches.filter((pitch) => !inScale(declared, pitch))
   // `y` is the key's top edge
   const key = (pitch: number, y: number, black: boolean) => {
     const size = black ? BLACK_SIZE : WHITE_SIZE
-    const length = black ? BLACK_LENGTH : WHITE_LENGTH
-    const isOutside = outside(pitch)
+    const length = black ? BLACK_LENGTH : OCTAVE_KEYS_WIDTH
+    const isOutside = outside.includes(pitch)
+    const isLit = pitches.includes(pitch)
+    const naturalFill = black ? BLACK_FILL : WHITE_FILL
+    const fill = isOutside ? OUTSIDE_FILL : isLit ? LIT_FILL : naturalFill
     return (
       <g
         key={pitch}
         data-pitch={pitch}
-        data-lit={lit(pitch)}
+        data-lit={isLit}
         data-outside={isOutside || undefined}
       >
         <rect
@@ -76,15 +74,7 @@ export const OctaveKeys: FC<
           width={length - 1}
           height={size - 1}
           rx={1.5}
-          fill={
-            isOutside
-              ? OUTSIDE_FILL
-              : lit(pitch)
-                ? LIT_FILL
-                : black
-                  ? BLACK_FILL
-                  : WHITE_FILL
-          }
+          fill={fill}
           stroke="var(--midiseq-piano-edge)"
         />
         {/* a key lit outside is struck across too, so it isn't told from
@@ -121,8 +111,15 @@ export const OctaveKeys: FC<
     <svg
       data-muted={muted || undefined}
       role="img"
-      aria-label={label}
-      width={WHITE_LENGTH}
+      aria-label={
+        outside.length
+          ? format("sequencer-scale-keys-outside", {
+              keys: label,
+              outside: outside.map(pitchClassName).join(" "),
+            })
+          : label
+      }
+      width={OCTAVE_KEYS_WIDTH}
       height={HEIGHT}
       className={cn(
         "block flex-none select-none",

@@ -11,7 +11,7 @@ Réglez tonique et gamme dans la ligne du séquenceur au-dessus de la grille. La
 
 L’éditeur marque les notes hors gamme en rouge sans changer les notes saisies ; chaque voix les ajuste en jouant. Le clavier de l’éditeur d’enveloppes indique aussi les touches de la gamme.
 
-Sur ordinateur, un second clavier sous le nom de la séquence, à gauche de la grille, éclaire toutes les classes de hauteur utilisées : la gamme propre à la séquence. Les notes hors de la gamme réglée sont rouges.
+Sur ordinateur, un clavier sous le nom de la séquence, à gauche de la grille, éclaire toutes les classes de hauteur utilisées : la gamme propre à la séquence. Les notes hors de la gamme réglée sont rouges.
 
 ## Ajuster les notes à la gamme {#scale-fit}
 
