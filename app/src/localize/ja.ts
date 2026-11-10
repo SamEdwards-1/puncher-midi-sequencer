@@ -455,6 +455,7 @@ const ja: Translation = {
   "sequencer-chord-builder-later": "後ろへ移動",
   "sequencer-chord-builder-empty": "パレットから最初のコードを選んでください。",
   "sequencer-chord-import-title": "コード進行を挿入",
+  "sequencer-chord-progression": "コード進行",
   "sequencer-chord-import-progression": "進行",
   "sequencer-chord-import-key": "キー",
   "sequencer-chord-import-voicing": "ボイシング",

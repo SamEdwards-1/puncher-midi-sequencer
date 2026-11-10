@@ -453,6 +453,7 @@ const ko: Translation = {
   "sequencer-chord-builder-empty":
     "팔레트에서 코드를 선택해 진행을 시작하세요.",
   "sequencer-chord-import-title": "코드 진행 삽입",
+  "sequencer-chord-progression": "코드 진행",
   "sequencer-chord-import-progression": "진행",
   "sequencer-chord-import-key": "키",
   "sequencer-chord-import-voicing": "보이싱",

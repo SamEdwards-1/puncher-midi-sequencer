@@ -465,6 +465,7 @@ const sk: Translation = {
   "sequencer-chord-builder-later": "Posunúť neskôr",
   "sequencer-chord-builder-empty": "Vyberte prvý akord postupu z palety.",
   "sequencer-chord-import-title": "Vložiť akordický postup",
+  "sequencer-chord-progression": "Akordický postup",
   "sequencer-chord-import-progression": "Postup",
   "sequencer-chord-import-key": "Tónina",
   "sequencer-chord-import-voicing": "Voicing",

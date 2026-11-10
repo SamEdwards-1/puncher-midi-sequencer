@@ -442,6 +442,7 @@ const th: Translation = {
   "sequencer-chord-builder-later": "เลื่อนไปถัดไป",
   "sequencer-chord-builder-empty": "เลือกคอร์ดจากชุดคอร์ดเพื่อเริ่มทางเดินคอร์ด",
   "sequencer-chord-import-title": "แทรกทางเดินคอร์ด",
+  "sequencer-chord-progression": "ทางเดินคอร์ด",
   "sequencer-chord-import-progression": "ทางเดินคอร์ด",
   "sequencer-chord-import-key": "คีย์",
   "sequencer-chord-import-voicing": "การวางเสียง",

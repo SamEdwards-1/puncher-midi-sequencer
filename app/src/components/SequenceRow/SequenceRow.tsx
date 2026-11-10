@@ -93,10 +93,11 @@ const Pair: FC<{ joined: boolean; children: ReactNode }> = ({
  * envelopes' colour while one drives it. `end`, when given, closes the
  * strip at its far right, after ⋯.
  */
-export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
-  className,
-  end,
-}) => {
+export const SequenceRow: FC<{
+  className?: string
+  chordButton?: ReactNode
+  end?: ReactNode
+}> = ({ className, chordButton, end }) => {
   const { settings, detected, best, detect } = useSequencerSettings()
   const { editSequencer, editScale } = usePatchEditor()
   const localized = useLocalization()
@@ -378,6 +379,12 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
           {control(name, false)}
         </div>
       ))}
+
+      {chordButton && (
+        <StripRow label={localized["sequencer-chord-progression"]}>
+          {chordButton}
+        </StripRow>
+      )}
 
       {/* ⋯ at the end of the line, while it holds any */}
       {folded > 0 && (

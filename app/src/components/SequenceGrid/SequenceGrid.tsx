@@ -42,7 +42,6 @@ import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary, SUMMARY_ACTION } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
-import { StripRow } from "../Strip/Strip"
 import { IconButton } from "../ui/Button"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
@@ -842,11 +841,7 @@ export const SequenceGrid: FC<{
       aria-label={chordLabel}
       title={chordLabel}
       aria-haspopup="dialog"
-      className={
-        sequenceRow
-          ? "ds-field-button h-[var(--midiseq-control-height,1.7rem)]! w-full"
-          : SUMMARY_ACTION
-      }
+      className={sequenceRow ? "ds-field-button self-start" : SUMMARY_ACTION}
       onClick={() => setInsertingChords(true)}
     >
       <svg
@@ -985,18 +980,7 @@ export const SequenceGrid: FC<{
           className="sticky top-0 z-20 bg-background after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1.5 after:bg-[linear-gradient(to_bottom,rgb(0_0_0/0.3),transparent)] after:content-['']"
         >
           {sequenceRow ? (
-            <SequenceRow
-              end={
-                <div className="flex items-end gap-strip">
-                  <StripRow
-                    label={localized["sequencer-chord-import-progression"]}
-                  >
-                    {chordButton}
-                  </StripRow>
-                  {toolbarStep}
-                </div>
-              }
-            />
+            <SequenceRow chordButton={chordButton} end={toolbarStep} />
           ) : (
             <SequenceSummary end={chordButton} />
           )}

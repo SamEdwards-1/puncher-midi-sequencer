@@ -437,6 +437,7 @@ const zhHans: Translation = {
   "sequencer-chord-builder-later": "向后移动",
   "sequencer-chord-builder-empty": "从和弦面板选择一个和弦来开始编排。",
   "sequencer-chord-import-title": "插入和弦进行",
+  "sequencer-chord-progression": "和弦进行",
   "sequencer-chord-import-progression": "进行",
   "sequencer-chord-import-key": "调",
   "sequencer-chord-import-voicing": "配位",

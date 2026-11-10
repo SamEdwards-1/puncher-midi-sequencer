@@ -461,6 +461,7 @@ const en = {
   "sequencer-chord-builder-empty":
     "Choose a chord from the palette to start your progression.",
   "sequencer-chord-import-title": "Insert chord progression",
+  "sequencer-chord-progression": "Chord progression",
   "sequencer-chord-import-progression": "Progression",
   "sequencer-chord-import-key": "Key",
   "sequencer-chord-import-voicing": "Voicing",

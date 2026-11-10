@@ -453,6 +453,7 @@ const fa: Translation = {
   "sequencer-chord-builder-empty":
     "برای شروع توالی، یک آکورد از پالت انتخاب کنید.",
   "sequencer-chord-import-title": "درج توالی آکورد",
+  "sequencer-chord-progression": "توالی آکورد",
   "sequencer-chord-import-progression": "توالی",
   "sequencer-chord-import-key": "کلید",
   "sequencer-chord-import-voicing": "چیدمان",

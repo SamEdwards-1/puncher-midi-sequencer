@@ -465,6 +465,7 @@ const fr: Translation = {
   "sequencer-chord-builder-empty":
     "Choisissez un accord dans la palette pour commencer votre progression.",
   "sequencer-chord-import-title": "Insérer une progression d'accords",
+  "sequencer-chord-progression": "Progression d'accords",
   "sequencer-chord-import-progression": "Progression",
   "sequencer-chord-import-key": "Tonalité",
   "sequencer-chord-import-voicing": "Voicing",
