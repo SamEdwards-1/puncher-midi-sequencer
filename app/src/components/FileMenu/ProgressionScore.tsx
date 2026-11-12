@@ -30,9 +30,9 @@ export const ProgressionScore: FC<{
   const pitches = [...new Set(plan.steps.flatMap((step) => step.notes))].sort(
     (a, b) => b - a,
   )
-  const y = (pitch: number) => 17 + pitches.indexOf(pitch) * 17
+  const y = (pitch: number) =>
+    `${(100 * (pitches.indexOf(pitch) + 1)) / (pitches.length + 1)}%`
   const x = (index: number) => `${(100 * (index + 0.5)) / plan.steps.length}%`
-  const height = 17 * (pitches.length + 1)
   return (
     <div ref={viewport} className="score-scroll" dir="ltr">
       <div
@@ -76,7 +76,6 @@ export const ProgressionScore: FC<{
                 `${step.name}: ${step.notes.map(noteNumberToName).join(", ")}`,
             )
             .join("; ")}
-          style={{ height: `${height}px` }}
         >
           {pitches.map((pitch) => (
             <line
