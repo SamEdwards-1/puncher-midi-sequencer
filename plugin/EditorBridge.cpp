@@ -42,6 +42,9 @@ const char* const kCapabilities[] = {
   // #516: each voice can also go to a MIDI port already on the computer
   // (`voicePort`, `refreshVoicePorts`), and native pushes `voicePorts`
   "voicePorts",
+  // #569: the instance keeps its own theme (`theme`, `ready.theme`), saved
+  // in its state (StateChunk.h 'THEM')
+  "instanceTheme",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -61,6 +64,16 @@ bool IsIndex(const Json& v, uint64_t below) { return IsCount(v) && Count(v) < be
 bool IsFiniteNumber(const Json& v)
 {
   return v.is_number() && std::isfinite(v.get<double>());
+}
+
+// The saved theme choice (#569) as `ready.theme` and the `theme` push carry
+// it: the object, or null for none (or for text that isn't one, which only a
+// hand-made chunk could hold: the editor then starts as a new instance).
+Json ThemeJson(const std::string& text)
+{
+  if (text.empty()) return Json();
+  Json theme = Json::parse(text, nullptr, false);
+  return theme.is_object() ? theme : Json();
 }
 
 /**
@@ -443,6 +456,7 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   // #464: so a voice output's editor opens as one, with no main editor first
   ready["outputs"] = OutputsJson();
   ready["voicePorts"] = VoicePortsJson();  // #516
+  ready["theme"] = ThemeJson(mTheme);    // #569: null when none is saved
   out.push_back(Dump(ready));
 }
 
@@ -801,6 +815,21 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     mVoicePortRequest = {static_cast<int>(Count(*voice)), port->is_null() ? std::string() : port->get<std::string>()};
     mVoicePortPending = true;
     mCounters.accepted++;
+    out.push_back(Ack(requestId));
+  }
+  else if (type == "theme")
+  {
+    // #569: the instance's theme choice, kept as the editor sent it (it
+    // makes a saved one whole, so a newer editor's fields round-trip)
+    const Json* theme = field("theme");
+    std::string text = theme && theme->is_object() ? Dump(*theme) : std::string();
+    if (text.empty() || text.size() > kMaxThemeBytes)
+    {
+      Reject(requestId, "malformed", "theme needs an object of at most 1024 bytes", out);
+      return;
+    }
+    mTheme = std::move(text);
+    mCounters.accepted++;  // PuncherDev republishes the saved state
     out.push_back(Ack(requestId));
   }
   else if (type == "refreshVoicePorts")
@@ -1255,6 +1284,7 @@ SavedState EditorBridge::Save() const
   // The engine belongs to EngineRunner on the process thread (#427): the
   // runtime is the copy ServiceRuntime last took from a lent, stopped engine.
   state.runtime = mRuntime;
+  state.theme = mTheme;  // #569
   return state;
 }
 
@@ -1315,6 +1345,19 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
   // createPluginStore; then the restored controls (#430: host parameters).
   if (mConnected && restore.hasDocument) out.push_back(PatchMessage());
   if (mConnected) out.push_back(ControlsMessage());
+  // #569: a chunk without a theme clears it, so an open editor takes the
+  // default a new instance would (and sends it back as this instance's)
+  if (restore.theme != mTheme)
+  {
+    mTheme = std::move(restore.theme);
+    if (mConnected)
+    {
+      Json m = Json::object();
+      m["type"] = "theme";
+      m["theme"] = ThemeJson(mTheme);
+      out.push_back(Dump(m));
+    }
+  }
   return true;
 }
 

@@ -725,6 +725,101 @@ static void a_saved_session_reloads_every_parameter_where_the_editor_left_it(con
         "a saved session reloads every parameter, and a restore is no editor gesture");
 }
 
+// #569: each instance keeps its own theme, as every Puncher in a host shares
+// one WebView2 local storage
+static void each_instances_theme_comes_back_with_it_and_a_chunk_without_one_loads(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  const Json light = {{"mode", "light"}, {"dark", "dark"}, {"light", "light"}};
+  EditorBridge editing;
+  Json ready = Hello(editing);
+  Check(ready.contains("theme") && ready["theme"].is_null(), "a new instance's ready says no theme is saved");
+  std::vector<std::string> out;
+  editing.Receive({{"type", "theme"}, {"session", ready["session"]}, {"requestId", 1}, {"theme", light}}, out);
+  Check(out.size() == 1 && Json::parse(out[0], nullptr, false).value("type", "") == "ack",
+        "the editor's theme is accepted");
+  editing.Receive({{"type", "theme"}, {"session", ready["session"]}, {"requestId", 2}, {"theme", "light"}}, out);
+  editing.Receive({{"type", "theme"},
+                   {"session", ready["session"]},
+                   {"requestId", 3},
+                   {"theme", {{"mode", std::string(kMaxThemeBytes, 'x')}}}},
+                  out);
+  Check(out.size() == 3 && Json::parse(out[1], nullptr, false).value("code", "") == "malformed" &&
+          Json::parse(out[2], nullptr, false).value("code", "") == "malformed" &&
+          Json::parse(editing.Theme(), nullptr, false) == light,
+        "a theme that isn't an object, or is over the bound, is refused and changes nothing");
+
+  // the set saved and reopened: a new instance restores it, no editor open
+  SavedState saved = editing.Save();
+  saved.document = DocumentText(demo["patch"]);
+  saved.patchVersion = MIDISEQ_FILE_VERSION;
+  EditorBridge restored;
+  PreparedRestore prepared;
+  out.clear();
+  Check(Restored(saved, prepared) && restored.Restore(prepared, out) && out.empty() &&
+          Hello(restored)["theme"] == light,
+        "the theme comes back with the instance, and the next editor opens on it");
+  Check(EncodeStateChunk(restored.Save()) == EncodeStateChunk(saved), "a duplicated instance saves the same theme");
+
+  // a theme this build lacks still loads: the editor makes it whole
+  SavedState gone = Sample(demo["patch"]);
+  gone.theme = R"({"mode":"dark","dark":"a-studio-theme-since-removed"})";
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(gone), back, error) && back.theme == gone.theme && Same(gone, back),
+        "a chunk naming a theme this build lacks loads, the theme as it was saved");
+
+  // a chunk from before #569 (or never themed) has no section and loads
+  const std::vector<uint8_t> plain = EncodeStateChunk(Sample(demo["patch"]));
+  const uint8_t tag[4] = {'T', 'H', 'E', 'M'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end() && Decodes(plain, back, error) &&
+          back.theme.empty(),
+        "no theme writes no section, and a chunk without one loads with none");
+  SavedState tooLong = Sample(demo["patch"]);
+  tooLong.theme = std::string(kMaxThemeBytes + 1, ' ');
+  Check(!Decodes(EncodeStateChunk(tooLong), back, error), "a theme section past the bound is refused");
+
+  // an open editor follows a restore that changes the theme; one without a
+  // theme clears it, so the editor takes the default a new instance would
+  EditorBridge open;
+  Hello(open);
+  gone.runtime.clear();  // Sample's stand-in runtime isn't one PrepareRestore takes
+  SavedState unthemedState = Sample(demo["patch"]);
+  unthemedState.runtime.clear();
+  PreparedRestore themed;
+  out.clear();
+  Check(Restored(gone, themed) && open.Restore(themed, out) && out.size() == 3 &&
+          Json::parse(out[2], nullptr, false).value("type", "") == "theme" &&
+          Json::parse(out[2], nullptr, false)["theme"]["dark"] == "a-studio-theme-since-removed",
+        "a restore while the editor is open pushes it the restored theme");
+  PreparedRestore unthemed;
+  out.clear();
+  Check(Restored(unthemedState, unthemed) && open.Restore(unthemed, out) && out.size() == 3 &&
+          Json::parse(out[2], nullptr, false)["theme"].is_null() && open.Theme().empty(),
+        "a restore without a theme clears it, and tells the open editor");
+}
+
+// #454: the editor reopens at the size the host last gave it
+static void the_editor_size_comes_back_and_a_malformed_one_is_refused(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.editorWidth = 1500;
+  saved.editorHeight = 900;
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.editorWidth == 1500 && back.editorHeight == 900 &&
+          Same(saved, back),
+        "the editor size comes back beside the rest");
+  const std::vector<uint8_t> plain = EncodeStateChunk(Sample(Case(documents, "demo")["patch"]));
+  const uint8_t tag[4] = {'W', 'S', 'I', 'Z'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end() && Decodes(plain, back, error) &&
+          back.editorWidth == 0 && back.editorHeight == 0,
+        "the default size writes no section, and a chunk without one loads at the default");
+  SavedState huge = saved;
+  huge.editorWidth = kMaxEditorSide + 1;
+  Check(!Decodes(EncodeStateChunk(huge), back, error), "an editor size past the bound is refused");
+}
+
 int main()
 {
   const Json documents = Documents();
@@ -756,6 +851,8 @@ int main()
   a_session_saved_before_a_parameter_existed_keeps_its_control_value(documents);
   a_parameter_id_from_a_newer_build_is_skipped_not_misread(documents);
   a_saved_session_reloads_every_parameter_where_the_editor_left_it(documents);
+  each_instances_theme_comes_back_with_it_and_a_chunk_without_one_loads(documents);
+  the_editor_size_comes_back_and_a_malformed_one_is_refused(documents);
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }

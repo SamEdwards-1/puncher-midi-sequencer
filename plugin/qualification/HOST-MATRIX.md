@@ -619,6 +619,10 @@ arrives. Save the set. Run `report` after every row.
 - **Expect:** the layout rearranges to fit (a phone-style layout below about
   640 px wide); nothing is cut off or blank.
 - **Record:** does Live let you resize the window at all?
+- **Then (#454):** leave it at a size you'll recognise, close the editor and
+  reopen it; then save the set, quit Live and reopen the set.
+- **Expect:** the editor reopens at the size you left it each time, not
+  1024×720. A second Puncher keeps its own size.
 
 #### E5: 150 % display scaling. Source: live11 §14.5. Status: awaiting user pass
 - **Steps:** set Windows display scaling to 150 % (**Settings › System ›
@@ -638,6 +642,12 @@ arrives. Save the set. Run `report` after every row.
 - **Steps:** add a second Puncher on another MIDI track and open both
   editors.
 - **Expect:** an edit in one doesn't appear in the other.
+- **Then (#569):** in each editor pick a different theme (**Settings ›
+  Theme**), with both editors open. Save the set, quit Live and
+  reopen it; duplicate one Puncher's track; add a third Puncher.
+- **Expect:** each Puncher keeps its own theme while the other's changes, and
+  after reopening; the duplicate starts with its original's theme and can be
+  changed on its own; the new one starts with the theme last picked.
 
 #### L10: where the editor stores its browser data. Source: live11 §12. Status: awaiting user pass
 - **Steps:** run, in PowerShell:

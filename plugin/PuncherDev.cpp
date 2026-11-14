@@ -879,6 +879,20 @@ void PuncherDev::ApplyPendingRestore()
     mVoicePortChanges++;
   }
   ServiceVoicePorts();
+  // #454: the saved size (or the default) for the editor's next opening. An
+  // open window keeps the size it has: it is what the user sees, so it is
+  // what the next save holds.
+  if (mWebViewsOpen == 0)
+  {
+    int w = restore->editorWidth ? restore->editorWidth : PLUG_WIDTH;
+    int h = restore->editorHeight ? restore->editorHeight : PLUG_HEIGHT;
+    ConstrainEditorResize(w, h);
+    if (w != GetEditorWidth() || h != GetEditorHeight())
+    {
+      SetEditorSize(w, h);
+      mEditorSizeChanges++;
+    }
+  }
   PublishSavedState();
 }
 
@@ -890,8 +904,10 @@ void PuncherDev::PublishSavedState()
   if (mPublishedOnce && mBridge.Revision() == mPublishedRevision &&
       c.accepted == mPublishedAccepted && c.restores == mPublishedRestores &&
       mBridge.RuntimeChanges() == mPublishedRuntime && c.hostChanges == mPublishedHostChanges &&
-      mRoleChanges == mPublishedRoleChanges && mVoicePortChanges == mPublishedVoicePortChanges)
+      mRoleChanges == mPublishedRoleChanges && mVoicePortChanges == mPublishedVoicePortChanges &&
+      mEditorSizeChanges == mPublishedEditorSizeChanges)
     return;
+  mPublishedEditorSizeChanges = mEditorSizeChanges;
   mPublishedVoicePortChanges = mVoicePortChanges;
   mPublishedRoleChanges = mRoleChanges;
   mPublishedHostChanges = c.hostChanges;
@@ -905,6 +921,12 @@ void PuncherDev::PublishSavedState()
   state.outputMain = static_cast<uint32_t>(state.voiceOutput ? mOutputLink.main : 0);
   state.outputVoice = static_cast<uint8_t>(state.voiceOutput ? mOutputLink.voice : 0);
   for (int v = 0; v < puncher::VoicePorts::kVoices; v++) state.voicePorts[v] = mVoicePorts.Ports()[v];
+  // #454: only a size the host changed; the default writes no section
+  if (GetEditorWidth() != PLUG_WIDTH || GetEditorHeight() != PLUG_HEIGHT)
+  {
+    state.editorWidth = static_cast<uint16_t>(GetEditorWidth());
+    state.editorHeight = static_cast<uint16_t>(GetEditorHeight());
+  }
   SyncVoiceChannels();  // every change of the patch comes through here
   // a main's voice outputs play its document (#464); unchanged, nothing is sent
   if (mMainOwner)
@@ -937,6 +959,22 @@ void PuncherDev::OnUIClose()
 {
   mEditorOpen = false;
   Plugin::OnUIClose();
+}
+
+void PuncherDev::OnParentWindowResize(int width, int height)
+{
+  // The pinned iPlug2's WebViewEditorDelegate resizes the webview here but
+  // never records the size (EditorResizeFromUI with no platform resize
+  // returns early), so VST3 getSize reported 1024x720 on every reopen
+  // (#454, Live 11 L9 E4). Record it, within config.h's limits; the next
+  // idle tick saves it (OnIdle republishes only after a change).
+  Plugin::OnParentWindowResize(width, height);
+  int w = width;
+  int h = height;
+  ConstrainEditorResize(w, h);
+  if (w == GetEditorWidth() && h == GetEditorHeight()) return;
+  SetEditorSize(w, h);
+  mEditorSizeChanges++;
 }
 
 void* PuncherDev::OpenWindow(void* pParent)
@@ -1097,6 +1135,8 @@ void PuncherDev::OnIdle()
   // the saved runtime: an export from the engine the runner lends while
   // the host is stopped, then what a getState saves (#429)
   if (mBridge.ServiceRuntime()) PublishSavedState();
+  // #454: a resize, saved at most once a tick however fast the host sends them
+  if (mEditorSizeChanges != mPublishedEditorSizeChanges) PublishSavedState();
   {
     // host automation into the controls, the editor and the saved state
     std::vector<std::string> controls;

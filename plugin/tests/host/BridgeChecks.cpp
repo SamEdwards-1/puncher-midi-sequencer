@@ -1256,6 +1256,14 @@ std::vector<uint8_t> RunStressChecks(VST3::Hosting::Module& module, HostApplicat
       lockstep.Run(1);
       Pump();
     }
+    // #454: a host resize is what the editor reopens at, and is saved (WSIZ:
+    // u16 width, u16 height). 900 x 640, inside config.h's limits.
+    ViewRect resized(0, 0, 900, 640);
+    Check(view && view->onSize(&resized) == kResultTrue, "size: the host resizes A's editor");
+    PumpUntil([] { return false; }, 300);  // an idle tick republishes the state
+    const std::vector<uint8_t> sized = SaveState(a);
+    Check(ChunkSection(sized, "WSIZ") == std::vector<uint8_t>{0x84, 0x03, 0x80, 0x02},
+          "size: getState saves the editor's new size (WSIZ 900 x 640)");
     if (view)
     {
       view->removed();
@@ -1265,6 +1273,24 @@ std::vector<uint8_t> RunStressChecks(VST3::Hosting::Module& module, HostApplicat
     auto closed = Status(host, a);
     Check(closed["webviewsOpen"] == 0 && closed["connected"] == 0 && ChildWindows(parent) == 0,
           "stress: closing the recovered editor leaves no webview, session or child window");
+    const auto askedSize = [](Instance& inst) {
+      IPlugView* next = inst.controller->createView(ViewType::kEditor);
+      ViewRect rect;
+      const bool ok = next && next->getSize(&rect) == kResultOk;
+      if (next) next->release();
+      return ok ? std::make_pair(rect.getWidth(), rect.getHeight()) : std::make_pair(0, 0);
+    };
+    Check(askedSize(a) == std::make_pair(900, 640), "size: reopened, A's editor asks for the size it was left at");
+    // a project reopened: a fresh instance restores the size; a chunk
+    // without one (saved before the resize) loads at the default
+    Instance c;
+    const bool made = Create(module, host, c);
+    Check(made && LoadState(c, sized) && askedSize(c) == std::make_pair(900, 640),
+          "size: a restored instance's editor opens at the saved size");
+    Check(made && ChunkSection(saved, "WSIZ").empty() && LoadState(c, saved) &&
+            askedSize(c) == std::make_pair(1024, 720),
+          "size: a chunk without one restores the default size");
+    if (made) Destroy(c);
     DestroyWindow(parent);
     std::printf("stall lockstep: %d blocks, %d with MIDI, %d diverged\n", lockstep.blocks, lockstep.events,
                 lockstep.diverged);

@@ -70,6 +70,13 @@
  *   `refreshVoicePorts` (when its settings open); native acks, then pushes
  *   `voicePorts` (also in `ready`) when the choices or the ports change. Not
  *   the #464 "voice output", an instance's role: the two are unrelated.
+ * - Instance theme (#569, plugin/StateChunk.h 'THEM'): with "instanceTheme",
+ *   each instance keeps its own theme choice in its saved state, as every
+ *   Puncher in a host shares one WebView2 local storage. `ready.theme` is
+ *   the saved choice (null: none saved yet); the editor sends `theme` on
+ *   every change, and native pushes `theme` when a restore changed it while
+ *   the editor is open. Native keeps the object as is (at most
+ *   THEME_MAX_BYTES of JSON), so the editor makes it whole (themeChoiceFrom).
  * - Instruments: a patch's `voice.program` is the voice's instrument for
  *   auditions (#466) and round-trips with the browser app. The plugin emits
  *   no program or bank changes as MIDI for it (issue #425).
@@ -83,6 +90,7 @@ import {
   type StepIndex,
   type VoiceIndex,
 } from "@midiseq/core"
+import type { ThemeChoice } from "../theme/Theme"
 
 /** Bumped on any incompatible message change; native and editor must agree. */
 export const BRIDGE_PROTOCOL = 1
@@ -137,6 +145,8 @@ export type BridgeCapability =
   | "ownPlay"
   /** `voicePort`, `refreshVoicePorts` and `voicePorts` (#516) */
   | "voicePorts"
+  /** `theme`, and `ready.theme`: the instance's own theme (#569) */
+  | "instanceTheme"
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -224,6 +234,8 @@ export type EditorMessage =
   | { type: "voicePort"; voice: VoiceIndex; port: string | null }
   /** asks native to read the computer's MIDI output ports again (#516) */
   | { type: "refreshVoicePorts" }
+  /** this instance's theme choice, saved with it (#569) */
+  | { type: "theme"; theme: ThemeChoice }
 
 export type OutputRole = "main" | "voiceOutput"
 /** A voice output's link: playing, its main gone (or never there), or its
@@ -260,6 +272,8 @@ export interface VoicePortsInfo {
 export const DRAG_MAX_MIDI_BYTES = 1024 * 1024
 /** A `dragMidi` name's most UTF-8 bytes (EditorBridge.h kMaxDragNameBytes). */
 export const DRAG_MAX_NAME_BYTES = 120
+/** A `theme` choice's most UTF-8 bytes of JSON (EditorBridge.h kMaxThemeBytes). */
+export const THEME_MAX_BYTES = 1024
 
 const DRAG_EXTENSION = ".mid"
 // what Windows refuses in a file name: <>:"/\|?* and the controls
@@ -379,6 +393,9 @@ export interface ReadyMessage {
   outputs?: OutputsInfo
   /** the MIDI ports and each voice's (#516; absent without "voicePorts") */
   voicePorts?: VoicePortsInfo
+  /** the instance's saved theme choice, as the editor sent it; null when
+   * none is saved (#569; absent without "instanceTheme") */
+  theme?: Record<string, unknown> | null
 }
 
 export type NativeMessage =
@@ -432,6 +449,8 @@ export type NativeMessage =
   | { type: "outputs"; outputs: OutputsInfo }
   /** the computer's MIDI ports or a voice's choice changed (#516) */
   | { type: "voicePorts"; ports: VoicePortsInfo }
+  /** a restore changed the instance's theme (#569); null: none saved */
+  | { type: "theme"; theme: Record<string, unknown> | null }
   | {
       type: "error"
       requestId: number | null
@@ -595,7 +614,8 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
             isCount(m.recording.target) &&
             m.recording.target <= 63)) &&
         (m.outputs === undefined || isOutputs(m.outputs)) &&
-        (m.voicePorts === undefined || isVoicePorts(m.voicePorts))
+        (m.voicePorts === undefined || isVoicePorts(m.voicePorts)) &&
+        (m.theme === undefined || m.theme === null || isObject(m.theme))
         ? (m as unknown as ReadyMessage)
         : null
     case "ack":
@@ -647,6 +667,10 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
       return isOutputs(m.outputs) ? (m as unknown as NativeMessage) : null
     case "voicePorts":
       return isVoicePorts(m.ports) ? (m as unknown as NativeMessage) : null
+    case "theme":
+      return m.theme === null || isObject(m.theme)
+        ? (m as unknown as NativeMessage)
+        : null
     case "error":
       return (m.requestId === null || isCount(m.requestId)) &&
         typeof m.code === "string" &&

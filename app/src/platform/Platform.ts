@@ -29,6 +29,7 @@ import type { RecentFilesStore } from "../stores/RecentFilesStore"
 import type { SequencerStore } from "../stores/SequencerStore"
 import type { SoundFontStore } from "../stores/SoundFontStore"
 import type { SynthStore } from "../stores/SynthStore"
+import type { ThemeChoice } from "../theme/Theme"
 
 export type PlatformKind = "browser" | "plugin"
 
@@ -81,6 +82,19 @@ export type Player = Pick<
   | "panic"
   | "dispose"
 >
+
+/**
+ * A theme choice kept somewhere other than the shared local storage key
+ * (AppPlatform.theme), in the shape React's useSyncExternalStore reads.
+ */
+export interface ThemeSource {
+  /** the choice, made whole (themeChoiceFrom); the same object until it changes */
+  readonly get: () => ThemeChoice
+  /** keeps `choice` and tells every listener */
+  readonly set: (choice: ThemeChoice) => void
+  /** calls `listener` after each change; returns the unsubscribe */
+  readonly subscribe: (listener: () => void) => () => void
+}
 
 /** What a platform's player is built from. */
 export interface PlayerDeps {
@@ -150,6 +164,13 @@ export interface AppPlatform {
    * state (the plugin: native state chunks are authoritative).
    */
   createAutoSave(host: PlatformHost): AutoSaveService | null
+  /**
+   * Where the theme choice is kept (#569). Undefined: the `midiseq.theme`
+   * local storage key every page of the origin shares (hooks/useSettings).
+   * The plug-in keeps one per instance, in native's saved state, as every
+   * Puncher in a host shares one WebView2 data folder.
+   */
+  readonly theme?: ThemeSource
   // === Audio ===
   createAudio(): AudioServices | null
 }
