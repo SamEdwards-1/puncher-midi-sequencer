@@ -295,6 +295,56 @@ describe("the plugin editor", () => {
     expect(dialog.queryByRole("combobox", { name: "Voice 1" })).toBeNull()
   })
 
+  // #572: the same ports, from the voice's own settings
+  describe("a voice's MIDI out port in its strip", () => {
+    const portButton = () =>
+      voiceSettings(1).getByRole("button", { name: "MIDI out port" })
+
+    it("sits between the instrument and the channel, and a choice reaches native and Settings", async () => {
+      const { bridge } = await renderEditor()
+      voiceSettings(1)
+      const order = [
+        ...document.querySelectorAll(
+          "[data-voice-options] [aria-label='Instrument'], [data-voice-options] [data-voice-port], [data-voice-options] [aria-label='Channel']",
+        ),
+      ].map((each) => each.getAttribute("aria-label"))
+      expect(order).toEqual(["Instrument", "MIDI out port", "Channel"])
+      fireEvent.click(portButton())
+      const panel = within(
+        screen.getByRole("dialog", { name: "MIDI out port" }),
+      )
+      const select = panel.getByRole("combobox", { name: "MIDI out port" })
+      expect(optionsOf(select)).toEqual(["None", "Port A", "Port B"])
+      fireEvent.change(select, { target: { value: "Port B" } })
+      expect(bridge.voicePorts.voices).toEqual(["Port B", null, null, null])
+      // named by the port while one is chosen
+      expect(portButton()).toHaveAccessibleDescription("Port B")
+      expect(portButton()).toHaveAttribute("title", "Port B")
+      const dialog = await voicePortsTab()
+      expect(dialog.getByRole("combobox", { name: "Voice 1" })).toHaveValue(
+        "Port B",
+      )
+    })
+
+    it("comes before the channel where there is no instrument field", async () => {
+      await renderEditor({ capabilities: withoutAuditionSound })
+      const button = portButton()
+      expect(
+        button.compareDocumentPosition(screen.getByLabelText("Channel")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    it("is not there with a native that has no voice ports", async () => {
+      await renderEditor({
+        capabilities: FAKE_CAPABILITIES.filter((each) => each !== "voicePorts"),
+      })
+      expect(
+        voiceSettings(1).queryByRole("button", { name: "MIDI out port" }),
+      ).toBeNull()
+    })
+  })
+
   // WebView2 can't carry a DownloadURL file out of the page, so the drag
   // goes over the bridge and native starts the system drag
   it("drags a step out through native, not the page's DownloadURL", async () => {
@@ -416,10 +466,15 @@ describe("the plugin editor", () => {
     expect(
       screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
     ).toBeNull()
+    // #571: a stopped host is no words in the bar, and the panic is named
+    // Panic beside its icon, still read out as All notes off
     expect(
-      screen.getByRole("status", { name: /press Play in your DAW/ }),
-    ).toHaveTextContent("Host stopped")
-    fireEvent.click(screen.getByRole("button", { name: "All notes off" }))
+      screen.queryByRole("status", { name: /press Play in your DAW/ }),
+    ).toBeNull()
+    expect(screen.queryByText(/Host stopped/)).toBeNull()
+    const panic = screen.getByRole("button", { name: "All notes off" })
+    expect(panic).toHaveTextContent("Panic")
+    fireEvent.click(panic)
     expect(bridge.sent).toContainEqual(
       expect.objectContaining({ type: "panic" }),
     )
@@ -458,10 +513,10 @@ describe("the plugin editor", () => {
         }),
       )
       expect(store.player.isPlaying).toBe(true)
-      // the host's state stays shown: it is still stopped
+      // the host is still stopped: nothing about it is shown (#571)
       expect(
-        screen.getByRole("status", { name: /press Play in your DAW/ }),
-      ).toHaveTextContent("Host stopped")
+        screen.queryByRole("status", { name: /press Play in your DAW/ }),
+      ).toBeNull()
       fireEvent.click(screen.getByRole("button", { name: "Stop" }))
       expect(bridge.sent).toContainEqual(
         expect.objectContaining({ type: "transport", command: "stop" }),

@@ -49,7 +49,6 @@ const sk: Translation = {
   "sequencer-host-transport":
     "Riadi sa transportom hostiteľa — stlačte Prehrať vo svojom DAW",
   "sequencer-host-playing": "Hostiteľ hrá",
-  "sequencer-host-stopped": "Hostiteľ stojí",
   "plugin-output-title": "Puncher {instance}: výstup hlasu",
   "plugin-output-main": "Hlavná",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const sk: Translation = {
   "plugin-output-routing":
     "Ak chcete hrať tento hlas, nastavte MIDI From inej stopy na túto stopu.",
   "sequencer-all-notes-off": "Vypnúť všetky noty",
+  "sequencer-panic": "Panika",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Krok {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -327,6 +327,7 @@ const sk: Translation = {
   "sequencer-rule-norepeat": "Bez opakovania",
   "sequencer-voice-velocity": "Dynamika",
   "sequencer-voice-velocity-of": "Dynamika hlasu {voice}",
+  "sequencer-voice-port": "Výstupný port MIDI",
   "sequencer-voice-channel": "Kanál",
   "sequencer-voice-instrument": "Nástroj",
   "sequencer-voice-sync-instruments": "Použiť tento nástroj pre všetky hlasy",

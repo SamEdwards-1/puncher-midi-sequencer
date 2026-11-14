@@ -5,6 +5,7 @@ import type { BridgePlayer } from "./BridgePlayer"
 import { HostMIDISettings } from "./HostMIDISettings"
 import type { BridgeConnection } from "./nativeBridge"
 import { PluginInstrumentField } from "./PluginInstrumentField"
+import { voicePortChoices } from "./useVoicePortChoices"
 import type { VoicePortsStore } from "./VoicePortsStore"
 
 /**
@@ -33,6 +34,11 @@ export const pluginUI = (
         AuditionSettings: () => createElement(AuditionSettings, { player }),
       }
     : {}),
+  // a voice's port from its own strip (#572), where native has the ports
+  useVoicePorts:
+    voicePorts !== undefined && connection.has("voicePorts")
+      ? voicePortChoices(voicePorts)
+      : null,
   MIDISettings:
     voicePorts !== undefined && connection.has("voicePorts")
       ? () => createElement(HostMIDISettings, { voicePorts })

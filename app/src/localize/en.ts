@@ -50,7 +50,6 @@ const en = {
   "sequencer-host-transport":
     "Follows the host's transport — press Play in your DAW",
   "sequencer-host-playing": "Host playing",
-  "sequencer-host-stopped": "Host stopped",
   "plugin-output-title": "Puncher {instance}: voice output",
   "plugin-output-main": "Main",
   "plugin-output-main-option": "Puncher {number}",
@@ -71,6 +70,7 @@ const en = {
   "plugin-output-routing":
     "To play this voice, set another track's MIDI From to this track.",
   "sequencer-all-notes-off": "All notes off",
+  "sequencer-panic": "Panic",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Step {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -323,6 +323,7 @@ const en = {
   "sequencer-rule-norepeat": "No Repeat",
   "sequencer-voice-velocity": "Velocity",
   "sequencer-voice-velocity-of": "Voice {voice} velocity",
+  "sequencer-voice-port": "MIDI out port",
   "sequencer-voice-channel": "Channel",
   "sequencer-voice-instrument": "Instrument",
   "sequencer-voice-sync-instruments": "Use this instrument on every voice",
