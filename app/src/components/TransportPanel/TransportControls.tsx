@@ -39,13 +39,15 @@ const TransportButton: FC<
     label: string
     compact: boolean
     text?: string
+    /** classes for the word, e.g. to hide it where the bar has no room */
+    textClassName?: string
   }
-> = ({ icon, label, compact, text, ...props }) =>
+> = ({ icon, label, compact, text, textClassName, ...props }) =>
   text !== undefined ? (
     <Tooltip content={label}>
       <ToolbarButton type="button" aria-label={label} {...props}>
         {icon}
-        {text}
+        <span className={textClassName}>{text}</span>
       </ToolbarButton>
     </Tooltip>
   ) : compact ? (
@@ -122,9 +124,15 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           compact={compact}
           icon={<AlertOutlineIcon size={16} />}
           label={localized["sequencer-all-notes-off"]}
-          // not on a phone: at 320 px the word pushes the bar past the
-          // window (measured: 344 px), so it stays the round icon there
-          text={phone ? undefined : localized["sequencer-panic"]}
+          text={localized["sequencer-panic"]}
+          // #571 wants the word wherever the button is. The plug-in window
+          // goes down to 400 px (plugin/config.h), where a phone's bar holds
+          // "Panic" with 4 px to spare and a longer word ("Panique",
+          // "パニック") not at all; at 320 px even "Panic" runs the bar to
+          // 344 px. So in that bar the word shows from 28rem (448 px) up
+          // (34 px to spare there), and below it the button is its icon,
+          // still named for a reader.
+          textClassName={phone ? "max-[28rem]:hidden" : undefined}
           onClick={panic}
         />
       )}

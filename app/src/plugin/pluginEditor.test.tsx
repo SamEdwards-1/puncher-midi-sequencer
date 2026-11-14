@@ -620,6 +620,31 @@ describe("the plugin editor", () => {
     )
   })
 
+  // #571 asks for the word wherever the button is. The plug-in window goes
+  // down to 400 px (config.h), a phone's layout below 768: the word stays in
+  // that bar and is only hidden by CSS below 28rem, where it doesn't fit.
+  it("names the panic Panic in a narrow window's bar too", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 600,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    await renderEditor({
+      capabilities: FAKE_CAPABILITIES.filter(
+        (each) => each !== "transportCommands",
+      ),
+    })
+    // the phone's bar: tabs under it, not the desktop's columns
+    expect(screen.getByRole("tab", { name: "Step" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "All notes off" }),
+    ).toHaveTextContent("Panic")
+  })
+
   // #473: with the host stopped, Play and Stop run the sequence on native's
   // own clock; off while the host plays, Play off while record is armed
   describe("own play", () => {
