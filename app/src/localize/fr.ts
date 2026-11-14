@@ -49,7 +49,6 @@ const fr: Translation = {
   "sequencer-host-transport":
     "Suit le transport de l’hôte — lancez la lecture dans votre DAW",
   "sequencer-host-playing": "Hôte en lecture",
-  "sequencer-host-stopped": "Hôte à l’arrêt",
   "plugin-output-title": "Puncher {instance} : sortie de voix",
   "plugin-output-main": "Principale",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const fr: Translation = {
   "plugin-output-routing":
     "Pour jouer cette voix, réglez l’entrée MIDI d’une autre piste sur cette piste.",
   "sequencer-all-notes-off": "Couper toutes les notes",
+  "sequencer-panic": "Panique",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Pas {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -324,6 +324,7 @@ const fr: Translation = {
   "sequencer-rule-norepeat": "Sans répétition",
   "sequencer-voice-velocity": "Vélocité",
   "sequencer-voice-velocity-of": "Vélocité de la voix {voice}",
+  "sequencer-voice-port": "Port de sortie MIDI",
   "sequencer-voice-channel": "Canal",
   "sequencer-voice-instrument": "Instrument",
   "sequencer-voice-sync-instruments":

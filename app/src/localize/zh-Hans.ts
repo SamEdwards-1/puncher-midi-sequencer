@@ -45,7 +45,6 @@ const zhHans: Translation = {
   "sequencer-stop": "停止",
   "sequencer-host-transport": "跟随宿主的走带 — 请在 DAW 中按播放",
   "sequencer-host-playing": "宿主播放中",
-  "sequencer-host-stopped": "宿主已停止",
   "plugin-output-title": "Puncher {instance}：声部输出",
   "plugin-output-main": "主实例",
   "plugin-output-main-option": "Puncher {number}",
@@ -65,6 +64,7 @@ const zhHans: Translation = {
   "plugin-output-routing":
     "要播放此声部，请将另一条轨道的 MIDI From 设为此轨道。",
   "sequencer-all-notes-off": "全部音符关闭",
+  "sequencer-panic": "急停",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "第 {step} 步",
   "sequencer-step-part": "{name}，{part}",
@@ -305,6 +305,7 @@ const zhHans: Translation = {
   "sequencer-rule-norepeat": "不重复",
   "sequencer-voice-velocity": "力度",
   "sequencer-voice-velocity-of": "声部 {voice} 力度",
+  "sequencer-voice-port": "MIDI 输出端口",
   "sequencer-voice-channel": "通道",
   "sequencer-voice-instrument": "乐器",
   "sequencer-voice-sync-instruments": "所有声部都使用此乐器",

@@ -49,7 +49,6 @@ const ko: Translation = {
   "sequencer-host-transport":
     "호스트의 트랜스포트를 따릅니다 — DAW에서 재생을 누르세요",
   "sequencer-host-playing": "호스트 재생 중",
-  "sequencer-host-stopped": "호스트 정지",
   "plugin-output-title": "Puncher {instance}: 보이스 출력",
   "plugin-output-main": "메인",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const ko: Translation = {
   "plugin-output-routing":
     "이 보이스를 연주하려면 다른 트랙의 MIDI From을 이 트랙으로 설정하세요.",
   "sequencer-all-notes-off": "모든 노트 끄기",
+  "sequencer-panic": "패닉",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "스텝 {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -314,6 +314,7 @@ const ko: Translation = {
   "sequencer-rule-norepeat": "반복 없음",
   "sequencer-voice-velocity": "벨로시티",
   "sequencer-voice-velocity-of": "보이스 {voice} 벨로시티",
+  "sequencer-voice-port": "MIDI 출력 포트",
   "sequencer-voice-channel": "채널",
   "sequencer-voice-instrument": "악기",
   "sequencer-voice-sync-instruments": "모든 보이스에 이 악기 사용",

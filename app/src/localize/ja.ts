@@ -49,7 +49,6 @@ const ja: Translation = {
   "sequencer-host-transport":
     "ホストのトランスポートに従います — DAW で再生を押してください",
   "sequencer-host-playing": "ホスト再生中",
-  "sequencer-host-stopped": "ホスト停止中",
   "plugin-output-title": "Puncher {instance}: ボイス出力",
   "plugin-output-main": "メイン",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const ja: Translation = {
   "plugin-output-routing":
     "このボイスを鳴らすには、別のトラックの MIDI From をこのトラックにします。",
   "sequencer-all-notes-off": "オールノートオフ",
+  "sequencer-panic": "パニック",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "ステップ {step}",
   "sequencer-step-part": "{name}、{part}",
@@ -316,6 +316,7 @@ const ja: Translation = {
   "sequencer-rule-norepeat": "連続なし",
   "sequencer-voice-velocity": "ベロシティ",
   "sequencer-voice-velocity-of": "ボイス {voice} のベロシティ",
+  "sequencer-voice-port": "MIDI出力ポート",
   "sequencer-voice-channel": "チャンネル",
   "sequencer-voice-instrument": "音色",
   "sequencer-voice-sync-instruments": "この音色をすべてのボイスで使う",

@@ -49,7 +49,6 @@ const fa: Translation = {
   "sequencer-host-transport":
     "از ترانسپورت میزبان پیروی می‌کند — در DAW خود پخش را بزنید",
   "sequencer-host-playing": "میزبان در حال پخش",
-  "sequencer-host-stopped": "میزبان متوقف",
   "plugin-output-title": "Puncher {instance}: خروجی صدا",
   "plugin-output-main": "اصلی",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const fa: Translation = {
   "plugin-output-routing":
     "برای پخش این صدا، ورودی MIDI یک ترک دیگر را روی این ترک بگذارید.",
   "sequencer-all-notes-off": "خاموش کردن همه نت‌ها",
+  "sequencer-panic": "پانیک",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "استپ {step}",
   "sequencer-step-part": "{name}، {part}",
@@ -314,6 +314,7 @@ const fa: Translation = {
   "sequencer-rule-norepeat": "بدون تکرار",
   "sequencer-voice-velocity": "ولوسیتی",
   "sequencer-voice-velocity-of": "ولوسیتی وویس {voice}",
+  "sequencer-voice-port": "درگاه خروجی MIDI",
   "sequencer-voice-channel": "کانال",
   "sequencer-voice-instrument": "ساز",
   "sequencer-voice-sync-instruments": "استفاده از این ساز برای همهٔ وویس‌ها",
