@@ -61,12 +61,20 @@ const trackPointer = (
   }
   const press = set(true)
   const release = set(false)
-  const events: [string, () => void][] = [
+  const events: [string, (event: Event) => void][] = [
     ["pointerdown", press],
     ["pointerup", release],
     ["pointercancel", release],
-    // a release outside the webview may never arrive
-    ["blur", release],
+    // A release outside the webview may never arrive, so the window losing
+    // focus lets go. Only the window's own blur: a field's blur doesn't
+    // bubble but is captured here, and pressing a control blurs the one
+    // focused before it, which would end the drag's gesture at its press.
+    [
+      "blur",
+      (event) => {
+        if (event.target === target) release()
+      },
+    ],
   ]
   for (const [type, run] of events)
     target.addEventListener(type, run, { capture: true })

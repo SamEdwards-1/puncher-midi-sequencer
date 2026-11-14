@@ -461,6 +461,34 @@ describe("more host parameters and CC bindings (#570)", () => {
     expect(bridge.hostGestures).toEqual(["accent", "accent"])
   })
 
+  // A blur doesn't bubble but is captured: the window's capture listener
+  // hears every field's. Pressing a control moves the focus off the last
+  // one, and that blur must not read as the pointer going up.
+  it("keeps a drag one gesture when the press moves the focus off another control", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), {
+      storage: null,
+      pointerTarget: window,
+    })
+    store.init()
+    const focused = document.body.appendChild(document.createElement("input"))
+
+    window.dispatchEvent(new Event("pointerdown"))
+    focused.dispatchEvent(new FocusEvent("blur"))
+    for (const amount of [21, 22, 23])
+      store.playbackSettings.setAccentAmount(amount)
+    window.dispatchEvent(new Event("pointerup"))
+    focused.remove()
+
+    expect(bridge.hostGestures).toEqual(["accent"])
+    // the window losing focus still lets go: its release may never arrive
+    window.dispatchEvent(new Event("pointerdown"))
+    window.dispatchEvent(new FocusEvent("blur"))
+    expect(
+      bridge.sent.flatMap((m) => (m.type === "pointer" ? [m.down] : [])),
+    ).toEqual([true, false, true, false])
+  })
+
   it("binds a mute to the next CC from the host's track, which then mutes the voice", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), {
