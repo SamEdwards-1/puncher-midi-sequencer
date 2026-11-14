@@ -762,6 +762,16 @@ const sk: Translation = {
   "sequencer-host-input-hint":
     "V Live nastavte MIDI From stopy na svoju klávesnicu a Monitor na In, alebo stopu aktivujte na nahrávanie.",
   "sequencer-host-filter-hint": "Čo môže MIDI zo stopy hostiteľa posielať.",
+  "sequencer-cc-menu": "Väzba CC",
+  "sequencer-cc-bind": "Naviazať na CC",
+  "sequencer-cc-cancel": "Prestať čakať na CC",
+  "sequencer-cc-unbind": "Odstrániť väzbu CC",
+  "sequencer-cc-bindings": "Väzby CC",
+  "sequencer-cc-bindings-hint":
+    "Kliknite pravým tlačidlom na ovládač, ktorý hostiteľ môže automatizovať, a vyberte Naviazať na CC, potom otočte gombíkom alebo pošlite CC z klipu. CC sa nahráva ako predtým.",
+  "sequencer-cc-binding": "CC {cc}, kanál {channel}",
+  "sequencer-cc-waiting": "Čaká sa na CC",
+  "sequencer-cc-none": "Zatiaľ nie je nič naviazané na CC.",
   "sequencer-filter-channels": "Kanály",
   "sequencer-filter-none": "Žiadne",
   "sequencer-filter-all": "Všetky",

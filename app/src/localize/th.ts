@@ -717,6 +717,16 @@ const th: Translation = {
   "sequencer-host-input-hint":
     "ใน Live ให้ตั้ง MIDI From ของแทร็กเป็นคีย์บอร์ดของคุณ และตั้ง Monitor เป็น In หรือจะอาร์มแทร็กก็ได้",
   "sequencer-host-filter-hint": "สิ่งที่ MIDI จากแทร็กของโฮสต์ได้รับอนุญาตให้ส่งเข้ามา",
+  "sequencer-cc-menu": "การผูก CC",
+  "sequencer-cc-bind": "ผูกกับ CC",
+  "sequencer-cc-cancel": "หยุดรอ CC",
+  "sequencer-cc-unbind": "ลบการผูก CC",
+  "sequencer-cc-bindings": "การผูก CC ทั้งหมด",
+  "sequencer-cc-bindings-hint":
+    "คลิกขวาที่ตัวควบคุมที่โฮสต์ทำออโตเมชันได้แล้วเลือก ผูกกับ CC จากนั้นหมุนลูกบิดหรือส่ง CC จากคลิป CC ยังถูกบันทึกเหมือนเดิม",
+  "sequencer-cc-binding": "CC {cc} ช่อง {channel}",
+  "sequencer-cc-waiting": "กำลังรอ CC",
+  "sequencer-cc-none": "ยังไม่มีอะไรผูกกับ CC",
   "sequencer-filter-channels": "ช่อง",
   "sequencer-filter-none": "ไม่มี",
   "sequencer-filter-all": "ทั้งหมด",

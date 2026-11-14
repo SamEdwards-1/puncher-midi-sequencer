@@ -24,7 +24,9 @@
 //     'PARM' (required): u32 count, then count x (u32 id, f64 value) host
 //            parameters (#430, HostParams.h): every parameter by ID, its
 //            plain value. On restore PARM wins over CTRL for the controls a
-//            parameter mirrors; an unknown id (a newer build's) is ignored,
+//            parameter mirrors (IDs below kLiveParamCount; the patch
+//            settings from #570 are the DOC's, and their PARM values are
+//            only what the host saw); an unknown id (a newer build's) is ignored,
 //            a missing one (an older build's chunk) keeps CTRL's value, so
 //            adding a parameter needs no version bump. IDs are frozen.
 //     'RUNT' (optional): the engine's stopped runtime, an MSQB restore
@@ -56,6 +58,12 @@
 //            window's size as the host last set it (each 1..kMaxEditorSide;
 //            PuncherDev clamps to config.h's limits). Absent: the default
 //            size (PLUG_WIDTH x PLUG_HEIGHT). An older build skips it.
+//     'CCBD' (optional, #570): CC bindings (CcBindings.h): u32 count (at most
+//            kMaxCcBindings), then count x (u32 parameter id, u8 channel
+//            0..15, u8 cc 0..127, u16 0). Absent when nothing is bound. An id
+//            this build doesn't know (a newer build's parameter) is skipped;
+//            a channel or CC out of range refuses the chunk. An older build
+//            skips the section and opens the instance with no bindings.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -117,7 +125,9 @@ struct SavedState
   // WSIZ (#454): the editor window's size; 0 x 0 for the default
   uint16_t editorWidth = 0;
   uint16_t editorHeight = 0;
+  std::vector<CcBinding> ccBindings;  // CCBD (#570); empty for none
 };
+constexpr uint32_t kMaxCcBindings = 4096;  // a bound on what a chunk may claim
 
 /** The chunk bytes for `state` (header and payload). */
 std::vector<uint8_t> EncodeStateChunk(const SavedState& state);
@@ -167,6 +177,7 @@ struct PreparedRestore
   std::string theme;                                // THEM (#569), as SavedState
   uint16_t editorWidth = 0;                         // WSIZ (#454), as SavedState
   uint16_t editorHeight = 0;
+  std::vector<CcBinding> ccBindings;                // CCBD (#570), known IDs only
 };
 
 /**

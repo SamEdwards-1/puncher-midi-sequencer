@@ -6,7 +6,8 @@
  * applies to it as it does to a port. With a native that has voice ports
  * (#516), each voice can also go to a MIDI output port already on the
  * computer: Puncher lists and opens them natively (plugin/VoicePorts.h), for
- * Live 11, where one Puncher can't otherwise reach a track per voice. Left
+ * Live 11, where one Puncher can't otherwise reach a track per voice. With
+ * CC bindings (#570) it lists the host parameters bound to a CC. Left
  * out on purpose: Web MIDI access and ports (none to tick), the combined
  * outputs (the host routes them), modulation CCs and clock sync (the host's
  * transport drives it). Must import no Web MIDI or audio module (the plugin
@@ -16,6 +17,7 @@ import { VoiceIndex } from "@midiseq/core"
 import { FC, useEffect } from "react"
 import { MIDIFilterSettings } from "../components/Settings/MIDIFilterSettings"
 import { Section } from "../components/Settings/Section"
+import { Button } from "../components/ui/Button"
 import { Select } from "../components/ui/Select"
 import { useMobxGetter } from "../hooks/useMobxSelector"
 import {
@@ -23,6 +25,8 @@ import {
   useFormat,
   useLocalization,
 } from "../localize/useLocalization"
+import type { CCBindingsStore } from "./CCBindingsStore"
+import { hostParamName } from "./HostParamMenu"
 import type { VoicePortsStore } from "./VoicePortsStore"
 
 const VOICES: VoiceIndex[] = [0, 1, 2, 3]
@@ -78,9 +82,59 @@ const VoicePortRows: FC<{ store: VoicePortsStore }> = ({ store }) => {
   )
 }
 
-export const HostMIDISettings: FC<{ voicePorts?: VoicePortsStore }> = ({
-  voicePorts,
-}) => {
+/** The CC bindings (#570), each with its Remove; made from the controls'
+ * "Bind to CC" (HostParamMenu). */
+const CCBindingRows: FC<{ store: CCBindingsStore }> = ({ store }) => {
+  const localized = useLocalization()
+  const format = useFormat()
+  const info = useMobxGetter(store, "info")
+  if (info === null) return null
+  return (
+    <Section name={localized["sequencer-cc-bindings"]}>
+      <p className="m-0 pb-1 text-tiny text-fg-tertiary">
+        <Localized name="sequencer-cc-bindings-hint" />
+      </p>
+      {info.learning !== null && (
+        <p className="m-0 py-[0.2rem] text-body text-fg-secondary">
+          {`${hostParamName(info.learning, localized, format)}: ${localized["sequencer-cc-waiting"]}`}
+        </p>
+      )}
+      {info.bindings.length === 0 && info.learning === null && (
+        <p className="m-0 py-[0.2rem] text-body text-fg-secondary">
+          {localized["sequencer-cc-none"]}
+        </p>
+      )}
+      {info.bindings.map((binding) => {
+        const name = hostParamName(binding.param, localized, format)
+        return (
+          <div
+            key={binding.param}
+            className="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-[0.2rem] text-body text-fg-secondary"
+          >
+            <span>{name}</span>
+            <span>
+              {format("sequencer-cc-binding", {
+                cc: binding.cc,
+                channel: binding.channel,
+              })}
+            </span>
+            <Button
+              aria-label={`${localized["sequencer-cc-unbind"]}: ${name}`}
+              onClick={() => store.unbind(binding.param)}
+            >
+              {localized["sequencer-cc-unbind"]}
+            </Button>
+          </div>
+        )
+      })}
+    </Section>
+  )
+}
+
+export const HostMIDISettings: FC<{
+  voicePorts?: VoicePortsStore
+  ccBindings?: CCBindingsStore
+}> = ({ voicePorts, ccBindings }) => {
   const localized = useLocalization()
   return (
     <div className="flex flex-col">
@@ -93,6 +147,7 @@ export const HostMIDISettings: FC<{ voicePorts?: VoicePortsStore }> = ({
         </p>
       </Section>
       {voicePorts !== undefined && <VoicePortRows store={voicePorts} />}
+      {ccBindings !== undefined && <CCBindingRows store={ccBindings} />}
       <MIDIFilterSettings hint="sequencer-host-filter-hint" />
     </div>
   )

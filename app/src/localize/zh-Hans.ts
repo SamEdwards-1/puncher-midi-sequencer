@@ -712,6 +712,16 @@ const zhHans: Translation = {
   "sequencer-host-input-hint":
     "在 Live 中，将轨道的 MIDI From 设为你的键盘并将 Monitor 设为 In，或将轨道设为录音待命。",
   "sequencer-host-filter-hint": "宿主轨道的 MIDI 允许传入哪些内容。",
+  "sequencer-cc-menu": "CC 绑定",
+  "sequencer-cc-bind": "绑定到 CC",
+  "sequencer-cc-cancel": "停止等待 CC",
+  "sequencer-cc-unbind": "移除 CC 绑定",
+  "sequencer-cc-bindings": "CC 绑定列表",
+  "sequencer-cc-bindings-hint":
+    "右键点击宿主可以自动化的控件，选择“绑定到 CC”，然后转动旋钮或从片段发送该 CC。CC 仍会照常录制。",
+  "sequencer-cc-binding": "CC {cc}，通道 {channel}",
+  "sequencer-cc-waiting": "正在等待 CC",
+  "sequencer-cc-none": "还没有任何控件绑定到 CC。",
   "sequencer-filter-channels": "通道",
   "sequencer-filter-none": "全不选",
   "sequencer-filter-all": "全选",

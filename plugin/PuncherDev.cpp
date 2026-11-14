@@ -185,6 +185,7 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
 
   mBridge.AttachRunner(&mRunner);
   mBridge.AttachAudition(&mAuditionSound);  // #466
+  mBridge.AttachCcBindings(&mCcBindings);   // #570
   mRunner.EnablePortEvents();  // #516; a voice runner has no ports
   // a main until told otherwise (#464): voice outputs can link to it
   mMainOwner = puncher::voicelinks::ClaimMain(mInstanceNumber);
@@ -201,9 +202,10 @@ PuncherDev::PuncherDev(const InstanceInfo& info)
         param->InitBool(p.name, p.defaultValue != 0, p.label, 0, "", "Off", "On");
         break;
       case puncher::HostParamKind::List:
-        param->InitEnum(p.name, p.defaultValue,
-                        {puncher::kSoloStates[0], puncher::kSoloStates[1], puncher::kSoloStates[2],
-                         puncher::kSoloStates[3], puncher::kSoloStates[4]});
+        // Solo's voices, Pace's paces (#570): the state names, plain order
+        param->InitEnum(p.name, p.defaultValue, p.maxValue - p.minValue + 1, p.label);
+        for (int plain = p.minValue; plain <= p.maxValue; plain++)
+          param->SetDisplayText(plain, puncher::ParamStateName(id, plain));
         break;
       case puncher::HostParamKind::Integer:
         param->InitInt(p.name, p.defaultValue, p.minValue, p.maxValue, p.label);
@@ -368,6 +370,20 @@ Steinberg::tresult PLUGIN_API PuncherDev::process(Steinberg::Vst::ProcessData& d
       // a voice output plays its main's controls, not its own (#464)
       if (!queue || queue->getParameterId() >= puncher::kHostParamCount || mBlockOutput) continue;
       const Steinberg::int32 points = queue->getPointCount();
+      const uint32_t id = queue->getParameterId();
+      if (id >= puncher::kLiveParamCount)
+      {
+        // #570: a patch setting, applied as a patch edit by OnIdle (it
+        // allocates): the block's last point, not at its sample
+        Steinberg::int32 offset = 0;
+        Steinberg::Vst::ParamValue value = 0.;
+        if (points > 0 && queue->getPoint(points - 1, offset, value) == Steinberg::kResultTrue)
+        {
+          mHostSettingPlain[id].store(puncher::ParamPlain(id, value), std::memory_order_relaxed);
+          mHostSettingMask.fetch_or(1u << id, std::memory_order_release);
+        }
+        continue;
+      }
       for (Steinberg::int32 p = 0; p < points; p++)
       {
         Steinberg::int32 offset = 0;
@@ -555,14 +571,17 @@ void PuncherDev::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
 void PuncherDev::ProcessMidiMsg(const IMidiMsg& msg)
 {
   // Host MIDI input (#428), called by iPlug2 before ProcessBlock: notes from
-  // the event bus. CCs would come through IMidiMapping, but this build sets
-  // VST3_NUM_CC_CHANS=0 (CMakeLists.txt), so iPlug2 assigns a DAW no CC and
-  // none arrives (README "Host MIDI"; HostSmokeTest checks the mapping).
-  // Stamped and handed to the editor's recorder by EngineRunner. Never
-  // echoed: the engine's output is the only thing track B receives, so no
-  // feedback loop. L2 still counts it as proof clip MIDI arrives.
+  // the event bus, CCs through IMidiMapping on all 16 channels (#570,
+  // VST3_NUM_CC_CHANS=16 in CMakeLists.txt; iPlug2 hands over each CC
+  // queue's last point per block). Stamped and handed to the editor's
+  // recorder by EngineRunner. Never echoed: the engine's output is the only
+  // thing track B receives, so no feedback loop. L2 still counts it as
+  // proof clip MIDI arrives.
   mStats.midiIn.fetch_add(1, std::memory_order_relaxed);
-  if (!mBlockOutput) mRunner.QueueInput(msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
+  if (mBlockOutput) return;
+  mRunner.QueueInput(msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
+  // #570: a CC bound to a host parameter also moves it, at its sample
+  puncher::RouteHostCC(mCcBindings, mRunner, msg.mOffset, msg.mStatus, msg.mData1, msg.mData2);
 }
 
 void PuncherDev::PushPortEvents()
@@ -825,8 +844,12 @@ int PuncherDev::UnserializeState(const IByteChunk& chunk, int startPos)
     // The host parameters' values (#430), what the host reads back after a
     // setState (iPlug2's IPlugVST3State calls UpdateParams next). Atomic
     // stores, safe on the calling thread.
-    for (uint32_t id = 0; id < puncher::kHostParamCount; id++)
+    for (uint32_t id = 0; id < puncher::kLiveParamCount; id++)
       GetParam(static_cast<int>(id))->Set(puncher::ControlPlain(prepared->controls, id));
+    // #570: the patch settings are the document's; without one the patch,
+    // and so they, stay as they are
+    for (uint32_t id = puncher::kLiveParamCount; prepared->hasDocument && id < puncher::kHostParamCount; id++)
+      GetParam(static_cast<int>(id))->Set(puncher::PatchParamPlain(prepared->document, id));
   }
   if (!ok)
   {
@@ -905,8 +928,9 @@ void PuncherDev::PublishSavedState()
       c.accepted == mPublishedAccepted && c.restores == mPublishedRestores &&
       mBridge.RuntimeChanges() == mPublishedRuntime && c.hostChanges == mPublishedHostChanges &&
       mRoleChanges == mPublishedRoleChanges && mVoicePortChanges == mPublishedVoicePortChanges &&
-      mEditorSizeChanges == mPublishedEditorSizeChanges)
+      mEditorSizeChanges == mPublishedEditorSizeChanges && c.bindingChanges == mPublishedBindings)
     return;
+  mPublishedBindings = c.bindingChanges;
   mPublishedEditorSizeChanges = mEditorSizeChanges;
   mPublishedVoicePortChanges = mVoicePortChanges;
   mPublishedRoleChanges = mRoleChanges;
@@ -937,6 +961,21 @@ void PuncherDev::PublishSavedState()
 }
 
 #ifdef VST3_API
+Steinberg::tresult PLUGIN_API PuncherDev::initialize(Steinberg::FUnknown* context)
+{
+  const Steinberg::tresult result = Plugin::initialize(context);
+  // #570: the CC parameters exist only so IMidiMapping can hand CCs to the
+  // plug-in (a DAW sends a track's CCs no other way); iPlug2 lists them with
+  // no flags. Hidden, a host shows the 13 host parameters, not 2,080 more.
+  for (Steinberg::int32 i = 0; result == Steinberg::kResultOk && i < parameters.getParameterCount(); i++)
+  {
+    Steinberg::Vst::Parameter* p = parameters.getParameterByIndex(i);
+    if (p && p->getInfo().id >= static_cast<Steinberg::Vst::ParamID>(kMIDICCParamStartIdx))
+      p->getInfo().flags |= Steinberg::Vst::ParameterInfo::kIsHidden;
+  }
+  return result;
+}
+
 Steinberg::tresult PLUGIN_API PuncherDev::setState(Steinberg::IBStream* pState)
 {
   mLastRestoreFailed = true;  // stays true if UnserializeState never runs
@@ -1141,6 +1180,7 @@ void PuncherDev::OnIdle()
     // host automation into the controls, the editor and the saved state
     std::vector<std::string> controls;
     ServiceHostParameters(controls);
+    ServiceGestures(now, controls);  // #570: patch settings, CC bindings, gesture spans
     for (auto& message : controls) SendToEditor(std::move(message));
   }
 #ifdef WEBVIEW_EDITOR_DELEGATE
@@ -1353,21 +1393,85 @@ void PuncherDev::SendHostGestures(uint32_t edited)
   // host automation, so a value the host sent is never performed back to
   // it. The host may echo this one through the parameter queue; the process
   // thread applies the same value and the bridge, seeing no difference,
-  // sends the editor nothing: no loop.
-  for (uint32_t id = 0; edited && id < puncher::kHostParamCount; id++)
+  // sends the editor nothing: no loop. While the editor's pointer is down
+  // (#570) the gesture stays open across edits until it goes up.
+  puncher::HostGestures::Calls calls;
+  bool down = false;
+  if (mBridge.TakePointer(down)) mGestures.Pointer(down, calls);
+  PlayGestures(calls, nullptr);
+  calls = {};
+  mGestures.EditorEdits(edited, calls);
+  PlayGestures(calls, nullptr);
+}
+
+void PuncherDev::SyncHostParams(uint32_t ids)
+{
+  if (!ids) return;
+  for (uint32_t id = 0; id < puncher::kHostParamCount; id++)
   {
-    if (!(edited & (1u << id))) continue;
-    edited &= ~(1u << id);
-    const int idx = static_cast<int>(id);
-    const double normalized =
-      puncher::ParamNormalized(id, puncher::ControlPlain(mBridge.Controls(), id));
-    BeginInformHostOfParamChange(idx);
-    // sets iPlug2's and VST3's value and performs the edit (IPlugAPIBase's
-    // SendParameterValueFromUI calls InformHostOfParamChange): one perform
-    SendParameterValueFromUI(idx, normalized);
-    EndInformHostOfParamChange(idx);
-    mHostGestures++;
+    if (!(ids & (1u << id))) continue;
+    const double normalized = puncher::ParamNormalized(id, mBridge.ParamPlain(id));
+    GetParam(static_cast<int>(id))->SetNormalized(normalized);
+#ifdef VST3_API
+    SetVST3ParamNormalized(static_cast<int>(id), normalized);
+#endif
   }
+#ifdef VST3_API
+  // the host rereads the values: no edit, so nothing is recorded or undone
+  if (Steinberg::FUnknownPtr<Steinberg::Vst::IComponentHandler> handler{componentHandler})
+    handler->restartComponent(Steinberg::Vst::kParamValuesChanged);
+#endif
+}
+
+void PuncherDev::PlayGestures(const puncher::HostGestures::Calls& calls, const int* plain)
+{
+  using Kind = puncher::HostGestures::Kind;
+  for (int i = 0; i < calls.count; i++)
+  {
+    const uint32_t id = calls.list[i].id;
+    const int idx = static_cast<int>(id);
+    switch (calls.list[i].kind)
+    {
+      case Kind::Begin:
+        BeginInformHostOfParamChange(idx);
+        mHostGestures++;
+        break;
+      case Kind::Perform:
+        // sets iPlug2's and VST3's value and performs the edit (IPlugAPIBase's
+        // SendParameterValueFromUI calls InformHostOfParamChange): one perform
+        SendParameterValueFromUI(idx, puncher::ParamNormalized(id, plain ? plain[id] : mBridge.ParamPlain(id)));
+        break;
+      case Kind::End:
+        EndInformHostOfParamChange(idx);
+        break;
+    }
+  }
+}
+
+void PuncherDev::ServiceGestures(uint64_t nowMs, std::vector<std::string>& out)
+{
+  // a pointer that went up with no message after it (a disconnect, a hello)
+  SendHostGestures(0);
+  // the host's automation of the patch settings: patch edits, no gesture
+  int plain[puncher::kHostParamCount] = {};
+  const uint32_t settings = mHostSettingMask.exchange(0, std::memory_order_acq_rel);
+  for (uint32_t id = puncher::kLiveParamCount; settings && id < puncher::kHostParamCount; id++)
+    plain[id] = mHostSettingPlain[id].load(std::memory_order_relaxed);
+  if (settings && mBridge.AdoptHostSettings(settings, plain, out)) PublishSavedState();
+  // a learned CC (bindCC), then what bound CCs moved: a control the process
+  // thread already plays (its `controls` follow as host automation's do), a
+  // patch setting edited here; both told to the host as a gesture
+  if (mBridge.ServiceCcBindings(out)) PublishSavedState();
+  int moved[puncher::kHostParamCount] = {};
+  const uint32_t movedMask = mCcBindings.TakeMoved(moved);
+  if ((movedMask & ~puncher::kParamFields) && mBridge.AdoptHostSettings(movedMask, moved, out))
+    PublishSavedState();
+  puncher::HostGestures::Calls calls;
+  mGestures.CcMoves(movedMask, nowMs, calls);
+  PlayGestures(calls, moved);
+  calls = {};
+  mGestures.Tick(nowMs, calls);
+  PlayGestures(calls, nullptr);
 }
 
 void PuncherDev::OnMessageFromWebView(const char* json)
@@ -1448,6 +1552,7 @@ void PuncherDev::HandleEditorText(const char* text, size_t length, std::vector<s
     }
     if (mBridge.TakeVoicePortRefresh()) mVoicePorts.Refresh();
     SendHostGestures(mBridge.TakeEditedParams());  // #430: Live records these
+    SyncHostParams(mBridge.TakeSyncedParams());    // #570: values only, no gesture
     PublishSavedState();  // what a getState saves now (#429)
     // not body->value("type", ""): it throws when type isn't a string
     bool hello = false;
@@ -1808,7 +1913,7 @@ Steinberg::tresult PLUGIN_API PuncherDev::notify(Steinberg::Vst::IMessage* messa
     for (uint32_t id = 0; id < puncher::kHostParamCount; id++)
     {
       const std::string key = "param" + std::to_string(id);
-      attrs->setInt(key.c_str(), puncher::ControlPlain(mBridge.Controls(), id));
+      attrs->setInt(key.c_str(), mBridge.ParamPlain(id));
     }
     return kResultOk;
   }

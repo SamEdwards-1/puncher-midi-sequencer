@@ -747,6 +747,16 @@ const ja: Translation = {
     "Live では、トラックの MIDI From をキーボードに、Monitor を In にするか、トラックをアームしてください。",
   "sequencer-host-filter-hint":
     "ホストのトラックの MIDI から受け付ける内容です。",
+  "sequencer-cc-menu": "CC 割り当て",
+  "sequencer-cc-bind": "CC に割り当て",
+  "sequencer-cc-cancel": "CC の待機をやめる",
+  "sequencer-cc-unbind": "CC 割り当てを解除",
+  "sequencer-cc-bindings": "CC 割り当て一覧",
+  "sequencer-cc-bindings-hint":
+    "ホストがオートメーションできるコントロールを右クリックして「CC に割り当て」を選び、ノブを回すかクリップから CC を送ります。CC はこれまでどおり録音されます。",
+  "sequencer-cc-binding": "CC {cc}、チャンネル {channel}",
+  "sequencer-cc-waiting": "CC を待っています",
+  "sequencer-cc-none": "まだ CC に割り当てられたものはありません。",
   "sequencer-filter-channels": "チャンネル",
   "sequencer-filter-none": "なし",
   "sequencer-filter-all": "すべて",

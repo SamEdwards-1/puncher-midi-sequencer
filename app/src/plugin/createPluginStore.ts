@@ -19,6 +19,7 @@ import { FileService } from "../services/FileService"
 import { AppStore, AppStoreOptions } from "../stores/AppStore"
 import { RecentFilesStore } from "../stores/RecentFilesStore"
 import { BridgePlayer } from "./BridgePlayer"
+import { CCBindingsStore } from "./CCBindingsStore"
 import { toBase64 } from "./enginePatchMessage"
 import { InstanceTheme } from "./InstanceTheme"
 import {
@@ -36,6 +37,43 @@ export interface PluginStoreOptions extends AppStoreOptions {
   /** the audition synth (#466); by default the bundled one, where native
    * takes audition sound and the page can start a worker */
   auditionSynth?: () => AuditionRenderer | null
+  /** where the pointer is watched for host gesture spans (#570); the
+   * window by default */
+  pointerTarget?: EventTarget | null
+}
+
+/**
+ * Tells native when the pointer goes down and up anywhere in the editor
+ * (#570, "gestureSpans"), so every edit of a host parameter in between, a
+ * drag's values, is one host gesture (plugin/HostGestures.h). Capture
+ * phase: a control that stops the event still counts. Returns what stops it.
+ */
+const trackPointer = (
+  connection: BridgeConnection,
+  target: EventTarget | null,
+): (() => void) => {
+  if (target === null || !connection.has("gestureSpans")) return () => {}
+  let down = false
+  const set = (next: boolean) => () => {
+    if (next === down) return
+    down = next
+    connection.send({ type: "pointer", down })
+  }
+  const press = set(true)
+  const release = set(false)
+  const events: [string, () => void][] = [
+    ["pointerdown", press],
+    ["pointerup", release],
+    ["pointercancel", release],
+    // a release outside the webview may never arrive
+    ["blur", release],
+  ]
+  for (const [type, run] of events)
+    target.addEventListener(type, run, { capture: true })
+  return () => {
+    for (const [type, run] of events)
+      target.removeEventListener(type, run, { capture: true })
+  }
 }
 
 const defaultAuditionSynth = (connection: BridgeConnection) =>
@@ -91,7 +129,10 @@ export class PluginStore extends AppStore {
   readonly voiceOutputs: VoiceOutputsStore
   /** each voice's MIDI port (#516) */
   readonly voicePorts: VoicePortsStore
+  /** host parameters bound to CCs (#570) */
+  readonly ccBindings: CCBindingsStore
   private readonly stopListening: () => void
+  private readonly stopPointer: () => void
   private readonly stopRecordingSync: () => void
   private readonly stopAccentSync: () => void
 
@@ -102,6 +143,15 @@ export class PluginStore extends AppStore {
     super(createPluginPlatform(connection, options), options)
     this.voiceOutputs = new VoiceOutputsStore(connection)
     this.voicePorts = new VoicePortsStore(connection)
+    this.ccBindings = new CCBindingsStore(connection)
+    this.stopPointer = trackPointer(
+      connection,
+      options.pointerTarget !== undefined
+        ? options.pointerTarget
+        : typeof window === "undefined"
+          ? null
+          : window,
+    )
     const { patch, revision, recording } = connection.ready
     if (patch !== null) this.adopt(patch, revision)
     // The accent native holds (#430: a host parameter, so possibly saved or
@@ -134,7 +184,8 @@ export class PluginStore extends AppStore {
         )
       : () => {}
     this.stopListening = connection.subscribe((message) => {
-      if (message.type === "patch") this.adopt(message.patch, message.revision)
+      if (message.type === "patch")
+        this.adopt(message.patch, message.revision, message.automation === true)
       // host MIDI input (#428): what Web MIDI input drives in the browser,
       // through the same MIDIInput (its filter) to the MIDIRecorder
       else if (message.type === "input")
@@ -145,11 +196,14 @@ export class PluginStore extends AppStore {
   }
 
   // native's patch, as is: its voices' instruments are kept as data for the
-  // browser app and never set up here
-  private adopt(native: PatchJSON, revision: number) {
+  // browser app and never set up here. `automation` (#570): the host
+  // automated Pace, Notes per step or Sync voices, which is no new document,
+  // so the undo history and the saved mark stay
+  private adopt(native: PatchJSON, revision: number, automation = false) {
     const patch = withPatchName(native)
     this.player.adoptNative(patch, revision)
     this.sequencerStore.patch = patch
+    if (automation) return
     this.sequencerStore.isSaved = true
     this.history.clear()
   }
@@ -166,9 +220,11 @@ export class PluginStore extends AppStore {
     this.stopRecordingSync()
     this.stopAccentSync()
     this.stopListening()
+    this.stopPointer()
     this.voiceOutputs.dispose()
     this.voicePorts.dispose()
     if (this.themeSource instanceof InstanceTheme) this.themeSource.dispose()
+    this.ccBindings.dispose()
     super.dispose()
     this.connection.dispose()
   }

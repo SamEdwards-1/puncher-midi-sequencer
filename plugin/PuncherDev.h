@@ -52,8 +52,10 @@
 
 #include "IPlug_include_in_plug_hdr.h"
 #include "AuditionSound.h"
+#include "CcBindings.h"
 #include "EditorBridge.h"
 #include "EngineRunner.h"
+#include "HostGestures.h"
 #include "HostTransport.h"
 #include "StateChunk.h"
 #include "VoiceLinks.h"
@@ -136,6 +138,9 @@ public:
   // The pinned iPlug2 reports success even when UnserializeState() rejects
   // the chunk (IPlugVST3State::SetState ignores a -1); tell the host instead.
   Steinberg::tresult PLUGIN_API setState(Steinberg::IBStream* pState) override;
+  // #570: iPlug2's MIDI CC parameters (VST3_NUM_CC_CHANS, 16 x 130 from
+  // kMIDICCParamStartIdx) marked hidden, so a host lists only the real ones
+  Steinberg::tresult PLUGIN_API initialize(Steinberg::FUnknown* context) override;
 #ifdef PUNCHER_DEV_BRIDGE_PROBE
   // Dev builds only: lets plugin/tests/host/HostSmokeTest drive the bridge
   // through the same entry the webview uses (HandleEditorText), and read
@@ -199,8 +204,18 @@ private:
    *  saved state republished. OnIdle; the probe's drain. */
   void ServiceHostParameters(std::vector<std::string>& out);
   /** The editor changed host parameters (EditorBridge::TakeEditedParams):
-   *  one begin/perform/end gesture each, so the DAW records automation. */
+   *  a gesture each, spanning a drag while the editor's pointer is down
+   *  (#570, HostGestures.h), so the DAW records automation. */
   void SendHostGestures(uint32_t edited);
+  /** #570: the bridge's pointer, CC moves and CC learns, and the patch
+   *  settings the host automated: gestures, patch edits, `ccBindings`.
+   *  OnIdle (CC gestures end after a quiet spell) and after each message. */
+  void ServiceGestures(uint64_t nowMs, std::vector<std::string>& out);
+  /** Tells the host parameters `ids` hold new values with no edit (#570:
+   *  a fresh instance's first patch): set, then kParamValuesChanged. */
+  void SyncHostParams(uint32_t ids);
+  /** Plays a HostGestures call list on iPlug2's Begin/Perform/End. */
+  void PlayGestures(const puncher::HostGestures::Calls& calls, const int* plain);
   /** The transport snapshot the editor gets (OnIdle; the probe). */
   std::string TransportSnapshot() const;
   /** Audition sound (#466): posts the shared buffer to a new page. */
@@ -245,6 +260,12 @@ private:
   puncher::EngineRunner mRunner;
   puncher::AuditionSound mAuditionSound;  // #466
   puncher::VoicePorts mVoicePorts;        // #516
+  puncher::CcBindings mCcBindings;        // #570: read by the process thread
+  puncher::HostGestures mGestures;        // #570: main thread
+  // #570: the host's points for the patch settings (IDs kLiveParamCount..),
+  // the last per block, by ID; process thread writes, OnIdle takes
+  std::atomic<int32_t> mHostSettingPlain[puncher::kHostParamCount] = {};
+  std::atomic<uint32_t> mHostSettingMask{0};
   uint64_t mVoicePortChanges = 0;
   uint64_t mPublishedVoicePortChanges = 0;
   uint64_t mEditorSizeChanges = 0;  // #454: each new editor size (main thread)
@@ -326,6 +347,7 @@ private:
   uint64_t mPublishedRestores = 0;
   uint64_t mPublishedRuntime = 0;  // EditorBridge::RuntimeChanges()
   uint64_t mPublishedHostChanges = 0;  // BridgeCounters::hostChanges (#430)
+  uint64_t mPublishedBindings = 0;     // BridgeCounters::bindingChanges (#570)
   uint64_t mHostGestures = 0;          // begin/perform/end sent to the host (#430)
   bool mPublishedOnce = false;
   int mInstanceNumber = 0;

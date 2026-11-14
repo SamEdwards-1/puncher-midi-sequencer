@@ -738,6 +738,16 @@ const fa: Translation = {
   "sequencer-host-input-hint":
     "در Live، MIDI From تراک را روی کیبورد خود و Monitor را روی In بگذارید، یا تراک را آرم کنید.",
   "sequencer-host-filter-hint": "آنچه MIDI تراک میزبان اجازه دارد بفرستد.",
+  "sequencer-cc-menu": "اتصال CC",
+  "sequencer-cc-bind": "اتصال به CC",
+  "sequencer-cc-cancel": "توقف انتظار برای CC",
+  "sequencer-cc-unbind": "حذف اتصال CC",
+  "sequencer-cc-bindings": "اتصال‌های CC",
+  "sequencer-cc-bindings-hint":
+    "روی کنترلی که میزبان می‌تواند خودکارش کند راست‌کلیک کنید و «اتصال به CC» را انتخاب کنید، سپس یک دکمهٔ چرخان را بچرخانید یا CC را از یک کلیپ بفرستید. CC مثل قبل ضبط می‌شود.",
+  "sequencer-cc-binding": "CC {cc}، کانال {channel}",
+  "sequencer-cc-waiting": "در انتظار یک CC",
+  "sequencer-cc-none": "هنوز چیزی به CC متصل نیست.",
   "sequencer-filter-channels": "کانال‌ها",
   "sequencer-filter-none": "هیچ‌کدام",
   "sequencer-filter-all": "همه",

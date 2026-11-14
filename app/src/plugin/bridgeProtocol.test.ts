@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import {
   createDefaultPatch,
   MAX_CUSTOM_PRESETS,
@@ -13,6 +15,8 @@ import {
   BRIDGE_MAX_MESSAGE_BYTES,
   connect,
   EditorWire,
+  HOST_PACES,
+  HOST_PARAMS,
   NativeBridge,
 } from "./nativeBridge"
 import { installWebViewBridge, NATIVE_RECEIVE_GLOBAL } from "./webviewBridge"
@@ -340,5 +344,56 @@ describe("the WebView2 transport", () => {
     const target = {}
     expect(installWebViewBridge(target)).toBe(false)
     expect(target).toEqual({})
+  })
+})
+
+describe("the host parameter table both ends read (#570)", () => {
+  const header = readFileSync(
+    resolve(import.meta.dirname, "../../../plugin/HostParams.h"),
+    "utf8",
+  )
+
+  it("names every parameter native lists, in ID order", () => {
+    const table = header.slice(header.indexOf("kHostParams[kHostParamCount]"))
+    const names = [
+      ...table
+        .slice(0, table.indexOf("};"))
+        .matchAll(/\{kParam\w+(?: \+ \d)?, "([^"]+)"/g),
+    ].map((match) => match[1])
+    expect(names).toHaveLength(HOST_PARAMS.length)
+    expect(names.slice(10)).toEqual(["Pace", "Notes per step", "Sync voices"])
+  })
+
+  it("orders the Pace states as native saves them, shortest first", () => {
+    const list = header.slice(header.indexOf("kPaceStates[24] = {"))
+    const ids = [
+      ...list.slice(0, list.indexOf("};")).matchAll(/\{"(\w+)", "[^"]*"\}/g),
+    ].map((match) => match[1])
+    expect(ids).toEqual([...HOST_PACES])
+    expect(HOST_PACES[0]).toBe("32ndT")
+  })
+
+  it("drops a ccBindings push with a channel outside 1 to 16", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    const result = await connect(bridge)
+    if (!result.ok) throw new Error("no handshake")
+    const seen: unknown[] = []
+    result.connection.subscribe((message) => seen.push(message))
+    bridge.push({
+      type: "ccBindings",
+      ccBindings: {
+        bindings: [{ param: 0, channel: 0, cc: 1 }],
+        learning: null,
+      },
+    })
+    bridge.push({
+      type: "ccBindings",
+      ccBindings: {
+        bindings: [{ param: 0, channel: 16, cc: 1 }],
+        learning: 3,
+      },
+    })
+    expect(result.connection.dropped).toBe(1)
+    expect(seen).toHaveLength(1)
   })
 })

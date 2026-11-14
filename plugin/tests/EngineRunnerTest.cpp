@@ -13,6 +13,7 @@
 //
 // Section map: === Harness === · === Oracle === · === Tests === ·
 // === Host parameters (#430) === · === main ===
+#include "CcBindings.h"
 #include "EngineRunner.h"
 #include "json.hpp"
 
@@ -2207,6 +2208,71 @@ void host_changes_are_published_and_editor_changes_are_not_echoed()
         "params: the host's lowest accent is the browser's lowest (1)");
 }
 
+// === CC bindings (#570) =====================================================
+// A CC from the host's track bound to a host parameter moves it as a host
+// point would (CcBindings.h RouteHostCC, as PuncherDev::ProcessMidiMsg calls it).
+
+void a_bound_cc_mutes_at_its_own_sample_and_allocates_nothing()
+{
+  const int64_t length = 4 * 24000;
+  const std::vector<Ev> plain = RunDemo(length);
+  int64_t at = -1;
+  for (const Ev& e : plain)
+  {
+    if (!IsOn(e) || e.sample < kParamBlock || e.sample % kParamBlock < 4 || e.sample % kParamBlock > 500)
+      continue;
+    if (std::none_of(plain.begin(), plain.end(), [&](const Ev& o) {
+          return IsOn(o) && (o.sample == e.sample + 1 || o.sample == e.sample + 2);
+        }))
+    {
+      at = e.sample;
+      break;
+    }
+  }
+  const int64_t blockStart = at - at % kParamBlock;
+  const int32_t k = static_cast<int32_t>(at % kParamBlock);
+  // Mute 1-4 on CC 20-23 of channel 3: up (127) on the note's sample, down
+  // (0) one sample later, so only that note goes, as with host points
+  puncher::CcBindings bindings;
+  for (uint8_t v = 0; v < 4; v++) bindings.Bind(puncher::kParamMute1 + v, 2, static_cast<uint8_t>(20 + v));
+  uint32_t moved = 0;
+  long heap = 0;
+  const std::vector<Ev> bound = RunDemo(length, [&](EngineRunner& r, int64_t start, int) {
+    if (start != blockStart) return;
+    gCounting = true;
+    const long before = gHeapCalls;
+    for (uint8_t v = 0; v < 4; v++)
+      moved |= puncher::RouteHostCC(bindings, r, k, 0xB2, static_cast<uint8_t>(20 + v), 127);
+    for (uint8_t v = 0; v < 4; v++) puncher::RouteHostCC(bindings, r, k + 1, 0xB2, static_cast<uint8_t>(20 + v), 0);
+    // another channel's CC 20 and a note are bound to nothing
+    puncher::RouteHostCC(bindings, r, k, 0xB0, 20, 127);
+    puncher::RouteHostCC(bindings, r, k, 0x92, 20, 127);
+    heap = gHeapCalls - before;
+    gCounting = false;
+  });
+  Check(at > 0 && bound == WithoutNotesAt(plain, at),
+        "cc bindings: a bound CC mutes from its own sample, and only its channel's CC does");
+  int last[puncher::kHostParamCount] = {};
+  Check(moved == 0xF0u && bindings.TakeMoved(last) == 0xF0u && last[puncher::kParamMute1] == 0 &&
+          bindings.TakeMoved(last) == 0,
+        "cc bindings: the moves are reported once for the host, with the last value");
+  Check(heap == 0, "cc bindings: routing a CC allocates nothing on the process thread");
+
+  // learning: the next CC binds and moves nothing; binding it again moves it
+  puncher::CcBindings learn;
+  learn.Learn(puncher::kParamPace);
+  const uint32_t whileLearning = learn.OnCC(5, 74, 64);
+  puncher::CcBinding learned;
+  const bool took = learn.TakeLearned(learned);
+  const uint32_t after = learn.OnCC(5, 74, 127);
+  learn.Bind(puncher::kParamAccent, 5, 74);
+  Check(whileLearning == 0 && took && learned.param == puncher::kParamPace && learned.channel == 5 &&
+          learned.cc == 74 && after == (1u << puncher::kParamPace) && learn.TakeMoved(last) &&
+          last[puncher::kParamPace] == 23 && learn.List().size() == 1 &&
+          learn.List()[0].param == puncher::kParamAccent,
+        "cc bindings: a learn binds the next CC; a CC binds one parameter, the last bound");
+}
+
 // === main ===================================================================
 
 int main(int argc, char** argv)
@@ -2285,6 +2351,7 @@ int main(int argc, char** argv)
   host_automation_and_the_same_editor_change_play_the_same_notes();
   an_editor_change_never_overwrites_a_host_value_it_did_not_touch();
   host_changes_are_published_and_editor_changes_are_not_echoed();
+  a_bound_cc_mutes_at_its_own_sample_and_allocates_nothing();
 
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;

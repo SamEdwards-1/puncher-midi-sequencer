@@ -766,6 +766,16 @@ const fr: Translation = {
     "Dans Live, réglez le MIDI From de la piste sur votre clavier et Monitor sur In, ou armez la piste.",
   "sequencer-host-filter-hint":
     "Ce que le MIDI de la piste de l’hôte a le droit d’envoyer.",
+  "sequencer-cc-menu": "Liaison CC",
+  "sequencer-cc-bind": "Lier à un CC",
+  "sequencer-cc-cancel": "Ne plus attendre de CC",
+  "sequencer-cc-unbind": "Retirer la liaison CC",
+  "sequencer-cc-bindings": "Liaisons CC",
+  "sequencer-cc-bindings-hint":
+    "Faites un clic droit sur une commande que l’hôte peut automatiser et choisissez Lier à un CC, puis tournez un bouton ou envoyez le CC depuis un clip. Le CC s’enregistre toujours comme avant.",
+  "sequencer-cc-binding": "CC {cc}, canal {channel}",
+  "sequencer-cc-waiting": "En attente d’un CC",
+  "sequencer-cc-none": "Aucune commande n’est encore liée à un CC.",
   "sequencer-filter-channels": "Canaux",
   "sequencer-filter-none": "Aucun",
   "sequencer-filter-all": "Tous",
