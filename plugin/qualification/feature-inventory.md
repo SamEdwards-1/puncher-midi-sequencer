@@ -79,6 +79,7 @@ When a feature is added or changed, update its row here in the same PR.
 | Recording CCs into envelopes | **Not in this build.** `VST3_NUM_CC_CHANS=0`, so a DAW sends the plug-in no CC, pitch bend or aftertouch: CC input is not supported (user decision pending) | Host matrix states it; it has no row to test |
 | MIDI file export (type 1, PPQ 480; per voice or combined) and step drag-out | Editor (TS `midiExport.ts` in its worker), same code as the browser | `file/midiExport.test.ts`, `MidiExporter.test.ts`; File menu present (`pluginEditor.test.tsx`) |
 | MIDI file import | Editor, same code as the browser | `file/midiImport.test.ts` |
+| Chord progression import | Editor, same code as the browser: the import reaches native as a patch edit; the dialog's audition sends native the candidate patch's step events (#484) | `entities/chordProgressions.test.ts`, `commands/chordCommands.test.ts`; `pluginEditor.test.tsx`, `pluginStore.test.ts` (audition) |
 | Pattern transforms (reverse, invert, mirror, double, halve, random, clear, fill) | Editor: their results reach native as patch edits | `commands/patternTransforms.test.ts`; the edited patch is covered above |
 | Euclid generator, rhythm preset picker, saving custom presets | Editor: patch edits | `entities/euclid.test.ts`, `entities/rhythmPresets.test.ts`, `entities/modulation.test.ts` (custom presets) |
 | Undo/redo, file open/save of `.midiseq`, themes, localization | Editor; the project lives in the host's state chunk (#429) | `StateChunkTest`, HostSmokeTest saved-state checks; host matrix S rows, E rows |

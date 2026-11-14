@@ -403,6 +403,54 @@ describe("the plugin editor", () => {
     expect(screen.queryByRole("menuitem", { name: "Render Audio…" })).toBeNull()
   })
 
+  // #484: the dialog is the browser's; the audition sends native the chord
+  // from the patch the insert would make, and the insert reaches native as
+  // an ordinary patch edit
+  it("auditions a chord progression through native, then inserts it into the running editor", async () => {
+    const { store, bridge } = await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "File" }))
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Insert chord progression…" }),
+      )
+    })
+    const dialog = await opened("Insert chord progression")
+    within(dialog).getByRole("button", { name: "Play" })
+    const before = store.sequencerStore.patch
+    const patchesSent = () =>
+      bridge.sent.filter((message) => message.type === "patch")
+    const patchesBefore = patchesSent().length
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Step 2, G major" }),
+      )
+    })
+    const preview = bridge.sent
+      .filter((message) => message.type === "previewStep")
+      .at(-1)
+    // the second chord, on whichever step the insert would put it
+    const step = preview?.type === "previewStep" ? preview.step : -1
+    expect(step).toBeGreaterThanOrEqual(0)
+    expect(
+      preview?.type === "previewStep" &&
+        preview.events.some((event) => event.type === "noteOn"),
+    ).toBe(true)
+    expect(store.sequencerStore.patch).toBe(before)
+    expect(patchesSent()).toHaveLength(patchesBefore)
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Insert" }))
+    })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    const inserted = store.sequencerStore.patch.steps[step].notes
+    expect(inserted).not.toEqual(before.steps[step]?.notes ?? [])
+    const sent = patchesSent().at(-1)
+    expect(sent?.type === "patch" && sent.patch.steps[step].notes).toEqual(
+      inserted,
+    )
+  })
+
   // #431's absence check, at the surface a user reads: every menu the top bar
   // opens and every Settings tab, as text, labels and tooltips. The bundle
   // still carries the shared i18n catalogs' synth strings (never rendered);

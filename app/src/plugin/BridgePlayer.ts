@@ -422,9 +422,15 @@ export class BridgePlayer implements Player {
    * it can (#466). The events are the core's
    * stepEvents, the browser player's fallback when it has no worker;
    * programs, steps and dots aren't sent as MIDI.
+   *
+   * `patch` is one to hear the step from instead of the one held, as
+   * SequencerPlayer.previewStep's candidate (#481, #484: the chord dialog's
+   * audition). Guard: keep the parameter. Player is satisfied without it,
+   * so dropping it compiles and silently sounds the step as it already is.
+   * Only the events go to native, so a candidate needs no protocol change
+   * and native's patch stays the editor's.
    */
-  previewStep = (step: number) => {
-    const patch = this.patch
+  previewStep = (step: number, patch: PatchJSON | null = this.patch) => {
     if (patch === null || patch.steps[step] === undefined || this.isPlaying)
       return
     const lengthBeats = this.paceLength(

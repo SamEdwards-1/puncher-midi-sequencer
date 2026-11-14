@@ -59,8 +59,8 @@ const Row: FC<{ label: string; children: ReactNode }> = ({
 )
 
 // its own component because #481 makes it a button that sounds the chord;
-// without an audition (the plug-in, PlatformUI's progressionAudition) it
-// only shows the chord
+// without an audition (PlatformUI's progressionAudition off) it only shows
+// the chord
 const ChordCell: FC<{
   number: number
   name: string
