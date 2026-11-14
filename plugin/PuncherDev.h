@@ -156,6 +156,9 @@ public:
   void OnUIClose() override;
   void* OpenWindow(void* pParent) override;
   void CloseWindow() override;
+  // #454: the host resized the editor; keeps the size for its next opening
+  // (VST3 getSize) and the saved state
+  void OnParentWindowResize(int width, int height) override;
   // WebView2 (main thread): every posted message, untrusted until checked
   void OnMessageFromWebView(const char* json) override;
   bool OnCanNavigateToURL(const char* url) override;
@@ -244,6 +247,8 @@ private:
   puncher::VoicePorts mVoicePorts;        // #516
   uint64_t mVoicePortChanges = 0;
   uint64_t mPublishedVoicePortChanges = 0;
+  uint64_t mEditorSizeChanges = 0;  // #454: each new editor size (main thread)
+  uint64_t mPublishedEditorSizeChanges = 0;
 
   // process thread only
   bool mPlayingThisBlock = false;

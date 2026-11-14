@@ -399,7 +399,11 @@ instance shares, so nothing that belongs to an instance is kept in its local
 storage: the theme is saved in the state chunk (`THEM`, #569;
 `app/src/plugin/InstanceTheme.ts`), and the shared `midiseq.theme` key only
 says which theme a new instance starts on (the last one chosen). Default size
-1024×720, host-resizable from 400×480 to 3840×2160 (`config.h`).
+1024×720, host-resizable from 400×480 to 3840×2160 (`config.h`). The size
+the host last set is kept for the next opening and saved with the instance
+(`WSIZ`, #454): `PuncherDev::OnParentWindowResize` records it, as the pinned
+iPlug2's webview delegate resizes the page but never stores the size, so
+VST3 `getSize` would report the default again.
 
 The #422 status page (`resources/web/index.html`, compiled in) is now a
 diagnostic view: shown when the bundle has no `web\` folder or the host was

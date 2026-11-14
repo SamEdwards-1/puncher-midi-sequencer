@@ -799,6 +799,27 @@ static void each_instances_theme_comes_back_with_it_and_a_chunk_without_one_load
         "a restore without a theme clears it, and tells the open editor");
 }
 
+// #454: the editor reopens at the size the host last gave it
+static void the_editor_size_comes_back_and_a_malformed_one_is_refused(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.editorWidth = 1500;
+  saved.editorHeight = 900;
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.editorWidth == 1500 && back.editorHeight == 900 &&
+          Same(saved, back),
+        "the editor size comes back beside the rest");
+  const std::vector<uint8_t> plain = EncodeStateChunk(Sample(Case(documents, "demo")["patch"]));
+  const uint8_t tag[4] = {'W', 'S', 'I', 'Z'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end() && Decodes(plain, back, error) &&
+          back.editorWidth == 0 && back.editorHeight == 0,
+        "the default size writes no section, and a chunk without one loads at the default");
+  SavedState huge = saved;
+  huge.editorWidth = kMaxEditorSide + 1;
+  Check(!Decodes(EncodeStateChunk(huge), back, error), "an editor size past the bound is refused");
+}
+
 int main()
 {
   const Json documents = Documents();
@@ -831,6 +852,7 @@ int main()
   a_parameter_id_from_a_newer_build_is_skipped_not_misread(documents);
   a_saved_session_reloads_every_parameter_where_the_editor_left_it(documents);
   each_instances_theme_comes_back_with_it_and_a_chunk_without_one_loads(documents);
+  the_editor_size_comes_back_and_a_malformed_one_is_refused(documents);
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }

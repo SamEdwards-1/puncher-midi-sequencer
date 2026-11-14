@@ -619,6 +619,10 @@ arrives. Save the set. Run `report` after every row.
 - **Expect:** the layout rearranges to fit (a phone-style layout below about
   640 px wide); nothing is cut off or blank.
 - **Record:** does Live let you resize the window at all?
+- **Then (#454):** leave it at a size you'll recognise, close the editor and
+  reopen it; then save the set, quit Live and reopen the set.
+- **Expect:** the editor reopens at the size you left it each time, not
+  1024×720. A second Puncher keeps its own size.
 
 #### E5: 150 % display scaling. Source: live11 §14.5. Status: awaiting user pass
 - **Steps:** set Windows display scaling to 150 % (**Settings › System ›

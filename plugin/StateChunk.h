@@ -52,6 +52,10 @@
 //            there). Absent: none saved, and the editor starts on the theme
 //            last chosen in any instance. Not part of the patch file. An
 //            older build skips it.
+//     'WSIZ' (optional, 4 bytes, #454): u16 width, u16 height, the editor
+//            window's size as the host last set it (each 1..kMaxEditorSide;
+//            PuncherDev clamps to config.h's limits). Absent: the default
+//            size (PLUG_WIDTH x PLUG_HEIGHT). An older build skips it.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -89,6 +93,9 @@ constexpr size_t kMaxPayloadBytes = kMaxDocumentBytes + kMaxRuntimeBytes + 64u *
 constexpr size_t kChunkHeaderBytes = 16;
 // Host-report instance numbers a voice output can link to (#464, VoiceLinks.h).
 constexpr uint32_t kMaxInstanceNumber = 64;
+// An editor side a WSIZ section may hold (#454): past any display, so only a
+// hand-made chunk is refused; config.h's PLUG_MAX_* clamps a real one.
+constexpr uint16_t kMaxEditorSide = 16384;
 
 /** What a chunk carries, decoded but not yet prepared. */
 struct SavedState
@@ -107,6 +114,9 @@ struct SavedState
   std::array<std::string, kVoiceCount> voicePorts;
   // THEM (#569): the editor's theme choice as JSON text; empty for none
   std::string theme;
+  // WSIZ (#454): the editor window's size; 0 x 0 for the default
+  uint16_t editorWidth = 0;
+  uint16_t editorHeight = 0;
 };
 
 /** The chunk bytes for `state` (header and payload). */
@@ -155,6 +165,8 @@ struct PreparedRestore
   uint8_t outputVoice = 0;
   std::array<std::string, kVoiceCount> voicePorts;  // VPRT (#516), as SavedState
   std::string theme;                                // THEM (#569), as SavedState
+  uint16_t editorWidth = 0;                         // WSIZ (#454), as SavedState
+  uint16_t editorHeight = 0;
 };
 
 /**

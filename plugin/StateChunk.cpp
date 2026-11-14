@@ -31,6 +31,7 @@ constexpr uint32_t kVout = Tag('V', 'O', 'U', 'T');  // #464
 constexpr size_t kVoutBytes = 8;
 constexpr uint32_t kVprt = Tag('V', 'P', 'R', 'T');  // #516
 constexpr uint32_t kThem = Tag('T', 'H', 'E', 'M');  // #569
+constexpr uint32_t kWsiz = Tag('W', 'S', 'I', 'Z');  // #454
 constexpr size_t kHeadBytes = 12;
 constexpr size_t kCtrlBytes = 16;
 constexpr size_t kMaxParameters = 4096;  // far past #430's few dozen
@@ -149,6 +150,15 @@ std::vector<uint8_t> EncodeStateChunk(const SavedState& state)
     PutSection(payload, kThem, reinterpret_cast<const uint8_t*>(state.theme.data()),
                state.theme.size());
 
+  if (state.editorWidth != 0 && state.editorHeight != 0)
+  {
+    const uint8_t wsiz[4] = {
+      static_cast<uint8_t>(state.editorWidth), static_cast<uint8_t>(state.editorWidth >> 8),
+      static_cast<uint8_t>(state.editorHeight), static_cast<uint8_t>(state.editorHeight >> 8),
+    };
+    PutSection(payload, kWsiz, wsiz, sizeof wsiz);
+  }
+
   std::vector<uint8_t> out(kMagic, kMagic + 4);
   PutU32(out, kStateChunkVersion);
   PutU32(out, static_cast<uint32_t>(payload.size()));
@@ -237,6 +247,7 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
 
   bool seen[7] = {};
   bool seenTheme = false;  // #569, read apart from the table below
+  bool seenSize = false;   // #454, likewise
   size_t at = 0;
   while (at < payloadSize)
   {
@@ -264,6 +275,20 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
       }
       seenTheme = true;
       out.theme.assign(reinterpret_cast<const char*>(p), length);
+      continue;
+    }
+    if (tag == kWsiz)
+    {
+      const uint16_t w = length == 4 ? static_cast<uint16_t>(p[0] | p[1] << 8) : 0;
+      const uint16_t h = length == 4 ? static_cast<uint16_t>(p[2] | p[3] << 8) : 0;
+      if (seenSize || w == 0 || h == 0 || w > kMaxEditorSide || h > kMaxEditorSide)
+      {
+        error = seenSize ? "a state section appears twice" : "the editor size section is malformed";
+        return false;
+      }
+      seenSize = true;
+      out.editorWidth = w;
+      out.editorHeight = h;
       continue;
     }
     const uint32_t known[7] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout, kVprt};
@@ -481,6 +506,8 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
   out.outputVoice = state.outputVoice;
   out.voicePorts = state.voicePorts;
   out.theme = state.theme;
+  out.editorWidth = state.editorWidth;
+  out.editorHeight = state.editorHeight;
   return true;
 }
 
