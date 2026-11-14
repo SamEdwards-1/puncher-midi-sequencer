@@ -20,7 +20,28 @@ export interface InstrumentFieldProps {
   layout: "strip" | "panel" | "sheet"
 }
 
+/**
+ * Where each voice's MIDI out port is chosen from, as a platform has them
+ * (#572): the browser's Web MIDI outputs (the setting of Settings → MIDI)
+ * or the plug-in's voice ports (#516). `chosen` is by voice, null for none.
+ */
+export interface VoicePortChoices {
+  readonly chosen: readonly (string | null)[]
+  /** every port that can be chosen, a saved one that is gone too (`label`) */
+  readonly ports: readonly { name: string; label: string }[]
+  choose(voice: VoiceIndex, port: string | null): void
+  /** reads the computer's ports again, as the choices open */
+  refresh?(): void
+}
+
 export interface PlatformUI {
+  /**
+   * A hook giving the voices' port choices, or null where a voice has no
+   * port of its own to choose (the plug-in without #516). A hook, not a
+   * component, so the shared field stays the same in both and imports
+   * neither the browser's MIDI router nor the plug-in's store.
+   */
+  readonly useVoicePorts: (() => VoicePortChoices) | null
   /** the voice's GM instrument picker and synth mute */
   readonly InstrumentField: FC<InstrumentFieldProps> | null
   /** Settings → SoundFont */
@@ -67,6 +88,7 @@ export interface PlatformUI {
 
 /** No audio UI: what the plugin editor shows, and the context's default. */
 export const NO_AUDIO_UI: PlatformUI = {
+  useVoicePorts: null,
   InstrumentField: null,
   SoundFontSettings: null,
   RenderAudioDialog: null,

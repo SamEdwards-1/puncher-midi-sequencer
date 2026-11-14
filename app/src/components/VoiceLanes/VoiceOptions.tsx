@@ -11,6 +11,7 @@ import {
   Suspense,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react"
@@ -40,6 +41,7 @@ import { Slider } from "../ui/Slider"
 import { Stepper } from "../ui/Stepper"
 import { Toggle } from "../ui/Toggle"
 import { PresetsWand } from "./PresetsWand"
+import { VoicePortField } from "./VoicePortField"
 
 // The desktop panel loads when its wand is opened; the phone sheet stays eager.
 const PresetsPanel = lazy(() =>
@@ -63,6 +65,7 @@ const STRIP_ORDER = [
   "gate",
   "transpose",
   "instrument",
+  "port",
   "channel",
 ] as const
 type VoiceControl = (typeof STRIP_ORDER)[number]
@@ -79,6 +82,7 @@ const PATTERN_GROUP: readonly VoiceControl[] = ["pace", "rule", "velocity"]
 // of it stays one bar; how many dots it runs to stays.
 const FOLD_ORDER: readonly VoiceControl[] = [
   "channel",
+  "port",
   "instrument",
   "velocity",
   "gate",
@@ -123,8 +127,19 @@ export const VoiceOptions: FC<{
   const { editVoice } = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()
-  const { strip, folded } = useStripFolds(sheet, layout, FOLD_ORDER)
-  const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
+  // no port control where the platform has no voice ports to choose from
+  const { useVoicePorts } = usePlatformUI()
+  const hasPorts = useVoicePorts !== null
+  const stripOrder = useMemo(
+    () => STRIP_ORDER.filter((name) => hasPorts || name !== "port"),
+    [hasPorts],
+  )
+  const foldOrder = useMemo(
+    () => FOLD_ORDER.filter((name) => hasPorts || name !== "port"),
+    [hasPorts],
+  )
+  const { strip, folded } = useStripFolds(sheet, layout, foldOrder)
+  const foldedAway = new Set(foldOrder.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
   // with nothing left behind ⋯, its panel is shut, not to open again by
   // itself when the strip next narrows
@@ -321,6 +336,15 @@ export const VoiceOptions: FC<{
             </div>
           </StripRow>
         )
+      case "port":
+        // between the instrument and the channel; the platform's slot
+        // (platform/PlatformUI.tsx), none where it has no voice ports
+        return (
+          <VoicePortField
+            voiceIndex={voiceIndex}
+            layout={sheet ? "sheet" : rows ? "panel" : "strip"}
+          />
+        )
       default:
         return (
           <ChannelInstrument
@@ -354,7 +378,7 @@ export const VoiceOptions: FC<{
     >
       <VoiceEnable voiceIndex={voiceIndex} sheet={sheet} />
       {sheet ? (
-        STRIP_ORDER.map((name) => (
+        stripOrder.map((name) => (
           <Fragment key={name}>
             {control(name, true)}
             {name === "pace" && <PatternLength voiceIndex={voiceIndex} sheet />}
@@ -405,13 +429,15 @@ export const VoiceOptions: FC<{
               ),
             )}
           </div>
-          {STRIP_ORDER.filter(
-            (name) => !PATTERN_GROUP.includes(name) && !foldedAway.has(name),
-          ).map((name) => (
-            <div key={name} data-fold={name}>
-              {control(name, false)}
-            </div>
-          ))}
+          {stripOrder
+            .filter(
+              (name) => !PATTERN_GROUP.includes(name) && !foldedAway.has(name),
+            )
+            .map((name) => (
+              <div key={name} data-fold={name}>
+                {control(name, false)}
+              </div>
+            ))}
           {/* ⋯ at the end of the last line, while it holds any */}
           {folded > 0 && (
             <div className="ms-auto flex flex-none items-end" data-fold-more>
@@ -437,9 +463,11 @@ export const VoiceOptions: FC<{
             }
           }}
         >
-          {STRIP_ORDER.filter((name) => foldedAway.has(name)).map((name) => (
-            <Fragment key={name}>{control(name, true)}</Fragment>
-          ))}
+          {stripOrder
+            .filter((name) => foldedAway.has(name))
+            .map((name) => (
+              <Fragment key={name}>{control(name, true)}</Fragment>
+            ))}
         </StripPanel>
       )}
     </fieldset>
