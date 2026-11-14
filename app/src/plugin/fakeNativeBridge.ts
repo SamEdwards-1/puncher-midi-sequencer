@@ -471,6 +471,11 @@ export class FakeNativeBridge implements NativeBridge {
       this.session = accepted ? `fake-${this.sessions}` : ""
       this.lastRequest = 0
       this.resyncedAt = -1
+      // a new page: the old one's pointer is up and its learn over (#570).
+      // Before `ready`, as EditorBridge::Hello: it says no learn is armed
+      this.pointerDown = false
+      this.heldGestures.clear()
+      this.ccBindings = { ...this.ccBindings, learning: null }
       this.push({
         type: "ready",
         protocol: this.claimedProtocol,
@@ -494,10 +499,6 @@ export class FakeNativeBridge implements NativeBridge {
           ? { ccBindings: this.ccBindings }
           : {}),
       })
-      // a new page: the old one's pointer is up and its learn over (#570)
-      this.pointerDown = false
-      this.heldGestures.clear()
-      this.ccBindings = { ...this.ccBindings, learning: null }
       // native's first snapshot, with the rate an audition renders at
       if (accepted && this.capabilities.includes("auditionAudio")) this.report()
       // what native held while no editor was open: at its next idle tick,

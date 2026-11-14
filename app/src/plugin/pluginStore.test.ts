@@ -514,6 +514,20 @@ describe("more host parameters and CC bindings (#570)", () => {
     store.ccBindings.unbind(5)
     expect(store.ccBindings.info?.bindings).toEqual([])
   })
+
+  // Native ends a learn at the hello, before it writes `ready`
+  // (EditorBridge::Hello). The fake must too, or a reloaded dev editor
+  // shows a control still waiting for a CC that nothing is learning.
+  it("tells a reloaded editor no learn is armed, as native's ready does", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    const first = await connected(bridge)
+    first.send({ type: "bindCC", param: 5, learn: true })
+    expect(bridge.ccBindings.learning).toBe(5)
+
+    const reloaded = await connected(bridge)
+
+    expect(reloaded.ready.ccBindings).toEqual({ bindings: [], learning: null })
+  })
 })
 
 describe("finding the native bridge", () => {
