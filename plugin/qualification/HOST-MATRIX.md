@@ -515,8 +515,10 @@ arrives. Save the set. Run `report` after every row.
   control in the editor: Hold, Sync, Flip, Transpose, the four mutes, Solo,
   and Accent (in Settings). Click **Configure** again to finish.
 - **Expect:** the device lists exactly Hold, Sync, Flip, Transpose, Mute 1-4
-  (Off/On), Solo (Off, Voice 1-4) and Accent (1-64 velocity, default 20).
-  Nothing else, and no "Bypass".
+  (Off/On), Solo (Off, Voice 1-4) and Accent (1-64 velocity, default 20),
+  and since #570 Pace (32nd T … 16 Bars, default 8th), Notes per step (1-4,
+  default 4) and Sync voices (Off/On). Nothing else: no "Bypass" and none of
+  the 2,080 hidden MIDI CC parameters ("MIDI CC" unit).
 - **Record:** exactly what Live lists.
 
 #### P2: recording automation from the editor. Source: live11 §17.2. Status: awaiting user pass
@@ -550,6 +552,51 @@ arrives. Save the set. Run `report` after every row.
   bars, muted gaps included; **`offline`** is 1.
 - **Record:** also **`paramChanges`**, **`paramSplits`** and
   **`hostGestures`** after P1-P6.
+
+#### P7: a drag is one lane and one undo (#570). Source: new with this row. Status: not run
+- **Steps:** turn on **Automation Arm** and play. In Settings, drag Accent's
+  field up and down for a couple of seconds without letting go, then let go.
+  Press Ctrl+Z once.
+- **Expect:** one smooth Accent lane over the drag (not a staircase of
+  separate edits); **`hostGestures`** rises by 1 for the whole drag; the one
+  Ctrl+Z removes the whole drag.
+- **Record:** the lane's shape, the `hostGestures` change, what Ctrl+Z undid.
+
+#### P8: Pace, Notes per step and Sync voices as parameters (#570). Source: new with this row. Status: not run
+- **Steps:** with **Automation Arm** on and playing, change Pace, Notes per
+  step and Sync voices in the editor. Turn off Automation Arm and play the
+  lanes with the editor open, then closed, then reopen it. Open a set saved
+  by a build before #570.
+- **Expect:** a lane for each; on playback the editor's fields follow the
+  lanes, open or closed (reopened, it shows the current values), and track B
+  plays the new pace a little after each lane point (an idle tick, tens of
+  ms; not at the point's sample). Undo in the editor still has the edits
+  made before playback. The older set opens unchanged, these three at its
+  patch's values.
+- **Record:** whether each lane moves its field; how late the pace change
+  sounds; the older set's values.
+
+#### P9: binding a control to a knob (#570). Source: new with this row. Status: not run
+- **Steps:** set track A's MIDI From to a controller keyboard with knobs.
+  Right-click Mute 2 in the editor, choose **Bind to CC**, turn a knob.
+  Turn it again; open **Settings › MIDI**. With **Automation Arm** on and
+  playing, turn the knob. Arm Record in the editor and turn it once more.
+  Save the set as a device preset too, and reopen both.
+- **Expect:** after the first turn Settings › MIDI lists Mute 2 with the
+  knob's CC and channel; turning it past half mutes voice 2 and back
+  unmutes it; a Mute 2 lane is recorded from the knob (one gesture per
+  turn); the recorder still records the knob's CC as before; the binding
+  comes back with the set and with the preset; Remove there ends it.
+- **Record:** what Settings › MIDI shows, whether the lane records, whether
+  the recording still has the CC.
+
+#### P10: a bound CC from a clip (#570). Source: new with this row. Status: not run
+- **Steps:** bind Accent to CC 20 as in P9. In a track A clip, draw a CC 20
+  envelope (the clip's MIDI Ctrl envelopes) and play it.
+- **Expect:** the Accent field follows the envelope, the accent heard on
+  track B changes with it, and no MIDI CC entry appears among the device's
+  automation choices.
+- **Record:** whether Accent follows, and what the automation chooser lists.
 
 #### S1: reopening a saved set without opening the editor. Source: live11 §13.3. Status: awaiting user pass
 - **Steps:**
@@ -942,14 +989,15 @@ unzipped folder.
 | Gates, REAPER (L1, L2, L3, L4 x6) | 9 (4 gates) |
 | Live remaining, test loop on (L5, L6, L7 x3, editor state x3, L8 x2) | 10 |
 | Live remaining: L9 x2, L10, save/reopen (normal start; three copied from E3, E5, S1) | 4 |
-| Live remaining, normal start (T x7, R x8, P x6, S x4, E x7, E8, B x4) | 36 + E8 |
+| Live remaining, normal start (T x7, R x8, P x10, S x4, E x7, E8, B x4) | 40 + E8 |
 | REAPER remaining, test loop on (L5, L6, L7 x3, editor state, L8) | 7 |
 | REAPER remaining: L9, L10, save/reopen (normal start; two copied from E3/E5, S1) | 3 |
 | REAPER remaining, normal start (T x7, R x8, P x6, S x4, E x7, B x4) | 36 |
 | Packaging (PKG1-PKG7) | 7 |
-| **Total** | **123** (Live 61, REAPER 55, packaging 7) |
+| **Total** | **127** (Live 65, REAPER 55, packaging 7) |
 
-Live's 61 = the 56 rows in live11/RESULTS.md, plus E8 (in the checklist; its
+Live's 65 = the 56 rows in live11/RESULTS.md, plus P7-P10 (#570, here only),
+E8 (in the checklist; its
 RESULTS.md line is in "Bypass and unload") and B1-B4 (#431, in RESULTS.md's
 "Bypass and unload" section; REAPER's B rows likewise). Stop gates: 6 (L1-L3
 for each host). L4 (six rows per host) is measured with the gates but never

@@ -753,6 +753,16 @@ const en = {
     "In Live, set the track's MIDI From to your keyboard and Monitor to In, or arm the track.",
   "sequencer-host-filter-hint":
     "What the host track's MIDI is allowed to send in.",
+  "sequencer-cc-menu": "CC binding",
+  "sequencer-cc-bind": "Bind to CC",
+  "sequencer-cc-cancel": "Stop waiting for a CC",
+  "sequencer-cc-unbind": "Remove CC binding",
+  "sequencer-cc-bindings": "CC bindings",
+  "sequencer-cc-bindings-hint":
+    "Right-click a control the host can automate and choose Bind to CC, then turn a knob or send the CC from a clip. The CC still records as before.",
+  "sequencer-cc-binding": "CC {cc}, channel {channel}",
+  "sequencer-cc-waiting": "Waiting for a CC",
+  "sequencer-cc-none": "Nothing is bound to a CC yet.",
   "sequencer-filter-channels": "Channels",
   "sequencer-filter-none": "None",
   "sequencer-filter-all": "All",

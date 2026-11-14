@@ -725,6 +725,87 @@ static void a_saved_session_reloads_every_parameter_where_the_editor_left_it(con
         "a saved session reloads every parameter, and a restore is no editor gesture");
 }
 
+// === CC bindings and patch settings (#570) ==================================
+
+static void cc_bindings_survive_a_save_and_a_build_without_them_skips_the_section(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.ccBindings = {{kParamMute1 + 1, 0, 74}, {kParamPace, 15, 127}};
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.ccBindings == saved.ccBindings && Same(saved, back),
+        "ccbd: the bindings come back beside the rest");
+  // what an older build does: CCBD is a tag it doesn't know
+  const std::vector<uint8_t> older = Crafted(EncodeStateChunk(saved), [](std::vector<uint8_t>& payload) {
+    const uint8_t tag[4] = {'C', 'C', 'B', 'D'};
+    auto at = std::search(payload.begin(), payload.end(), tag, tag + 4);
+    if (at != payload.end()) at[3] = 'X';
+  });
+  Check(older != EncodeStateChunk(saved) && Decodes(older, back, error) && back.ccBindings.empty() && Same(saved, back),
+        "ccbd: a reader that doesn't know the section skips it and opens everything else");
+  SavedState none = Sample(Case(documents, "demo")["patch"]);
+  const std::vector<uint8_t> plain = EncodeStateChunk(none);
+  const uint8_t tag[4] = {'C', 'C', 'B', 'D'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end(),
+        "ccbd: nothing bound writes no section, so a chunk stays as it was");
+  SavedState newer = saved;
+  newer.ccBindings.push_back({kHostParamCount + 4, 1, 1});  // a newer build's parameter
+  Check(Decodes(EncodeStateChunk(newer), back, error) && back.ccBindings == saved.ccBindings,
+        "ccbd: a binding of a parameter this build doesn't have is skipped");
+  SavedState wild = saved;
+  wild.ccBindings[0].channel = 16;
+  Check(!Decodes(EncodeStateChunk(wild), back, error), "ccbd: a channel past 16 refuses the chunk");
+  wild = saved;
+  wild.ccBindings[1].cc = 128;
+  Check(!Decodes(EncodeStateChunk(wild), back, error), "ccbd: a CC past 127 refuses the chunk");
+}
+
+static void host_automation_of_a_patch_setting_edits_the_patch_and_is_never_sent_back(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  EngineRunner runner;
+  EditorBridge bridge;
+  bridge.AttachRunner(&runner);
+  int plain[kHostParamCount] = {};
+  plain[kParamPace] = 0;  // 32nd T
+  std::vector<std::string> out;
+  Check(!bridge.AdoptHostSettings(1u << kParamPace, plain, out) && bridge.Patch().is_null(),
+        "settings: with no patch yet (a fresh instance) host automation edits nothing");
+  const Json ready = Hello(bridge);
+  bridge.Receive({{"type", "patch"}, {"session", ready["session"]}, {"requestId", 1}, {"baseRevision", 0},
+                  {"patch", demo["patch"]}, {"engine", demo["message"]}},
+                 out);
+  // the demo's settings differ from the defaults the host was shown
+  Check(bridge.TakeEditedParams() == 0 && bridge.TakeSyncedParams() != 0,
+        "settings: a fresh instance's first patch is no gesture; the host is only told the values");
+  out.clear();
+  plain[kParamNotes] = 2;
+  plain[kParamSyncVoices] = 1;
+  const bool adopted =
+    bridge.AdoptHostSettings((1u << kParamPace) | (1u << kParamNotes) | (1u << kParamSyncVoices), plain, out);
+  const Json push = out.size() == 1 ? Json::parse(out[0], nullptr, false) : Json();
+  Check(adopted && bridge.Patch()["pace"] == "32ndT" && bridge.Patch()["maxNotesPerStep"] == 2 &&
+          bridge.Patch()["syncVoices"] == true && bridge.Revision() == 2,
+        "settings: the host's Pace, Notes per step and Sync voices edit the patch at a new revision");
+  Check(push.value("type", "") == "patch" && push.value("automation", false) && push["patch"]["pace"] == "32ndT" &&
+          bridge.TakeEditedParams() == 0,
+        "settings: the open editor gets the patch marked automation, and the host no gesture");
+  out.clear();
+  Check(!bridge.AdoptHostSettings(1u << kParamPace, plain, out) && out.empty() && bridge.Revision() == 2,
+        "settings: the host echoing a value native has changes nothing");
+  // the editor moves Pace: a gesture for Pace alone
+  Json edited = bridge.Patch();
+  edited["pace"] = "16th";
+  bridge.Receive({{"type", "patch"}, {"session", ready["session"]}, {"requestId", 2}, {"baseRevision", 2},
+                  {"patch", edited}, {"engine", demo["message"]}},
+                 out);
+  Check(bridge.TakeEditedParams() == (1u << kParamPace) && bridge.ParamPlain(kParamPace) == 4,
+        "settings: an editor patch that changes Pace is a Pace gesture, read from the patch");
+  const SavedState saved = bridge.Save();
+  Check(saved.parameters.size() == kHostParamCount && saved.parameters[kParamNotes].second == 2.,
+        "settings: PARM saves the patch settings as the host sees them");
+}
+
 int main()
 {
   const Json documents = Documents();
@@ -756,6 +837,8 @@ int main()
   a_session_saved_before_a_parameter_existed_keeps_its_control_value(documents);
   a_parameter_id_from_a_newer_build_is_skipped_not_misread(documents);
   a_saved_session_reloads_every_parameter_where_the_editor_left_it(documents);
+  cc_bindings_survive_a_save_and_a_build_without_them_skips_the_section(documents);
+  host_automation_of_a_patch_setting_edits_the_patch_and_is_never_sent_back(documents);
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }

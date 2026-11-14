@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import en from "../localize/en"
+import { formatIn } from "../localize/messages"
 import { opened } from "../test/dialogs"
 import { immediateStepWork } from "../test/fakes"
 import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
 import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
 import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
+import { hostParamAt, hostParamLabels } from "./HostParamMenu"
 import {
   BridgeCapability,
   connect,
@@ -49,7 +52,12 @@ const renderEditor = async ({
   render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.player, store.voicePorts)}
+      ui={pluginUI(
+        handshake.connection,
+        store.player,
+        store.voicePorts,
+        store.ccBindings,
+      )}
     />,
   )
   return { store, bridge }
@@ -224,7 +232,12 @@ describe("the plugin editor", () => {
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent)
     // no Web MIDI enable, ports, combined outputs, modulation or clock
-    expect(headings).toEqual(["Input", "Voice MIDI ports", "Input filter"])
+    expect(headings).toEqual([
+      "Input",
+      "Voice MIDI ports",
+      "CC bindings",
+      "Input filter",
+    ])
     expect(dialog.getByText(/MIDI coming into this track/)).toBeVisible()
     expect(dialog.getByText(/Monitor to In/)).toBeVisible()
     expect(dialog.queryByRole("checkbox", { name: /Built-in/ })).toBeNull()
@@ -293,6 +306,63 @@ describe("the plugin editor", () => {
     })
     const dialog = await voicePortsTab()
     expect(dialog.queryByRole("combobox", { name: "Voice 1" })).toBeNull()
+  })
+
+  // #570: a host parameter's control can follow a CC from the host's track
+  it("binds a mute to a CC from the control's own menu, then lists and removes it in Settings", async () => {
+    const { bridge } = await renderEditor({ pointerTarget: null })
+    const mute = screen.getAllByRole("button", { name: "Mute Voice 2" })[0]
+    fireEvent.contextMenu(mute)
+    fireEvent.click(screen.getByRole("menuitem", { name: "Bind to CC" }))
+    expect(bridge.ccBindings.learning).toBe(5)
+    act(() => bridge.hostCC(1, 20, 64))
+    expect(bridge.ccBindings.bindings).toEqual([
+      { param: 5, channel: 1, cc: 20 },
+    ])
+    fireEvent.contextMenu(mute)
+    expect(
+      screen.getByRole("menuitem", {
+        name: "Remove CC binding (CC 20, channel 1)",
+      }),
+    ).toBeInTheDocument()
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    })
+
+    const dialog = await voicePortsTab()
+    expect(dialog.getByText("CC 20, channel 1")).toBeVisible()
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Remove CC binding: Mute Voice 2" }),
+    )
+    expect(bridge.ccBindings.bindings).toEqual([])
+    expect(dialog.getByText("Nothing is bound to a CC yet.")).toBeVisible()
+  })
+
+  it("finds the CC menu on each host parameter's control the editor shows", async () => {
+    await renderEditor({ pointerTarget: null })
+    const labels = hostParamLabels(en, formatIn("en"))
+    // every control on the main view (the accent's is in Settings)
+    const found = new Set<number>()
+    for (const element of document.querySelectorAll("[aria-label]")) {
+      const param = hostParamAt(element, labels)
+      if (param !== null) found.add(param)
+    }
+    // Hold, Sync, Flip, Transpose, the mutes, solo, Pace, Notes, Sync voices
+    expect([...found].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12,
+    ])
+    const dialog = within(
+      await (async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+        return opened("Settings")
+      })(),
+    )
+    expect(
+      hostParamAt(
+        dialog.getByRole("spinbutton", { name: "Accent amount" }),
+        labels,
+      ),
+    ).toBe(9)
   })
 
   // WebView2 can't carry a DownloadURL file out of the page, so the drag

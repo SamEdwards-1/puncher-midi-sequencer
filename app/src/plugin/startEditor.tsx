@@ -11,10 +11,12 @@
 import { FC } from "react"
 import { createRoot, Root } from "react-dom/client"
 import { AppShell } from "../components/App/AppShell"
+import { RootView } from "../components/RootView/RootView"
 import { useMobxGetter } from "../hooks/useMobxSelector"
 import type { PlatformUI } from "../platform/PlatformUI"
 import { BridgeMissing } from "./BridgeMissing"
 import { PluginStore, PluginStoreOptions } from "./createPluginStore"
+import { HostParamMenu } from "./HostParamMenu"
 import { connect, findNativeBridge } from "./nativeBridge"
 import { pluginUI } from "./pluginUI"
 import { VoiceOutputPanel } from "./VoiceOutputPanel"
@@ -34,7 +36,13 @@ export const PluginEditor: FC<{ store: PluginStore; ui: PlatformUI }> = ({
       view={
         isVoiceOutput ? (
           <VoiceOutputPanel store={store.voiceOutputs} />
-        ) : undefined
+        ) : (
+          <>
+            <RootView />
+            {/* #570: "Bind to CC" on the host-parameter controls */}
+            <HostParamMenu store={store.ccBindings} />
+          </>
+        )
       }
     />
   )
@@ -73,7 +81,12 @@ export const startEditor = async (
   root.render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.player, store.voicePorts)}
+      ui={pluginUI(
+        handshake.connection,
+        store.player,
+        store.voicePorts,
+        store.ccBindings,
+      )}
     />,
   )
   return { root, store }

@@ -241,17 +241,21 @@ void RunHostMidiChecks(VST3::Hosting::Module& module, HostApplication& host, con
 
   // --- CC input: what a DAW can send at all ----------------------------------
   // A DAW turns a track's CC into input only through the parameter that
-  // IMidiMapping assigns it. CMakeLists.txt sets VST3_NUM_CC_CHANS=0, so
-  // iPlug2 assigns none on any channel and no CC reaches the plug-in from a
-  // DAW (README "Host MIDI"). This expectation changes with that define; the
-  // check stops a pushed wrapper parameter (below) passing for DAW CC input.
-  constexpr bool kDawCcInput = false;  // VST3_NUM_CC_CHANS > 0
+  // IMidiMapping assigns it. CMakeLists.txt sets VST3_NUM_CC_CHANS=16
+  // (#570), so iPlug2 assigns every CC on every channel (README "Host MIDI").
+  // This expectation changes with that define; the check stops a pushed
+  // wrapper parameter (below) passing for DAW CC input.
+  constexpr bool kDawCcInput = true;  // VST3_NUM_CC_CHANS 16 (#570)
   FUnknownPtr<IMidiMapping> mapping(sim.component);
   ParamID ccTag = 0;
   const bool mapped = mapping && mapping->getMidiControllerAssignment(0, 0, 74, ccTag) == kResultTrue;
-  Check(mapped == kDawCcInput, kDawCcInput ? "host MIDI: IMidiMapping assigns CC 74 on channel 1 (DAW CC input)"
-                                          : "host MIDI: IMidiMapping assigns no CC (VST3_NUM_CC_CHANS 0): a DAW "
-                                            "sends this build no CC input");
+  ParamID ch16Tag = 0;
+  const bool mapped16 = mapping && mapping->getMidiControllerAssignment(0, 15, 1, ch16Tag) == kResultTrue &&
+                        ch16Tag == 65538 + 15 * 130 + 1;
+  Check(mapped == kDawCcInput && mapped16 == kDawCcInput,
+        kDawCcInput ? "host MIDI: IMidiMapping assigns CC 74 on channel 1 and CC 1 on channel 16 (DAW CC input)"
+                    : "host MIDI: IMidiMapping assigns no CC (VST3_NUM_CC_CHANS 0): a DAW "
+                      "sends this build no CC input");
 
   // --- input while stopped: a CC and a note, in sample order -----------------
   Event first = noteOn(100, 64, 100.f / 127.f);

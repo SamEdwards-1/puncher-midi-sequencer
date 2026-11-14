@@ -24,7 +24,9 @@
 //     'PARM' (required): u32 count, then count x (u32 id, f64 value) host
 //            parameters (#430, HostParams.h): every parameter by ID, its
 //            plain value. On restore PARM wins over CTRL for the controls a
-//            parameter mirrors; an unknown id (a newer build's) is ignored,
+//            parameter mirrors (IDs below kLiveParamCount; the patch
+//            settings from #570 are the DOC's, and their PARM values are
+//            only what the host saw); an unknown id (a newer build's) is ignored,
 //            a missing one (an older build's chunk) keeps CTRL's value, so
 //            adding a parameter needs no version bump. IDs are frozen.
 //     'RUNT' (optional): the engine's stopped runtime, an MSQB restore
@@ -46,6 +48,12 @@
 //            Absent when no voice has one. A name, never a device ID: IDs shift
 //            as ports come and go. An older build skips it. The mapping belongs
 //            to the instance, not to a pattern: pages (#485) keep one per voice.
+//     'CCBD' (optional, #570): CC bindings (CcBindings.h): u32 count (at most
+//            kMaxCcBindings), then count x (u32 parameter id, u8 channel
+//            0..15, u8 cc 0..127, u16 0). Absent when nothing is bound. An id
+//            this build doesn't know (a newer build's parameter) is skipped;
+//            a channel or CC out of range refuses the chunk. An older build
+//            skips the section and opens the instance with no bindings.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -99,7 +107,9 @@ struct SavedState
   uint8_t outputVoice = 0;
   // VPRT (#516): each voice's port; empty for none
   std::array<std::string, kVoiceCount> voicePorts;
+  std::vector<CcBinding> ccBindings;  // CCBD (#570); empty for none
 };
+constexpr uint32_t kMaxCcBindings = 4096;  // a bound on what a chunk may claim
 
 /** The chunk bytes for `state` (header and payload). */
 std::vector<uint8_t> EncodeStateChunk(const SavedState& state);
@@ -146,6 +156,7 @@ struct PreparedRestore
   uint32_t outputMain = 0;
   uint8_t outputVoice = 0;
   std::array<std::string, kVoiceCount> voicePorts;  // VPRT (#516), as SavedState
+  std::vector<CcBinding> ccBindings;                // CCBD (#570), known IDs only
 };
 
 /**

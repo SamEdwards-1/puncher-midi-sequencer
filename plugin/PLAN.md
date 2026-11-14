@@ -424,10 +424,10 @@ Owned by the user; record each answer here and in the issue that needs it.
 | --- | --- | --- |
 | CC fallback if Live 11 drops VST3 CC output (L4) | #428 | Restrict envelopes to CC numbers Live passes; offer pitch bend/aftertouch alternatives; document the limitation |
 | Splitting voices to separate instruments (L5) | #428 | Per-channel input filter on track B if Live offers one; else one multitimbral instrument or a channel-filter device |
-| CC input channel count | #428, #430 | Today `VST3_NUM_CC_CHANS`=0: the host sends no CC, pitch bend or aftertouch (notes only). Each channel enabled adds 130 host-visible parameters (1 → 140 in all, 16 → 2,090) |
+| CC input channel count | #428, #430 | Decided in #570: `VST3_NUM_CC_CHANS`=16, every channel's CCs reach the recorder and CC bindings; the 2,080 parameters it adds are marked hidden (README "Host parameters"; Live's listing is HOST-MATRIX P1) |
 | Native mute/solo deviation | #430, #431 | Keep the approved deviation (a muted voice keeps running, only its output is filtered, so on unmute it resumes from a different step than the browser, which disables the voice), or match the browser |
 | Native recorder | #428, #429 | The recorder lives in the editor; native only holds input for an armed recorder while the editor is closed. A native recorder writing the patch would let a take survive a save with the editor closed |
-| Accent drags in host undo | #430 | A drag of the accent control is many host undo steps today; one step needs begin/end gesture messages in the bridge protocol |
+| Accent drags in host undo | #430 | Done in #570: the editor's `pointer` spans a drag's gesture, one host undo step per drag (Live check: HOST-MATRIX P7) |
 | Dev class ID | #422 | Dev builds use their own class ID (`CB49EE76-…`, plugin/README.md); keep it separate from the reserved release ID, or reuse the release ID with a "(dev)" name |
 | Dev install location | #422 | VST3 system folder (needs admin, Live's default) or the Live 11.1+ VST3 custom folder |
 | Release install location | #432 | Per-machine `C:\Program Files\Common Files\VST3` (the installer's proposed default), per-user, or a custom folder (all three are implemented) |

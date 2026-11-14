@@ -42,6 +42,10 @@ const char* const kCapabilities[] = {
   // #516: each voice can also go to a MIDI port already on the computer
   // (`voicePort`, `refreshVoicePorts`), and native pushes `voicePorts`
   "voicePorts",
+  // #570: the editor's pointer (`pointer`) spans a drag's host gesture, and
+  // a host parameter can follow a CC from the host's track (`bindCC`,
+  // `unbindCC`; native pushes `ccBindings`)
+  "gestureSpans", "ccBindings",
 };
 
 bool IsCount(const Json& v)  // a non-negative integer JS can hold exactly
@@ -295,6 +299,18 @@ void EditorBridge::Disconnect()
   // the editor closing ends an audition's sound (faded), and no chunk of
   // it can come any more (#466)
   if (mAudition) mAudition->Cut();
+  // a gesture its pointer held ends with it (#570); so does a learn
+  mPointerDown = false;
+  mPointerPending = true;
+  if (mCc) mCc->Learn(-1);
+}
+
+bool EditorBridge::TakePointer(bool& down)
+{
+  down = mPointerDown;
+  const bool pending = mPointerPending;
+  mPointerPending = false;
+  return pending;
 }
 
 bool EditorBridge::TakeOutputRequest(OutputRequest& out)
@@ -425,6 +441,9 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   mConnected = speaks;
   mSession = speaks ? NewSessionToken(mSessions) : std::string();
   if (mAudition) mAudition->Cut();  // a new page: the old one's audition is over (#466)
+  mPointerDown = false;  // and its pointer is up (#570)
+  mPointerPending = true;
+  if (mCc) mCc->Learn(-1);
 
   Json ready = Json::object();
   ready["type"] = "ready";
@@ -443,6 +462,7 @@ void EditorBridge::Hello(const Json& body, std::vector<std::string>& out)
   // #464: so a voice output's editor opens as one, with no main editor first
   ready["outputs"] = OutputsJson();
   ready["voicePorts"] = VoicePortsJson();  // #516
+  ready["ccBindings"] = CcBindingsJson();  // #570
   out.push_back(Dump(ready));
 }
 
@@ -816,6 +836,56 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
     mCounters.accepted++;
     out.push_back(Ack(requestId));
   }
+  else if (type == "pointer")
+  {
+    // #570: the editor's pointer is down (a press, a drag) or up. An edit
+    // while it is down joins one host gesture until it goes up (HostGestures.h)
+    const Json* down = field("down");
+    if (!down || !down->is_boolean())
+    {
+      Reject(requestId, "malformed", "down must be a boolean", out);
+      return;
+    }
+    if (down->get<bool>() != mPointerDown)
+    {
+      mPointerDown = down->get<bool>();
+      mPointerPending = true;
+    }
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
+  }
+  else if (type == "bindCC" || type == "unbindCC")
+  {
+    // #570: `bindCC {param, learn}` arms (learn true) or stops (false) the
+    // learn of host parameter `param`; `unbindCC {param}` removes its CC.
+    // The answer is the ack, then `ccBindings` as native now holds them.
+    const Json* param = field("param");
+    const Json* learn = field("learn");
+    if (!param || !IsIndex(*param, kHostParamCount) ||
+        (type == "bindCC" && (!learn || !learn->is_boolean())))
+    {
+      Reject(requestId, "malformed", "bindCC needs a parameter and learn; unbindCC a parameter", out);
+      return;
+    }
+    if (!mCc)
+    {
+      Reject(requestId, "unsupported", "No CC bindings in this plug-in", out);
+      return;
+    }
+    const auto id = static_cast<int32_t>(Count(*param));
+    if (type == "unbindCC")
+    {
+      if (mCc->Unbind(static_cast<uint32_t>(id))) mCounters.bindingChanges++;
+      if (mCc->Learning() == id) mCc->Learn(-1);
+    }
+    else if (learn->get<bool>())
+      mCc->Learn(id);
+    else if (mCc->Learning() == id)
+      mCc->Learn(-1);
+    mCounters.accepted++;
+    out.push_back(Ack(requestId));
+    out.push_back(CcBindingsMessage());
+  }
   else
   {
     Reject(requestId, "malformed", "Unknown message type", out);
@@ -826,12 +896,84 @@ void EditorBridge::Receive(const Json& body, std::vector<std::string>& out)
 
 int ControlPlain(const BridgeControls& c, uint32_t id)
 {
-  return LivePlain(ToLive(c), id);
+  return id < kLiveParamCount ? LivePlain(ToLive(c), id) : 0;
+}
+
+// #570: the patch settings, by the patch's own keys (core types.ts PatchJSON)
+int PatchParamPlain(const Json& patch, uint32_t id)
+{
+  if (id < kLiveParamCount || id >= kHostParamCount) return 0;
+  const HostParamInfo& info = kHostParams[id];
+  const char* key = id == kParamPace ? "pace" : id == kParamNotes ? "maxNotesPerStep" : "syncVoices";
+  const auto it = patch.is_object() ? patch.find(key) : patch.end();
+  if (!patch.is_object() || it == patch.end()) return info.defaultValue;
+  if (id == kParamPace)
+  {
+    if (it->is_string())
+      for (int i = 0; i <= info.maxValue; i++)
+        if (it->get_ref<const std::string&>() == kPaceStates[i].id) return i;
+    return info.defaultValue;
+  }
+  if (id == kParamNotes)
+    return it->is_number_integer() && it->get<int64_t>() >= info.minValue && it->get<int64_t>() <= info.maxValue
+             ? static_cast<int>(it->get<int64_t>())
+             : info.defaultValue;
+  return it->is_boolean() ? (it->get<bool>() ? 1 : 0) : info.defaultValue;
+}
+
+void SetPatchParamPlain(Json& patch, uint32_t id, int plain)
+{
+  if (!patch.is_object() || id < kLiveParamCount || id >= kHostParamCount) return;
+  const HostParamInfo& info = kHostParams[id];
+  plain = plain < info.minValue ? info.minValue : plain > info.maxValue ? info.maxValue : plain;
+  if (id == kParamPace) patch["pace"] = kPaceStates[plain].id;
+  else if (id == kParamNotes) patch["maxNotesPerStep"] = plain;
+  else patch["syncVoices"] = plain != 0;
+}
+
+int EditorBridge::ParamPlain(uint32_t id) const
+{
+  return id < kLiveParamCount ? ControlPlain(mControls, id) : PatchParamPlain(mPatch, id);
+}
+
+bool EditorBridge::AdoptHostSettings(uint32_t fields, const int (&plain)[kHostParamCount],
+                                     std::vector<std::string>& out)
+{
+  if (mPatch.is_null() || !mAbiMatches) return false;
+  Json next = mPatch;
+  bool changed = false;
+  for (uint32_t id = kLiveParamCount; id < kHostParamCount; id++)
+  {
+    if (!(fields & (1u << id)) || PatchParamPlain(next, id) == plain[id]) continue;
+    SetPatchParamPlain(next, id, plain[id]);
+    changed = true;
+  }
+  if (!changed) return false;
+  // As HandlePatch: the browser's file checks, then the engine's patch
+  // derived from the document to the runner. Main thread: a drawn patch
+  // takes ~2 ms (README "Cost per edit"), once per OnIdle at most.
+  MidiseqPatch* prepared = nullptr;
+  Json canonical;
+  uint32_t savedVersion = 0;
+  std::string reason;
+  if (!PrepareDocument(DocumentText(next), prepared, canonical, savedVersion, reason)) return false;
+  if (mRunner && mRunner->SubmitPrepared(prepared) != MIDISEQ_OK)
+  {
+    midiseq_patch_destroy(prepared);
+    return false;
+  }
+  midiseq_patch_destroy(prepared);  // null once the runner took it; no runner (tests): validated only
+  mPatch = std::move(next);
+  mRevision++;  // the editor's next edit builds on it (an edit in flight is stale, then resynced)
+  mResyncedAt = -1;
+  mCounters.hostChanges++;
+  if (mConnected) out.push_back(PatchMessage(true));
+  return true;
 }
 
 void SetControlPlain(BridgeControls& c, uint32_t id, int plain)
 {
-  if (id >= kHostParamCount) return;
+  if (id >= kLiveParamCount) return;
   const HostParamInfo& info = kHostParams[id];
   plain = plain < info.minValue ? info.minValue : plain > info.maxValue ? info.maxValue : plain;
   bool* flags[] = {&c.hold, &c.sync, &c.flip, &c.transpose};
@@ -878,11 +1020,18 @@ uint32_t EditorBridge::TakeEditedParams()
   return edited;
 }
 
+uint32_t EditorBridge::TakeSyncedParams()
+{
+  const uint32_t synced = mSyncedParams;
+  mSyncedParams = 0;
+  return synced;
+}
+
 bool EditorBridge::AdoptHostControls(const LiveControls& played, uint32_t fields,
                                      std::vector<std::string>& out)
 {
   bool changed = false;
-  for (uint32_t id = 0; id < kHostParamCount; id++)
+  for (uint32_t id = 0; id < kLiveParamCount; id++)
   {
     if (!(fields & (1u << id))) continue;
     const int plain = LivePlain(played, id);
@@ -1055,6 +1204,13 @@ void EditorBridge::HandlePatch(const Json& body, const Json& requestId, std::vec
   {
     midiseq_patch_destroy(prepared);
   }
+  // #570: an edit of a patch setting that is a host parameter is a gesture.
+  // A fresh instance's first patch is the editor's starting document, not an
+  // edit: the host is only told the values (TakeSyncedParams), so opening
+  // the editor never writes automation.
+  for (uint32_t id = kLiveParamCount; id < kHostParamCount; id++)
+    if (PatchParamPlain(mPatch, id) != PatchParamPlain(*patch, id))
+      (mPatch.is_null() ? mSyncedParams : mEditedParams) |= 1u << id;
   mPatch = *patch;
   mRevision++;
   mCounters.accepted++;
@@ -1135,14 +1291,47 @@ Json EditorBridge::ControlsJson() const
   return c;
 }
 
-std::string EditorBridge::PatchMessage() const
+std::string EditorBridge::PatchMessage(bool automation) const
 {
   if (mPatch.is_null()) return std::string();
   Json p = Json::object();
   p["type"] = "patch";
   p["revision"] = mRevision;
   p["patch"] = mPatch;
+  if (automation) p["automation"] = true;  // #570: the editor keeps its undo history
   return Dump(p);
+}
+
+// === CC bindings (#570) =====================================================
+
+Json EditorBridge::CcBindingsJson() const
+{
+  Json bindings = Json::array();
+  if (mCc)
+    for (const CcBinding& b : mCc->List())
+      bindings.push_back({{"param", b.param}, {"channel", b.channel + 1}, {"cc", b.cc}});
+  Json m = Json::object();
+  m["bindings"] = std::move(bindings);
+  const int32_t learning = mCc ? mCc->Learning() : -1;
+  m["learning"] = learning >= 0 ? Json(learning) : Json();
+  return m;
+}
+
+std::string EditorBridge::CcBindingsMessage() const
+{
+  Json m = Json::object();
+  m["type"] = "ccBindings";
+  m["ccBindings"] = CcBindingsJson();
+  return Dump(m);
+}
+
+bool EditorBridge::ServiceCcBindings(std::vector<std::string>& out)
+{
+  CcBinding learned;
+  if (!mCc || !mCc->TakeLearned(learned)) return false;
+  mCounters.bindingChanges++;
+  if (mConnected) out.push_back(CcBindingsMessage());
+  return true;
 }
 
 std::string EditorBridge::TransportMessage(bool playing, int step, double beat,
@@ -1246,7 +1435,8 @@ SavedState EditorBridge::Save() const
   state.controls = mControls;
   // #430: every host parameter by ID (PARM); on restore they win over CTRL
   for (uint32_t id = 0; id < kHostParamCount; id++)
-    state.parameters.emplace_back(id, static_cast<double>(ControlPlain(mControls, id)));
+    state.parameters.emplace_back(id, static_cast<double>(ParamPlain(id)));
+  if (mCc) state.ccBindings = mCc->List();  // CCBD (#570)
   if (!mPatch.is_null())
   {
     state.document = DocumentText(mPatch);
@@ -1309,6 +1499,14 @@ bool EditorBridge::Restore(PreparedRestore& restore, std::vector<std::string>& o
   // parameter values instead)
   SendLive(kAllLiveFields);
   if (mRunner) mRunner->SetSendModulationCCs(mControls.sendModulationCCs);
+  if (mCc)
+  {
+    // #570: the set's bindings (none without a CCBD section), and no learn
+    mCc->Replace(restore.ccBindings);
+    mCc->Learn(-1);
+    mCounters.bindingChanges++;
+    if (mConnected) out.push_back(CcBindingsMessage());
+  }
   mCounters.restores++;
   // Recording (RecordState, the input ring) is not saved state and carries
   // on. An open editor adopts the patch (and clears its undo history):

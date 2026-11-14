@@ -65,9 +65,11 @@ set(_defines
   # one event bus each way, all 16 channels (iPlug2's default is 1 channel)
   VST3_NUM_MIDI_IN_CHANS=16
   VST3_NUM_MIDI_OUT_CHANS=16
-  # no MIDI-CC-as-parameter mapping on the input: the shell does not read CC,
-  # and 16 x 130 hidden parameters would clutter Live's Configure list
-  VST3_NUM_CC_CHANS=0
+  # #570: a DAW hands a track's CCs to a VST3 only through IMidiMapping, so
+  # all 16 channels map (16 x 130 parameters from 65538, which
+  # PuncherDev::initialize marks hidden): input for the recorder and CC
+  # bindings (CcBindings.h)
+  VST3_NUM_CC_CHANS=16
   PUNCHER_WEBVIEW_USER_DATA_HOOK
   # scripts/vst3/fetch.mjs's edit of IPlugWebView_win.cpp hands the editor's
   # WebView2 to PuncherWebViewCreated (#466: the audition shared buffer)

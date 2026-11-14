@@ -188,7 +188,7 @@ struct LiveControls
   double accentAmount = 20.;  // 1..64 (HostParams.h), whole steps when the host set it
 };
 constexpr uint32_t kFieldSelectedVoice = 1u << 10;
-constexpr uint32_t kParamFields = (1u << kHostParamCount) - 1u;
+constexpr uint32_t kParamFields = (1u << kLiveParamCount) - 1u;
 constexpr uint32_t kAllLiveFields = kParamFields | kFieldSelectedVoice;
 
 /** Where one block played (#464): a main's, which its voice outputs read
@@ -725,7 +725,7 @@ private:
   ParamPoint mParams[kMaxBlockParams] = {};
   int mParamCount = 0;
   int mParamNext = 0;
-  int mLateParams[kHostParamCount] = {};  // past kMaxBlockParams: the last value per id
+  int mLateParams[kLiveParamCount] = {};  // past kMaxBlockParams: the last value per id
   uint32_t mLateParamMask = 0;
   uint32_t mHostChangedFields = 0;   // published at the block end
   HostTransport mTransport;

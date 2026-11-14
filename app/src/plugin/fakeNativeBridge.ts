@@ -24,7 +24,11 @@
  * native's first one does. Voice ports (#516): `voicePorts` options stand in
  * for the computer's MIDI ports and the saved choices, and `setAvailablePorts`
  * for a port added or removed; as native, it pushes `voicePorts` after a choice
- * and after a refresh that found something different.
+ * and after a refresh that found something different. More host parameters
+ * and CC bindings (#570): `automateSettings` stands in for the DAW automating
+ * Pace, Notes per step or Sync voices (an automation `patch` push),
+ * `hostCC` for a CC on the host's track (a learn, or the bound parameters
+ * moving), and a drag's changes are one gesture while `pointer` is down.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -48,8 +52,12 @@ import {
   AuditionWireEvent,
   BRIDGE_PROTOCOL,
   BridgeCapability,
+  type CCBindingsInfo,
   EditorWire,
   ErrorCode,
+  HOST_PACES,
+  HOST_PARAMS,
+  type HostParam,
   InputWireEvent,
   isDragName,
   MAX_INSTANCE_NUMBER,
@@ -115,7 +123,27 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "auditionAudio",
   "ownPlay",
   "voicePorts",
+  "gestureSpans",
+  "ccBindings",
 ]
+
+// Each host parameter's plain range (plugin/HostParams.h), for a CC's value
+// as native maps it: plain = min + round(value / 127 * (max - min)).
+const PARAM_RANGES: Record<HostParam, [number, number]> = {
+  hold: [0, 1],
+  sync: [0, 1],
+  flip: [0, 1],
+  transpose: [0, 1],
+  mute1: [0, 1],
+  mute2: [0, 1],
+  mute3: [0, 1],
+  mute4: [0, 1],
+  solo: [0, 4],
+  accent: [1, 64],
+  pace: [0, HOST_PACES.length - 1],
+  notesPerStep: [1, 4],
+  syncVoices: [0, 1],
+}
 
 /** The rate the fake's host runs at (#466). */
 export const FAKE_SAMPLE_RATE = 48000
@@ -165,8 +193,14 @@ export class FakeNativeBridge implements NativeBridge {
   voicePorts: VoicePortsInfo
   /** what a refresh finds: `setAvailablePorts` */
   private computerPorts: string[]
-  /** the host gestures native would have sent the DAW (#430), in order */
+  /** the host gestures native would have sent the DAW (#430), in order: one
+   * per change, or one per parameter while the pointer is down (#570) */
   readonly hostGestures: string[] = []
+  /** the CC bindings and the learn native holds (#570) */
+  ccBindings: CCBindingsInfo = { bindings: [], learning: null }
+  // #570: the editor's pointer, and the gestures it holds open
+  private pointerDown = false
+  private readonly heldGestures = new Set<string>()
   private session = ""
   private sessions = 0
   private lastRequest = 0
@@ -249,6 +283,9 @@ export class FakeNativeBridge implements NativeBridge {
   /** the editor closed (native's CloseWindow): its session ends */
   close() {
     this.session = ""
+    this.pointerDown = false
+    this.heldGestures.clear()
+    this.ccBindings = { ...this.ccBindings, learning: null }
   }
 
   /** the recorder's arm state, as the editor last sent it */
@@ -317,6 +354,90 @@ export class FakeNativeBridge implements NativeBridge {
     return this.playing ? "linked" : "mainStopped"
   }
 
+  /**
+   * The DAW automating a patch setting (#570: Pace, Notes per step, Sync
+   * voices): as EditorBridge::AdoptHostSettings, native edits its patch at a
+   * new revision and pushes it marked `automation`, only when it changed.
+   */
+  automateSettings(
+    settings: Partial<
+      Pick<PatchJSON, "pace" | "maxNotesPerStep" | "syncVoices">
+    >,
+  ) {
+    if (this.patch === null) return
+    const next = { ...this.patch, ...settings }
+    if (JSON.stringify(next) === JSON.stringify(this.patch)) return
+    this.patch = next
+    this.revision += 1
+    if (this.session !== "")
+      this.push({
+        type: "patch",
+        revision: this.revision,
+        patch: next,
+        automation: true,
+      })
+  }
+
+  /**
+   * A CC from the host's track (#570), `channel` 1 to 16: to the recorder
+   * as `input`, and, as CcBindings does, the next one binds while a learn
+   * is armed, else every parameter bound to it moves (`controls` or an
+   * automation `patch`) and the host is told (a gesture).
+   */
+  hostCC(channel: number, cc: number, value: number) {
+    this.input([[0xb0 | (channel - 1), cc, value]])
+    const { learning } = this.ccBindings
+    if (learning !== null) {
+      this.ccBindings = {
+        bindings: [
+          ...this.ccBindings.bindings.filter(
+            (each) =>
+              each.param !== learning &&
+              (each.channel !== channel || each.cc !== cc),
+          ),
+          { param: learning, channel, cc },
+        ].sort((a, b) => a.param - b.param),
+        learning: null,
+      }
+      if (this.session !== "")
+        this.push({ type: "ccBindings", ccBindings: this.ccBindings })
+      return
+    }
+    for (const binding of this.ccBindings.bindings) {
+      if (binding.channel !== channel || binding.cc !== cc) continue
+      const param = HOST_PARAMS[binding.param]
+      const [min, max] = PARAM_RANGES[param]
+      const plain = min + Math.round((value / 127) * (max - min))
+      this.hostGestures.push(param)
+      if (param === "pace") this.automateSettings({ pace: HOST_PACES[plain] })
+      else if (param === "notesPerStep")
+        this.automateSettings({ maxNotesPerStep: plain })
+      else if (param === "syncVoices")
+        this.automateSettings({ syncVoices: plain === 1 })
+      else if (param === "solo")
+        this.automate({ solo: plain === 0 ? null : ((plain - 1) as 0) })
+      else if (param === "accent") this.automate({ accentAmount: plain })
+      else if (param.startsWith("mute")) {
+        const voice = Number(param.slice(4)) - 1
+        const muted = this.controls.muted.filter((each) => each !== voice)
+        this.automate({
+          muted: plain === 1 ? [...muted, voice as 0].sort() : muted,
+        })
+      } else
+        this.automate({
+          actions: { ...this.controls.actions, [param]: plain === 1 },
+        })
+    }
+  }
+
+  // a gesture for an editor change of `param`: one per change, or, while
+  // the pointer is down, one per parameter until it goes up (#570)
+  private gesture(param: string) {
+    if (this.pointerDown && this.heldGestures.has(param)) return
+    if (this.pointerDown) this.heldGestures.add(param)
+    this.hostGestures.push(param)
+  }
+
   /** native's patch changed natively (a restored state, a preset) */
   restore(patch: PatchJSON) {
     this.patch = patch
@@ -349,7 +470,14 @@ export class FakeNativeBridge implements NativeBridge {
         ...(this.capabilities.includes("voicePorts")
           ? { voicePorts: this.voicePorts }
           : {}),
+        ...(this.capabilities.includes("ccBindings")
+          ? { ccBindings: this.ccBindings }
+          : {}),
       })
+      // a new page: the old one's pointer is up and its learn over (#570)
+      this.pointerDown = false
+      this.heldGestures.clear()
+      this.ccBindings = { ...this.ccBindings, learning: null }
       // native's first snapshot, with the rate an audition renders at
       if (accepted && this.capabilities.includes("auditionAudio")) this.report()
       // what native held while no editor was open: at its next idle tick,
@@ -407,6 +535,14 @@ export class FakeNativeBridge implements NativeBridge {
             return
           }
         }
+        // #570: a patch setting that is a host parameter, changed, is a gesture
+        if (this.patch !== null) {
+          if (this.patch.pace !== message.patch.pace) this.gesture("pace")
+          if (this.patch.maxNotesPerStep !== message.patch.maxNotesPerStep)
+            this.gesture("notesPerStep")
+          if (this.patch.syncVoices !== message.patch.syncVoices)
+            this.gesture("syncVoices")
+        }
         this.patch = message.patch
         this.revision += 1
         ack()
@@ -419,7 +555,7 @@ export class FakeNativeBridge implements NativeBridge {
       case "actions":
         for (const [name, held] of Object.entries(message.actions))
           if (this.controls.actions[name as keyof EngineActions] !== held)
-            this.hostGestures.push(name)
+            this.gesture(name)
         this.controls = {
           ...this.controls,
           actions: { ...this.controls.actions, ...message.actions },
@@ -432,8 +568,8 @@ export class FakeNativeBridge implements NativeBridge {
             this.controls.muted.includes(voice) !==
             message.muted.includes(voice)
           )
-            this.hostGestures.push(`mute${voice + 1}`)
-        if (this.controls.solo !== message.solo) this.hostGestures.push("solo")
+            this.gesture(`mute${voice + 1}`)
+        if (this.controls.solo !== message.solo) this.gesture("solo")
         this.controls = {
           ...this.controls,
           solo: message.solo,
@@ -443,7 +579,7 @@ export class FakeNativeBridge implements NativeBridge {
         return
       case "accentAmount":
         if (this.controls.accentAmount !== message.amount)
-          this.hostGestures.push("accent")
+          this.gesture("accent")
         this.controls = { ...this.controls, accentAmount: message.amount }
         ack()
         return
@@ -642,6 +778,41 @@ export class FakeNativeBridge implements NativeBridge {
           this.push({ type: "voicePorts", ports: this.voicePorts })
         }
         return
+      case "pointer":
+        if (!this.capabilities.includes("gestureSpans")) break
+        this.pointerDown = message.down
+        if (!message.down) this.heldGestures.clear()
+        ack()
+        return
+      case "bindCC":
+      case "unbindCC": {
+        if (!this.capabilities.includes("ccBindings")) break
+        if (!isInteger(message.param, 0, HOST_PARAMS.length - 1)) {
+          this.error(message.requestId, "malformed", "Bad parameter")
+          return
+        }
+        const { param } = message
+        const learning = this.ccBindings.learning
+        if (message.type === "unbindCC")
+          this.ccBindings = {
+            bindings: this.ccBindings.bindings.filter(
+              (each) => each.param !== param,
+            ),
+            learning: learning === param ? null : learning,
+          }
+        else
+          this.ccBindings = {
+            ...this.ccBindings,
+            learning: message.learn
+              ? param
+              : learning === param
+                ? null
+                : learning,
+          }
+        ack()
+        this.push({ type: "ccBindings", ccBindings: this.ccBindings })
+        return
+      }
       case "panic":
         if (this.playing) this.transport("stop", null)
         this.expectAudio = 0

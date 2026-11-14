@@ -439,7 +439,7 @@ void EngineRunner::TakeControlEdits()
     return;
   }
   const LiveControls edit = UnpackLive(word, accent);
-  for (uint32_t id = 0; id < kHostParamCount; id++)
+  for (uint32_t id = 0; id < kLiveParamCount; id++)
     if (fields & (1u << id)) SetLivePlain(mLive, id, LivePlain(edit, id));
   // the editor's accent is taken as sent (the browser rounds it already)
   if (fields & (1u << kParamAccent)) mLive.accentAmount = edit.accentAmount;
@@ -482,7 +482,7 @@ void EngineRunner::ApplyParam(const ParamPoint& point)
 void EngineRunner::ApplyAllParams()
 {
   while (mParamNext < mParamCount) ApplyParam(mParams[mParamNext++]);
-  for (uint32_t id = 0; mLateParamMask && id < kHostParamCount; id++)
+  for (uint32_t id = 0; mLateParamMask && id < kLiveParamCount; id++)
   {
     if (!(mLateParamMask & (1u << id))) continue;
     mLateParamMask &= ~(1u << id);
@@ -522,7 +522,7 @@ void EngineRunner::PublishLive()
 
 void EngineRunner::QueueParam(int32_t offset, uint32_t id, double normalized)
 {
-  if (id >= kHostParamCount) return;
+  if (id >= kLiveParamCount) return;
   const int plain = ParamPlain(id, normalized);
   if (mParamCount >= kMaxBlockParams)
   {

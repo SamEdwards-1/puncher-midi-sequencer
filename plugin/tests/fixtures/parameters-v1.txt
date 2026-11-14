@@ -10,3 +10,6 @@
 7	Mute 4	toggle	0	1	0	
 8	Solo	list	0	4	0	
 9	Accent	integer	1	64	20	vel
+10	Pace	list	0	23	7	
+11	Notes per step	integer	1	4	4	
+12	Sync voices	toggle	0	1	0	

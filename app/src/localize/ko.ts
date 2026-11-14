@@ -737,6 +737,16 @@ const ko: Translation = {
   "sequencer-host-input-hint":
     "Live에서는 트랙의 MIDI From을 키보드로, Monitor를 In으로 설정하거나 트랙을 Arm하세요.",
   "sequencer-host-filter-hint": "호스트 트랙의 MIDI에서 받아들일 내용입니다.",
+  "sequencer-cc-menu": "CC 연결",
+  "sequencer-cc-bind": "CC에 연결",
+  "sequencer-cc-cancel": "CC 기다리기 중지",
+  "sequencer-cc-unbind": "CC 연결 해제",
+  "sequencer-cc-bindings": "CC 연결 목록",
+  "sequencer-cc-bindings-hint":
+    "호스트가 오토메이션할 수 있는 컨트롤을 오른쪽 클릭하고 CC에 연결을 고른 뒤, 노브를 돌리거나 클립에서 CC를 보내세요. CC는 전처럼 녹음됩니다.",
+  "sequencer-cc-binding": "CC {cc}, 채널 {channel}",
+  "sequencer-cc-waiting": "CC를 기다리는 중",
+  "sequencer-cc-none": "아직 CC에 연결된 것이 없습니다.",
   "sequencer-filter-channels": "채널",
   "sequencer-filter-none": "선택 해제",
   "sequencer-filter-all": "전체 선택",

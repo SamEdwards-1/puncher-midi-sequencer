@@ -87,9 +87,10 @@ silently binds a release, and both can be installed at once.
   iPlug2's MIDI-effect type (`PLUG_TYPE 2`) adds a 0-channel "Dummy Output"
   bus at the pinned commit (`IPlug/VST3/IPlugVST3_ProcessorBase.h`).
 - **Event buses: 16 channels each way** (`VST3_NUM_MIDI_*_CHANS=16`; iPlug2's
-  default is 1). `VST3_NUM_CC_CHANS=0` (`CMakeLists.txt`): no
-  MIDI-CC-to-parameter mapping on the input. See "Host parameters" for what
-  raising it would add to the host's parameter list.
+  default is 1). `VST3_NUM_CC_CHANS=16` (`CMakeLists.txt`, #570): every
+  CC on every channel maps through `IMidiMapping`, the only way a DAW hands
+  a VST3 a track's CCs. See "Host parameters" for the 2,080 hidden
+  parameters that adds.
 - **Subcategory `Instrument`** (iPlug2 would emit `Instrument|Synth` for
   `PLUG_TYPE 1`). Live has no VST MIDI-effect slot; an instrument loads on a
   MIDI track and gets clip MIDI, and the shell synthesises nothing, so not
@@ -199,8 +200,8 @@ reaches the plug-in from its own track (clips, keyboard):
 | Message | Path in the pinned iPlug2 | Plug-in |
 | --- | --- | --- |
 | Note on/off | event bus (`ProcessMidiIn`); velocity float × 127, truncated | stamped, to the editor |
-| CC 0–127 | `IMidiMapping` → parameter → CC. **None in this build:** `VST3_NUM_CC_CHANS` is 0, so `IMidiMapping` assigns no CC and a DAW sends none (HostSmokeTest checks this). With 1: channel 1 only, value × 127 truncated | would be stamped, to the editor (HostSmokeTest pushes the wrapper's CC parameter directly, which no DAW does) |
-| Pitch bend, channel aftertouch | `IMidiMapping`; none in this build, as for CCs | would be counted (`inputIgnored`) |
+| CC 0–127 | `IMidiMapping` → parameter → CC, all 16 channels (#570, `VST3_NUM_CC_CHANS` 16; HostSmokeTest checks the mapping). iPlug2 hands over each CC queue's **last point per block**, value × 127 truncated | stamped, to the editor; a CC bound to a host parameter also moves it (below, "CC bindings") |
+| Pitch bend, channel aftertouch | `IMidiMapping`, as for CCs | counted (`inputIgnored`) |
 | Poly aftertouch | event bus | counted |
 | Program change | mapped to "CC 130" by the wrapper | counted |
 | SysEx, MIDI clock, MPE, other ports | not handled | deferred (out of scope) |
@@ -296,15 +297,68 @@ but an append), and HostSmokeTest restates it against the bundle.
 | 4–7 | Mute 1 – Mute 4 | Off / On | | Off | voice 1–4 mute |
 | 8 | Solo | Off, Voice 1 … Voice 4 | | Off | the soloed voice |
 | 9 | Accent | 1 – 64, whole steps | vel | 20 | the accent amount (Settings; the browser's range) |
+| 10 | Pace | 32nd T, 32nd, 16th T, 32nd D, 16th, 8th T, 16th D, 8th, 4th T, 8th D, 4th, Half T, 4th D, Half, Half D, 1 Bar, 2, 4, 6, 8, 10, 12, 14, 16 Bars (0 – 23) | | 8th | the sequencer's Pace (#570, patch) |
+| 11 | Notes per step | 1 – 4 | | 4 | the sequencer's Notes per step (#570, patch `maxNotesPerStep`) |
+| 12 | Sync voices | Off / On | | Off | the sequencer's Sync voices (#570, patch `syncVoices`) |
 
 All stepped and automatable; normalized = (plain - min) / steps (iPlug2's
-stepped mapping). Each is a *live* control: stored in the saved state (PARM, and
-CTRL as before), never in the patch, so automating one never adds an undo
-step or a patch revision. Not parameters, on purpose: patch fields such as
-per-voice transpose and velocity (the issue's first candidates; they are
-patch edits with undo and revisions, which native can't make without a new
-ABI), the selected voice, modulation-CC sending, audition and queued steps
-(transient, and routed separately). There is no Enabled/Bypass parameter:
+stepped mapping). IDs 0-9 are *live* controls: stored in the saved state
+(PARM, and CTRL as before), never in the patch, so automating one never adds
+an undo step or a patch revision.
+
+**Which parameters (#570).** The rule: a Mute for every voice the plug-in
+holds (4, `VOICE_COUNT`: already IDs 4-7), and every sequencer-level setting
+a step can modulate, the core's `ModulationTarget` targets that aren't per
+step or per voice: the actions Hold, Flip, Transpose (already IDs 0-3) and
+the three `SequencerSetting`s, Pace, Notes per step and Sync voices (IDs
+10-12). Not added: per-voice targets (a voice's settings, its own Sync) and
+dots (per step). Pace lists the paces shortest first, the core's
+`PACES_RISING` order, so a lane rises as a modulation's envelope does
+(`kPaceStates`, checked against the core by `bridgeProtocol.test.ts`).
+
+**Patch settings (IDs 10-12).** The patch owns them, so they are patch
+edits, not controls. An editor edit that changes one (HandlePatch compares
+the old and new patch) is a gesture, as a control's is; a fresh instance's
+first patch is not an edit, so the host is only told the values
+(`SyncHostParams`: `kParamValuesChanged`) and opening the editor records
+nothing. A host point is
+taken per block (the last one; `PuncherDev::process`), and on the next idle
+tick `EditorBridge::AdoptHostSettings` edits native's patch through the same
+file checks as an editor patch, hands the runner the engine patch (applied
+at its next block start, tens of ms after the point, not at its sample) and
+pushes the editor a `patch` marked `automation`, which it adopts keeping its
+undo history. The revision moves on, so an editor edit in flight at that
+moment is stale and resynced. With no patch yet (a fresh instance, the editor
+never opened) host points for them change nothing. PARM saves their values
+as the host sees them; on restore the document wins. A long offline export
+may run ahead of the idle tick, so a lane on these is not export-exact (P8).
+Not parameters, on purpose: per-voice patch fields such as transpose and
+velocity, the selected voice, modulation-CC sending, audition and queued steps
+(transient, and routed separately).
+
+**Gesture spans (#570, `HostGestures.h`).** The editor sends `pointer` as
+its pointer goes down and up anywhere in the page. An edit made while it is
+down opens one gesture (begin, a perform per value) that ends when it goes up,
+so a drag is one lane and one undo step in the host; with the pointer up an
+edit is begin, perform, end at once. The smallest design that meets "press to
+release": no control is tagged; a hello or the editor closing ends what its
+pointer held.
+
+**CC bindings (#570, `CcBindings.h`).** Any of the 13 can follow a CC from
+the plug-in's track. Right-click a host-parameter control (or the menu key)
+and choose **Bind to CC** (`HostParamMenu.tsx`, which finds the control by
+its accessible name, so no shared component changes); native arms a learn,
+and the next CC on any channel binds (channel and number). The same menu
+stops a learn or removes the binding; Settings › MIDI lists them. A CC binds
+to one parameter. On the process thread (`RouteHostCC`, atomics only) a bound
+CC moves a control at its sample as a host point does, and every move is
+reported to the main thread, which edits the patch for a patch setting and
+tells the host (begin, performs, end 300 ms after the CC's last move), so
+Live can record it as automation. The CC still reaches the recorder. Saved per
+instance in the state chunk's optional `CCBD` section (an older build skips
+it). The 16 × 130 MIDI CC parameters `IMidiMapping` needs (IDs from 65538)
+are marked hidden (`PuncherDev::initialize`); whether Live honours that is
+row P1. There is no Enabled/Bypass parameter:
 iPlug2 adds a bypass parameter only for effects, so the host's device
 on/off deactivates the plug-in or stops processing it (README "Host
 transport": bypass and deactivation release every note).
@@ -315,9 +369,10 @@ transport": bypass and deactivation release every note).
   editor changed, so a field it merely restated can't overwrite automation
   it hadn't seen yet. The host's points apply at their sample in the block.
 - Editor change: native sends the host one begin/perform/end gesture per
-  parameter whose value changed (`PuncherDev::SendHostGestures`), so Live
-  records automation and can undo it. A restore or host automation never
-  makes a gesture.
+  parameter whose value changed (`PuncherDev::SendHostGestures`), spanning a
+  drag while the pointer is down (#570), so Live records automation and can
+  undo it. A bound CC's move is a gesture too. A restore or host automation
+  never makes one.
 - Host automation: applied on the process thread with no allocation, then
   published to the main thread, which updates the controls, republishes the
   saved state and pushes one `controls` message to an open editor. The
@@ -347,16 +402,13 @@ sample-accurate automation in a DAW. That depends on how many points and
 which offsets the host sends; Live may send one point per block or ramp in
 steps. The qualification rows (section 17) are where it is measured.
 
-**`VST3_NUM_CC_CHANS` (left as is, an input to the user's decision).** The
-build sets it to 0 (`CMakeLists.txt`), not iPlug2's default of 1, so
-`IMidiMapping` offers the host no CC assignment and a DAW delivers no CC
-input at all (the validator's "MIDI Mapping: no assignment available"). The
-#428 CC input check passes only because HostSmokeTest pushes the wrapper's
-CC parameter (65538 + CC) directly. Each channel raised adds 130 more
-host-visible parameters (128 CCs, aftertouch, pitch bend; flags 0, so listed
-but not automatable) from ID 65538, in a "MIDI CC" unit, after the ten
-above: 1 channel lists 140 parameters, 16 list 2,090. The ten IDs, their
-state and the automation path don't change either way.
+**`VST3_NUM_CC_CHANS` = 16 (#570).** A DAW hands a VST3 a track's CCs only
+through `IMidiMapping`, so every channel maps. That adds 130 parameters a
+channel (128 CCs, aftertouch, pitch bend) from ID 65538 in a "MIDI CC"
+unit: 2,080 after the 13 above. iPlug2 lists them with flags 0 (not
+automatable); `PuncherDev::initialize` adds `kIsHidden` so a host lists only
+the 13 (HostSmokeTest checks both; Live honouring it is row P1). The 13 IDs,
+their state and the automation path don't depend on it.
 
 ## Test generator and host report
 
@@ -654,13 +706,13 @@ received to 40 of 40, and these checks went from nothing arriving to passing.
 | Test | Runs in | Proves |
 | --- | --- | --- |
 | `tests/TestGeneratorTest.cpp` | `vst3:build` (CTest) | Pattern contents, note-off never dropped, stopped-octave marker, offsets in block |
-| `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync |
-| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, note-offs before other channels' note-ons on one sample (#455), audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard. #429: restores play from their seed (also with no patch before), release held notes while playing, keep audition, input and transport working; in-place resets with no idle tick; the runtime exported only from a stopped, lent engine, save → restore → save giving the same runtime, a host start or offline render during the lend taking it back, no export from an engine a restore replaced |
-| `tests/StateChunkTest.cpp` | `vst3:build` (CTest) | Saved state: round trip, the #422 stub, corrupt/truncated/oversized/future/crafted chunks, older file versions migrated, restore with no editor, a patch the file checks refuse, and the frozen chunk in `tests/fixtures/` restoring in a newer build |
+| `tests/EditorBridgeTest.cpp` | `vst3:build` (CTest) | Bridge bounds: nesting and size refused before parsing, ill-formed UTF-8 and overflowing numbers, outbox overflow → one resync; #570: a drag is one host gesture from press to release, a CC knob turn one that ends when quiet, an editor closing mid-drag ends its gesture, `pointer` taken once, a CC learn binding the next CC |
+| `tests/EngineRunnerTest.cpp` | `vst3:build` (CTest) | The real engine through `EngineRunner` against the engine alone: same messages on the same samples for blocks of 1, 64, 512 and changing sizes, at 44.1/48/96 kHz, exact boundary events; seeded restarts, offline = real time; stop, seek, loop wrap (reported or not), tempo change and jump, sample-rate change, pre-roll, panic, bypass, mute, stale queued steps; no stuck notes; zero heap calls on the process thread (import hook on the heap and CRT); a block timing bound. #428: shared-key ownership and retriggers, note-offs before other channels' note-ons on one sample (#455), audition end/stop/cut/refusal, panic CC 123 per used channel, input stamping (also before a loop wrap in its block), ordering, filtering and bypass discard. #429: restores play from their seed (also with no patch before), release held notes while playing, keep audition, input and transport working; in-place resets with no idle tick; the runtime exported only from a stopped, lent engine, save → restore → save giving the same runtime, a host start or offline render during the lend taking it back, no export from an engine a restore replaced. #570: a bound CC mutes from its own sample, allocating nothing, and a learn binds the next CC |
+| `tests/StateChunkTest.cpp` | `vst3:build` (CTest) | Saved state: round trip, the #422 stub, corrupt/truncated/oversized/future/crafted chunks, older file versions migrated, restore with no editor, a patch the file checks refuse, and the frozen chunk in `tests/fixtures/` restoring in a newer build; #570: the `CCBD` round trip and a reader that doesn't know it skipping it, host automation of Pace/Notes/Sync voices editing the patch with no gesture, an editor Pace edit being one |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
-| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): IMidiMapping assigns no CC (this build: no DAW CC input); a note event and a CC pushed on the wrapper's parameter reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed; record armed (#472): stopped input on no step, the host playing sends nothing, disarming joins with nothing stuck. Own play (#473): Play with the host stopped gives the host's run's events on the same samples, Stop's note-offs, the host taking over with nothing hanging or doubled, armed refuses Play |
+| `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): IMidiMapping assigns every CC on every channel (#570); a note event and a CC on its parameter reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed; record armed (#472): stopped input on no step, the host playing sends nothing, disarming joins with nothing stuck. Own play (#473): Play with the host stopped gives the host's run's events on the same samples, Stop's note-offs, the host taking over with nothing hanging or doubled, armed refuses Play |
 | `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
-| `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the ten listed as frozen; a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
+| `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the 13 listed as frozen, the 2,080 MIDI CC parameters hidden (#570); a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
 | `tests/HostParityTest.cpp` | `vst3:build` (CTest) | #431: TypeScript's events (`native-host-parity-v1.json`, from `hostParityFixture.test.ts`, equal to WASM) against the plug-in's own MIDI from `EngineRunner` + `HostTransport`, sample by sample: 32 patches covering [qualification/feature-inventory.md](qualification/feature-inventory.md), 5 host configurations (44.1/48/96 kHz, blocks 1–2048, fixed and ramped tempos, real time and offline; one-sample blocks put every loop wrap and beat-0 crossing on a block boundary), plain/loop/seek/count-in and host automation; exact samples. Tolerances: [qualification/budgets.md](qualification/budgets.md) |
 | `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); an instance made an output while playing stays silent until the next seek, then plays the main's notes; a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
 | `tests/host/VoicePortChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice ports (#516): `ready` and a refresh list the computer's ports; a missing port is kept by name and sent nothing; the choice survives getState/setState. With a loopback port (skipped, and says so, without one), read through WinMM: one voice's notes and no other's, the main output unchanged, note-offs on stop, panic, a process gap and removal, nothing from an offline render, two Punchers on one port. EngineRunnerTest covers each voice's own stream (shared keys, CCs by channel, auditions, stop and bypass); StateChunkTest `VPRT` |
@@ -675,12 +727,16 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
 
 ## Landmines
 
-- **No host CC input in this build.** `CMakeLists.txt` sets
-  `VST3_NUM_CC_CHANS=0` (iPlug2's default is 1), so no CC reaches the
-  plug-in from a DAW (HostSmokeTest's `kDawCcInput` check asserts the
-  mapping; its CC input check pushes the wrapper's parameter, a path no DAW
-  takes). Raising it adds 130 host-visible parameters per channel (IDs from
-  65538, "Host parameters"): a product decision, not a fix (#428, #430).
+- **Host CC input is 2,080 hidden parameters.** `CMakeLists.txt` sets
+  `VST3_NUM_CC_CHANS=16` (#570): IDs 65538-67617 are iPlug2's CC
+  parameters, hidden by `PuncherDev::initialize`. Lowering it loses CC input
+  (bindings and recording) on the channels above it; dropping the hidden
+  flag lists them all in the host (HostSmokeTest's `kDawCcInput` and
+  ParameterChecks check both).
+- **Patch-setting parameters (IDs 10-12) aren't controls.** They are read
+  from and written to the patch (`PatchParamPlain`), never `LiveControls`:
+  EngineRunner's field mask stops at `kLiveParamCount`. A new parameter
+  that is a patch field goes there too, with its key in `PatchParamPlain`.
 - **Host parameter IDs are frozen** (`HostParams.h`). Append only; a new
   parameter extends `tests/fixtures/parameters-v1.txt`
   (`PUNCHER_UPDATE_PARAMETER_FIXTURE=1`), HostSmokeTest's `kExpected` and
