@@ -342,6 +342,25 @@ describe("the plugin editor", () => {
       )
     })
 
+    // the ports are read again as the field shows, not on every render of
+    // it: each one has native list the computer's MIDI ports
+    it("asks native for the ports as its field opens, not again when a choice redraws it", async () => {
+      const { bridge } = await renderEditor()
+      const refreshes = () =>
+        bridge.sent.filter((m) => m.type === "refreshVoicePorts").length
+      const before = refreshes()
+      fireEvent.click(portButton())
+      // (StrictMode mounts the field's effect twice here, not in a build)
+      const opened = refreshes()
+      expect(opened).toBeGreaterThan(before)
+      fireEvent.change(
+        screen.getByRole("combobox", { name: "MIDI out port" }),
+        { target: { value: "Port A" } },
+      )
+      expect(bridge.voicePorts.voices[0]).toBe("Port A")
+      expect(refreshes()).toBe(opened)
+    })
+
     it("comes before the channel where there is no instrument field", async () => {
       await renderEditor({ capabilities: withoutAuditionSound })
       const button = portButton()

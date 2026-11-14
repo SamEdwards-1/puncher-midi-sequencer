@@ -9,8 +9,18 @@ import type { VoicePortChoices } from "../platform/PlatformUI"
 import type { VoicePortsStore } from "./VoicePortsStore"
 
 /** A hook bound to `store`, for the platform's `useVoicePorts` slot. */
-export const voicePortChoices =
-  (store: VoicePortsStore) => (): VoicePortChoices => {
+export const voicePortChoices = (
+  store: VoicePortsStore,
+): (() => VoicePortChoices) => {
+  // Made once per store, not per render: the field refreshes in an effect
+  // keyed on `refresh`, so a new function each render would ask native to
+  // list the computer's MIDI ports again on every redraw of the field.
+  const choose: VoicePortChoices["choose"] = (voice, port) =>
+    store.choose(voice, port)
+  // as the choices open: a port added in loopMIDI shows up without
+  // reloading the plug-in
+  const refresh = () => store.refresh()
+  return () => {
     const format = useFormat()
     const info = useMobxGetter(store, "ports")
     const available = info?.available ?? []
@@ -33,9 +43,8 @@ export const voicePortChoices =
           ? name
           : format("sequencer-output-disconnected", { name }),
       })),
-      choose: (voice, port) => store.choose(voice, port),
-      // as the choices open: a port added in loopMIDI shows up without
-      // reloading the plug-in
-      refresh: () => store.refresh(),
+      choose,
+      refresh,
     }
   }
+}
