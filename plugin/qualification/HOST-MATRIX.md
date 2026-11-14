@@ -638,6 +638,12 @@ arrives. Save the set. Run `report` after every row.
 - **Steps:** add a second Puncher on another MIDI track and open both
   editors.
 - **Expect:** an edit in one doesn't appear in the other.
+- **Then (#569):** in each editor pick a different theme (**Settings ›
+  Theme**), with both editors open. Save the set, quit Live and
+  reopen it; duplicate one Puncher's track; add a third Puncher.
+- **Expect:** each Puncher keeps its own theme while the other's changes, and
+  after reopening; the duplicate starts with its original's theme and can be
+  changed on its own; the new one starts with the theme last picked.
 
 #### L10: where the editor stores its browser data. Source: live11 §12. Status: awaiting user pass
 - **Steps:** run, in PowerShell:

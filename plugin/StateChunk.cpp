@@ -30,6 +30,7 @@ constexpr uint32_t kRunt = Tag('R', 'U', 'N', 'T');
 constexpr uint32_t kVout = Tag('V', 'O', 'U', 'T');  // #464
 constexpr size_t kVoutBytes = 8;
 constexpr uint32_t kVprt = Tag('V', 'P', 'R', 'T');  // #516
+constexpr uint32_t kThem = Tag('T', 'H', 'E', 'M');  // #569
 constexpr size_t kHeadBytes = 12;
 constexpr size_t kCtrlBytes = 16;
 constexpr size_t kMaxParameters = 4096;  // far past #430's few dozen
@@ -144,6 +145,10 @@ std::vector<uint8_t> EncodeStateChunk(const SavedState& state)
     PutSection(payload, kVprt, vprt.data(), vprt.size());
   }
 
+  if (!state.theme.empty())
+    PutSection(payload, kThem, reinterpret_cast<const uint8_t*>(state.theme.data()),
+               state.theme.size());
+
   std::vector<uint8_t> out(kMagic, kMagic + 4);
   PutU32(out, kStateChunkVersion);
   PutU32(out, static_cast<uint32_t>(payload.size()));
@@ -231,6 +236,7 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
   }
 
   bool seen[7] = {};
+  bool seenTheme = false;  // #569, read apart from the table below
   size_t at = 0;
   while (at < payloadSize)
   {
@@ -249,6 +255,17 @@ bool DecodeStateChunk(const uint8_t* data, size_t size, SavedState& out, size_t&
     }
     const uint8_t* p = payload + at;
     at += length;
+    if (tag == kThem)
+    {
+      if (seenTheme || length == 0 || length > kMaxThemeBytes)
+      {
+        error = seenTheme ? "a state section appears twice" : "the theme section is empty or over its bound";
+        return false;
+      }
+      seenTheme = true;
+      out.theme.assign(reinterpret_cast<const char*>(p), length);
+      continue;
+    }
     const uint32_t known[7] = {kHead, kDoc, kCtrl, kParm, kRunt, kVout, kVprt};
     int index = -1;
     for (int i = 0; i < 7; i++)
@@ -463,6 +480,7 @@ bool PrepareRestore(const SavedState& state, PreparedRestore& out, std::string& 
   out.outputMain = state.outputMain;
   out.outputVoice = state.outputVoice;
   out.voicePorts = state.voicePorts;
+  out.theme = state.theme;
   return true;
 }
 

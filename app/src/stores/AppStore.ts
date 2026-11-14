@@ -15,6 +15,7 @@ import type {
   AudioServices,
   PlatformKind,
   Player,
+  ThemeSource,
 } from "../platform/Platform"
 import type { AudioRenderer } from "../services/AudioRenderer"
 import type { AutoSaveService } from "../services/AutoSaveService"
@@ -50,6 +51,8 @@ export interface AppStoreOptions {
 
 export class AppStore {
   readonly platform: PlatformKind
+  /** where the theme is kept (AppPlatform.theme); null: shared local storage */
+  readonly themeSource: ThemeSource | null
   readonly sequencerStore = new SequencerStore()
   readonly history = new HistoryStore(this.sequencerStore)
   readonly outputRouter = new OutputRouter()
@@ -88,6 +91,7 @@ export class AppStore {
 
   constructor(platform: AppPlatform, options: AppStoreOptions = {}) {
     this.platform = platform.kind
+    this.themeSource = platform.theme ?? null
     this.dragFileOut = platform.dragFileOut ?? null
     this.createMidiImportSession = () => {
       const session =

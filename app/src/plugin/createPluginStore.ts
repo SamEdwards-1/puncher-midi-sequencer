@@ -20,6 +20,7 @@ import { AppStore, AppStoreOptions } from "../stores/AppStore"
 import { RecentFilesStore } from "../stores/RecentFilesStore"
 import { BridgePlayer } from "./BridgePlayer"
 import { toBase64 } from "./enginePatchMessage"
+import { InstanceTheme } from "./InstanceTheme"
 import {
   type BridgeConnection,
   DRAG_MAX_MIDI_BYTES,
@@ -76,6 +77,10 @@ export const createPluginPlatform = (
     : undefined,
   recentFiles: options.recentFiles ?? new RecentFilesStore(),
   storage: options.storage,
+  // each instance's own (#569); from a native before it, the shared key
+  theme: connection.has("instanceTheme")
+    ? new InstanceTheme(connection, options.storage)
+    : undefined,
   createAutoSave: () => null,
   createAudio: () => null,
 })
@@ -163,6 +168,7 @@ export class PluginStore extends AppStore {
     this.stopListening()
     this.voiceOutputs.dispose()
     this.voicePorts.dispose()
+    if (this.themeSource instanceof InstanceTheme) this.themeSource.dispose()
     super.dispose()
     this.connection.dispose()
   }

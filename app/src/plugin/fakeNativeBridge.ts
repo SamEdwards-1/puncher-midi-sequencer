@@ -24,7 +24,9 @@
  * native's first one does. Voice ports (#516): `voicePorts` options stand in
  * for the computer's MIDI ports and the saved choices, and `setAvailablePorts`
  * for a port added or removed; as native, it pushes `voicePorts` after a choice
- * and after a refresh that found something different.
+ * and after a refresh that found something different. Instance theme
+ * (#569): the `theme` option is the instance's saved choice, kept as native
+ * keeps it (`theme`), and `restoreTheme` a restore that changed it.
  *
  * Part of the product, not a test toy (plugin/PLAN.md, "Three loops"): keep
  * it in step with nativeBridge.ts and EditorBridge.cpp. Dev builds install
@@ -57,6 +59,7 @@ import {
   NativeControls,
   NativeMessage,
   OutputsInfo,
+  THEME_MAX_BYTES,
   VoicePortsInfo,
 } from "./nativeBridge"
 
@@ -81,6 +84,8 @@ export interface FakeNativeBridgeOptions {
   outputs?: Partial<OutputsInfo>
   /** the computer's MIDI ports and the saved choices (#516) */
   voicePorts?: Partial<VoicePortsInfo>
+  /** the instance's saved theme choice (#569); none by default */
+  theme?: Record<string, unknown> | null
 }
 
 /** A fresh instance as native has it: main 1, nothing linked. */
@@ -115,6 +120,7 @@ export const FAKE_CAPABILITIES: BridgeCapability[] = [
   "auditionAudio",
   "ownPlay",
   "voicePorts",
+  "instanceTheme",
 ]
 
 /** The rate the fake's host runs at (#466). */
@@ -163,6 +169,8 @@ export class FakeNativeBridge implements NativeBridge {
   outputs: OutputsInfo
   /** the ports and choices native pushes (#516) */
   voicePorts: VoicePortsInfo
+  /** the instance's theme choice as native saves it (#569); null: none */
+  theme: Record<string, unknown> | null
   /** what a refresh finds: `setAvailablePorts` */
   private computerPorts: string[]
   /** the host gestures native would have sent the DAW (#430), in order */
@@ -192,6 +200,7 @@ export class FakeNativeBridge implements NativeBridge {
     this.outputs = { ...FAKE_OUTPUTS, ...options.outputs }
     this.voicePorts = { ...FAKE_VOICE_PORTS, ...options.voicePorts }
     this.computerPorts = this.voicePorts.available
+    this.theme = options.theme ?? null
     this.audioBuffer = this.capabilities.includes("auditionAudio")
       ? new ArrayBuffer(AUDITION_SLOTS * AUDITION_SLOT_FRAMES * 2 * 4)
       : null
@@ -306,6 +315,13 @@ export class FakeNativeBridge implements NativeBridge {
   }
 
   /** a voice output's link as native works it out (VoiceLinks StateOf) */
+  /** A restore that changed the instance's theme (#569), as native pushes it. */
+  restoreTheme(theme: Record<string, unknown> | null) {
+    this.theme = theme
+    if (this.session !== "" && this.capabilities.includes("instanceTheme"))
+      this.push({ type: "theme", theme })
+  }
+
   /** A port added or removed on the computer: seen at the next refresh (#516). */
   setAvailablePorts(ports: string[]) {
     this.computerPorts = ports
@@ -348,6 +364,9 @@ export class FakeNativeBridge implements NativeBridge {
           : {}),
         ...(this.capabilities.includes("voicePorts")
           ? { voicePorts: this.voicePorts }
+          : {}),
+        ...(this.capabilities.includes("instanceTheme")
+          ? { theme: this.theme }
           : {}),
       })
       // native's first snapshot, with the rate an audition renders at
@@ -628,6 +647,22 @@ export class FakeNativeBridge implements NativeBridge {
           ),
         }
         this.push({ type: "voicePorts", ports: this.voicePorts })
+        return
+      case "theme":
+        if (!this.capabilities.includes("instanceTheme")) break
+        // EditorBridge.cpp's checks: an object, at most THEME_MAX_BYTES
+        if (
+          typeof message.theme !== "object" ||
+          message.theme === null ||
+          Array.isArray(message.theme) ||
+          new TextEncoder().encode(JSON.stringify(message.theme)).length >
+            THEME_MAX_BYTES
+        ) {
+          this.error(message.requestId, "malformed", "Bad theme")
+          return
+        }
+        this.theme = { ...message.theme }
+        ack()
         return
       case "refreshVoicePorts":
         if (!this.capabilities.includes("voicePorts")) break

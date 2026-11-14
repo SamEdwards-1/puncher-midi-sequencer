@@ -66,6 +66,9 @@ constexpr size_t kMaxDragBytes = 1024u * 1024u;
 // A dragged file's name in UTF-8 bytes, ".mid" included: well under MAX_PATH
 // with the temp folder in front (FileDrag.cpp).
 constexpr size_t kMaxDragNameBytes = 120;
+// The instance's theme choice (#569) as JSON text, THEME_MAX_BYTES in
+// nativeBridge.ts: {mode, dark, light} with theme ids, a few dozen bytes.
+constexpr size_t kMaxThemeBytes = 1024;
 // Arrays/objects nested deeper are refused before parsing: nlohmann's parser
 // recurses, and 16 MiB of '[' would overflow the stack.
 constexpr int kMaxJsonDepth = 64;
@@ -278,6 +281,10 @@ public:
   /** What `ready.voicePorts` and the `voicePorts` push carry (PuncherDev). */
   void SetVoicePorts(const VoicePortsInfo& ports) { mVoicePorts = ports; }
   const VoicePortsInfo& VoicePorts() const { return mVoicePorts; }
+  /** The instance's theme choice (#569): the editor's last `theme`, or the
+   *  restored one, as JSON text (empty: none). Opaque here: the editor
+   *  makes it whole. Saved by Save(), adopted by Restore(). */
+  const std::string& Theme() const { return mTheme; }
   std::string VoicePortsMessage() const;
   /** The last accepted `dragMidi`, once; PuncherDev starts the system drag
    *  after the replies are sent (plugin/FileDrag.h). */
@@ -373,6 +380,7 @@ private:
   VoicePortRequest mVoicePortRequest;
   bool mVoicePortRefresh = false;
   VoicePortsInfo mVoicePorts;
+  std::string mTheme;  // #569, Theme()
   bool mDragPending = false;
   DragFile mDrag;  // TakeDrag
   uint32_t mEditedParams = 0;  // TakeEditedParams

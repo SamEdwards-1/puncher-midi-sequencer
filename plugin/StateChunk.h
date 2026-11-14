@@ -46,6 +46,12 @@
 //            Absent when no voice has one. A name, never a device ID: IDs shift
 //            as ports come and go. An older build skips it. The mapping belongs
 //            to the instance, not to a pattern: pages (#485) keep one per voice.
+//     'THEM' (optional, #569): the instance's editor theme choice, UTF-8 JSON
+//            text exactly as the editor sent it (1..kMaxThemeBytes bytes; the
+//            editor makes it whole, so a theme the build lacks falls back
+//            there). Absent: none saved, and the editor starts on the theme
+//            last chosen in any instance. Not part of the patch file. An
+//            older build skips it.
 //   Unknown tags are skipped (a later minor addition reads in this build);
 //   a duplicate tag, a section running past the payload or a field out of
 //   range refuses the whole chunk. Bump kStateChunkVersion for anything an
@@ -99,6 +105,8 @@ struct SavedState
   uint8_t outputVoice = 0;
   // VPRT (#516): each voice's port; empty for none
   std::array<std::string, kVoiceCount> voicePorts;
+  // THEM (#569): the editor's theme choice as JSON text; empty for none
+  std::string theme;
 };
 
 /** The chunk bytes for `state` (header and payload). */
@@ -146,6 +154,7 @@ struct PreparedRestore
   uint32_t outputMain = 0;
   uint8_t outputVoice = 0;
   std::array<std::string, kVoiceCount> voicePorts;  // VPRT (#516), as SavedState
+  std::string theme;                                // THEM (#569), as SavedState
 };
 
 /**

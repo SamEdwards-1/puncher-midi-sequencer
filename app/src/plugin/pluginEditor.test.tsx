@@ -28,16 +28,19 @@ const renderEditor = async ({
   capabilities = FAKE_CAPABILITIES,
   outputs,
   voicePorts,
+  theme,
   ...options
 }: PluginStoreOptions & {
   capabilities?: BridgeCapability[]
   outputs?: Partial<OutputsInfo>
   voicePorts?: Partial<VoicePortsInfo>
+  theme?: Record<string, unknown> | null
 } = {}) => {
   bridge = new FakeNativeBridge({
     capabilities,
     outputs,
     voicePorts,
+    theme,
     deliver: (run) => run(),
     setInterval: () => null,
     clearInterval: () => {},
@@ -545,5 +548,80 @@ describe("voice outputs", () => {
     act(() => bridge.setOutputs({ mains: [2], link: "mainMissing" }))
     expect(screen.getByRole("status")).toHaveTextContent("Main missing")
     expect(screen.getByLabelText("Main")).toHaveValue("1")
+  })
+})
+
+// #569: every Puncher in a host shares one WebView2 local storage, so the
+// theme is the instance's, saved by native; the shared key is only where a
+// new instance starts
+describe("each instance's theme", () => {
+  const LIGHT = { mode: "light", dark: "dark", light: "light" }
+  const DARK = { mode: "dark", dark: "dark", light: "light" }
+  const shown = () => document.documentElement.dataset.theme
+  const sharedTheme = (choice: unknown): Storage => {
+    const data = new Map<string, string>([
+      ["midiseq.theme", JSON.stringify(choice)],
+    ])
+    return {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => {
+        data.set(key, value)
+      },
+      removeItem: (key) => {
+        data.delete(key)
+      },
+      clear: () => data.clear(),
+      key: () => null,
+      get length() {
+        return data.size
+      },
+    }
+  }
+  const themesSent = (to: FakeNativeBridge) =>
+    to.sent.flatMap((m) => (m.type === "theme" ? [m.theme] : []))
+
+  it("shows each instance's saved theme, not the one last chosen elsewhere", async () => {
+    const storage = sharedTheme(DARK)
+    const first = await renderEditor({ theme: LIGHT, storage })
+    expect(shown()).toBe("light")
+    first.store.dispose()
+    store = null
+    const second = await renderEditor({ theme: DARK, storage })
+    expect(shown()).toBe("dark")
+    // a choice here is this instance's: saved by its native only
+    act(() => second.store.themeSource?.set({ ...DARK, mode: "light" }))
+    expect(shown()).toBe("light")
+    expect(second.bridge.theme).toEqual({ ...DARK, mode: "light" })
+    expect(themesSent(second.bridge)).toEqual([{ ...DARK, mode: "light" }])
+  })
+
+  it("starts a new instance on the theme last chosen in any instance, and saves it as its own", async () => {
+    const storage = sharedTheme(LIGHT)
+    const { bridge } = await renderEditor({ theme: null, storage })
+    expect(shown()).toBe("light")
+    expect(bridge.theme).toEqual(LIGHT)
+    // a later choice in another instance's editor leaves this one alone
+    storage.setItem("midiseq.theme", JSON.stringify(DARK))
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "midiseq.theme" }),
+      )
+    })
+    expect(shown()).toBe("light")
+  })
+
+  it("falls back to the default theme when the saved one is gone from this build", async () => {
+    await renderEditor({
+      theme: { mode: "dark", dark: "a-studio-theme-since-removed" },
+      storage: sharedTheme(LIGHT),
+    })
+    expect(shown()).toBe("dark")
+  })
+
+  it("changes the open editor's theme when a restore changes the instance's", async () => {
+    const { bridge } = await renderEditor({ theme: DARK })
+    expect(shown()).toBe("dark")
+    act(() => bridge.restoreTheme(LIGHT))
+    expect(shown()).toBe("light")
   })
 })
