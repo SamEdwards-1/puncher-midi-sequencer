@@ -725,6 +725,283 @@ static void a_saved_session_reloads_every_parameter_where_the_editor_left_it(con
         "a saved session reloads every parameter, and a restore is no editor gesture");
 }
 
+// #569: each instance keeps its own theme, as every Puncher in a host shares
+// one WebView2 local storage
+static void each_instances_theme_comes_back_with_it_and_a_chunk_without_one_loads(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  const Json light = {{"mode", "light"}, {"dark", "dark"}, {"light", "light"}};
+  EditorBridge editing;
+  Json ready = Hello(editing);
+  Check(ready.contains("theme") && ready["theme"].is_null(), "a new instance's ready says no theme is saved");
+  std::vector<std::string> out;
+  editing.Receive({{"type", "theme"}, {"session", ready["session"]}, {"requestId", 1}, {"theme", light}}, out);
+  Check(out.size() == 1 && Json::parse(out[0], nullptr, false).value("type", "") == "ack",
+        "the editor's theme is accepted");
+  editing.Receive({{"type", "theme"}, {"session", ready["session"]}, {"requestId", 2}, {"theme", "light"}}, out);
+  editing.Receive({{"type", "theme"},
+                   {"session", ready["session"]},
+                   {"requestId", 3},
+                   {"theme", {{"mode", std::string(kMaxThemeBytes, 'x')}}}},
+                  out);
+  Check(out.size() == 3 && Json::parse(out[1], nullptr, false).value("code", "") == "malformed" &&
+          Json::parse(out[2], nullptr, false).value("code", "") == "malformed" &&
+          Json::parse(editing.Theme(), nullptr, false) == light,
+        "a theme that isn't an object, or is over the bound, is refused and changes nothing");
+
+  // the set saved and reopened: a new instance restores it, no editor open
+  SavedState saved = editing.Save();
+  saved.document = DocumentText(demo["patch"]);
+  saved.patchVersion = MIDISEQ_FILE_VERSION;
+  EditorBridge restored;
+  PreparedRestore prepared;
+  out.clear();
+  Check(Restored(saved, prepared) && restored.Restore(prepared, out) && out.empty() &&
+          Hello(restored)["theme"] == light,
+        "the theme comes back with the instance, and the next editor opens on it");
+  // the theme alone, not the whole chunk: `saved` is `editing`'s state with a
+  // document put in by hand, so its PARM holds the patch settings' defaults
+  // (#570: IDs 10-12 are read from the patch) where `restored` saves the demo's
+  Check(restored.Save().theme == saved.theme && Json::parse(restored.Save().theme, nullptr, false) == light,
+        "a duplicated instance saves the same theme");
+
+  // a theme this build lacks still loads: the editor makes it whole
+  SavedState gone = Sample(demo["patch"]);
+  gone.theme = R"({"mode":"dark","dark":"a-studio-theme-since-removed"})";
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(gone), back, error) && back.theme == gone.theme && Same(gone, back),
+        "a chunk naming a theme this build lacks loads, the theme as it was saved");
+
+  // a chunk from before #569 (or never themed) has no section and loads
+  const std::vector<uint8_t> plain = EncodeStateChunk(Sample(demo["patch"]));
+  const uint8_t tag[4] = {'T', 'H', 'E', 'M'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end() && Decodes(plain, back, error) &&
+          back.theme.empty(),
+        "no theme writes no section, and a chunk without one loads with none");
+  SavedState tooLong = Sample(demo["patch"]);
+  tooLong.theme = std::string(kMaxThemeBytes + 1, ' ');
+  Check(!Decodes(EncodeStateChunk(tooLong), back, error), "a theme section past the bound is refused");
+
+  // an open editor follows a restore that changes the theme; one without a
+  // theme clears it, so the editor takes the default a new instance would
+  EditorBridge open;
+  Hello(open);
+  gone.runtime.clear();  // Sample's stand-in runtime isn't one PrepareRestore takes
+  SavedState unthemedState = Sample(demo["patch"]);
+  unthemedState.runtime.clear();
+  PreparedRestore themed;
+  out.clear();
+  Check(Restored(gone, themed) && open.Restore(themed, out) && out.size() == 3 &&
+          Json::parse(out[2], nullptr, false).value("type", "") == "theme" &&
+          Json::parse(out[2], nullptr, false)["theme"]["dark"] == "a-studio-theme-since-removed",
+        "a restore while the editor is open pushes it the restored theme");
+  PreparedRestore unthemed;
+  out.clear();
+  Check(Restored(unthemedState, unthemed) && open.Restore(unthemed, out) && out.size() == 3 &&
+          Json::parse(out[2], nullptr, false)["theme"].is_null() && open.Theme().empty(),
+        "a restore without a theme clears it, and tells the open editor");
+}
+
+// #454: the editor reopens at the size the host last gave it
+static void the_editor_size_comes_back_and_a_malformed_one_is_refused(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.editorWidth = 1500;
+  saved.editorHeight = 900;
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.editorWidth == 1500 && back.editorHeight == 900 &&
+          Same(saved, back),
+        "the editor size comes back beside the rest");
+  const std::vector<uint8_t> plain = EncodeStateChunk(Sample(Case(documents, "demo")["patch"]));
+  const uint8_t tag[4] = {'W', 'S', 'I', 'Z'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end() && Decodes(plain, back, error) &&
+          back.editorWidth == 0 && back.editorHeight == 0,
+        "the default size writes no section, and a chunk without one loads at the default");
+  SavedState huge = saved;
+  huge.editorWidth = kMaxEditorSide + 1;
+  Check(!Decodes(EncodeStateChunk(huge), back, error), "an editor size past the bound is refused");
+}
+
+// === CC bindings and patch settings (#570) ==================================
+
+static void cc_bindings_survive_a_save_and_a_build_without_them_skips_the_section(const Json& documents)
+{
+  SavedState saved = Sample(Case(documents, "demo")["patch"]);
+  saved.ccBindings = {{kParamMute1 + 1, 0, 74}, {kParamPace, 15, 127}};
+  SavedState back;
+  std::string error;
+  Check(Decodes(EncodeStateChunk(saved), back, error) && back.ccBindings == saved.ccBindings && Same(saved, back),
+        "ccbd: the bindings come back beside the rest");
+  // what an older build does: CCBD is a tag it doesn't know
+  const std::vector<uint8_t> older = Crafted(EncodeStateChunk(saved), [](std::vector<uint8_t>& payload) {
+    const uint8_t tag[4] = {'C', 'C', 'B', 'D'};
+    auto at = std::search(payload.begin(), payload.end(), tag, tag + 4);
+    if (at != payload.end()) at[3] = 'X';
+  });
+  Check(older != EncodeStateChunk(saved) && Decodes(older, back, error) && back.ccBindings.empty() && Same(saved, back),
+        "ccbd: a reader that doesn't know the section skips it and opens everything else");
+  SavedState none = Sample(Case(documents, "demo")["patch"]);
+  const std::vector<uint8_t> plain = EncodeStateChunk(none);
+  const uint8_t tag[4] = {'C', 'C', 'B', 'D'};
+  Check(std::search(plain.begin(), plain.end(), tag, tag + 4) == plain.end(),
+        "ccbd: nothing bound writes no section, so a chunk stays as it was");
+  SavedState newer = saved;
+  newer.ccBindings.push_back({kHostParamCount + 4, 1, 1});  // a newer build's parameter
+  Check(Decodes(EncodeStateChunk(newer), back, error) && back.ccBindings == saved.ccBindings,
+        "ccbd: a binding of a parameter this build doesn't have is skipped");
+  SavedState wild = saved;
+  wild.ccBindings[0].channel = 16;
+  Check(!Decodes(EncodeStateChunk(wild), back, error), "ccbd: a channel past 16 refuses the chunk");
+  wild = saved;
+  wild.ccBindings[1].cc = 128;
+  Check(!Decodes(EncodeStateChunk(wild), back, error), "ccbd: a CC past 127 refuses the chunk");
+}
+
+static void host_automation_of_a_patch_setting_edits_the_patch_and_is_never_sent_back(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  EngineRunner runner;
+  EditorBridge bridge;
+  bridge.AttachRunner(&runner);
+  int plain[kHostParamCount] = {};
+  plain[kParamPace] = 0;  // 32nd T
+  std::vector<std::string> out;
+  Check(!bridge.AdoptHostSettings(1u << kParamPace, plain, out) && bridge.Patch().is_null(),
+        "settings: with no patch yet (a fresh instance) host automation edits nothing");
+  const Json ready = Hello(bridge);
+  bridge.Receive({{"type", "patch"}, {"session", ready["session"]}, {"requestId", 1}, {"baseRevision", 0},
+                  {"patch", demo["patch"]}, {"engine", demo["message"]}},
+                 out);
+  // the demo's settings differ from the defaults the host was shown
+  Check(bridge.TakeEditedParams() == 0 && bridge.TakeSyncedParams() != 0,
+        "settings: a fresh instance's first patch is no gesture; the host is only told the values");
+  out.clear();
+  plain[kParamNotes] = 2;
+  plain[kParamSyncVoices] = 1;
+  const bool adopted =
+    bridge.AdoptHostSettings((1u << kParamPace) | (1u << kParamNotes) | (1u << kParamSyncVoices), plain, out);
+  const Json push = out.size() == 1 ? Json::parse(out[0], nullptr, false) : Json();
+  Check(adopted && bridge.Patch()["pace"] == "32ndT" && bridge.Patch()["maxNotesPerStep"] == 2 &&
+          bridge.Patch()["syncVoices"] == true && bridge.Revision() == 2,
+        "settings: the host's Pace, Notes per step and Sync voices edit the patch at a new revision");
+  Check(push.value("type", "") == "patch" && push.value("automation", false) && push["patch"]["pace"] == "32ndT" &&
+          bridge.TakeEditedParams() == 0,
+        "settings: the open editor gets the patch marked automation, and the host no gesture");
+  out.clear();
+  Check(!bridge.AdoptHostSettings(1u << kParamPace, plain, out) && out.empty() && bridge.Revision() == 2,
+        "settings: the host echoing a value native has changes nothing");
+  // the editor moves Pace: a gesture for Pace alone
+  Json edited = bridge.Patch();
+  edited["pace"] = "16th";
+  bridge.Receive({{"type", "patch"}, {"session", ready["session"]}, {"requestId", 2}, {"baseRevision", 2},
+                  {"patch", edited}, {"engine", demo["message"]}},
+                 out);
+  Check(bridge.TakeEditedParams() == (1u << kParamPace) && bridge.ParamPlain(kParamPace) == 4,
+        "settings: an editor patch that changes Pace is a Pace gesture, read from the patch");
+  const SavedState saved = bridge.Save();
+  Check(saved.parameters.size() == kHostParamCount && saved.parameters[kParamNotes].second == 2.,
+        "settings: PARM saves the patch settings as the host sees them");
+}
+
+// === THEM, WSIZ and CCBD together (#569, #454, #570) =========================
+// Three lanes each added an optional section to one decoder. Each must load
+// wherever it sits in the payload and whichever of the others are missing: a
+// section read as "unknown" would be skipped without an error, and the theme,
+// the window size or the bindings would quietly not come back.
+
+// The payload's sections as (tag, bytes with their 8-byte head), in order.
+static std::vector<std::pair<std::string, std::vector<uint8_t>>> Sections(const std::vector<uint8_t>& payload)
+{
+  std::vector<std::pair<std::string, std::vector<uint8_t>>> sections;
+  for (size_t at = 0; at + 8 <= payload.size();)
+  {
+    const size_t length = payload[at + 4] | payload[at + 5] << 8 | payload[at + 6] << 16 |
+                          static_cast<size_t>(payload[at + 7]) << 24;
+    if (at + 8 + length > payload.size()) break;
+    sections.emplace_back(std::string(payload.begin() + at, payload.begin() + at + 4),
+                          std::vector<uint8_t>(payload.begin() + at, payload.begin() + at + 8 + length));
+    at += 8 + length;
+  }
+  return sections;
+}
+
+static void the_theme_size_and_cc_sections_load_together_in_any_order_and_with_any_missing(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  SavedState saved = Sample(demo["patch"]);
+  saved.runtime.clear();  // Sample's stand-in runtime isn't one PrepareRestore takes
+  saved.theme = R"({"mode":"light","dark":"dark","light":"light"})";
+  saved.editorWidth = 900;
+  saved.editorHeight = 640;
+  saved.ccBindings = {{kParamMute1, 0, 20}, {kParamPace, 15, 74}};
+  const auto whole = [&saved](const SavedState& s) {
+    return s.theme == saved.theme && s.editorWidth == 900 && s.editorHeight == 640 &&
+           s.ccBindings == saved.ccBindings;
+  };
+  const std::vector<uint8_t> chunk = EncodeStateChunk(saved);
+  SavedState back;
+  std::string error;
+  Check(Decodes(chunk, back, error) && whole(back) && Same(saved, back),
+        "sections: the theme, the editor size and the CC bindings come back from one chunk");
+
+  // the three first, in the reverse of the order this build writes them
+  const std::vector<uint8_t> reordered = Crafted(chunk, [](std::vector<uint8_t>& payload) {
+    const auto sections = Sections(payload);
+    std::vector<uint8_t> next;
+    for (const char* tag : {"CCBD", "WSIZ", "THEM"})
+      for (const auto& [name, bytes] : sections)
+        if (name == tag) next.insert(next.end(), bytes.begin(), bytes.end());
+    for (const auto& [name, bytes] : sections)
+      if (name != "CCBD" && name != "WSIZ" && name != "THEM") next.insert(next.end(), bytes.begin(), bytes.end());
+    payload = next;
+  });
+  back = SavedState();
+  Check(reordered != chunk && Decodes(reordered, back, error) && whole(back) && Same(saved, back),
+        "sections: they load the same written first and in another order");
+
+  // each one missing: the other two still come back
+  for (const std::string missing : {"THEM", "WSIZ", "CCBD"})
+  {
+    const std::vector<uint8_t> without = Crafted(chunk, [&missing](std::vector<uint8_t>& payload) {
+      std::vector<uint8_t> next;
+      for (const auto& [name, bytes] : Sections(payload))
+        if (name != missing) next.insert(next.end(), bytes.begin(), bytes.end());
+      payload = next;
+    });
+    back = SavedState();
+    const bool loaded = Decodes(without, back, error) && Same(saved, back);
+    const bool theme = back.theme == saved.theme;
+    const bool size = back.editorWidth == 900 && back.editorHeight == 640;
+    const bool bindings = back.ccBindings == saved.ccBindings;
+    Check(loaded && theme == (missing != "THEM") && size == (missing != "WSIZ") && bindings == (missing != "CCBD") &&
+            (missing != "THEM" || back.theme.empty()) && (missing != "WSIZ" || back.editorWidth == 0) &&
+            (missing != "CCBD" || back.ccBindings.empty()),
+          ("sections: a chunk without " + missing + " loads the other two and none of it").c_str());
+  }
+
+  // an open editor's instance restoring all three: the bindings and the
+  // theme are both adopted and both pushed, beside the patch and controls
+  EditorBridge open;
+  CcBindings bindings;
+  open.AttachCcBindings(&bindings);
+  bindings.Bind(kParamSolo, 3, 7);  // replaced by the restore's
+  Hello(open);
+  PreparedRestore prepared;
+  std::vector<std::string> out;
+  const bool restored = Restored(saved, prepared) && open.Restore(prepared, out);
+  std::vector<std::string> types;
+  for (const std::string& message : out) types.push_back(Json::parse(message, nullptr, false).value("type", ""));
+  const auto pushed = [&types](const char* type) { return std::count(types.begin(), types.end(), type) == 1; };
+  Check(restored && pushed("patch") && pushed("controls") && pushed("ccBindings") && pushed("theme") &&
+          bindings.List() == saved.ccBindings && open.Theme() == saved.theme,
+        "sections: a restore with the editor open adopts the bindings and the theme and pushes each once");
+  const SavedState again = open.Save();
+  Check(again.theme == saved.theme && again.ccBindings == saved.ccBindings,
+        "sections: the next save holds the restored theme and bindings");
+}
+
 int main()
 {
   const Json documents = Documents();
@@ -756,6 +1033,11 @@ int main()
   a_session_saved_before_a_parameter_existed_keeps_its_control_value(documents);
   a_parameter_id_from_a_newer_build_is_skipped_not_misread(documents);
   a_saved_session_reloads_every_parameter_where_the_editor_left_it(documents);
+  each_instances_theme_comes_back_with_it_and_a_chunk_without_one_loads(documents);
+  the_editor_size_comes_back_and_a_malformed_one_is_refused(documents);
+  cc_bindings_survive_a_save_and_a_build_without_them_skips_the_section(documents);
+  host_automation_of_a_patch_setting_edits_the_patch_and_is_never_sent_back(documents);
+  the_theme_size_and_cc_sections_load_together_in_any_order_and_with_any_missing(documents);
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }

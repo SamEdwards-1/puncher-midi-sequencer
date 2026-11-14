@@ -49,7 +49,6 @@ const fa: Translation = {
   "sequencer-host-transport":
     "از ترانسپورت میزبان پیروی می‌کند — در DAW خود پخش را بزنید",
   "sequencer-host-playing": "میزبان در حال پخش",
-  "sequencer-host-stopped": "میزبان متوقف",
   "plugin-output-title": "Puncher {instance}: خروجی صدا",
   "plugin-output-main": "اصلی",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const fa: Translation = {
   "plugin-output-routing":
     "برای پخش این صدا، ورودی MIDI یک ترک دیگر را روی این ترک بگذارید.",
   "sequencer-all-notes-off": "خاموش کردن همه نت‌ها",
+  "sequencer-panic": "پانیک",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "استپ {step}",
   "sequencer-step-part": "{name}، {part}",
@@ -314,6 +314,7 @@ const fa: Translation = {
   "sequencer-rule-norepeat": "بدون تکرار",
   "sequencer-voice-velocity": "ولوسیتی",
   "sequencer-voice-velocity-of": "ولوسیتی وویس {voice}",
+  "sequencer-voice-port": "درگاه خروجی MIDI",
   "sequencer-voice-channel": "کانال",
   "sequencer-voice-instrument": "ساز",
   "sequencer-voice-sync-instruments": "استفاده از این ساز برای همهٔ وویس‌ها",
@@ -737,6 +738,16 @@ const fa: Translation = {
   "sequencer-host-input-hint":
     "در Live، MIDI From تراک را روی کیبورد خود و Monitor را روی In بگذارید، یا تراک را آرم کنید.",
   "sequencer-host-filter-hint": "آنچه MIDI تراک میزبان اجازه دارد بفرستد.",
+  "sequencer-cc-menu": "اتصال CC",
+  "sequencer-cc-bind": "اتصال به CC",
+  "sequencer-cc-cancel": "توقف انتظار برای CC",
+  "sequencer-cc-unbind": "حذف اتصال CC",
+  "sequencer-cc-bindings": "اتصال‌های CC",
+  "sequencer-cc-bindings-hint":
+    "روی کنترلی که میزبان می‌تواند خودکارش کند راست‌کلیک کنید و «اتصال به CC» را انتخاب کنید، سپس یک دکمهٔ چرخان را بچرخانید یا CC را از یک کلیپ بفرستید. CC مثل قبل ضبط می‌شود.",
+  "sequencer-cc-binding": "CC {cc}، کانال {channel}",
+  "sequencer-cc-waiting": "در انتظار یک CC",
+  "sequencer-cc-none": "هنوز چیزی به CC متصل نیست.",
   "sequencer-filter-channels": "کانال‌ها",
   "sequencer-filter-none": "هیچ‌کدام",
   "sequencer-filter-all": "همه",

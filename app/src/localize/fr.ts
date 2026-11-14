@@ -49,7 +49,6 @@ const fr: Translation = {
   "sequencer-host-transport":
     "Suit le transport de l’hôte — lancez la lecture dans votre DAW",
   "sequencer-host-playing": "Hôte en lecture",
-  "sequencer-host-stopped": "Hôte à l’arrêt",
   "plugin-output-title": "Puncher {instance} : sortie de voix",
   "plugin-output-main": "Principale",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const fr: Translation = {
   "plugin-output-routing":
     "Pour jouer cette voix, réglez l’entrée MIDI d’une autre piste sur cette piste.",
   "sequencer-all-notes-off": "Couper toutes les notes",
+  "sequencer-panic": "Panique",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Pas {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -324,6 +324,7 @@ const fr: Translation = {
   "sequencer-rule-norepeat": "Sans répétition",
   "sequencer-voice-velocity": "Vélocité",
   "sequencer-voice-velocity-of": "Vélocité de la voix {voice}",
+  "sequencer-voice-port": "Port de sortie MIDI",
   "sequencer-voice-channel": "Canal",
   "sequencer-voice-instrument": "Instrument",
   "sequencer-voice-sync-instruments":
@@ -765,6 +766,16 @@ const fr: Translation = {
     "Dans Live, réglez le MIDI From de la piste sur votre clavier et Monitor sur In, ou armez la piste.",
   "sequencer-host-filter-hint":
     "Ce que le MIDI de la piste de l’hôte a le droit d’envoyer.",
+  "sequencer-cc-menu": "Liaison CC",
+  "sequencer-cc-bind": "Lier à un CC",
+  "sequencer-cc-cancel": "Ne plus attendre de CC",
+  "sequencer-cc-unbind": "Retirer la liaison CC",
+  "sequencer-cc-bindings": "Liaisons CC",
+  "sequencer-cc-bindings-hint":
+    "Faites un clic droit sur une commande que l’hôte peut automatiser et choisissez Lier à un CC, puis tournez un bouton ou envoyez le CC depuis un clip. Le CC s’enregistre toujours comme avant.",
+  "sequencer-cc-binding": "CC {cc}, canal {channel}",
+  "sequencer-cc-waiting": "En attente d’un CC",
+  "sequencer-cc-none": "Aucune commande n’est encore liée à un CC.",
   "sequencer-filter-channels": "Canaux",
   "sequencer-filter-none": "Aucun",
   "sequencer-filter-all": "Tous",

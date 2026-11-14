@@ -396,6 +396,140 @@ describe("host parameters through the bridge (#430)", () => {
   })
 })
 
+describe("more host parameters and CC bindings (#570)", () => {
+  it("shows the host's automation of Pace without sending it back or losing the undo history", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), {
+      storage: null,
+      pointerTarget: null,
+    })
+    store.init()
+    store.history.push()
+    store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 97 }
+    const before = bridge.sent.length
+
+    bridge.automateSettings({ pace: "16th", maxNotesPerStep: 2 })
+
+    expect(store.sequencerStore.patch).toMatchObject({
+      pace: "16th",
+      maxNotesPerStep: 2,
+      tempo: 97,
+    })
+    expect(bridge.sent.slice(before)).toEqual([])
+    expect(bridge.hostGestures).toEqual([])
+    expect(store.history.canUndo).toBe(true)
+    // the next edit builds on native's automated revision, so it isn't stale
+    store.sequencerStore.patch = { ...store.sequencerStore.patch, tempo: 98 }
+    expect(bridge.patch).toMatchObject({ pace: "16th", tempo: 98 })
+  })
+
+  it("makes an editor change of Sync voices one host gesture", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), {
+      storage: null,
+      pointerTarget: null,
+    })
+    store.init()
+
+    store.sequencerStore.patch = {
+      ...store.sequencerStore.patch,
+      syncVoices: true,
+    }
+
+    expect(bridge.hostGestures).toEqual(["syncVoices"])
+  })
+
+  it("records a drag as one host gesture from press to release", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    const target = new EventTarget()
+    store = new PluginStore(await connected(bridge), {
+      storage: null,
+      pointerTarget: target,
+    })
+    store.init()
+
+    target.dispatchEvent(new Event("pointerdown"))
+    for (const amount of [21, 22, 23])
+      store.playbackSettings.setAccentAmount(amount)
+    target.dispatchEvent(new Event("pointerup"))
+    store.playbackSettings.setAccentAmount(30)
+
+    expect(
+      bridge.sent.flatMap((m) => (m.type === "pointer" ? [m.down] : [])),
+    ).toEqual([true, false])
+    // the drag's three values are one gesture; the key-like change after it another
+    expect(bridge.hostGestures).toEqual(["accent", "accent"])
+  })
+
+  // A blur doesn't bubble but is captured: the window's capture listener
+  // hears every field's. Pressing a control moves the focus off the last
+  // one, and that blur must not read as the pointer going up.
+  it("keeps a drag one gesture when the press moves the focus off another control", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), {
+      storage: null,
+      pointerTarget: window,
+    })
+    store.init()
+    const focused = document.body.appendChild(document.createElement("input"))
+
+    window.dispatchEvent(new Event("pointerdown"))
+    focused.dispatchEvent(new FocusEvent("blur"))
+    for (const amount of [21, 22, 23])
+      store.playbackSettings.setAccentAmount(amount)
+    window.dispatchEvent(new Event("pointerup"))
+    focused.remove()
+
+    expect(bridge.hostGestures).toEqual(["accent"])
+    // the window losing focus still lets go: its release may never arrive
+    window.dispatchEvent(new Event("pointerdown"))
+    window.dispatchEvent(new FocusEvent("blur"))
+    expect(
+      bridge.sent.flatMap((m) => (m.type === "pointer" ? [m.down] : [])),
+    ).toEqual([true, false, true, false])
+  })
+
+  it("binds a mute to the next CC from the host's track, which then mutes the voice", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    store = new PluginStore(await connected(bridge), {
+      storage: null,
+      pointerTarget: null,
+    })
+    store.init()
+
+    store.ccBindings.learn(5)
+    expect(store.ccBindings.info?.learning).toBe(5)
+    bridge.hostCC(2, 74, 100)
+    expect(store.ccBindings.info).toEqual({
+      bindings: [{ param: 5, channel: 2, cc: 74 }],
+      learning: null,
+    })
+
+    bridge.hostCC(2, 74, 127)
+    expect(store.player.mutedVoices).toEqual([1])
+    expect(bridge.hostGestures).toEqual(["mute2"])
+    bridge.hostCC(2, 74, 0)
+    expect(store.player.mutedVoices).toEqual([])
+
+    store.ccBindings.unbind(5)
+    expect(store.ccBindings.info?.bindings).toEqual([])
+  })
+
+  // Native ends a learn at the hello, before it writes `ready`
+  // (EditorBridge::Hello). The fake must too, or a reloaded dev editor
+  // shows a control still waiting for a CC that nothing is learning.
+  it("tells a reloaded editor no learn is armed, as native's ready does", async () => {
+    const bridge = synchronous(createDefaultPatch())
+    const first = await connected(bridge)
+    first.send({ type: "bindCC", param: 5, learn: true })
+    expect(bridge.ccBindings.learning).toBe(5)
+
+    const reloaded = await connected(bridge)
+
+    expect(reloaded.ready.ccBindings).toEqual({ bindings: [], learning: null })
+  })
+})
+
 describe("finding the native bridge", () => {
   it("reports a missing bridge instead of falling back to browser playback", () => {
     expect(findNativeBridge({})).toEqual({ ok: false, reason: "missing" })
@@ -542,6 +676,47 @@ describe("host MIDI through the bridge (#428)", () => {
     expect(bridge.auditions).toHaveLength(1)
     expect(store.player.bridgeError).toBeNull()
     expect(store.player.preview?.step).toBe(0)
+  })
+
+  // #484: the chord dialog hands previewStep the patch its import would
+  // make. A previewStep without the parameter still satisfies Player, so
+  // only this catches the plug-in sounding the step as it already is.
+  it("a plug-in audition sends the chord asked for, not the notes already on the step", async () => {
+    const patch = {
+      ...createDefaultPatch(),
+      pace: "1bar" as const,
+      signatures: [{ bar: 1, numerator: 3, denominator: 4 }],
+    }
+    patch.steps[0] = { ...patch.steps[0], notes: [60] }
+    const bridge = synchronous(patch)
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    const held = store.sequencerStore.patch
+    const candidate = {
+      ...held,
+      steps: held.steps.map((step, index) =>
+        index === 0 ? { ...step, notes: [62, 65, 69] } : step,
+      ),
+    }
+    const patchesBefore = sentPatches(bridge).length
+
+    store.player.previewStep(0, candidate)
+
+    const [sent] = previewsSent(bridge)
+    const notes =
+      sent?.type === "previewStep"
+        ? sent.events
+            .filter((event) => event.type === "noteOn")
+            .map((event) => event.number)
+        : []
+    // voice 1 alone, on the nth rule: the chord's first note, not the old C
+    expect(notes).toContain(62)
+    expect(notes).not.toContain(60)
+    // a bar of 3/4 (#457), through the candidate's own signatures
+    expect(sent).toMatchObject({ step: 0, lengthBeats: 3 })
+    // heard, not adopted: native's patch stays the editor's
+    expect(sentPatches(bridge)).toHaveLength(patchesBefore)
+    expect(store.sequencerStore.patch).toBe(held)
   })
 
   it("shows the dots native's transport snapshot reports", async () => {

@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest"
+import en from "../localize/en"
+import { formatIn } from "../localize/messages"
 import { opened } from "../test/dialogs"
 import { immediateStepWork } from "../test/fakes"
 import { stepName } from "../test/names"
 import { voiceSettings } from "../test/voices"
 import { PluginStore, type PluginStoreOptions } from "./createPluginStore"
 import { FAKE_CAPABILITIES, FakeNativeBridge } from "./fakeNativeBridge"
+import { hostParamAt, hostParamLabels } from "./HostParamMenu"
 import {
   BridgeCapability,
   connect,
@@ -28,16 +31,19 @@ const renderEditor = async ({
   capabilities = FAKE_CAPABILITIES,
   outputs,
   voicePorts,
+  theme,
   ...options
 }: PluginStoreOptions & {
   capabilities?: BridgeCapability[]
   outputs?: Partial<OutputsInfo>
   voicePorts?: Partial<VoicePortsInfo>
+  theme?: Record<string, unknown> | null
 } = {}) => {
   bridge = new FakeNativeBridge({
     capabilities,
     outputs,
     voicePorts,
+    theme,
     deliver: (run) => run(),
     setInterval: () => null,
     clearInterval: () => {},
@@ -49,7 +55,12 @@ const renderEditor = async ({
   render(
     <PluginEditor
       store={store}
-      ui={pluginUI(handshake.connection, store.player, store.voicePorts)}
+      ui={pluginUI(
+        handshake.connection,
+        store.player,
+        store.voicePorts,
+        store.ccBindings,
+      )}
     />,
   )
   return { store, bridge }
@@ -224,7 +235,12 @@ describe("the plugin editor", () => {
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent)
     // no Web MIDI enable, ports, combined outputs, modulation or clock
-    expect(headings).toEqual(["Input", "Voice MIDI ports", "Input filter"])
+    expect(headings).toEqual([
+      "Input",
+      "Voice MIDI ports",
+      "CC bindings",
+      "Input filter",
+    ])
     expect(dialog.getByText(/MIDI coming into this track/)).toBeVisible()
     expect(dialog.getByText(/Monitor to In/)).toBeVisible()
     expect(dialog.queryByRole("checkbox", { name: /Built-in/ })).toBeNull()
@@ -295,6 +311,132 @@ describe("the plugin editor", () => {
     expect(dialog.queryByRole("combobox", { name: "Voice 1" })).toBeNull()
   })
 
+  // #572: the same ports, from the voice's own settings
+  describe("a voice's MIDI out port in its strip", () => {
+    const portButton = () =>
+      voiceSettings(1).getByRole("button", { name: "MIDI out port" })
+
+    it("sits between the instrument and the channel, and a choice reaches native and Settings", async () => {
+      const { bridge } = await renderEditor()
+      voiceSettings(1)
+      const order = [
+        ...document.querySelectorAll(
+          "[data-voice-options] [aria-label='Instrument'], [data-voice-options] [data-voice-port], [data-voice-options] [aria-label='Channel']",
+        ),
+      ].map((each) => each.getAttribute("aria-label"))
+      expect(order).toEqual(["Instrument", "MIDI out port", "Channel"])
+      fireEvent.click(portButton())
+      const panel = within(
+        screen.getByRole("dialog", { name: "MIDI out port" }),
+      )
+      const select = panel.getByRole("combobox", { name: "MIDI out port" })
+      expect(optionsOf(select)).toEqual(["None", "Port A", "Port B"])
+      fireEvent.change(select, { target: { value: "Port B" } })
+      expect(bridge.voicePorts.voices).toEqual(["Port B", null, null, null])
+      // named by the port while one is chosen
+      expect(portButton()).toHaveAccessibleDescription("Port B")
+      expect(portButton()).toHaveAttribute("title", "Port B")
+      const dialog = await voicePortsTab()
+      expect(dialog.getByRole("combobox", { name: "Voice 1" })).toHaveValue(
+        "Port B",
+      )
+    })
+
+    // the ports are read again as the field shows, not on every render of
+    // it: each one has native list the computer's MIDI ports
+    it("asks native for the ports as its field opens, not again when a choice redraws it", async () => {
+      const { bridge } = await renderEditor()
+      const refreshes = () =>
+        bridge.sent.filter((m) => m.type === "refreshVoicePorts").length
+      const before = refreshes()
+      fireEvent.click(portButton())
+      // (StrictMode mounts the field's effect twice here, not in a build)
+      const opened = refreshes()
+      expect(opened).toBeGreaterThan(before)
+      fireEvent.change(
+        screen.getByRole("combobox", { name: "MIDI out port" }),
+        { target: { value: "Port A" } },
+      )
+      expect(bridge.voicePorts.voices[0]).toBe("Port A")
+      expect(refreshes()).toBe(opened)
+    })
+
+    it("comes before the channel where there is no instrument field", async () => {
+      await renderEditor({ capabilities: withoutAuditionSound })
+      const button = portButton()
+      expect(
+        button.compareDocumentPosition(screen.getByLabelText("Channel")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    it("is not there with a native that has no voice ports", async () => {
+      await renderEditor({
+        capabilities: FAKE_CAPABILITIES.filter((each) => each !== "voicePorts"),
+      })
+      expect(
+        voiceSettings(1).queryByRole("button", { name: "MIDI out port" }),
+      ).toBeNull()
+    })
+  })
+
+  // #570: a host parameter's control can follow a CC from the host's track
+  it("binds a mute to a CC from the control's own menu, then lists and removes it in Settings", async () => {
+    const { bridge } = await renderEditor({ pointerTarget: null })
+    const mute = screen.getAllByRole("button", { name: "Mute Voice 2" })[0]
+    fireEvent.contextMenu(mute)
+    fireEvent.click(screen.getByRole("menuitem", { name: "Bind to CC" }))
+    expect(bridge.ccBindings.learning).toBe(5)
+    act(() => bridge.hostCC(1, 20, 64))
+    expect(bridge.ccBindings.bindings).toEqual([
+      { param: 5, channel: 1, cc: 20 },
+    ])
+    fireEvent.contextMenu(mute)
+    expect(
+      screen.getByRole("menuitem", {
+        name: "Remove CC binding (CC 20, channel 1)",
+      }),
+    ).toBeInTheDocument()
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    })
+
+    const dialog = await voicePortsTab()
+    expect(dialog.getByText("CC 20, channel 1")).toBeVisible()
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Remove CC binding: Mute Voice 2" }),
+    )
+    expect(bridge.ccBindings.bindings).toEqual([])
+    expect(dialog.getByText("Nothing is bound to a CC yet.")).toBeVisible()
+  })
+
+  it("finds the CC menu on each host parameter's control the editor shows", async () => {
+    await renderEditor({ pointerTarget: null })
+    const labels = hostParamLabels(en, formatIn("en"))
+    // every control on the main view (the accent's is in Settings)
+    const found = new Set<number>()
+    for (const element of document.querySelectorAll("[aria-label]")) {
+      const param = hostParamAt(element, labels)
+      if (param !== null) found.add(param)
+    }
+    // Hold, Sync, Flip, Transpose, the mutes, solo, Pace, Notes, Sync voices
+    expect([...found].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12,
+    ])
+    const dialog = within(
+      await (async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+        return opened("Settings")
+      })(),
+    )
+    expect(
+      hostParamAt(
+        dialog.getByRole("spinbutton", { name: "Accent amount" }),
+        labels,
+      ),
+    ).toBe(9)
+  })
+
   // WebView2 can't carry a DownloadURL file out of the page, so the drag
   // goes over the bridge and native starts the system drag
   it("drags a step out through native, not the page's DownloadURL", async () => {
@@ -351,6 +493,54 @@ describe("the plugin editor", () => {
       screen.getByRole("menuitem", { name: "Export MIDI…" }),
     ).toBeInTheDocument()
     expect(screen.queryByRole("menuitem", { name: "Render Audio…" })).toBeNull()
+  })
+
+  // #484: the dialog is the browser's; the audition sends native the chord
+  // from the patch the insert would make, and the insert reaches native as
+  // an ordinary patch edit
+  it("auditions a chord progression through native, then inserts it into the running editor", async () => {
+    const { store, bridge } = await renderEditor()
+    fireEvent.click(screen.getByRole("button", { name: "File" }))
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Insert chord progression…" }),
+      )
+    })
+    const dialog = await opened("Insert chord progression")
+    within(dialog).getByRole("button", { name: "Play" })
+    const before = store.sequencerStore.patch
+    const patchesSent = () =>
+      bridge.sent.filter((message) => message.type === "patch")
+    const patchesBefore = patchesSent().length
+
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Step 2, G major" }),
+      )
+    })
+    const preview = bridge.sent
+      .filter((message) => message.type === "previewStep")
+      .at(-1)
+    // the second chord, on whichever step the insert would put it
+    const step = preview?.type === "previewStep" ? preview.step : -1
+    expect(step).toBeGreaterThanOrEqual(0)
+    expect(
+      preview?.type === "previewStep" &&
+        preview.events.some((event) => event.type === "noteOn"),
+    ).toBe(true)
+    expect(store.sequencerStore.patch).toBe(before)
+    expect(patchesSent()).toHaveLength(patchesBefore)
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Insert" }))
+    })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    const inserted = store.sequencerStore.patch.steps[step].notes
+    expect(inserted).not.toEqual(before.steps[step]?.notes ?? [])
+    const sent = patchesSent().at(-1)
+    expect(sent?.type === "patch" && sent.patch.steps[step].notes).toEqual(
+      inserted,
+    )
   })
 
   // #431's absence check, at the surface a user reads: every menu the top bar
@@ -416,13 +606,43 @@ describe("the plugin editor", () => {
     expect(
       screen.queryByRole("button", { name: /^(Play|Pause|Stop)$/ }),
     ).toBeNull()
+    // #571: a stopped host is no words in the bar, and the panic is named
+    // Panic beside its icon, still read out as All notes off
     expect(
-      screen.getByRole("status", { name: /press Play in your DAW/ }),
-    ).toHaveTextContent("Host stopped")
-    fireEvent.click(screen.getByRole("button", { name: "All notes off" }))
+      screen.queryByRole("status", { name: /press Play in your DAW/ }),
+    ).toBeNull()
+    expect(screen.queryByText(/Host stopped/)).toBeNull()
+    const panic = screen.getByRole("button", { name: "All notes off" })
+    expect(panic).toHaveTextContent("Panic")
+    fireEvent.click(panic)
     expect(bridge.sent).toContainEqual(
       expect.objectContaining({ type: "panic" }),
     )
+  })
+
+  // #571 asks for the word wherever the button is. The plug-in window goes
+  // down to 400 px (config.h), a phone's layout below 768: the word stays in
+  // that bar and is only hidden by CSS below 28rem, where it doesn't fit.
+  it("names the panic Panic in a narrow window's bar too", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 600,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    await renderEditor({
+      capabilities: FAKE_CAPABILITIES.filter(
+        (each) => each !== "transportCommands",
+      ),
+    })
+    // the phone's bar: tabs under it, not the desktop's columns
+    expect(screen.getByRole("tab", { name: "Step" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "All notes off" }),
+    ).toHaveTextContent("Panic")
   })
 
   // #473: with the host stopped, Play and Stop run the sequence on native's
@@ -458,10 +678,10 @@ describe("the plugin editor", () => {
         }),
       )
       expect(store.player.isPlaying).toBe(true)
-      // the host's state stays shown: it is still stopped
+      // the host is still stopped: nothing about it is shown (#571)
       expect(
-        screen.getByRole("status", { name: /press Play in your DAW/ }),
-      ).toHaveTextContent("Host stopped")
+        screen.queryByRole("status", { name: /press Play in your DAW/ }),
+      ).toBeNull()
       fireEvent.click(screen.getByRole("button", { name: "Stop" }))
       expect(bridge.sent).toContainEqual(
         expect.objectContaining({ type: "transport", command: "stop" }),
@@ -545,5 +765,80 @@ describe("voice outputs", () => {
     act(() => bridge.setOutputs({ mains: [2], link: "mainMissing" }))
     expect(screen.getByRole("status")).toHaveTextContent("Main missing")
     expect(screen.getByLabelText("Main")).toHaveValue("1")
+  })
+})
+
+// #569: every Puncher in a host shares one WebView2 local storage, so the
+// theme is the instance's, saved by native; the shared key is only where a
+// new instance starts
+describe("each instance's theme", () => {
+  const LIGHT = { mode: "light", dark: "dark", light: "light" }
+  const DARK = { mode: "dark", dark: "dark", light: "light" }
+  const shown = () => document.documentElement.dataset.theme
+  const sharedTheme = (choice: unknown): Storage => {
+    const data = new Map<string, string>([
+      ["midiseq.theme", JSON.stringify(choice)],
+    ])
+    return {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => {
+        data.set(key, value)
+      },
+      removeItem: (key) => {
+        data.delete(key)
+      },
+      clear: () => data.clear(),
+      key: () => null,
+      get length() {
+        return data.size
+      },
+    }
+  }
+  const themesSent = (to: FakeNativeBridge) =>
+    to.sent.flatMap((m) => (m.type === "theme" ? [m.theme] : []))
+
+  it("shows each instance's saved theme, not the one last chosen elsewhere", async () => {
+    const storage = sharedTheme(DARK)
+    const first = await renderEditor({ theme: LIGHT, storage })
+    expect(shown()).toBe("light")
+    first.store.dispose()
+    store = null
+    const second = await renderEditor({ theme: DARK, storage })
+    expect(shown()).toBe("dark")
+    // a choice here is this instance's: saved by its native only
+    act(() => second.store.themeSource?.set({ ...DARK, mode: "light" }))
+    expect(shown()).toBe("light")
+    expect(second.bridge.theme).toEqual({ ...DARK, mode: "light" })
+    expect(themesSent(second.bridge)).toEqual([{ ...DARK, mode: "light" }])
+  })
+
+  it("starts a new instance on the theme last chosen in any instance, and saves it as its own", async () => {
+    const storage = sharedTheme(LIGHT)
+    const { bridge } = await renderEditor({ theme: null, storage })
+    expect(shown()).toBe("light")
+    expect(bridge.theme).toEqual(LIGHT)
+    // a later choice in another instance's editor leaves this one alone
+    storage.setItem("midiseq.theme", JSON.stringify(DARK))
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "midiseq.theme" }),
+      )
+    })
+    expect(shown()).toBe("light")
+  })
+
+  it("falls back to the default theme when the saved one is gone from this build", async () => {
+    await renderEditor({
+      theme: { mode: "dark", dark: "a-studio-theme-since-removed" },
+      storage: sharedTheme(LIGHT),
+    })
+    expect(shown()).toBe("dark")
+  })
+
+  it("changes the open editor's theme when a restore changes the instance's", async () => {
+    const { bridge } = await renderEditor({ theme: DARK })
+    expect(shown()).toBe("dark")
+    act(() => bridge.restoreTheme(LIGHT))
+    expect(shown()).toBe("light")
   })
 })

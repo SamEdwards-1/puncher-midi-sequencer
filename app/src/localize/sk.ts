@@ -49,7 +49,6 @@ const sk: Translation = {
   "sequencer-host-transport":
     "Riadi sa transportom hostiteľa — stlačte Prehrať vo svojom DAW",
   "sequencer-host-playing": "Hostiteľ hrá",
-  "sequencer-host-stopped": "Hostiteľ stojí",
   "plugin-output-title": "Puncher {instance}: výstup hlasu",
   "plugin-output-main": "Hlavná",
   "plugin-output-main-option": "Puncher {number}",
@@ -70,6 +69,7 @@ const sk: Translation = {
   "plugin-output-routing":
     "Ak chcete hrať tento hlas, nastavte MIDI From inej stopy na túto stopu.",
   "sequencer-all-notes-off": "Vypnúť všetky noty",
+  "sequencer-panic": "Panika",
   "sequencer-bpm-value": "{bpm} BPM",
   "sequencer-step-number": "Krok {step}",
   "sequencer-step-part": "{name}, {part}",
@@ -327,6 +327,7 @@ const sk: Translation = {
   "sequencer-rule-norepeat": "Bez opakovania",
   "sequencer-voice-velocity": "Dynamika",
   "sequencer-voice-velocity-of": "Dynamika hlasu {voice}",
+  "sequencer-voice-port": "Výstupný port MIDI",
   "sequencer-voice-channel": "Kanál",
   "sequencer-voice-instrument": "Nástroj",
   "sequencer-voice-sync-instruments": "Použiť tento nástroj pre všetky hlasy",
@@ -761,6 +762,16 @@ const sk: Translation = {
   "sequencer-host-input-hint":
     "V Live nastavte MIDI From stopy na svoju klávesnicu a Monitor na In, alebo stopu aktivujte na nahrávanie.",
   "sequencer-host-filter-hint": "Čo môže MIDI zo stopy hostiteľa posielať.",
+  "sequencer-cc-menu": "Väzba CC",
+  "sequencer-cc-bind": "Naviazať na CC",
+  "sequencer-cc-cancel": "Prestať čakať na CC",
+  "sequencer-cc-unbind": "Odstrániť väzbu CC",
+  "sequencer-cc-bindings": "Väzby CC",
+  "sequencer-cc-bindings-hint":
+    "Kliknite pravým tlačidlom na ovládač, ktorý hostiteľ môže automatizovať, a vyberte Naviazať na CC, potom otočte gombíkom alebo pošlite CC z klipu. CC sa nahráva ako predtým.",
+  "sequencer-cc-binding": "CC {cc}, kanál {channel}",
+  "sequencer-cc-waiting": "Čaká sa na CC",
+  "sequencer-cc-none": "Zatiaľ nie je nič naviazané na CC.",
   "sequencer-filter-channels": "Kanály",
   "sequencer-filter-none": "Žiadne",
   "sequencer-filter-all": "Všetky",

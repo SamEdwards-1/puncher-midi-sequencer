@@ -29,12 +29,28 @@ import { StopStepIcon } from "./StopStepIcon"
 
 /**
  * A transport button: its glyph and name, or with `compact` the glyph alone,
- * named for screen readers and in a tooltip.
+ * named for screen readers and in a tooltip. With `text` it shows that word
+ * beside the glyph at either size (a short word for the longer `label`,
+ * which stays its accessible name and tooltip).
  */
 const TransportButton: FC<
-  ToolbarButtonProps & { icon: ReactNode; label: string; compact: boolean }
-> = ({ icon, label, compact, ...props }) =>
-  compact ? (
+  ToolbarButtonProps & {
+    icon: ReactNode
+    label: string
+    compact: boolean
+    text?: string
+    /** classes for the word, e.g. to hide it where the bar has no room */
+    textClassName?: string
+  }
+> = ({ icon, label, compact, text, textClassName, ...props }) =>
+  text !== undefined ? (
+    <Tooltip content={label}>
+      <ToolbarButton type="button" aria-label={label} {...props}>
+        {icon}
+        <span className={textClassName}>{text}</span>
+      </ToolbarButton>
+    </Tooltip>
+  ) : compact ? (
     <Tooltip content={label}>
       <ToolbarButton type="button" aria-label={label} round {...props}>
         {icon}
@@ -84,24 +100,20 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
   return (
     <div className={cn("flex items-center", phone ? "gap-label" : "gap-group")}>
       <ClockCounter phone={phone} />
-      {hostTransport && (
-        // read only: the host's state; its Play takes over own play (#473)
+      {hostTransport && hostPlaying && (
+        // read only: the host's state; its Play takes over own play (#473).
+        // Shown only while it plays: a stopped host is the bar without it
+        // (#571), not words
         <Tooltip content={localized["sequencer-host-transport"]}>
           <output
             aria-label={localized["sequencer-host-transport"]}
             className="flex items-center gap-1 text-body text-fg-secondary"
           >
-            {hostPlaying ? <PlayIcon size={16} /> : <StopIcon size={16} />}
+            <PlayIcon size={16} />
             {/* a phone's bar has no room for the words at 320 px: icon
                 only, the state still read out */}
             <span className={cn(phone && "sr-only")}>
-              {
-                localized[
-                  hostPlaying
-                    ? "sequencer-host-playing"
-                    : "sequencer-host-stopped"
-                ]
-              }
+              {localized["sequencer-host-playing"]}
             </span>
           </output>
         </Tooltip>
@@ -112,6 +124,15 @@ export const TransportControls: FC<{ compact?: boolean; phone?: boolean }> = ({
           compact={compact}
           icon={<AlertOutlineIcon size={16} />}
           label={localized["sequencer-all-notes-off"]}
+          text={localized["sequencer-panic"]}
+          // #571 wants the word wherever the button is. The plug-in window
+          // goes down to 400 px (plugin/config.h), where a phone's bar holds
+          // "Panic" with 4 px to spare and a longer word ("Panique",
+          // "パニック") not at all; at 320 px even "Panic" runs the bar to
+          // 344 px. So in that bar the word shows from 28rem (448 px) up
+          // (34 px to spare there), and below it the button is its icon,
+          // still named for a reader.
+          textClassName={phone ? "max-[28rem]:hidden" : undefined}
           onClick={panic}
         />
       )}

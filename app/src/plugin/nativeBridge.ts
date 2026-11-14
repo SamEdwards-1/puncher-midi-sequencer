@@ -70,6 +70,22 @@
  *   `refreshVoicePorts` (when its settings open); native acks, then pushes
  *   `voicePorts` (also in `ready`) when the choices or the ports change. Not
  *   the #464 "voice output", an instance's role: the two are unrelated.
+ * - Instance theme (#569, plugin/StateChunk.h 'THEM'): with "instanceTheme",
+ *   each instance keeps its own theme choice in its saved state, as every
+ *   Puncher in a host shares one WebView2 local storage. `ready.theme` is
+ *   the saved choice (null: none saved yet); the editor sends `theme` on
+ *   every change, and native pushes `theme` when a restore changed it while
+ *   the editor is open. Native keeps the object as is (at most
+ *   THEME_MAX_BYTES of JSON), so the editor makes it whole (themeChoiceFrom).
+ * - More host parameters and CC bindings (#570): the sequencer's Pace,
+ *   Notes per step and Sync voices are host parameters too, but patch
+ *   settings: the editor edits them in its patch as before, native makes
+ *   the gesture, and the host's automation comes back as a `patch` marked
+ *   `automation` (the editor keeps its undo history). With "gestureSpans"
+ *   the editor sends `pointer` as its pointer goes down and up, so a drag is
+ *   one host gesture. With "ccBindings" a host parameter can follow a CC
+ *   from the host's track: `bindCC` arms (or stops) a learn of the next CC,
+ *   `unbindCC` removes one, and native pushes `ccBindings` (also in `ready`).
  * - Instruments: a patch's `voice.program` is the voice's instrument for
  *   auditions (#466) and round-trips with the browser app. The plugin emits
  *   no program or bank changes as MIDI for it (issue #425).
@@ -78,11 +94,14 @@ import {
   type EngineActions,
   type HostMeterInfo,
   MAX_NUMERATOR,
+  PACES,
+  type PaceId,
   type PatchJSON,
   SIGNATURE_DENOMINATORS,
   type StepIndex,
   type VoiceIndex,
 } from "@midiseq/core"
+import type { ThemeChoice } from "../theme/Theme"
 
 /** Bumped on any incompatible message change; native and editor must agree. */
 export const BRIDGE_PROTOCOL = 1
@@ -137,6 +156,54 @@ export type BridgeCapability =
   | "ownPlay"
   /** `voicePort`, `refreshVoicePorts` and `voicePorts` (#516) */
   | "voicePorts"
+  /** `theme`, and `ready.theme`: the instance's own theme (#569) */
+  | "instanceTheme"
+  /** `pointer`: a drag is one host gesture (#570) */
+  | "gestureSpans"
+  /** `bindCC`, `unbindCC` and `ccBindings` (#570) */
+  | "ccBindings"
+
+/**
+ * The host parameters (plugin/HostParams.h, frozen: IDs never change), by
+ * ID. The first ten are controls (#430); from Pace on, patch settings (#570).
+ */
+export const HOST_PARAMS = [
+  "hold",
+  "sync",
+  "flip",
+  "transpose",
+  "mute1",
+  "mute2",
+  "mute3",
+  "mute4",
+  "solo",
+  "accent",
+  "pace",
+  "notesPerStep",
+  "syncVoices",
+] as const
+export type HostParam = (typeof HOST_PARAMS)[number]
+/** A host parameter's ID (its index in HOST_PARAMS). */
+export const hostParamId = (param: HostParam): number =>
+  HOST_PARAMS.indexOf(param)
+/** The Pace parameter's states, plain value order (HostParams.h kPaceStates):
+ * shortest first, as a modulation's range runs (modulation.ts PACES_RISING). */
+export const HOST_PACES: readonly PaceId[] = [...PACES].reverse()
+
+/** One CC binding (#570): host parameter `param` follows `cc` on `channel`. */
+export interface CCBinding {
+  param: number
+  /** 1 to 16 */
+  channel: number
+  /** 0 to 127 */
+  cc: number
+}
+
+/** The CC bindings as native holds them, and the parameter learning one. */
+export interface CCBindingsInfo {
+  bindings: CCBinding[]
+  learning: number | null
+}
 
 export type ErrorCode =
   /** not JSON, a wrong type or a value out of range */
@@ -224,6 +291,16 @@ export type EditorMessage =
   | { type: "voicePort"; voice: VoiceIndex; port: string | null }
   /** asks native to read the computer's MIDI output ports again (#516) */
   | { type: "refreshVoicePorts" }
+  /** this instance's theme choice, saved with it (#569) */
+  | { type: "theme"; theme: ThemeChoice }
+  /** the editor's pointer went down or up (#570): an edit while it is down
+   * joins one host gesture, ended as it goes up */
+  | { type: "pointer"; down: boolean }
+  /** arms (learn true) or stops a learn: host parameter `param` binds the
+   * next CC from the host's track (#570) */
+  | { type: "bindCC"; param: number; learn: boolean }
+  /** host parameter `param` follows no CC any more (#570) */
+  | { type: "unbindCC"; param: number }
 
 export type OutputRole = "main" | "voiceOutput"
 /** A voice output's link: playing, its main gone (or never there), or its
@@ -260,6 +337,8 @@ export interface VoicePortsInfo {
 export const DRAG_MAX_MIDI_BYTES = 1024 * 1024
 /** A `dragMidi` name's most UTF-8 bytes (EditorBridge.h kMaxDragNameBytes). */
 export const DRAG_MAX_NAME_BYTES = 120
+/** A `theme` choice's most UTF-8 bytes of JSON (EditorBridge.h kMaxThemeBytes). */
+export const THEME_MAX_BYTES = 1024
 
 const DRAG_EXTENSION = ".mid"
 // what Windows refuses in a file name: <>:"/\|?* and the controls
@@ -379,13 +458,20 @@ export interface ReadyMessage {
   outputs?: OutputsInfo
   /** the MIDI ports and each voice's (#516; absent without "voicePorts") */
   voicePorts?: VoicePortsInfo
+  /** the instance's saved theme choice, as the editor sent it; null when
+   * none is saved (#569; absent without "instanceTheme") */
+  theme?: Record<string, unknown> | null
+  /** the CC bindings (#570; absent without "ccBindings") */
+  ccBindings?: CCBindingsInfo
 }
 
 export type NativeMessage =
   | ReadyMessage
   | { type: "ack"; requestId: number; revision: number; epoch: number }
-  /** native's patch: changed natively (restored, preset) or a resync */
-  | { type: "patch"; revision: number; patch: PatchJSON }
+  /** native's patch: changed natively (restored, preset) or a resync;
+   * `automation` (#570) when the host's automation of a patch setting
+   * changed it, which keeps the editor's undo history */
+  | { type: "patch"; revision: number; patch: PatchJSON; automation?: boolean }
   | {
       type: "transport"
       epoch: number
@@ -432,6 +518,10 @@ export type NativeMessage =
   | { type: "outputs"; outputs: OutputsInfo }
   /** the computer's MIDI ports or a voice's choice changed (#516) */
   | { type: "voicePorts"; ports: VoicePortsInfo }
+  /** a restore changed the instance's theme (#569); null: none saved */
+  | { type: "theme"; theme: Record<string, unknown> | null }
+  /** the CC bindings or the learn changed (#570) */
+  | { type: "ccBindings"; ccBindings: CCBindingsInfo }
   | {
       type: "error"
       requestId: number | null
@@ -571,6 +661,23 @@ const isVoicePorts = (value: unknown): value is VoicePortsInfo =>
   value.voices.length === 4 &&
   value.voices.every((each) => each === null || typeof each === "string")
 
+const isParam = (value: unknown): value is number =>
+  isCount(value) && value < HOST_PARAMS.length
+const isCCBindings = (value: unknown): value is CCBindingsInfo =>
+  isObject(value) &&
+  Array.isArray(value.bindings) &&
+  value.bindings.every(
+    (each) =>
+      isObject(each) &&
+      isParam(each.param) &&
+      isCount(each.channel) &&
+      each.channel >= 1 &&
+      each.channel <= 16 &&
+      isCount(each.cc) &&
+      each.cc <= 127,
+  ) &&
+  (value.learning === null || isParam(value.learning))
+
 /**
  * `message` as a NativeMessage, or null when it isn't one. Native is
  * trusted code, but a malformed message must not reach the stores: one
@@ -595,7 +702,9 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
             isCount(m.recording.target) &&
             m.recording.target <= 63)) &&
         (m.outputs === undefined || isOutputs(m.outputs)) &&
-        (m.voicePorts === undefined || isVoicePorts(m.voicePorts))
+        (m.voicePorts === undefined || isVoicePorts(m.voicePorts)) &&
+        (m.theme === undefined || m.theme === null || isObject(m.theme)) &&
+        (m.ccBindings === undefined || isCCBindings(m.ccBindings))
         ? (m as unknown as ReadyMessage)
         : null
     case "ack":
@@ -603,7 +712,9 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
         ? (m as unknown as NativeMessage)
         : null
     case "patch":
-      return isCount(m.revision) && isObject(m.patch)
+      return isCount(m.revision) &&
+        isObject(m.patch) &&
+        (m.automation === undefined || typeof m.automation === "boolean")
         ? (m as unknown as NativeMessage)
         : null
     case "transport":
@@ -647,6 +758,12 @@ export const parseNativeMessage = (message: unknown): NativeMessage | null => {
       return isOutputs(m.outputs) ? (m as unknown as NativeMessage) : null
     case "voicePorts":
       return isVoicePorts(m.ports) ? (m as unknown as NativeMessage) : null
+    case "theme":
+      return m.theme === null || isObject(m.theme)
+        ? (m as unknown as NativeMessage)
+        : null
+    case "ccBindings":
+      return isCCBindings(m.ccBindings) ? (m as unknown as NativeMessage) : null
     case "error":
       return (m.requestId === null || isCount(m.requestId)) &&
         typeof m.code === "string" &&

@@ -6,6 +6,7 @@
 import { lazy } from "react"
 import { SoundFontSettings } from "../components/Settings/SoundFontSettings"
 import { InstrumentField } from "../components/VoiceLanes/InstrumentField"
+import { useBrowserVoicePorts } from "../components/VoiceLanes/useBrowserVoicePorts"
 import { SETTINGS_TABS } from "../stores/SettingsTabStore"
 import { PlatformUI } from "./PlatformUI"
 
@@ -23,6 +24,7 @@ const RenderAudioDialog = lazy(() =>
 )
 
 export const BROWSER_UI: PlatformUI = {
+  useVoicePorts: useBrowserVoicePorts,
   InstrumentField,
   SoundFontSettings,
   RenderAudioDialog,

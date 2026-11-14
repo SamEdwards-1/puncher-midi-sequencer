@@ -36,6 +36,7 @@
 #pragma once
 
 #include "AuditionSound.h"
+#include "CcBindings.h"
 #include "EngineRunner.h"
 #include "json.hpp"
 #include "midiseq_engine.h"
@@ -66,6 +67,9 @@ constexpr size_t kMaxDragBytes = 1024u * 1024u;
 // A dragged file's name in UTF-8 bytes, ".mid" included: well under MAX_PATH
 // with the temp folder in front (FileDrag.cpp).
 constexpr size_t kMaxDragNameBytes = 120;
+// The instance's theme choice (#569) as JSON text, THEME_MAX_BYTES in
+// nativeBridge.ts: {mode, dark, light} with theme ids, a few dozen bytes.
+constexpr size_t kMaxThemeBytes = 1024;
 // Arrays/objects nested deeper are refused before parsing: nlohmann's parser
 // recurses, and 16 MiB of '[' would overflow the stack.
 constexpr int kMaxJsonDepth = 64;
@@ -92,8 +96,14 @@ struct BridgeControls
   bool sendModulationCCs = false;
 };
 
-/** Host parameter `id`'s plain value in `c` (HostParams.h ranges, #430). */
+/** Host parameter `id`'s plain value in `c` (HostParams.h ranges, #430);
+ *  IDs below kLiveParamCount only. */
 int ControlPlain(const BridgeControls& c, uint32_t id);
+/** A patch setting's plain value in `patch` (#570, IDs kParamPace..): the
+ *  table default for a null patch or a value outside the list. */
+int PatchParamPlain(const Json& patch, uint32_t id);
+/** Sets patch setting `id` of `patch` (an object) to `plain`, clamped. */
+void SetPatchParamPlain(Json& patch, uint32_t id, int plain);
 /** Sets host parameter `id` of `c` to `plain`, clamped to its range. */
 void SetControlPlain(BridgeControls& c, uint32_t id, int plain);
 /** The fields EngineRunner plays (SetLive). */
@@ -193,7 +203,8 @@ struct BridgeCounters
   uint64_t rejected = 0;
   uint64_t resyncs = 0;
   uint64_t restores = 0;
-  uint64_t hostChanges = 0;  // host automation adopted into the controls (#430)
+  uint64_t hostChanges = 0;  // host automation adopted into the controls (#430) or the patch (#570)
+  uint64_t bindingChanges = 0;  // CC bindings learned, removed or restored (#570)
 };
 
 struct SavedState;       // StateChunk.h (#429)
@@ -260,8 +271,9 @@ public:
   std::string InputMessage(const InputEvent* events, size_t count) const;
   static constexpr size_t kMaxInputBatch = 256;
   std::string DiagnosticsMessage(const std::vector<std::pair<const char*, double>>& values) const;
-  /** Native's whole patch at its revision; empty when there is none yet. */
-  std::string PatchMessage() const;
+  /** Native's whole patch at its revision; empty when there is none yet.
+   *  `automation` (#570): host automation changed it, not a restore. */
+  std::string PatchMessage(bool automation = false) const;
 
   /** True once per panic request; PuncherDev hands it to the process thread. */
   bool TakePanic();
@@ -278,6 +290,10 @@ public:
   /** What `ready.voicePorts` and the `voicePorts` push carry (PuncherDev). */
   void SetVoicePorts(const VoicePortsInfo& ports) { mVoicePorts = ports; }
   const VoicePortsInfo& VoicePorts() const { return mVoicePorts; }
+  /** The instance's theme choice (#569): the editor's last `theme`, or the
+   *  restored one, as JSON text (empty: none). Opaque here: the editor
+   *  makes it whole. Saved by Save(), adopted by Restore(). */
+  const std::string& Theme() const { return mTheme; }
   std::string VoicePortsMessage() const;
   /** The last accepted `dragMidi`, once; PuncherDev starts the system drag
    *  after the replies are sent (plugin/FileDrag.h). */
@@ -293,6 +309,10 @@ public:
    * host's own automation is never sent back to it.
    */
   uint32_t TakeEditedParams();
+  /** Patch settings (#570) whose values changed with no edit to record (a
+   *  fresh instance's first patch): PuncherDev tells the host the values,
+   *  with no gesture. */
+  uint32_t TakeSyncedParams();
   /**
    * The host changed `fields` (EngineRunner::TakeHostChanges); `played` is
    * what the process thread plays. Adopts the fields that differ from the
@@ -304,6 +324,35 @@ public:
   bool AdoptHostControls(const LiveControls& played, uint32_t fields, std::vector<std::string>& out);
   /** The editor's `controls` message: the controls as native holds them. */
   std::string ControlsMessage() const;
+  /**
+   * The host (or a bound CC) set patch settings (#570, IDs kParamPace..):
+   * `fields` has their bits, `plain` the values by ID. Edits native's patch
+   * as an edit of the editor would (the browser's file checks, the engine's
+   * patch to the runner, the revision +1) and appends a `patch` push marked
+   * `automation` for a connected editor, which keeps its undo history. No
+   * host gesture. Nothing without a patch yet (a fresh instance: the editor
+   * makes the first). True when the patch changed.
+   */
+  bool AdoptHostSettings(uint32_t fields, const int (&plain)[kHostParamCount], std::vector<std::string>& out);
+  /** Host parameter `id`'s plain value as native holds it: the controls'
+   *  or, for a patch setting, the patch's. */
+  int ParamPlain(uint32_t id) const;
+
+  /**
+   * The editor's pointer (#570, `pointer`): true when it went down or up
+   * since the last call, with `down` as it is now. A hello or a disconnect
+   * counts as up, so no gesture outlives its editor (HostGestures.h).
+   */
+  bool TakePointer(bool& down);
+  /** Where CC bindings live (#570, PuncherDev's; the process thread reads
+   *  them). Without one, `bindCC`/`unbindCC` are unsupported. */
+  void AttachCcBindings(CcBindings* bindings) { mCc = bindings; }
+  /**
+   * OnIdle: a CC the process thread learned is bound; appends `ccBindings`
+   * for a connected editor. True when the bindings changed (republish).
+   */
+  bool ServiceCcBindings(std::vector<std::string>& out);
+  std::string CcBindingsMessage() const;
 
   /** What SerializeState saves (#429): document, controls, seed and the
    *  engine's last stopped runtime (ServiceRuntime). Never touches the
@@ -356,6 +405,7 @@ private:
   Json ControlsJson() const;
   Json OutputsJson() const;
   Json VoicePortsJson() const;
+  Json CcBindingsJson() const;
   static std::string Dump(const Json& value);
 
   std::string mSession;  // empty: no editor connected
@@ -373,9 +423,14 @@ private:
   VoicePortRequest mVoicePortRequest;
   bool mVoicePortRefresh = false;
   VoicePortsInfo mVoicePorts;
+  std::string mTheme;  // #569, Theme()
   bool mDragPending = false;
   DragFile mDrag;  // TakeDrag
   uint32_t mEditedParams = 0;  // TakeEditedParams
+  uint32_t mSyncedParams = 0;  // TakeSyncedParams (#570)
+  bool mPointerDown = false;     // the editor's pointer (#570)
+  bool mPointerPending = false;  // TakePointer
+  CcBindings* mCc = nullptr;     // #570
   RecordState mRecording;  // survives Disconnect and hello: a closed editor's take
   Json mPatch;  // null until the first accepted patch
   BridgeControls mControls;

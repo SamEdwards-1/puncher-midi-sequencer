@@ -40,7 +40,12 @@ const Expected kExpected[] = {
   {"Transpose", 1, 0., ""}, {"Mute 1", 1, 0., ""}, {"Mute 2", 1, 0., ""},
   {"Mute 3", 1, 0., ""}, {"Mute 4", 1, 0., ""}, {"Solo", 4, 0., ""},
   {"Accent", 63, 19. / 63., "vel"},  // 1-64
+  // #570, patch settings: Pace (24 paces, 8th the 8th), Notes per step 1-4, Sync voices
+  {"Pace", 23, 7. / 23., ""}, {"Notes per step", 3, 1., ""}, {"Sync voices", 1, 0., ""},
 };
+constexpr int kListed = 13;
+// iPlug2's MIDI CC parameters (#570, VST3_NUM_CC_CHANS 16): 130 a channel, hidden
+constexpr int kCcParameters = 16 * 130;
 constexpr int kMute1 = 4, kSolo = 8, kAccent = 9;
 
 std::string Ascii(const String128 text)
@@ -154,8 +159,8 @@ void RunParameterChecks(VST3::Hosting::Module& module, HostApplication& host, co
   FUnknownPtr<IEditController> controller(a.component);
 
   // --- enumeration -------------------------------------------------------------
-  bool listed = controller && controller->getParameterCount() == 10;
-  for (int32 i = 0; listed && i < 10; i++)
+  bool listed = controller && controller->getParameterCount() == kListed + kCcParameters;
+  for (int32 i = 0; listed && i < kListed; i++)
   {
     ParameterInfo info{};
     const Expected& want = kExpected[i];
@@ -168,7 +173,15 @@ void RunParameterChecks(VST3::Hosting::Module& module, HostApplication& host, co
       std::printf("params: parameter %d is %s, %d steps, default %.4f, flags %d\n", i,
                   Ascii(info.title).c_str(), info.stepCount, info.defaultNormalizedValue, info.flags);
   }
-  Check(listed, "params: the host lists exactly the 10 frozen parameters (IDs, names, steps, defaults, units)");
+  Check(listed, "params: the host lists exactly the 13 frozen parameters (IDs, names, steps, defaults, units)");
+  bool hidden = listed;
+  for (int32 i = kListed; hidden && i < kListed + kCcParameters; i++)
+  {
+    ParameterInfo info{};
+    hidden = controller->getParameterInfo(i, info) == kResultOk && info.id >= 65538 &&
+             (info.flags & ParameterInfo::kIsHidden) && !(info.flags & ParameterInfo::kCanAutomate);
+  }
+  Check(hidden, "params: the 2,080 MIDI CC parameters (IMidiMapping's) are hidden and not automatable");
 
   // --- automation: a reference pass, then the same pass automated in A ---------
   const int blocks = 188;  // 4 beats at 120 BPM in 512-sample blocks
@@ -268,6 +281,10 @@ void RunParameterChecks(VST3::Hosting::Module& module, HostApplication& host, co
   }
   std::vector<Json> controls = ControlsMessages(host, a);
   auto status = ProbeStatus(host, *a.connection);
+  if (controls.size() != 1 || status.at("hostGestures") != 0 || !log.calls.empty())
+    std::printf("params: %zu controls messages, %lld gestures, %zu host calls%s%s\n", controls.size(),
+                static_cast<long long>(status.at("hostGestures")), log.calls.size(),
+                log.calls.empty() ? "" : ", first ", log.calls.empty() ? "" : log.calls[0].c_str());
   Check(controls.size() == 1 && controls[0]["controls"].value("accentAmount", 0.) == 64. &&
           status.at("param9") == 64 && status.at("hostGestures") == 0 && log.calls.empty(),
         "params: host automation reaches the editor as one controls message and is never sent back to the host");

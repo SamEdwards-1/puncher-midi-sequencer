@@ -2,9 +2,11 @@ import { createElement } from "react"
 import { NO_AUDIO_UI, PlatformUI } from "../platform/PlatformUI"
 import { AuditionSettings } from "./AuditionSettings"
 import type { BridgePlayer } from "./BridgePlayer"
+import type { CCBindingsStore } from "./CCBindingsStore"
 import { HostMIDISettings } from "./HostMIDISettings"
 import type { BridgeConnection } from "./nativeBridge"
 import { PluginInstrumentField } from "./PluginInstrumentField"
+import { voicePortChoices } from "./useVoicePortChoices"
 import type { VoicePortsStore } from "./VoicePortsStore"
 
 /**
@@ -25,6 +27,7 @@ export const pluginUI = (
   connection: Pick<BridgeConnection, "has">,
   player?: BridgePlayer,
   voicePorts?: VoicePortsStore,
+  ccBindings?: CCBindingsStore,
 ): PlatformUI => ({
   ...NO_AUDIO_UI,
   ...(connection.has("auditionAudio") && player !== undefined
@@ -33,10 +36,19 @@ export const pluginUI = (
         AuditionSettings: () => createElement(AuditionSettings, { player }),
       }
     : {}),
-  MIDISettings:
+  // a voice's port from its own strip (#572), where native has the ports
+  useVoicePorts:
     voicePorts !== undefined && connection.has("voicePorts")
-      ? () => createElement(HostMIDISettings, { voicePorts })
-      : HostMIDISettings,
+      ? voicePortChoices(voicePorts)
+      : null,
+  MIDISettings: () =>
+    createElement(HostMIDISettings, {
+      voicePorts: connection.has("voicePorts") ? voicePorts : undefined,
+      // #570: the bindings the controls' "Bind to CC" made
+      ccBindings: connection.has("ccBindings") ? ccBindings : undefined,
+    }),
   hostTransport: !connection.has("transportCommands"),
   ownPlay: connection.has("ownPlay"),
+  // BridgePlayer.previewStep sounds the patch it is handed (#484)
+  progressionAudition: true,
 })
