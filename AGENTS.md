@@ -129,6 +129,11 @@ and runs the C++ link test.
   and `nativeDocuments.test.ts` with `UPDATE_NATIVE_DOCUMENTS=1`, then fix the
   port until `cargo test` passes; bumping `FILE_VERSION` fails the TS test
   until the Rust constant follows.
+- **Generated progressions table.** The chord progressions table in
+  `site/content/docs/import-and-save.md` is written by
+  `app/src/components/FileMenu/progressionsTable.test.ts` from the core's
+  `CHORD_PROGRESSIONS`, and the test fails when they differ. Don't hand-edit it:
+  after changing a progression, rerun that test with `UPDATE_PROGRESSIONS_TABLE=1`.
 - **Contrast floors on every theme.** `app/src/theme/contrast.ts` lists the
   colour pairs held to WCAG 4.5:1 (text) and 3:1 (field edges, the accent).
   `pnpm theme --all` lifts the VS Code ones to them, and the build lifts each

@@ -2,6 +2,7 @@ import {
   addEnvelope,
   addStepNote,
   applyRhythmPreset,
+  ChordImportOptions,
   clearStep,
   deleteCustomPreset,
   deleteSteps,
@@ -9,6 +10,7 @@ import {
   EnvelopeValues,
   editPattern,
   freeVoiceChannel,
+  importChordProgression,
   insertSteps,
   JumpJSON,
   MidiImportOptions,
@@ -105,6 +107,19 @@ export function usePatchEditor() {
         landGrid()
         track("midi_import")
         return true
+      },
+      [apply, recorder, sequencerStore, landGrid],
+    ),
+    // A chord progression into the steps, as one undoable edit, landing as a
+    // MIDI file does.
+    importChordProgression: useCallback(
+      (options: ChordImportOptions) => {
+        recorder.setRecording(false)
+        apply(importChordProgression(sequencerStore.patch, options))
+        landGrid()
+        track("chord_progression_import", {
+          progression: options.progression,
+        })
       },
       [apply, recorder, sequencerStore, landGrid],
     ),

@@ -47,7 +47,7 @@ pub struct Preset {
 }
 
 /// FILE_VERSION in packages/core/src/file/file.ts.
-pub const TS_FILE_VERSION: u32 = 12;
+pub const TS_FILE_VERSION: u32 = 13;
 
 /// PACE_BEATS, in its key order: pace id -> beats.
 pub const PACE_BEATS: &[(&str, f64)] = &[
@@ -224,7 +224,7 @@ pub const PRESET_CHOICES: &[C] = &[
 /// (kind, setting) -> the values in the order the setting lists them.
 pub const CHOICES: &[(&str, &str, &[C])] = &[
     ("voice", "enabled", &[C::Bool(false), C::Bool(true)]),
-    ("voice", "pace", &[C::Str("16bar"), C::Str("14bar"), C::Str("12bar"), C::Str("10bar"), C::Str("8bar"), C::Str("6bar"), C::Str("4bar"), C::Str("2bar"), C::Str("1bar"), C::Str("2ndD"), C::Str("2nd"), C::Str("4thD"), C::Str("2ndT"), C::Str("4th"), C::Str("8thD"), C::Str("4thT"), C::Str("8th"), C::Str("16thD"), C::Str("8thT"), C::Str("16th"), C::Str("32ndD"), C::Str("16thT"), C::Str("32nd"), C::Str("32ndT")]),
+    ("voice", "pace", &[C::Str("32ndT"), C::Str("32nd"), C::Str("16thT"), C::Str("32ndD"), C::Str("16th"), C::Str("8thT"), C::Str("16thD"), C::Str("8th"), C::Str("4thT"), C::Str("8thD"), C::Str("4th"), C::Str("2ndT"), C::Str("4thD"), C::Str("2nd"), C::Str("2ndD"), C::Str("1bar"), C::Str("2bar"), C::Str("4bar"), C::Str("6bar"), C::Str("8bar"), C::Str("10bar"), C::Str("12bar"), C::Str("14bar"), C::Str("16bar")]),
     ("voice", "gate", &[C::Num(0.1), C::Num(0.15), C::Num(0.2), C::Num(0.25), C::Num(0.3), C::Num(0.35), C::Num(0.4), C::Num(0.45), C::Num(0.5), C::Num(0.55), C::Num(0.6), C::Num(0.65), C::Num(0.7), C::Num(0.75), C::Num(0.8), C::Num(0.85), C::Num(0.9), C::Num(0.95), C::Num(1.0)]),
     ("voice", "rule", &[C::Str("nth"), C::Str("lowest"), C::Str("highest"), C::Str("random"), C::Str("up"), C::Str("down"), C::Str("updown"), C::Str("downup"), C::Str("updown+"), C::Str("downup+"), C::Str("rise"), C::Str("fall"), C::Str("outsidein"), C::Str("insideout"), C::Str("ends"), C::Str("shuffle"), C::Str("walk"), C::Str("norepeat")]),
     ("voice", "transposeAmt", &[C::Num(-24.0), C::Num(-23.0), C::Num(-22.0), C::Num(-21.0), C::Num(-20.0), C::Num(-19.0), C::Num(-18.0), C::Num(-17.0), C::Num(-16.0), C::Num(-15.0), C::Num(-14.0), C::Num(-13.0), C::Num(-12.0), C::Num(-11.0), C::Num(-10.0), C::Num(-9.0), C::Num(-8.0), C::Num(-7.0), C::Num(-6.0), C::Num(-5.0), C::Num(-4.0), C::Num(-3.0), C::Num(-2.0), C::Num(-1.0), C::Num(0.0), C::Num(1.0), C::Num(2.0), C::Num(3.0), C::Num(4.0), C::Num(5.0), C::Num(6.0), C::Num(7.0), C::Num(8.0), C::Num(9.0), C::Num(10.0), C::Num(11.0), C::Num(12.0), C::Num(13.0), C::Num(14.0), C::Num(15.0), C::Num(16.0), C::Num(17.0), C::Num(18.0), C::Num(19.0), C::Num(20.0), C::Num(21.0), C::Num(22.0), C::Num(23.0), C::Num(24.0)]),
@@ -236,7 +236,7 @@ pub const CHOICES: &[(&str, &str, &[C])] = &[
     ("voice", "euclidHits", &[C::Num(0.0), C::Num(1.0), C::Num(2.0), C::Num(3.0), C::Num(4.0), C::Num(5.0), C::Num(6.0), C::Num(7.0), C::Num(8.0), C::Num(9.0), C::Num(10.0), C::Num(11.0), C::Num(12.0), C::Num(13.0), C::Num(14.0), C::Num(15.0), C::Num(16.0)]),
     ("voice", "euclidLength", &[C::Num(1.0), C::Num(2.0), C::Num(3.0), C::Num(4.0), C::Num(5.0), C::Num(6.0), C::Num(7.0), C::Num(8.0), C::Num(9.0), C::Num(10.0), C::Num(11.0), C::Num(12.0), C::Num(13.0), C::Num(14.0), C::Num(15.0), C::Num(16.0)]),
     ("voice", "euclidRotate", &[C::Num(0.0), C::Num(1.0), C::Num(2.0), C::Num(3.0), C::Num(4.0), C::Num(5.0), C::Num(6.0), C::Num(7.0), C::Num(8.0), C::Num(9.0), C::Num(10.0), C::Num(11.0), C::Num(12.0), C::Num(13.0), C::Num(14.0), C::Num(15.0)]),
-    ("sequencer", "pace", &[C::Str("16bar"), C::Str("14bar"), C::Str("12bar"), C::Str("10bar"), C::Str("8bar"), C::Str("6bar"), C::Str("4bar"), C::Str("2bar"), C::Str("1bar"), C::Str("2ndD"), C::Str("2nd"), C::Str("4thD"), C::Str("2ndT"), C::Str("4th"), C::Str("8thD"), C::Str("4thT"), C::Str("8th"), C::Str("16thD"), C::Str("8thT"), C::Str("16th"), C::Str("32ndD"), C::Str("16thT"), C::Str("32nd"), C::Str("32ndT")]),
+    ("sequencer", "pace", &[C::Str("32ndT"), C::Str("32nd"), C::Str("16thT"), C::Str("32ndD"), C::Str("16th"), C::Str("8thT"), C::Str("16thD"), C::Str("8th"), C::Str("4thT"), C::Str("8thD"), C::Str("4th"), C::Str("2ndT"), C::Str("4thD"), C::Str("2nd"), C::Str("2ndD"), C::Str("1bar"), C::Str("2bar"), C::Str("4bar"), C::Str("6bar"), C::Str("8bar"), C::Str("10bar"), C::Str("12bar"), C::Str("14bar"), C::Str("16bar")]),
     ("sequencer", "maxNotesPerStep", &[C::Num(1.0), C::Num(2.0), C::Num(3.0), C::Num(4.0)]),
     ("sequencer", "syncVoices", &[C::Bool(false), C::Bool(true)]),
     ("action", "sync", &[C::Bool(false), C::Bool(true)]),
@@ -245,7 +245,7 @@ pub const CHOICES: &[(&str, &str, &[C])] = &[
     ("action", "transpose", &[C::Bool(false), C::Bool(true)]),
     ("dot", "articulation", &[C::Str("none"), C::Str("hold"), C::Str("tie")]),
     ("dot", "ratchet", &[C::Num(1.0), C::Num(2.0), C::Num(3.0), C::Num(4.0)]),
-    ("dot", "probability", &[C::Num(100.0), C::Num(90.0), C::Num(75.0), C::Num(67.0), C::Num(50.0), C::Num(33.0), C::Num(25.0), C::Num(10.0)]),
+    ("dot", "probability", &[C::Num(10.0), C::Num(25.0), C::Num(33.0), C::Num(50.0), C::Num(67.0), C::Num(75.0), C::Num(90.0), C::Num(100.0)]),
     ("dot", "condition", &[C::Str("always"), C::Str("2:2"), C::Str("3:3"), C::Str("4:4"), C::Str("5:5"), C::Str("6:6"), C::Str("7:7"), C::Str("8:8"), C::Str("1x"), C::Str("2x"), C::Str("3x"), C::Str("4x"), C::Str("5x"), C::Str("6x"), C::Str("7x"), C::Str("last"), C::Str("notLast")]),
 ];
 

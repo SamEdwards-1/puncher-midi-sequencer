@@ -11,7 +11,7 @@ Set the tonic and scale in the sequencer's row over the grid. The scale list sta
 
 The step editor marks notes outside the scale in red, but does not change notes entered by hand; each voice fits them as it plays. The envelope editor's keyboard also marks the scale's keys.
 
-On a desktop, a second keyboard under the sequence's name, left of the grid, lights every pitch class the steps use: the sequence's own scale. Any of those notes outside the scale that is set are lit in red.
+On a desktop, a keyboard under the sequence's name, left of the grid, lights every pitch class the steps use: the sequence's own scale. Any of those notes outside the scale that is set are lit in red.
 
 ## Fit notes to the scale {#scale-fit}
 
@@ -28,6 +28,8 @@ Two fit settings decide what happens to notes outside the scale, at different ti
 | Ignore | Play the note unchanged. |
 
 MIDI import has its own fit choice and previews the affected notes before you apply it.
+
+Inserting a chord progression keeps the scale if it holds every chord note, replaces it with the progression's scale if not, and clears it when no listed scale holds them, because a voice would otherwise bend the chord.
 
 ## Transpose voices or the sequence {#transpose}
 

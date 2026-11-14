@@ -48,6 +48,13 @@ export interface PlatformUI {
    * beside the host's state and off while the host plays or record is armed.
    */
   readonly ownPlay: boolean
+  /**
+   * Whether the chord progression dialog can sound a progression before it
+   * is inserted (#481): the browser player sounds the patch the insert would
+   * make. The plug-in's previewStep sounds only the patch it holds, so there
+   * the dialog has no audition until #484 builds one.
+   */
+  readonly progressionAudition: boolean
   /** Settings → General: how the plug-in's step auditions sound (#466) */
   readonly AuditionSettings: FC | null
   /**
@@ -67,6 +74,7 @@ export const NO_AUDIO_UI: PlatformUI = {
   instrumentLabels: false,
   hostTransport: false,
   ownPlay: false,
+  progressionAudition: false,
   AuditionSettings: null,
   MIDISettings: null,
 }

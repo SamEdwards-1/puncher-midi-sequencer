@@ -17,6 +17,11 @@ import { MenuBarMenu, MenuDivider, MenuGroup, MenuItem } from "../ui/Menu"
 
 // opened from the menu, so loaded the first time they are rather than with
 // the page
+const ChordProgressionDialog = lazy(() =>
+  import("./ChordProgressionDialog").then(({ ChordProgressionDialog }) => ({
+    default: ChordProgressionDialog,
+  })),
+)
 const ExportMidiDialog = lazy(() =>
   import("./ExportMidiDialog").then(({ ExportMidiDialog }) => ({
     default: ExportMidiDialog,
@@ -57,6 +62,7 @@ export const useFileMenu = () => {
   const [rendering, setRendering] = useState(false)
   // the browser's slot (lazy there); the plugin has no audio export
   const { RenderAudioDialog } = usePlatformUI()
+  const [importingChords, setImportingChords] = useState(false)
   const [selectedStep] = useSelectedStep()
   const { load: loadMidiFile, cancel: cancelMidi } = useMidiFileLoader()
   const importRevision = useRef(0)
@@ -111,6 +117,9 @@ export const useFileMenu = () => {
       <MenuDivider />
       <MenuItem close={close} onSelect={() => importMidi()}>
         <Localized name="sequencer-file-import-midi" />
+      </MenuItem>
+      <MenuItem close={close} onSelect={() => setImportingChords(true)}>
+        <Localized name="sequencer-file-import-chord-progression" />
       </MenuItem>
       <MenuDivider />
       <MenuItem
@@ -186,6 +195,9 @@ export const useFileMenu = () => {
             session={importing.session}
             onClose={closeImport}
           />
+        )}
+        {importingChords && (
+          <ChordProgressionDialog onClose={() => setImportingChords(false)} />
         )}
         {exporting !== null && (
           <ExportMidiDialog

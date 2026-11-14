@@ -43,7 +43,7 @@ What carried over, and what changed:
 | --- | --- |
 | iPlug2 as the VST3 wrapper | Sequencing reuses the Rust engine in `packages/engine-wasm`, built natively, instead of a C++ rewrite |
 | The React/Vite app as a webview editor | The browser boundary is now binary (JSON debug optional), but native per-instance ownership and real-time safety still need explicit work |
-| Windows x64 first | Patch files are now version 11, not v3; native state must run the current migrations |
+| Windows x64 first | Patch files are now version 13, not v3; native state must run the current migrations |
 | MIDI-only operation | pnpm and the current scripts replace the obsolete npm build commands |
 | | Ableton Live 11 is the named primary host (was "identify the user's primary DAW") |
 

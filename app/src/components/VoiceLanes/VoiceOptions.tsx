@@ -242,7 +242,11 @@ export const VoiceOptions: FC<{
         // gear left of it would sit on the first (2.5.8); in a sheet too
         // narrow for them side by side, one over the other
         return (
-          <StripRow label={localized["sequencer-transpose-amt"]} sheet={rows}>
+          <StripRow
+            label={localized["sequencer-transpose-amt"]}
+            sheet={rows}
+            target={target("transposeAmt")}
+          >
             <div
               className={
                 rows
@@ -256,6 +260,7 @@ export const VoiceOptions: FC<{
             >
               <StripPart
                 target={target("transposeAmt")}
+                gearInName
                 className={sheet ? "w-36 flex-none" : "w-[6.5rem]"}
               >
                 {(shown) => (

@@ -2,12 +2,13 @@ import {
   createDefaultPatch,
   ScaleJSON,
   setStepNotes,
+  setVoice,
   VoiceRule,
 } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { Provider } from "jotai"
 import { describe, expect, it } from "vitest"
 import RootStore from "../../stores/RootStore"
-import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
 import { editItem } from "../../test/menus"
 import { stepName } from "../../test/names"
@@ -31,7 +32,7 @@ const setup = (notes: number[] = [], scale: ScaleJSON | null = null) => {
     ...setStepNotes(createDefaultPatch(), 0, notes),
     scale,
   }
-  render(<App rootStore={rootStore} />)
+  render(<App rootStore={rootStore} />, { wrapper: Provider })
   selectStep(1)
 }
 
@@ -95,7 +96,7 @@ describe("step editor", () => {
 
   it("adds, edits and removes notes", () => {
     setup()
-    expect(screen.getByText(/No notes/)).toBeInTheDocument()
+    expect(screen.getByText(/No notes\./)).toBeInTheDocument()
 
     click("Add note")
     expect(patch().steps[0].notes).toEqual([60])
@@ -175,13 +176,74 @@ describe("step editor", () => {
     expect(patch().steps[0].state).toBe("skip")
   })
 
-  it("shows the scale's keys and marks the notes out of it", () => {
+  it("shows every stored pitch and its root even with all voices off and a one-note playback limit", () => {
+    setup([57, 60, 64], makeScale(0, "major"))
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...setVoice(patch(), 0, { enabled: false }),
+        maxNotesPerStep: 1,
+      }
+    })
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    const keys = editor.getByRole("img", { name: "Am: A C E" })
+    expect(editor.queryByRole("img", { name: /^C major/ })).toBeNull()
+    expect(
+      new Set(
+        [...keys.querySelectorAll('rect[fill="var(--midiseq-theme)"]')].map(
+          (key) => key.parentElement?.getAttribute("data-pitch"),
+        ),
+      ),
+    ).toEqual(new Set(["0", "4", "9"]))
+    expect(keys.querySelector("[data-mark]")?.parentElement).toHaveAttribute(
+      "data-pitch",
+      "9",
+    )
+    expect(editor.getByText("Am", { selector: "dd" })).toBeVisible()
+  })
+
+  it("marks stored chord keys outside the selected scale and clears the mark when they fit", () => {
+    setup([62, 66, 69], makeScale(0, "major"))
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    const keys = editor.getByRole("img", {
+      name: "D: D F# A; outside the scale: F#",
+    })
+    const marked = keys.querySelectorAll("[data-outside-mark]")
+    expect(marked).toHaveLength(1)
+    expect(marked[0].parentElement).toHaveAttribute("data-pitch", "6")
+    expect(marked[0].parentElement?.querySelector("rect")).toHaveAttribute(
+      "fill",
+      "var(--midiseq-record)",
+    )
+    act(() => {
+      rootStore.sequencerStore.patch = {
+        ...patch(),
+        scale: makeScale(2, "major"),
+      }
+    })
+    expect(
+      editor
+        .getByRole("img", { name: "D: D F# A" })
+        .querySelector("[data-outside-mark]"),
+    ).toBeNull()
+  })
+
+  it("keeps the chord on a rest and greys the diagram when the last stored note is removed", () => {
+    setup([60], null)
+    const editor = within(screen.getByRole("region", { name: "Step Editor" }))
+    fireEvent.change(editor.getByLabelText("State"), {
+      target: { value: "rest" },
+    })
+    expect(editor.getByRole("img", { name: "C" })).toBeVisible()
+    click("Remove note 1")
+    const keys = editor.getByRole("img", { name: "No notes" })
+    expect(keys).toHaveAttribute("data-muted", "true")
+    expect(keys.querySelector('[data-lit="true"], [data-mark]')).toBeNull()
+    expect(editor.getByText("No notes", { selector: "dd" })).toBeVisible()
+  })
+
+  it("marks the notes out of the scale", () => {
     // a scale that only names the notes, so C# is kept as it is
     setup([61, 62], makeScale(0, "major", "ignore"))
-    expect(
-      screen.getByRole("img", { name: "C major: C D E F G A B" }),
-    ).toBeInTheDocument()
-
     expect(screen.getByLabelText("Note 1")).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -190,21 +252,6 @@ describe("step editor", () => {
     expect(
       screen.getAllByRole("img", { name: "Not in the scale" }),
     ).toHaveLength(1)
-  })
-
-  it("shows no scale's keys without a scale", () => {
-    setup([61])
-    // a scale is found from the notes at first; chromatic takes it away
-    choose(
-      within(screen.getByRole("group", { name: "Sequencer" })).getByLabelText(
-        "Scale",
-      ),
-      "Chromatic",
-    )
-    expect(
-      document.querySelector(":not([data-sequence-scale]) > [data-scale-keys]"),
-    ).toBeNull()
-    expect(screen.queryByRole("img", { name: "Not in the scale" })).toBeNull()
   })
 
   it("marks notes past the limit and trims them on request", () => {

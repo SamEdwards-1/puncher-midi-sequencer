@@ -36,7 +36,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
-import { SCALE_KEYS_WIDTH } from "../Scale/ScaleKeys"
+import { OCTAVE_KEYS_WIDTH } from "../Scale/OctaveKeys"
 import { SCALE_TAGS_WIDTH, SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary } from "../SequenceRow/SequenceSummary"
@@ -58,7 +58,8 @@ import { PatchName } from "./PatchName"
 import { RecordArc, RecordFill, useRecordFill } from "./RecordArc"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
-import { StepMenu } from "./StepMenu"
+import { InsertChordsDialog, StepMenu } from "./StepMenu"
+
 import { useGridFeedback } from "./useGridFeedback"
 
 const JUMP_COLOURS = 8
@@ -586,6 +587,7 @@ export const SequenceGrid: FC<{
 
   // where a right-click opened the menu of the steps selected
   const [menu, setMenu] = useState<Point | null>(null)
+  const [insertingChords, setInsertingChords] = useState(false)
   // A step held on a touch screen opens it there, as a right-click does;
   // iOS has no context menu for it. A finger can't drag a step out of the
   // browser as MIDI, so where the pointer is one the steps aren't
@@ -1218,7 +1220,7 @@ export const SequenceGrid: FC<{
                 className="@container pointer-events-auto absolute"
                 style={{
                   top: BREATHING,
-                  left: `max(var(--midiseq-space-label), min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${SCALE_KEYS_WIDTH + GRID_GAP + SCALE_TAGS_WIDTH}px - ${GAP}))`,
+                  left: `max(var(--midiseq-space-label), min(var(--midiseq-space-panel) + var(--midiseq-space-label) + 0.3rem + 1px, (100% - ${gridSpan}) / 2 - ${OCTAVE_KEYS_WIDTH + GRID_GAP + SCALE_TAGS_WIDTH}px - ${GAP}))`,
                   right: `calc((100% + ${gridSpan}) / 2 + ${GAP})`,
                 }}
               >
@@ -1250,7 +1252,17 @@ export const SequenceGrid: FC<{
           )}
         </div>
       </div>
-      {menu !== null && <StepMenu at={menu} onClose={() => setMenu(null)} />}
+      {menu !== null && (
+        <StepMenu
+          at={menu}
+          onClose={() => setMenu(null)}
+          onInsertChords={() => setInsertingChords(true)}
+        />
+      )}
+      <InsertChordsDialog
+        open={insertingChords}
+        onClose={() => setInsertingChords(false)}
+      />
     </Panel>
   )
 }

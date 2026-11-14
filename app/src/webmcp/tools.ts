@@ -11,6 +11,7 @@ import {
 } from "./input"
 import { ModelContextTool } from "./modelContext"
 import { modulationsTool } from "./modulations"
+import { progressionTools } from "./progressions"
 import { recordingTool } from "./recording"
 import { rhythmTools } from "./rhythms"
 import { sequencerTool } from "./sequencer"
@@ -145,6 +146,7 @@ export const createTools = (
     stepsTool(context),
     voicesTool(context),
     ...rhythmTools(context),
+    ...progressionTools(context),
     sequencerTool(context),
     modulationsTool(context),
     stepMenuTool(context),

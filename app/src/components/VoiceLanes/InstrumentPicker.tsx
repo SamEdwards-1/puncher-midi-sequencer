@@ -67,7 +67,11 @@ export const InstrumentPicker: FC<InstrumentPickerProps> = ({
   const { button, icon } = sheetButton(layout)
 
   return (
-    <StripRow label={localized["sequencer-voice-instrument"]} sheet={rows}>
+    <StripRow
+      label={localized["sequencer-voice-instrument"]}
+      sheet={rows}
+      target={target("program")}
+    >
       <div
         className={cn(
           "flex min-w-0 items-center",
@@ -90,6 +94,7 @@ export const InstrumentPicker: FC<InstrumentPickerProps> = ({
         >
           <StripPart
             target={target("program")}
+            gearInName
             className={sheet ? "min-w-0 flex-1" : "w-[9.5rem]"}
           >
             {(shown) => (

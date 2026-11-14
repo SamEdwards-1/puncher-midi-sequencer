@@ -35,6 +35,8 @@ An empty step with a step that has notes before it and after it shows as a rest,
 
 The step editor's header names the selected step and shows its notes at a glance. Use the chevron at its left to fold the editor down to the header, or open it again.
 
+The chord diagram lights every note stored in the selected step, including notes above the playback limit and notes whose voices are off. Notes an octave apart share a key. A note outside the selected scale is red with a diagonal slash. A dot marks the root, and **Chord** shows the name, such as **Am**, **G7**, or **Cmaj7**. If the lowest note differs from the root, its name follows a slash, as in **C/E**. Unrecognized chords show their note names, such as **C D F#**. A single note shows its own name. An empty step shows a grey keyboard. The diagram recognizes major, minor, diminished, augmented, sus2, sus4, 6, m6, 7, maj7, m7, m7b5, and dim7 chords. If several fit, it prefers the one rooted on the lowest note.
+
 Use **+ Add note**, then type or step a note name. `G#5` sets pitch and octave; `D` keeps the existing octave. The editor can transpose one note or the whole chord by a semitone or octave. **Copy**, **Paste**, and **Clear** apply to the selected step.
 
 **Notes per step** sets the active note limit, from 1 to 4. Lowering it dims and silences extra notes without deleting them. **Trim to limit** removes those extras.

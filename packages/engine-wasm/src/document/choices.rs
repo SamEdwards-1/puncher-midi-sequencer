@@ -13,8 +13,8 @@ use super::tables::{C, CHOICES};
 use serde_json::Value;
 use std::borrow::Cow;
 
-/// modulationChoices: the choices of a (kind, setting) target, in the order
-/// its field lists them; none for a target the schema doesn't know.
+/// modulationChoices: the choices of a (kind, setting) target, lowest first
+/// where they have an order; none for a target the schema doesn't know.
 pub(super) fn choices(kind: &str, setting: &str) -> &'static [C] {
     CHOICES
         .iter()
@@ -77,12 +77,12 @@ pub(super) fn choice_index(choices: &[C], value: Option<&Value>) -> Option<usize
     nearest.map(|(index, _)| index)
 }
 
-/// A modulation's ends as indexes into its setting's choices (rangeEnds):
-/// an end the setting hasn't stands for its first or last value.
+/// A modulation's ends as indexes into its setting's choices, low then high
+/// (rangeEnds): an end the setting hasn't stands for its first or last value.
 pub(super) struct Range {
     choices: &'static [C],
-    from: usize,
-    to: usize,
+    low: usize,
+    high: usize,
 }
 
 impl Range {
@@ -94,25 +94,24 @@ impl Range {
             target.get("setting")?.as_str()?,
         );
         let last = choices.len().checked_sub(1)?;
+        let first = choice_index(choices, modulation.get("from")).unwrap_or(0);
+        let end = choice_index(choices, modulation.get("to")).unwrap_or(last);
+        // low then high whichever way round the ends are given (file
+        // version 12: a range never runs backwards)
         Some(Range {
             choices,
-            from: choice_index(choices, modulation.get("from")).unwrap_or(0),
-            to: choice_index(choices, modulation.get("to")).unwrap_or(last),
+            low: first.min(end),
+            high: first.max(end),
         })
     }
 
     // modulationCount
     fn count(&self) -> usize {
-        self.from.abs_diff(self.to) + 1
+        self.high - self.low + 1
     }
 
     fn at_place(&self, place: usize) -> Option<&'static C> {
-        let index = if self.to >= self.from {
-            self.from.checked_add(place)?
-        } else {
-            self.from.checked_sub(place)?
-        };
-        self.choices.get(index)
+        self.choices.get(self.low.checked_add(place)?)
     }
 
     /// modulationValueAt: the choice a CC value stands for, the range's

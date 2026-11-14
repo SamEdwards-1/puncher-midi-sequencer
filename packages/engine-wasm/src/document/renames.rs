@@ -8,7 +8,10 @@
 // file holds an old name and its new one, the later of the two wins (json.rs
 // keeps the order for this). Only files saved before each version are
 // touched, so the old names are free for settings of their own.
-use super::json::{Entries, J};
+use super::choices::{choice_index, choices};
+use super::json::{num, Entries, J};
+use super::tables::{C, CHOICES};
+use serde_json::Value;
 use std::collections::HashSet;
 
 // a file's patch's settings, voices' and actions' old names, now
@@ -220,6 +223,103 @@ fn without_sequencer_automation(patch: &mut J) {
     });
 }
 
+// modulationChoices on a target not checked yet: a dot's by its setting,
+// any other kind's by its setting alone (modulation.ts switches on the
+// setting, whatever the kind), so a target the check later drops still
+// counts here as it does in TypeScript. Empty where it has none.
+fn unchecked_choices(target: &J) -> &'static [C] {
+    let Some(setting) = target.get("setting").and_then(J::as_str) else {
+        return &[];
+    };
+    if kind(target) == Some("dot") {
+        return choices("dot", setting);
+    }
+    CHOICES
+        .iter()
+        .find(|(k, s, _)| *k != "dot" && *s == setting)
+        .map_or(&[], |(_, _, choices)| choices)
+}
+
+// an unchecked end as choiceIndex reads it; an array or object (which no
+// choice's key matches here, and the check then refuses) as undefined
+fn end_value(value: Option<&J>) -> Option<Value> {
+    match value? {
+        J::Null => Some(Value::Null),
+        J::Bool(b) => Some(Value::Bool(*b)),
+        J::Num(n) => Some(num(*n)),
+        J::Str(s) => Some(Value::String(s.clone())),
+        J::Arr(_) | J::Obj(_) => None,
+    }
+}
+
+/// fallingRange: a modulation whose From comes after its To among its
+/// setting's choices (risingModulation would swap them). Both ends must be
+/// found; one a setting hasn't reads as its first or last, never falling.
+fn falling_range(modulation: &J) -> bool {
+    let Some(target) = target_of(modulation) else {
+        return false;
+    };
+    let choices = unchecked_choices(target);
+    if choices.is_empty() {
+        return false;
+    }
+    let at = |end| choice_index(choices, end_value(modulation.get(end)).as_ref());
+    matches!((at("from"), at("to")), (Some(from), Some(to)) if from > to)
+}
+
+/// withRisingModulations (version 12): every modulation runs low to high.
+/// A falling range has its ends swapped (in place, so key order stays as
+/// the spread in risingModulation keeps it) and every point of its CC's
+/// envelopes turned over (127 - value), so each step plays what it played.
+fn with_rising_modulations(patch: &mut J) {
+    let Some(J::Arr(modulations)) = patch.get_mut("modulations") else {
+        return;
+    };
+    // CCs compared as a JS Set does (SameValueZero), as renames.ts has them
+    let mut turned: HashSet<String> = HashSet::new();
+    for modulation in modulations.iter_mut() {
+        if !falling_range(modulation) {
+            continue;
+        }
+        if let Some(cc) = set_key(modulation.get("cc")) {
+            turned.insert(cc);
+        }
+        if let J::Obj(entries) = modulation {
+            let (mut from, mut to) = (None, None);
+            for (key, value) in entries.iter_mut() {
+                match key.as_str() {
+                    "from" => from = Some(value),
+                    "to" => to = Some(value),
+                    _ => (),
+                }
+            }
+            if let (Some(from), Some(to)) = (from, to) {
+                std::mem::swap(from, to);
+            }
+        }
+    }
+    if turned.is_empty() {
+        return;
+    }
+    each_of(patch, "steps", |step| {
+        let Some(J::Arr(envelopes)) = step.get_mut("envelopes") else {
+            return;
+        };
+        for envelope in envelopes.iter_mut() {
+            if !set_key(envelope.get("cc")).is_some_and(|cc| turned.contains(&cc)) {
+                continue;
+            }
+            if let Some(J::Arr(points)) = envelope.get_mut("points") {
+                for point in points.iter_mut() {
+                    if let Some(J::Num(value)) = point.get_mut("value") {
+                        *value = 127.0 - *value;
+                    }
+                }
+            }
+        }
+    });
+}
+
 /// brought: `json`'s patch as it is read now, for a file saved before the
 /// versions that changed what one may hold (savedBefore).
 pub(super) fn bring(json: &mut J) {
@@ -232,7 +332,7 @@ pub(super) fn bring(json: &mut J) {
     };
     // (the version a file must be saved before, what it is read as)
     type Step = (f64, fn(&mut J));
-    let steps: [Step; 7] = [
+    let steps: [Step; 8] = [
         (3.0, renamed_patch),
         (4.0, with_jump_probabilities),
         (4.0, with_scale_names),
@@ -240,6 +340,7 @@ pub(super) fn bring(json: &mut J) {
         (7.0, with_gates),
         (9.0, without_euclid_beside_preset),
         (11.0, without_sequencer_automation),
+        (12.0, with_rising_modulations),
     ];
     for (before, change) in steps {
         if version < before {

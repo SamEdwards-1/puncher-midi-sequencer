@@ -16,6 +16,7 @@ import {
   modulationForCC,
   modulationOf,
   modulationValueAt,
+  risingModulation,
   sameTarget,
   settingValue,
 } from "../entities/modulation"
@@ -712,15 +713,17 @@ export const setModOut = (
  * end, for one the range no longer reaches — so each step plays as it did
  * wherever it can. A voice's Preset and its Euclidean settings exclude each
  * other (rhythmConflict): one can't be given a modulation while the other
- * has one, and the patch stays as it is.
+ * has one, and the patch stays as it is. Ends given the wrong way round are
+ * swapped, so From is always the low end.
  */
 export const setModulation = (
   patch: PatchJSON,
-  modulation: ModulationJSON,
+  given: ModulationJSON,
 ): PatchJSON => {
-  if (rhythmConflict(patch.modulations, modulation.target) !== undefined) {
+  if (rhythmConflict(patch.modulations, given.target) !== undefined) {
     return patch
   }
+  const modulation = risingModulation(given)
   const existing = modulationOf(patch, modulation.target)
   if (existing === undefined) {
     return { ...patch, modulations: [...patch.modulations, modulation] }

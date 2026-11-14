@@ -9,9 +9,9 @@ order: 10
 
 Hover a setting's label and click its **gear**. Choose a CC and the range of values it should cover, then press **Modulate**. PUNCHER suggests an unused, undefined MIDI controller number. Two settings cannot share a CC.
 
-The envelope opens on the selected step at the setting's current value. Draw a change to hear the modulation. Its vertical axis shows the setting's actual values, such as note paces or rules, instead of raw CC numbers.
+The envelope opens on the selected step at the setting's current value. Draw a change to hear the modulation. Its vertical axis shows the setting's actual values, such as note paces or rules, instead of raw CC numbers. **From** is the low end of the range and **To** the high end, so the envelope's line goes up as the value does. A longer pace counts as higher, so 1/16 is below 1 bar.
 
-![Voice 1's pace is controlled by a CC envelope, with a range from eighth to thirty-second notes.](/screenshots/modulation.png)
+![Voice 1's pace is controlled by a CC envelope, with a range from thirty-second to eighth notes.](/screenshots/modulation.png)
 
 ## Base values and playback values {#base-values}
 

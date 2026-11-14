@@ -597,8 +597,8 @@ describe("patch commands", () => {
 
 describe("modulation commands", () => {
   const PACE: ModulationTarget = { kind: "voice", voice: 0, setting: "pace" }
-  // seven paces, 4th to 16th: CC 64 stands for an 8th
-  const paces: ModulationJSON = { target: PACE, cc: 3, from: "4th", to: "16th" }
+  // seven paces, 16th to 4th: CC 64 stands for an 8th
+  const paces: ModulationJSON = { target: PACE, cc: 3, from: "16th", to: "4th" }
   const modulated = () =>
     addEnvelope(setModulation(createDefaultPatch(), paces), 2, {
       cc: 3,
@@ -635,12 +635,22 @@ describe("modulation commands", () => {
   })
 
   it("give a setting one modulation, changed in place", () => {
-    const patch = setModulation(modulated(), { ...paces, to: "32nd" })
-    expect(patch.modulations).toEqual([{ ...paces, to: "32nd" }])
+    const patch = setModulation(modulated(), { ...paces, from: "32nd" })
+    expect(patch.modulations).toEqual([{ ...paces, from: "32nd" }])
+  })
+
+  it("keep From the low end when given a range the wrong way round", () => {
+    const patch = setModulation(modulated(), {
+      ...paces,
+      from: "4th",
+      to: "16th",
+    })
+    expect(patch.modulations).toEqual([paces])
+    expect(patch.steps[2].envelopes[0].points[1].value).toBe(127)
   })
 
   it("keep what a step plays when the range changes, where the range reaches it", () => {
-    // 4th to 8th: the 8th is now the last value, and the 16th beyond it
+    // 16th to 8th: the 8th is now the last value, and the 4th beyond it
     const patch = setModulation(modulated(), { ...paces, to: "8th" })
     expect(
       patch.steps[2].envelopes[0].points.map(({ value }) => value),
@@ -707,8 +717,8 @@ describe("modulation commands", () => {
     const sequencer: ModulationJSON = {
       target: { kind: "sequencer", setting: "pace" },
       cc: 9,
-      from: "1bar",
-      to: "8th",
+      from: "8th",
+      to: "1bar",
     }
     const sync: ModulationJSON = {
       target: { kind: "action", setting: "sync", voice: 2 },

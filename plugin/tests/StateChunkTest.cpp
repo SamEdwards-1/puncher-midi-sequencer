@@ -545,8 +545,9 @@ static void a_chunk_saved_by_this_build_restores_in_a_build_with_its_version_bum
   SavedState saved = Sample(Case(documents, "preset range over unheld custom slots")["patch"]);
   saved.runtime.clear();
   // The frozen bytes hold patch file version 11, as the build that froze
-  // them saved (#442). A later FILE_VERSION (12: time signatures, #457)
-  // changes what this build saves, not what that one did, so the sample
+  // them saved (#442). A later FILE_VERSION (12: modulations low to high,
+  // 13: time signatures, #457) changes what this build saves, not what
+  // that one did, so the sample
   // is pinned to 11 to match them; a rewrite freezes it at 11 too.
   constexpr uint32_t kFrozenFileVersion = 11;
   saved.patchVersion = kFrozenFileVersion;

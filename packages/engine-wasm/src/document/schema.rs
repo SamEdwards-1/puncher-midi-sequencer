@@ -627,7 +627,8 @@ fn modulation_value(value: Option<&J>) -> Check {
 }
 
 /// ModulationSchema: a range's ends read as the setting's value nearest
-/// them (choiceIndex), one it has no such value for as its first or last.
+/// them (choiceIndex), one it has no such value for as its first or last,
+/// then low to high.
 fn modulation(value: Option<&J>) -> Check {
     let o = object(value)?;
     let mut out = Map::new();
@@ -645,6 +646,17 @@ fn modulation(value: Option<&J>) -> Check {
         let at = choice_index(choices, out.get(key));
         if let Some(choice) = at.and_then(|at| choices.get(at)).or(otherwise) {
             out.insert(key.to_owned(), choice_value(choice));
+        }
+    }
+    // risingModulation: From the low end. A file from before version 12 had
+    // its falling ranges turned over, envelopes and all (renames.rs), so a
+    // pair still the wrong way round was edited by hand: only its ends swap.
+    let from = choice_index(choices, out.get("from"));
+    let to = choice_index(choices, out.get("to"));
+    if matches!((from, to), (Some(from), Some(to)) if from > to) {
+        if let (Some(from), Some(to)) = (out.remove("from"), out.remove("to")) {
+            out.insert("from".to_owned(), to);
+            out.insert("to".to_owned(), from);
         }
     }
     Ok(Value::Object(out))

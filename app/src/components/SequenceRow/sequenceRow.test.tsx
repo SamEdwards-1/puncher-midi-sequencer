@@ -31,12 +31,15 @@ const more = () =>
   row().queryByRole("button", { name: "More sequencer settings" })
 const panel = () =>
   within(screen.getByRole("dialog", { name: "More sequencer settings" }))
-// the names of what is behind ⋯, in the panel's order
+// the names of what is behind ⋯, in the panel's order: a row's first child, or
+// the first in the line it shares with its gear
 const panelNames = () =>
   [
     ...screen
       .getByRole("dialog", { name: "More sequencer settings" })
-      .querySelectorAll(":scope > div > span[aria-hidden]"),
+      .querySelectorAll(
+        ":scope > div > span[aria-hidden], :scope > div > div:first-child > span[aria-hidden]",
+      ),
   ].map((name) => name.textContent)
 // what is in the row, not behind ⋯
 const shown = () =>

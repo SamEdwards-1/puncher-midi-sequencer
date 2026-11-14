@@ -33,6 +33,8 @@ Un pas vide entre des pas avec notes apparaît comme un silence, avec son icône
 
 L’en-tête de l’éditeur nomme le pas et résume ses notes. Le chevron à gauche replie l’éditeur sur cet en-tête ou le rouvre.
 
+Le clavier d’une octave éclaire toutes les notes du pas, même si leur voix est désactivée ou si elles dépassent la limite de lecture. Les notes hors de la gamme choisie sont rouges et barrées. Un point marque la fondamentale. **Accord** affiche par exemple **Am**, ou **C/E** si mi est la basse. Si aucun accord ne correspond, le clavier indique le nom des notes. Il est grisé quand le pas ne contient aucune note.
+
 Utilisez **+ Ajouter une note**, puis tapez ou faites défiler le nom. `G#5` règle hauteur et octave ; `D` conserve l’octave. Transposez une note ou l’accord par demi-ton ou octave. **Copier**, **Coller**, **Effacer** concernent le pas sélectionné.
 
 **Notes par pas** fixe la limite active de 1 à 4. La réduire estompe et rend muettes les notes en trop sans les effacer. **Rogner l’excédent** les retire.

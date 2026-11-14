@@ -156,12 +156,12 @@ describe("envelope hot-path lookup", () => {
     const modulation: ModulationJSON = {
       target: { kind: "voice", voice: 0, setting: "pace" },
       cc: 74,
-      from: "4th",
-      to: "16th",
+      from: "16th",
+      to: "4th",
     }
     const patch = withEnvelopes(
       { ...createDefaultPatch(), modulations: [modulation] },
-      [lane([]), lane([{ time: 0, value: 127 }], 2)],
+      [lane([]), lane([{ time: 0, value: 0 }], 2)],
     )
     expect(modulatedVoice(patch, 0, 0, 0).pace).toBe("8th")
     const removed = withEnvelopes(patch, [patch.steps[0].envelopes[1]])
@@ -173,8 +173,8 @@ describe("envelope hot-path lookup", () => {
     const voice: ModulationJSON = {
       target: { kind: "voice", voice: 0, setting: "pace" },
       cc: 74,
-      from: "4th",
-      to: "16th",
+      from: "16th",
+      to: "4th",
     }
     const notes: ModulationJSON = {
       target: { kind: "sequencer", setting: "maxNotesPerStep" },

@@ -1,5 +1,6 @@
 import { createDefaultPatch, Engine } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { Provider } from "jotai"
 import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { choose, comboOptions } from "../../test/combobox"
@@ -27,7 +28,7 @@ const setup = () => {
     ticker: new ManualTicker(),
   })
   rootStore.sequencerStore.patch = createDefaultPatch()
-  render(<App rootStore={rootStore} />)
+  render(<App rootStore={rootStore} />, { wrapper: Provider })
   click(stepName(1))
 }
 
@@ -283,7 +284,7 @@ describe("preview on click", () => {
     patch.steps[0].notes = [60, 64]
     patch.steps[1].notes = [79, 76]
     rootStore.sequencerStore.patch = patch
-    render(<App rootStore={rootStore} />)
+    render(<App rootStore={rootStore} />, { wrapper: Provider })
 
     const scale = document.querySelector("[data-sequence-scale] svg")
     expect(scale).toHaveAccessibleName("The notes the sequence uses: C E G")
@@ -522,7 +523,6 @@ describe("action buttons", () => {
     }
   })
 
-  // latch is view state and lives on between tests, so it is set explicitly
   const setLatch = (on: boolean) => {
     const latch = screen.getByRole("switch", {
       name: "Latch",
