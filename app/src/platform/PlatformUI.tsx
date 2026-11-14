@@ -50,9 +50,10 @@ export interface PlatformUI {
   readonly ownPlay: boolean
   /**
    * Whether the chord progression dialog can sound a progression before it
-   * is inserted (#481): the browser player sounds the patch the insert would
-   * make. The plug-in's previewStep sounds only the patch it holds, so there
-   * the dialog has no audition until #484 builds one.
+   * is inserted (#481): the player sounds the patch the insert would make,
+   * handed to previewStep. On in the browser and the plug-in (#484: its
+   * BridgePlayer sends native that patch's events); off by default, for a
+   * platform whose player can't hear a patch it doesn't hold.
    */
   readonly progressionAudition: boolean
   /** Settings → General: how the plug-in's step auditions sound (#466) */

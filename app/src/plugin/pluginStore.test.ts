@@ -544,6 +544,47 @@ describe("host MIDI through the bridge (#428)", () => {
     expect(store.player.preview?.step).toBe(0)
   })
 
+  // #484: the chord dialog hands previewStep the patch its import would
+  // make. A previewStep without the parameter still satisfies Player, so
+  // only this catches the plug-in sounding the step as it already is.
+  it("a plug-in audition sends the chord asked for, not the notes already on the step", async () => {
+    const patch = {
+      ...createDefaultPatch(),
+      pace: "1bar" as const,
+      signatures: [{ bar: 1, numerator: 3, denominator: 4 }],
+    }
+    patch.steps[0] = { ...patch.steps[0], notes: [60] }
+    const bridge = synchronous(patch)
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    const held = store.sequencerStore.patch
+    const candidate = {
+      ...held,
+      steps: held.steps.map((step, index) =>
+        index === 0 ? { ...step, notes: [62, 65, 69] } : step,
+      ),
+    }
+    const patchesBefore = sentPatches(bridge).length
+
+    store.player.previewStep(0, candidate)
+
+    const [sent] = previewsSent(bridge)
+    const notes =
+      sent?.type === "previewStep"
+        ? sent.events
+            .filter((event) => event.type === "noteOn")
+            .map((event) => event.number)
+        : []
+    // voice 1 alone, on the nth rule: the chord's first note, not the old C
+    expect(notes).toContain(62)
+    expect(notes).not.toContain(60)
+    // a bar of 3/4 (#457), through the candidate's own signatures
+    expect(sent).toMatchObject({ step: 0, lengthBeats: 3 })
+    // heard, not adopted: native's patch stays the editor's
+    expect(sentPatches(bridge)).toHaveLength(patchesBefore)
+    expect(store.sequencerStore.patch).toBe(held)
+  })
+
   it("shows the dots native's transport snapshot reports", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), { storage: null })

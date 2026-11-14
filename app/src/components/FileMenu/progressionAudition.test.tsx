@@ -91,6 +91,19 @@ describe("hearing a progression in the dialog", () => {
     expect(rootStore.player.preview).toBeNull()
   })
 
+  // In the plug-in every stopPreview reaches native (#484), so a dialog that
+  // sounded nothing must not cut a step audition still ringing on close.
+  it("closing a dialog that sounded nothing leaves a step audition alone", async () => {
+    const dialog = await open()
+    // a bar long, so still sounding when the dialog closes; handed the patch
+    // so it starts at once, not after the step worker answers
+    act(() => rootStore.player.previewStep(0, rootStore.sequencerStore.patch))
+    expect(rootStore.player.preview?.step).toBe(0)
+    await click(dialog, "Cancel")
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(rootStore.player.preview?.step).toBe(0)
+  })
+
   it("changing an option stops what is playing", async () => {
     const dialog = await open()
     await click(dialog, "Play")
@@ -129,9 +142,9 @@ describe("hearing a progression in the dialog", () => {
     })
   })
 
-  // The plug-in's previewStep sounds the patch it holds, not the one the
-  // insert would make, so it would play the wrong chords (#484 adds its own).
-  it("offers no audition where the platform has none, as in the plug-in", async () => {
+  // A player that can only sound the patch it holds would play the step as
+  // it is, not the chord: such a platform turns progressionAudition off.
+  it("offers no audition where the platform has none", async () => {
     const dialog = await open(NO_AUDIO_UI)
     expect(within(dialog).queryByRole("button", { name: "Play" })).toBeNull()
     expect(

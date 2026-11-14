@@ -39,4 +39,6 @@ export const pluginUI = (
       : HostMIDISettings,
   hostTransport: !connection.has("transportCommands"),
   ownPlay: connection.has("ownPlay"),
+  // BridgePlayer.previewStep sounds the patch it is handed (#484)
+  progressionAudition: true,
 })
