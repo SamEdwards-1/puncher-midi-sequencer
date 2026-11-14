@@ -597,6 +597,14 @@ arrives. Save the set. Run `report` after every row.
   track B changes with it, and no MIDI CC entry appears among the device's
   automation choices.
 - **Record:** whether Accent follows, and what the automation chooser lists.
+- **Then (review of #573-#576):** bind Pace to a knob and turn it slowly
+  with **Automation Arm** on; then drag Accent in Settings quickly.
+- **Expect:** each field moves one way with the knob or the drag and never
+  steps back for a moment. Native tells Live each value, and Live hands it
+  back through the parameter queue; a value handed back later than the next
+  move would be adopted as host automation and pull the field back until
+  the newer one arrives (nothing headless can show Live's timing).
+- **Record:** whether a field ever steps back while it is being moved.
 
 #### S1: reopening a saved set without opening the editor. Source: live11 §13.3. Status: awaiting user pass
 - **Steps:**
