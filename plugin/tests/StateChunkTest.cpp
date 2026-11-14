@@ -759,7 +759,11 @@ static void each_instances_theme_comes_back_with_it_and_a_chunk_without_one_load
   Check(Restored(saved, prepared) && restored.Restore(prepared, out) && out.empty() &&
           Hello(restored)["theme"] == light,
         "the theme comes back with the instance, and the next editor opens on it");
-  Check(EncodeStateChunk(restored.Save()) == EncodeStateChunk(saved), "a duplicated instance saves the same theme");
+  // the theme alone, not the whole chunk: `saved` is `editing`'s state with a
+  // document put in by hand, so its PARM holds the patch settings' defaults
+  // (#570: IDs 10-12 are read from the patch) where `restored` saves the demo's
+  Check(restored.Save().theme == saved.theme && Json::parse(restored.Save().theme, nullptr, false) == light,
+        "a duplicated instance saves the same theme");
 
   // a theme this build lacks still loads: the editor makes it whole
   SavedState gone = Sample(demo["patch"]);
@@ -901,6 +905,103 @@ static void host_automation_of_a_patch_setting_edits_the_patch_and_is_never_sent
         "settings: PARM saves the patch settings as the host sees them");
 }
 
+// === THEM, WSIZ and CCBD together (#569, #454, #570) =========================
+// Three lanes each added an optional section to one decoder. Each must load
+// wherever it sits in the payload and whichever of the others are missing: a
+// section read as "unknown" would be skipped without an error, and the theme,
+// the window size or the bindings would quietly not come back.
+
+// The payload's sections as (tag, bytes with their 8-byte head), in order.
+static std::vector<std::pair<std::string, std::vector<uint8_t>>> Sections(const std::vector<uint8_t>& payload)
+{
+  std::vector<std::pair<std::string, std::vector<uint8_t>>> sections;
+  for (size_t at = 0; at + 8 <= payload.size();)
+  {
+    const size_t length = payload[at + 4] | payload[at + 5] << 8 | payload[at + 6] << 16 |
+                          static_cast<size_t>(payload[at + 7]) << 24;
+    if (at + 8 + length > payload.size()) break;
+    sections.emplace_back(std::string(payload.begin() + at, payload.begin() + at + 4),
+                          std::vector<uint8_t>(payload.begin() + at, payload.begin() + at + 8 + length));
+    at += 8 + length;
+  }
+  return sections;
+}
+
+static void the_theme_size_and_cc_sections_load_together_in_any_order_and_with_any_missing(const Json& documents)
+{
+  const Json& demo = Case(documents, "demo");
+  SavedState saved = Sample(demo["patch"]);
+  saved.runtime.clear();  // Sample's stand-in runtime isn't one PrepareRestore takes
+  saved.theme = R"({"mode":"light","dark":"dark","light":"light"})";
+  saved.editorWidth = 900;
+  saved.editorHeight = 640;
+  saved.ccBindings = {{kParamMute1, 0, 20}, {kParamPace, 15, 74}};
+  const auto whole = [&saved](const SavedState& s) {
+    return s.theme == saved.theme && s.editorWidth == 900 && s.editorHeight == 640 &&
+           s.ccBindings == saved.ccBindings;
+  };
+  const std::vector<uint8_t> chunk = EncodeStateChunk(saved);
+  SavedState back;
+  std::string error;
+  Check(Decodes(chunk, back, error) && whole(back) && Same(saved, back),
+        "sections: the theme, the editor size and the CC bindings come back from one chunk");
+
+  // the three first, in the reverse of the order this build writes them
+  const std::vector<uint8_t> reordered = Crafted(chunk, [](std::vector<uint8_t>& payload) {
+    const auto sections = Sections(payload);
+    std::vector<uint8_t> next;
+    for (const char* tag : {"CCBD", "WSIZ", "THEM"})
+      for (const auto& [name, bytes] : sections)
+        if (name == tag) next.insert(next.end(), bytes.begin(), bytes.end());
+    for (const auto& [name, bytes] : sections)
+      if (name != "CCBD" && name != "WSIZ" && name != "THEM") next.insert(next.end(), bytes.begin(), bytes.end());
+    payload = next;
+  });
+  back = SavedState();
+  Check(reordered != chunk && Decodes(reordered, back, error) && whole(back) && Same(saved, back),
+        "sections: they load the same written first and in another order");
+
+  // each one missing: the other two still come back
+  for (const std::string missing : {"THEM", "WSIZ", "CCBD"})
+  {
+    const std::vector<uint8_t> without = Crafted(chunk, [&missing](std::vector<uint8_t>& payload) {
+      std::vector<uint8_t> next;
+      for (const auto& [name, bytes] : Sections(payload))
+        if (name != missing) next.insert(next.end(), bytes.begin(), bytes.end());
+      payload = next;
+    });
+    back = SavedState();
+    const bool loaded = Decodes(without, back, error) && Same(saved, back);
+    const bool theme = back.theme == saved.theme;
+    const bool size = back.editorWidth == 900 && back.editorHeight == 640;
+    const bool bindings = back.ccBindings == saved.ccBindings;
+    Check(loaded && theme == (missing != "THEM") && size == (missing != "WSIZ") && bindings == (missing != "CCBD") &&
+            (missing != "THEM" || back.theme.empty()) && (missing != "WSIZ" || back.editorWidth == 0) &&
+            (missing != "CCBD" || back.ccBindings.empty()),
+          ("sections: a chunk without " + missing + " loads the other two and none of it").c_str());
+  }
+
+  // an open editor's instance restoring all three: the bindings and the
+  // theme are both adopted and both pushed, beside the patch and controls
+  EditorBridge open;
+  CcBindings bindings;
+  open.AttachCcBindings(&bindings);
+  bindings.Bind(kParamSolo, 3, 7);  // replaced by the restore's
+  Hello(open);
+  PreparedRestore prepared;
+  std::vector<std::string> out;
+  const bool restored = Restored(saved, prepared) && open.Restore(prepared, out);
+  std::vector<std::string> types;
+  for (const std::string& message : out) types.push_back(Json::parse(message, nullptr, false).value("type", ""));
+  const auto pushed = [&types](const char* type) { return std::count(types.begin(), types.end(), type) == 1; };
+  Check(restored && pushed("patch") && pushed("controls") && pushed("ccBindings") && pushed("theme") &&
+          bindings.List() == saved.ccBindings && open.Theme() == saved.theme,
+        "sections: a restore with the editor open adopts the bindings and the theme and pushes each once");
+  const SavedState again = open.Save();
+  Check(again.theme == saved.theme && again.ccBindings == saved.ccBindings,
+        "sections: the next save holds the restored theme and bindings");
+}
+
 int main()
 {
   const Json documents = Documents();
@@ -936,6 +1037,7 @@ int main()
   the_editor_size_comes_back_and_a_malformed_one_is_refused(documents);
   cc_bindings_survive_a_save_and_a_build_without_them_skips_the_section(documents);
   host_automation_of_a_patch_setting_edits_the_patch_and_is_never_sent_back(documents);
+  the_theme_size_and_cc_sections_load_together_in_any_order_and_with_any_missing(documents);
   std::printf("%s: %d failure(s)\n", gFailures ? "FAILED" : "PASSED", gFailures);
   return gFailures ? 1 : 0;
 }
