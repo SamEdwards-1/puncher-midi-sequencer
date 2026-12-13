@@ -45,8 +45,14 @@ import type {
   ImportAnalysis,
   MidiImportPreview,
 } from "../../services/midiImportProtocol"
-import { IMPORT_SNAPS, ImportSnap } from "../../stores/ImportSettingsStore"
+import {
+  IMPORT_SNAPS,
+  ImportSettingKey,
+  ImportSettingValues,
+  ImportSnap,
+} from "../../stores/ImportSettingsStore"
 import { FitButtons, ScaleGuesses, ScaleSelects } from "../Scale/ScalePicker"
+import { ImportSettings } from "../Settings/ImportSettings"
 import { MIDIFilterFields } from "../Settings/MIDIFilterSettings"
 import { Accordion } from "../ui/Accordion"
 import { Button } from "../ui/Button"
@@ -67,10 +73,9 @@ const ccKey = ({ cc, channel }: { cc: number; channel: number }) =>
   `${channel}:${cc}`
 
 // The roll's height: all of its usual height on most screens, less on a
-// short one so the options under it keep room to scroll, and more on a tall
-// one, where the dialog's 80vh leaves room to spare. Below 900px the
-// dialog's options are already tight (80vh of a 768px laptop leaves them
-// about 150px), so the roll only grows past that.
+// short one so some of the options show under it without scrolling, and more
+// on a tall one, which has room to spare. The dialog's whole body scrolls as
+// one page, roll and all, so this sets what is seen first, not what fits.
 const GROW_FROM = 900
 const rollHeightFor = (viewport: number) =>
   Math.round(
@@ -176,7 +181,7 @@ const Parts: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-import-parts"]}
-          className="m-0 flex max-h-44 min-w-0 sm:max-h-[max(11rem,22dvh)] flex-col overflow-y-auto border-0 p-0"
+          className="m-0 flex min-w-0 flex-col border-0 p-0"
         >
           {sources.map((source, index) => (
             <div
@@ -242,7 +247,7 @@ const Controllers: FC<{
       ) : (
         <fieldset
           aria-label={localized["sequencer-export-ccs"]}
-          className="m-0 flex max-h-36 min-w-0 sm:max-h-[max(9rem,16dvh)] flex-col overflow-y-auto border-0 p-0"
+          className="m-0 flex min-w-0 flex-col border-0 p-0"
         >
           {ccs.map((each) => (
             <Checkbox
@@ -322,6 +327,12 @@ const Filter: FC<{
  * whether they go round until the grid is full; and whether the file's
  * tempo comes too. It starts from the import settings and the input's
  * filter, and what it fills is shown as the choices change.
+ *
+ * It fills the window under the top bar, and its body is one scrolling page:
+ * the scale, the preview and every option scroll together, with no list
+ * scrolling inside another, so nothing is hidden in a strip a few rows tall.
+ * The import settings are on that page too; a change there is saved as
+ * Settings → MIDI Import saves it, and this import takes it as well.
  */
 export const ImportMidiDialog: FC<{
   name: string
@@ -361,6 +372,7 @@ export const ImportMidiDialog: FC<{
   )
   const [filterOpen, setFilterOpen] = useState(() => !letsAllThrough(filter))
   const [optionsOpen, setOptionsOpen] = useState(true)
+  const [defaultsOpen, setDefaultsOpen] = useState(false)
   const rollHeight = useRollHeight()
   const [notesPerStep, setNotesPerStep] = useState(patch.maxNotesPerStep)
   const [fromStep, setFromStep] = useState(0)
@@ -537,6 +549,34 @@ export const ImportMidiDialog: FC<{
     if (!applyingRef.current)
       setFilter((current) => ({ ...current, noteLow: low, noteHigh: high }))
   }, [])
+  // A saved import setting changed from this dialog: this import follows it,
+  // as it would have had the setting been so when it opened.
+  const followSetting = <K extends ImportSettingKey>(
+    key: K,
+    value: ImportSettingValues[K],
+  ) => {
+    const next = { [key]: value } as Partial<ImportSettingValues>
+    if (next.skipDrums !== undefined) {
+      const drums = sources
+        .filter((source) => source.channel === DRUM_CHANNEL)
+        .map(sourceKey)
+      const skip = next.skipDrums
+      setChosen((set) => {
+        const chosen = new Set(set)
+        for (const drum of drums) {
+          if (skip) chosen.delete(drum)
+          else chosen.add(drum)
+        }
+        return chosen
+      })
+    }
+    if (next.ccs !== undefined) allCCs(next.ccs)
+    if (next.loop !== undefined) setLoop(next.loop)
+    if (next.fileTempo !== undefined)
+      setFileTempo(next.fileTempo && midi.bpm !== null)
+    if (next.snap !== undefined) setSnapTo(next.snap)
+    if (next.minVelocity !== undefined) setMinVelocity(next.minVelocity)
+  }
   const labels = useMemo(
     () => ({
       start: localized["sequencer-import-start"],
@@ -603,7 +643,7 @@ export const ImportMidiDialog: FC<{
       title={format("sequencer-import-midi", { name })}
       closeLabel={localized["sequencer-export-cancel"]}
       onClose={onClose}
-      large
+      fill
       footer={
         <>
           <Button type="button" onClick={onClose}>
@@ -641,10 +681,11 @@ export const ImportMidiDialog: FC<{
     >
       {/* No aria-busy here: a screen reader holds back what changes in a
           busy container, the status below with it (#303).
-          On a phone the scale and the preview's header wrap to so many
-          lines that the options under them had 4 px to scroll in: there
-          the whole body scrolls instead, the preview with it (1.4.10). */}
-      <div className="-me-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 pe-2 text-body text-fg-secondary max-sm:overflow-y-auto sm:me-0 sm:pe-0">
+          The one thing that scrolls: see the component's note. */}
+      <div
+        data-import-scroll
+        className="-me-2 flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pe-2 text-body text-fg-secondary"
+      >
         {error !== null && <p role="alert">{error}</p>}
         {/* mounted while idle, empty and out of the flow (no gap of its
             own), so it is listening before its first message (#303) */}
@@ -699,7 +740,6 @@ export const ImportMidiDialog: FC<{
             </div>
           </section>
 
-          {/* the preview stays in view; the options under it scroll */}
           <div className="flex flex-none flex-col gap-1" data-import-preview>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-small">
               <span
@@ -764,10 +804,7 @@ export const ImportMidiDialog: FC<{
             />
           </div>
 
-          <div
-            data-import-options
-            className="flex min-h-0 flex-1 flex-col pb-1 max-sm:flex-none sm:-me-2 sm:overflow-y-auto sm:pe-2"
-          >
+          <div data-import-options className="flex flex-none flex-col pb-1">
             <Accordion
               label={localized["sequencer-import-options"]}
               summary={optionsSummary}
@@ -905,6 +942,21 @@ export const ImportMidiDialog: FC<{
               onOpen={setFilterOpen}
               onChange={changeFilter}
             />
+
+            <Accordion
+              label={localized["sequencer-settings-import"]}
+              summary={localized["sequencer-settings"]}
+              open={defaultsOpen}
+              onOpen={setDefaultsOpen}
+            >
+              <fieldset
+                data-import-defaults
+                aria-label={`${localized["sequencer-settings"]}: ${localized["sequencer-settings-import"]}`}
+                className="m-0 min-w-0 border-0 p-0"
+              >
+                <ImportSettings onSet={followSetting} />
+              </fieldset>
+            </Accordion>
           </div>
         </fieldset>
       </div>

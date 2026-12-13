@@ -34,6 +34,10 @@ export const Dialog: FC<{
   // phone's width (sm), and on a phone the whole width and the height every
   // other dialog has
   large?: boolean
+  // the whole window under the top bar (TopBar's h-12), which stays in view:
+  // for a dialog that is a page of its own. No backdrop shows round it, so
+  // only Escape and its buttons close it.
+  fill?: boolean
   // as tall as it may be whatever it holds, so moving between pages of
   // settings doesn't resize it
   fixedHeight?: boolean
@@ -49,6 +53,7 @@ export const Dialog: FC<{
   narrow = false,
   medium = false,
   large = false,
+  fill = false,
   fixedHeight = false,
   stacked = false,
 }) => {
@@ -103,7 +108,10 @@ export const Dialog: FC<{
 
   return (
     <div
-      className="ds-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={cn(
+        "ds-dialog-backdrop fixed z-50 flex items-center justify-center",
+        fill ? "inset-x-0 top-12 bottom-0" : "inset-0 p-4",
+      )}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose()
@@ -126,12 +134,14 @@ export const Dialog: FC<{
           // instead, title, body and buttons, the body as tall as it is
           // (WCAG 1.4.10): no part squeezed to nothing.
           SHORT_SCROLLS,
-          large
-            ? "max-h-[min(44rem,90dvh)] w-full sm:max-h-[80dvh] sm:w-[80vw]"
-            : "max-h-[min(44rem,90dvh)]",
+          fill
+            ? "size-full rounded-none border-0"
+            : large
+              ? "max-h-[min(44rem,90dvh)] w-full sm:max-h-[80dvh] sm:w-[80vw]"
+              : "max-h-[min(44rem,90dvh)]",
           narrow && "w-[min(26rem,100%)]",
           medium && "w-[min(36rem,100%)]",
-          !narrow && !medium && !large && "w-[min(46rem,100%)]",
+          !narrow && !medium && !large && !fill && "w-[min(46rem,100%)]",
           fixedHeight && "h-[min(44rem,90dvh)]",
         )}
       >

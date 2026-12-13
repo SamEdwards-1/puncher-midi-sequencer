@@ -103,6 +103,18 @@ describe("the settings dialog", () => {
 
   const midi = () => rootStore.midiDeviceStore
 
+  it("hides the transport and the tempo in the top bar while it is open", async () => {
+    const dialog = await open()
+    const transport = document.querySelector("[data-transport-controls]")
+    expect(transport?.className).toContain("invisible")
+    fireEvent.click(dialog.getByRole("button", { name: "Close" }))
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-transport-controls]")?.className,
+      ).not.toContain("invisible"),
+    )
+  })
+
   it("lists the ports as ticks, and opens the ones that are ticked", async () => {
     const dialog = await openMIDI()
 

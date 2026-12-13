@@ -7,7 +7,7 @@ const STORAGE_KEY = "midiseq.midiImport"
 export type ImportSnap = "bar" | "beat" | "off"
 export const IMPORT_SNAPS: ImportSnap[] = ["bar", "beat", "off"]
 
-interface Saved {
+export interface ImportSettingValues {
   skipDrums: boolean
   ccs: boolean
   loop: boolean
@@ -17,7 +17,9 @@ interface Saved {
   minVelocity: number
 }
 
-const DEFAULTS: Saved = {
+export type ImportSettingKey = keyof ImportSettingValues
+
+const DEFAULTS: ImportSettingValues = {
   skipDrums: true,
   ccs: false,
   loop: false,
@@ -26,12 +28,17 @@ const DEFAULTS: Saved = {
   minVelocity: 1,
 }
 
-const load = (storage: Storage | null): Saved => {
-  const saved = read(storage, STORAGE_KEY) as Partial<Saved> | null
+const load = (storage: Storage | null): ImportSettingValues => {
+  const saved = read(
+    storage,
+    STORAGE_KEY,
+  ) as Partial<ImportSettingValues> | null
   if (saved === null || typeof saved !== "object") {
     return DEFAULTS
   }
-  const flag = (key: keyof Omit<Saved, "snap" | "minVelocity">) =>
+  const flag = (
+    key: keyof Omit<ImportSettingValues, "snap" | "minVelocity">,
+  ) =>
     typeof saved[key] === "boolean" ? (saved[key] as boolean) : DEFAULTS[key]
   return {
     skipDrums: flag("skipDrums"),
@@ -83,7 +90,10 @@ export class ImportSettingsStore {
     })
   }
 
-  set = <K extends keyof Saved>(key: K, value: Saved[K]) => {
+  set = <K extends keyof ImportSettingValues>(
+    key: K,
+    value: ImportSettingValues[K],
+  ) => {
     this[key] = value as this[K]
     write(this.storage, STORAGE_KEY, {
       skipDrums: this.skipDrums,
