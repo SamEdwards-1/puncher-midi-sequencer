@@ -91,6 +91,9 @@ silently binds a release, and both can be installed at once.
   CC on every channel maps through `IMidiMapping`, the only way a DAW hands
   a VST3 a track's CCs. See "Host parameters" for the 2,080 hidden
   parameters that adds.
+- **Five event outputs**: "MIDI Output" (every voice, as always) and
+  "Voice 1" to "Voice 4", added in `PuncherDev::initialize`. See
+  [Voice buses](#voice-buses).
 - **Subcategory `Instrument`** (iPlug2 would emit `Instrument|Synth` for
   `PLUG_TYPE 1`). Live has no VST MIDI-effect slot; an instrument loads on a
   MIDI track and gets clip MIDI, and the shell synthesises nothing, so not
@@ -457,6 +460,28 @@ the host last set is kept for the next opening and saved with the instance
 iPlug2's webview delegate resizes the page but never stores the size, so
 VST3 `getSize` would report the default again.
 
+**The webview is kept at the host window's own size** (`PuncherDev::FitWebView`,
+on opening, on every `onSize` and checked each idle tick), not at what iPlug2
+works out. The pinned iPlug2 sets the webview's bounds only in `onSize`, and
+multiplies the size it is given by the window's DPI scale. FL Studio 21
+(2026-12-13, in Patcher) sends no `onSize` when it opens the window, so the
+bounds were never set (the webview's window measured 65535x0: a blank
+editor), and the sizes it does send are already in pixels, so after a manual
+resize the page was drawn larger than the window and cut off.
+
+**Idle on the editor's thread** (`IdlePump.h`). iPlug2's idle timer is a
+thread timer made in the constructor; in FL Studio it never fired (no host
+report was written, which `OnIdle` does within a second). From the first
+editor opening on, a message-only window's timer on the editor's thread
+runs `OnIdle` instead, for the rest of the instance's life, and stands down
+wherever iPlug2's timer does tick on that thread (Live 11, REAPER). Before
+the first opening such a host gets no idle tick: a restored project still
+plays (the restore is applied on the thread it arrives on,
+`OnMainThread`), but nothing else `OnIdle` does happens until the editor
+has been opened once: automation of the patch settings, voice ports, the
+saved runtime, the host report. The report's `idle:` and `threads:` lines
+say which timer runs and where.
+
 The #422 status page (`resources/web/index.html`, compiled in) is now a
 diagnostic view: shown when the bundle has no `web\` folder or the host was
 started with `PUNCHER_STATUS_PAGE=1`. Release builds (`PUNCHER_RELEASE_BUILD`) compile it out:
@@ -542,9 +567,10 @@ instance's output stays all voices combined. Live 11 merges a plug-in's
 MIDI out into one stream per device, with no channel or bus choice on the
 receiving track, so the split happens in the plug-in: an instance is a
 **main** (the default: the editor's pattern, every voice out) or a **voice
-output**, which plays one voice of a main. Don't add per-voice event output
-ports instead: a build offering five had Live 11.3.43 list one name and
-never activate the other four (`qualification/live11/RESULTS.md`). OS
+output**, which plays one voice of a main. Per-voice event output ports
+don't do it in Live: a build offering five had Live 11.3.43 list one name and
+never activate the other four (`qualification/live11/RESULTS.md`); they
+exist for hosts that do show them ([Voice buses](#voice-buses)). OS
 virtual MIDI ports made by the plug-in failed too: Live renames them
 "MIDI-out (Port N)", and no MIDI reached it (same file). What one Puncher
 uses instead is [Voice ports](#voice-ports-516), ports already on the
@@ -631,6 +657,47 @@ which widens the window to that many blocks.
   state (`VOUT`, `StateChunk.h`).
 - Out of scope: separate VST3 event output buses (Live 11 doesn't route
   them to separate tracks) and per-voice audio.
+
+## Voice buses
+
+Each voice also has its own VST3 event output: after "MIDI Output" (every
+voice, unchanged) come "Voice 1" to "Voice 4". A host that lists a plug-in's
+event outputs apart can wire each voice to its own instrument from one
+Puncher, with no loopback ports. `VoiceBuses.h` has the invariants.
+
+**FL Studio doesn't list them** (FL Studio 21, 2026-12-13): with this build
+loaded in Patcher, Outputs › Events still showed the one "MIDI output". That
+entry is the wrapper's own MIDI output port, one per plug-in whatever buses
+the VST3 declares, so nothing in a VST3 gives Patcher an output per voice.
+What does reach separate instruments there is each voice on its own MIDI
+channel in the combined output, split after Puncher, or [Voice
+ports](#voice-ports-516). The host report's `voiceBus1..4` lines say whether
+a host activated each output and how many events it was sent; the plug-in
+writes a last report when it is deleted, since FL runs no idle before the
+editor first opens.
+
+**The picture in Patcher**: FL draws a plug-in on Patcher's map from
+`<name in its plug-in database>.png` in the user's
+`Documents\Image-Line\FL Studio\Artwork\Thumbnails`, and as a puzzle piece
+when there is none; its own set (`System\Config\Thumbnails`, 184x128) covers
+Image-Line's plug-ins only. `resources/fl-studio/Puncher (dev).png` is the
+app's icon, small in the middle of that size, and `install-dev.ps1` copies it there. FL reads the
+folder when it starts. A release needs the file under the release name, put
+there by its installer.
+
+- **What a voice output carries**: the voice's own stream, the same messages
+  a voice port gets (`PortEvent`): its notes, the CCs on its channel, its
+  step auditions, and the note-offs of a stop, bypass or panic.
+- **Only while the host has it active.** An inactive output is sent nothing,
+  so a host that reads the whole list as one stream (or shows one output, as
+  Live 11 does) never gets a note twice. With no voice output active the
+  host's list is written exactly as before.
+- **One list, in sample order**: with a voice output active, iPlug2 writes
+  the combined output into a collector and `MergeVoiceBuses` writes both
+  streams to the host in one pass (`PuncherDev::process`).
+- **Offline too**: an export gets the voice outputs' events (a voice port
+  doesn't: it is a real-time port).
+- **A voice-output instance** (#464) sends nothing on them.
 
 ## Voice ports (#516)
 
@@ -719,10 +786,11 @@ received to 40 of 40, and these checks went from nothing arriving to passing.
 | `tests/StateChunkTest.cpp` | `vst3:build` (CTest) | Saved state: round trip, the #422 stub, corrupt/truncated/oversized/future/crafted chunks, older file versions migrated, restore with no editor, a patch the file checks refuse, and the frozen chunk in `tests/fixtures/` restoring in a newer build; the instance's theme (`THEM`, #569) through save, restore and an open editor; #570: the `CCBD` round trip and a reader that doesn't know it skipping it, host automation of Pace/Notes/Sync voices editing the patch with no gesture, an editor Pace edit being one |
 | `tests/host/HostSmokeTest.cpp` | `vst3:validate` | Loads the bundle like a host: buses, class name and subcategory, generator MIDI out while playing / stopped / without context (`PUNCHER_TEST_GENERATOR=1`), CC encodings, state round trip, foreign chunk rejected |
 | `tests/host/TransportChecks.cpp` | `vst3:validate` (in HostSmokeTest) | The engine through the VST3 entry points: play, stop, play again (identical), seek, loop brace, tempo change, deactivate → 96 kHz → reactivate, a `kOffline` render (identical); note-offs on the discontinuity's sample, no stuck notes, offsets in block. Host MIDI (#428): IMidiMapping assigns every CC on every channel (#570); a note event and a CC on its parameter reach the probe's `input` messages stamped and are never echoed; panic CC 123; audition ownership, stopPreview, refusal while playing; input held for the next editor only while armed; record armed (#472): stopped input on no step, the host playing sends nothing, disarming joins with nothing stuck. Own play (#473): Play with the host stopped gives the host's run's events on the same samples, Stop's note-offs, the host taking over with nothing hanging or doubled, armed refuses Play |
-| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; two instances playing identically whatever the editor does |
+| `tests/host/BridgeChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Through the dev-build probe (`PUNCHER_DEV_BRIDGE_PROBE`): handshake, Unicode and ~11.6 MB (largest valid) patch round trips; saved state through getState/setState with the editor never opened (then playing exactly as a fresh instance given the same document), the runtime exported through the idle timer and round-tripping, a save while playing (current document, last stopped runtime), older files, refused chunks, duplicates; stale/malformed/oversized messages; real WebView2 editor open/close cycles with no leaks or echoes; the webview filling the host's window with no `onSize` sent, and an instance made on a thread with no message loop idling through the pump once its editor opens (both FL Studio, 2026-12-13); two instances playing identically whatever the editor does |
 | `tests/host/ParameterChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Host parameters (#430): the 13 listed as frozen, the 2,080 MIDI CC parameters hidden (#570); a mute lane on for one sample inside a block mutes exactly that note (every point, at its sample) while a second instance in the same blocks plays on; host automation reaches the editor once and never the host; an editor change is one begin/perform/end, the host's echo of it reaches nobody; getState/setState keeps every value. EngineRunnerTest and StateChunkTest cover the same at unit level (granularity, editor-vs-host fields, zero heap calls; PARM over CTRL, older and newer chunks, the frozen table) |
 | `tests/HostParityTest.cpp` | `vst3:build` (CTest) | #431: TypeScript's events (`native-host-parity-v1.json`, from `hostParityFixture.test.ts`, equal to WASM) against the plug-in's own MIDI from `EngineRunner` + `HostTransport`, sample by sample: 32 patches covering [qualification/feature-inventory.md](qualification/feature-inventory.md), 5 host configurations (44.1/48/96 kHz, blocks 1–2048, fixed and ramped tempos, real time and offline; one-sample blocks put every loop wrap and beat-0 crossing on a block boundary), plain/loop/seek/count-in and host automation; exact samples. Tolerances: [qualification/budgets.md](qualification/budgets.md) |
 | `tests/host/VoiceOutputChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice outputs (#464): a main and two linked outputs, once outputs first and once main first in every block: each output is the main's MIDI on its voice's channel sample for sample across play, stop, play again, seek and stop, nothing stuck; a second main muting those voices changes nothing (mains don't cross); an instance made an output while playing stays silent until the next seek, then plays the main's notes; a main no longer processed mid-note lets go of its outputs; a destroyed main shows as missing. StateChunkTest covers the saved link (`VOUT`) |
+| `tests/host/VoiceBusChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice buses: five event outputs, named; left inactive, every event on the combined output; active, each voice output is the combined output's events on that voice's channel sample for sample, nothing stuck, the host's list in sample order; an output turned off again sent nothing |
 | `tests/host/VoicePortChecks.cpp` | `vst3:validate` (in HostSmokeTest) | Voice ports (#516): `ready` and a refresh list the computer's ports; a missing port is kept by name and sent nothing; the choice survives getState/setState. With a loopback port (skipped, and says so, without one), read through WinMM: one voice's notes and no other's, the main output unchanged, note-offs on stop, panic, a process gap and removal, nothing from an offline render, two Punchers on one port. EngineRunnerTest covers each voice's own stream (shared keys, CCs by channel, auditions, stop and bypass); StateChunkTest `VPRT` |
 | `tests/BudgetBench.cpp` | `vst3:build` (CTest `--quick`); by hand for [qualification/budgets.md](qualification/budgets.md) | #431: callback time (mean, p99, worst) and memory, dense and maximum patches, 1 and 8 instances, ten minutes of audio a row by hand |
 | `tests/host/BridgeChecks.cpp` "Stress" | `vst3:validate` (in HostSmokeTest) | #431: the open editor's WebView2 suspended under a host-MIDI flood (playback identical to an untouched instance; scripts in flight capped; outbox drops and resyncs; the editor recovers); host bypass leaves no stuck note; with main's module released, 5 load → restore → play → unload cycles play the same notes and unload the DLL |
@@ -755,6 +823,13 @@ None of these prove a DAW routes the MIDI; that is the user's pass in
   `scripts/vst3/fetch.mjs` edits `IPlugWebView_win.cpp` to call
   `PuncherWebViewCreated` (defined in `PuncherDev.cpp`). A pin bump that
   moves that code fails the fetch loudly; re-derive the edit then.
+- **Never size the webview from `onSize` alone.** FL Studio sends none on
+  opening and its sizes are already in pixels; `FitWebView` uses the host
+  window's client size. Calling iPlug2's `SetWebViewBounds` with a host's
+  numbers directly brings back the blank or cut-off editor.
+- **`OnIdle` has two callers** (iPlug2's timer and `IdlePump`), never both
+  on one instance at a time, and its thread is the main thread
+  (`mMainThreadId`). Don't assume the constructor's thread is.
 - **Note ownership is shared with audition.** Owner bits 0–3 are the
   engine's voices, 4–7 the same voices auditioning (`EngineRunner.h`); a
   release that clears all bits instead of its own leaves the other owner's

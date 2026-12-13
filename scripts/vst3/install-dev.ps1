@@ -15,8 +15,8 @@
                     PowerShell.
     -Target <path>  any other folder.
 
-  Refuses to run while Ableton Live or REAPER is open: Live locks the loaded
-  DLL, so a copy over it fails or leaves a half-written bundle.
+  Refuses to run while Ableton Live, REAPER or FL Studio is open: a host
+  locks the loaded DLL, so a copy over it fails or leaves a half-written bundle.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\vst3\install-dev.ps1
@@ -42,7 +42,7 @@ switch ($Target) {
 }
 
 $running = Get-Process -ErrorAction SilentlyContinue |
-  Where-Object { $_.ProcessName -like "Ableton Live*" -or $_.ProcessName -eq "reaper" }
+  Where-Object { $_.ProcessName -like "Ableton Live*" -or $_.ProcessName -eq "reaper" -or $_.ProcessName -like "FL64*" }
 if ($running) {
   throw "Close $($running[0].ProcessName) first: it locks the loaded plug-in DLL."
 }
@@ -55,4 +55,20 @@ Copy-Item -Recurse -Path $bundle -Destination $installed
 $commit = "unknown"
 try { $commit = (git -C $repo rev-parse --short=12 HEAD) } catch {}
 Write-Output "Installed dev build (repo HEAD $commit) to $installed"
+
+# FL Studio's Patcher draws a plug-in as "<name in its plug-in database>.png"
+# from the user's Artwork\Thumbnails folder, and as a puzzle piece when there
+# is none (its own set, System\Config\Thumbnails, covers Image-Line's plug-ins
+# only). Only where FL Studio is installed; FL reads the folder at start-up.
+$flData = $null
+try { $flData = (Get-ItemProperty "HKCU:\Software\Image-Line\Shared\Paths" -ErrorAction Stop)."Shared data" } catch {}
+$thumbnail = Join-Path $repo "plugin\resources\fl-studio\Puncher (dev).png"
+if ($flData -and (Test-Path $thumbnail)) {
+  $thumbnails = Join-Path $flData "FL Studio\Artwork\Thumbnails"
+  if (Test-Path (Join-Path $flData "FL Studio")) {
+    New-Item -ItemType Directory -Force -Path $thumbnails | Out-Null
+    Copy-Item -Force -Path $thumbnail -Destination $thumbnails
+    Write-Output "Copied the FL Studio Patcher thumbnail to $thumbnails"
+  }
+}
 Write-Output "Now rescan plug-ins in the DAW (see plugin\qualification\)."

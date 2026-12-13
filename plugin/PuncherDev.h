@@ -57,7 +57,9 @@
 #include "EngineRunner.h"
 #include "HostGestures.h"
 #include "HostTransport.h"
+#include "IdlePump.h"
 #include "StateChunk.h"
+#include "VoiceBuses.h"
 #include "VoiceLinks.h"
 #include "VoicePorts.h"
 #ifndef PUNCHER_RELEASE_BUILD
@@ -141,6 +143,10 @@ public:
   // #570: iPlug2's MIDI CC parameters (VST3_NUM_CC_CHANS, 16 x 130 from
   // kMIDICCParamStartIdx) marked hidden, so a host lists only the real ones
   Steinberg::tresult PLUGIN_API initialize(Steinberg::FUnknown* context) override;
+  // Voice buses (VoiceBuses.h): which of the per-voice event outputs the
+  // host has active; an inactive one is sent nothing.
+  Steinberg::tresult PLUGIN_API activateBus(Steinberg::Vst::MediaType type, Steinberg::Vst::BusDirection dir,
+                                            Steinberg::int32 index, Steinberg::TBool state) override;
 #ifdef PUNCHER_DEV_BRIDGE_PROBE
   // Dev builds only: lets plugin/tests/host/HostSmokeTest drive the bridge
   // through the same entry the webview uses (HandleEditorText), and read
@@ -278,6 +284,12 @@ private:
   bool mOfflineThisBlock = false;
   bool mBlockRan = false;           // ProcessBlock ran in this process() (not bypassed)
   bool mPortsThisBlock = false;     // real time: the ports get this block's events (#516)
+  // Voice buses (VoiceBuses.h): this block's events for the per-voice event
+  // outputs, merged into the host's list at the end of process()
+  puncher::VoiceBusBlock mBusBlock;
+  puncher::VoiceBusStats mBusStats;
+  puncher::EventCollector mBusCollector;
+  bool mBusesThisBlock = false;     // a voice bus was active when this block began
   int64_t mLastProcessUs = 0;       // steady-clock us of the last process() (#466)
 #ifndef PUNCHER_RELEASE_BUILD
   bool mGeneratorActive = true;     // until the engine takes over
@@ -335,8 +347,36 @@ private:
   // the process thread's engine.
   void PublishSavedState();
   void ApplyPendingRestore();
-  bool OnMainThread() const { return std::this_thread::get_id() == mMainThread; }
-  std::thread::id mMainThread = std::this_thread::get_id();
+  // The main thread is the one OnIdle last ran on. Until it has run at all
+  // (the constructor's thread may never pump: FL Studio, IdlePump.h) nothing
+  // of the main thread's is running, so a restore is applied where it comes.
+  bool OnMainThread() const
+  {
+    const uint32_t main = mMainThreadId.load(std::memory_order_relaxed);
+    return main == 0 || main == CurrentThreadId();
+  }
+  static uint32_t CurrentThreadId();
+  std::atomic<uint32_t> mMainThreadId{0};
+
+  // === Editor window and idle (main thread) ===
+  // The webview is kept at the host window's own size (FitWebView): iPlug2
+  // sets it only from onSize, which FL Studio never sends on opening (the
+  // editor was 65535x0, a blank window), and scales that by the window's DPI,
+  // which FL's sizes already include (the page was drawn too big and cut off).
+  void FitWebView();
+  void PumpTick();
+  void* mEditorParent = nullptr;  // the host's HWND while the editor is open
+  int mFitWidth = 0;              // the client size the webview was last fitted to
+  int mFitHeight = 0;
+  int mWebViewFits = 0;
+  puncher::IdlePump mIdlePump;    // IdlePump.h: idle where iPlug2's timer is dead
+  bool mInPumpTick = false;
+  uint64_t mIdleTicks = 0;        // OnIdle calls, from either timer
+  uint64_t mTimerTicks = 0;       // those from iPlug2's own timer
+  uint64_t mPumpTicks = 0;        // those from mIdlePump
+  uint32_t mTimerThreadId = 0;    // where iPlug2's timer last ticked
+  uint32_t mCreatedThreadId = CurrentThreadId();
+  uint32_t mEditorThreadId = 0;   // where the host last opened the editor
   mutable std::mutex mSavedMutex;
   std::vector<uint8_t> mSavedChunk;                         // guarded
   std::unique_ptr<puncher::PreparedRestore> mPendingRestore;  // guarded
