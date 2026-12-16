@@ -7,7 +7,7 @@ order: 13
 
 ## Save an editable patch {#patch-files}
 
-**File → Save** writes a `.midiseq.json` file. In Chrome and Edge, saving can write back to the file you opened; other browsers download a copy. **Save as** creates a separate file.
+**File → Save** writes a `.midiseq.json` file. In Chrome and Edge, saving can write back to the file you opened; other browsers download a copy. **Save as** suggests a copy with one extra word, such as `Bitter Flare Prism.midiseq.json`. The patch name stays the same.
 
 The browser keeps a working copy every ten seconds. New, Open, and closing the tab warn about unsaved changes. Save a patch file for anything you want to keep outside this browser.
 

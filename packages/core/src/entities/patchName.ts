@@ -268,9 +268,13 @@ const NOUNS = [
 const pick = <T>(words: readonly T[], random: () => number): T =>
   words[Math.floor(random() * words.length) % words.length]
 
+/** One extra word for a copy, as "Velvet Heron Prism". */
+export const generatePatchNoun = (random: () => number = Math.random) =>
+  pick(NOUNS, random)
+
 /** A name for a patch, as "Velvet Heron". */
 export const generatePatchName = (random: () => number = Math.random) =>
-  `${pick(ADJECTIVES, random)} ${pick(NOUNS, random)}`
+  `${pick(ADJECTIVES, random)} ${generatePatchNoun(random)}`
 
 /**
  * The patch as it is if it has a name, or else named `fallback` — its

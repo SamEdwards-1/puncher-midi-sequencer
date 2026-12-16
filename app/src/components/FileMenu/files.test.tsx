@@ -274,6 +274,26 @@ const recordingPickers = (opened = "") => {
 }
 
 describe("saving everything", () => {
+  it("adds one word to the current filename only for Save as and keeps the patch name", async () => {
+    const files = recordingPickers()
+    setup({ fileService: files.service })
+    rootStore.sequencerStore.fileName = "Bitter Flare v1.2.midiseq.json"
+    const original = patch().name
+
+    click("File")
+    menuItem("Save")
+    await waitFor(() => expect(files.written).toHaveLength(1))
+    expect(files.saves[0].suggestedName).toBe("Bitter Flare v1.2.midiseq.json")
+
+    click("File")
+    menuItem(/Save as/i)
+    await waitFor(() => expect(files.written).toHaveLength(2))
+    const copy = files.saves[1].suggestedName
+    expect(copy).toMatch(/^Bitter Flare v1\.2 [A-Z][a-z]+\.midiseq\.json$/)
+    expect(rootStore.sequencerStore.fileName).toBe(copy)
+    expect(JSON.parse(files.written[1]).patch.name).toBe(original)
+  })
+
   it("saves the voice settings and dots edited in the panel and the lanes", async () => {
     const files = recordingPickers()
     setup({ fileService: files.service })
