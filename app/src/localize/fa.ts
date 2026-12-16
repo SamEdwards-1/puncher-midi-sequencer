@@ -667,6 +667,7 @@ const fa: Translation = {
   "sequencer-accent-amount-hint":
     "اکسان ولوسیتی نت را تا چه اندازه بالا یا پایین می‌برد.",
   "sequencer-step-avatars": "آواتار گام‌ها",
+  "sequencer-avatar-dance": "رقص",
   "sequencer-theme-mode": "حالت",
   "sequencer-theme-mode-light": "روشن",
   "sequencer-theme-mode-dark": "تیره",

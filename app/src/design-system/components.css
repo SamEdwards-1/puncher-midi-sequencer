@@ -133,9 +133,8 @@
   /* --step-number-size tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
   .ds-step-avatar { position: absolute; pointer-events: none; width: 32%; height: 52%; right: 13%; }
   .ds-step:has(.ds-step-jump) .ds-step-avatar { height: 34%; }
-  .ds-step[data-playing="true"] .ds-step-avatar { fill: currentColor; }
   @media (prefers-reduced-motion: no-preference) {
-    .ds-step[data-playing="true"] .ds-step-avatar {
+    .ds-step[data-playing="true"] .ds-step-avatar[data-dance] {
       transform-origin: 50% 85%;
       animation: step-dance 1s ease-in-out var(--dance-delay, 0s) paused both;
     }

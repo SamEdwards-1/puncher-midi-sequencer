@@ -7,7 +7,7 @@ order: 5
 
 ## Výber kroku {#select-a-step}
 
-Každý krok má predvolene avatar podľa svojej pozície. Farba sleduje tému a pri prehrávaní avatar tancuje, ak nie je zapnuté obmedzenie pohybu. Avatary zobrazíte alebo skryjete políčkom pri koralovej ikone pod klaviatúrou stupnice alebo v **Nastavenia → Vzhľad → Avatary krokov**.
+Pod klaviatúrou stupnice alebo v **Nastavenia → Vzhľad** zapnite **Avatary krokov**. Obsah každého neprázdneho kroku určuje vzor a farbu z témy. **Tanec** rozhýbe práve hraný krok. Obe možnosti sú predvolene vypnuté. Obmedzenie pohybu zastaví animáciu.
 
 Klik zobrazí noty a so **Skúšaním kroku** ich aj zahrá. Pri prehrávaní krok s obsahom zaradí ako nasledujúci; prázdny len vyberie. Pri nahrávaní mení cieľ. Kópia vybraného kroku vpravo v riadku sekvencera na počítači umožní opätovné vypočutie aj mimo zobrazenia mriežky.
 

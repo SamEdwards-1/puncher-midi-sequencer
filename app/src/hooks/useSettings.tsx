@@ -39,7 +39,9 @@ const themeStorageAtom = atomWithStorage<unknown>(
 // on a screen reader's or speech input's stray keys. A key of its own, so a
 // settings object saved before it existed needs no migration.
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
-const avatarsAtom = atomWithStorage("midiseq.stepAvatars", true)
+const avatarsAtom = atomWithStorage("midiseq.stepAvatars", false)
+const danceAtom = atomWithStorage("midiseq.avatarDance", false)
+export const useAvatarDance = () => useAtom(danceAtom)
 export const useStepAvatars = () => useAtom(avatarsAtom)
 
 // focused atoms

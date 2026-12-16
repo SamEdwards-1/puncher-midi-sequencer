@@ -52,7 +52,8 @@ export function VoiceBadge({
 
 export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   step: number
-  avatar?: boolean
+  avatar?: { path: string; color: number }
+  dance?: boolean
   state?: "note" | "normal" | "rest" | "skip"
   hasNotes?: boolean
   /**
@@ -94,24 +95,11 @@ const JUMP_LETTERS = "ABCDEFGH"
 export const jumpLetter = (color: number) =>
   JUMP_LETTERS[color % JUMP_LETTERS.length]
 
-// An odd multiplier permutes the 15 bits of a mirrored 5×5 tile.
-// Indexing by position keeps a step recognizable as its notes change.
-function avatarPath(step: number) {
-  const bits = step * 20219
-  let path = ""
-  for (let y = 0; y < 5; y++) {
-    for (let x = 0; x < 5; x++) {
-      const bit = y * 3 + Math.min(x, 4 - x)
-      if (bits & (1 << bit)) path += `M${x} ${y}h1v1h-1Z`
-    }
-  }
-  return path
-}
-
 /** Presentational pad: sequencing, keyboard shortcuts and playback stay with the caller. */
 export function StepPad({
   step,
   avatar,
+  dance,
   state = "note",
   hasNotes = true,
   selected,
@@ -172,9 +160,10 @@ export function StepPad({
           aria-hidden="true"
           viewBox="0 0 5 5"
           shapeRendering="crispEdges"
-          fill={`var(--midiseq-jump-${(step - 1) % 8})`}
+          fill={`var(--midiseq-jump-${avatar.color})`}
+          data-dance={dance || undefined}
         >
-          <path d={avatarPath(step)} />
+          <path d={avatar.path} />
         </svg>
       )}
       <span className="ds-focus-arrival" aria-hidden="true" />

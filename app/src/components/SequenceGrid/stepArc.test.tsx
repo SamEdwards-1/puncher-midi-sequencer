@@ -50,8 +50,16 @@ const setup = () => {
 describe("the playing step's arc", () => {
   it("moves only the sounding avatar with the playhead and resets it on stop", async () => {
     localStorage.setItem("midiseq.stepAvatars", "true")
+    localStorage.setItem("midiseq.avatarDance", "true")
     try {
       setup()
+      act(() => {
+        const patch = rootStore.sequencerStore.patch
+        rootStore.sequencerStore.patch = {
+          ...patch,
+          steps: patch.steps.map((item) => ({ ...item, notes: [60] })),
+        }
+      })
       const phase = (n: number) =>
         step(n)
           .querySelector<SVGElement>(".ds-step-avatar")
@@ -69,6 +77,7 @@ describe("the playing step's arc", () => {
       expect(phase(3)).toBe("")
     } finally {
       localStorage.removeItem("midiseq.stepAvatars")
+      localStorage.removeItem("midiseq.avatarDance")
     }
   })
 

@@ -29,7 +29,7 @@ import {
   useSelectThrough,
   useStepSelection,
 } from "../../hooks/useSequencerView"
-import { useStepAvatars } from "../../hooks/useSettings"
+import { useAvatarDance, useStepAvatars } from "../../hooks/useSettings"
 import { useStepMidiDrag } from "../../hooks/useStepMidiDrag"
 import { useStores } from "../../hooks/useStores"
 import {
@@ -37,6 +37,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { track } from "../../services/analytics"
 import { OCTAVE_KEYS_WIDTH } from "../Scale/OctaveKeys"
 import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
@@ -45,7 +46,7 @@ import { StepEditor } from "../StepEditor/StepEditor"
 import { Checkbox } from "../ui/Checkbox"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
-import { ChevronLeftIcon, ChevronRightIcon } from "../ui/mdi"
+import { ChevronLeftIcon, ChevronRightIcon, MusicNoteIcon } from "../ui/mdi"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
 import { Tooltip } from "../ui/Tooltip"
@@ -61,6 +62,7 @@ import { PatchName } from "./PatchName"
 import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { InsertChordsDialog, StepMenu } from "./StepMenu"
+import { stepAvatar } from "./stepAvatar"
 
 import { useGridFeedback } from "./useGridFeedback"
 
@@ -346,6 +348,7 @@ export const SequenceGrid: FC<{
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
   const [avatars, setAvatars] = useStepAvatars()
+  const [dance, setDance] = useAvatarDance()
   const [preview, setPreview] = usePreviewOnClick()
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
@@ -413,6 +416,24 @@ export const SequenceGrid: FC<{
     )
   }, [sequencerStore])
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
+  const tiles = useMemo(() => {
+    if (!avatars) return []
+    return marks.map(({ content }) => {
+      try {
+        return stepAvatar(JSON.parse(content))
+      } catch {
+        return null
+      }
+    })
+  }, [marks, avatars])
+  const failed = tiles.includes(null)
+  useEffect(() => {
+    if (failed)
+      track("app_error", {
+        action: "generate_step_avatar",
+        error_name: "AvatarGenerationError",
+      })
+  }, [failed])
 
   // what a step's mark says it draws
   const drawn = (mark: StepMark) => ({
@@ -1084,13 +1105,16 @@ export const SequenceGrid: FC<{
                     // biome-ignore lint/suspicious/noArrayIndexKey: a step's index is its identity in the grid
                     key={index}
                     step={index + 1}
-                    avatar={avatars}
+                    avatar={tiles[index] ?? undefined}
+                    dance={dance}
                     state={state}
                     hasNotes={hasNotes}
                     selected={grouped.has(index)}
                     playing={active}
                     recordingTarget={isRecording && target === index}
-                    playbackIndicator={<StepArc dance={avatars} />}
+                    playbackIndicator={
+                      <StepArc dance={dance && !!tiles[index]} />
+                    }
                     fluid
                     aria-label={stepName(
                       format("sequencer-step-number", {
@@ -1193,7 +1217,7 @@ export const SequenceGrid: FC<{
                 }}
               >
                 <SequenceScale />
-                <div className="mt-group flex">
+                <div className="mt-group flex flex-col items-start @container">
                   <Tooltip content={localized["sequencer-step-avatars"]}>
                     <Checkbox
                       checked={avatars}
@@ -1219,6 +1243,23 @@ export const SequenceGrid: FC<{
                             />
                             <path fill="#42152b" d="M5 6h2v3H5zm4 0h2v3H9z" />
                           </svg>
+                        </>
+                      }
+                    />
+                  </Tooltip>
+                  <Tooltip content={localized["sequencer-avatar-dance"]}>
+                    <Checkbox
+                      checked={dance}
+                      disabled={!avatars}
+                      onChange={setDance}
+                      label={
+                        <>
+                          <span className="@[6rem]:hidden">
+                            <MusicNoteIcon size={16} />
+                          </span>
+                          <span className="sr-only @[6rem]:not-sr-only">
+                            {localized["sequencer-avatar-dance"]}
+                          </span>
                         </>
                       }
                     />

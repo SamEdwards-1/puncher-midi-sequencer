@@ -690,6 +690,7 @@ const sk: Translation = {
   "sequencer-accent-amount-hint":
     "O koľko akcent posunie dynamiku noty nahor alebo nadol.",
   "sequencer-step-avatars": "Avatary krokov",
+  "sequencer-avatar-dance": "Tanec",
   "sequencer-theme-mode": "Režim",
   "sequencer-theme-mode-light": "Svetlý",
   "sequencer-theme-mode-dark": "Tmavý",

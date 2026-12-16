@@ -8,7 +8,11 @@ import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
-import { useSettings, useStepAvatars } from "../../hooks/useSettings"
+import {
+  useAvatarDance,
+  useSettings,
+  useStepAvatars,
+} from "../../hooks/useSettings"
 import { useStores } from "../../hooks/useStores"
 import {
   LANGUAGE_NAMES,
@@ -112,6 +116,7 @@ const GeneralSettings: FC = () => {
 const ThemeSettings: FC = () => {
   const { themeChoice, setThemeChoice } = useSettings()
   const [avatars, setAvatars] = useStepAvatars()
+  const [dance, setDance] = useAvatarDance()
   const localized = useLocalization()
   const { mode } = themeChoice
 
@@ -168,6 +173,12 @@ const ThemeSettings: FC = () => {
         label={localized["sequencer-step-avatars"]}
         checked={avatars}
         onChange={setAvatars}
+      />
+      <Checkbox
+        label={localized["sequencer-avatar-dance"]}
+        checked={dance}
+        disabled={!avatars}
+        onChange={setDance}
       />
     </div>
   )

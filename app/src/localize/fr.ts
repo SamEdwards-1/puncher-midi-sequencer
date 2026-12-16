@@ -692,6 +692,7 @@ const fr: Translation = {
   "sequencer-accent-amount-hint":
     "De combien un accent modifie la vélocité d’une note, vers le haut ou vers le bas.",
   "sequencer-step-avatars": "Avatars des pas",
+  "sequencer-avatar-dance": "Danse",
   "sequencer-theme-mode": "Mode",
   "sequencer-theme-mode-light": "Clair",
   "sequencer-theme-mode-dark": "Sombre",

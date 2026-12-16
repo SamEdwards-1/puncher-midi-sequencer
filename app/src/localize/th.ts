@@ -651,6 +651,7 @@ const th: Translation = {
     "ปุ่ม H, Y, F และ T เปิดแอ็กชัน “ค้าง”, “ซิงค์”, “พลิก” และ “ย้ายคีย์” ตามลำดับ เฉพาะขณะกดปุ่มค้างไว้ ปิดปุ่มลัดเหล่านี้ได้หากรบกวนโปรแกรมอ่านหน้าจอหรือการป้อนข้อความด้วยเสียง",
   "sequencer-accent-amount-hint": "ระดับที่การเน้นเสียงเพิ่มหรือลดเวโลซิตี้ของโน้ต",
   "sequencer-step-avatars": "อวตารของสเต็ป",
+  "sequencer-avatar-dance": "เต้น",
   "sequencer-theme-mode": "โหมด",
   "sequencer-theme-mode-light": "สว่าง",
   "sequencer-theme-mode-dark": "มืด",

@@ -17,6 +17,7 @@ import { ManualTicker } from "../../test/fakes"
 import { voiceSettings } from "../../test/voices"
 import { generatedThemes } from "../../theme/Theme"
 import { App } from "../App/App"
+import * as avatarGenerator from "../SequenceGrid/stepAvatar"
 
 type FakePort = {
   id: string
@@ -587,23 +588,59 @@ describe("the settings dialog", () => {
     afterEach(() => {
       localStorage.removeItem(THEME_KEY)
       localStorage.removeItem("midiseq.stepAvatars")
+      localStorage.removeItem("midiseq.avatarDance")
       vi.unstubAllGlobals()
     })
 
-    it("keeps the grid avatar checkbox and Theme setting in sync", async () => {
+    it("reports avatar generation failure once without leaking content or blocking the grid", async () => {
+      const layer: unknown[] = []
+      vi.stubGlobal("dataLayer", layer)
+      const broken = vi
+        .spyOn(avatarGenerator, "stepAvatar")
+        .mockImplementation(() => {
+          throw new Error("private patch data")
+        })
+      try {
+        const dialog = await themeTab()
+        fireEvent.click(dialog.getByRole("checkbox", { name: "Step avatars" }))
+        expect(
+          layer.filter(
+            (entry) => (entry as { event?: string }).event === "app_error",
+          ),
+        ).toEqual([
+          {
+            event: "app_error",
+            event_params: {
+              action: "generate_step_avatar",
+              error_name: "AvatarGenerationError",
+            },
+          },
+        ])
+        expect(screen.getByRole("region", { name: "Grid" })).toBeInTheDocument()
+      } finally {
+        broken.mockRestore()
+      }
+    })
+
+    it("keeps Dance separate and disabled while avatars are hidden", async () => {
       const dialog = await themeTab()
       const grid = within(screen.getByRole("region", { name: "Grid" }))
       const option = { name: "Step avatars" }
       const shortcut = grid.getByRole("checkbox", option)
       const setting = dialog.getByRole("checkbox", option)
-      expect(shortcut).toBeChecked()
+      const dance = grid.getByRole("checkbox", { name: "Dance" })
+      expect(shortcut).not.toBeChecked()
+      expect(dance).toBeDisabled()
       fireEvent.click(shortcut)
-      expect(setting).not.toBeChecked()
-      expect(document.querySelector(".ds-step-avatar")).toBeNull()
-      expect(localStorage.getItem("midiseq.stepAvatars")).toBe("false")
+      expect(setting).toBeChecked()
+      expect(dance).not.toBeChecked()
+      fireEvent.click(dance)
+      expect(dialog.getByRole("checkbox", { name: "Dance" })).toBeChecked()
+      expect(localStorage.getItem("midiseq.avatarDance")).toBe("true")
       fireEvent.click(setting)
-      expect(shortcut).toBeChecked()
-      expect(document.querySelector(".ds-step-avatar")).toBeInTheDocument()
+      expect(shortcut).not.toBeChecked()
+      expect(dance).toBeDisabled()
+      expect(document.querySelector(".ds-step-avatar")).toBeNull()
     })
 
     it("keeps distinct step avatars stable across theme changes and optional", async () => {
