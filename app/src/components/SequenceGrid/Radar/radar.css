@@ -1,0 +1,99 @@
+/* Reserve the upper and lower edges of each pad for the existing step
+   number, recording target, playhead and jump labels. */
+.midiseq .radar-view {
+  width: min(100%, 78rem);
+  padding: 0 var(--midiseq-space-panel) var(--midiseq-space-panel);
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.radar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr);
+  gap: clamp(1rem, 2cqw, 2rem);
+  align-items: center;
+}
+.radar-pads {
+  display: grid;
+  gap: clamp(6px, 0.8cqw, 10px);
+  width: 100%;
+  justify-self: center;
+}
+.radar-detail {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--midiseq-space-panel);
+  border-radius: 10px;
+  background: var(--midiseq-background-dark);
+  color: var(--midiseq-fg);
+  box-shadow: inset 0 0 0 1px var(--midiseq-highlight);
+}
+.radar-detail .aspect-square {
+  max-width: 18rem;
+  margin-inline: auto;
+}
+.midiseq .radar-pads .ds-step[data-fluid="true"] {
+  container-type: inline-size;
+  aspect-ratio: 1.5;
+  min-width: 0;
+  min-height: 44px;
+}
+.midiseq .radar-view .ds-step[data-state="normal"][data-has-notes="true"]:not([data-playing="true"]) {
+  --step-fill: var(--midiseq-background-secondary);
+  color: var(--midiseq-fg);
+}
+.midiseq .radar-pads .ds-step[data-match="true"]:not([data-recording-target="true"]) {
+  --step-edge: var(--midiseq-envelope);
+}
+.radar-annotation {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: 600 0.9rem/1.2 var(--midiseq-font);
+}
+.radar-mini {
+  position: absolute;
+  width: 54%;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  aspect-ratio: 1;
+}
+.radar-mini svg {
+  overflow: visible;
+}
+.radar-name {
+  position: absolute;
+  bottom: 10%;
+  left: 7%;
+  max-width: 43%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.radar-match {
+  position: absolute;
+  left: 2.45rem;
+  top: 7%;
+}
+.radar-pads .ds-step:is([data-jump-source],[data-jump-dest]) .radar-mini {
+  width: 39%;
+  right: 13%;
+}
+.radar-orbit { min-width: 0; }
+.radar-orbit .radar-name { max-width: 90%; font-size: 0.75rem; }
+@container (max-width: 48rem) {
+  .radar-layout { grid-template-columns: minmax(0, 1fr); }
+  .radar-detail { width: min(100%, 27rem); justify-self: center; }
+  .midiseq .radar-view .radar-pads .ds-step[data-fluid="true"] { aspect-ratio: 1; }
+}
+@container (max-width: 8rem) {
+  .radar-pads .ds-step .ds-step-label { --step-number-size: 0.76rem; left: 6%; top: 7%; }
+  .radar-name { font-size: 0.73rem; bottom: 6%; max-width: 90%; }
+  .radar-match { left: 1.55rem; top: 3%; }
+  .radar-mini { width: 52%; right: 4%; top: 42%; }
+}
+@container (max-width: 4.4rem) {
+  .radar-name { display: none; }
+  .radar-mini { width: 55%; top: 63%; right: 12%; }
+  .radar-pads .ds-step[data-jump-dest] .radar-mini { display: none; }
+}
