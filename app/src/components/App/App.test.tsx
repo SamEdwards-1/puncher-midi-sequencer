@@ -11,10 +11,18 @@ const createStore = () =>
   new RootStore({ requestMIDIAccess: null, ticker: new ManualTicker() })
 
 describe("App", () => {
-  it("opens Bitter Flare without avatars on first use", () => {
+  it("opens the edited Afterglow with violin holds and CC automation but without avatars on first use", () => {
     const store = createStore()
     render(<App rootStore={store} />)
-    expect(store.sequencerStore.patch.name).toBe("Bitter Flare")
+    const { patch } = store.sequencerStore
+    expect(patch.name).toBe("Bitter Flare • Afterglow")
+    expect(patch.tempo).toBe(112)
+    expect(patch.steps.flatMap((step) => step.envelopes)).toHaveLength(80)
+    expect(patch.steps[7].jump.dest).toBe(12)
+    expect(patch.voices.map((voice) => voice.program)).toEqual([27, 33, 4, 40])
+    expect(
+      patch.voices[3].pattern.slice(0, 8).map((dot) => dot.articulation),
+    ).toEqual(["none", "none", "none", "hold", "none", "none", "none", "hold"])
     expect(document.querySelectorAll(".ds-step-avatar")).toHaveLength(0)
   })
 
@@ -31,7 +39,7 @@ describe("App", () => {
     for (const action of ["Hold", "Sync", "Flip", "Transpose"]) {
       expect(screen.getByRole("button", { name: action })).toBeInTheDocument()
     }
-    // the first patch, Bitter Flare, has a grid of 16 steps
+    // the first patch, Afterglow, has a grid of 16 steps
     expect(
       screen.getByRole("button", { name: stepName(16) }),
     ).toBeInTheDocument()
@@ -56,7 +64,7 @@ describe("App", () => {
 
   it("names a voice's head by what it shows first, so it can be spoken", () => {
     render(<App rootStore={createStore()} />)
-    // Bitter Flare's first voice
+    // Afterglow's first voice
     const head = screen.getByRole("button", { name: /^1 .+, select voice$/ })
     const shown = head.textContent ?? ""
     expect(head).toHaveAccessibleName(
@@ -177,6 +185,7 @@ describe("App", () => {
   it("drags a typed-in number up and down, as one undo", () => {
     const rootStore = createStore()
     render(<App rootStore={rootStore} />)
+    const initialTempo = rootStore.sequencerStore.patch.tempo
     const tempo = screen.getByRole("spinbutton", { name: "Tempo" })
 
     vi.useFakeTimers({ toFake: ["performance"] })
@@ -188,7 +197,7 @@ describe("App", () => {
       vi.advanceTimersByTime(200)
       fireEvent.mouseMove(document, { clientY: 80 })
       fireEvent.mouseUp(document, { clientY: 80 })
-      expect(rootStore.sequencerStore.patch.tempo).toBe(122)
+      expect(rootStore.sequencerStore.patch.tempo).toBe(initialTempo + 2)
       expect(document.activeElement).not.toBe(tempo)
 
       // quickly, far past the bottom
@@ -202,9 +211,9 @@ describe("App", () => {
     }
 
     rootStore.history.undo()
-    expect(rootStore.sequencerStore.patch.tempo).toBe(122)
+    expect(rootStore.sequencerStore.patch.tempo).toBe(initialTempo + 2)
     rootStore.history.undo()
-    expect(rootStore.sequencerStore.patch.tempo).toBe(120)
+    expect(rootStore.sequencerStore.patch.tempo).toBe(initialTempo)
   })
 
   it("drags a number off its limit a few pixels at a time, the mouse hidden meanwhile", () => {
