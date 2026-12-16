@@ -16,7 +16,7 @@ export function avatarRows(seed: number) {
   return rows
 }
 
-export function stepAvatar(step: StepJSON) {
+export function stepAvatar(step: StepJSON, activeNumber?: number) {
   if (isEmpty(step)) return undefined
   const { rule, probability, dest, normal } = step.jump
   // A paste may allocate new envelope IDs. Only the musical values matter.
@@ -41,12 +41,24 @@ export function stepAvatar(step: StepJSON) {
   for (let i = 0; i < content.length; i++) {
     hash = Math.imul(hash ^ content.charCodeAt(i), 16777619)
   }
-  const rows = avatarRows(hash)
+  // XOR permutes the 15 pattern bits without ever touching the palette.
+  // Every frame goes through the same mirroring and center checks as idle.
+  const frames =
+    activeNumber === undefined
+      ? undefined
+      : Array.from({ length: 4 }, (_, phase) =>
+          avatarPath(hash ^ Math.imul(activeNumber * 4 + phase, 0x9e3779b1)),
+        )
+  return { path: avatarPath(hash), color: hash >>> 29, frames }
+}
+
+function avatarPath(seed: number) {
+  const rows = avatarRows(seed)
   let path = ""
   for (const [y, row] of rows.entries()) {
     for (let x = 0; x < 5; x++) {
       if (row & (1 << x)) path += `M${x} ${y}h1v1h-1Z`
     }
   }
-  return { path, color: hash >>> 29 }
+  return path
 }

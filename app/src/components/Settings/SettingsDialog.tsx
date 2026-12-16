@@ -9,7 +9,7 @@ import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
 import {
-  useAvatarDance,
+  useAvatarAnimation,
   useSettings,
   useStepAvatars,
 } from "../../hooks/useSettings"
@@ -116,7 +116,7 @@ const GeneralSettings: FC = () => {
 const ThemeSettings: FC = () => {
   const { themeChoice, setThemeChoice } = useSettings()
   const [avatars, setAvatars] = useStepAvatars()
-  const [dance, setDance] = useAvatarDance()
+  const [animate, setAnimation] = useAvatarAnimation()
   const localized = useLocalization()
   const { mode } = themeChoice
 
@@ -175,10 +175,10 @@ const ThemeSettings: FC = () => {
         onChange={setAvatars}
       />
       <Checkbox
-        label={localized["sequencer-avatar-dance"]}
-        checked={dance}
+        label={localized["sequencer-avatar-animate"]}
+        checked={animate}
         disabled={!avatars}
-        onChange={setDance}
+        onChange={setAnimation}
       />
     </div>
   )

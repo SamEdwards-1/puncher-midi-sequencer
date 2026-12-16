@@ -7,7 +7,9 @@ order: 5
 
 ## Select a step {#select-a-step}
 
-Turn on **Step avatars** below the scale keyboard or in **Settings → Theme**. Each nonempty step gets a pixel pattern and a theme color based on its contents. Turn on **Dance** below it to animate the sounding step. Both options start off. Reduced motion keeps avatars still.
+Turn on **Step avatars** below the scale keyboard or in **Settings → Theme**. Each nonempty step gets a pixel pattern and a theme color based on its contents. Turn on **Animate** below it to vary the pattern with the playing step’s number and timing while keeping its color. Both options start off. Reduced motion keeps avatars still.
+
+A dashed outline pairs the anchor and destination just before a jump. Both badges fill in when it lands and stay filled for that step.
 
 Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
 

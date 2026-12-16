@@ -133,17 +133,19 @@
   /* --step-number-size tracks the step font (0.6–0.85rem) on a 0.9–1.1rem scale. */
   .ds-step-avatar { position: absolute; pointer-events: none; width: 32%; height: 52%; right: 13%; }
   .ds-step:has(.ds-step-jump) .ds-step-avatar { height: 34%; }
-  @media (prefers-reduced-motion: no-preference) {
-    .ds-step[data-playing="true"] .ds-step-avatar[data-dance] {
-      transform-origin: 50% 85%;
-      animation: step-dance 1s ease-in-out var(--dance-delay, 0s) paused both;
-    }
-    @keyframes step-dance {
-      0%, 100% { transform: none; }
-      8%, 55% { transform: scale(1.14, 0.8); }
-      28% { transform: translate(-9%, -19%) rotate(-14deg) scale(0.96, 1.06); }
-      76% { transform: translate(9%, -19%) rotate(14deg) scale(0.96, 1.06); }
-    }
+  .ds-step [data-jump-phase] {
+    z-index: 1;
+    border-radius: 3px;
+    outline: 1px solid currentColor;
+    outline-offset: 1px;
+    background: var(--midiseq-background);
+    box-shadow: 0 0 6px 1px currentColor;
+  }
+  .ds-step [data-jump-phase="pending"] { outline-style: dashed; }
+  .ds-step [data-jump-phase="landed"] {
+    background: var(--midiseq-fg);
+    color: var(--midiseq-background) !important;
+    outline-color: var(--midiseq-fg);
   }
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }

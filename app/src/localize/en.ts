@@ -681,7 +681,7 @@ const en = {
   "sequencer-accent-amount-hint":
     "How far an accent moves a note's velocity, up or down.",
   "sequencer-step-avatars": "Step avatars",
-  "sequencer-avatar-dance": "Dance",
+  "sequencer-avatar-animate": "Animate",
   "sequencer-theme-mode": "Mode",
   "sequencer-theme-mode-light": "Light",
   "sequencer-theme-mode-dark": "Dark",

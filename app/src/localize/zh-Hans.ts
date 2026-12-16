@@ -645,7 +645,7 @@ const zhHans: Translation = {
     "按住 H、Y、F、T 时分别保持、同步、翻转和移调。如果妨碍屏幕阅读器或语音输入，请关闭。",
   "sequencer-accent-amount-hint": "重音使音符力度升高或降低的幅度。",
   "sequencer-step-avatars": "步进头像",
-  "sequencer-avatar-dance": "跳舞",
+  "sequencer-avatar-animate": "动画",
   "sequencer-theme-mode": "模式",
   "sequencer-theme-mode-light": "浅色",
   "sequencer-theme-mode-dark": "深色",

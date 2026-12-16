@@ -50,10 +50,13 @@ export function VoiceBadge({
   )
 }
 
+type JumpPhase = "pending" | "landed"
+
 export interface StepPadProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   step: number
   avatar?: { path: string; color: number }
-  dance?: boolean
+  jumpSourcePhase?: JumpPhase
+  jumpDestinationPhases?: readonly (JumpPhase | undefined)[]
   state?: "note" | "normal" | "rest" | "skip"
   hasNotes?: boolean
   /**
@@ -99,7 +102,8 @@ export const jumpLetter = (color: number) =>
 export function StepPad({
   step,
   avatar,
-  dance,
+  jumpSourcePhase,
+  jumpDestinationPhases,
   state = "note",
   hasNotes = true,
   selected,
@@ -123,10 +127,14 @@ export function StepPad({
       ? []
       : typeof jumpDestination === "number"
         ? [jumpDestination]
-        : jumpDestination.slice(0, MAX_DESTINATIONS)
-  )
-    .slice()
-    .reverse()
+        : jumpDestination
+  ).map((color, index) => ({ color, phase: jumpDestinationPhases?.[index] }))
+  // A live route must remain visible even in a crowded destination.
+  if (destinations.length > MAX_DESTINATIONS) {
+    destinations.sort((a, b) => Number(!!b.phase) - Number(!!a.phase))
+    destinations.length = MAX_DESTINATIONS
+  }
+  destinations.reverse()
   const active = playing && state !== "skip"
   const normal = state === "note" || state === "normal"
   const position =
@@ -161,7 +169,6 @@ export function StepPad({
           viewBox="0 0 5 5"
           shapeRendering="crispEdges"
           fill={`var(--midiseq-jump-${avatar.color})`}
-          data-dance={dance || undefined}
         >
           <path d={avatar.path} />
         </svg>
@@ -201,6 +208,7 @@ export function StepPad({
       {jumpSource !== undefined && (
         <span
           className="ds-step-jump-source"
+          data-jump-phase={jumpSourcePhase}
           aria-hidden="true"
           style={{ color: `var(--midiseq-jump-${jumpSource})` }}
         >
@@ -210,11 +218,12 @@ export function StepPad({
       )}
       {destinations.length > 0 && (
         <span className="ds-step-jump-destinations" aria-hidden="true">
-          {destinations.map((color, place) => (
+          {destinations.map(({ color, phase }, place) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a place in the row is its identity
               key={place}
               className="ds-step-jump-tag"
+              data-jump-phase={phase}
               style={{ color: `var(--midiseq-jump-${color})` }}
             >
               <span className="ds-step-jump-letter">{jumpLetter(color)}</span>

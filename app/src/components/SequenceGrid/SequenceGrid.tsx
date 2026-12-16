@@ -29,7 +29,7 @@ import {
   useSelectThrough,
   useStepSelection,
 } from "../../hooks/useSequencerView"
-import { useAvatarDance, useStepAvatars } from "../../hooks/useSettings"
+import { useAvatarAnimation, useStepAvatars } from "../../hooks/useSettings"
 import { useStepMidiDrag } from "../../hooks/useStepMidiDrag"
 import { useStores } from "../../hooks/useStores"
 import {
@@ -348,7 +348,7 @@ export const SequenceGrid: FC<{
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
   const [avatars, setAvatars] = useStepAvatars()
-  const [dance, setDance] = useAvatarDance()
+  const [animate, setAnimation] = useAvatarAnimation()
   const [preview, setPreview] = usePreviewOnClick()
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
@@ -416,16 +416,21 @@ export const SequenceGrid: FC<{
     )
   }, [sequencerStore])
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
+  const animateShapes = animate && !reduced
   const tiles = useMemo(() => {
     if (!avatars) return []
-    return marks.map(({ content }) => {
+    return marks.map(({ content }, index) => {
       try {
-        return stepAvatar(JSON.parse(content))
+        return stepAvatar(
+          JSON.parse(content),
+          animateShapes ? index + 1 : undefined,
+        )
       } catch {
         return null
       }
     })
-  }, [marks, avatars])
+  }, [marks, avatars, animateShapes])
   const failed = tiles.includes(null)
   useEffect(() => {
     if (failed)
@@ -436,7 +441,19 @@ export const SequenceGrid: FC<{
   }, [failed])
 
   // what a step's mark says it draws
-  const drawn = (mark: StepMark) => ({
+  const pending = useMobxGetter(player, "upcomingJump")
+  const landed = useMobxGetter(player, "landedJump")
+  const phase = (from: number, to: number) =>
+    pending?.from === from && pending.to === to
+      ? ("pending" as const)
+      : landed?.from === from && landed.to === to
+        ? ("landed" as const)
+        : undefined
+  const drawn = (mark: StepMark, index: number) => ({
+    cues: {
+      jumpSourcePhase: mark.source ? phase(index, mark.source.to) : undefined,
+      jumpDestinationPhases: mark.dests.map((jump) => phase(jump.from, index)),
+    },
     source: mark.source?.colour,
     // every jump's colour that leads here, in the order they go
     dests: mark.dests.map((jump) => jump.colour),
@@ -859,7 +876,10 @@ export const SequenceGrid: FC<{
   const STEP_NAV =
     "flex w-6 flex-none items-center justify-center self-stretch border-0 bg-transparent p-0 text-fg-secondary hover:text-fg disabled:opacity-40"
   const toolbarStep = (() => {
-    const { source, dests, autoRest, state, hasNotes } = drawn(marks[shownStep])
+    const { cues, source, dests, autoRest, state, hasNotes } = drawn(
+      marks[shownStep],
+      shownStep,
+    )
     return (
       <div className="flex items-stretch gap-0.5" data-toolbar-step-nav>
         <button
@@ -879,6 +899,7 @@ export const SequenceGrid: FC<{
           playing={!isPlaying && auditioned === shownStep}
           recordingTarget={isRecording && target === shownStep}
           playbackIndicator={<StepArc />}
+          {...cues}
           jumpSource={source}
           jumpDestination={dests.length > 0 ? dests : undefined}
           autoRest={autoRest}
@@ -1084,9 +1105,8 @@ export const SequenceGrid: FC<{
               }}
             >
               {Array.from({ length: stepCount(size) }, (_, index) => {
-                const { source, dests, autoRest, state, hasNotes } = drawn(
-                  marks[index],
-                )
+                const { cues, source, dests, autoRest, state, hasNotes } =
+                  drawn(marks[index], index)
                 const active = playing === index
                 const arrival = arrivals.get(index)
                 const bounce =
@@ -1106,14 +1126,13 @@ export const SequenceGrid: FC<{
                     key={index}
                     step={index + 1}
                     avatar={tiles[index] ?? undefined}
-                    dance={dance}
                     state={state}
                     hasNotes={hasNotes}
                     selected={grouped.has(index)}
                     playing={active}
                     recordingTarget={isRecording && target === index}
                     playbackIndicator={
-                      <StepArc dance={dance && !!tiles[index]} />
+                      <StepArc frames={tiles[index]?.frames} />
                     }
                     fluid
                     aria-label={stepName(
@@ -1138,6 +1157,7 @@ export const SequenceGrid: FC<{
                     data-selected={grouped.has(index)}
                     data-step-index={index}
                     data-target={isRecording && target === index}
+                    {...cues}
                     jumpSource={source}
                     jumpDestination={dests.length > 0 ? dests : undefined}
                     autoRest={autoRest}
@@ -1247,18 +1267,18 @@ export const SequenceGrid: FC<{
                       }
                     />
                   </Tooltip>
-                  <Tooltip content={localized["sequencer-avatar-dance"]}>
+                  <Tooltip content={localized["sequencer-avatar-animate"]}>
                     <Checkbox
-                      checked={dance}
+                      checked={animate}
                       disabled={!avatars}
-                      onChange={setDance}
+                      onChange={setAnimation}
                       label={
                         <>
                           <span className="@[6rem]:hidden">
                             <MusicNoteIcon size={16} />
                           </span>
                           <span className="sr-only @[6rem]:not-sr-only">
-                            {localized["sequencer-avatar-dance"]}
+                            {localized["sequencer-avatar-animate"]}
                           </span>
                         </>
                       }

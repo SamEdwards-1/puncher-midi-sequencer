@@ -622,24 +622,24 @@ describe("the settings dialog", () => {
       }
     })
 
-    it("keeps Dance separate and disabled while avatars are hidden", async () => {
+    it("keeps Animate separate and disabled while avatars are hidden", async () => {
       const dialog = await themeTab()
       const grid = within(screen.getByRole("region", { name: "Grid" }))
       const option = { name: "Step avatars" }
       const shortcut = grid.getByRole("checkbox", option)
       const setting = dialog.getByRole("checkbox", option)
-      const dance = grid.getByRole("checkbox", { name: "Dance" })
+      const animate = grid.getByRole("checkbox", { name: "Animate" })
       expect(shortcut).not.toBeChecked()
-      expect(dance).toBeDisabled()
+      expect(animate).toBeDisabled()
       fireEvent.click(shortcut)
       expect(setting).toBeChecked()
-      expect(dance).not.toBeChecked()
-      fireEvent.click(dance)
-      expect(dialog.getByRole("checkbox", { name: "Dance" })).toBeChecked()
+      expect(animate).not.toBeChecked()
+      fireEvent.click(animate)
+      expect(dialog.getByRole("checkbox", { name: "Animate" })).toBeChecked()
       expect(localStorage.getItem("midiseq.avatarDance")).toBe("true")
       fireEvent.click(setting)
       expect(shortcut).not.toBeChecked()
-      expect(dance).toBeDisabled()
+      expect(animate).toBeDisabled()
       expect(document.querySelector(".ds-step-avatar")).toBeNull()
     })
 

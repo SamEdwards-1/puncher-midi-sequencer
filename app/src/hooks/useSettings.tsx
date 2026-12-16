@@ -40,8 +40,8 @@ const themeStorageAtom = atomWithStorage<unknown>(
 // settings object saved before it existed needs no migration.
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
 const avatarsAtom = atomWithStorage("midiseq.stepAvatars", false)
-const danceAtom = atomWithStorage("midiseq.avatarDance", false)
-export const useAvatarDance = () => useAtom(danceAtom)
+const animateAtom = atomWithStorage("midiseq.avatarDance", false)
+export const useAvatarAnimation = () => useAtom(animateAtom)
 export const useStepAvatars = () => useAtom(avatarsAtom)
 
 // focused atoms

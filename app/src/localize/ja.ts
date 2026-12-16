@@ -675,7 +675,7 @@ const ja: Translation = {
   "sequencer-accent-amount-hint":
     "アクセントでノートのベロシティを上げ下げする量です。",
   "sequencer-step-avatars": "ステップのアバター",
-  "sequencer-avatar-dance": "ダンス",
+  "sequencer-avatar-animate": "アニメーション",
   "sequencer-theme-mode": "モード",
   "sequencer-theme-mode-light": "ライト",
   "sequencer-theme-mode-dark": "ダーク",

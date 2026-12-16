@@ -668,7 +668,7 @@ const ko: Translation = {
   "sequencer-accent-amount-hint":
     "악센트가 노트의 벨로시티를 올리거나 내리는 정도입니다.",
   "sequencer-step-avatars": "스텝 아바타",
-  "sequencer-avatar-dance": "춤",
+  "sequencer-avatar-animate": "애니메이션",
   "sequencer-theme-mode": "모드",
   "sequencer-theme-mode-light": "라이트",
   "sequencer-theme-mode-dark": "다크",
