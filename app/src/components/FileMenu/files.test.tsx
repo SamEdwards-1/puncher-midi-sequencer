@@ -18,7 +18,11 @@ import {
 } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AutoSaveService } from "../../services/AutoSaveService"
-import { FileService } from "../../services/FileService"
+import {
+  FileService,
+  MIDI_FILE,
+  PATTERNS_FILE,
+} from "../../services/FileService"
 import RootStore from "../../stores/RootStore"
 import { choose } from "../../test/combobox"
 import { ManualTicker } from "../../test/fakes"
@@ -272,6 +276,25 @@ const recordingPickers = (opened = "") => {
     }),
   }
 }
+
+it("shares the remembered folder across Open and Import without Save as redirecting it", async () => {
+  const cancel = async (_options?: unknown): Promise<never> => {
+    throw new DOMException("Cancelled", "AbortError")
+  }
+  const showOpenFilePicker = vi.fn(cancel)
+  const showSaveFilePicker = vi.fn(cancel)
+  const service = () =>
+    new FileService({ showOpenFilePicker, showSaveFilePicker })
+  await service().open()
+  await service().saveAs("", "test.midiseq.json")
+  await service().openCopy(PATTERNS_FILE)
+  await service().pickFile(MIDI_FILE)
+  const ids = showOpenFilePicker.mock.calls.map(
+    ([options]) => (options as { id?: string }).id,
+  )
+  expect(ids).toEqual(["midiseq-open", "midiseq-open", "midiseq-open"])
+  expect(showSaveFilePicker.mock.calls[0][0]).not.toHaveProperty("id", ids[0])
+})
 
 describe("saving everything", () => {
   it("adds one word to the current filename only for Save as and keeps the patch name", async () => {

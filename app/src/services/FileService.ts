@@ -99,6 +99,13 @@ const pickerOptions = (kind: FileKind) => ({
   ],
 })
 
+// The browser remembers the last directory per picker ID. Share it across
+// patch, pattern and MIDI reads, independently of Save and Export.
+const openPickerOptions = (kind: FileKind) => ({
+  ...pickerOptions(kind),
+  id: "midiseq-open",
+})
+
 // A file picked, with nothing read from it yet, and its handle where the
 // browser gives one, to open it again later.
 export interface PickedFile {
@@ -237,7 +244,7 @@ export class FileService {
     }
     try {
       const [handle] = await this.pickers.showOpenFilePicker(
-        pickerOptions(kind),
+        openPickerOptions(kind),
       )
       return { file: await handle.getFile(), handle }
     } catch (error) {
@@ -254,7 +261,7 @@ export class FileService {
     }
     try {
       const [handle] = await this.pickers.showOpenFilePicker(
-        pickerOptions(kind),
+        openPickerOptions(kind),
       )
       const file = await handle.getFile()
       return { name: file.name, text: await file.text(), handle }
