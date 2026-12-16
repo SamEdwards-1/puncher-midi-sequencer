@@ -1,4 +1,4 @@
-import { createDefaultPatch, setStepNotes } from "@midiseq/core"
+import { createDefaultPatch, setScale, setStepNotes } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { Provider } from "jotai"
 import { describe, expect, it, vi } from "vitest"
@@ -35,6 +35,112 @@ const button = (name: string) =>
 const choose = (name: string) => fireEvent.click(button(name))
 
 describe("Radar step view", () => {
+  it("uses distinct notes from the step or sequence as the wheel reference without assuming seven notes", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setStepNotes(
+        root.sequencerStore.patch,
+        0,
+        [60, 64, 67, 72],
+      )
+    })
+    const before = root.sequencerStore.patch
+    choose("Radar")
+    choose("Scale wheel")
+    const outer = within(screen.getByRole("group", { name: "Outer ring" }))
+    fireEvent.click(outer.getByRole("button", { name: "Step 01" }))
+    expect(screen.getByTestId("wheel-source")).toHaveTextContent("C E G")
+    fireEvent.click(outer.getByRole("button", { name: "Sequence" }))
+    expect(screen.getByTestId("wheel-source")).toHaveTextContent("C E G A")
+    expect(root.sequencerStore.patch).toBe(before)
+  })
+  it("compares neighboring scales without overwriting a chord or changing the patch until applied", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setScale(root.sequencerStore.patch, {
+        tonic: 0,
+        name: "major",
+        steps: [0, 2, 4, 5, 7, 9, 11],
+        fit: "down",
+      })
+    })
+    const before = root.sequencerStore.patch
+    choose("Radar")
+    choose("Scale wheel")
+    choose("Scale tonic G")
+    expect(screen.getByText("C D E G A B")).toBeInTheDocument()
+    expect(screen.getByText("− F")).toBeInTheDocument()
+    expect(screen.getByText("+ F#")).toBeInTheDocument()
+    expect(root.sequencerStore.patch).toBe(before)
+    choose("Use for sequence")
+    expect(root.sequencerStore.patch).toEqual(
+      setScale(before, {
+        tonic: 7,
+        name: "major",
+        steps: [0, 2, 4, 5, 7, 9, 11],
+        fit: "down",
+      }),
+    )
+    act(() => root.history.undo())
+    expect(root.sequencerStore.patch).toEqual(before)
+  })
+  it("can move one note by a semitone even when both chords score zero tension", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setStepNotes(
+        root.sequencerStore.patch,
+        0,
+        [60, 64, 67],
+      )
+    })
+    const before = root.sequencerStore.patch
+    choose("Radar")
+    choose("Voice leading")
+    choose("Tension")
+    choose("E4 → D#4 · Cm")
+    expect(root.sequencerStore.patch).toBe(before)
+    expect(pad(0)).toHaveAccessibleName(/Cm$/)
+    choose("D#4 → E4 · C")
+    expect(button("Apply to step")).toBeDisabled()
+    choose("E4 → D#4 · Cm")
+    choose("Apply to step")
+    expect(root.sequencerStore.patch.steps[0].notes).toEqual([60, 63, 67])
+  })
+  it("auditions a revoicing without writing it and applies only that step as one undo", () => {
+    const root = setup()
+    const before = root.sequencerStore.patch
+    choose("Radar")
+    choose("Voice leading")
+    fireEvent.click(pad(1))
+    choose("Movement up")
+    expect(root.sequencerStore.patch).toBe(before)
+    const preview = vi.spyOn(root.player, "previewStep")
+    choose("Hear change")
+    const draft = preview.mock.calls.at(-1)?.[1]
+    expect(draft?.steps[1].notes).not.toEqual(before.steps[1].notes)
+    choose("Apply to step")
+    expect(root.sequencerStore.patch).toEqual(draft)
+    expect(root.sequencerStore.patch.voices).toEqual(before.voices)
+    expect(root.sequencerStore.patch.steps[0]).toEqual(before.steps[0])
+    act(() => root.history.undo())
+    expect(root.sequencerStore.patch).toEqual(before)
+  })
+  it("can change tension after a gap and drops the draft on cancel or selection change", () => {
+    const root = setup()
+    const before = root.sequencerStore.patch
+    choose("Radar")
+    choose("Voice leading")
+    choose("Tension")
+    choose("Tension up")
+    expect(button("Apply to step")).toBeEnabled()
+    choose("Cancel")
+    expect(button("Apply to step")).toBeDisabled()
+    choose("Tension up")
+    fireEvent.click(pad(1))
+    fireEvent.click(pad(0))
+    expect(button("Apply to step")).toBeDisabled()
+    expect(root.sequencerStore.patch).toBe(before)
+  })
   it("still hears the second step when a ticker stall shifts the first preview", () => {
     const root = setup()
     act(() => {

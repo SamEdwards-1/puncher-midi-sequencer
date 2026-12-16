@@ -1,4 +1,4 @@
-import { chordOfNotes, gridWidth, stepCount } from "@midiseq/core"
+import { chordOfNotes, gridWidth, PatchJSON, stepCount } from "@midiseq/core"
 import { ReactNode, RefObject, useEffect, useMemo, useRef } from "react"
 import { usePatch } from "../../../hooks/usePatch"
 import { useStores } from "../../../hooks/useStores"
@@ -6,11 +6,14 @@ import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Choices } from "../../Strip/Strip"
 import { IntervalDetail, IntervalRadar, sameIntervals } from "./IntervalRadar"
 import { intervalScale } from "./intervals"
+import { MorphPanel } from "./MorphPanel"
 import { MotionDetail, MotionRadar } from "./MotionRadar"
 import { PitchDetail, PitchRadar } from "./PitchRadar"
+import { ScaleWheel } from "./ScaleWheel"
+import { useMorph } from "./useMorph"
 import "./radar.css"
 
-export type Lens = "pitch" | "interval" | "motion"
+export type Lens = "pitch" | "interval" | "motion" | "scale"
 
 export interface RadarContent {
   name: string
@@ -35,7 +38,11 @@ interface Props {
 // Preview a pair using the current patch as a candidate. The candidate route
 // produces a preview synchronously, so we can recognize it if another step,
 // Stop or the transport takes over before the second note is due.
-function useHearChange(selected: number, enabled: boolean) {
+function useHearChange(
+  selected: number,
+  enabled: boolean,
+  candidate: PatchJSON,
+) {
   const { player, recorder, sequencerStore } = useStores()
   const patch = usePatch()
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -53,18 +60,17 @@ function useHearChange(selected: number, enabled: boolean) {
         player.stopPreview()
       owned.current = undefined
     }
-  }, [enabled, selected, patch, player])
+  }, [enabled, selected, patch, player, candidate])
   if (!enabled) return null
-  return () => {
+  return (single = false) => {
     if (player.isPlaying || recorder.isRecording) return
     clearTimeout(timer.current)
-    player.previewStep(
-      (selected + stepCount(patch.size) - 1) % stepCount(patch.size),
-      patch,
-    )
+    const previous =
+      (selected + stepCount(patch.size) - 1) % stepCount(patch.size)
+    player.previewStep(single ? selected : previous, candidate)
     const first = player.preview
     owned.current = first?.request
-    if (!first) return
+    if (!first || single) return
     const advance = () => {
       const preview = player.preview
       if (
@@ -80,7 +86,7 @@ function useHearChange(selected: number, enabled: boolean) {
         timer.current = setTimeout(advance, Math.ceil(remaining))
         return
       }
-      player.previewStep(selected, patch)
+      player.previewStep(selected, candidate)
       owned.current = player.preview?.request
     }
     timer.current = setTimeout(advance, first.msPerBeat * first.lengthBeats)
@@ -103,17 +109,12 @@ export function RadarView({
   const localized = useLocalization()
   const format = useFormat()
   const patch = usePatch()
-  const steps = useMemo(
-    () =>
-      patch.steps
-        .slice(0, stepCount(patch.size))
-        .map((step) => (step.state === "normal" ? step.notes : [])),
-    [patch.steps, patch.size],
-  )
+  const editor = useMorph(patch, selected, lens === "motion", busy)
+  const { steps } = editor
   const previous = steps[(selected + steps.length - 1) % steps.length]
   const notes = steps[selected]
   const scale = patch.scale
-  const onHear = useHearChange(selected, lens === "motion" && !busy)
+  const onHear = useHearChange(selected, editor.active, editor.candidate)
   const columns = gridWidth(patch.size)
   const rings = useMemo(
     () => (lens === "interval" ? intervalScale(steps) : 1),
@@ -145,10 +146,24 @@ export function RadarView({
             { value: "pitch", text: localized["sequencer-radar-pitch"] },
             { value: "interval", text: localized["sequencer-radar-interval"] },
             { value: "motion", text: localized["sequencer-radar-motion"] },
+            { value: "scale", text: localized["wheel-title"] },
           ]}
         />
       </div>
-      <div className="radar-layout">
+      {lens === "scale" && (
+        <ScaleWheel
+          key={JSON.stringify(scale)}
+          scale={scale}
+          steps={steps}
+          selected={selected}
+          busy={busy}
+          fifths={fifths}
+          onFifths={onFifths}
+        />
+      )}
+      <div
+        className={lens === "scale" ? "wheel-grid mt-panel" : "radar-layout"}
+      >
         <div
           ref={grid}
           dir="ltr"
@@ -164,6 +179,7 @@ export function RadarView({
         >
           {lens === "motion" ? (
             <MotionRadar
+              editor={editor}
               steps={steps}
               pageStep={pageStep}
               selected={selected}
@@ -175,36 +191,45 @@ export function RadarView({
             steps.map((_, i) => pad(i))
           )}
         </div>
-        <div className="radar-detail">
-          {lens === "motion" ? (
-            <MotionDetail steps={steps} selected={selected} onHear={onHear} />
-          ) : (
-            <>
-              <div className="mb-strip flex items-center gap-strip">
-                <span className="text-small text-fg-secondary">
-                  {format("sequencer-step-number", {
-                    step: String(selected + 1).padStart(2, "0"),
-                  })}
-                </span>
-                <strong className="text-lg" dir="auto">
-                  {chordOfNotes(notes)?.name ??
-                    localized["sequencer-step-chord-none"]}
-                </strong>
-              </div>
-              {lens === "pitch" ? (
-                <PitchDetail
-                  notes={notes}
-                  scale={scale}
-                  fifths={fifths}
-                  onFifths={onFifths}
-                  previous={previous}
+        {lens !== "scale" && (
+          <div className="radar-detail">
+            {lens === "motion" ? (
+              <>
+                <MorphPanel
+                  editor={editor}
+                  selected={selected}
+                  onHear={onHear}
                 />
-              ) : (
-                <IntervalDetail selected={selected} steps={steps} />
-              )}
-            </>
-          )}
-        </div>
+                <MotionDetail steps={steps} selected={selected} />
+              </>
+            ) : (
+              <>
+                <div className="mb-strip flex items-center gap-strip">
+                  <span className="text-small text-fg-secondary">
+                    {format("sequencer-step-number", {
+                      step: String(selected + 1).padStart(2, "0"),
+                    })}
+                  </span>
+                  <strong className="text-lg" dir="auto">
+                    {chordOfNotes(notes)?.name ??
+                      localized["sequencer-step-chord-none"]}
+                  </strong>
+                </div>
+                {lens === "pitch" ? (
+                  <PitchDetail
+                    notes={notes}
+                    scale={scale}
+                    fifths={fifths}
+                    onFifths={onFifths}
+                    previous={previous}
+                  />
+                ) : (
+                  <IntervalDetail selected={selected} steps={steps} />
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

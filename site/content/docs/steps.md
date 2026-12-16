@@ -25,6 +25,25 @@ Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pit
 
 The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
 
+### Compare scales with the Scale wheel
+
+Choose **Scale wheel** in Radar. The dashed outer ring starts with the sequence scale. Choose any other scale, **Step** for one chord, or **Sequence** for the distinct notes across all active steps. Octave doubles count once. Choosing **Chromatic** in a scale picker includes all twelve notes.
+
+The solid inner ring shows the scale you’re exploring. Choose a nearby scale, use its picker, or select a tonic on the rim. The lines between rings mark shared notes. **−** lists notes only in the outer ring and **+** lists notes only in the inner ring. For example, changing C major to G major keeps six notes and replaces F with F#.
+
+Nearby scales are ranked by how many notes you would replace, add or remove. A tie favors the same number of notes. For a step or sequence, scales that keep more of your notes come first. Each pitch set appears only once in the suggestions. The full picker still offers the different modes and names. Use **Use for sequence** to set the inner scale in one undoable change. Stored notes stay intact, and voices follow their usual scale fitting.
+
+### Shape a chord in Voice leading
+
+Stop playback and recording. Select a numbered step, then drag its point along the spoke or use **− / +**. The inner circle means zero. Small dots show available choices, and the number in the middle shows the selected value.
+
+- **Movement** changes the octave placement or inversion while keeping the same pitch classes. Drag inward for less travel from the previous step or outward for more. The options include inversions from the chord progression builder’s Smooth setting. Watch the next point too, since its starting chord has changed.
+- **Tension** changes intervals within the chord. Each distinct pitch-class pair contributes two points for a semitone or tritone, one for a whole tone and zero otherwise. Count inversions the same way, so a major seventh counts like a semitone. This score is a guide to interval content. Your key, register and the surrounding chords also affect what sounds tense. A step after a gap can still have a tension score.
+
+For a smaller edit, use **Move one note by a semitone**. Each row holds the other notes still. Try lowering E4 in C4 E4 G4. The result is C minor, and the tension score stays at zero. A blank side means the destination pitch is occupied or outside MIDI range.
+
+**Hear change** plays into the proposed chord. When there’s no comparison, use the numbered audition button to hear just that step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
+
 ## Select several steps {#select-several}
 
 Hold **Shift** and click a step to select every step from the selected one through it. Or drag a box around steps, starting from the space between or around them; a step itself can't start one, because dragging a step out of the browser exports it as MIDI. The editor keeps showing the first step selected.

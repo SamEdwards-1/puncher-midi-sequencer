@@ -14,6 +14,28 @@ const en = {
     "The sequence changed. Review the preview and import again.",
   "sequencer-preview-pending": "Preparing preview…",
   "sequencer-preview-unavailable": "Preview unavailable",
+  "morph-neighbors": "Move one note by a semitone",
+  "wheel-title": "Scale wheel",
+  "wheel-shared": "Shared notes",
+  "wheel-nearby": "Nearby scales",
+  "wheel-apply": "Use for sequence",
+  "wheel-outer": "Outer ring",
+  "wheel-inner": "Inner ring",
+  "wheel-hint":
+    "Pick a tonic on the rim. Counts show notes shared with the outer ring.",
+  "morph-movement": "Movement",
+  "morph-tension": "Tension",
+  "morph-voice":
+    "Drag a point or use − / + to change the voicing while keeping the same pitch classes.",
+  "morph-harmony":
+    "Drag a point or use − / + to change the intervals in this step.",
+  "morph-score":
+    "Each unique pitch-class pair scores 2 for a semitone or tritone, 1 for a whole tone, including inversions.",
+  "morph-rings":
+    "Points per ring · {count}. × marks an empty or inactive step.",
+  "morph-apply": "Apply to step",
+  "morph-busy": "Stop playback or recording to edit.",
+  "morph-none": "Choose a step with a movable point.",
   "motion-title": "Voice leading",
   "motion-grid-order": "Grid order · last step → first step",
   "motion-rings":
