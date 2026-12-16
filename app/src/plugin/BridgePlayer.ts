@@ -433,6 +433,12 @@ export class BridgePlayer implements Player {
   previewStep = (step: number, patch: PatchJSON | null = this.patch) => {
     if (patch === null || patch.steps[step] === undefined || this.isPlaying)
       return
+    // stepEvents runs its own engine from the start of the patch. Give it
+    // the host's current signature throughout, including the lead-in.
+    if (this.hostMeter !== null) {
+      const { numerator, denominator } = this.hostMeter
+      patch = { ...patch, signatures: [{ bar: 1, numerator, denominator }] }
+    }
     const lengthBeats = this.paceLength(
       patch,
       stepPace(patch, step as StepIndex),

@@ -16,9 +16,9 @@
  *   the position never runs backwards by more than a hair, so a snapshot
  *   that lands a little behind the extrapolation holds still instead of
  *   stuttering back.
- * - Extrapolation stops MAX_EXTRAPOLATION_MS after a snapshot arrived: if
- *   native goes quiet (the host stopped calling process, the page was
- *   throttled) the clock freezes rather than running on for ever.
+ * - Extrapolation stops MAX_EXTRAPOLATION_MS after the last audio block.
+ *   Idle snapshots of that block keep arriving with increasing age when
+ *   the host suspends processing.
  * - When the host reports a loop, a position reaching its end wraps to its
  *   start, so the clock doesn't read past the loop end for the snapshot or
  *   two before native's epoch tells of the wrap. Hosts that report no cycle
@@ -46,7 +46,6 @@ export class HostPosition {
   private anchor = 0
   // performance.now() when the anchor's position held (arrival minus age)
   private anchorAt = 0
-  private arrivedAt = 0
   private beatsPerMs = DEFAULT_TEMPO / 60000
   private moving = false
   private epoch = -1
@@ -60,7 +59,6 @@ export class HostPosition {
     this.epoch = snapshot.epoch
     this.anchor = snapshot.beat
     this.anchorAt = now - Math.max(0, snapshot.age)
-    this.arrivedAt = now
     this.moving = snapshot.playing
     this.cycle = snapshot.cycle
     if (snap) this.floor = Number.NEGATIVE_INFINITY
@@ -71,7 +69,7 @@ export class HostPosition {
     if (!this.moving) return this.anchor
     const span = Math.min(
       Math.max(0, now - this.anchorAt),
-      this.arrivedAt - this.anchorAt + MAX_EXTRAPOLATION_MS,
+      MAX_EXTRAPOLATION_MS,
     )
     let beat = this.anchor + span * this.beatsPerMs
     const { cycle } = this

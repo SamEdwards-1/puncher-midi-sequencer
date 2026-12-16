@@ -577,7 +577,36 @@ describe("host MIDI through the bridge (#428)", () => {
     expect(store.sequencerStore.patch.steps[0].notes).toEqual([69])
   })
 
-  it("keeps a take armed across the editor closing: notes played while closed land once it reopens", async () => {
+  it("auditions every quarter of a host bar when it is longer than the patch bar", async () => {
+    const patch = createDefaultPatch()
+    patch.pace = "1bar"
+    patch.voices[0].pace = "4th"
+    patch.steps[0].notes = [60]
+    const bridge = synchronous(patch)
+    store = new PluginStore(await connected(bridge), { storage: null })
+    store.init()
+    bridge.push({
+      type: "transport",
+      epoch: 0,
+      playing: false,
+      paused: false,
+      step: null,
+      beat: 0,
+      meter: { numerator: 5, denominator: 4, anchor: 0, bar: 1 },
+    })
+
+    store.player.previewStep(0)
+
+    const [sent] = previewsSent(bridge)
+    expect(sent).toMatchObject({ lengthBeats: 5 })
+    const events = sent?.type === "previewStep" ? sent.events : []
+    expect(
+      events.filter((e) => e.type === "noteOn").map((e) => e.beat),
+    ).toEqual([0, 1, 2, 3, 4])
+    expect(store.sequencerStore.patch.signatures).toBeUndefined()
+  })
+
+  it("keeps a take armed when reopening while the host runs and records held input", async () => {
     const bridge = synchronous(createDefaultPatch())
     store = new PluginStore(await connected(bridge), { storage: null })
     store.init()
@@ -596,6 +625,18 @@ describe("host MIDI through the bridge (#428)", () => {
     store.init()
     await new Promise((resolve) => setTimeout(resolve, 0))
 
+    // #472: the host keeps playing but the armed sequence stays silent.
+    bridge.push({
+      type: "transport",
+      epoch: 1,
+      host: true,
+      playing: false,
+      paused: false,
+      step: null,
+      beat: 12,
+    })
+    expect(store.player.hostPlaying).toBe(true)
+    expect(bridge.recording.armed).toBe(true)
     expect(store.recorder.isRecording).toBe(true)
     expect(store.sequencerStore.patch.steps[2].notes).toEqual([67])
     const last = sentPatches(bridge).at(-1)
