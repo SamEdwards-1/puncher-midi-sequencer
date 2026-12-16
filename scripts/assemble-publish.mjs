@@ -6,9 +6,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const docs = join(root, "site", "out")
 const editor = join(root, "app", "dist")
 const output = join(root, "dist", "publish")
+const license = join(root, "LICENSE")
 
-for (const path of [docs, editor]) {
-  if (!existsSync(path)) throw new Error(`Missing build output: ${path}`)
+for (const path of [docs, editor, license]) {
+  if (!existsSync(path)) throw new Error(`Missing publish input: ${path}`)
 }
 
 // Keep the cleanup scoped to this repository's generated publish directory.
@@ -22,4 +23,10 @@ cpSync(editor, join(output, "edit"), {
   recursive: true,
   filter: (path) => !path.endsWith(".map"),
 })
+// The project's own licence goes out with every release, at the root and beside
+// the editor's THIRD-PARTY-NOTICES.txt, which it refers to. It gets .txt here so
+// that it is served as text rather than downloaded.
+for (const dir of [output, join(output, "edit")]) {
+  cpSync(license, join(dir, "LICENSE.txt"))
+}
 console.log(`Static site ready: ${output}`)

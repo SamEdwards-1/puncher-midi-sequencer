@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "description": "Browser MIDI step sequencer with jumps and decoupled voices, built to work alongside Signal.",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "build:wasm": "node scripts/build-engine-wasm.mjs",
     "test:wasm": "node scripts/build-engine-wasm.mjs && pnpm --dir packages/core test:wasm",

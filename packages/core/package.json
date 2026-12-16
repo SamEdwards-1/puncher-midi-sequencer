@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "midiseq sequencer domain entities, engine, and file format",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "build": "node ../../scripts/build-engine-wasm.mjs",
