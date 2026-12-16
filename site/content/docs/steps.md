@@ -13,6 +13,18 @@ Audition step also makes the editor follow playback. Turn it off to keep a parti
 
 ![Filled steps contain material; colored pairs mark jumps. Step 8 is selected.](/screenshots/grid.png)
 
+## Read the notes with Radar {#radar}
+
+Use **Grid / Radar** beside **Audition step** to switch views. Grid is the default; Radar remembers your last lens during the session. Switching keeps your selection, edits, playback and undo history. Select a numbered step to inspect it in the detail and edit its notes in the usual editor. On small screens the detail sits below the chart.
+
+- **Pitch classes** places C at the top and connects the notes clockwise. Choose **Chromatic / Fifths** for semitone or perfect-fifth order. Octave doubles share a point; one pitch is a dot and two form a line. An extra ring marks the chord root. A slash and color mark notes outside the selected scale; without a scale there are no exceptions. The detail names notes shared with the previous step and any scale exceptions.
+- **Intervals** counts pairs of distinct pitch classes on six axes, from 1 to 6 semitones. Each pair uses the shorter distance: a perfect fifth counts as 5, alongside a perfect fourth. Octave doubles add no pairs, and each tritone counts once. Select a count to read its exact note pairs. An equals sign marks steps with the same six counts; **Dm7** and **Am7** match even though their roots differ. Equal counts do not identify a unique chord. Empty and single-pitch steps have no pairs and do not match.
+- **Voice leading** compares adjacent steps in **grid order**, regardless of jumps or playback direction. The first step compares with the last across the active size. Notes are sorted low to high and paired by rank, keeping octave doubles. Longer spokes mean more total semitone movement; the detail shows held notes and each rise or fall. Rests, skips, missing notes and unequal note counts break the trace rather than implying zero movement. Larger sequences have pages of up to 16 selectable steps; comparisons continue across page boundaries.
+
+Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pitch classes marks G# outside the scale and shows F and C in common. Voice leading shows two held notes and descents of one and two semitones, totaling three. **Hear change** previews the previous and selected stored voicings through the actual player, with the usual voice patterns and note limits; it is available for valid comparisons. **Audition step** also works in Radar.
+
+The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
+
 ## Select several steps {#select-several}
 
 Hold **Shift** and click a step to select every step from the selected one through it. Or drag a box around steps, starting from the space between or around them; a step itself can't start one, because dragging a step out of the browser exports it as MIDI. The editor keeps showing the first step selected.
