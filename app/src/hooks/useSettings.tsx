@@ -2,6 +2,7 @@ import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import { atomWithStorage } from "jotai/utils"
 import { focusAtom } from "jotai-optics"
 import { Language } from "../localize/useLocalization"
+import { track } from "../services/analytics"
 import {
   DEFAULT_THEME_CHOICE,
   ThemeChoice,
@@ -41,8 +42,32 @@ const themeStorageAtom = atomWithStorage<unknown>(
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
 const avatarsAtom = atomWithStorage("midiseq.stepAvatars", false)
 const animateAtom = atomWithStorage("midiseq.avatarDance", false)
-export const useAvatarAnimation = () => useAtom(animateAtom)
-export const useStepAvatars = () => useAtom(avatarsAtom)
+
+// Both the grid and Settings write through these callbacks. Restoring
+// preferences or hiding a checked Animate control is not a user toggle.
+export function useAvatarAnimation() {
+  const [enabled, set] = useAtom(animateAtom)
+  return [
+    enabled,
+    (next: boolean) => {
+      if (enabled === next) return
+      set(next)
+      if (next) track("animate_on")
+    },
+  ] as const
+}
+
+export function useStepAvatars() {
+  const [enabled, set] = useAtom(avatarsAtom)
+  return [
+    enabled,
+    (next: boolean) => {
+      if (enabled === next) return
+      set(next)
+      track(next ? "avatar_on" : "avatar_off")
+    },
+  ] as const
+}
 
 // focused atoms
 const languageAtom = focusAtom(settingStorageAtom, (optic) =>

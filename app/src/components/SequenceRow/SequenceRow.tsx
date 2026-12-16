@@ -6,6 +6,7 @@ import {
 } from "@midiseq/core"
 import { FC, Fragment, ReactNode, useState } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { SEQUENCER_SCALE_CHOICES } from "../../theory/scales"
 import { FitSelect, ScaleSelects } from "../Scale/ScalePicker"
@@ -104,6 +105,7 @@ export const SequenceRow: FC<{ className?: string; end?: ReactNode }> = ({
   const { strip, folded } = useStripFolds(false, undefined, FOLD_ORDER)
   const foldedAway = new Set(FOLD_ORDER.slice(0, folded))
   const [moreOpen, setMoreOpen] = useState(false)
+  useFeatureOpen("sequence_settings", moreOpen)
   // with nothing left behind ⋯, its panel is shut, not to open again by
   // itself when the row next narrows
   if (folded === 0 && moreOpen) {

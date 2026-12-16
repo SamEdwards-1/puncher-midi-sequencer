@@ -7,6 +7,7 @@ import {
 } from "@midiseq/core"
 import { FC, useEffect, useMemo } from "react"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { usePatchSelector } from "../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../localize/useLocalization"
 import { modulationValueLabel } from "../Modulation/labels"
@@ -41,6 +42,7 @@ export const EnvelopePointOptions: FC<EnvelopePointOptionsProps> = ({
   at: requestedAt,
   onClose,
 }) => {
+  useFeatureOpen("envelope_point")
   const { editEnvelopePoints } = usePatchEditor()
   const localized = useLocalization()
   const format = useFormat()

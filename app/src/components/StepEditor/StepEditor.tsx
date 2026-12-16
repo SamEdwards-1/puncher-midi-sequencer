@@ -32,6 +32,7 @@ import {
   useFormat,
   useLocalization,
 } from "../../localize/useLocalization"
+import { track } from "../../services/analytics"
 import { scaleLabel } from "../../theory/scales"
 import { InsertChordsDialog, StepMenu } from "../SequenceGrid/StepMenu"
 import { Button, ButtonGroup, IconButton } from "../ui/Button"
@@ -271,7 +272,10 @@ export const StepEditor: FC<{
                   // the glyph and pulled in by its own padding, and the margin
                   // keeps the title where it was.
                   className="-ms-1 me-[0.65rem] flex h-[1.4rem] w-4 flex-none items-center justify-center text-fg-secondary outline-none after:absolute after:inset-0 after:content-['']"
-                  onClick={() => setOpen(!open)}
+                  onClick={() => {
+                    setOpen(!open)
+                    if (!open) track("feature_open", { target: "step_editor" })
+                  }}
                 >
                   <ChevronDownIcon
                     size={16}
@@ -667,7 +671,10 @@ export const StepEditor: FC<{
                           size="sm"
                           className="ds-field-button"
                           data-add-jump
-                          onClick={() => setOpenedJump(selected)}
+                          onClick={() => {
+                            setOpenedJump(selected)
+                            track("feature_open", { target: "jump_rule" })
+                          }}
                         >
                           <PlusIcon size={14} />
                           <Localized name="sequencer-jump-add" />

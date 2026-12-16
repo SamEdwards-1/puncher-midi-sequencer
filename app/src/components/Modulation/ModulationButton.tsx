@@ -26,6 +26,7 @@ import {
 } from "react"
 import { useShowModulation } from "../../actions/modulation"
 import { usePatchEditor } from "../../actions/patch"
+import { useFeatureOpen } from "../../hooks/useFeatureOpen"
 import { usePatch, usePatchSelector } from "../../hooks/usePatch"
 import { useSelectedStep } from "../../hooks/useSequencerView"
 import {
@@ -284,6 +285,7 @@ const ModulationPopover: FC<{
   const { editModulation, removeModulation } = usePatchEditor()
   const showModulation = useShowModulation()
   const [step] = useSelectedStep()
+  useFeatureOpen("modulation")
   const popup = useRef<HTMLDivElement>(null)
   // the changes made while it is open count as one edit
   const editTracked = useRef(false)

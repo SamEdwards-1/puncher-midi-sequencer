@@ -300,6 +300,7 @@ export const SettingsDialog: FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <Dialog
+      feature={`settings_${tab}`}
       title={localized["sequencer-settings"]}
       closeLabel={localized["sequencer-settings-close"]}
       onClose={onClose}

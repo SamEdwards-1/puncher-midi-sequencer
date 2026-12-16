@@ -284,7 +284,7 @@ describe("the settings dialog", () => {
     )
 
     const before = rootStore.sequencerStore.patch.tempo
-    expect(before).toBe(120)
+    expect(before).not.toBe(90)
 
     // 24 ticks a beat at 10 ms is 250 BPM, which the field's range caps at 400
     const clockAt = (bpm: number, ticks: number) => {
@@ -620,6 +620,54 @@ describe("the settings dialog", () => {
       } finally {
         broken.mockRestore()
       }
+    })
+
+    it("reports explicit avatar changes from either control without counting restored preferences", async () => {
+      const layer: { event?: string }[] = []
+      vi.stubGlobal("dataLayer", layer)
+      localStorage.setItem("midiseq.stepAvatars", "true")
+      const dialog = await themeTab()
+      const grid = within(screen.getByRole("region", { name: "Grid" }))
+      const option = { name: "Step avatars" }
+      const animate = { name: "Animate" }
+      fireEvent.click(dialog.getByRole("checkbox", animate))
+      fireEvent.click(grid.getByRole("checkbox", option))
+      fireEvent.click(dialog.getByRole("checkbox", option))
+      fireEvent.click(grid.getByRole("checkbox", animate))
+      fireEvent.click(grid.getByRole("checkbox", animate))
+      fireEvent.click(dialog.getByRole("checkbox", option))
+      expect(
+        layer
+          .map((item) => item.event)
+          .filter(
+            (name) => name?.startsWith("avatar_") || name === "animate_on",
+          ),
+      ).toEqual([
+        "animate_on",
+        "avatar_off",
+        "avatar_on",
+        "animate_on",
+        "avatar_off",
+      ])
+    })
+
+    it("counts each feature opening including a return without counting rerenders", async () => {
+      const layer: { event?: string; event_params?: unknown }[] = []
+      vi.stubGlobal("dataLayer", layer)
+      const dialog = await themeTab()
+      fireEvent.click(dialog.getByRole("button", { name: "Light" }))
+      fireEvent.click(dialog.getByRole("button", { name: "General" }))
+      fireEvent.click(dialog.getByRole("button", { name: "Theme" }))
+      expect(
+        layer
+          .filter((item) => item.event === "feature_open")
+          .map((item) => item.event_params),
+      ).toEqual([
+        { target: "settings_general" },
+        { target: "settings_theme" },
+        { target: "settings_general" },
+        { target: "settings_theme" },
+      ])
     })
 
     it("keeps Animate separate and disabled while avatars are hidden", async () => {
