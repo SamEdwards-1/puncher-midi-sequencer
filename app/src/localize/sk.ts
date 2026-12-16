@@ -99,6 +99,8 @@ const sk: Translation = {
   "sequencer-failed-read-midi-file": "Tento súbor sa nepodarilo importovať.",
   "sequencer-failed-save-audio": "Zvuk sa nepodarilo uložiť.",
   "sequencer-failed-load-soundfont": "SoundFont sa nepodarilo načítať.",
+  "sequencer-failed-load-part":
+    "Túto časť Punchera sa nepodarilo načítať. Puncher bol možno aktualizovaný alebo sa prerušilo pripojenie. Uložte si prácu a potom obnovte stránku.",
   "sequencer-failed-render-audio": "Zvuk sa nepodarilo renderovať.",
   "sequencer-error-read-denied":
     "Prehliadač nedostal povolenie súbor prečítať.",

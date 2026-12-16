@@ -92,6 +92,8 @@ const zhHans: Translation = {
   "sequencer-failed-read-midi-file": "无法导入该文件。",
   "sequencer-failed-save-audio": "无法保存音频。",
   "sequencer-failed-load-soundfont": "无法加载 SoundFont。",
+  "sequencer-failed-load-part":
+    "无法加载 Puncher 的这一部分。Puncher 可能已更新，或者连接已断开。请先保存您的作品，然后重新加载页面。",
   "sequencer-failed-render-audio": "无法渲染音频。",
   "sequencer-error-read-denied": "浏览器未获准读取该文件。",
   "sequencer-import-midi": "导入 MIDI：{name}",

@@ -8,8 +8,6 @@ import {
 import {
   FC,
   Fragment,
-  lazy,
-  Suspense,
   useEffect,
   useId,
   useMemo,
@@ -44,6 +42,7 @@ import {
 import { IconButton } from "../ui/Button"
 import { ComboBox } from "../ui/ComboBox"
 import { cn } from "../ui/cn"
+import { lazyPart } from "../ui/lazyPart"
 import {
   LinkVariantIcon,
   LinkVariantOffIcon,
@@ -57,10 +56,8 @@ import { Toggle } from "../ui/Toggle"
 import { PresetsWand } from "./PresetsWand"
 
 // The desktop panel loads when its wand is opened; the phone sheet stays eager.
-const PresetsPanel = lazy(() =>
-  import("./PresetsPanel").then(({ PresetsPanel }) => ({
-    default: PresetsPanel,
-  })),
+const PresetsPanel = lazyPart(() =>
+  import("./PresetsPanel").then(({ PresetsPanel }) => PresetsPanel),
 )
 
 // the 128 General MIDI programs, named in the language shown
@@ -396,23 +393,21 @@ export const VoiceOptions: FC<{
                 onToggle={() => setPresetsOf(presetsOpen ? null : voiceIndex)}
               />
               {presetsOpen && (
-                <Suspense fallback={null}>
-                  <PresetsPanel
-                    id={presetsId}
-                    voiceIndex={voiceIndex}
-                    reach={reach}
-                    pace={control("pace", false)}
-                    anchor={wand}
-                    onClose={(refocus) => {
-                      setPresetsOf(null)
-                      if (refocus) {
-                        wand.current
-                          ?.querySelector<HTMLElement>("[data-presets-wand]")
-                          ?.focus()
-                      }
-                    }}
-                  />
-                </Suspense>
+                <PresetsPanel
+                  id={presetsId}
+                  voiceIndex={voiceIndex}
+                  reach={reach}
+                  pace={control("pace", false)}
+                  anchor={wand}
+                  onClose={(refocus) => {
+                    setPresetsOf(null)
+                    if (refocus) {
+                      wand.current
+                        ?.querySelector<HTMLElement>("[data-presets-wand]")
+                        ?.focus()
+                    }
+                  }}
+                />
               )}
             </div>
             {/* how many dots the pattern runs to, joined to what it plays and

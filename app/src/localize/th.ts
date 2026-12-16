@@ -95,6 +95,8 @@ const th: Translation = {
   "sequencer-failed-read-midi-file": "นำเข้าไฟล์นั้นไม่ได้",
   "sequencer-failed-save-audio": "บันทึกไฟล์เสียงไม่ได้",
   "sequencer-failed-load-soundfont": "โหลด SoundFont ไม่ได้",
+  "sequencer-failed-load-part":
+    "โหลดส่วนนี้ของ Puncher ไม่ได้ Puncher อาจได้รับการอัปเดต หรือการเชื่อมต่อขาดหาย บันทึกงานของคุณ แล้วโหลดหน้านี้ใหม่",
   "sequencer-failed-render-audio": "เรนเดอร์เสียงไม่ได้",
   "sequencer-error-read-denied": "เบราว์เซอร์ไม่ได้รับอนุญาตให้อ่านไฟล์นี้",
   "sequencer-import-midi": "นำเข้า MIDI: {name}",

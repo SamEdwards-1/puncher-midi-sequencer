@@ -98,6 +98,8 @@ const en = {
   "sequencer-failed-read-midi-file": "Couldn't import that file.",
   "sequencer-failed-save-audio": "Couldn't save the audio.",
   "sequencer-failed-load-soundfont": "Couldn't load the SoundFont.",
+  "sequencer-failed-load-part":
+    "This part of Puncher couldn't load. Puncher may have been updated, or the connection lost. Save your work, then reload the page.",
   "sequencer-failed-render-audio": "Couldn't render the audio.",
   "sequencer-error-read-denied": "The browser wasn't allowed to read it.",
   "sequencer-import-midi": "Import MIDI: {name}",

@@ -1,11 +1,12 @@
 import { sequenceCCs } from "@midiseq/core"
-import { FC, lazy, Suspense } from "react"
+import { FC } from "react"
 import { exportOptionsFor, useMidiExport } from "../../actions/file"
 import { useSelectionActions } from "../../actions/selection"
 import { useExportSettings } from "../../hooks/useExportSettings"
 import { usePatch } from "../../hooks/usePatch"
 import { useCopiedSteps, useStepSelection } from "../../hooks/useSequencerView"
 import { Localized, useFormat } from "../../localize/useLocalization"
+import { lazyPart } from "../ui/lazyPart"
 import { ContextMenu, MenuDivider, MenuItem, Point } from "../ui/Menu"
 import { onMac } from "../ui/platform"
 import { isEmpty, showsAsRest } from "./restSteps"
@@ -15,9 +16,9 @@ const COPY_KEYS = onMac ? "⌘C" : "Ctrl+C"
 const PASTE_KEYS = onMac ? "⌘V" : "Ctrl+V"
 
 // opened from the menu, so loaded the first time it is
-const ChordProgressionDialog = lazy(() =>
+const ChordProgressionDialog = lazyPart(() =>
   import("../FileMenu/ChordProgressionDialog").then(
-    ({ ChordProgressionDialog }) => ({ default: ChordProgressionDialog }),
+    ({ ChordProgressionDialog }) => ChordProgressionDialog,
   ),
 )
 
@@ -28,11 +29,7 @@ const ChordProgressionDialog = lazy(() =>
 export const InsertChordsDialog: FC<{
   open: boolean
   onClose: () => void
-}> = ({ open, onClose }) => (
-  <Suspense fallback={null}>
-    {open && <ChordProgressionDialog onClose={onClose} />}
-  </Suspense>
-)
+}> = ({ open, onClose }) => open && <ChordProgressionDialog onClose={onClose} />
 
 /**
  * What a right-click on a step offers, for the steps selected — the one
