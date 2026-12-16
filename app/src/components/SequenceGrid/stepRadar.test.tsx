@@ -1,6 +1,7 @@
 import { createDefaultPatch, setStepNotes } from "@midiseq/core"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { Provider } from "jotai"
+import { describe, expect, it, vi } from "vitest"
 import RootStore from "../../stores/RootStore"
 import { ManualTicker } from "../../test/fakes"
 import { App } from "../App/App"
@@ -17,7 +18,11 @@ const setup = () => {
     [50, 53, 57, 60],
   )
   root.sequencerStore.patch = setStepNotes(first, 1, [45, 52, 55, 60])
-  render(<App rootStore={root} />)
+  render(
+    <Provider>
+      <App rootStore={root} />
+    </Provider>,
+  )
   fireEvent.click(pad(0))
   return root
 }
@@ -30,6 +35,70 @@ const button = (name: string) =>
 const choose = (name: string) => fireEvent.click(button(name))
 
 describe("Radar step view", () => {
+  it("still hears the second step when a ticker stall shifts the first preview", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = { ...root.sequencerStore.patch, pace: "1bar" }
+    })
+    choose("Radar")
+    choose("Voice leading")
+    fireEvent.click(pad(1))
+    vi.useFakeTimers()
+    try {
+      choose("Hear change")
+      const first = root.player.preview
+      if (!first) throw new Error("First step did not start")
+      expect(first.step).toBe(0)
+      act(() => {
+        vi.advanceTimersByTime(600)
+        root.player.tick()
+      })
+      expect(root.player.preview?.end).toBeGreaterThan(first.end)
+      act(() => {
+        vi.advanceTimersByTime(4000)
+      })
+      expect(root.player.preview?.step).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it("extends the selection beyond step 16 without moving the voice-leading anchor", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = { ...root.sequencerStore.patch, size: 64 }
+    })
+    choose("Radar")
+    choose("Voice leading")
+    fireEvent.click(pad(15))
+    fireEvent.keyDown(pad(15), { key: "ArrowRight", shiftKey: true })
+    expect(pad(16)).toHaveFocus()
+    fireEvent.keyDown(pad(16), { key: "ArrowRight", shiftKey: true })
+    expect(pad(17)).toHaveFocus()
+    choose("Grid")
+    for (const index of [15, 16, 17])
+      expect(pad(index)).toHaveAttribute("aria-pressed", "true")
+    expect(pad(15)).toHaveAttribute("tabindex", "0")
+  })
+  it("keeps Radar and the chosen lens after editing in the phone's Step tab", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? 0) <= 375,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    try {
+      setup()
+      choose("Radar")
+      choose("Intervals")
+      fireEvent.click(screen.getByRole("tab", { name: "Step" }))
+      fireEvent.click(screen.getByRole("tab", { name: "Grid" }))
+      expect(button("Radar")).toHaveAttribute("aria-pressed", "true")
+      expect(button("Intervals")).toHaveAttribute("aria-pressed", "true")
+      choose("Grid")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   it("keeps the selected group and last lens when returning from the numbered grid", () => {
     const root = setup()
     const before = root.sequencerStore.patch

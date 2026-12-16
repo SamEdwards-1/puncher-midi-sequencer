@@ -1,4 +1,5 @@
 import { gridWidth, stepCount } from "@midiseq/core"
+import { atom, useAtom } from "jotai"
 import {
   CSSProperties,
   FC,
@@ -64,6 +65,11 @@ import { InsertChordsDialog, StepMenu } from "./StepMenu"
 import { useGridFeedback } from "./useGridFeedback"
 
 const JUMP_COLOURS = 8
+
+// Like step selection, survive the phone's Grid tab unmounting for Step.
+const radarAtom = atom(false)
+const lensAtom = atom<Lens>("pitch")
+const fifthsAtom = atom(false)
 
 /** A jump that lands on a step: its colour, and the step it leaves. */
 interface JumpIn {
@@ -345,9 +351,9 @@ export const SequenceGrid: FC<{
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
   const [preview, setPreview] = usePreviewOnClick()
-  const [radar, setRadar] = useState(false)
-  const [lens, setLens] = useState<Lens>("pitch")
-  const [fifths, setFifths] = useState(false)
+  const [radar, setRadar] = useAtom(radarAtom)
+  const [lens, setLens] = useAtom(lensAtom)
+  const [fifths, setFifths] = useAtom(fifthsAtom)
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
 
@@ -560,6 +566,7 @@ export const SequenceGrid: FC<{
     }
     event.preventDefault()
     const to = Math.max(0, Math.min(last, next))
+    setRangeEnd(event.shiftKey ? to : null)
     if (event.shiftKey) {
       selectThrough(to)
     } else {
@@ -574,6 +581,9 @@ export const SequenceGrid: FC<{
 
   // A step on another voice-leading page mounts after selection changes.
   const pendingFocus = useRef<number | null>(null)
+  // A Shift selection keeps the editor on the anchor. The circular view
+  // follows the keyboard endpoint so the next arrow can extend it again.
+  const [rangeEnd, setRangeEnd] = useState<number | null>(null)
   useLayoutEffect(() => {
     const to = pendingFocus.current
     if (to === null) return
@@ -861,6 +871,10 @@ export const SequenceGrid: FC<{
   // Audition step is on, with the grid scrolled out of view. Not on a phone,
   // which has no row. While the sequence plays it waits.
   const shownStep = Math.min(selected, last)
+  const pageStep =
+    radar && lens === "motion" && rangeEnd !== null && grouped.has(rangeEnd)
+      ? rangeEnd
+      : shownStep
   // < and > beside it select the step before or after, so the steps can be
   // gone through with the step editor hidden. They select only, as the
   // grid's arrow keys do: nothing sounds, and stopped, the record target
@@ -973,7 +987,7 @@ export const SequenceGrid: FC<{
         )}
         // one Tab stop for the grid, on the step selected; the
         // arrows move between the rest
-        tabIndex={index === shownStep ? 0 : -1}
+        tabIndex={index === pageStep ? 0 : -1}
         onKeyDown={(event) => onStepKey(index, event)}
         data-has-notes={hasNotes}
         data-state={state}
@@ -1186,6 +1200,7 @@ export const SequenceGrid: FC<{
             {radar ? (
               <RadarView
                 selected={shownStep}
+                pageStep={pageStep}
                 playing={playing}
                 busy={isPlaying || isRecording}
                 lens={lens}

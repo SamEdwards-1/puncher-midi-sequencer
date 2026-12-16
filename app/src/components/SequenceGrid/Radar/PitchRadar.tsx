@@ -16,7 +16,7 @@ export interface PitchRadarProps {
   fifths: boolean
 }
 
-const INK = "var(--midiseq-theme)"
+const INK = "var(--radar-ink, var(--midiseq-theme))"
 const OUTSIDE = "var(--midiseq-record)"
 const EDGE = "var(--midiseq-divider)"
 const point = (position: number, radius = 112) => {
@@ -84,7 +84,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
           r={radius}
           fill="none"
           stroke={EDGE}
-          strokeWidth={0.7}
+          strokeWidth={labeled ? 1 : 3}
         />
       ))}
       {order.map((pitch, index) => {
@@ -97,7 +97,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
             x2={x}
             y2={y}
             stroke={EDGE}
-            strokeWidth={0.5}
+            strokeWidth={labeled ? 0.7 : 2}
           />
         )
       })}
@@ -108,7 +108,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
           fill={INK}
           fillOpacity={0.18}
           stroke={INK}
-          strokeWidth={2}
+          strokeWidth={labeled ? 2.5 : 7}
           strokeLinejoin="round"
         />
       )}
@@ -118,7 +118,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
           points={points}
           fill="none"
           stroke={INK}
-          strokeWidth={2}
+          strokeWidth={labeled ? 2.5 : 7}
         />
       )}
       {order.map((pitch, index) => {
@@ -134,19 +134,23 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
             data-occupied={lit}
             transform={`translate(${x} ${y})`}
           >
-            <circle r={lit ? 5 : 2} fill={lit ? color : EDGE} />
+            <circle
+              r={lit ? (labeled ? 5 : 10) : labeled ? 2 : 4}
+              fill={lit ? color : EDGE}
+            />
             {chord?.root === pitch && (
               <circle
                 data-root
-                r={9}
+                r={labeled ? 9 : 17}
                 fill="none"
                 stroke={color}
-                strokeWidth={2}
+                strokeWidth={labeled ? 2 : 4}
               />
             )}
             {exception && (
               <line
                 data-outside-mark
+                transform={labeled ? undefined : "scale(2)"}
                 x1={-5}
                 y1={5}
                 x2={5}
@@ -161,7 +165,7 @@ const PitchPlot: FC<PitchRadarProps & { labeled?: boolean }> = ({
                 y={ty - y}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fill={exception ? OUTSIDE : "var(--midiseq-fg)"}
+                fill="var(--midiseq-fg)"
                 fontSize={13}
                 fontWeight={lit ? 700 : 400}
               >

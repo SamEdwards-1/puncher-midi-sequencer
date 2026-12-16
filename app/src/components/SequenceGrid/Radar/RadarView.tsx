@@ -5,6 +5,7 @@ import { useStores } from "../../../hooks/useStores"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Choices } from "../../Strip/Strip"
 import { IntervalDetail, IntervalRadar, sameIntervals } from "./IntervalRadar"
+import { intervalScale } from "./intervals"
 import { MotionDetail, MotionRadar } from "./MotionRadar"
 import { PitchDetail, PitchRadar } from "./PitchRadar"
 import "./radar.css"
@@ -19,6 +20,7 @@ export interface RadarContent {
 
 interface Props {
   selected: number
+  pageStep: number
   playing: number | null
   busy: boolean
   lens: Lens
@@ -37,22 +39,19 @@ function useHearChange(selected: number, enabled: boolean) {
   const { player, recorder, sequencerStore } = useStores()
   const patch = usePatch()
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const owned = useRef<typeof player.preview>(null)
+  const owned = useRef<number | undefined>(undefined)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A selection or patch change cancels the old pair.
   useEffect(() => {
     if (!enabled) return
-    const from = selected
     return () => {
       clearTimeout(timer.current)
       if (
-        owned.current &&
-        player.preview === owned.current &&
+        player.preview?.request === owned.current &&
         !player.isPlaying &&
-        (owned.current.step === from ||
-          owned.current.step ===
-            (from + stepCount(patch.size) - 1) % stepCount(patch.size))
+        owned.current !== undefined
       )
         player.stopPreview()
-      owned.current = null
+      owned.current = undefined
     }
   }, [enabled, selected, patch, player])
   if (!enabled) return null
@@ -64,24 +63,33 @@ function useHearChange(selected: number, enabled: boolean) {
       patch,
     )
     const first = player.preview
-    owned.current = first
+    owned.current = first?.request
     if (!first) return
-    timer.current = setTimeout(() => {
+    const advance = () => {
+      const preview = player.preview
       if (
         player.isPlaying ||
         recorder.isRecording ||
-        player.preview !== first ||
+        preview?.request !== first.request ||
         sequencerStore.patch !== patch
       )
         return
+      // A stalled ticker can move the end of the first step after scheduling.
+      const remaining = preview.end - performance.now()
+      if (remaining > 0) {
+        timer.current = setTimeout(advance, Math.ceil(remaining))
+        return
+      }
       player.previewStep(selected, patch)
-      owned.current = player.preview
-    }, first.msPerBeat * first.lengthBeats)
+      owned.current = player.preview?.request
+    }
+    timer.current = setTimeout(advance, first.msPerBeat * first.lengthBeats)
   }
 }
 
 export function RadarView({
   selected,
+  pageStep,
   playing,
   busy,
   lens,
@@ -107,6 +115,10 @@ export function RadarView({
   const scale = patch.scale
   const onHear = useHearChange(selected, lens === "motion" && !busy)
   const columns = gridWidth(patch.size)
+  const rings = useMemo(
+    () => (lens === "interval" ? intervalScale(steps) : 1),
+    [steps, lens],
+  )
   const pad = (index: number) => {
     const pitches = steps[index]
     const name = chordOfNotes(pitches)?.name
@@ -117,7 +129,7 @@ export function RadarView({
       lens === "pitch" ? (
         <PitchRadar notes={pitches} scale={scale} fifths={fifths} />
       ) : lens === "interval" ? (
-        <IntervalRadar notes={pitches} steps={steps} />
+        <IntervalRadar notes={pitches} scale={rings} />
       ) : null
     return renderStep(index, { name, match, graphic })
   }
@@ -153,6 +165,7 @@ export function RadarView({
           {lens === "motion" ? (
             <MotionRadar
               steps={steps}
+              pageStep={pageStep}
               selected={selected}
               playing={playing}
               onSelect={onSelect}

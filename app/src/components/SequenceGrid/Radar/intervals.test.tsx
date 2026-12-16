@@ -35,9 +35,10 @@ describe("interval analysis", () => {
 
 it("uses the same outer ring for every miniature across the sequence", () => {
   const steps = [dm7, [60, 63, 66, 69]]
-  const { rerender } = render(<IntervalRadar notes={dm7} steps={steps} />)
+  const scale = intervalScale(steps)
+  const { rerender } = render(<IntervalRadar notes={dm7} scale={scale} />)
   expect(screen.getByRole("img")).toHaveAttribute("data-interval-scale", "4")
-  rerender(<IntervalRadar notes={steps[1]} steps={steps} />)
+  rerender(<IntervalRadar notes={steps[1]} scale={scale} />)
   expect(screen.getByRole("img")).toHaveAttribute("data-interval-scale", "4")
 })
 

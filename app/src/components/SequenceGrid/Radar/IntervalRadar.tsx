@@ -45,7 +45,7 @@ const Diagram = ({
       viewBox="0 0 320 320"
       data-interval-scale={scale}
       className="block h-full w-full"
-      style={{ color: "var(--midiseq-theme)" }}
+      style={{ color: "var(--radar-ink, var(--midiseq-theme))" }}
     >
       <title>{label}</title>
       {Array.from({ length: scale + 1 }, (_, ring) => ring).map((ring) => (
@@ -90,7 +90,7 @@ const Diagram = ({
         fill="currentColor"
         fillOpacity="0.22"
         stroke="currentColor"
-        strokeWidth={detail ? 2 : 4}
+        strokeWidth={detail ? 2.5 : 8}
         strokeLinejoin="round"
       />
       {counts.map((count, axis) => {
@@ -100,8 +100,8 @@ const Diagram = ({
             <circle
               cx={cx}
               cy={cy}
-              r={detail ? 4 : 7}
-              fill="var(--midiseq-fg)"
+              r={detail ? 5 : 11}
+              fill="currentColor"
               stroke="var(--midiseq-background)"
             />
             {detail && axis === focus && (
@@ -124,11 +124,11 @@ const Diagram = ({
 /** Compact geometry only; the host owns the step number, chord and state cues. */
 export const IntervalRadar = ({
   notes,
-  steps,
+  scale,
 }: {
   notes: readonly number[]
-  steps: readonly (readonly number[])[]
-}) => <Diagram counts={intervalCounts(notes)} scale={intervalScale(steps)} />
+  scale: number
+}) => <Diagram counts={intervalCounts(notes)} scale={scale} />
 
 export const IntervalDetail = ({
   steps,

@@ -1,10 +1,48 @@
 /* Reserve the upper and lower edges of each pad for the existing step
    number, recording target, playhead and jump labels. */
 .midiseq .radar-view {
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.12 210);
   width: min(100%, 78rem);
   padding: 0 var(--midiseq-space-panel) var(--midiseq-space-panel);
   box-sizing: border-box;
   container-type: inline-size;
+}
+.midiseq .radar-view[data-lens="interval"] {
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.13 300);
+}
+.midiseq .radar-view[data-lens="motion"] {
+  --radar-ink: oklch(from var(--midiseq-fg) l 0.12 165);
+  max-width: 66rem;
+}
+.midiseq .radar-view[data-lens="motion"] .radar-layout {
+  grid-template-columns: minmax(0, 1.3fr) minmax(19rem, 1fr);
+}
+.radar-orbit .motion-orbit {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.radar-detail p {
+  margin-block: 0;
+}
+.radar-detail svg {
+  direction: ltr;
+}
+.radar-detail .motion-summary { margin-block: 0.75rem; }
+.radar-orbit .motion-trace, .radar-orbit .motion-point-selected { stroke: var(--radar-ink); }
+.radar-orbit .motion-point:not(.motion-point-selected) { fill: var(--radar-ink); }
+.radar-detail .motion-rise { color: var(--radar-ink); }
+.radar-detail .motion-fall { color: var(--midiseq-step-ring); }
+.radar-view > div:first-child > fieldset {
+  flex-wrap: wrap;
+  justify-content: center;
+  height: auto;
+  max-width: 100%;
+}
+.radar-view > div:first-child > fieldset > button {
+  height: 1.8rem;
+}
+.radar-view [dir="ltr"] {
+  min-width: 0;
 }
 .radar-layout {
   display: grid;
@@ -13,6 +51,7 @@
   align-items: center;
 }
 .radar-pads {
+  direction: ltr;
   display: grid;
   gap: clamp(6px, 0.8cqw, 10px);
   width: 100%;
@@ -42,7 +81,7 @@
   color: var(--midiseq-fg);
 }
 .midiseq .radar-pads .ds-step[data-match="true"]:not([data-recording-target="true"]) {
-  --step-edge: var(--midiseq-envelope);
+  --step-edge: var(--radar-ink);
 }
 .radar-annotation {
   position: absolute;
@@ -81,8 +120,23 @@
 }
 .radar-orbit { min-width: 0; }
 .radar-orbit .radar-name { max-width: 90%; font-size: 0.75rem; }
+@container (max-width: 24rem) {
+  .radar-view > div:first-child > fieldset > button {
+    padding-inline: 0.35rem;
+    font-size: 0.72rem;
+  }
+  .radar-orbit .motion-pad {
+    width: clamp(1.8rem, 10.5cqw, 2.6rem);
+  }
+  .midiseq .radar-orbit .motion-pad .ds-step {
+    min-height: clamp(1.8rem, 10.5cqw, 2.6rem);
+  }
+  .radar-orbit .radar-name { display: none; }
+  .radar-orbit .ds-step-label { --step-number-size: 0.7rem; top: 20%; left: 12%; }
+  .radar-orbit .ds-step-jump-source { top: auto; bottom: 8%; }
+}
 @container (max-width: 48rem) {
-  .radar-layout { grid-template-columns: minmax(0, 1fr); }
+  .radar-layout, .midiseq .radar-view[data-lens="motion"] .radar-layout { grid-template-columns: minmax(0, 1fr); }
   .radar-detail { width: min(100%, 27rem); justify-self: center; }
   .midiseq .radar-view .radar-pads .ds-step[data-fluid="true"] { aspect-ratio: 1; }
 }

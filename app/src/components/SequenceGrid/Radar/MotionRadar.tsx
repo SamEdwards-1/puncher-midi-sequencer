@@ -8,6 +8,7 @@ import "./motion.css"
 export type MotionRadarProps = {
   steps: readonly (readonly number[])[]
   selected: number
+  pageStep?: number
   playing: number | null
   renderStep: (index: number) => ReactNode
   onSelect: (index: number) => void
@@ -22,6 +23,7 @@ const position = (i: number, count: number, radius: number) => {
 export const MotionRadar = ({
   steps,
   selected,
+  pageStep = selected,
   playing,
   renderStep,
   onSelect,
@@ -29,7 +31,7 @@ export const MotionRadar = ({
   const text = useLocalization()
   const format = useFormat()
   const page = Math.floor(
-    Math.max(0, Math.min(selected, steps.length - 1)) / 16,
+    Math.max(0, Math.min(pageStep, steps.length - 1)) / 16,
   )
   const start = page * 16
   const count = Math.min(16, steps.length - start)
