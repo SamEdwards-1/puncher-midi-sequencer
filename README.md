@@ -832,3 +832,13 @@ VS Code theme is kept beside it as `<id>.vscode.json`, so
 to the layout, say. It gathers the brights afresh first, and draws the
 default themes' jumps and collisions in `styles.css` from them too. A test
 fails until that has been done.
+
+## License
+
+Copyright © 2026 Sam Edwards. All rights reserved. PUNCHER is proprietary: the
+source is public to read, not open source. [LICENSE](LICENSE) has the terms,
+and what you make with PUNCHER is yours. `pnpm build:publish` puts it in every
+release as `/LICENSE.txt` and `/edit/LICENSE.txt`.
+
+The open-source parts PUNCHER includes keep their own licences, listed in
+[THIRD-PARTY-NOTICES.txt](app/public/THIRD-PARTY-NOTICES.txt).
