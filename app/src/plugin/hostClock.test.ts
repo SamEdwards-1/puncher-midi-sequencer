@@ -50,6 +50,14 @@ describe("the host position drawn between native's snapshots", () => {
     expect(position.beat(1250)).toBeCloseTo(10.5, 6)
   })
 
+  it("stops extrapolating when idle snapshots keep reporting the same stale audio block", () => {
+    const position = new HostPosition()
+    position.update(snapshot({ beat: 10 }), 1000)
+    expect(position.beat(2000)).toBe(12)
+    position.update(snapshot({ beat: 10, age: 5000 }), 6000)
+    expect(position.beat(6100)).toBe(12)
+  })
+
   it("counts from when native read the beat, not from when the snapshot arrived", () => {
     const position = new HostPosition()
     position.update(snapshot({ beat: 10, age: 100 }), 1000)
