@@ -185,7 +185,10 @@ export async function checkBundle(bundle, name, { allowDebug = false } = {}) {
   )
   const items = []
   for (const file of existsSync(resources) ? walk(resources) : []) {
-    const fileName = rel(resources, file)
+    // Vite's allowlist is relative to the editor root. Keep other resources
+    // outside that namespace, even if they have an identical soundfonts/ path.
+    const resource = rel(resources, file)
+    const fileName = resource.startsWith("web/") ? resource.slice(4) : `../${resource}`
     if (AUDIO_PAYLOAD.test(fileName)) fails.push(`audio file in the bundle: ${fileName}`)
     for (const { test, what } of OTHER_FORMATS.slice(0, 6))
       if (test.test(fileName)) fails.push(`${what} inside Resources: ${fileName}`)

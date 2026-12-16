@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import test from "node:test"
+import { checkBundle } from "./package-check.mjs"
 import { prepareStage, writeOutputs } from "./package.mjs"
 
 const pkg = "Puncher-0.0.1-0123456789ab-win64"
@@ -12,6 +13,37 @@ function outputDir(t) {
   t.after(() => rmSync(out, { recursive: true, force: true }))
   return out
 }
+
+test("the package gate allows the audition SoundFont only in the editor's web folder", async (t) => {
+  const bundle = outputDir(t)
+  const arch = join(bundle, "Contents", "x86_64-win")
+  mkdirSync(arch, { recursive: true })
+  // Minimal header for the x64 DLL check, no native build needed.
+  const dll = Buffer.alloc(128)
+  dll.write("MZ")
+  dll.writeUInt32LE(64, 0x3c)
+  dll.write("PE", 64)
+  dll.writeUInt16LE(0x8664, 68)
+  dll.writeUInt16LE(0x2000, 86)
+  writeFileSync(join(arch, "PuncherDev.vst3"), dll)
+
+  const font = "soundfonts/MuseScore_General-0.2.0.sf3"
+  const resources = join(bundle, "Contents", "Resources")
+  const addFont = (path) => {
+    const file = join(resources, path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, "")
+    return file
+  }
+  addFont(`web/${font}`)
+  assert.deepEqual((await checkBundle(bundle, "PuncherDev")).fails, [])
+  for (const path of [font, `web/extra/${font}`, "web/soundfonts/other.sf3"]) {
+    const file = addFont(path)
+    const { fails } = await checkBundle(bundle, "PuncherDev")
+    assert.ok(fails.some((failure) => failure.includes("SoundFont file")), path)
+    rmSync(file)
+  }
+})
 
 test("rebuilding a package preserves unrelated files and previous releases in --out", (t) => {
   const out = outputDir(t)
