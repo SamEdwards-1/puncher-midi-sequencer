@@ -1,0 +1,50 @@
+{
+  "tag": "v1.1.0",
+  "guide": "import-and-save",
+  "section": "chord-progressions",
+  "media": "chords.png",
+  "width": 1348,
+  "height": 836,
+  "copy": {
+    "en": {
+      "title": "Start with four chords",
+      "text": "Try C, G, Am and F. Change the key, listen to the progression, then insert it into your sequence in one go.",
+      "alt": "Pop axis selected in C, with C, G, Am and F ready to insert."
+    },
+    "fr": {
+      "title": "Commencez par quatre accords",
+      "text": "Essayez Do, Sol, La mineur et Fa. Changez de tonalité, écoutez la progression puis insérez-la en une fois dans votre séquence.",
+      "alt": "Pop axis en Do, avec les accords C, G, Am et F prêts à insérer."
+    },
+    "sk": {
+      "title": "Začnite štyrmi akordmi",
+      "text": "Vyskúšajte C, G, Am a F. Zmeňte tóninu, vypočujte si postup a vložte ho naraz do sekvencie.",
+      "alt": "Vybratý postup Pop axis v C s akordmi C, G, Am a F."
+    },
+    "ja": {
+      "title": "4つのコードから始めよう",
+      "text": "C、G、Am、F を試してみましょう。キーを変えて試聴し、コード進行をまとめてシーケンスに挿入できます。",
+      "alt": "キー C の Pop axis を選択し、C、G、Am、F を挿入できる状態。"
+    },
+    "ko": {
+      "title": "네 개의 코드로 시작하기",
+      "text": "C, G, Am, F를 연주해 보세요. 키를 바꿔서 들어 보고 코드 진행을 한 번에 시퀀스에 넣을 수 있습니다.",
+      "alt": "C 키의 Pop axis를 선택해 C, G, Am, F를 삽입할 준비가 된 화면."
+    },
+    "zh-Hans": {
+      "title": "从四个和弦开始",
+      "text": "试试 C、G、Am 和 F。换个调，试听和弦进行，然后一次插入整个进行。",
+      "alt": "已选择 C 调的 Pop axis，准备插入 C、G、Am 和 F。"
+    },
+    "th": {
+      "title": "เริ่มด้วยสี่คอร์ด",
+      "text": "ลองเล่น C, G, Am และ F เปลี่ยนคีย์ ฟังทางเดินคอร์ด แล้วแทรกทั้งหมดลงในซีเควนซ์ในครั้งเดียว",
+      "alt": "เลือก Pop axis ในคีย์ C พร้อมแทรกคอร์ด C, G, Am และ F"
+    },
+    "fa": {
+      "title": "با چهار آکورد شروع کنید",
+      "text": "آکوردهای C، G، Am و F را امتحان کنید. گام را تغییر دهید، توالی آکوردها را بشنوید و همه را یک‌جا در سکانس درج کنید.",
+      "alt": "گزینهٔ Pop axis در گام C با آکوردهای C، G، Am و F آمادهٔ درج است."
+    }
+  }
+}

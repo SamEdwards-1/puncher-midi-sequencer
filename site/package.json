@@ -8,7 +8,7 @@
     "dev": "node scripts/serve.mjs dev",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test tests/content.test.mjs",
+    "test": "node --test tests/content.test.mjs tests/showcase.test.mjs",
     "test:smoke": "node --test tests/smoke.test.mjs"
   },
   "dependencies": {
