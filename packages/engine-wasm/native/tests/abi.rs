@@ -1318,9 +1318,25 @@ fn a_hosts_signature_track_plays_the_bars_the_patch_plays() {
 /// go out first and leave the note sounding, stuck.
 #[test]
 fn a_shorter_host_bar_never_ends_a_ratchets_last_note_before_it_starts() {
+    check_ratchet_release(3);
+}
+
+#[test]
+fn a_two_beat_bar_does_not_release_the_queued_fourth_hit_on_the_third_hit() {
+    check_ratchet_release(2);
+}
+
+#[test]
+fn losing_the_host_meter_does_not_release_a_queued_hit_before_it_starts() {
+    check_ratchet_release(0);
+}
+
+fn check_ratchet_release(numerator: u32) {
     let files: Value = serde_json::from_str(FILES).unwrap();
     let text = files["cases"][0]["text"].as_str().unwrap();
     let mut patch = serde_json::from_str::<Value>(text).unwrap()["patch"].take();
+    // If the host stops supplying a signature, the shorter patch bars resume.
+    patch["signatures"] = serde_json::json!([{"bar": 1, "numerator": 2, "denominator": 4}]);
     patch["modulations"] = serde_json::json!([]);
     for (v, voice) in patch["voices"]
         .as_array_mut()
@@ -1345,9 +1361,9 @@ fn a_shorter_host_bar_never_ends_a_ratchets_last_note_before_it_starts() {
     meter(4, 4, 0.0, 0.0);
     start(engine, 0.0);
     // the dot on beat 4 sends its hits on 4, 5, 6 and 7 while the host
-    // still calls the bar 4/4; the next block reports 3/4 from beat 4
+    // still calls the bar 4/4; the next block reports a shorter bar from beat 4
     let mut events = render_through(engine, 4.25, 4096);
-    meter(3, 4, 4.0, 4.25);
+    meter(numerator, 4, 4.0, 4.25);
     events.extend(render_through(engine, 9.999, 4096));
     events.extend(stop(engine, 10.0));
     let notes: Vec<_> = events
@@ -1366,5 +1382,33 @@ fn a_shorter_host_bar_never_ends_a_ratchets_last_note_before_it_starts() {
             off.beat
         );
     }
+    unsafe { midiseq_engine_destroy(engine) };
+}
+
+#[test]
+fn later_bar_anchors_do_not_recount_elapsed_bars_in_the_new_signature() {
+    let files: Value = serde_json::from_str(FILES).unwrap();
+    let text = files["cases"][0]["text"].as_str().unwrap();
+    let mut patch = serde_json::from_str::<Value>(text).unwrap()["patch"].take();
+    patch["pace"] = serde_json::json!("4bar");
+    patch["modulations"] = serde_json::json!([]);
+    let engine = engine_from_document(&file_text(&patch), 1);
+    let meter = |n, anchor| {
+        assert_eq!(
+            unsafe { midiseq_engine_set_host_meter(engine, n, 4, anchor, anchor) },
+            MIDISEQ_OK
+        );
+    };
+    meter(4, 0.0);
+    start(engine, 0.0);
+    render_through(engine, 3.999, 4096);
+    meter(3, 4.0);
+    assert_eq!(status(engine).0, 13.0);
+    render_through(engine, 6.999, 4096);
+    meter(3, 7.0);
+    assert_eq!(status(engine).0, 13.0);
+    render_through(engine, 9.999, 4096);
+    meter(5, 10.0);
+    assert_eq!(status(engine).0, 15.0);
     unsafe { midiseq_engine_destroy(engine) };
 }
