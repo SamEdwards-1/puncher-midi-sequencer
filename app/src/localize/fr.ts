@@ -25,6 +25,19 @@ const fr: Translation = {
   "sequencer-voices": "Voix",
   "sequencer-settings-panes": "Volets de réglages",
   "sequencer-step-tab": "Pas",
+  "sequencer-interval-title": "Nombre d’intervalles",
+  "sequencer-interval-matches": "{count} étapes correspondantes",
+  "sequencer-interval-axis-count": "{interval} : {count} paires",
+  "sequencer-interval-tritone": "Triton",
+  "sequencer-interval-no-pairs": "Aucune paire",
+  "sequencer-interval-rule":
+    "Chaque paire compte une fois, selon la distance la plus courte dans l’octave.",
+  "sequencer-interval-equal":
+    "Des nombres égaux peuvent décrire des accords différents.",
+  "sequencer-interval-scale":
+    "Chaque anneau ajoute une paire. L’anneau extérieur représente {count} paires.",
+  "sequencer-interval-summary": "Nombre d’intervalles : {counts}",
+  "sequencer-interval-counts": "Choisir un nombre d’intervalles",
   "sequencer-action-hold": "Maintenir",
   "sequencer-action-sync": "Sync",
   "sequencer-action-flip": "Retourner",

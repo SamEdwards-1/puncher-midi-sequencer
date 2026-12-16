@@ -25,6 +25,19 @@ const fa: Translation = {
   "sequencer-voices": "وویس‌ها",
   "sequencer-settings-panes": "پنل‌های تنظیمات",
   "sequencer-step-tab": "استپ",
+  "sequencer-interval-title": "تعداد فاصله‌ها",
+  "sequencer-interval-matches": "{count} گام همسان",
+  "sequencer-interval-axis-count": "{interval}: {count} جفت",
+  "sequencer-interval-tritone": "تریتون",
+  "sequencer-interval-no-pairs": "بدون جفت",
+  "sequencer-interval-rule":
+    "هر جفت یک بار با فاصلهٔ کوتاه‌تر در اکتاو شمرده می‌شود.",
+  "sequencer-interval-equal":
+    "تعداد برابر می‌تواند آکوردهای متفاوتی را توصیف کند.",
+  "sequencer-interval-scale":
+    "هر حلقه یک جفت اضافه می‌کند. حلقهٔ بیرونی {count} جفت است.",
+  "sequencer-interval-summary": "تعداد فاصله‌ها: {counts}",
+  "sequencer-interval-counts": "انتخاب تعداد فاصله",
   "sequencer-action-hold": "نگه‌داشت",
   "sequencer-action-sync": "همگام",
   "sequencer-action-flip": "جابه‌جایی سطر و ستون",

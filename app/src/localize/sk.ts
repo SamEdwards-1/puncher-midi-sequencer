@@ -25,6 +25,18 @@ const sk: Translation = {
   "sequencer-voices": "Hlasy",
   "sequencer-settings-panes": "Panely nastavení",
   "sequencer-step-tab": "Krok",
+  "sequencer-interval-title": "Počty intervalov",
+  "sequencer-interval-matches": "{count} zhodných krokov",
+  "sequencer-interval-axis-count": "{interval}: {count} dvojíc",
+  "sequencer-interval-tritone": "Tritón",
+  "sequencer-interval-no-pairs": "Žiadne dvojice",
+  "sequencer-interval-rule":
+    "Každá dvojica sa počíta raz podľa kratšej vzdialenosti v oktáve.",
+  "sequencer-interval-equal": "Rovnaké počty môžu opisovať rôzne akordy.",
+  "sequencer-interval-scale":
+    "Každý kruh pridáva jednu dvojicu. Vonkajší kruh predstavuje {count} dvojíc.",
+  "sequencer-interval-summary": "Počty intervalov: {counts}",
+  "sequencer-interval-counts": "Vybrať počet intervalov",
   "sequencer-action-hold": "Držať",
   "sequencer-action-sync": "Sync",
   "sequencer-action-flip": "Otočiť",

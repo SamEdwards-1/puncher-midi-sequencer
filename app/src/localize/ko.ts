@@ -25,6 +25,18 @@ const ko: Translation = {
   "sequencer-voices": "보이스",
   "sequencer-settings-panes": "설정 패널",
   "sequencer-step-tab": "스텝",
+  "sequencer-interval-title": "음정 개수",
+  "sequencer-interval-matches": "일치하는 스텝 {count}개",
+  "sequencer-interval-axis-count": "{interval}: {count}쌍",
+  "sequencer-interval-tritone": "증4도 / 감5도",
+  "sequencer-interval-no-pairs": "해당 쌍 없음",
+  "sequencer-interval-rule":
+    "옥타브 안에서 더 짧은 거리를 사용해 각 쌍을 한 번씩 셉니다.",
+  "sequencer-interval-equal": "개수가 같아도 서로 다른 코드일 수 있습니다.",
+  "sequencer-interval-scale":
+    "고리 하나마다 한 쌍입니다. 바깥 고리는 {count}쌍입니다.",
+  "sequencer-interval-summary": "음정 개수: {counts}",
+  "sequencer-interval-counts": "음정 개수 선택",
   "sequencer-action-hold": "홀드",
   "sequencer-action-sync": "싱크",
   "sequencer-action-flip": "플립",

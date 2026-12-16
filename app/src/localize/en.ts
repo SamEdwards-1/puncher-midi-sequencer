@@ -26,6 +26,19 @@ const en = {
   "sequencer-voices": "Voices",
   "sequencer-settings-panes": "Settings panes",
   "sequencer-step-tab": "Step",
+  "sequencer-interval-title": "Interval counts",
+  "sequencer-interval-matches": "Matching steps: {count}",
+  "sequencer-interval-axis-count":
+    "{interval}: {count, plural, one {# pair} other {# pairs}}",
+  "sequencer-interval-tritone": "Tritone",
+  "sequencer-interval-no-pairs": "No pairs",
+  "sequencer-interval-rule":
+    "Each pair counts once, using the shorter distance around the octave.",
+  "sequencer-interval-equal": "Equal counts can describe different chords.",
+  "sequencer-interval-scale":
+    "Each ring adds one pair. The outer ring is {count} pairs.",
+  "sequencer-interval-summary": "Interval counts: {counts}",
+  "sequencer-interval-counts": "Select an interval count",
   "sequencer-action-hold": "Hold",
   "sequencer-action-sync": "Sync",
   "sequencer-action-flip": "Flip",
