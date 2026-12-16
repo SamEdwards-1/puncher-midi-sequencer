@@ -13,8 +13,17 @@ describe("generatePatchName", () => {
     expect(generatePatchName(() => 0.999999)).toBe("Winter Wren")
   })
 
-  it("varies", () => {
-    const names = new Set(Array.from({ length: 20 }, () => generatePatchName()))
-    expect(names.size).toBeGreaterThan(1)
+  it("offers at least 16,000 distinct short names without repeated words", () => {
+    const first = new Set<string>()
+    const second = new Set<string>()
+    for (let i = 0; i < 256; i++) {
+      const [a, b] = generatePatchName(() => i / 256).split(" ")
+      first.add(a)
+      second.add(b)
+    }
+    expect(first.size * second.size).toBeGreaterThanOrEqual(16_000)
+    for (const word of first) expect(second.has(word)).toBe(false)
+    for (const word of [...first, ...second])
+      expect(word.length).toBeLessThanOrEqual(9)
   })
 })
