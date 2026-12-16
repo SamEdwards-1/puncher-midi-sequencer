@@ -104,6 +104,9 @@ struct BarPaced {
     // starts after its dot does, already sent, so re-timing its end
     // proportionally from the dot's start could put it before the note-on
     note_on: [f64; VOICES],
+    // A host dropping its signature also re-times pending dots, this time
+    // against the patch grid. Keep the queued-hit guard until the next start.
+    retimed: bool,
 }
 
 pub struct Engine {
@@ -259,6 +262,7 @@ impl Engine {
         }
         let measure = self.meter();
         let mut paced = self.bar_paced;
+        paced.retimed = true;
         let end = |pace: &mut BarPace| pace.retime(before, measure);
         let seq = paced.seq.as_mut().map(end);
         let voices = paced.voices.each_mut().map(|slot| slot.as_mut().map(end));
@@ -875,7 +879,7 @@ impl Engine {
             // ratchet's already queued final hit. Leave that hit in charge
             // until it starts, then resume on the new grid. Otherwise the
             // retrigger below would release a note before its note-on.
-            if self.host_meter.is_some()
+            if self.bar_paced.retimed
                 && r.active_note.is_some()
                 && on < self.bar_paced.note_on[index]
             {

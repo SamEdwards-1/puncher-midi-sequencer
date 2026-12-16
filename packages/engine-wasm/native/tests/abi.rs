@@ -1326,10 +1326,17 @@ fn a_two_beat_bar_does_not_release_the_queued_fourth_hit_on_the_third_hit() {
     check_ratchet_release(2);
 }
 
+#[test]
+fn losing_the_host_meter_does_not_release_a_queued_hit_before_it_starts() {
+    check_ratchet_release(0);
+}
+
 fn check_ratchet_release(numerator: u32) {
     let files: Value = serde_json::from_str(FILES).unwrap();
     let text = files["cases"][0]["text"].as_str().unwrap();
     let mut patch = serde_json::from_str::<Value>(text).unwrap()["patch"].take();
+    // If the host stops supplying a signature, the shorter patch bars resume.
+    patch["signatures"] = serde_json::json!([{"bar": 1, "numerator": 2, "denominator": 4}]);
     patch["modulations"] = serde_json::json!([]);
     for (v, voice) in patch["voices"]
         .as_array_mut()
