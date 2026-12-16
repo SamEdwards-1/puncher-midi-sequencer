@@ -17,7 +17,7 @@ import { StepArcGraphic } from "./StepArcGraphic"
  * invalidates no style, and the loop stops while the pad is scrolled out of
  * view, its first frame back reading the clock where playback is now (#334).
  */
-export const StepArc: FC = () => {
+export const StepArc: FC<{ dance?: boolean }> = ({ dance }) => {
   const { player } = useStores()
   const arc = useRef<SVGSVGElement>(null)
   const onscreen = useOnscreen(arc)
@@ -27,6 +27,11 @@ export const StepArc: FC = () => {
     if (element === null) {
       return
     }
+    const avatar = dance
+      ? element
+          .closest(".ds-step")
+          ?.querySelector<SVGElement>(".ds-step-avatar")
+      : null
     let frame = 0
     // the last progress written, so an unchanged frame touches nothing
     let drawn: number | null = null
@@ -41,14 +46,19 @@ export const StepArc: FC = () => {
         element.style.strokeDashoffset = String(7.5 - progress * 360)
         element.style.visibility = "visible"
         element.dataset.progress = String(progress)
+        // Scrub the paused one-second animation from the audio clock.
+        avatar?.style.setProperty("--dance-delay", `-${progress}s`)
       }
       if (onscreen && player.sounding()) {
         frame = requestAnimationFrame(draw)
       }
     }
     draw()
-    return () => cancelAnimationFrame(frame)
-  }, [player, onscreen])
+    return () => {
+      cancelAnimationFrame(frame)
+      avatar?.style.removeProperty("--dance-delay")
+    }
+  }, [player, onscreen, dance])
 
   return (
     <StepArcGraphic

@@ -1088,7 +1088,7 @@ export const SequenceGrid: FC<{
                     selected={grouped.has(index)}
                     playing={active}
                     recordingTarget={isRecording && target === index}
-                    playbackIndicator={<StepArc />}
+                    playbackIndicator={<StepArc dance={avatars} />}
                     fluid
                     aria-label={stepName(
                       format("sequencer-step-number", {

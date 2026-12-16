@@ -134,6 +134,18 @@
   .ds-step-avatar { position: absolute; pointer-events: none; width: 32%; height: 52%; right: 13%; }
   .ds-step:has(.ds-step-jump) .ds-step-avatar { height: 34%; }
   .ds-step[data-playing="true"] .ds-step-avatar { fill: currentColor; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ds-step[data-playing="true"] .ds-step-avatar {
+      transform-origin: 50% 85%;
+      animation: step-dance 1s ease-in-out var(--dance-delay, 0s) paused both;
+    }
+    @keyframes step-dance {
+      0%, 100% { transform: none; }
+      8%, 55% { transform: scale(1.14, 0.8); }
+      28% { transform: translate(-9%, -19%) rotate(-14deg) scale(0.96, 1.06); }
+      76% { transform: translate(9%, -19%) rotate(14deg) scale(0.96, 1.06); }
+    }
+  }
   .ds-step-number { display: block; text-box: trim-both cap alphabetic; }
   .midiseq .ds-step[data-fluid="true"] { width: 100%; min-width: 1.25rem; font-size: clamp(0.6rem, 1.1vmin, 0.85rem); }
   .midiseq .ds-step:where(:is([data-state="note"], [data-state="normal"])[data-has-notes="false"]) { --step-fill: var(--midiseq-background); --step-edge: var(--midiseq-step-border, var(--midiseq-divider)); --step-text: var(--midiseq-fg); color: var(--midiseq-fg-secondary); }

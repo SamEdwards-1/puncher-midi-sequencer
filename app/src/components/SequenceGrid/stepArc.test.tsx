@@ -48,6 +48,30 @@ const setup = () => {
 }
 
 describe("the playing step's arc", () => {
+  it("moves only the sounding avatar with the playhead and resets it on stop", async () => {
+    localStorage.setItem("midiseq.stepAvatars", "true")
+    try {
+      setup()
+      const phase = (n: number) =>
+        step(n)
+          .querySelector<SVGElement>(".ds-step-avatar")
+          ?.style.getPropertyValue("--dance-delay") ?? ""
+      act(() => rootStore.player.play())
+      runFor(600)
+      await waitFor(() => expect(parseFloat(phase(2))).toBeCloseTo(-0.1))
+      expect(phase(1)).toBe("")
+      runFor(250)
+      await waitFor(() => expect(parseFloat(phase(2))).toBeCloseTo(-0.6))
+      runFor(250)
+      await waitFor(() => expect(parseFloat(phase(3))).toBeCloseTo(-0.1))
+      expect(phase(2)).toBe("")
+      act(() => rootStore.player.stop())
+      expect(phase(3)).toBe("")
+    } finally {
+      localStorage.removeItem("midiseq.stepAvatars")
+    }
+  })
+
   it("is not shown while stopped", () => {
     setup()
     expect(arcs()).toHaveLength(0)
