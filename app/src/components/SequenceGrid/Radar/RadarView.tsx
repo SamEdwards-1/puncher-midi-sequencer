@@ -1,8 +1,10 @@
-import { chordOfNotes, gridWidth, stepCount } from "@midiseq/core"
-import { ReactNode, RefObject, useMemo } from "react"
+import { chordOfNotes, gridWidth } from "@midiseq/core"
+import { ReactNode, RefObject, useEffect, useMemo, useRef } from "react"
 import { usePatch } from "../../../hooks/usePatch"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import { Choices } from "../../Strip/Strip"
+import { ToolbarButton } from "../../ui/Button"
+import { PlayIcon } from "../../ui/mdi"
 import { IntervalDetail, IntervalRadar, sameIntervals } from "./IntervalRadar"
 import { intervalScale } from "./intervals"
 import { MorphPanel } from "./MorphPanel"
@@ -19,6 +21,7 @@ export interface RadarContent {
   name: string
   match: boolean
   graphic: ReactNode
+  auditionPad?: () => void
 }
 
 interface Props {
@@ -56,17 +59,35 @@ export function RadarView({
   const previous = steps[(selected + steps.length - 1) % steps.length]
   const notes = steps[selected]
   const scale = patch.scale
-  const pair = useMemo(
-    () => [
-      (selected + stepCount(patch.size) - 1) % stepCount(patch.size),
-      selected,
-    ],
-    [selected, patch.size],
-  )
+  // The original list already excludes hidden steps, rests and skips.
+  // Only the incoming Voice leading comparison wraps at the grid boundary.
+  const { original } = editor
+  const context = useMemo(() => {
+    const order = [selected]
+    if (lens === "motion") {
+      order.unshift((selected + original.length - 1) % original.length)
+    } else if (original[selected - 1]?.length) {
+      order.unshift(selected - 1)
+    }
+    if (original[selected + 1]?.length) order.push(selected + 1)
+    return order
+  }, [original, selected, lens])
+  const intervals = lens === "interval" && !busy
   const audition = useRadarAudition(
-    editor.active ? editor.candidate : null,
-    pair,
+    editor.active ? editor.candidate : intervals ? patch : null,
+    context,
   )
+  // A newly clicked pad needs its own context after selection commits.
+  const pendingPad = useRef<number | null>(null)
+  const auditionPad = (index: number) => {
+    if (index === selected) audition.play(context.indexOf(selected))
+    else pendingPad.current = index
+  }
+  useEffect(() => {
+    if (intervals && pendingPad.current === selected)
+      audition.play(context.indexOf(selected))
+    pendingPad.current = null
+  }, [intervals, selected, audition, context])
   const onHear = editor.active
     ? (single = false) => audition.play(single ? 1 : 0)
     : null
@@ -87,7 +108,15 @@ export function RadarView({
       ) : lens === "interval" ? (
         <IntervalRadar notes={pitches} scale={rings} />
       ) : null
-    return renderStep(index, { name, match, graphic })
+    return renderStep(index, {
+      name,
+      match,
+      graphic,
+      auditionPad:
+        intervals && steps[index + 1]?.length
+          ? () => auditionPad(index)
+          : undefined,
+    })
   }
 
   return (
@@ -159,7 +188,7 @@ export function RadarView({
               </>
             ) : (
               <>
-                <div className="mb-strip flex items-center gap-strip">
+                <div className="mb-strip flex flex-wrap items-center gap-strip">
                   <span className="text-small text-fg-secondary">
                     {format("sequencer-step-number", {
                       step: String(selected + 1).padStart(2, "0"),
@@ -169,6 +198,17 @@ export function RadarView({
                     {chordOfNotes(notes)?.name ??
                       localized["sequencer-step-chord-none"]}
                   </strong>
+                  {lens === "interval" && (
+                    <ToolbarButton
+                      className="ms-auto"
+                      type="button"
+                      disabled={!intervals || !notes.length}
+                      onClick={() => audition.play()}
+                    >
+                      <PlayIcon size={16} />
+                      {localized["motion-hear"]}
+                    </ToolbarButton>
+                  )}
                 </div>
                 {lens === "pitch" ? (
                   <PitchDetail

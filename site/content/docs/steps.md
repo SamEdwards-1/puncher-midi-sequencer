@@ -21,7 +21,9 @@ Use **Grid / Radar** beside **Audition step** to switch views. Grid is the defau
 - **Intervals** counts pairs of distinct pitch classes on six axes, from 1 to 6 semitones. Each pair uses the shorter distance: a perfect fifth counts as 5, alongside a perfect fourth. Octave doubles add no pairs, and each tritone counts once. Select a count to read its exact note pairs. An equals sign marks steps with the same six counts; **Dm7** and **Am7** match even though their roots differ. Equal counts do not identify a unique chord. Empty and single-pitch steps have no pairs and do not match.
 - **Voice leading** compares adjacent steps in **grid order**, regardless of jumps or playback direction. The first step compares with the last across the active size. Notes are sorted low to high and paired by rank, keeping octave doubles. Longer spokes mean more total semitone movement; the detail shows held notes and each rise or fall. Rests, skips, missing notes and unequal note counts break the trace rather than implying zero movement. Larger sequences have pages of up to 16 selectable steps; comparisons continue across page boundaries.
 
-Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pitch classes marks G# outside the scale and shows F and C in common. Voice leading shows two held notes and descents of one and two semitones, totaling three. **Hear change** previews the previous and selected stored voicings through the actual player, with the usual voice patterns and note limits; it is available for valid comparisons. **Audition step** also works in Radar.
+Try C major with **F3 A3 C4 E4** on step 13 and **F3 G#3 C4 D4** on step 14. Pitch classes marks G# outside the scale and shows F and C in common. Voice leading shows two held notes and descents of one and two semitones, totaling three.
+
+In **Intervals**, clicking a pad with **Audition step** on plays that step and the one immediately after it. **Hear change** also includes the previous step when available. For example, select step 14 to hear 13 → 14 → 15. The selection stays on 14. The preview stops at a rest, skip, empty step or the end of the grid.
 
 The diagrams analyze every stored note, including those above the playback limit. Empty, rest, skipped and CC-only steps retain their state cues. Changing a view changes how you read the sequence, while the voice settings still determine what you hear.
 
@@ -50,7 +52,7 @@ Stop playback and recording. Select a numbered step, then drag its point along t
 
 For a smaller edit, use **Move one note by a semitone**. Each row holds the other notes still. Try lowering E4 in C4 E4 G4. The result is C minor, and the tension score stays at zero. A blank side means the destination pitch is occupied or outside MIDI range.
 
-**Hear change** plays into the proposed chord. When there’s no comparison, use the numbered audition button to hear just that step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
+**Hear change** plays the preceding chord, the proposed chord and the following step if it has playable notes. When there’s no incoming comparison, the numbered audition button starts at the selected step. Voice patterns, scale fitting and note limits still apply. **Apply to step** saves the notes to that one step in a single undo. **Cancel**, Escape, selecting a different step or leaving Voice leading discards the preview.
 
 ## Select several steps {#select-several}
 

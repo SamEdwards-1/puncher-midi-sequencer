@@ -35,6 +35,114 @@ const button = (name: string) =>
 const choose = (name: string) => fireEvent.click(button(name))
 
 describe("Radar step view", () => {
+  it("auditions the following chord after an Intervals pad without moving the selection or crossing a gap", () => {
+    const root = setup()
+    act(() => {
+      const patch = setStepNotes(root.sequencerStore.patch, 2, [48, 55])
+      root.sequencerStore.patch = setStepNotes(patch, 4, [55])
+    })
+    choose("Radar")
+    choose("Intervals")
+    const before = root.sequencerStore.patch
+    const preview = vi.spyOn(root.player, "previewStep")
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(pad(1))
+      expect(preview.mock.calls.map(([step]) => step)).toEqual([1])
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(preview.mock.calls.map(([step]) => step)).toEqual([1, 2])
+      expect(pad(1)).toHaveAttribute("aria-pressed", "true")
+      fireEvent.click(pad(2))
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(preview.mock.calls.map(([step]) => step)).toEqual([1, 2, 2])
+      expect(root.sequencerStore.patch).toBe(before)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it("hears both sides of an edited chord and never follows beyond the active grid or into a rest or skip", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setStepNotes(
+        root.sequencerStore.patch,
+        2,
+        [55],
+      )
+    })
+    fireEvent.click(pad(1))
+    choose("Radar")
+    choose("Intervals")
+    const preview = vi.spyOn(root.player, "previewStep")
+    vi.useFakeTimers()
+    try {
+      const hear = () => {
+        preview.mockClear()
+        choose("Hear change")
+        act(() => {
+          vi.advanceTimersByTime(5000)
+        })
+        return preview.mock.calls.map(([step]) => step)
+      }
+      expect(hear()).toEqual([0, 1, 2])
+      const patch = root.sequencerStore.patch
+      for (const state of ["rest", "skip"] as const) {
+        act(() => {
+          root.sequencerStore.patch = {
+            ...patch,
+            steps: patch.steps.map((s, i) => (i === 2 ? { ...s, state } : s)),
+          }
+        })
+        expect(hear()).toEqual([0, 1])
+      }
+      act(() => {
+        root.sequencerStore.patch = { ...patch, size: 2 }
+      })
+      expect(hear()).toEqual([0, 1])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it("plays the resolution after a Voice leading draft and cancels it when the draft is discarded", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setStepNotes(
+        root.sequencerStore.patch,
+        2,
+        [55],
+      )
+    })
+    const before = root.sequencerStore.patch
+    fireEvent.click(pad(1))
+    choose("Radar")
+    choose("Voice leading")
+    choose("Movement up")
+    const preview = vi.spyOn(root.player, "previewStep")
+    vi.useFakeTimers()
+    try {
+      choose("Hear change")
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(preview.mock.calls.map(([step]) => step)).toEqual([0, 1, 2])
+      expect(preview.mock.calls[1][1]?.steps[1].notes).not.toEqual(
+        before.steps[1].notes,
+      )
+      expect(preview.mock.calls[2][1]?.steps[2]).toBe(before.steps[2])
+      choose("Hear change")
+      choose("Cancel")
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(preview.mock.calls.map(([step]) => step)).toEqual([0, 1, 2, 0])
+      expect(root.sequencerStore.patch).toBe(before)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it("stops auditioning the old scale when the target changes before the next selected step", () => {
     const root = setup()
     fireEvent.click(pad(1), { shiftKey: true })

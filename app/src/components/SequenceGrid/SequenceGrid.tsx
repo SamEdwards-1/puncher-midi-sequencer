@@ -505,7 +505,11 @@ export const SequenceGrid: FC<{
   )
   useGridFeedback(scroller, signatures, editToken, landing.token)
 
-  const onStepClick = (index: number, event: MouseEvent) => {
+  const onStepClick = (
+    index: number,
+    event: MouseEvent,
+    auditionPad?: () => void,
+  ) => {
     // a mode takes over the click: set a jump target
     if (mode === "dest" || mode === "normal") {
       editJump(selected, { [mode]: index })
@@ -524,7 +528,8 @@ export const SequenceGrid: FC<{
     // and the sequence is stopped
     setSelected(index)
     if (preview && !player.isPlaying) {
-      player.previewStep(index)
+      if (auditionPad) auditionPad()
+      else player.previewStep(index)
     }
     // while playing, a step with something in it is queued to play next;
     // otherwise the click moves the record target
@@ -1008,7 +1013,7 @@ export const SequenceGrid: FC<{
             animationDelay: bounce === null ? undefined : `${bounce.delay}ms`,
           } as CSSProperties
         }
-        onClick={(event) => onStepClick(index, event)}
+        onClick={(event) => onStepClick(index, event, content?.auditionPad)}
         // a shift-click would also select the text between
         onMouseDown={(event) => {
           if (event.shiftKey) {
