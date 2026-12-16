@@ -590,6 +590,22 @@ describe("the settings dialog", () => {
       vi.unstubAllGlobals()
     })
 
+    it("keeps the grid avatar checkbox and Theme setting in sync", async () => {
+      const dialog = await themeTab()
+      const grid = within(screen.getByRole("region", { name: "Grid" }))
+      const option = { name: "Step avatars" }
+      const shortcut = grid.getByRole("checkbox", option)
+      const setting = dialog.getByRole("checkbox", option)
+      expect(shortcut).not.toBeChecked()
+      fireEvent.click(shortcut)
+      expect(setting).toBeChecked()
+      expect(document.querySelector(".ds-step-avatar")).toBeInTheDocument()
+      expect(localStorage.getItem("midiseq.stepAvatars")).toBe("true")
+      fireEvent.click(setting)
+      expect(shortcut).not.toBeChecked()
+      expect(document.querySelector(".ds-step-avatar")).toBeNull()
+    })
+
     it("keeps distinct step avatars stable across theme changes and optional", async () => {
       const dialog = await themeTab()
       const avatars = () =>

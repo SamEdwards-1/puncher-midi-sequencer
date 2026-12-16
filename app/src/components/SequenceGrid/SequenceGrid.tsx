@@ -42,11 +42,13 @@ import { SequenceScale } from "../Scale/SequenceScale"
 import { SequenceRow } from "../SequenceRow/SequenceRow"
 import { SequenceSummary } from "../SequenceRow/SequenceSummary"
 import { StepEditor } from "../StepEditor/StepEditor"
+import { Checkbox } from "../ui/Checkbox"
 import { cn } from "../ui/cn"
 import { menuPoint, Point } from "../ui/Menu"
 import { ChevronLeftIcon, ChevronRightIcon } from "../ui/mdi"
 import { Panel, PanelHeader, useScrollbarGutter } from "../ui/Panel"
 import { Toggle } from "../ui/Toggle"
+import { Tooltip } from "../ui/Tooltip"
 import { useLongPress } from "../VoiceLanes/longPress"
 import { ActionButtons, ActionIcons } from "./ActionButtons"
 import {
@@ -343,7 +345,7 @@ export const SequenceGrid: FC<{
   const format = useFormat()
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
-  const [avatars] = useStepAvatars()
+  const [avatars, setAvatars] = useStepAvatars()
   const [preview, setPreview] = usePreviewOnClick()
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
@@ -1191,6 +1193,37 @@ export const SequenceGrid: FC<{
                 }}
               >
                 <SequenceScale />
+                <div className="mt-group flex">
+                  <Tooltip content={localized["sequencer-step-avatars"]}>
+                    <Checkbox
+                      checked={avatars}
+                      onChange={setAvatars}
+                      label={
+                        <>
+                          <span className="sr-only">
+                            {localized["sequencer-step-avatars"]}
+                          </span>
+                          {/* A fixed coral mascot, distinct from the jump palette. */}
+                          <svg
+                            aria-hidden="true"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 16 16"
+                            shapeRendering="crispEdges"
+                          >
+                            <path
+                              fill="#ff604b"
+                              stroke="#42152b"
+                              strokeWidth="1"
+                              d="M2.5 1.5h2v2h7v-2h2v4h2v6h-2v-2h-1v5h-3v-2h-3v2h-3v-5h-1v2h-2v-6h2Z"
+                            />
+                            <path fill="#42152b" d="M5 6h2v3H5zm4 0h2v3H9z" />
+                          </svg>
+                        </>
+                      }
+                    />
+                  </Tooltip>
+                </div>
               </div>
             )}
             {block !== null && (
