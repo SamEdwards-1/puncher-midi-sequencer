@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+# Preserve the checkout's existing guard, including in linked worktrees.
+original="$(git rev-parse --git-common-dir)/hooks/pre-commit"
+if [ -x "$original" ]; then
+  "$original" "$@"
+fi
+exec node scripts/secrets.mjs

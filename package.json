@@ -5,6 +5,8 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "secrets": "node scripts/secrets.mjs",
     "build:wasm": "node scripts/build-engine-wasm.mjs",
     "test:wasm": "node scripts/build-engine-wasm.mjs && pnpm --dir packages/core test:wasm",
     "storybook": "pnpm --dir app storybook",
