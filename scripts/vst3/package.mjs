@@ -37,6 +37,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { basename, join, relative, resolve, sep } from "node:path"
+import { pathToFileURL } from "node:url"
 import { crc32, deflateRawSync } from "node:zlib"
 import {
   buildDir,
@@ -148,12 +149,22 @@ function classId() {
   return m ? m[1].replace(/0x|\s/g, "").split(",").join("-") : "unknown"
 }
 
-function writeOutputs(out, stage, buildInfo) {
+export function prepareStage(out, pkg) {
+  // --out can be a shared directory. Only the generated staging tree is disposable.
+  if (!/^Puncher-[\w.-]+-win64$/.test(pkg)) throw new Error(`Invalid package name: ${pkg}`)
+  const stage = join(out, pkg)
+  rmSync(stage, { recursive: true, force: true })
+  mkdirSync(stage, { recursive: true })
+  return stage
+}
+
+export function writeOutputs(out, stage, buildInfo, symbolsZip) {
   const pkg = basename(stage)
   const userZip = join(out, `${pkg}.zip`)
   zip(entriesOf(stage, pkg), userZip)
-  const sums = readdirSync(out)
-    .filter((f) => f.endsWith(".zip"))
+  const archives = [basename(userZip)]
+  if (symbolsZip) archives.push(symbolsZip)
+  const sums = archives
     .sort()
     .map((f) => `${sha256(join(out, f))}  ${f}`)
   writeFileSync(join(out, "SHA256SUMS.txt"), `${sums.join("\n")}\n`)
@@ -191,9 +202,7 @@ async function main() {
   const { fromConfig: version } = pluginVersion()
   const commit = commitOf()
   const pkg = `Puncher-${version}-${commit}-win64`
-  rmSync(out, { recursive: true, force: true })
-  const stage = join(out, pkg)
-  mkdirSync(stage, { recursive: true })
+  const stage = prepareStage(out, pkg)
 
   // the bundle without sourcemaps; they go to the symbols zip
   const stagedBundle = join(stage, `${name}.vst3`)
@@ -245,16 +254,19 @@ async function main() {
         data: readFileSync(f),
       })),
   ]
-  zip(symbols, join(out, `${pkg}-symbols.zip`))
-  writeOutputs(out, stage, buildInfo)
+  const symbolsZip = `${pkg}-symbols.zip`
+  zip(symbols, join(out, symbolsZip))
+  writeOutputs(out, stage, buildInfo, symbolsZip)
   if (release.blockers.length) {
     console.log(`\nNOT RELEASABLE: ${release.blockers.length} known release blocker(s) in build-info.json.`)
   }
 }
 
-try {
-  await main()
-} catch (error) {
-  console.error(error.message)
-  process.exit(1)
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    await main()
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
 }
