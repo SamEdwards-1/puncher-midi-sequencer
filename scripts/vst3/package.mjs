@@ -112,7 +112,13 @@ function zip(files, outFile) {
   end.writeUInt16LE(files.length, 10)
   end.writeUInt32LE(directory.length, 12)
   end.writeUInt32LE(offset, 16)
-  writeFileSync(outFile, Buffer.concat([...locals, directory, end]))
+  replaceOutput(outFile, Buffer.concat([...locals, directory, end]))
+}
+
+// Replacing a file in a shared output directory must not truncate a linked backup.
+function replaceOutput(file, data) {
+  rmSync(file, { force: true })
+  writeFileSync(file, data, { flag: "wx" })
 }
 
 const walk = (dir) =>
@@ -167,8 +173,8 @@ export function writeOutputs(out, stage, buildInfo, symbolsZip) {
   const sums = archives
     .sort()
     .map((f) => `${sha256(join(out, f))}  ${f}`)
-  writeFileSync(join(out, "SHA256SUMS.txt"), `${sums.join("\n")}\n`)
-  writeFileSync(join(out, "build-info.json"), `${JSON.stringify(buildInfo, null, 2)}\n`)
+  replaceOutput(join(out, "SHA256SUMS.txt"), `${sums.join("\n")}\n`)
+  replaceOutput(join(out, "build-info.json"), `${JSON.stringify(buildInfo, null, 2)}\n`)
   console.log(`\nUser package: ${userZip} (${(statSync(userZip).size / 1024 / 1024).toFixed(2)} MB)`)
   for (const line of sums) console.log(`  ${line}`)
 }
@@ -181,9 +187,8 @@ async function repack(stage, out) {
   const info = JSON.parse(readFileSync(infoFile, "utf8"))
   info.signed = hasFlag("--signed")
   info.dllSha256 = sha256(join(stage, `${name}.vst3`, "Contents", "x86_64-win", `${name}.vst3`))
-  writeFileSync(infoFile, `${JSON.stringify(info, null, 2)}\n`)
+  replaceOutput(infoFile, `${JSON.stringify(info, null, 2)}\n`)
   mkdirSync(out, { recursive: true })
-  rmSync(join(out, `${basename(stage)}.zip`), { force: true })
   writeOutputs(out, stage, info)
 }
 
