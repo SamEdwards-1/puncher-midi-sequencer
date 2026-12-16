@@ -1,0 +1,31 @@
+.motion-radar, .motion-detail { min-width: 0; color: var(--midiseq-fg); }
+.motion-orbit { position: relative; width: 100%; aspect-ratio: 1; }
+.motion-chart { display: block; width: 100%; height: 100%; overflow: visible; }
+.motion-ring { stroke: var(--midiseq-fg); opacity: .22; fill: none; }
+.motion-trace { stroke: var(--midiseq-fg); stroke-width: 2.5; fill: none; }
+.motion-selected { stroke: var(--midiseq-fg); stroke-width: 2; stroke-dasharray: 6 4; }
+.motion-point { fill: var(--midiseq-fg); stroke: var(--midiseq-background); stroke-width: 2; }
+.motion-point-selected { stroke: var(--midiseq-fg); fill: var(--midiseq-background); stroke-width: 3; }
+.motion-gap { stroke: var(--midiseq-fg); stroke-width: 2; }
+.motion-center { fill: var(--midiseq-background); stroke: var(--midiseq-fg); }
+.motion-total { fill: var(--midiseq-fg); font-size: 22px; font-weight: 700; }
+.motion-pad { position: absolute; transform: translate(-50%, -50%); width: clamp(2.75rem, 11%, 4rem); }
+.motion-pad > * { width: 100%; min-height: 2.75rem; }
+.motion-caption { font-size: .75rem; line-height: 1.5; margin: .5rem 0; }
+.motion-pages, .motion-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.motion-pages button, .motion-hear { color: var(--midiseq-fg); background: var(--midiseq-background); border: 1px solid var(--midiseq-fg); border-radius: .3rem; padding: .5rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
+.motion-pages button:disabled, .motion-hear:disabled { opacity: .45; cursor: default; }
+.motion-pages button:focus-visible, .motion-hear:focus-visible { outline: 2px solid var(--midiseq-fg); outline-offset: 3px; }
+.motion-detail h3 { font-size: 1rem; margin: 0 0 .75rem; }
+.motion-route { font-size: .8rem; }
+.motion-summary { font-size: .8rem; }
+.motion-summary strong { font-size: 1.2rem; }
+.motion-slope { width: 100%; display: block; }
+.motion-slope text { fill: var(--midiseq-fg); font-size: 12px; font-weight: 600; }
+.motion-rise, .motion-fall, .motion-hold { color: var(--midiseq-fg); }
+.motion-pairs { list-style: none; padding: 0; margin: .5rem 0; font-size: .75rem; line-height: 1.7; }
+.motion-unavailable { font-size: .85rem; line-height: 1.6; }
+.motion-hear { margin-top: .75rem; }
+.motion-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.motion-slope-scroll { max-height: 20rem; overflow-y: auto; }

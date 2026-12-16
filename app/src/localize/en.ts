@@ -14,6 +14,31 @@ const en = {
     "The sequence changed. Review the preview and import again.",
   "sequencer-preview-pending": "Preparing preview…",
   "sequencer-preview-unavailable": "Preview unavailable",
+  "motion-title": "Voice leading",
+  "motion-grid-order": "Grid order · last step → first step",
+  "motion-rings":
+    "Each ring adds {count, plural, one {# semitone} other {# semitones}}.",
+  "motion-gaps":
+    "× marks no comparison; gaps break the trace. Zero means all notes held.",
+  "motion-step-total": "Step {step}: {total} semitones",
+  "motion-pages": "Sequence pages",
+  "motion-previous-page": "Previous page",
+  "motion-next-page": "Next page",
+  "motion-page": "Page {page} of {count}",
+  "motion-route": "Step {from} → Step {to} · Grid order",
+  "motion-total":
+    "{count, plural, one {# semitone total} other {# semitones total}}",
+  "motion-held-count": "{held} of {count} held",
+  "motion-up": "Up",
+  "motion-down": "Down",
+  "motion-held": "Held",
+  "motion-pair":
+    "{from} → {to}: {delta} {count, plural, one {semitone} other {semitones}} ({direction})",
+  "motion-pairing":
+    "Stored notes are paired from lowest to highest, including octave doubles.",
+  "motion-unavailable":
+    "No comparison: both steps need notes and the same note count. Rests, skips and missing notes break the trace.",
+  "motion-hear": "Hear change",
   "sequencer-panel": "Sequencer",
   "sequencer-grid": "Grid",
   "sequencer-step-editor": "Step Editor",
