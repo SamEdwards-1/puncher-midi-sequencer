@@ -7,7 +7,7 @@ order: 5
 
 ## Výber kroku {#select-a-step}
 
-Zapnite **Nastavenia → Vzhľad → Avatary krokov**. Vedľa čísla sa zobrazí vzor pre každú pozíciu. Pri úprave nôt sa nemení a jeho farba sleduje tému.
+Každý krok má predvolene avatar podľa svojej pozície. Farba sleduje tému a pri prehrávaní avatar tancuje, ak nie je zapnuté obmedzenie pohybu. Avatary zobrazíte alebo skryjete políčkom pri koralovej ikone pod klaviatúrou stupnice alebo v **Nastavenia → Vzhľad → Avatary krokov**.
 
 Klik zobrazí noty a so **Skúšaním kroku** ich aj zahrá. Pri prehrávaní krok s obsahom zaradí ako nasledujúci; prázdny len vyberie. Pri nahrávaní mení cieľ. Kópia vybraného kroku vpravo v riadku sekvencera na počítači umožní opätovné vypočutie aj mimo zobrazenia mriežky.
 

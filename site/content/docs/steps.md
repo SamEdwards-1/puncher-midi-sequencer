@@ -7,7 +7,7 @@ order: 5
 
 ## Select a step {#select-a-step}
 
-Turn on **Settings → Theme → Step avatars** to give each grid position a small pixel pattern beside its number. The pattern stays the same as you edit notes. Its color follows your theme.
+Each grid position starts with a pixel avatar beside its number. Its shape stays the same as you edit notes, its color follows the theme, and it dances when the step plays unless you prefer reduced motion. Use the checkbox beside the coral icon below the scale keyboard or **Settings → Theme → Step avatars** to hide or show avatars.
 
 Click a step to select it and show its notes in the editor. With **Audition step** on, it also sounds. During playback, clicking a step that has something in it queues that step to play next, and clicking an empty step only selects it; during recording, it changes the recording target. On a desktop, a copy of the selected step sits at the far right of the sequencer's row: click it to hear the step again with the grid scrolled out of view.
 

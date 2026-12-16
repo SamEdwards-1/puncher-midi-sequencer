@@ -7,7 +7,7 @@ order: 5
 
 ## Sélectionner un pas {#select-a-step}
 
-Activez **Réglages → Thème → Avatars des pas** pour afficher un motif à côté de chaque numéro. Sa forme reste liée à la position, même si les notes changent. Sa couleur suit le thème.
+Chaque pas affiche par défaut un avatar dont la forme reste liée à sa position. Sa couleur suit le thème et il danse à la lecture, sauf si les animations sont réduites. Pour afficher ou masquer les avatars, utilisez la case à côté de l’icône corail sous le clavier de gamme ou **Réglages → Thème → Avatars des pas**.
 
 Cliquez sur un pas pour afficher ses notes. Avec **Pré-écoute**, il sonne aussi. Pendant la lecture, un pas contenant quelque chose est mis en attente pour jouer ensuite ; un pas vide est seulement sélectionné. Pendant l’enregistrement, le clic change la cible. Sur ordinateur, une copie du pas choisi à droite de la ligne du séquenceur permet de le réécouter même quand la grille n’est plus visible.
 

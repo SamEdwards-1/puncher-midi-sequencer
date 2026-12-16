@@ -39,12 +39,7 @@ const themeStorageAtom = atomWithStorage<unknown>(
 // on a screen reader's or speech input's stray keys. A key of its own, so a
 // settings object saved before it existed needs no migration.
 const actionKeysAtom = atomWithStorage<boolean>("midiseq.actionKeys", true)
-// A development preview can demonstrate the grid without changing saved settings.
-const avatarsAtom =
-  import.meta.env.DEV &&
-  new URLSearchParams(window.location.search).has("previewAvatars")
-    ? atom(true)
-    : atomWithStorage("midiseq.stepAvatars", false)
+const avatarsAtom = atomWithStorage("midiseq.stepAvatars", true)
 export const useStepAvatars = () => useAtom(avatarsAtom)
 
 // focused atoms

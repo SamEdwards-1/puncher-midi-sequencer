@@ -596,17 +596,18 @@ describe("the settings dialog", () => {
       const option = { name: "Step avatars" }
       const shortcut = grid.getByRole("checkbox", option)
       const setting = dialog.getByRole("checkbox", option)
-      expect(shortcut).not.toBeChecked()
+      expect(shortcut).toBeChecked()
       fireEvent.click(shortcut)
-      expect(setting).toBeChecked()
-      expect(document.querySelector(".ds-step-avatar")).toBeInTheDocument()
-      expect(localStorage.getItem("midiseq.stepAvatars")).toBe("true")
-      fireEvent.click(setting)
-      expect(shortcut).not.toBeChecked()
+      expect(setting).not.toBeChecked()
       expect(document.querySelector(".ds-step-avatar")).toBeNull()
+      expect(localStorage.getItem("midiseq.stepAvatars")).toBe("false")
+      fireEvent.click(setting)
+      expect(shortcut).toBeChecked()
+      expect(document.querySelector(".ds-step-avatar")).toBeInTheDocument()
     })
 
     it("keeps distinct step avatars stable across theme changes and optional", async () => {
+      localStorage.setItem("midiseq.stepAvatars", "false")
       const dialog = await themeTab()
       const avatars = () =>
         [...document.querySelectorAll(".ds-step-avatar path")].map((path) =>

@@ -11,6 +11,13 @@ const createStore = () =>
   new RootStore({ requestMIDIAccess: null, ticker: new ManualTicker() })
 
 describe("App", () => {
+  it("opens Bitter Flare with all 16 step avatars visible on first use", () => {
+    const store = createStore()
+    render(<App rootStore={store} />)
+    expect(store.sequencerStore.patch.name).toBe("Bitter Flare")
+    expect(document.querySelectorAll(".ds-step-avatar")).toHaveLength(16)
+  })
+
   it("renders the sequencer editor layout", () => {
     render(<App rootStore={createStore()} />)
 
