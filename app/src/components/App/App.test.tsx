@@ -26,6 +26,34 @@ describe("App", () => {
     expect(document.querySelectorAll(".ds-step-avatar")).toHaveLength(0)
   })
 
+  it("groups swatches by color and selects steps independently of grid avatars", () => {
+    render(<App rootStore={createStore()} />)
+    const toggle = screen.getByRole("button", { name: "Tile swatches" })
+    if (toggle.getAttribute("aria-expanded") === "false")
+      fireEvent.click(toggle)
+    const pane = screen.getByRole("complementary", { name: "Tile swatches" })
+    const groups = within(pane).getAllByRole("group")
+    expect(groups.length).toBeGreaterThan(1)
+    const colors = groups.map((group) => {
+      const fills = [...group.querySelectorAll("path")].map((path) =>
+        path.getAttribute("fill"),
+      )
+      expect(new Set(fills).size).toBe(1)
+      return fills[0]
+    })
+    expect(new Set(colors).size).toBe(groups.length)
+    fireEvent.click(
+      within(pane).getByRole("button", { name: "Select tile 04" }),
+    )
+    expect(screen.getByRole("button", { name: stepName(4) })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    expect(document.querySelectorAll(".ds-step-avatar")).toHaveLength(0)
+    fireEvent.click(toggle)
+    expect(within(pane).queryByRole("group")).toBeNull()
+  })
+
   it("renders the sequencer editor layout", () => {
     render(<App rootStore={createStore()} />)
 

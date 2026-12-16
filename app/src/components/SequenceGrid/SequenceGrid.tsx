@@ -63,6 +63,7 @@ import { isAutoRest, isEmpty } from "./restSteps"
 import { StepArc } from "./StepArc"
 import { InsertChordsDialog, StepMenu } from "./StepMenu"
 import { stepAvatar } from "./stepAvatar"
+import { TileSwatches } from "./TileSwatches"
 
 import { useGridFeedback } from "./useGridFeedback"
 
@@ -417,10 +418,14 @@ export const SequenceGrid: FC<{
   }, [sequencerStore])
   const marks = useMemo(() => JSON.parse(marksJson) as StepMark[], [marksJson])
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false)
-  const animateShapes = animate && !reduced
+  const wide = useMediaQuery("(min-width: 1100px)", false)
+  const [swatchPreference, setSwatchPreference] = useState<boolean | null>(null)
+  const swatchesOpen = swatchPreference ?? wide
+  const showTiles = avatars || swatchesOpen
+  const animateShapes = avatars && animate && !reduced
   const tiles = useMemo(() => {
-    if (!avatars) return []
-    return marks.map(({ content }, index) => {
+    if (!showTiles) return []
+    return marks.slice(0, stepCount(size)).map(({ content }, index) => {
       try {
         return stepAvatar(
           JSON.parse(content),
@@ -430,7 +435,7 @@ export const SequenceGrid: FC<{
         return null
       }
     })
-  }, [marks, avatars, animateShapes])
+  }, [marks, size, showTiles, animateShapes])
   const failed = tiles.includes(null)
   useEffect(() => {
     if (failed)
@@ -944,10 +949,10 @@ export const SequenceGrid: FC<{
   // golden-ratio pads, as many as a row holds, and the gaps between
   const gridSpan = `calc(var(--grid-step-height) * ${PHI * columns} + ${columns - 1} * ${GAP})`
 
-  return (
+  const panel = (
     <Panel
       aria-label={localized["sequencer-grid"]}
-      className={cn("overflow-hidden", className)}
+      className="min-w-0 flex-1 overflow-hidden"
     >
       {/* with the name pinned in the grid's pane, no bar to head it */}
       {sequenceRow && (
@@ -1125,7 +1130,7 @@ export const SequenceGrid: FC<{
                     // biome-ignore lint/suspicious/noArrayIndexKey: a step's index is its identity in the grid
                     key={index}
                     step={index + 1}
-                    avatar={tiles[index] ?? undefined}
+                    avatar={avatars ? (tiles[index] ?? undefined) : undefined}
                     state={state}
                     hasNotes={hasNotes}
                     selected={grouped.has(index)}
@@ -1324,5 +1329,23 @@ export const SequenceGrid: FC<{
         onClose={() => setInsertingChords(false)}
       />
     </Panel>
+  )
+  return (
+    <div
+      className={cn(
+        "relative flex min-h-0 min-w-0 overflow-clip rtl:flex-row-reverse",
+        className,
+      )}
+    >
+      {panel}
+      <TileSwatches
+        open={swatchesOpen}
+        onOpen={setSwatchPreference}
+        tiles={tiles}
+        selected={grouped}
+        playing={playing}
+        onSelect={onStepClick}
+      />
+    </div>
   )
 }
