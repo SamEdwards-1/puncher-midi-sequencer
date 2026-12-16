@@ -61,6 +61,9 @@ the browser app's copy; the editor's Settings links it),
 toolchain and source pins, blockers, DLL sha256). Apart from it:
 `...-symbols.zip` (PDB + editor sourcemaps, never for users) and
 `SHA256SUMS.txt` over both zips. Zips are deterministic for identical inputs.
+Rebuilding replaces the current package's staging folder and archives, plus
+`SHA256SUMS.txt` and `build-info.json`. Other files in `--out` are preserved.
+The checksums cover only the archives produced by that run.
 
 **Install** (`scripts/vst3/package-installer/`): per-machine to
 `C:\Program Files\Common Files\VST3` (Live 11's default scan, needs an

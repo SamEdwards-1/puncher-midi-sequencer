@@ -112,6 +112,9 @@ jobs:
       - name: Release bundle - SDK validator and HostSmokeTest
         run: node scripts/vst3/validate.mjs --release --no-save
 
+      - name: Package output regression tests
+        run: node --test scripts/vst3/package.test.mjs
+
       - name: Package
         run: node scripts/vst3/package.mjs --out "$env:PACKAGE_DIR"
 
