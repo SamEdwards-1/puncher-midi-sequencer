@@ -680,6 +680,7 @@ const en = {
     "H, Y, F and T hold Hold, Sync, Flip and Transpose while pressed. Turn them off if they get in the way of a screen reader or speech input.",
   "sequencer-accent-amount-hint":
     "How far an accent moves a note's velocity, up or down.",
+  "sequencer-step-avatars": "Step avatars",
   "sequencer-theme-mode": "Mode",
   "sequencer-theme-mode-light": "Light",
   "sequencer-theme-mode-dark": "Dark",

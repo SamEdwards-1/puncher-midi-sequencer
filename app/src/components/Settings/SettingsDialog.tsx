@@ -8,7 +8,7 @@ import { useAccentAmount } from "../../hooks/useAccentAmount"
 import { useImportSettings } from "../../hooks/useImportSettings"
 import { useMobxGetter } from "../../hooks/useMobxSelector"
 import { usePatch } from "../../hooks/usePatch"
-import { useSettings } from "../../hooks/useSettings"
+import { useSettings, useStepAvatars } from "../../hooks/useSettings"
 import { useStores } from "../../hooks/useStores"
 import {
   LANGUAGE_NAMES,
@@ -111,6 +111,7 @@ const GeneralSettings: FC = () => {
 // ones the mode can reach are shown.
 const ThemeSettings: FC = () => {
   const { themeChoice, setThemeChoice } = useSettings()
+  const [avatars, setAvatars] = useStepAvatars()
   const localized = useLocalization()
   const { mode } = themeChoice
 
@@ -163,6 +164,11 @@ const ThemeSettings: FC = () => {
       )}
       {mode !== "light" && picker("dark")}
       {mode !== "dark" && picker("light")}
+      <Checkbox
+        label={localized["sequencer-step-avatars"]}
+        checked={avatars}
+        onChange={setAvatars}
+      />
     </div>
   )
 }

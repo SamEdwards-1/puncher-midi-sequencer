@@ -691,6 +691,7 @@ const fr: Translation = {
     "H, Y, F et T maintiennent Maintenir, Sync, Retourner et Transposer tant qu’elles sont enfoncées. Désactivez-les s’ils gênent un lecteur d’écran ou la saisie vocale.",
   "sequencer-accent-amount-hint":
     "De combien un accent modifie la vélocité d’une note, vers le haut ou vers le bas.",
+  "sequencer-step-avatars": "Avatars des pas",
   "sequencer-theme-mode": "Mode",
   "sequencer-theme-mode-light": "Clair",
   "sequencer-theme-mode-dark": "Sombre",

@@ -689,6 +689,7 @@ const sk: Translation = {
     "H, Y, F a T držia akcie, kým sú stlačené. Vypnite ich, ak prekážajú čítačke obrazovky alebo hlasovému vstupu.",
   "sequencer-accent-amount-hint":
     "O koľko akcent posunie dynamiku noty nahor alebo nadol.",
+  "sequencer-step-avatars": "Avatary krokov",
   "sequencer-theme-mode": "Režim",
   "sequencer-theme-mode-light": "Svetlý",
   "sequencer-theme-mode-dark": "Tmavý",

@@ -667,6 +667,7 @@ const ko: Translation = {
     "H, Y, F, T는 누르고 있는 동안 홀드, 싱크, 플립, 조옮김을 유지합니다. 스크린 리더나 음성 입력에 방해되면 끄세요.",
   "sequencer-accent-amount-hint":
     "악센트가 노트의 벨로시티를 올리거나 내리는 정도입니다.",
+  "sequencer-step-avatars": "스텝 아바타",
   "sequencer-theme-mode": "모드",
   "sequencer-theme-mode-light": "라이트",
   "sequencer-theme-mode-dark": "다크",

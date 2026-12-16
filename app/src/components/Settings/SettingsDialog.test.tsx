@@ -586,7 +586,27 @@ describe("the settings dialog", () => {
 
     afterEach(() => {
       localStorage.removeItem(THEME_KEY)
+      localStorage.removeItem("midiseq.stepAvatars")
       vi.unstubAllGlobals()
+    })
+
+    it("keeps distinct step avatars stable across theme changes and optional", async () => {
+      const dialog = await themeTab()
+      const avatars = () =>
+        [...document.querySelectorAll(".ds-step-avatar path")].map((path) =>
+          path.getAttribute("d"),
+        )
+      expect(avatars()).toHaveLength(0)
+      const toggle = dialog.getByRole("checkbox", { name: "Step avatars" })
+      fireEvent.click(toggle)
+      const dark = avatars()
+      expect(dark.length).toBeGreaterThan(1)
+      expect(new Set(dark).size).toBe(dark.length)
+      expect(localStorage.getItem("midiseq.stepAvatars")).toBe("true")
+      fireEvent.click(dialog.getByRole("button", { name: "Light" }))
+      expect(avatars()).toEqual(dark)
+      fireEvent.click(toggle)
+      expect(avatars()).toHaveLength(0)
     })
 
     it("has a tab of its own, and starts dark", async () => {

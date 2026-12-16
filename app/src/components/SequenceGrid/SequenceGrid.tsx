@@ -29,6 +29,7 @@ import {
   useSelectThrough,
   useStepSelection,
 } from "../../hooks/useSequencerView"
+import { useStepAvatars } from "../../hooks/useSettings"
 import { useStepMidiDrag } from "../../hooks/useStepMidiDrag"
 import { useStores } from "../../hooks/useStores"
 import {
@@ -342,6 +343,7 @@ export const SequenceGrid: FC<{
   const format = useFormat()
   const { editJump } = usePatchEditor()
   const [mode, setMode] = useGridMode()
+  const [avatars] = useStepAvatars()
   const [preview, setPreview] = usePreviewOnClick()
   // a step dragged out of the browser lands as its MIDI file
   const stepMidi = useStepMidiDrag()
@@ -1080,6 +1082,7 @@ export const SequenceGrid: FC<{
                     // biome-ignore lint/suspicious/noArrayIndexKey: a step's index is its identity in the grid
                     key={index}
                     step={index + 1}
+                    avatar={avatars}
                     state={state}
                     hasNotes={hasNotes}
                     selected={grouped.has(index)}

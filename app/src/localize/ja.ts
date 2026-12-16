@@ -674,6 +674,7 @@ const ja: Translation = {
     "H・Y・F・T を押している間、ホールド・同期・フリップ・移調が効きます。スクリーンリーダーや音声入力の妨げになる場合はオフにしてください。",
   "sequencer-accent-amount-hint":
     "アクセントでノートのベロシティを上げ下げする量です。",
+  "sequencer-step-avatars": "ステップのアバター",
   "sequencer-theme-mode": "モード",
   "sequencer-theme-mode-light": "ライト",
   "sequencer-theme-mode-dark": "ダーク",

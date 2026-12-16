@@ -666,6 +666,7 @@ const fa: Translation = {
     "H و Y و F و T تا وقتی نگه داشته شوند کنش‌های «نگه‌داشت»، «همگام»، «جابه‌جایی سطر و ستون» و «ترانسپوز» را فعال نگه می‌دارند. اگر مزاحم صفحه‌خوان یا ورودی گفتاری می‌شوند خاموششان کنید.",
   "sequencer-accent-amount-hint":
     "اکسان ولوسیتی نت را تا چه اندازه بالا یا پایین می‌برد.",
+  "sequencer-step-avatars": "آواتار گام‌ها",
   "sequencer-theme-mode": "حالت",
   "sequencer-theme-mode-light": "روشن",
   "sequencer-theme-mode-dark": "تیره",
