@@ -99,6 +99,8 @@ const ja: Translation = {
   "sequencer-failed-read-midi-file": "そのファイルを読み込めませんでした。",
   "sequencer-failed-save-audio": "オーディオを保存できませんでした。",
   "sequencer-failed-load-soundfont": "SoundFont を読み込めませんでした。",
+  "sequencer-failed-load-part":
+    "Puncher のこの部分を読み込めませんでした。Puncher が更新されたか、接続が切れた可能性があります。作業を保存してから、ページを再読み込みしてください。",
   "sequencer-failed-render-audio": "オーディオをレンダリングできませんでした。",
   "sequencer-error-read-denied": "ブラウザーに読み取りが許可されませんでした。",
   "sequencer-import-midi": "MIDI の読み込み: {name}",

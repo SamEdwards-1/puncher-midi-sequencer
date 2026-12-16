@@ -97,6 +97,8 @@ const fa: Translation = {
   "sequencer-failed-read-midi-file": "وارد کردن آن فایل ممکن نشد.",
   "sequencer-failed-save-audio": "ذخیرهٔ فایل صوتی ممکن نشد.",
   "sequencer-failed-load-soundfont": "بارگذاری SoundFont ممکن نشد.",
+  "sequencer-failed-load-part":
+    "بارگذاری این بخش از Puncher ممکن نشد. شاید Puncher به‌روزرسانی شده یا اتصال قطع شده باشد. کار خود را ذخیره کنید و سپس صفحه را دوباره بارگذاری کنید.",
   "sequencer-failed-render-audio": "رندر صوتی ممکن نشد.",
   "sequencer-error-read-denied": "مرورگر اجازهٔ خواندن آن را نداشت.",
   "sequencer-import-midi": "وارد کردن MIDI: {name}",

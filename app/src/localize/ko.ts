@@ -98,6 +98,8 @@ const ko: Translation = {
   "sequencer-failed-read-midi-file": "해당 파일을 가져올 수 없습니다.",
   "sequencer-failed-save-audio": "오디오를 저장할 수 없습니다.",
   "sequencer-failed-load-soundfont": "SoundFont를 불러올 수 없습니다.",
+  "sequencer-failed-load-part":
+    "Puncher의 이 부분을 불러올 수 없습니다. Puncher가 업데이트되었거나 연결이 끊겼을 수 있습니다. 작업을 저장한 후 페이지를 새로 고치세요.",
   "sequencer-failed-render-audio": "오디오를 렌더링할 수 없습니다.",
   "sequencer-error-read-denied": "브라우저에 읽기 권한이 없습니다.",
   "sequencer-import-midi": "MIDI 가져오기: {name}",

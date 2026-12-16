@@ -99,6 +99,8 @@ const fr: Translation = {
   "sequencer-failed-read-midi-file": "Impossible d’importer ce fichier.",
   "sequencer-failed-save-audio": "Impossible d’enregistrer l’audio.",
   "sequencer-failed-load-soundfont": "Impossible de charger la SoundFont.",
+  "sequencer-failed-load-part":
+    "Cette partie de Puncher n’a pas pu être chargée. Puncher a peut-être été mis à jour, ou la connexion a été perdue. Enregistrez votre travail, puis rechargez la page.",
   "sequencer-failed-render-audio": "Impossible d’effectuer le rendu audio.",
   "sequencer-error-read-denied":
     "Le navigateur n’a pas été autorisé à le lire.",
