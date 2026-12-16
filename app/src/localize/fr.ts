@@ -13,6 +13,31 @@ const fr: Translation = {
     "La séquence a changé. Vérifiez l’aperçu et importez à nouveau.",
   "sequencer-preview-pending": "Préparation de l’aperçu…",
   "sequencer-preview-unavailable": "Aperçu indisponible",
+  "motion-title": "Conduite des voix",
+  "motion-grid-order": "Ordre de la grille · dernière étape → première étape",
+  "motion-rings":
+    "Chaque cercle ajoute {count, plural, one {# demi-ton} other {# demi-tons}}.",
+  "motion-gaps":
+    "× indique une comparaison impossible ; les interruptions coupent le tracé. Zéro signifie que toutes les notes sont tenues.",
+  "motion-step-total": "Étape {step} : {total} demi-tons",
+  "motion-pages": "Pages de la séquence",
+  "motion-previous-page": "Page précédente",
+  "motion-next-page": "Page suivante",
+  "motion-page": "Page {page} sur {count}",
+  "motion-route": "Étape {from} → Étape {to} · Ordre de la grille",
+  "motion-total":
+    "{count, plural, one {# demi-ton au total} other {# demi-tons au total}}",
+  "motion-held-count": "{held} sur {count} tenues",
+  "motion-up": "Montée",
+  "motion-down": "Descente",
+  "motion-held": "Tenue",
+  "motion-pair":
+    "{from} → {to} : {delta} {count, plural, one {demi-ton} other {demi-tons}} ({direction})",
+  "motion-pairing":
+    "Les notes enregistrées sont appariées du grave à l’aigu, y compris les doublures à l’octave.",
+  "motion-unavailable":
+    "Comparaison impossible : les deux étapes doivent avoir des notes en nombre égal. Les silences, étapes ignorées et notes absentes interrompent le tracé.",
+  "motion-hear": "Écouter le changement",
   "sequencer-panel": "Séquenceur",
   "sequencer-grid": "Grille",
   "sequencer-step-editor": "Éditeur de pas",
