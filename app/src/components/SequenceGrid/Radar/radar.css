@@ -159,6 +159,9 @@
 .midiseq .wheel-grid .radar-pads .ds-step[data-fluid="true"] { aspect-ratio:auto; min-height:3.2rem; }
 .wheel-grid .radar-name { max-width:88%; font-size:.75rem; }
 .midiseq .radar-view .wheel-layout .radar-detail { grid-template-columns:minmax(0,1fr); }
+.scale-actions { grid-template-columns: minmax(0, 1fr); }
+.scale-actions > div:first-child > fieldset { flex-wrap:wrap; height:auto; max-width:100%; }
+.scale-actions > div:first-child > fieldset > button { min-height:1.8rem; flex:1 0 auto; }
 @container (max-width: 30rem) {
   .radar-view > div:first-child > fieldset { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .radar-view > div:first-child > fieldset > button { height:auto; min-height:1.8rem; white-space:normal; }

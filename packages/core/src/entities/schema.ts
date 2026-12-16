@@ -193,7 +193,19 @@ export const VOICE_FIELDS = {
   program: withDefault(midiValue, 0),
 }
 
-export const VoiceSchema: Check<VoiceJSON> = object(VOICE_FIELDS)
+export const ScaleSchema: Check<ScaleJSON> = object({
+  tonic: integer(0, 11),
+  name: string,
+  steps: after(array(integer(0, 11), { min: 1, max: 12 }), normalizeSteps),
+  fit,
+})
+
+// Scale changes require a full patch sync, so keep them out of the compact
+// voice delta fields shared with the binary receiver.
+export const VoiceSchema: Check<VoiceJSON> = object({
+  ...VOICE_FIELDS,
+  scale: optional(ScaleSchema),
+})
 
 /**
  * A custom preset (customPresets.ts): in one of the slots, named, its pace,
@@ -327,13 +339,6 @@ export const ModulationSchema: Check<ModulationJSON> = after(
     })
   },
 )
-
-export const ScaleSchema: Check<ScaleJSON> = object({
-  tonic: integer(0, 11),
-  name: string,
-  steps: after(array(integer(0, 11), { min: 1, max: 12 }), normalizeSteps),
-  fit,
-})
 
 export const PatchSchema: Check<PatchJSON> = object({
   version: oneOf([1]),

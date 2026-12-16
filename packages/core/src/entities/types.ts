@@ -160,8 +160,9 @@ export interface VoiceJSON {
   gate: number
   rule: VoiceRule
   transposeAmt: number
-  // how a note it plays outside the patch's scale, transposed or not, is
-  // fitted to it
+  // Absent means follow the sequence. A pinned chromatic scale has all 12 pitches.
+  scale?: ScaleJSON
+  // How to fit notes after transposition to the effective scale.
   transposeFit: ScaleFit
   patternLength: number
   pattern: PatternStepJSON[]

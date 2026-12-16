@@ -1,6 +1,5 @@
 import { pitchClassName, ScaleJSON } from "@midiseq/core"
 import { useMemo, useState } from "react"
-import { usePatchEditor } from "../../../actions/patch"
 import { useFormat, useLocalization } from "../../../localize/useLocalization"
 import {
   makeScale,
@@ -11,6 +10,7 @@ import {
 import { ScaleSelects } from "../../Scale/ScalePicker"
 import { Choices } from "../../Strip/Strip"
 import { Button } from "../../ui/Button"
+import { ScaleActions } from "./ScaleActions"
 import { pitchSet, scaleNeighbors, scalePitches } from "./scaleNeighbors"
 
 type Source = "scale" | "step" | "sequence"
@@ -39,7 +39,6 @@ export function ScaleWheel({
 }: Props) {
   const text = useLocalization()
   const format = useFormat()
-  const { editScale } = usePatchEditor()
   const [mode, setMode] = useState<Source>("scale")
   const [outer, setOuter] = useState(scale)
   const source = useMemo(
@@ -53,7 +52,12 @@ export function ScaleWheel({
     () => scaleNeighbors(source, outer, mode !== "scale"),
     [source, outer, mode],
   )
-  const [choice, setChoice] = useState<ScaleJSON | null | undefined>(undefined)
+  const [choice, setInner] = useState<ScaleJSON | null | undefined>(undefined)
+  const [follow, setFollow] = useState(false)
+  const setChoice = (next: ScaleJSON | null | undefined) => {
+    setFollow(false)
+    setInner(next)
+  }
   const inner = choice === undefined ? (nearest[0]?.scale ?? scale) : choice
   const target = scalePitches(inner)
   const common = source.filter((n) => target.includes(n))
@@ -92,12 +96,6 @@ export function ScaleWheel({
       </g>
     )
   }
-  const apply = () =>
-    editScale(
-      inner
-        ? { ...inner, steps: [...inner.steps], fit: scale?.fit ?? "up" }
-        : null,
-    )
   return (
     <div className="radar-layout wheel-layout">
       <div className="flex min-w-0 flex-col items-center gap-2">
@@ -264,26 +262,12 @@ export function ScaleWheel({
             </div>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>
-            {text["sequencer-sequence"]} ·{" "}
-            {scale
-              ? scaleLabel(scale, format)
-              : text["sequencer-scale-chromatic"]}
-          </span>
-          <Button
-            primary
-            size="sm"
-            disabled={
-              busy ||
-              (sameScale(inner, scale) &&
-                names(target) === names(scalePitches(scale)))
-            }
-            onClick={apply}
-          >
-            {text["wheel-apply"]}
-          </Button>
-        </div>
+        <ScaleActions
+          scale={inner}
+          busy={busy}
+          follow={follow}
+          onFollow={setFollow}
+        />
       </div>
     </div>
   )

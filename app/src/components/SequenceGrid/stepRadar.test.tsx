@@ -35,6 +35,100 @@ const button = (name: string) =>
 const choose = (name: string) => fireEvent.click(button(name))
 
 describe("Radar step view", () => {
+  it("stops auditioning the old scale when the target changes before the next selected step", () => {
+    const root = setup()
+    fireEvent.click(pad(1), { shiftKey: true })
+    choose("Radar")
+    choose("Scale wheel")
+    vi.useFakeTimers()
+    try {
+      const before = root.sequencerStore.patch
+      const play = vi.spyOn(root.player, "previewStep")
+      choose("Audition changes")
+      expect(root.player.preview?.step).toBe(0)
+      choose("Selected steps")
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(play).toHaveBeenCalledTimes(1)
+      expect(root.player.preview).toBeNull()
+      expect(root.sequencerStore.patch).toBe(before)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it("previews only the selected steps and commits their nearest pitches in one undo without changing the sequence scale", () => {
+    const root = setup()
+    act(() => {
+      const patch = setScale(root.sequencerStore.patch, {
+        tonic: 0,
+        name: "major",
+        steps: [0, 2, 4, 5, 7, 9, 11],
+        fit: "up",
+      })
+      root.sequencerStore.patch = setStepNotes(
+        setStepNotes(patch, 1, [53, 55, 60]),
+        2,
+        [53],
+      )
+    })
+    const before = root.sequencerStore.patch
+    fireEvent.click(pad(1), { shiftKey: true })
+    choose("Radar")
+    choose("Scale wheel")
+    choose("Scale tonic G")
+    choose("Selected steps")
+    const preview = vi.spyOn(root.player, "previewStep")
+    choose("Audition changes")
+    const draft = preview.mock.calls.at(-1)?.[1]
+    expect(draft?.steps[0].notes).toEqual([50, 52, 57, 60])
+    expect(draft?.steps[1].notes).toEqual([52, 55, 60])
+    expect(draft?.steps[2]).toBe(before.steps[2])
+    expect(draft?.scale).toBe(before.scale)
+    expect(draft?.voices).toBe(before.voices)
+    expect(root.sequencerStore.patch).toBe(before)
+    choose("Apply to steps")
+    expect(root.sequencerStore.patch).toEqual(draft)
+    act(() => root.history.undo())
+    expect(root.sequencerStore.patch).toEqual(before)
+  })
+  it("previews and pins a scale on chosen voices, then restores inheritance without touching rhythm or stored pitches", () => {
+    const root = setup()
+    act(() => {
+      root.sequencerStore.patch = setScale(root.sequencerStore.patch, {
+        tonic: 0,
+        name: "major",
+        steps: [0, 2, 4, 5, 7, 9, 11],
+        fit: "up",
+      })
+    })
+    const before = root.sequencerStore.patch
+    choose("Radar")
+    choose("Scale wheel")
+    choose("Scale tonic G")
+    choose("Selected voices")
+    choose("Voice 2")
+    const preview = vi.spyOn(root.player, "previewStep")
+    choose("Audition changes")
+    const draft = preview.mock.calls.at(-1)?.[1]
+    expect(draft?.voices[0].scale?.tonic).toBe(7)
+    expect(draft?.voices[1].scale?.tonic).toBe(7)
+    expect(draft?.voices[2]).toBe(before.voices[2])
+    expect(draft?.voices[1].pattern).toBe(before.voices[1].pattern)
+    expect(draft?.steps).toBe(before.steps)
+    expect(root.sequencerStore.patch).toBe(before)
+    choose("Apply to voices")
+    expect(root.sequencerStore.patch).toEqual(draft)
+    choose("Follow sequence scale")
+    choose("Apply to voices")
+    expect(root.sequencerStore.patch).toEqual(before)
+    choose("Scale tonic D")
+    expect(button("Follow sequence scale").getAttribute("aria-pressed")).toBe(
+      "false",
+    )
+    choose("Apply to voices")
+    expect(root.sequencerStore.patch.voices[1].scale?.tonic).toBe(2)
+  })
   it("uses distinct notes from the step or sequence as the wheel reference without assuming seven notes", () => {
     const root = setup()
     act(() => {

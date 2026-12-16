@@ -31,7 +31,15 @@ Choose **Scale wheel** in Radar. The dashed outer ring starts with the sequence 
 
 The solid inner ring shows the scale you’re exploring. Choose a nearby scale, use its picker, or select a tonic on the rim. The lines between rings mark shared notes. **−** lists notes only in the outer ring and **+** lists notes only in the inner ring. For example, changing C major to G major keeps six notes and replaces F with F#.
 
-Nearby scales are ranked by how many notes you would replace, add or remove. A tie favors the same number of notes. For a step or sequence, scales that keep more of your notes come first. Each pitch set appears only once in the suggestions. The full picker still offers the different modes and names. Use **Use for sequence** to set the inner scale in one undoable change. Stored notes stay intact, and voices follow their usual scale fitting.
+Nearby scales are ranked by how many notes you would replace, add or remove. A tie favors the same number of notes. For a step or sequence, scales that keep more of your notes come first. Each pitch set appears only once in the suggestions. The full picker still offers the different modes and names.
+
+The outer ring chooses what to compare. **Apply to** chooses what to edit.
+
+- **Sequence** changes the sequence scale. Stored notes stay intact. Voices with their own scales keep them.
+- **Selected steps** rewrites the notes in the selected steps. Notes already in the target scale stay put. The others move the shortest total distance in semitones to distinct pitches, favoring lower notes on ties. Review the note changes before applying. Rests, skips, the sequence scale and voice settings stay as they were.
+- **Selected voices** assigns the inner scale to the numbered voices you select. Their rhythms and the stored step notes stay intact. **Chromatic** lets a voice use all twelve notes even when the sequence has a scale. To remove an override, choose **Follow sequence scale** and then **Apply to voices**. Patches and pattern files remember the choice.
+
+Use **Audition changes** to hear the selected playable steps in grid order before saving the edit. Playback uses each voice’s usual **Outside notes** setting, so **Ignore** lets outside notes through and **Exclude** can silence them. Changing the target stops the audition. Each application takes one **Undo** to reverse.
 
 ### Shape a chord in Voice leading
 

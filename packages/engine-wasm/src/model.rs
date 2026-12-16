@@ -245,6 +245,8 @@ pub struct Point {
 #[serde(rename_all = "camelCase")]
 pub struct Voice {
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<Scale>,
     pub pace: String,
     pub gate: f64,
     pub rule: String,
