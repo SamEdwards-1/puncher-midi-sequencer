@@ -23,15 +23,11 @@ pub struct HostMeter {
     pub denominator: f64,
 }
 
-/// Where bar lines fall: a patch's signatures, a host's, or a host's
-/// change from one to the next: `before`'s bar lines up to `after`'s
-/// anchor, `after`'s from there (what re-timing a step that started before
-/// the change measures by).
+/// Where bar lines fall: a patch's signatures or the host's current grid.
 #[derive(Clone, Copy)]
 pub enum Meter<'a> {
     Patch(&'a [Signature]),
     Host(HostMeter),
-    HostChange { before: HostMeter, after: HostMeter },
 }
 
 #[derive(Clone, Copy)]
@@ -76,14 +72,6 @@ impl Meter<'_> {
     fn walk(&self, stop: impl Fn(&Span) -> bool) -> Span {
         let signatures = match self {
             Meter::Host(h) => return Span::new(0.0, h.anchor, h.numerator, h.denominator),
-            Meter::HostChange { before, after } => {
-                let old = Span::new(0.0, before.anchor, before.numerator, before.denominator);
-                // `after` starts on one of `before`'s bar lines (the
-                // follower puts it there); the nearest, should it not
-                let bar = ((after.anchor - old.beat) / old.length).round();
-                let new = Span::new(bar, after.anchor, after.numerator, after.denominator);
-                return if stop(&new) { old } else { new };
-            }
             Meter::Patch(signatures) => signatures,
         };
         let mut last = Span::new(1.0, 0.0, 4.0, 4.0);

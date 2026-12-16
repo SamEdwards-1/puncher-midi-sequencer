@@ -46,15 +46,60 @@ struct Scratch {
     sent: SentMap,
 }
 
+/// A pending pace keeps its original start for gate and envelope scaling.
+/// Count only the bars still ahead from the last host change, preserving
+/// the offset into the starting bar even when an intervening bar is shorter.
+#[derive(Clone, Copy)]
+struct BarPace {
+    start: f64,
+    bars: f64,
+    origin: f64,
+    remaining: f64,
+    offset: f64,
+}
+
+impl BarPace {
+    fn new(start: f64, bars: f64, meter: Meter<'_>) -> Self {
+        let origin = meter.bar_at(start).start;
+        Self {
+            start,
+            bars,
+            origin,
+            remaining: bars,
+            offset: (start - origin).max(0.0),
+        }
+    }
+
+    fn retime(&mut self, before: Option<HostMeter>, meter: Meter<'_>) -> (f64, f64) {
+        if let (Some(old), Meter::Host(new)) = (before, meter) {
+            if self.start < new.anchor {
+                let old_length = old.numerator * 4.0 / old.denominator;
+                let elapsed = ((new.anchor - self.origin) / old_length).round();
+                self.remaining -= elapsed;
+                self.origin = new.anchor;
+                let length = new.numerator * 4.0 / new.denominator;
+                let end = self.origin + self.remaining * length + self.offset.min(length);
+                return (self.start, grid(end));
+            }
+        }
+        // A newly available grid, or a change reported just after landing.
+        *self = Self::new(self.start, self.bars, meter);
+        (
+            self.start,
+            grid(self.start + meter.bars_from(self.start, self.bars)),
+        )
+    }
+}
+
 /// Where the pending bar-paced boundaries started (#457): the sequencer's
-/// step and each voice's dot, as (start beat, bars), or None where the pace
+/// step and each voice's dot, or None where the pace
 /// is a note value. Not engine state a snapshot carries: only a host's
 /// meter changing mid-step re-times them (Engine::set_host_meter), and a
 /// host's meter is the native instance's alone.
 #[derive(Clone, Copy, Default)]
 struct BarPaced {
-    seq: Option<(f64, f64)>,
-    voices: [Option<(f64, f64)>; VOICES],
+    seq: Option<BarPace>,
+    voices: [Option<BarPace>; VOICES],
     // by voice, the beat its sounding note started: a ratchet's last hit
     // starts after its dot does, already sent, so re-timing its end
     // proportionally from the dot's start could put it before the note-on
@@ -184,10 +229,13 @@ impl Engine {
     }
     /// How long `id` lasts from `beat`, and its bars if it is counted in
     /// them (signatures.ts paceLength).
-    fn pace_at(&self, id: &str, beat: f64) -> (f64, Option<(f64, f64)>) {
+    fn pace_at(&self, id: &str, beat: f64) -> (f64, Option<BarPace>) {
         match pace_bars(id) {
             None => (pace(id), None),
-            Some(bars) => (self.meter().bars_from(beat, bars), Some((beat, bars))),
+            Some(bars) => (
+                self.meter().bars_from(beat, bars),
+                Some(BarPace::new(beat, bars, self.meter())),
+            ),
         }
     }
     /// Sets the host's time signature (None: the patch's again), and
@@ -209,19 +257,12 @@ impl Engine {
         if !self.state.runtime.started {
             return;
         }
-        // a step that started before the change is measured in the old bars
-        // up to it and the new ones after
-        let measure = match (before, meter) {
-            (Some(before), Some(after)) => Meter::HostChange { before, after },
-            _ => self.meter(),
-        };
-        // the new ends first: `measure` borrows the patch's signatures
-        let paced = self.bar_paced;
-        let end = |slot: Option<(f64, f64)>| {
-            slot.map(|(start, bars)| (start, grid(start + measure.bars_from(start, bars))))
-        };
-        let seq = end(paced.seq);
-        let voices = paced.voices.map(end);
+        let measure = self.meter();
+        let mut paced = self.bar_paced;
+        let end = |pace: &mut BarPace| pace.retime(before, measure);
+        let seq = paced.seq.as_mut().map(end);
+        let voices = paced.voices.each_mut().map(|slot| slot.as_mut().map(end));
+        self.bar_paced = paced;
         if let Some((start, end)) = seq {
             self.state.runtime.next_seq_beat = end.max(now);
             if let Some(e) = &mut self.state.runtime.envelope {
@@ -830,6 +871,16 @@ impl Engine {
         }
         for hit in 0..hits {
             let on = beat + hit as f64 * hit_pace;
+            // A late meter change can move this dot before the previous
+            // ratchet's already queued final hit. Leave that hit in charge
+            // until it starts, then resume on the new grid. Otherwise the
+            // retrigger below would release a note before its note-on.
+            if self.host_meter.is_some()
+                && r.active_note.is_some()
+                && on < self.bar_paced.note_on[index]
+            {
+                continue;
+            }
             let off = if pattern.articulation == "hold"
                 || (hit == hits - 1 && pattern.articulation == "tie")
             {
